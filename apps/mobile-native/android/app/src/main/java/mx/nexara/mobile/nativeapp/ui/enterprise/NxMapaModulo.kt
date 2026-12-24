@@ -39,6 +39,7 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.maps.android.compose.CameraMoveStartedReason
 import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
@@ -47,6 +48,9 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
+import kotlin.math.abs
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /*
  * El mapa de los módulos Actividades y Asistencia (A1 «Obra», Adam 20-12-2026: «mejora cada módulo por separado»). Es la hermana mayor de
@@ -160,7 +164,17 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
         LaunchedEffect(centro, zoom, cargado, encuadre?.clave) {
             if (!cargado) return@LaunchedEffect
             val destino = CameraUpdateFactory.newLatLngZoom(centro, zoom)
-            if (encuadre != null) camara.animate(destino, 500) else runCatching { camara.move(destino) }
+            if (encuadre == null) {
+                runCatching { camara.move(destino) }
+                return@LaunchedEffect
+            }
+            runCatching { camara.animate(destino, 500) }
+            // Si este encuadre ya no es el vigente, aquí termina. Si Google cortó la animación a medias, se llega sin ella; si la
+            // cortó la persona moviendo el mapa, se queda donde lo dejó.
+            currentCoroutineContext().ensureActive()
+            val llego = abs(camara.position.zoom - zoom) < 0.05f &&
+                abs(camara.position.target.latitude - centro.latitude) < 1e-4 && abs(camara.position.target.longitude - centro.longitude) < 1e-4
+            if (!llego && camara.cameraMoveStartedReason != CameraMoveStartedReason.GESTURE) runCatching { camara.move(destino) }
         }
         // La parada elegida en el carrusel se acerca al centro sin cambiar el zoom que la persona dejó.
         LaunchedEffect(spec.seleccion, cargado) {

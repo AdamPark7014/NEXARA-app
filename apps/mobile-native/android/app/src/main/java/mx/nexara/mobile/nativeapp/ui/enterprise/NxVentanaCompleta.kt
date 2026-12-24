@@ -21,6 +21,14 @@ fun NxVentanaCompleta() {
         val ventana = (vista.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         ventana.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
         ventana.setDimAmount(0f)
+        // Un diálogo es una ventana «flotante»: el sistema la acomoda debajo de la barra de estado aunque pida la pantalla entera.
+        ventana.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            ventana.attributes = ventana.attributes.apply {
+                fitInsetsTypes = 0
+                fitInsetsSides = 0
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             ventana.attributes = ventana.attributes.apply {
                 layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
