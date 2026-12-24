@@ -26,6 +26,8 @@ import mx.nexara.mobile.nativeapp.data.api.CargoPerdidaBody
 import mx.nexara.mobile.nativeapp.data.api.CargoPerdidaDto
 import mx.nexara.mobile.nativeapp.data.api.ConformidadBody
 import mx.nexara.mobile.nativeapp.data.api.DecidirCargoBody
+import mx.nexara.mobile.nativeapp.data.api.EvaluacionBody
+import mx.nexara.mobile.nativeapp.data.api.EvaluacionDto
 import mx.nexara.mobile.nativeapp.data.api.IncidenciaCambioBody
 import mx.nexara.mobile.nativeapp.data.api.IncidenciaPersonalBody
 import mx.nexara.mobile.nativeapp.data.api.IncidenciaPersonalDto
@@ -541,6 +543,179 @@ private fun CampoHojaFirmada(hoja: ComprobanteAdjunto?, enabled: Boolean, onCamb
     ayudaCamara = "Encuadra la hoja completa y que se lea la firma.",
     quitar = "Quitar",
 )
+
+// ── Evaluaciones ─────────────────────────────────────────────────────────────
+
+/** Calificación, fortalezas, áreas de mejora y metas de cada persona. */
+@Composable
+internal fun EvaluacionesPersonal(repo: PersonalRepository) {
+    var recarga by remember { mutableIntStateOf(0) }
+    var nueva by rememberSaveable { mutableStateOf(false) }
+    var abierta by remember { mutableStateOf<EvaluacionDto?>(null) }
+    var aviso by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NxPrimaryButton(text = "Nueva evaluación", icon = Icons.Filled.Add, onClick = { nueva = true })
+        aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+        Registro(
+            clave = recarga,
+            cargar = { repo.api.evaluaciones() },
+            falla = "No se pudieron cargar las evaluaciones",
+            vacio = "Sin evaluaciones",
+            pista = "Registra la primera evaluación de desempeño.",
+        ) { lista ->
+            NxGrupo {
+                lista.forEachIndexed { i, e ->
+                    NxFila(
+                        principal = nombre(e.user),
+                        secundario = listOfNotNull(
+                            EvaluacionRules.calificacion(e.overallRating),
+                            PersonalRules.etiqueta(EvaluacionRules.PERIODOS, e.period),
+                            dia(e.reviewDate).ifEmpty { null },
+                        ).joinToString(" · "),
+                        fin = { NxStatusChip(EvaluacionRules.estado(e.status), tonoEvaluacion(e.status)) },
+                        onClick = { abierta = e },
+                        separador = i < lista.lastIndex,
+                    )
+                }
+            }
+        }
+    }
+    val hecho: (String) -> Unit = {
+        nueva = false
+        abierta = null
+        aviso = it
+        recarga++
+    }
+    if (nueva) HojaEvaluacion(repo, null, onCerrar = { nueva = false }, onHecho = hecho)
+    abierta?.let { e ->
+        if (e.status == "DRAFT") {
+            HojaEvaluacion(repo, e, onCerrar = { abierta = null }, onHecho = hecho)
+        } else {
+            HojaEvaluacionEnviada(repo, e, onCerrar = { abierta = null }, onHecho = hecho)
+        }
+    }
+}
+
+private fun tonoEvaluacion(estado: String?): NxTone = when (estado) {
+    "ACKNOWLEDGED" -> NxTone.Success
+    "SUBMITTED" -> NxTone.Warning
+    else -> NxTone.Neutral
+}
+
+/** Nueva, o el borrador [e] para seguir escribiéndolo y enviarlo. */
+@Composable
+private fun HojaEvaluacion(repo: PersonalRepository, e: EvaluacionDto?, onCerrar: () -> Unit, onHecho: (String) -> Unit) {
+    val envio = recordarEnvio()
+    val antes = remember { e?.let(EvaluacionRules::desde) ?: EvaluacionRules.Formulario(fecha = NxFormat.hoyMexico().toString()) }
+    var f by remember { mutableStateOf(antes) }
+    var persona by remember { mutableStateOf(e?.user) }
+    val falta = EvaluacionRules.falta(persona?.id, f)
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = if (e == null) "Nueva evaluación" else nombre(e.user),
+        subtitulo = if (e == null) null else "Borrador",
+        fraccionDeAlto = 0.92f,
+        etiquetaAccion = if (e == null) "Guardar borrador" else "Guardar",
+        accionHabilitada = falta == null && (e == null || f != antes),
+        accionCargando = envio.ocupado,
+        motivoDeshabilitada = falta,
+        onAccion = {
+            envio.enviar("No se pudo guardar la evaluación") {
+                if (e == null) {
+                    repo.api.crearEvaluacion(EvaluacionRules.cuerpo(persona?.id, f)).close()
+                    onHecho("Evaluación guardada en borrador. Ábrela para enviarla.")
+                } else {
+                    repo.api.corregirEvaluacion(e.id, EvaluacionRules.cuerpo(null, f)).close()
+                    onHecho("Evaluación corregida.")
+                }
+            }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            envio.error?.let { NxErrorBlock(it) }
+            if (e == null) ElegirPersona(repo, persona) { persona = it }
+            PickerField(
+                label = "Calificación",
+                value = EvaluacionRules.calificacion(f.calificacion),
+                placeholder = "Del 1 al 5",
+                options = EvaluacionRules.CALIFICACIONES,
+                optionText = { EvaluacionRules.calificacion(it).orEmpty() },
+                onPick = { it?.let { c -> f = f.copy(calificacion = c) } },
+                allowClear = false,
+            )
+            PickerField(
+                label = "Periodo",
+                value = PersonalRules.etiqueta(EvaluacionRules.PERIODOS, f.periodo),
+                placeholder = "Elige el periodo",
+                options = EvaluacionRules.PERIODOS,
+                optionText = { it.second },
+                onPick = { it?.let { p -> f = f.copy(periodo = p.first) } },
+                allowClear = false,
+            )
+            DatePickerField(label = "Fecha", value = f.fecha, onValueChange = { f = f.copy(fecha = it) })
+            NxFormTextField(value = f.fortalezas, onValueChange = { f = f.copy(fortalezas = it) }, label = "Fortalezas", singleLine = false, minLines = 2)
+            NxFormTextField(value = f.mejora, onValueChange = { f = f.copy(mejora = it) }, label = "Áreas de mejora", singleLine = false, minLines = 2)
+            NxFormTextField(value = f.metas, onValueChange = { f = f.copy(metas = it) }, label = "Metas", singleLine = false, minLines = 2)
+            NxFormTextField(value = f.comentarios, onValueChange = { f = f.copy(comentarios = it) }, label = "Comentarios", singleLine = false, minLines = 2)
+            if (e != null) {
+                NxSecondaryButton(
+                    text = if (f == antes) "Enviar evaluación" else "Guardar y enviar",
+                    enabled = falta == null && !envio.ocupado,
+                    onClick = {
+                        envio.enviar("No se pudo enviar la evaluación") {
+                            if (f != antes) repo.api.corregirEvaluacion(e.id, EvaluacionRules.cuerpo(null, f)).close()
+                            repo.api.avanzarEvaluacion(e.id, "submit").close()
+                            onHecho("Evaluación enviada.")
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HojaEvaluacionEnviada(repo: PersonalRepository, e: EvaluacionDto, onCerrar: () -> Unit, onHecho: (String) -> Unit) {
+    val envio = recordarEnvio()
+    val porConfirmar = e.status == "SUBMITTED"
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = nombre(e.user),
+        subtitulo = "${PersonalRules.etiqueta(EvaluacionRules.PERIODOS, e.period)} · ${dia(e.reviewDate)}",
+        etiquetaAccion = if (porConfirmar) "Confirmar recibido" else null,
+        accionCargando = envio.ocupado,
+        onAccion = if (!porConfirmar) null else ({
+            envio.enviar("No se pudo confirmar la evaluación") {
+                repo.api.avanzarEvaluacion(e.id, "acknowledge").close()
+                onHecho("Evaluación recibida.")
+            }
+        }),
+        etiquetaCancelar = "Cerrar",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            envio.error?.let { NxErrorBlock(it) }
+            NxStatusChip(EvaluacionRules.estado(e.status), tonoEvaluacion(e.status))
+            Texto("Calificación", EvaluacionRules.calificacion(e.overallRating))
+            Texto("Evaluó", e.reviewer?.nombre)
+            Texto("Fortalezas", e.strengths)
+            Texto("Áreas de mejora", e.areasOfImprovement)
+            Texto("Metas", e.goals)
+            Texto("Comentarios", e.comments)
+            if (porConfirmar) {
+                NxSecondaryButton(
+                    text = "Regresar a borrador",
+                    enabled = !envio.ocupado,
+                    onClick = {
+                        envio.enviar("No se pudo regresar a borrador") {
+                            repo.api.corregirEvaluacion(e.id, EvaluacionBody(status = "DRAFT")).close()
+                            onHecho("La evaluación volvió a borrador: ya se puede corregir.")
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
 
 // ── Cargos por pérdida ───────────────────────────────────────────────────────
 

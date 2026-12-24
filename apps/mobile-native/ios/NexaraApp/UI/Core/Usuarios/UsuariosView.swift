@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// El personal en el iPhone (24-12-2026) — Android `UsuariosScreen`: las cuentas (altas, cambios, bajas y accesos, como
-/// `/erp/users` y `/erp/perfiles`) y, en sus pestañas, incidencias, medidas y cargos por pérdida. Lo abren dirección y RH.
+/// `/erp/users` y `/erp/perfiles`) y, en sus pestañas, incidencias, medidas, cargos por pérdida y evaluaciones. Lo abren dirección y RH.
 struct UsuariosView: View {
     @State private var usuarios: [UsuarioCuenta]?
     @State private var cargando = true
@@ -36,6 +36,7 @@ struct UsuariosView: View {
                 case .incidencias: IncidenciasPersonalView(puedeEscribir: direccion || esRh, puedeAplicar: direccion)
                 case .medidas: MedidasPersonalView()
                 case .cargos: CargosPersonalView(decide: !esRh)
+                case .evaluaciones: EvaluacionesPersonalView()
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)

@@ -13,7 +13,7 @@ import mx.nexara.mobile.nativeapp.data.api.IncidenciaPersonalDto
  */
 object PersonalRules {
     enum class Pestana(val etiqueta: String) {
-        CUENTAS("Cuentas"), INCIDENCIAS("Incidencias"), MEDIDAS("Medidas"), CARGOS("Cargos")
+        CUENTAS("Cuentas"), INCIDENCIAS("Incidencias"), MEDIDAS("Medidas"), CARGOS("Cargos"), EVALUACIONES("Evaluaciones")
     }
 
     val INCIDENCIAS = listOf(

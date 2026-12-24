@@ -122,6 +122,25 @@ enum PersonalRepository {
         _ = try await api.patchJSON("hr/medidas-disciplinarias/\(id)/estado", body: cuerpo)
     }
 
+    // MARK: Evaluaciones
+
+    static func evaluaciones() async throws -> [EvaluacionPersonal] {
+        try ApiClient.decodeList(try await api.get("hr/reviews"))
+    }
+
+    static func crearEvaluacion(_ cuerpo: EvaluacionPersonalBody) async throws {
+        _ = try await api.postJSON("hr/reviews", body: cuerpo, soloEnLinea: true)
+    }
+
+    static func corregirEvaluacion(_ id: Int, _ cuerpo: EvaluacionPersonalBody) async throws {
+        _ = try await api.patchJSON("hr/reviews/\(id)", body: cuerpo, soloEnLinea: true)
+    }
+
+    /// `paso`: `submit` (enviar) | `acknowledge` (confirmar que se recibió).
+    static func avanzarEvaluacion(_ id: Int, paso: String) async throws {
+        _ = try await api.patchJSON("hr/reviews/\(id)/\(paso)", body: [String: String](), soloEnLinea: true)
+    }
+
     // MARK: Cargos por pérdida
 
     static func cargos() async throws -> [CargoPerdida] {

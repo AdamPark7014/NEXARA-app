@@ -7,6 +7,7 @@ enum PersonalRules {
 
     enum Pestana: String, CaseIterable, Identifiable {
         case cuentas = "Cuentas", incidencias = "Incidencias", medidas = "Medidas", cargos = "Cargos"
+        case evaluaciones = "Evaluaciones"
         var id: String { rawValue }
     }
 
