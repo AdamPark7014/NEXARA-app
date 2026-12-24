@@ -101,7 +101,7 @@ struct InicioView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 // «Hola, Valeria» y la fecha, para todos y en las dos apps (Adam, 24-12-2026: «que sean igualitos»).
                 InicioHeader(
                     titulo: InicioRules.saludo(session.currentUser?.nombre),
@@ -111,18 +111,8 @@ struct InicioView: View {
                     onAbrirPerfil: { perfilAbierto = true }
                 )
                 // Las 3 vertientes bajo el saludo, como la web y la maqueta (21-12). Solo quien lleva Proyectos o Clientes.
-                if conVertientes {
-                InicioVertientes(
-                    extras: extras,
-                    tieneClientes: tieneClientes,
-                    tieneActividades: tieneActividades,
-                    refreshToken: refreshToken,
-                    onAbrir: { modulo in
-                        if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
-                    },
-                    onActividades: onOpenActividades
-                )
-                }
+                // Maqueta v4: en dirección van arriba; los demás abren con lo suyo y las llevan al final.
+                if esDireccion { vertientes }
                 if !esDireccion, let franja = textoFranja {
                     InicioTecnicoFranja(texto: franja, sinConexion: !red.isOnline)
                 }
@@ -131,25 +121,16 @@ struct InicioView: View {
                 let festivo = festivoDeHoy
                 if festivo == .descansa, let festivos = store.festivos {
                     FestivoDescansaContenido(festivos: festivos)
-                } else if muestraJornada {
-                    // La dirección ya en jornada no ve su propia fila en Inicio (se checa y se termina en Asistencia):
-                    // el Inicio es del equipo. Sin entrada sigue saliendo para poder registrarla.
-                    if !(esDireccion && (attendance.hasEntryToday || attendance.isOpen)) {
-                        tarjetaJornada
-                    }
-                } else if festivo == .labora, let hoy = store.festivos?.festivoHoy {
+                } else if muestraJornada && sinEntrada {
+                    // Sin entrada, registrarla es lo primero. Ya en jornada baja a «Tu día»; dirección no ve su propia fila
+                    // en Inicio (se checa y se termina en Asistencia): su Inicio es del equipo.
+                    tarjetaJornada
+                } else if !muestraJornada, festivo == .labora, let hoy = store.festivos?.festivoHoy {
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
-                // El tablero de dirección lo pone en su lugar de siempre; para los demás va aquí. También en un día de
-                // descanso: quien pidió el dinero o el permiso espera igual.
-                if !esDireccion || festivo == .descansa {
-                    TeTocaDecidirSeccion(
-                        modelo: decidir,
-                        abre: abreAlDecidir,
-                        onOpenActivity: { onOpenActivity($0, InicioRules.tabEvidencias) },
-                        onOpenAprobaciones: onOpenAprobaciones
-                    )
-                }
+                // Dirección lo lleva en su tablero y los demás bajo «Ahora»; en un día de descanso va aquí para todos: quien
+                // pidió el dinero o el permiso espera igual.
+                if festivo == .descansa { teTocaDecidir }
                 // En un día de descanso no se checa (el servidor rechaza la entrada): no se ofrece «Iniciar»
                 // ni el aviso de la actividad que sigue; la banda del festivo es todo lo de hoy.
                 if festivo != .descansa {
@@ -160,6 +141,7 @@ struct InicioView: View {
                     }
                     actividades
                 }
+                if !esDireccion { vertientes }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.xl)
@@ -169,8 +151,6 @@ struct InicioView: View {
             if conAvisoDemo && DemoMode.isActive && !DemoMode.sinBanner {
                 DemoBanner()
                     .padding(.bottom, NxSpacing.xs)
-                    // Ronda 3: fondo opaco de lado a lado; con la cápsula suelta la última fila pasaba por detrás de ella.
-                    .background(NxColors.surface)
             }
         }
         // Fase 0 del Inicio premium (20-12): el fondo con profundidad sutil (dos halos de marca) en vez del gris plano.
@@ -275,6 +255,56 @@ struct InicioView: View {
         TeTocaDecidirSuelta.abre(extras: extras, firmas: onOpenAprobaciones != nil)
     }
 
+    private var sinEntrada: Bool { !attendance.hasEntryToday && !attendance.isOpen }
+
+    /// «1 de 5 actividades hechas»; `nil` si hoy no hay ninguna.
+    private var metaDeHoy: (hechas: Int, total: Int)? {
+        let total = store.hechasHoy + store.open.count
+        return tieneActividades && total > 0 ? (store.hechasHoy, total) : nil
+    }
+
+    /// Las 3 vertientes. Solo salen a quien lleva Proyectos o Clientes.
+    @ViewBuilder
+    private var vertientes: some View {
+        if conVertientes {
+            InicioVertientes(
+                extras: extras,
+                tieneClientes: tieneClientes,
+                tieneActividades: tieneActividades,
+                refreshToken: refreshToken,
+                onAbrir: { modulo in
+                    if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
+                },
+                onActividades: onOpenActividades
+            )
+        }
+    }
+
+    private var teTocaDecidir: some View {
+        TeTocaDecidirSeccion(
+            modelo: decidir,
+            abre: abreAlDecidir,
+            onOpenActivity: { onOpenActivity($0, InicioRules.tabEvidencias) },
+            onOpenAprobaciones: onOpenAprobaciones
+        )
+    }
+
+    /// «Tu día»: la meta y la jornada en la misma lista (maqueta v4).
+    @ViewBuilder
+    private var tuDia: some View {
+        if muestraJornada && !sinEntrada {
+            VStack(alignment: .leading, spacing: 8) {
+                NxSectionHeader(title: "Tu día").padding(.horizontal, 4)
+                tarjetaJornada
+            }
+        } else if let meta = metaDeHoy {
+            VStack(alignment: .leading, spacing: 8) {
+                NxSectionHeader(title: "Tu día").padding(.horizontal, 4)
+                NxAgrupada { InicioMetaDeHoyFila(hechas: meta.hechas, total: meta.total) }
+            }
+        }
+    }
+
     /// La jornada en una línea (técnico) o la tarjeta de siempre (dirección general): arriba si no hay entrada, y
     /// debajo del saludo si la hay.
     private var tarjetaJornada: some View {
@@ -282,6 +312,7 @@ struct InicioView: View {
             vm: attendance,
             festivo: festivoDeHoy == .labora ? store.festivos?.festivoHoy : nil,
             compacta: true,
+            meta: metaDeHoy,
             onMark: { marcar($0) },
             onTerminar: { preguntandoSalida = true },
             onDeshacer: { Task { await attendance.deshacerSalida() } },
@@ -346,55 +377,31 @@ struct InicioView: View {
                 abreAlDecidir: abreAlDecidir
             )
         } else if tieneActividades {
+            // Maqueta v4: primero lo de ahora; luego lo que decide, su lugar, el mapa, su día y lo que sigue.
             if store.loading && store.data == nil {
                 InicioTecnicoEsqueleto()
             } else if let error = store.error, store.open.isEmpty {
                 InicioTecnicoError(mensaje: error) {
                     Task { await store.load(enabled: true) }
                 }
-            } else if let actual = store.actual {
-                InicioMetaDeHoy(hechas: store.hechasHoy, total: store.hechasHoy + store.open.count)
-                InicioAhoraTarjeta(
-                    item: actual,
-                    cargado: store.cargadoEnReloj,
-                    ocupado: store.accionEnCurso == actual.id,
-                    error: store.accionError,
-                    // Una sola acción primaria llena: si falta registrar la entrada, esa manda.
-                    principalDeLaPantalla: !(muestraJornada && !attendance.hasEntryToday && !attendance.isOpen),
-                    // A1 «Obra» (20-12): con las coordenadas del detalle, la tarjeta abre con un mapa real.
-                    destino: store.destinos[actual.id],
-                    onPrimary: { accion in Task { await primaria(accion, actual) } },
-                    onPausar: {
-                        store.accionError = nil
-                        hoja = .pausar(actual)
-                    },
-                    onDetalle: { onOpenActivity(actual.id, nil) },
-                    onNota: { hoja = .nota(actual) }
-                )
-                if let error = store.error {
-                    NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
-                }
-                InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
+                teTocaDecidir
+                tuDia
+            } else {
+                ahora
+                teTocaDecidir
                 InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
+                recorrido
                 mapaDelEquipo
+                tuDia
                 let siguientes = store.siguientes
-                if !siguientes.isEmpty {
+                if store.actual != nil, !siguientes.isEmpty {
                     InicioSiguientesLista(
                         items: siguientes,
                         onVerTodas: onOpenActividades,
                         onAbrir: { onOpenActivity($0.id, nil) }
                     )
-                } else if store.open.count <= 1 {
-                    InicioVerTodasRow(onClick: onOpenActividades)
                 }
-            } else {
-                if store.hechasHoy > 0 {
-                    InicioMetaDeHoy(hechas: store.hechasHoy, total: store.hechasHoy + store.open.count)
-                }
-                InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
-                InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
-                mapaDelEquipo
             }
             // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
             if store.data != nil, DemoMode.verQueSigue || QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {
@@ -407,7 +414,52 @@ struct InicioView: View {
         } else if !tieneAsistencia {
             // Sin Actividades ni Asistencia: Inicio no se queda en blanco.
             InicioTecnicoVacio(hechasHoy: 0, onVerTodas: nil)
+            teTocaDecidir
             mapaDelEquipo
+        } else {
+            teTocaDecidir
+            mapaDelEquipo
+            tuDia
+            InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
+        }
+    }
+
+    /// La actividad de ahora o, sin nada pendiente, el vacío que lo dice.
+    @ViewBuilder
+    private var ahora: some View {
+        if let actual = store.actual {
+            InicioAhoraTarjeta(
+                item: actual,
+                cargado: store.cargadoEnReloj,
+                ocupado: store.accionEnCurso == actual.id,
+                error: store.accionError,
+                // Una sola acción primaria llena: si falta registrar la entrada, esa manda.
+                principalDeLaPantalla: !(muestraJornada && sinEntrada),
+                destino: store.destinos[actual.id],
+                onPrimary: { accion in Task { await primaria(accion, actual) } },
+                onPausar: {
+                    store.accionError = nil
+                    hoja = .pausar(actual)
+                },
+                onDetalle: { onOpenActivity(actual.id, nil) },
+                onNota: { hoja = .nota(actual) }
+            )
+            if let error = store.error {
+                NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
+            }
+        } else {
+            InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
+        }
+    }
+
+    /// «A dónde vas»: el lugar de la actividad de ahora y tu punto, con sus indicaciones.
+    @ViewBuilder
+    private var recorrido: some View {
+        if let actual = store.actual, let destino = store.destinos[actual.id] {
+            VStack(alignment: .leading, spacing: 8) {
+                NxSectionHeader(title: "A dónde vas").padding(.horizontal, 4)
+                InicioMapaAhora(destino: destino, lugar: InicioRules.lugar(actual))
+            }
         }
     }
 
@@ -587,6 +639,8 @@ private struct InicioJornadaCard: View {
     var festivo: Festivo? = nil
     /// La jornada abierta o cerrada va en una línea (técnico v2); `false` = la tarjeta de siempre.
     var compacta: Bool = false
+    /// La meta del día, en la misma lista que la jornada.
+    var meta: (hechas: Int, total: Int)? = nil
     let onMark: (String) -> Void
     /// «Cerrar mi jornada»: abre la hoja que dice qué se detiene.
     let onTerminar: () -> Void
@@ -667,31 +721,34 @@ private struct InicioJornadaCard: View {
         let trabajado = AttendanceClock.elapsed(from: inicioIso, to: abierta ? nil : salidaIso, now: now)
         // Una jornada abierta más de 24 h no es un cronómetro sino un olvido («Sin salida desde el 3 dic»).
         let olvidada = abierta && InicioTecnicoV2Rules.sinSalida(segundos: trabajado)
-        let texto = textoDeLinea(abierta: abierta, olvidada: olvidada, inicioIso: inicioIso, salidaIso: salidaIso, now: now)
+        let entrada = ActividadesTexto.hora(inicioIso)
         let derecha: String? = olvidada ? nil : InicioRules.tiempoJornada(trabajado)
-        let tono: NxTone = olvidada ? .warning : (abierta ? .success : .neutral)
+        let textos = InicioTecnicoV2Rules.filaJornada(
+            abierta: abierta,
+            entrada: entrada,
+            salida: ActividadesTexto.hora(salidaIso),
+            gpsActivo: tracker.isTracking
+        )
+        let olvido = olvidada ? AttendanceClock.parse(inicioIso).map { NxFormat.jornadaAbierta(desde: $0, ahora: NxClock.resolve(now)) } : nil
         // Minutos que le quedan para deshacer su salida; nil si ya no se puede.
         let minutosDeshacer = abierta ? nil : TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahora: now)
-        return VStack(alignment: .leading, spacing: 0) {
-            InicioJornadaLinea(texto: texto, trabajado: derecha, tono: tono)
-            accionesDeLinea(abierta: abierta, minutosDeshacer: minutosDeshacer)
+        return NxAgrupada {
+            if let meta {
+                InicioMetaDeHoyFila(hechas: meta.hechas, total: meta.total)
+                NxAgrupadaDivisor()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                InicioJornadaLinea(
+                    titulo: textos.titulo,
+                    detalle: olvido ?? textos.detalle,
+                    trabajado: derecha,
+                    tono: olvidada ? .warning : (abierta ? .success : .neutral)
+                )
+                accionesDeLinea(abierta: abierta, minutosDeshacer: minutosDeshacer)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
+            }
         }
-        // Fase 0 del Inicio premium (20-12): la jornada en una cápsula de vidrio, no suelta sobre el fondo.
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxVidrio()
-    }
-
-    private func textoDeLinea(abierta: Bool, olvidada: Bool, inicioIso: String?, salidaIso: String?, now: Date) -> String {
-        if olvidada, let desde = AttendanceClock.parse(inicioIso) {
-            return NxFormat.jornadaAbierta(desde: desde, ahora: NxClock.resolve(now))
-        }
-        let entrada = ActividadesTexto.hora(inicioIso)
-        if abierta {
-            return InicioTecnicoV2Rules.lineaJornada(enJornada: true, entrada: entrada, gpsActivo: tracker.isTracking)
-        }
-        return InicioTecnicoV2Rules.lineaJornadaCompletada(entrada: entrada, salida: ActividadesTexto.hora(salidaIso))
     }
 
     @ViewBuilder
@@ -702,7 +759,6 @@ private struct InicioJornadaCard: View {
                 HStack(alignment: .center, spacing: 8) {
                     botonComida
                     botonTerminar
-                    Spacer(minLength: 0)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     botonComida
@@ -742,7 +798,7 @@ private struct InicioJornadaCard: View {
                     .lineLimit(1)
             }
         }
-        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.border))
+        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.border, fullWidth: true))
         .disabled(cargando)
         .accessibilityLabel(cargando ? "Registrando" : titulo)
     }
@@ -994,56 +1050,6 @@ private struct InicioAvisoCard: View {
         .buttonStyle(NxPressableStyle())
         .disabled(aviso.activityId == nil)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// «Ver todas mis actividades» (Android `VerTodasRow`).
-private struct InicioVerTodasRow: View {
-    let onClick: () -> Void
-
-    var body: some View {
-        Button(action: onClick) {
-            Text("Ver todas mis actividades")
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.brandText)
-                .frame(minHeight: NxMetrics.minTap)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// Inicio de dirección general (Android `EquipoCard`): no tiene cola propia; su día es el del equipo.
-private struct InicioEquipoCard: View {
-    let onVerEquipo: (() -> Void)?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: "person.3")
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(width: 44, height: 44)
-                    .background(NxColors.brandSoft, in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Pizarra del equipo")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(NxColors.fg)
-                    Text("Quién está en campo, qué lleva cada persona y qué va atrasado.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let onVerEquipo {
-                NxBotonMarca("Ver la pizarra del equipo", action: onVerEquipo)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // Vidrio de la Fase 0 del Inicio premium (20-12), radio único de tarjeta.
-        .nxVidrio()
     }
 }
 

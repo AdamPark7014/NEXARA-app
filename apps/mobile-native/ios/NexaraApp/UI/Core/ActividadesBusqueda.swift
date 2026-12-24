@@ -26,7 +26,7 @@ enum ActividadesFiltro {
     static func partes(seleccion: String?) -> Partes {
         let todo = Partes(cola: true, seguimiento: true, hechas: true)
         guard let clave = seleccion else { return todo }
-        if clave == ActividadesUx.metricaPorHacer { return Partes(cola: true, seguimiento: false, hechas: false) }
+        if clave == ActividadesUx.metricaPorHacer || clave == ActividadesListaReglas.chipProximas { return Partes(cola: true, seguimiento: false, hechas: false) }
         if clave == ActividadesUx.metricaSeguimiento { return Partes(cola: false, seguimiento: true, hechas: false) }
         if clave == ActividadesUx.metricaHechas { return Partes(cola: false, seguimiento: false, hechas: true) }
         return todo

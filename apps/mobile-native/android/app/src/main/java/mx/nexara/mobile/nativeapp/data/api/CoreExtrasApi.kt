@@ -61,6 +61,13 @@ interface CoreExtrasApi {
     @GET("proyectos/{id}/planeacion")
     suspend fun planeacionProyecto(@Path("id") id: Long): ProyectoPlaneacionDto
 
+    /** Contesta la planeación ya recalculada. */
+    @retrofit2.http.PUT("proyectos/{id}/planeacion")
+    suspend fun guardarPlaneacion(@Path("id") id: Long, @Body body: GuardarPlaneacionRequest): ProyectoPlaneacionDto
+
+    @retrofit2.http.PUT("proyectos/{id}/planeacion/reparto")
+    suspend fun guardarReparto(@Path("id") id: Long, @Body body: GuardarRepartoRequest): ProyectoPlaneacionDto
+
     /** Expediente: el flujo del prospecto al cierre (3.1) y los diseños con su actividad (3.16). */
     @GET("proyectos/{id}/expediente")
     suspend fun expedienteProyecto(@Path("id") id: Long): ProyectoExpedienteDto
@@ -90,6 +97,14 @@ interface CoreExtrasApi {
     @POST("proyectos")
     suspend fun crearProyecto(@Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
 
+    /** Solo nombre y cliente, desde el alta de una actividad. */
+    @POST("operational-projects/alta-rapida")
+    suspend fun altaRapidaDeProyecto(@Body cuerpo: AltaRapidaProyectoRequest): OperationalProjectDto
+
+    /** Lo que no era obra pasa a la parte comercial del mismo cliente. Solo dirección general. */
+    @POST("operational-projects/{id}/pasar-a-comercial")
+    suspend fun pasarAComercial(@Path("id") id: Long): PasadoAComercialDto
+
     /** «¿Ya existe este cliente?» antes de darlo de alta. */
     @POST("ventas/clientes/parecidos")
     suspend fun clientesParecidos(@Body cuerpo: Map<String, String>): ClientesParecidosDto
@@ -100,6 +115,18 @@ interface CoreExtrasApi {
     // Editar el plan (24-12-2026): `ruta` y el cuerpo los arma `EdicionProyectoRules`; todas contestan el proyecto ya cambiado.
     @POST("proyectos/{id}/{ruta}")
     suspend fun agregarAlProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
+
+    /** Las etapas con el periodo que les toca y lo que ya tienen programado. No crea nada. */
+    @GET("proyectos/{id}/programacion")
+    suspend fun programacionDelProyecto(@Path("id") id: Long): PropuestaProgramacionDto
+
+    /** Una actividad por día de trabajo de la etapa. Repetirla no duplica: solo crea los días que faltan. */
+    @POST("proyectos/{id}/programar-actividades")
+    suspend fun programarActividades(@Path("id") id: Long, @Body cuerpo: okhttp3.RequestBody): ResultadoProgramacionDto
+
+    /** Del mismo cliente, sin proyecto y dentro de las fechas planeadas: las que se pueden ligar a este. */
+    @GET("proyectos/{id}/actividades-sin-proyecto")
+    suspend fun actividadesSinProyecto(@Path("id") id: Long): List<ProyectoActividadDto>
 
     @PATCH("proyectos/{id}/{ruta}")
     suspend fun cambiarDelProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
@@ -140,6 +167,10 @@ interface CoreExtrasApi {
      */
     @DELETE("stock/products/{id}")
     suspend fun borrarArticulo(@Path("id") productId: Long): ArticuloBorradoDto
+
+    /** El mínimo de una existencia (`stock.manage`): la web guarda el mismo número en los dos campos. */
+    @retrofit2.http.PATCH("stock/levels/{id}")
+    suspend fun cambiarMinimo(@Path("id") nivelId: Long, @Body body: MinimoStockBody): okhttp3.ResponseBody
 }
 
 /** Respuesta de `DELETE stock/products/:id`. `quedaEnCatalogo`: lo usa una cotización u orden y se conservó. */
@@ -459,11 +490,44 @@ data class ProyectoCompletitudDto(
 
 data class ProyectoFaltanteDto(val clave: String? = null, val etiqueta: String? = null, val ayuda: String? = null)
 
-/** `GET proyectos/:id/planeacion`, solo lo que pinta el teléfono. */
+/** `GET proyectos/:id/planeacion`, solo lo que usa el teléfono. */
 data class ProyectoPlaneacionDto(
+    val tienePlan: Boolean? = null,
+    val partidas: List<PartidaDelPlanDto>? = null,
+    /** Con qué empezar cuando aún no hay plan: conceptos con sus horas por unidad y sin cantidad. */
+    val sugeridas: List<PartidaDelPlanDto>? = null,
+    val personas: Int? = null,
+    val jornada: Double? = null,
+    val jornadaNormal: Double? = null,
+    val jornadaMaxima: Double? = null,
+    val diasPorSemana: Int? = null,
+    /** `DIA` · `NOCHE`. */
+    val turno: String? = null,
+    val foraneo: Boolean? = null,
+    val horasPersona: Double? = null,
+    val horasReales: Double? = null,
     val fechaEsperada: FechaEsperadaDto? = null,
     val reparto: RepartoDelPlanDto? = null,
 )
+
+data class PartidaDelPlanDto(val concepto: String? = null, val cantidad: Double? = null, val horasPorUnidad: Double? = null)
+
+data class GuardarPlaneacionRequest(
+    val foraneo: Boolean,
+    val turno: String,
+    val horasPorDia: Int,
+    val personas: Int,
+    /** Va siempre con el que ya tenía: sin él, el servidor lo regresa al de la empresa. */
+    val diasPorSemana: Int? = null,
+    val partidas: List<PartidaPlanRequest>,
+)
+
+data class PartidaPlanRequest(val concepto: String, val cantidad: Double, val horasPorUnidad: Double)
+
+/** [parejo] quita el ajuste y vuelve al reparto que propone el sistema. */
+data class GuardarRepartoRequest(val parejo: Boolean? = null, val reparto: List<RepartoPersonaRequest>? = null)
+
+data class RepartoPersonaRequest(val userId: Long, val concepto: String, val cantidad: Double)
 
 /** `estado`: EN_FECHA · SE_ALARGA · SE_ACORTA · SIN_FECHA · SIN_PENDIENTE. */
 data class FechaEsperadaDto(
@@ -479,8 +543,11 @@ data class RepartoDelPlanDto(
     val origen: String? = null,
     val dias: Int? = null,
     val personas: List<PersonaDelRepartoDto>? = null,
+    val partidas: List<PartidaDelRepartoDto>? = null,
     val completo: Boolean? = null,
 )
+
+data class PartidaDelRepartoDto(val concepto: String? = null, val cantidad: Double? = null)
 
 data class PersonaDelRepartoDto(
     val userId: Long? = null,
@@ -603,6 +670,42 @@ data class ProyectoDocumentoDto(
     val fileUrl: String? = null,
     val kind: String? = null,
     val createdAt: String? = null,
+)
+
+data class PropuestaProgramacionDto(
+    val proyecto: ProgramacionProyectoDto? = null,
+    val etapas: List<EtapaPropuestaDto>? = null,
+)
+
+data class ProgramacionProyectoDto(
+    val inicio: String? = null,
+    val fin: String? = null,
+    val siteCount: Int? = null,
+    /** Hoy según el servidor (día de México): los días anteriores no se programan. */
+    val hoy: String? = null,
+)
+
+data class EtapaPropuestaDto(
+    val hitoId: Long? = null,
+    val nombre: String? = null,
+    val responsableId: Long? = null,
+    val inicio: String? = null,
+    val fin: String? = null,
+    val programadas: List<ProyectoActividadDto>? = null,
+)
+
+data class ResultadoProgramacionDto(
+    val creadas: List<ProyectoActividadDto>? = null,
+    val omitidas: List<ProgramacionOmitidaDto>? = null,
+    val fallidas: List<ProgramacionOmitidaDto>? = null,
+    val apoyosFallidos: List<ProgramacionOmitidaDto>? = null,
+    val proyecto: ProyectoDetalleDto? = null,
+)
+
+/** `activityId` null = ese día ya pasó; con id = ya estaba programado. */
+data class ProgramacionOmitidaDto(
+    val activityId: Long? = null,
+    val motivo: String? = null,
 )
 
 data class ProyectoActividadDto(
@@ -737,6 +840,12 @@ data class MovimientoStockDto(
     val fromWarehouse: StockAlmacenDto? = null,
     val toWarehouse: StockAlmacenDto? = null,
     val createdBy: StockPersonaDto? = null,
+    /** Evidencia de la salida: quién se lo llevó, a qué actividad se cargó, fotos y series. */
+    val recibidoPor: StockPersonaDto? = null,
+    val activity: HerramientaActividadDto? = null,
+    val projectId: Long? = null,
+    val fotos: List<FotoEvidenciaDto>? = null,
+    val series: List<String>? = null,
 )
 
 /**
@@ -745,6 +854,8 @@ data class MovimientoStockDto(
  * se declaran `String?` porque el adaptador de Moshi sí sabe leer un número como
  * texto, y nunca al revés. Quien necesita el número llama a `AlmacenRules`.
  */
+data class MinimoStockBody(val minStock: Double, val reorderPoint: Double)
+
 data class StockLevelDto(
     val id: Long? = null,
     val quantity: String? = null,
@@ -790,3 +901,17 @@ data class OtroProyectoDto(
 )
 
 data class ClientesParecidosDto(val parecidos: List<ClienteParecidoDto>? = null)
+
+/** [salesClientId]: el del padrón; la API lo activa en operación si hacía falta. */
+data class AltaRapidaProyectoRequest(val title: String, val salesClientId: Long)
+
+data class PasadoAComercialDto(val clienteFinal: ClienteComercialDto? = null, val movidas: MovidasAComercialDto? = null)
+
+data class ClienteComercialDto(val nombre: String? = null)
+
+data class MovidasAComercialDto(
+    val actividades: Int? = null,
+    val cotizaciones: Int? = null,
+    val documentos: Int? = null,
+    val reuniones: Int? = null,
+)

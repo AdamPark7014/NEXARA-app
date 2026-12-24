@@ -908,4 +908,10 @@ class CoreActivityRulesTest {
         // Sin foto no hay miniatura que abrir.
         assertNull(CoreActivityRules.fotosDe(ev, "Persona").entrada)
     }
+
+    @Test
+    fun `solo se quita la foto que ya esta en el servidor`() {
+        assertTrue(CoreActivityRules.sePuedeQuitarFoto("/uploads/activities/a.jpg"))
+        listOf(null, "", "data:image/jpeg;base64,AAAA").forEach { assertFalse(CoreActivityRules.sePuedeQuitarFoto(it)) }
+    }
 }

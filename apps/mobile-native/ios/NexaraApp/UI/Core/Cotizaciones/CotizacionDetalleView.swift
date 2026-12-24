@@ -50,9 +50,15 @@ struct CotizacionDetalleView: View {
     @State private var errorCompaneros: String?
     @State private var companeroElegido: Int?
     @State private var notaTraspaso = ""
+    /// «Pedirle apoyo a alguien»: a quién se le puede dejar una actividad, a quién se elige y qué se necesita.
+    @State private var asignables: [AsistentePersona]?
+    @State private var errorAsignables: String?
+    @State private var apoyoElegido: Int?
+    @State private var notaApoyo = ""
     /// «Descartar»: el motivo escrito (la API pide al menos 5 letras).
     @State private var motivoDescarte = ""
     @State private var confirmandoRetomar = false
+    @State private var confirmandoProyecto = false
     /// «Editar» abre la pantalla de «Nueva cotización» con lo guardado.
     @State private var editando = false
     /// «Enviar por correo»: para, copias y mensaje.
@@ -146,6 +152,12 @@ struct CotizacionDetalleView: View {
         } message: {
             Text("La versión que vio el cliente queda guardada y la cotización vuelve a ser borrador, para editarla y volver a mandarla.")
         }
+        .alert("¿Crear el proyecto?", isPresented: $confirmandoProyecto) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Crear proyecto") { crearProyecto() }
+        } message: {
+            Text("Se crea con las partidas como alcance, y de él sale la factura.")
+        }
         .fullScreenCover(isPresented: $editando) {
             NuevaCotizacionView(
                 editarId: cotizacionId,
@@ -176,6 +188,8 @@ struct CotizacionDetalleView: View {
             hojaPorQueSePerdio
         case .pasarACompanero:
             hojaPasarACompanero
+        case .pedirApoyo:
+            hojaPedirApoyo
         case .descartar:
             hojaDescartar
         }
@@ -424,6 +438,82 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    /// «Pedirle apoyo solo en esta cotización»: para quien no tiene Cotizaciones. Le llega como actividad. Si el servidor
+    /// dice que no, la hoja se queda abierta con lo escrito.
+    private var hojaPedirApoyo: some View {
+        NxSheet(
+            title: "Pedir apoyo",
+            actionLabel: "Pedir apoyo",
+            actionEnabled: apoyoElegido != nil && !actuando,
+            actionLoading: actuando,
+            disabledReason: asignables == nil ? "Cargando a tu gente…" : "Elige a alguien",
+            size: .alta,
+            dismissDisabled: actuando,
+            onCancel: { hoja = nil; errorAccion = nil },
+            onAction: {
+                guard let persona = apoyoElegido else { return }
+                pedirApoyo(a: persona)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Le llega como actividad. Trabaja partidas y precios de esta cotización, sin ver costo ni margen, hasta que la termine.")
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let errorAccion {
+                    Text(errorAccion)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                CampoDelineado(
+                    etiqueta: "Qué necesitas",
+                    texto: $notaApoyo,
+                    multilinea: true,
+                    minLineas: 2,
+                    habilitado: !actuando,
+                    maxLargo: CotizacionAccionesRules.notaDeApoyoMaxima
+                )
+                if let errorAsignables {
+                    NxErrorBlock(message: errorAsignables, onRetry: { Task { await cargarAsignables() } })
+                } else if let lista = asignables {
+                    if lista.isEmpty {
+                        Text("No hay nadie a quien le puedas asignar.")
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.muted)
+                    } else {
+                        NxFormGroup(header: "A quién") {
+                            NxChoiceList(
+                                opciones: lista.map { NxOpcion(id: $0.id, titulo: $0.nombre) },
+                                seleccion: apoyoElegido,
+                                habilitado: !actuando,
+                                onSelect: { elegido in
+                                    NxHaptics.tick()
+                                    apoyoElegido = elegido
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, NxSpacing.m)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func cargarAsignables() async {
+        errorAsignables = nil
+        do {
+            asignables = try await AsistenteIaRepository.shared.personas()
+        } catch {
+            asignables = nil
+            errorAsignables = error.toUserMessage(fallback: "No se pudo traer a tu gente")
+        }
+    }
+
     /// «Descartar»: un borrador que no va a salir. El motivo queda en el historial y le llega a su cadena de mando.
     private var hojaDescartar: some View {
         let falta = CotizacionAccionesRules.faltaParaDescartar(motivo: motivoDescarte)
@@ -583,7 +673,16 @@ struct CotizacionDetalleView: View {
 
         ParticipantesDeCotizacion(cotizacion: cotizacion)
 
+        PlanosYPaquetes(cotizacionId: cotizacionId, cotizacion: cotizacion) { hecho in
+            aviso = hecho
+            historialVersion += 1
+            onCambio()
+            Task { await cargar(refresco: true) }
+        }
+
         otrasAcciones(cotizacion)
+
+        PlantillaYVersiones(cotizacionId: cotizacionId, cambio: cotizacion.updatedAt) { aviso = $0 }
     }
 
     /// Lo que la web ofrece en el seguimiento y el teléfono no tenía: pasarla a un compañero, marcarla como revisada,
@@ -591,7 +690,7 @@ struct CotizacionDetalleView: View {
     /// ganamos») va arriba, y esto es el resto.
     @ViewBuilder
     private func otrasAcciones(_ cotizacion: CotizacionDetalle) -> some View {
-        let lista = CotizacionAccionesRules.acciones(cotizacion)
+        let lista = CotizacionAccionesRules.acciones(cotizacion, puedeAsignar: puedeAsignar)
         if !lista.isEmpty {
             NxAgrupada(titulo: "Otras acciones") {
                 ForEach(Array(lista.enumerated()), id: \.element.id) { indice, accion in
@@ -619,6 +718,11 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    private var puedeAsignar: Bool {
+        guard let u = session.currentUser else { return false }
+        return CotizacionAccionesRules.puedeAsignar(superAdmin: u.isSuperAdmin, permisos: u.permissions, rol: u.roleKey)
+    }
+
     private func abrir(_ accion: CotizacionAccionesRules.Accion) {
         NxHaptics.tick()
         errorAccion = nil
@@ -630,6 +734,13 @@ struct CotizacionDetalleView: View {
             notaTraspaso = ""
             hoja = .pasarACompanero
             Task { await cargarCompaneros() }
+        case .apoyo:
+            apoyoElegido = nil
+            notaApoyo = ""
+            hoja = .pedirApoyo
+            Task { await cargarAsignables() }
+        case .crearProyecto:
+            confirmandoProyecto = true
         case .retomar:
             confirmandoRetomar = true
         case .descartar:
@@ -777,7 +888,16 @@ struct CotizacionDetalleView: View {
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
+                    } else if aprobacion(cotizacion) != .libre {
+                        porQueAprobacion(cotizacion)
+                        if aprobacion(cotizacion) == .pedir {
+                            NxPrimaryButton(actuando ? "Pidiendo…" : "Pedir aprobación", loading: actuando) { pedirAprobacion() }
+                                .accessibilityIdentifier("cotizacion-pedir-aprobacion")
+                        } else {
+                            NxPrimaryButton("La tiene dirección", enabled: false) {}
+                        }
                     } else {
+                        porQueAprobacion(cotizacion)
                         NxPrimaryButton(actuando ? "Enviando…" : "Enviar por correo", loading: actuando) {
                             abrirCorreo(cotizacion)
                         }
@@ -822,10 +942,32 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    private func borradorListo(_ cotizacion: CotizacionDetalle) -> Bool {
+        CotizacionesRules.puedeMarcarEnviada(cotizacion) && CotizacionesRules.faltasParaEnviar(cotizacion).isEmpty
+    }
+
+    private func aprobacion(_ cotizacion: CotizacionDetalle) -> CotizacionAprobacionRules.Paso {
+        CotizacionAprobacionRules.paso(borradorListo: borradorListo(cotizacion), cotizacion.autorizacion)
+    }
+
+    @ViewBuilder
+    private func porQueAprobacion(_ cotizacion: CotizacionDetalle) -> some View {
+        if let texto = CotizacionAprobacionRules.porQue(
+            borradorListo: borradorListo(cotizacion),
+            cotizacion.autorizacion,
+            margenMinimo: cotizacion.margen?.minimo
+        ) {
+            Text(texto)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// Bajo la acción principal: «Ya la envié» (salió por fuera) o «Reenviar por correo», y «Editar».
     @ViewBuilder
     private func segundaFila(_ cotizacion: CotizacionDetalle) -> some View {
-        let porCorreo = EditarCotizacionRules.puedeIrPorCorreo(cotizacion)
+        let porCorreo = EditarCotizacionRules.puedeIrPorCorreo(cotizacion) && aprobacion(cotizacion) == .libre
         let editable = EditarCotizacionRules.puede(cotizacion)
         if porCorreo || editable {
             HStack(spacing: 8) {
@@ -897,6 +1039,29 @@ struct CotizacionDetalleView: View {
         let nota = notaTraspaso
         ejecutar(hecho: CotizacionAccionesRules.avisoPasada, fallo: "No se pudo pasar la cotización") {
             try await CotizacionesRepository.shared.pasarACompanero(id: cotizacionId, destinatarioId: destinatarioId, nota: nota)
+            return nil
+        }
+    }
+
+    /// La ganada que se quedó sin proyecto: el mismo `ganar`, que si ya existe lo devuelve en vez de duplicarlo.
+    private func crearProyecto() {
+        ejecutar(hecho: "Se creó su proyecto.", fallo: "No se pudo crear el proyecto") {
+            let resultado = try await CotizacionesRepository.shared.ganar(id: cotizacionId)
+            return CotizacionAccionesRules.avisoDeProyecto(resultado.errorProyecto)
+        }
+    }
+
+    private func pedirAprobacion() {
+        ejecutar(hecho: "Se la pedimos a dirección. Te avisamos cuando conteste.", fallo: "No se pudo pedir la aprobación") {
+            CotizacionAprobacionRules.aviso(try await CotizacionesRepository.shared.pedirAprobacion(id: cotizacionId))
+        }
+    }
+
+    private func pedirApoyo(a userId: Int) {
+        let nota = notaApoyo
+        ejecutar(hecho: CotizacionAccionesRules.avisoApoyo, fallo: "No se pudo pedir el apoyo") {
+            try await CotizacionesRepository.shared.pedirApoyo(id: cotizacionId, userId: userId, nota: nota)
+            hoja = nil
             return nil
         }
     }
@@ -1104,6 +1269,7 @@ private enum HojaDeCotizacion: String, Identifiable {
     case comoAcepto
     case porQueSePerdio
     case pasarACompanero
+    case pedirApoyo
     case descartar
 
     var id: String { rawValue }

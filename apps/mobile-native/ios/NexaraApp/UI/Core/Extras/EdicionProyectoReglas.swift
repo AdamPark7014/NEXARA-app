@@ -238,6 +238,23 @@ enum EdicionProyectoReglas {
 
     static let traerAlcance = Cambio(metodo: .agregar, ruta: "alcance/importar-cotizacion")
 
+    static func ligar(_ actividades: Set<Int>) -> Cambio {
+        Cambio(metodo: .agregar, ruta: "ligar-actividades", cuerpo: ["activityIds": .numeros(actividades.sorted())])
+    }
+
+    /// Por qué no se puede programar una etapa; `nil` = sí se puede.
+    static func noSePuedeProgramar(estado: String?, etapas: Int) -> String? {
+        if estado == "COMPLETED" || estado == "CANCELLED" { return "Reabre el proyecto antes de programar." }
+        return etapas == 0 ? "Primero agrega las etapas." : nil
+    }
+
+    /// Por qué no se puede ligar actividades aquí; `nil` = sí se puede. Lo mismo que pide la API.
+    static func noSePuedeLigar(estado: String?, inicio: String?, fin: String?) -> String? {
+        if estado == "COMPLETED" || estado == "CANCELLED" { return "Reabre el proyecto antes de ligar actividades." }
+        if (inicio ?? "").isEmpty || (fin ?? "").isEmpty { return "Completa las fechas del proyecto para buscar actividades." }
+        return nil
+    }
+
     /// Al responsable no se le saca ni se le cambia el papel: antes se nombra a otro.
     static func esResponsable(_ responsable: Int?, _ f: Forma) -> Bool {
         f.seccion == .equipo && f.id != nil && f.id == responsable

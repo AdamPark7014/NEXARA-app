@@ -22,6 +22,7 @@ import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.data.api.CelebracionDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
@@ -186,15 +187,16 @@ class CapturasActividadesTest {
         )
         val b = a.copy(id = 2L, titulo = "Mantenimiento preventivo CCTV", anNumber = "AN-1043", prioridad = "media", semaforo = "verde", estatus = "Asignada")
         pantalla {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OpenActivityCard(
-                    a = a, index = 0, total = 2, highlighted = false, canReorder = true,
-                    onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
-                )
-                OpenActivityCard(
-                    a = b, index = 1, total = 2, highlighted = false, canReorder = true,
-                    onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
-                )
+            Column(Modifier.padding(16.dp)) {
+                NxGrupo(vidrio = true) {
+                    listOf(a, b).forEachIndexed { i, x ->
+                        if (i > 0) DivisorDeLista()
+                        OpenActivityCard(
+                            a = x, index = i, total = 2, highlighted = false, canReorder = true,
+                            onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
+                        )
+                    }
+                }
             }
         }
         guardar("actividades-cola.png")

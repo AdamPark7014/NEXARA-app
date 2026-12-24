@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxProfundidad
+import androidx.compose.foundation.layout.heightIn
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -76,7 +78,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
@@ -104,6 +105,7 @@ internal fun ActividadesBuscador(
     onFiltros: () -> Unit,
     onRuta: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    conFiltros: Boolean = true,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSearchField(
@@ -112,13 +114,20 @@ internal fun ActividadesBuscador(
             placeholder = "Buscar por actividad, cliente o folio",
             modifier = Modifier.weight(1f),
         )
-        BotonIconoConInsignia(Icons.Outlined.Tune, "Filtros", filtros.cantidad, onFiltros)
-        if (onRuta != null) BotonIconoConInsignia(Icons.Outlined.Map, "Ruta del día", 0, onRuta)
+        if (conFiltros) {
+            BotonIconoConInsignia(
+                Icons.Outlined.Tune,
+                if (filtros.cantidad > 0) "Filtros, ${filtros.cantidad} puestos" else "Filtros",
+                marcado = filtros.cantidad > 0,
+                onClick = onFiltros,
+            )
+        }
+        if (onRuta != null) BotonIconoConInsignia(Icons.Outlined.Map, "Ruta del día", onClick = onRuta)
     }
 }
 
 @Composable
-private fun BotonIconoConInsignia(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, insignia: Int, onClick: () -> Unit) {
+internal fun BotonIconoConInsignia(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, marcado: Boolean = false, onClick: () -> Unit) {
     val c = NxTheme.colors
     Box {
         IconButton(
@@ -128,11 +137,11 @@ private fun BotonIconoConInsignia(icono: androidx.compose.ui.graphics.vector.Ima
                 .clip(NxShapes.Boton)
                 .background(c.card)
                 .border(1.dp, c.borderSubtle, NxShapes.Boton)
-                .semantics { contentDescription = if (insignia > 0) "$descripcion, $insignia puestos" else descripcion },
+                .semantics { contentDescription = descripcion },
         ) {
-            Icon(icono, contentDescription = null, tint = if (insignia > 0) c.brandText else c.fg2, modifier = Modifier.size(20.dp))
+            Icon(icono, contentDescription = null, tint = if (marcado) c.brandText else c.fg2, modifier = Modifier.size(20.dp))
         }
-        if (insignia > 0) {
+        if (marcado) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
@@ -344,15 +353,15 @@ internal fun ProtagonistaActividad(
     val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
     var pidiendoPausa by remember(a.id) { mutableStateOf(false) }
     val secundaria = listOfNotNull(lugar, a.anNumber?.takeIf { it.isNotBlank() }).joinToString(" · ")
-    NxTarjetaVidrio(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    NxTarjetaVidrio(modifier = modifier, contentPadding = PaddingValues(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     Modifier.weight(1f).clickable(role = Role.Button, onClick = onAbrir),
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(ActividadesPremiumRules.dibujo(a), lado = 48.dp)
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(ActividadesPremiumRules.dibujo(a), lado = 44.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(7.dp).clip(CircleShape).background(colorLinea))
@@ -367,13 +376,13 @@ internal fun ProtagonistaActividad(
                         }
                         Text(
                             a.titulo.orEmpty(),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
                             color = c.fg,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (secundaria.isNotEmpty()) {
-                            Text(secundaria, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(secundaria, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -411,11 +420,7 @@ internal fun ProtagonistaActividad(
                     modifier = Modifier.weight(1f),
                 )
                 if (ActividadesPremiumRules.pausaEnTarjeta(a)) {
-                    NxSecondaryButton(
-                        text = "Pausar",
-                        onClick = { pidiendoPausa = true },
-                        icon = Icons.Outlined.Pause,
-                    )
+                    BotonPausar(onClick = { pidiendoPausa = true })
                 }
             }
             InicioRules.motivoNoTerminar(a)?.takeIf { InicioRules.terminarAparte(a) }?.let {
@@ -433,6 +438,26 @@ internal fun ProtagonistaActividad(
                 onPausado()
             },
         )
+    }
+}
+
+/** «Pausar» hundido y con filo, del mismo alto que la acción verde: está a la mano sin competirle (igual que iOS). */
+@Composable
+private fun BotonPausar(onClick: () -> Unit) {
+    val c = NxTheme.colors
+    Row(
+        Modifier
+            .heightIn(min = NxProfundidad.BotonAlto)
+            .clip(NxShapes.Boton)
+            .background(c.sunken)
+            .border(1.dp, c.border, NxShapes.Boton)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Outlined.Pause, contentDescription = null, tint = c.fg, modifier = Modifier.size(18.dp))
+        Text("Pausar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
     }
 }
 

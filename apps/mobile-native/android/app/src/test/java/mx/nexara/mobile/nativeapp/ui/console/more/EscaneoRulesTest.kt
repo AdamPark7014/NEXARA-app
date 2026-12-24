@@ -72,6 +72,35 @@ class EscaneoRulesTest {
     }
 
     @Test
+    fun traspasoPideDosAlmacenesDistintos() {
+        val todos = listOf(StockAlmacenDto(id = 1, name = "Matriz"), StockAlmacenDto(id = 3, name = "Bodega"))
+        assertEquals(listOf(1L), EscaneoRules.almacenesPara(Movimiento.TRASPASO, existencias, todos).map { it.id })
+        assertEquals(listOf(3L), EscaneoRules.destinosDeTraspaso(1, existencias, todos).map { it.id })
+        assertEquals("Elige de qué almacén sale.", EscaneoRules.errorMovimiento(1.0, null, null, Movimiento.TRASPASO))
+        assertEquals("Elige a qué almacén llega.", EscaneoRules.errorMovimiento(1.0, 1, 3.0, Movimiento.TRASPASO))
+        assertEquals(
+            "El almacén de origen y el de destino deben ser distintos.",
+            EscaneoRules.errorMovimiento(1.0, 1, 3.0, Movimiento.TRASPASO, destinoId = 1),
+        )
+        assertEquals("No alcanza: en ese almacén hay 3.", EscaneoRules.errorMovimiento(4.0, 1, 3.0, Movimiento.TRASPASO, 3))
+        assertNull(EscaneoRules.errorMovimiento(3.0, 1, 3.0, Movimiento.TRASPASO, 3))
+    }
+
+    @Test
+    fun ajustesYDevolucionComoEnLaWeb() {
+        assertEquals("ADJUSTMENT", Movimiento.AJUSTE_ALTA.api)
+        assertEquals("ADJUSTMENT", Movimiento.AJUSTE_BAJA.api)
+        assertEquals(1, EscaneoRules.almacenesPara(Movimiento.AJUSTE_BAJA, existencias, null).size)
+        assertEquals(2, EscaneoRules.almacenesPara(Movimiento.AJUSTE_ALTA, existencias, null).size)
+        assertEquals(2, EscaneoRules.almacenesPara(Movimiento.DEVOLUCION, existencias, null).size)
+        assertEquals("Elige a qué almacén entra.", EscaneoRules.errorMovimiento(1.0, null, null, Movimiento.DEVOLUCION))
+        assertEquals("No alcanza: en ese almacén hay 3.", EscaneoRules.errorMovimiento(4.0, 1, 3.0, Movimiento.AJUSTE_BAJA))
+        assertEquals("Motivo del ajuste (opcional)", EscaneoRules.etiquetaNota(Movimiento.AJUSTE_BAJA, false))
+        assertEquals("¿Para qué es?", EscaneoRules.etiquetaNota(Movimiento.SALIDA, false))
+        assertEquals("Nota (opcional)", EscaneoRules.etiquetaNota(Movimiento.SALIDA, true))
+    }
+
+    @Test
     fun accionSegunElPrestamo() {
         fun con(status: String?) = HerramientaPorCodigoDto(prestamo = status?.let { PrestamoEscaneadoDto(id = 1, status = it) })
         assertEquals(AccionHerramienta.ENTREGAR, EscaneoRules.accion(con("APPROVED")))

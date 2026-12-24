@@ -41,7 +41,7 @@ def con_retratos(x):
     if not isinstance(x, dict):
         return x
     x = {k: con_retratos(v) for k, v in x.items()}
-    nombre = x.get("nombre") or x.get("name")
+    nombre = x.get("nombre") or x.get("name") or x.get("userName")
     foto = retrato(nombre) if nombre else None
     if foto and not x.get("avatarUrl"):
         x["avatarUrl"] = foto
@@ -103,6 +103,9 @@ class Api(BaseHTTPRequestHandler):
         rol = ROLES[estado["rol"]]
         if clave == "auth/login":
             usuario = dict(rol["sesion"], avatarUrl=retrato(rol["sesion"]["nombre"]))
+            # Lo que decide por el correo de dirección (mapa del equipo, trayectorias) también se ve, como en el demo de iPhone.
+            if estado["rol"] == "direccion":
+                usuario["email"] = "gerencia@nexara.com.mx"
             return self.json({"access_token": "demo", "expiresAt": VENCE, "user": usuario})
         if clave.startswith("auth/session"):
             return self.json({"access_token": "demo", "expiresAt": VENCE})

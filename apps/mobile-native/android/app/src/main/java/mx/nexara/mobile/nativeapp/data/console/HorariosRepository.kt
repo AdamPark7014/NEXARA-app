@@ -6,6 +6,8 @@ import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AjusteHorarioRequest
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.HorarioDeSiempreDto
+import mx.nexara.mobile.nativeapp.data.api.HorarioDeSiempreRequest
 import mx.nexara.mobile.nativeapp.data.api.HorariosApi
 import mx.nexara.mobile.nativeapp.data.api.HorariosEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MiHorarioDto
@@ -37,6 +39,12 @@ class HorariosRepository(context: Context) {
     suspend fun programar(body: ProgramarHorarioRequest): ProgramarHorarioDto = withContext(Dispatchers.IO) { escritura.programar(body) }
 
     suspend fun quitar(userId: Long, fecha: String) = withContext(Dispatchers.IO) { escritura.quitar(QuitarHorarioRequest(userId, fecha)) }
+
+    /** Siempre del servidor: guardar encima de uno viejo borraría lo que otro puso. */
+    suspend fun deSiempre(userId: Long): HorarioDeSiempreDto? =
+        withContext(Dispatchers.IO) { escritura.deSiempre().firstOrNull { it.userId == userId } }
+
+    suspend fun guardarDeSiempre(body: HorarioDeSiempreRequest) = withContext(Dispatchers.IO) { escritura.guardarDeSiempre(body).close() }
 
     suspend fun cambiarSalida(userId: Long, fecha: String, hasta: String, motivo: String, extender: Boolean) =
         withContext(Dispatchers.IO) {

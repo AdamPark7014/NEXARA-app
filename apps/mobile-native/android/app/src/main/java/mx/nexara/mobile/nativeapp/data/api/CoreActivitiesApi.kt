@@ -543,6 +543,15 @@ data class GeocercaAlertaDto(
     val justificacion: String? = null,
     val fotoUrl: String? = null,
     val justificadaAt: String? = null,
+    /** Revisión del jefe: `pendiente` | `aceptada` | `objetada`; null si aún no justifica (o es de antes). */
+    val revision: String? = null,
+    val notaRevision: String? = null,
+)
+
+/** `decision`: `aceptar` | `objetar` (objetar exige nota de 5 letras o más). */
+data class RevisarZonaRequest(
+    val decision: String,
+    val nota: String? = null,
 )
 
 data class GeocercaDto(
@@ -725,6 +734,8 @@ data class EvidenceCampoFotoRequest(
     /** ISO-8601 de cuando se tomó. */
     val capturedAt: String? = null,
 )
+
+data class QuitarCampoFotoRequest(val momento: String)
 
 /**
  * Respuesta de `POST activity-evidence/:id/campos/:fieldId/foto` (y de `…/foto/quitar`).
@@ -1007,6 +1018,8 @@ data class HerramientasChecklistDto(
     val listos: Int? = null,
     val pendientes: List<String>? = null,
     val completo: Boolean? = null,
+    /** El responsable lleva su kit personal. */
+    val usesPersonalKit: Boolean? = null,
 )
 
 /** `POST me/activities/:id/herramientas/:requirementId/check`. */
@@ -1670,6 +1683,14 @@ interface CoreActivitiesApi {
         @Body body: EvidenceCampoFotoRequest,
     ): ResponseBody
 
+    /** Quitar la foto de un campo: el hueco queda pendiente otra vez. Contesta todos los campos. */
+    @POST("activity-evidence/{id}/campos/{campoId}/foto/quitar")
+    suspend fun quitarCampoFoto(
+        @Path("id") activityId: Long,
+        @Path("campoId") campoId: Long,
+        @Body body: QuitarCampoFotoRequest,
+    ): List<EvidenceCampoDto>
+
     @POST("activity-evidence/{id}/service-sheet-pdf")
     suspend fun serviceSheetPdf(
         @Path("id") activityId: Long,
@@ -1712,6 +1733,14 @@ interface CoreActivitiesApi {
         @Path("id") activityId: Long,
         @Path("alertId") alertId: Long,
         @Body body: JustificarZonaRequest,
+    ): GeocercaAlertaDto
+
+    /** El jefe directo (o dirección) acepta u objeta la justificación. */
+    @POST("activity-evidence/{id}/geocerca/alertas/{alertId}/revision")
+    suspend fun revisarZona(
+        @Path("id") activityId: Long,
+        @Path("alertId") alertId: Long,
+        @Body body: RevisarZonaRequest,
     ): GeocercaAlertaDto
 
     @POST("activity-evidence/{id}/exit-photo")

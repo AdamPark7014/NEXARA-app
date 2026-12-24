@@ -217,7 +217,7 @@ object DeepLinkParser {
                     entityId = second?.toLongOrNull()?.takeIf { it > 0L } ?: params.longParam("highlight"),
                     params = extra,
                 )
-            // El organigrama no está en la app (es de escritorio): `/erp/organigrama` y
+            // El organigrama no es un módulo (se abre desde el Perfil o Usuarios): `/erp/organigrama` y
             // `/erp/hr/orgchart` caen en la casa de Core, como todo lo que no existe aquí.
             // `/erp/hr/attendance` y `/erp/hr/lunch-breaks` (appUrls viejos) → Asistencias.
             first == "hr" && second in ATTENDANCE_SEGMENTS -> module(CoreKeys.ATTENDANCE, params = extra)

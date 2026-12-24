@@ -138,9 +138,9 @@ struct InicioDirectorV2Contenido: View {
         } else {
             // Maqueta aprobada 21-12 («Exacto de eso hablo»): mapa de todos, lo que le toca decidir, cómo va cada puesto
             // y el equipo de hoy. «Hoy en NEXARA» salió: a Adam no le gustó; sus cifras van como filas del equipo.
-            filaAsignar
             mapaDelEquipo
             seccionEsperas
+            filaAsignar
             rankingPuestos
             seccionEquipo
         }
@@ -170,8 +170,7 @@ struct InicioDirectorV2Contenido: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 0.5))
+        .nxVidrio()
     }
 
     // MARK: 0 · El equipo en campo, en un mapa
@@ -601,7 +600,7 @@ private struct FilaEspera: View {
         .padding(.leading, NxSpacing.screenH)
         .padding(.trailing, puedeDeslizar && !tamano.isAccessibilitySize ? 8 : NxSpacing.screenH)
         .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -611,12 +610,11 @@ private struct FilaEspera: View {
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // Hasta dos renglones (capataz 13-12): en uno se cortaba justo el proveedor de la orden de compra.
             Text(espera.titulo)
                 .font(NxV2Type.cuerpoFuerte)
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.leading)
-                .lineLimit(tamano.isAccessibilitySize ? nil : 2)
+                .lineLimit(tamano.isAccessibilitySize ? nil : 1)
                 .truncationMode(.tail)
             Text(espera.solicita ?? espera.detalle)
                 .font(NxV2Type.secundario)

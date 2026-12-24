@@ -180,3 +180,11 @@ correcciones/actividad/{id} <- me/activities
 correcciones/vehiculo/{id} <- vehicles/ficha/flotilla
 correcciones/permiso/8104
 correcciones/kit/{id} <- tool-requests/kits/users
+stock/resumen
+stock/por-recibir
+documentos/resumen
+reuniones/tablero
+gestion-viaticos/por-facturar
+users/delegated/contexto
+activities/{id}/recomendaciones <- me/activities
+vehicles/por-actividad/{id} <- me/activities

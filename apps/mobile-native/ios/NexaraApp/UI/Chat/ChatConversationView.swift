@@ -299,7 +299,7 @@ struct ChatComposeBar: View {
     private var campoDeTexto: some View {
         TextField("", text: $draft, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
             .lineLimit(1...5)
-            .font(NxV2Type.cuerpo)
+            .font(NxV2Type.lectura)
             .foregroundStyle(NxColors.fg)
             .tint(NxColors.brand)
             .padding(.horizontal, 14)

@@ -152,6 +152,7 @@ internal fun EscanerDeCodigos(
                         codigo = actual.codigo,
                         repo = repo,
                         onCreado = { buscar(actual.codigo, avisoPrevio = "Producto dado de alta.") },
+                        onLigado = { buscar(actual.codigo, avisoPrevio = "Código ligado a $it. Desde ahora el lector lo reconoce.") },
                         onCancelar = { resultado = null },
                     )
                 } else {

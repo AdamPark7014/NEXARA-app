@@ -40,6 +40,14 @@ interface EscaneoApi {
     @POST("stock/products/por-codigo")
     suspend fun altaPorCodigo(@Body body: AltaPorCodigoRequest): ProductoCodigoDto
 
+    /** El catálogo de productos, para ligar un código a uno que ya existe. */
+    @GET("catalog/products")
+    suspend fun buscarProductos(@Query("q") q: String, @Query("take") take: Int = 12): ProductosDeCatalogoDto
+
+    /** Liga un código de barras a un producto que ya existe (`stock.manage`); 409 si el código o el producto ya tienen otro. */
+    @retrofit2.http.PATCH("stock/products/{id}/codigo-barras")
+    suspend fun ligarCodigo(@Path("id") productId: Long, @Body body: LigarCodigoRequest): ProductoCodigoDto
+
     /** `POST stock/movements/por-codigo` (`stock.manage`): entrada o salida con solo el código. */
     @POST("stock/movements/por-codigo")
     suspend fun movimientoPorCodigo(@Body body: MovimientoPorCodigoRequest): MovimientoPorCodigoDto
@@ -62,6 +70,18 @@ interface EscaneoApi {
         @Path("id") movimientoId: Long,
         @Part fotos: List<MultipartBody.Part>,
     ): ResponseBody
+
+    /** `GET stock/reservations` (`stock.view`): lo apartado de un artículo que sigue vigente. */
+    @GET("stock/reservations")
+    suspend fun apartados(@Query("productId") productId: Long): List<ApartadoDto>
+
+    /** `POST stock/reservations` (`stock.manage`): aparta sin sacarlo del almacén. */
+    @POST("stock/reservations")
+    suspend fun apartar(@Body body: ApartarBody): ResponseBody
+
+    /** `PATCH stock/reservations/:id/release` (`stock.manage`): regresa lo apartado a lo disponible. */
+    @retrofit2.http.PATCH("stock/reservations/{id}/release")
+    suspend fun liberarApartado(@Path("id") id: Long): ResponseBody
 
     /** `GET warehouse` (`warehouse.view`): almacenes de la empresa, para elegir destino. */
     @GET("warehouse")
@@ -107,6 +127,10 @@ interface EscaneoApi {
 }
 
 // ── Almacén ──────────────────────────────────────────────────────────────────
+
+data class ProductosDeCatalogoDto(val data: List<ProductoCodigoDto>? = null)
+
+data class LigarCodigoRequest(val codigo: String, val reemplazar: Boolean? = null)
 
 data class ProductoCodigoDto(
     val id: Long? = null,
@@ -177,7 +201,7 @@ data class AltaPorCodigoRequest(
 
 data class MovimientoPorCodigoRequest(
     val codigo: String,
-    /** RECEIPT (entrada) | DISPATCH (salida). */
+    /** RECEIPT (entrada) | DISPATCH (salida) | TRANSFER (los dos almacenes) | RETURN | ADJUSTMENT. */
     val type: String,
     val quantity: Double,
     val fromWarehouseId: Long? = null,
@@ -187,6 +211,25 @@ data class MovimientoPorCodigoRequest(
     val activityId: Long? = null,
     val series: List<String>? = null,
     val recibidoPorId: Long? = null,
+)
+
+/** Material apartado. `quantity` es `Decimal`: llega como texto. */
+data class ApartadoDto(
+    val id: Long? = null,
+    val quantity: String? = null,
+    val reason: String? = null,
+    val expiresAt: String? = null,
+    val warehouse: StockAlmacenDto? = null,
+    val createdBy: StockPersonaDto? = null,
+)
+
+data class ApartarBody(
+    val productId: Long,
+    val warehouseId: Long,
+    val quantity: Double,
+    val reason: String,
+    /** AAAA-MM-DD. */
+    val expiresAt: String? = null,
 )
 
 /** Alguien que puede recibir material de almacén. */

@@ -561,6 +561,14 @@ final class CoreRepository {
         return try decode([EvidenceCampo].self, from: data)
     }
 
+    /// Quitar la foto de un campo: el hueco queda pendiente otra vez. Sin cola: encolado, borraría la que se tomó después.
+    func quitarCampoPhoto(activityId: Int, campoId: Int, momento: String) async throws -> [EvidenceCampo] {
+        let data = try await api.postJSON(
+            "activity-evidence/\(activityId)/campos/\(campoId)/foto/quitar", body: ["momento": momento], soloEnLinea: true
+        )
+        return try decode([EvidenceCampo].self, from: data)
+    }
+
     func submitServiceSheetPdf(activityId: Int, pdfDataUrl: String, correction: Bool) async throws -> EvidenceFlowState? {
         let payload = ServiceSheetPdfPayload(pdfUrl: pdfDataUrl)
         if correction {

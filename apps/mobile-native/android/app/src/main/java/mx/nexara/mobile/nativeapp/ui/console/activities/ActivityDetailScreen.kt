@@ -308,7 +308,8 @@ fun ActivityDetailScreen(
 
     Scaffold(
         snackbarHost = { NxSnackbarHost(snackbarHostState) },
-        containerColor = c.surface,
+        containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeFondo(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         bottomBar = {
             // «Iniciar» y «Reanudar» mandan también en Evidencias: sin ellos el reloj
             // no corre. La captura del paso queda a mano como secundaria.
@@ -529,6 +530,12 @@ fun ActivityDetailScreen(
                                             ?.let { l -> "${l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }}/${l.size}" },
                                     )
                                     ActivityFactsStrip(detail = detail, sesion = sesion)
+                                    // «Pedirle apoyo solo en esta»: la cotización que se trabaja en esta actividad.
+                                    CotizacionAbiertaSection(
+                                        activityId = detail.id,
+                                        refreshKey = recarga,
+                                        onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
+                                    )
                                     // Trayecto (29-10): ida al sitio y regreso a la oficina, medidos aparte del reloj.
                                     if (captura && !despachador) {
                                         TrayectoCard(
@@ -548,6 +555,10 @@ fun ActivityDetailScreen(
                                     HerramientasChecklistSection(
                                         activityId = detail.id,
                                         refreshKey = recarga,
+                                        puedeGestionar = canManage,
+                                        puedeDefinir = canManage && !TrayectoRules.cancelada(detail.estatus) &&
+                                            !TrayectoRules.entregada(detail.estatus, !flow?.exitPhotoUrl.isNullOrBlank()),
+                                        onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
                                     )
                                     // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
                                     DatosDeEquiposSection(activityId = detail.id, puedeLlenar = captura, refreshKey = recarga)

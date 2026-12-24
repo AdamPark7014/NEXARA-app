@@ -86,6 +86,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds.FormState
+import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoRapido
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconBadge
@@ -1078,6 +1079,17 @@ internal fun ActivityFormPanel(
                 enabled = false,
                 label = { Text("Cliente (automático)") },
                 modifier = Modifier.fillMaxWidth(),
+            )
+            ProyectoRapido(
+                onCreado = { p ->
+                    projects = projects.filter { it.id != p.id } + p
+                    // Lista vacía = sin filtro de sector: meter uno aquí escondería los demás proyectos.
+                    val cliente = p.client
+                    if (cliente != null && sectorClients.isNotEmpty() && sectorClients.none { it.serviceClientId == cliente.id }) {
+                        sectorClients = sectorClients + SectorClient(cliente.id, cliente.name.orEmpty(), 0L)
+                    }
+                    form = form.copy(projectId = p.id, clientId = cliente?.id)
+                },
             )
         } else {
             Text(

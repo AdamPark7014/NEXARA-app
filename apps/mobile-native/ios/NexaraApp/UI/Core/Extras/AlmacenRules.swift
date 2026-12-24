@@ -46,6 +46,26 @@ enum AlmacenReglas {
         )
     }
 
+    /// Crea órdenes de compra y da de alta proveedores: lo mismo que pide `POST procurement/purchase-orders`.
+    static func creaOrdenes(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("procurement.manage") } ?? false
+    }
+
+    /// Elige al proveedor de una comparación, lo que crea la orden: lo mismo que pide `POST procurement/rfq/:id/award`.
+    static func apruebaCompras(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("procurement.approve") } ?? false
+    }
+
+    /// Da de alta y corrige artículos: lo mismo que pide `POST catalog/products`.
+    static func corrigeArticulos(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("catalog.manage") } ?? false
+    }
+
+    /// Da de alta y corrige almacenes: lo mismo que pide `POST warehouse`.
+    static func administraAlmacenes(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("warehouse.manage") } ?? false
+    }
+
     /// Solo quien opera escanea: registrar entradas y salidas es suyo.
     static func muestraEscaner(_ perfil: Perfil) -> Bool { perfil == .opera }
 
@@ -62,8 +82,8 @@ enum AlmacenReglas {
         case .direccion:
             return "Aquí solo consultas: toda la empresa. Registrar entradas, salidas y altas lo hace quien opera el almacén."
         case .opera:
-            return "Con el escáner se consultan productos, se dan de alta y se registran entradas y salidas. "
-                + "Traspasos, ajustes y costos se hacen desde la computadora."
+            return "Los movimientos se registran con el escáner o tocando un producto en «Inventario». "
+                + "Los costos se ven en la computadora."
         case .consulta:
             return "Solo consulta. Registrar entradas, salidas y altas lo hace quien opera el almacén."
         }
@@ -83,7 +103,7 @@ enum AlmacenReglas {
 
     static func vacioMovimientos(_ perfil: Perfil) -> String {
         perfil == .opera
-            ? "Cada entrada y salida que registres con el escáner queda aquí, con quién la hizo."
+            ? "Cada movimiento que registres queda aquí, con quién lo hizo."
             : "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 

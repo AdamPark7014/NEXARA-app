@@ -69,6 +69,27 @@ enum ActivityGeofence {
         )
     }
 
+    /// Texto del chip de una salida, el mismo que la web (Android `ActivityGeofence.estadoAlerta`).
+    static func estadoAlerta(status: String, revision: String?) -> String {
+        if revision == "objetada" { return "Objetada" }
+        guard status.uppercased() == "JUSTIFICADA" else { return "Sin justificar" }
+        switch revision {
+        case "aceptada": return "Justificada · aceptada"
+        case "pendiente": return "Justificada · por revisar"
+        default: return "Justificada"
+        }
+    }
+
+    /// Ya la justificó y nadie la ha revisado: el jefe puede aceptarla u objetarla.
+    static func porRevisar(status: String, revision: String?) -> Bool {
+        status.uppercased() == "JUSTIFICADA" && (revision == nil || revision == "pendiente")
+    }
+
+    /// Mínimo de letras de la nota al objetar (lo mismo que pide la API).
+    static func notaObjecionLista(_ nota: String) -> Bool {
+        nota.trimmingCharacters(in: .whitespacesAndNewlines).count >= 5
+    }
+
     /// Hora de la empresa: la jornada y las salidas de zona se leen en Puebla, no en
     /// el huso del teléfono.
     static let zona: TimeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
@@ -178,12 +199,15 @@ struct ActivityGeofenceAlert: Codable, Identifiable, Hashable {
     let justificacion: String?
     let fotoUrl: String?
     let justificadaAt: String?
+    /// Revisión del jefe: `pendiente` | `aceptada` | `objetada`; `nil` si aún no justifica (o es de antes).
+    let revision: String?
+    let notaRevision: String?
     let latitude: Double?
     let longitude: Double?
 
     private enum CodingKeys: String, CodingKey {
         case id, detectedAt, returnedAt, distanciaM, maxDistanciaM, radioM, status, abierta
-        case justificacion, fotoUrl, justificadaAt, latitude, longitude
+        case justificacion, fotoUrl, justificadaAt, revision, notaRevision, latitude, longitude
     }
 
     init(from decoder: Decoder) throws {
@@ -201,6 +225,8 @@ struct ActivityGeofenceAlert: Codable, Identifiable, Hashable {
         justificacion = c.geofenceString(.justificacion)
         fotoUrl = c.geofenceString(.fotoUrl)
         justificadaAt = c.geofenceString(.justificadaAt)
+        revision = c.geofenceString(.revision)
+        notaRevision = c.geofenceString(.notaRevision)
         latitude = c.geofenceDouble(.latitude)
         longitude = c.geofenceDouble(.longitude)
     }
@@ -208,6 +234,13 @@ struct ActivityGeofenceAlert: Codable, Identifiable, Hashable {
     var isJustified: Bool { status.uppercased() == ActivityGeofenceAlert.statusJustificada }
     var hasJustificationText: Bool {
         !(justificacion ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    var estadoTexto: String { ActivityGeofence.estadoAlerta(status: status, revision: revision) }
+    var porRevisar: Bool { ActivityGeofence.porRevisar(status: status, revision: revision) }
+    /// Por qué se la regresaron; sin esto, quien salió no lo sabía.
+    var textoObjecion: String? {
+        guard revision == "objetada", let nota = notaRevision, !nota.isEmpty else { return nil }
+        return "Objetada: «\(nota)». Hay que volver a justificar o regresar al punto."
     }
     var hasPhoto: Bool { !(fotoUrl ?? "").isEmpty }
 }
@@ -293,5 +326,23 @@ final class ActivityGeofenceRepository {
         } catch {
             throw ApiError.decoding(error)
         }
+    }
+
+    /// El jefe directo (o dirección) acepta u objeta la justificación. `notaObjecion` `nil` = aceptar.
+    func revisar(activityId: Int, alertId: Int, notaObjecion: String?) async throws {
+        struct Body: Encodable {
+            let decision: String
+            let nota: String?
+        }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "activity-evidence/\(activityId)/geocerca/alertas/\(alertId)/revision",
+            body: Body(
+                decision: notaObjecion == nil ? "aceptar" : "objetar",
+                nota: notaObjecion?.trimmingCharacters(in: .whitespacesAndNewlines)
+            ),
+            soloEnLinea: true
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.EtapaPropuestaDto
 import mx.nexara.mobile.nativeapp.data.api.OcupacionDePersonaDto
+import mx.nexara.mobile.nativeapp.data.api.PropuestaProgramacionDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.VisibleUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
@@ -36,6 +40,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
@@ -49,6 +54,8 @@ private sealed interface PasoEdicion {
     data object Lista : PasoEdicion
     data object Ficha : PasoEdicion
     data object Documentos : PasoEdicion
+    data object Ligar : PasoEdicion
+    data object Programar : PasoEdicion
     data class Renglon(val antes: EdicionProyectoRules.Forma) : PasoEdicion
 }
 
@@ -56,6 +63,9 @@ private sealed interface PasoEdicion {
 private class Guardado(
     val guardando: Boolean,
     val error: String?,
+    /** Lo que pasó con lo último que se hizo; se lee arriba de la lista. */
+    val aviso: String?,
+    val avisar: (String) -> Unit,
     /** Corre la llamada; si sale bien el proyecto queda al día y se regresa a la lista. */
     val correr: (suspend (EdicionProyectoRepository) -> ProyectoDetalleDto) -> Unit,
 )
@@ -80,19 +90,22 @@ fun EdicionProyectoHoja(
     var paso by remember(id) { mutableStateOf<PasoEdicion>(PasoEdicion.Lista) }
     var guardando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var aviso by remember { mutableStateOf<String?>(null) }
     var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
 
     LaunchedEffect(Unit) { personas = runCatching { ConsoleRepository(context).usersFetch() }.getOrDefault(emptyList()) }
 
     fun ir(a: PasoEdicion) {
         error = null
+        aviso = null
         paso = a
     }
 
-    val guardado = Guardado(guardando, error) { llamada ->
+    val guardado = Guardado(guardando, error, aviso, { aviso = it }) { llamada ->
         if (!guardando) {
             guardando = true
             error = null
+            aviso = null
             scope.launch {
                 runCatching { llamada(repo) }
                     .onSuccess {
@@ -121,6 +134,8 @@ fun EdicionProyectoHoja(
         PasoEdicion.Lista -> ListaDelPlan(p, seccion, guardado, ::ir, onCerrar)
         PasoEdicion.Ficha -> HojaFicha(p, personas, guardado, volver)
         PasoEdicion.Documentos -> HojaSubirDocumentos(id, repo, guardado, volver)
+        PasoEdicion.Programar -> HojaProgramar(id, repo, personas, guardado, volver)
+        PasoEdicion.Ligar -> HojaLigarActividades(p, id, repo, guardado, volver)
         is PasoEdicion.Renglon -> HojaRenglon(p, id, repo, actual.antes, personas, guardado, volver)
     }
 }
@@ -151,6 +166,7 @@ private fun Opciones(opciones: List<Pair<String, String>>, elegida: String, onEl
 @Composable
 private fun ListaDelPlan(p: ProyectoDetalleDto, seccion: Seccion?, g: Guardado, onIr: (PasoEdicion) -> Unit, onCerrar: () -> Unit) {
     NxSheet(onDismiss = onCerrar, titulo = seccion?.titulo ?: "Editar el plan", fraccionDeAlto = ALTO, etiquetaCancelar = "Cerrar") {
+        g.aviso?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.BrandDark) }
         if (seccion == null) {
             NxGrupo(titulo = "Proyecto") {
                 NxFila(
@@ -164,7 +180,24 @@ private fun ListaDelPlan(p: ProyectoDetalleDto, seccion: Seccion?, g: Guardado, 
         Seccion.entries.filter { seccion == null || it == seccion }.forEach { s ->
             GrupoDelPlan(p, s, g, onIr)
         }
-        if (seccion == null) GrupoDeDocumentos(p, g, onIr)
+        if (seccion == null) {
+            val motivo = EdicionProyectoRules.noSePuedeLigar(p.status, p.startDate, p.endDate)
+            val sinPrograma = EdicionProyectoRules.noSePuedeProgramar(p.status, p.milestones.orEmpty().size)
+            NxGrupo(titulo = "Actividades") {
+                NxFila(
+                    principal = "Programar una etapa",
+                    secundario = sinPrograma ?: "Una actividad por día de trabajo, con quien la lleva",
+                    onClick = if (sinPrograma == null) ({ onIr(PasoEdicion.Programar) }) else null,
+                )
+                NxFila(
+                    principal = "Ligar actividades que ya existen",
+                    secundario = motivo ?: "Del mismo cliente, sin proyecto y dentro de estas fechas",
+                    onClick = if (motivo == null) ({ onIr(PasoEdicion.Ligar) }) else null,
+                    separador = false,
+                )
+            }
+            GrupoDeDocumentos(p, g, onIr)
+        }
         ErrorDeLaHoja(g.error)
     }
 }
@@ -242,6 +275,198 @@ private fun GrupoDeDocumentos(p: ProyectoDetalleDto, g: Guardado, onIr: (PasoEdi
 private fun unir(vararg partes: String?): String = partes.mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(" · ")
 
 private fun etiqueta(s: Seccion, valor: String?): String? = EdicionProyectoRules.opciones(s).firstOrNull { it.first == valor }?.second
+
+// ── Programar una etapa ────────────────────────────────────────────────────
+
+/** Primero la etapa; luego sus fechas y su gente. Repetirla no duplica: la API solo crea los días que faltan. */
+@Composable
+private fun HojaProgramar(proyectoId: Long, repo: EdicionProyectoRepository, personas: List<VisibleUserDto>, g: Guardado, onVolver: () -> Unit) {
+    var propuesta by remember { mutableStateOf<PropuestaProgramacionDto?>(null) }
+    var fallo by remember { mutableStateOf<String?>(null) }
+    var intento by remember { mutableStateOf(0) }
+    var etapa by remember { mutableStateOf<EtapaPropuestaDto?>(null) }
+
+    LaunchedEffect(intento) {
+        fallo = null
+        try {
+            propuesta = repo.programacion(proyectoId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            fallo = e.toUserMessage("No se pudo preparar la programación")
+        }
+    }
+
+    val elegida = etapa
+    val datos = propuesta
+    if (elegida != null && datos != null) {
+        HojaProgramarEtapa(proyectoId, elegida, datos, personas, g) { if (!g.guardando) etapa = null }
+        return
+    }
+    NxSheet(onDismiss = onVolver, titulo = "Programar una etapa", fraccionDeAlto = ALTO, etiquetaCancelar = "Volver") {
+        when {
+            fallo != null -> {
+                ErrorDeLaHoja(fallo)
+                NxSecondaryButton(text = "Reintentar", onClick = { intento++ }, modifier = Modifier.fillMaxWidth())
+            }
+            datos == null -> Nota("Preparando las etapas…")
+            else -> NxGrupo(titulo = "¿Cuál?") {
+                datos.etapas.orEmpty().filter { it.hitoId != null }.forEach { e ->
+                    val hechas = e.programadas.orEmpty().size
+                    NxFila(
+                        principal = e.nombre.orEmpty().ifEmpty { "Etapa" },
+                        secundario = unir(
+                            listOfNotNull(ProyectosRules.fechaCorta(e.inicio), ProyectosRules.fechaCorta(e.fin)).distinct().joinToString(" al "),
+                            if (hechas == 0) "Sin programar" else if (hechas == 1) "1 actividad programada" else "$hechas actividades programadas",
+                        ),
+                        onClick = { etapa = e },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HojaProgramarEtapa(
+    proyectoId: Long,
+    etapa: EtapaPropuestaDto,
+    propuesta: PropuestaProgramacionDto,
+    personas: List<VisibleUserDto>,
+    g: Guardado,
+    onVolver: () -> Unit,
+) {
+    val hoy = propuesta.proyecto?.hoy?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() } ?: NxFormat.hoyMexico()
+    val sitios = propuesta.proyecto?.siteCount?.takeIf { it > 0 }
+    var f by remember(etapa) {
+        mutableStateOf(
+            ProgramarProyectoRules.Forma(
+                hitoId = etapa.hitoId ?: 0,
+                inicio = etapa.inicio.orEmpty().take(10),
+                fin = etapa.fin.orEmpty().take(10),
+                persona = etapa.responsableId,
+            ),
+        )
+    }
+    val total = ProgramarProyectoRules.porCrear(f, hoy, sitios)
+    val falta = ProgramarProyectoRules.falta(f, hoy, sitios)
+
+    NxSheet(
+        onDismiss = onVolver,
+        titulo = etapa.nombre.orEmpty().ifEmpty { "Etapa" },
+        fraccionDeAlto = ALTO,
+        etiquetaAccion = if (falta == null) ProgramarProyectoRules.boton(total) else "Crear actividades",
+        accionHabilitada = falta == null && !g.guardando,
+        accionCargando = g.guardando,
+        onAccion = {
+            g.correr { repo ->
+                val r = repo.programar(proyectoId, ProgramarProyectoRules.cuerpo(f))
+                val despues = r.proyecto ?: repo.proyecto(proyectoId)
+                g.avisar(
+                    ProgramarProyectoRules.resultado(
+                        creadas = r.creadas.orEmpty().size,
+                        yaEstaban = r.omitidas.orEmpty().any { it.activityId != null },
+                        fallidas = r.fallidas.orEmpty().size,
+                        apoyosFallidos = r.apoyosFallidos.orEmpty().size,
+                    ),
+                )
+                despues
+            }
+        },
+        etiquetaCancelar = "Volver",
+    ) {
+        DatePickerField(label = "Primer día", value = f.inicio, onValueChange = { f = f.copy(inicio = it) })
+        DatePickerField(label = "Último día", value = f.fin, onValueChange = { f = f.copy(fin = it) })
+        QuienLoLleva("Quién la lleva", f.persona, personas, limpiar = false) { f = f.copy(persona = it, apoyo = f.apoyo - setOfNotNull(it)) }
+        val nombres = personas.associate { it.id to it.nombre }
+        if (f.apoyo.isNotEmpty()) {
+            NxGrupo(titulo = "De apoyo") {
+                f.apoyo.forEach { id ->
+                    NxFila(principal = nombres[id] ?: "Otra persona", fin = { NxTextButton("Quitar", onClick = { f = f.copy(apoyo = f.apoyo - id) }) })
+                }
+            }
+        }
+        QuienLoLleva("Sumar a alguien de apoyo", null, personas.filter { it.id != f.persona && it.id !in f.apoyo }) { quien ->
+            if (quien != null) f = f.copy(apoyo = f.apoyo + quien)
+        }
+        if (sitios != null && sitios > 1) {
+            NxGrupo {
+                NxFila(
+                    principal = "Una por sitio",
+                    secundario = "El proyecto tiene $sitios sitios",
+                    fin = { Checkbox(checked = f.porSitio, onCheckedChange = null) },
+                    onClick = { f = f.copy(porSitio = !f.porSitio) },
+                    separador = false,
+                )
+            }
+        }
+        ProgramarProyectoRules.avisos(f, hoy, propuesta.proyecto?.inicio, propuesta.proyecto?.fin).forEach { Nota(it) }
+        ErrorDeLaHoja(g.error)
+        if (g.error == null) falta?.let { Nota(it) }
+    }
+}
+
+// ── Ligar actividades ──────────────────────────────────────────────────────
+
+/** Las que se crearon sueltas y son de esta obra: se marcan y quedan en el proyecto. Solo se ligan, no cambian de estatus. */
+@Composable
+private fun HojaLigarActividades(p: ProyectoDetalleDto, proyectoId: Long, repo: EdicionProyectoRepository, g: Guardado, onVolver: () -> Unit) {
+    var actividades by remember { mutableStateOf<List<ProyectoActividadDto>?>(null) }
+    var fallo by remember { mutableStateOf<String?>(null) }
+    var intento by remember { mutableStateOf(0) }
+    var elegidas by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    // Con el proyecto de ahora: si alguien más ligó una, al chocar se vuelve a leer la lista.
+    LaunchedEffect(intento, p, g.error) {
+        fallo = null
+        try {
+            val lista = repo.actividadesSinProyecto(proyectoId).filter { it.id != null }
+            actividades = lista
+            elegidas = elegidas intersect lista.mapNotNull { it.id }.toSet()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (actividades == null) fallo = e.toUserMessage("No se pudieron cargar las actividades sin proyecto")
+        }
+    }
+
+    NxSheet(
+        onDismiss = onVolver,
+        titulo = "Ligar actividades",
+        fraccionDeAlto = ALTO,
+        etiquetaAccion = if (elegidas.isEmpty()) "Ligar" else "Ligar ${elegidas.size}",
+        accionHabilitada = elegidas.isNotEmpty() && !g.guardando,
+        accionCargando = g.guardando,
+        onAccion = { g.correr { it.aplicar(proyectoId, EdicionProyectoRules.ligar(elegidas)) } },
+        etiquetaCancelar = "Volver",
+    ) {
+        val lista = actividades
+        when {
+            fallo != null -> {
+                ErrorDeLaHoja(fallo)
+                NxSecondaryButton(text = "Reintentar", onClick = { intento++ }, modifier = Modifier.fillMaxWidth())
+            }
+            lista == null -> Nota("Buscando actividades…")
+            lista.isEmpty() -> Nota("No hay actividades de este cliente sin proyecto dentro de las fechas del proyecto.")
+            else -> {
+                Nota("Solo se ligan: no cambian de estatus ni se avisa a nadie.")
+                NxGrupo {
+                    lista.forEachIndexed { i, a ->
+                        val aid = a.id ?: return@forEachIndexed
+                        NxFila(
+                            principal = a.titulo.orEmpty().ifEmpty { a.anNumber ?: "Actividad $aid" },
+                            secundario = unir(a.anNumber, ProyectosRules.fechaCorta(ProyectoResumenRules.diaDe(a)?.toString())),
+                            fin = { Checkbox(checked = aid in elegidas, onCheckedChange = null) },
+                            onClick = { if (!g.guardando) elegidas = if (aid in elegidas) elegidas - aid else elegidas + aid },
+                            separador = i < lista.lastIndex,
+                        )
+                    }
+                }
+            }
+        }
+        ErrorDeLaHoja(g.error)
+    }
+}
 
 // ── Un renglón ──────────────────────────────────────────────────────────────
 

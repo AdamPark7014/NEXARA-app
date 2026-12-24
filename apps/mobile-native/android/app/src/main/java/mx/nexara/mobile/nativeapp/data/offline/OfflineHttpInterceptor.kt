@@ -142,10 +142,16 @@ class OfflineHttpInterceptor(
             "/me/pedidos-compra",
             // Recibir una orden de compra: encolada entraría dos veces, o cuando otro ya la recibió.
             "/stock/por-recibir",
+            // El mínimo de un artículo y ligarle un código: el servidor decide en el momento.
+            "/stock/levels/", "/codigo-barras",
+            // Apartar o liberar material: el servidor decide con lo disponible en el momento.
+            "/stock/reservations",
             // Un conteo físico compara contra lo que hay al momento de contar: horas después ajustaría de más.
             "/stock/cycle-counts",
             // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió.
             "/api/proyectos/",
+            // Quitar la foto de un campo: encolado, borraría la que se tomó después en ese mismo hueco.
+            "/foto/quitar",
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
             // Reprogramar en lote: la respuesta dice cuáles no se pudieron; encolado, la pantalla no sabría.
             "/no-cumplidas/reprogramar-lote",
@@ -200,6 +206,8 @@ class OfflineHttpInterceptor(
             "/operativo/clientes",
             // Horas extra: es dinero, y puede haberlo decidido alguien más o estar ya pagado.
             "/me/kpis/horas-extra",
+            // El horario de siempre cambia retardos y nómina: encolado, pisaría lo que otro puso.
+            "/me/kpis/horarios",
             // Pedirle una actividad a un compañero: encolada saldría dos veces, o cancelaría lo que ya aceptó.
             "/me/activity-requests",
             // El plan de mañana y el cierre del día: se mandan ya revisados o se dice que no hay señal.
@@ -279,7 +287,10 @@ class OfflineHttpInterceptor(
          * «hecho» de algo que el servidor puede rechazar horas después, con la nómina de por medio. «Deshacer la salida» ya va
          * por `/deshacer`.
          */
-        private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada))/?$""")
+        private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada|uniforme))/?$""")
+
+        /** Aceptar u objetar una salida de zona: si otro ya la decidió, el rechazo se tiene que ver ahora. */
+        private val REVISION_DE_ZONA = Regex("""/geocerca/alertas/\d+/revision/?$""")
 
         /**
          * Decidir lo de «Lo que me toca decidir» de la bandeja de Aprobaciones (Adam, 20-12-2026): autorizar o rechazar un gasto
@@ -307,6 +318,7 @@ class OfflineHttpInterceptor(
             if (INCIDENCIA_DE_ACTIVIDAD.containsMatchIn(ruta)) return false
             if (GESTION_DE_SERVICIOS.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
+            if (REVISION_DE_ZONA.containsMatchIn(ruta)) return false
             if (esDecisionDeBandeja(ruta)) return false
             if (esIniciarActividad(ruta)) return false
             if (esDecisionDeViatico(ruta)) return false

@@ -37,6 +37,10 @@ private final class DemoChecklistMemoria: @unchecked Sendable {
     var epoch: Date?
     /// activityId → requirementId → último palomeo.
     var palomeos: [Int: [Int: DemoChecklistPalomeo]] = [:]
+    /// Lo que se definió en la demo (`PUT activities/:id/herramientas`); manda sobre lo de fábrica.
+    var definidos: [Int: [DemoChecklistRequisito]] = [:]
+    var conKit: Set<Int> = []
+    var siguienteId = 9_800
 }
 
 extension DemoStore {
@@ -79,12 +83,15 @@ extension DemoStore {
         if memoria.epoch != epoch {
             memoria.epoch = epoch
             memoria.palomeos = palomeosInicialesChecklist()
+            memoria.definidos = [:]
+            memoria.conKit = []
         }
 
-        let requisitos = DemoStore.requisitosChecklist[activityId] ?? []
+        if method == "PUT" { definirChecklist(activityId, json, memoria) }
+        let requisitos = memoria.definidos[activityId] ?? DemoStore.requisitosChecklist[activityId] ?? []
         // me/activities/:id/herramientas/:requirementId/check
-        if method == "POST", parts.count >= 6, parts[5] == "check",
-           let requirementId = Int(parts[4]), requisitos.contains(where: { $0.id == requirementId }) {
+        if method == "POST", parts.last == "check", parts.count >= 2,
+           let requirementId = Int(parts[parts.count - 2]), requisitos.contains(where: { $0.id == requirementId }) {
             let nota = ((json["nota"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             var palomeos = memoria.palomeos[activityId] ?? [:]
             palomeos[requirementId] = DemoChecklistPalomeo(
@@ -147,6 +154,24 @@ extension DemoStore {
             "listos": requisitos.count - pendientes.count,
             "pendientes": pendientes,
             "completo": pendientes.isEmpty,
+            "usesPersonalKit": memoria.conKit.contains(activityId),
         ])
+    }
+
+    /// Reemplaza la lista: lo que trae su `id` conserva su palomeo y su pieza.
+    private func definirChecklist(_ activityId: Int, _ json: DemoJSON, _ memoria: DemoChecklistMemoria) {
+        let antes = memoria.definidos[activityId] ?? DemoStore.requisitosChecklist[activityId] ?? []
+        memoria.definidos[activityId] = ((json["requisitos"] as? [DemoJSON]) ?? []).map { fila in
+            let previo = antes.first { $0.id == (fila["id"] as? Int) }
+            if previo == nil { memoria.siguienteId += 1 }
+            return DemoChecklistRequisito(
+                id: previo?.id ?? memoria.siguienteId,
+                descripcion: (fila["descripcion"] as? String) ?? "",
+                cantidad: (fila["cantidad"] as? Double) ?? Double((fila["cantidad"] as? Int) ?? 1),
+                producto: previo?.producto,
+                herramienta: previo?.herramienta
+            )
+        }
+        if (json["usePersonalKit"] as? Bool) == true { memoria.conKit.insert(activityId) } else { memoria.conKit.remove(activityId) }
     }
 }

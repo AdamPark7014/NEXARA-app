@@ -12,7 +12,7 @@ import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
- * Pagos a empleados (`/erp/finance/employee-payments`): la lista, registrar en borrador y marcar pagado.
+ * Pagos a empleados (`/erp/finance/employee-payments`): la lista, registrar en borrador, marcar pagado, corregir y anular.
  *
  * Adam (04-11-2026) decidió que dirección registra y marca pagado desde el teléfono. Marcar pagado
  * mueve dinero y asienta una póliza (`postOperationalDisbursement`), así que **nada se encola**: sin
@@ -70,4 +70,9 @@ class PagosEmpleadosRepository(context: Context) {
 
     suspend fun marcarPagado(id: Long): PagoEmpleadoDto =
         withContext(Dispatchers.IO) { apiSinCola.marcarPagado(id) }
+
+    suspend fun corregir(id: Long, cambios: Map<String, String>, comprobante: ComprobanteAdjunto?): PagoEmpleadoDto =
+        withContext(Dispatchers.IO) { apiSinCola.corregir(id, cambios.mapValues { textoMultipart(it.value) }, comprobante?.parte("files")) }
+
+    suspend fun anular(id: Long): PagoEmpleadoDto = withContext(Dispatchers.IO) { apiSinCola.anular(id) }
 }

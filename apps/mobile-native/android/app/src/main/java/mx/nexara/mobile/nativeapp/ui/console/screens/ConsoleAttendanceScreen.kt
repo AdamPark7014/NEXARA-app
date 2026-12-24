@@ -73,8 +73,6 @@ import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaHoja
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaRules
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
-import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
-import mx.nexara.mobile.nativeapp.ui.console.util.NxLlamarIcono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -170,6 +168,8 @@ data class AttendancePersona(
     /** Id de la última entrada y salida del día: con ellos «Corregir» cambia la hora, quita o deshace (20-12-2026). */
     val entradaId: Long? = null,
     val salidaId: Long? = null,
+    /** Uniforme en la foto de entrada: sí, no o sin revisar (null). */
+    val uniformeOk: Boolean? = null,
 )
 
 data class AttendanceUiState(
@@ -285,6 +285,7 @@ internal fun mapPersonas(
             salidaIso = salida?.timestamp,
             entradaId = entrada?.id,
             salidaId = salida?.id,
+            uniformeOk = entrada?.uniformeOk,
             fotoEntrada = fotoEntrada,
             fotoSalida = fotoSalida,
             mapaEntrada = mapaUrl(
@@ -439,6 +440,18 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         withContext(Dispatchers.IO) {
             repo.justificarFalta(userId = userId, fecha = fecha, motivo = FaltasJustificadas.motivoLimpio(motivo))
         }
+        refresh(initial = false)
+    }
+
+    /** El día vuelve a «Sin entrada». Lanza el error del servidor para que el diálogo lo muestre. */
+    suspend fun quitarJustificacion(id: Long) {
+        withContext(Dispatchers.IO) { repo.quitarJustificacion(id) }
+        refresh(initial = false)
+    }
+
+    /** Uniforme de la foto de entrada; [ok] null lo deja sin revisar. */
+    suspend fun marcarUniforme(entradaId: Long, ok: Boolean?) {
+        withContext(Dispatchers.IO) { repo.marcarUniforme(entradaId, ok) }
         refresh(initial = false)
     }
 
@@ -663,6 +676,7 @@ private const val TAB_COMIDAS = "comidas"
 private const val TAB_TRAYECTORIA = "trayectoria"
 private const val TAB_HORARIOS = "horarios"
 private const val TAB_GUARDIAS = "guardias"
+private const val TAB_FESTIVOS = "festivos"
 
 /** Las cifras de una hora o de una duración van de ancho fijo: no bailan al cambiar. */
 private fun TextStyle.cifras(): TextStyle = copy(fontFeatureSettings = "tnum")
@@ -697,6 +711,7 @@ fun ConsoleAttendanceScreen(
         add(TAB_HORARIOS to if (vm.viewMode.canManageTeam) "Horarios" else "Mi horario")
         // Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
         if (vm.viewMode.canManageTeam) add(TAB_GUARDIAS to "Guardias")
+        if (vm.viewMode.canManageTeam) add(TAB_FESTIVOS to "Festivos")
         if (conTrayectoria) add(TAB_TRAYECTORIA to "Trayectoria")
     }
     val indice = pestanas.indexOfFirst { it.first == tab }.coerceAtLeast(0)
@@ -734,7 +749,7 @@ fun ConsoleAttendanceScreen(
         // El día vale para las pestañas de equipo, comidas y trayectoria, así que vive una sola vez y
         // fuera de la lista: si viviera dentro, al desplazarse se llevaría por delante el calendario abierto.
         // Horarios enseña hoy y lo que sigue: no depende del día elegido.
-        if (tab != TAB_HORARIOS && tab != TAB_GUARDIAS) {
+        if (tab != TAB_HORARIOS && tab != TAB_GUARDIAS && tab != TAB_FESTIVOS) {
             SelectorFecha(
                 fecha = state.fecha,
                 onFecha = vm::setFecha,
@@ -756,6 +771,10 @@ fun ConsoleAttendanceScreen(
             )
 
             TAB_GUARDIAS -> mx.nexara.mobile.nativeapp.ui.console.guardias.GuardiasPanel(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+
+            TAB_FESTIVOS -> mx.nexara.mobile.nativeapp.ui.console.festivos.CalendarioFestivosPanel(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
 
@@ -959,6 +978,7 @@ private fun EquipoTab(
     var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
     /** Persona a la que Christian le está justificando la falta. */
     var justificando by remember { mutableStateOf<AttendancePersona?>(null) }
+    var quitandoFalta by remember { mutableStateOf<AttendancePersona?>(null) }
     /** Fila abierta: el detalle se ve a petición, para que la lista siga siendo lista. */
     var expandida by rememberSaveable { mutableStateOf<Long?>(null) }
     // «Corregir» (poner/cambiar/deshacer/quitar una checada): qué puede hacer quien mira lo dice la API; la hoja la abre cada fila.
@@ -990,6 +1010,17 @@ private fun EquipoTab(
         fecha = state.fecha,
         hoy = hoyIso(),
     )
+    val motivos by androidx.compose.runtime.produceState(emptyList<mx.nexara.mobile.nativeapp.data.api.MotivoAvisoDto>(), vm.viewMode.canManageTeam, state.personas) {
+        if (vm.viewMode.canManageTeam) {
+            try {
+                value = mx.nexara.mobile.nativeapp.data.console.MotivosAvisoRepository(contexto).porDecidir()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Sin respuesta se queda lo que ya había.
+            }
+        }
+    }
     val estadoEquipo = nxEstadoPantalla(
         cargando = state.isLoading,
         error = state.error,
@@ -1037,7 +1068,8 @@ private fun EquipoTab(
         }
 
         if (vm.viewMode.canManageTeam && esHoy) {
-            item(key = "motivos-equipo") { MotivosEquipoCard() }
+            // Sin motivos por decidir no hay renglón: vacío dejaba un hueco doble bajo la fecha.
+            if (motivos.isNotEmpty()) item(key = "motivos-equipo") { MotivosEquipoCard(motivos) }
         }
 
         if (!vm.viewMode.canManageTeam) {
@@ -1156,6 +1188,14 @@ private fun EquipoTab(
                                     yoId = yoId,
                                     // Solo Christian, en un día sin entrada que no sea futuro.
                                     onJustificar = if (puedeJustificarseA(persona)) ({ justificando = persona }) else null,
+                                    onQuitarJustificacion = if (vm.puedeJustificar && persona.justificacion?.id != null) {
+                                        { quitandoFalta = persona }
+                                    } else {
+                                        null
+                                    },
+                                    uniforme = persona.entradaId?.takeIf { persona.userId != yoId }?.let { entradaId ->
+                                        { UniformeControl(persona.uniformeOk, entradaId) { ok -> vm.marcarUniforme(entradaId, ok) } }
+                                    },
                                     onCorregir = if (hayCorreccion) ({ corrigiendoId = persona.userId }) else null,
                                     bitacoraDia = if (expandida == persona.userId) {
                                         {
@@ -1195,6 +1235,18 @@ private fun EquipoTab(
                 },
             )
         }
+    }
+
+    quitandoFalta?.let { persona ->
+        QuitarJustificacionDialog(
+            nombre = persona.nombre,
+            dia = etiquetaDia(state.fecha, esHoy),
+            onDismiss = { quitandoFalta = null },
+            onConfirm = {
+                persona.justificacion?.id?.let { vm.quitarJustificacion(it) }
+                quitandoFalta = null
+            },
+        )
     }
 
     justificando?.let { persona ->
@@ -1588,11 +1640,15 @@ internal fun PersonaRow(
     yoId: Long? = null,
     /** «Corregir» (poner, cambiar, deshacer o quitar una checada): solo si la API le da alguna opción a quien mira (20-12-2026). */
     onCorregir: (() -> Unit)? = null,
+    /** «Quitar justificación» del día (los mismos que justifican). */
+    onQuitarJustificacion: (() -> Unit)? = null,
+    /** «Uniforme: sí / no» junto a la foto de entrada; null = no se ofrece. */
+    uniforme: (@Composable () -> Unit)? = null,
     /** «Cambios de este día» de la persona; solo se pasa con la fila abierta. */
     bitacoraDia: (@Composable () -> Unit)? = null,
 ) {
     val fila = AttendanceUx.filaEstado(persona, ahora, esHoy)
-    // «Sin entrada» hoy: preguntarle por qué desde la misma fila (abre su mensaje directo con el saludo ya escrito).
+    // «Sin entrada» hoy: al abrir la fila, «Escribir» ya lleva el saludo preguntando por qué (y «Llamar», si hay teléfono).
     val sinEntradaHoy = esHoy && persona.estado == AttendanceEstado.AUSENTE
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -1620,12 +1676,13 @@ internal fun PersonaRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    NxStatusDot(
-                        text = fila.etiqueta,
-                        color = fila.color,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    // El estado como pastilla, igual que en iPhone (24-12-2026).
+                    val tono = AttendanceUx.tonoDe(fila.color)
+                    if (tono != null) {
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip(text = fila.etiqueta, tone = tono)
+                    } else {
+                        mx.nexara.mobile.nativeapp.ui.console.activities.NxChip(text = fila.etiqueta, color = Color(fila.color))
+                    }
                 }
                 if (fila.detalle.isNotBlank()) {
                     Text(
@@ -1636,16 +1693,6 @@ internal fun PersonaRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            if (sinEntradaHoy) {
-                NxEscribirIcono(
-                    personaId = persona.userId,
-                    yoId = yoId,
-                    nombre = persona.nombre,
-                    borrador = ContactoRules.borradorSinEntrada(persona.nombre),
-                )
-                // Y llamarle, si hay teléfono: quien no checó a veces no contesta el mensaje.
-                NxLlamarIcono(personaId = persona.userId, yoId = yoId, telefono = persona.telefono, nombre = persona.nombre)
             }
             Icon(
                 if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -1663,9 +1710,13 @@ internal fun PersonaRow(
                 persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }
-                if (!sinEntradaHoy) {
-                    NxPersonaAcciones(personaId = persona.userId, yoId = yoId, nombre = persona.nombre, telefono = persona.telefono)
-                }
+                NxPersonaAcciones(
+                    personaId = persona.userId,
+                    yoId = yoId,
+                    nombre = persona.nombre,
+                    telefono = persona.telefono,
+                    borrador = if (sinEntradaHoy) ContactoRules.borradorSinEntrada(persona.nombre) else null,
+                )
                 val justificacion = persona.justificacion
                 if (persona.estado == AttendanceEstado.JUSTIFICADA && justificacion != null) {
                     // Ni «sin checada» ni horas en cero: el día está justificado.
@@ -1696,13 +1747,16 @@ internal fun PersonaRow(
                     }
                 }
 
-                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null || onCorregir != null) {
+                uniforme?.invoke()
+
+                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null || onQuitarJustificacion != null || onCorregir != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         persona.mapaEntrada?.let { url -> AccionTexto("Mapa de entrada", NxColors.BrandDark) { onAbrir(url) } }
                         persona.mapaSalida?.let { url -> AccionTexto("Mapa de salida", NxColors.BrandDark) { onAbrir(url) } }
                         onJustificar?.let { justificar ->
                             AccionTexto("Justificar falta", AttendanceEstado.JUSTIFICADA.tono(), onClick = justificar)
                         }
+                        onQuitarJustificacion?.let { quitar -> AccionTexto("Quitar justificación", NxColors.DangerText, onClick = quitar) }
                         onCorregir?.let { corregir ->
                             AccionTexto("Corregir", NxColors.BrandDark, onClick = corregir)
                         }

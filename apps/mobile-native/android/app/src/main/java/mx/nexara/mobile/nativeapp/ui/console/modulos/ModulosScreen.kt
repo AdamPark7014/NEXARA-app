@@ -78,6 +78,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxCifraVacia
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 
@@ -211,7 +212,7 @@ internal fun ModulosContenido(
     val abrir = onAbrir
     val alternar = onAlternar
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+        modifier = Modifier.fillMaxSize().nxFondoDePantalla(),
         contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -74,7 +74,8 @@ extension ReunionesRepository {
 
     /// Lo de hoy. Sin señal no se enseña lo que «está pasando ahora»: ya no se sabe.
     func tablero(convoca: Bool) async throws -> (datos: TableroReuniones, sinSenal: Bool) {
-        let sinSenal = !DemoMode.isActive && !NetworkMonitor.shared.isOnline
+        let enLinea = await NetworkMonitor.shared.isOnline
+        let sinSenal = !DemoMode.isActive && !enLinea
         do {
             var t: TableroReuniones = try ApiClient.decodeOne(try await ApiClient.shared.get("reuniones/tablero"))
             if sinSenal { t.ahora = [] }

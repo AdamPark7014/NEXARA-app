@@ -281,6 +281,11 @@ fun TeamEvidenceSection(
                     coreKind = coreKind,
                     onOpenVisor = { fotos, index -> if (index in fotos.indices) visor = fotos to index },
                     onRevisar = { member, inicial -> revisando = member to inicial },
+                    activityId = activityId,
+                    onZonaRevisada = { texto ->
+                        aviso = texto
+                        reload++
+                    },
                 )
             }
         }
@@ -365,6 +370,8 @@ private fun TeamMemberCard(
     coreKind: String?,
     onOpenVisor: (List<EvidencePhoto>, Int) -> Unit,
     onRevisar: (TeamEvidenceMemberDto, RevisionInicial) -> Unit,
+    activityId: Long,
+    onZonaRevisada: (String) -> Unit,
 ) {
     val ev = m.evidence
     val reparte = m.reparte == true
@@ -538,7 +545,16 @@ private fun TeamMemberCard(
                         fontWeight = FontWeight.Bold,
                         color = NxColors.DangerText,
                     )
-                    salidas.forEach { AlertaZonaFila(it) }
+                    salidas.forEach { salida ->
+                        AlertaZonaFila(
+                            salida,
+                            revisar = if (puedoRevisar && ActivityGeofence.porRevisar(salida.status, salida.revision)) {
+                                { RevisarSalidaDeZona(activityId, salida, onHecho = onZonaRevisada) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
                 }
             }
         }

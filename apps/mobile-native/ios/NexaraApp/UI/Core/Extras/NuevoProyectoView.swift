@@ -177,7 +177,7 @@ struct ElegirEnMenu<Opciones: View>: View {
 }
 
 /// Elegir al cliente o darlo de alta con solo el nombre; si se parece a otro, primero se enseña.
-private struct ElegirClienteDeProyecto: View {
+struct ElegirClienteDeProyecto: View {
     typealias Reglas = NuevoProyectoReglas
 
     let clientes: [Reglas.Cliente]?

@@ -26,12 +26,40 @@ interface HorariosApi {
     @POST("attendance/horarios/quitar")
     suspend fun quitar(@Body body: QuitarHorarioRequest): AjusteHorarioRespuesta
 
+    /** El horario de siempre de cada persona de su gente; quien no sale lleva el de la plantilla. */
+    @GET("me/kpis/horarios")
+    suspend fun deSiempre(): List<HorarioDeSiempreDto>
+
+    /** Con todo vacío regresa a la plantilla. */
+    @POST("me/kpis/horarios")
+    suspend fun guardarDeSiempre(@Body body: HorarioDeSiempreRequest): okhttp3.ResponseBody
+
     @POST("attendance/horarios/extender")
     suspend fun extender(@Body body: AjusteHorarioRequest): AjusteHorarioRespuesta
 
     @POST("attendance/horarios/recortar")
     suspend fun recortar(@Body body: AjusteHorarioRequest): AjusteHorarioRespuesta
 }
+
+/** Lo nulo es «lo de la plantilla»: 10:00 a 18:00, lunes a viernes, 8 h y 15 min de tolerancia. */
+data class HorarioDeSiempreDto(
+    val userId: Long? = null,
+    val horaEntrada: String? = null,
+    val horaSalida: String? = null,
+    /** 0 domingo … 6 sábado. */
+    val dias: List<Int>? = null,
+    val graciaMin: Int? = null,
+    val jornadaOrdinariaMin: Int? = null,
+)
+
+data class HorarioDeSiempreRequest(
+    val userId: Long,
+    val horaEntrada: String?,
+    val horaSalida: String?,
+    val dias: List<Int>,
+    val graciaMin: Int?,
+    val jornadaOrdinariaMin: Int?,
+)
 
 data class HorarioCitadoDto(
     val horaEntrada: String? = null,

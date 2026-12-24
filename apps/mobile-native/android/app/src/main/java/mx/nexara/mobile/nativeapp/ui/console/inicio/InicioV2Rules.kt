@@ -241,16 +241,21 @@ object InicioV2Rules {
         return base.distinct().take(MAX_ACCESOS)
     }
 
-    // ── Jornada en una línea ────────────────────────────────────────────────
+    // ── Jornada en una fila ────────────────────────────────────────────────
 
-    /** «En jornada · entrada 08:52» (sin segundos y sin segundo reloj: la hora trabajada va a la derecha). */
-    fun lineaJornada(enJornada: Boolean, entrada: String?, gpsActivo: Boolean): String = when {
-        !enJornada -> "Sin entrada registrada"
-        entrada != null && gpsActivo -> "En jornada · entrada $entrada · GPS activo"
-        // Sin recorrido hay que saberlo antes de salir a campo (igual que iOS).
-        entrada != null -> "En jornada · entrada $entrada · GPS apagado"
-        else -> "En jornada"
+    /**
+     * La fila de la jornada en «Tu día» (igual que iOS): «En jornada desde 08:52» y «GPS activo» (o «GPS apagado»: sin recorrido la
+     * jornada no cuenta bien); cerrada, «Jornada completada» y «08:52 a 17:30». Lo trabajado va a la derecha.
+     */
+    fun filaJornada(abierta: Boolean, entrada: String?, salida: String?, gpsActivo: Boolean): Pair<String, String> {
+        val desde = horaUtil(entrada)
+        if (abierta) return (desde?.let { "En jornada desde $it" } ?: "En jornada") to (if (gpsActivo) "GPS activo" else "GPS apagado")
+        val hasta = horaUtil(salida)
+        return "Jornada completada" to (if (desde != null && hasta != null) "$desde a $hasta" else "Entrada y salida registradas")
     }
+
+    /** Una hora «08:52»; null si viene vacía o es el guion de «sin dato». */
+    private fun horaUtil(hora: String?): String? = hora?.trim()?.takeIf { it.isNotEmpty() && it != "—" }
 
     // ── Mini-reproductor ────────────────────────────────────────────────────
 

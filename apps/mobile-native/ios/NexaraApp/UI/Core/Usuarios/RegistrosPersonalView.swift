@@ -179,10 +179,11 @@ struct CampoDeArchivo: View {
     let pista: String
     @Binding var archivo: ComprobanteAdjunto?
     let habilitado: Bool
+    var quitar = "Quitar comprobante"
     @State private var camara = false
 
     var body: some View {
-        ComprobanteCampo(titulo: titulo, pista: pista, adjunto: $archivo, habilitado: habilitado, onTomarFoto: { camara = true })
+        ComprobanteCampo(titulo: titulo, pista: pista, adjunto: $archivo, habilitado: habilitado, quitar: quitar, onTomarFoto: { camara = true })
             .fullScreenCover(isPresented: $camara) {
                 GeoPhotoCaptureView(
                     title: titulo,
@@ -632,6 +633,211 @@ private struct HojaMedidaAbierta: View {
             if let archivo { url = try await PersonalRepository.subir(archivo, firmado: true) }
             try await PersonalRepository.moverMedida(medida.id, estado: paso.estado, pdfUrl: url)
             onHecho("Medida actualizada: \(PersonalRules.estado(paso.estado).lowercased()).")
+        }
+    }
+}
+
+// MARK: - Evaluaciones
+
+/// Calificación, fortalezas, áreas de mejora y metas de cada persona. Android `EvaluacionesPersonal`.
+struct EvaluacionesPersonalView: View {
+    @State private var recarga = 0
+    @State private var nueva = false
+    @State private var abierta: EvaluacionPersonal?
+    @State private var aviso: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NxPrimaryButton("Nueva evaluación", systemImage: "plus") { nueva = true }
+            Aviso(texto: aviso)
+            Registro(
+                clave: "\(recarga)",
+                falla: "No se pudieron cargar las evaluaciones",
+                vacio: "Sin evaluaciones",
+                pista: "Registra la primera evaluación de desempeño.",
+                cargar: { try await PersonalRepository.evaluaciones() }
+            ) { lista in
+                NxAgrupada {
+                    ForEach(Array(lista.enumerated()), id: \.element.id) { i, e in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        NxFila(titulo: nombre(e.user), subtitulo: detalle(e), onClick: { abierta = e }) {
+                            NxStatusChip(text: EvaluacionReglas.estado(e.status), tone: tonoEvaluacion(e.status)).fixedSize()
+                        }
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $nueva) { HojaEvaluacion(evaluacion: nil, onHecho: listo) }
+        .sheet(item: $abierta) { e in
+            if e.status == "DRAFT" {
+                HojaEvaluacion(evaluacion: e, onHecho: listo)
+            } else {
+                HojaEvaluacionEnviada(evaluacion: e, onHecho: listo)
+            }
+        }
+    }
+
+    private func detalle(_ e: EvaluacionPersonal) -> String {
+        [EvaluacionReglas.calificacion(e.overallRating), PersonalRules.etiqueta(EvaluacionReglas.periodos, e.period), dia(e.reviewDate).nilSiVacio]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    private func listo(_ texto: String) {
+        nueva = false
+        abierta = nil
+        aviso = texto
+        recarga += 1
+    }
+}
+
+private func tonoEvaluacion(_ estado: String?) -> NxTone {
+    switch estado {
+    case "ACKNOWLEDGED": return .success
+    case "SUBMITTED": return .warning
+    default: return .neutral
+    }
+}
+
+/// Nueva, o el borrador para seguir escribiéndolo y enviarlo.
+private struct HojaEvaluacion: View {
+    let evaluacion: EvaluacionPersonal?
+    let onHecho: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var envio = EnvioPersonal()
+    @State private var persona: EmpleadoRef?
+    @State private var f: EvaluacionReglas.Formulario
+    private let antes: EvaluacionReglas.Formulario
+
+    init(evaluacion: EvaluacionPersonal?, onHecho: @escaping (String) -> Void) {
+        self.evaluacion = evaluacion
+        self.onHecho = onHecho
+        let inicial = evaluacion.map(EvaluacionReglas.desde) ?? EvaluacionReglas.Formulario(fecha: ProyectoDetalleRules.hoyISO())
+        antes = inicial
+        _f = State(initialValue: inicial)
+        _persona = State(initialValue: evaluacion?.user)
+    }
+
+    private var falta: String? { EvaluacionReglas.falta(persona: persona?.id, f) }
+    private var cambio: Bool { evaluacion == nil || f != antes }
+
+    var body: some View {
+        NxSheet(
+            title: evaluacion == nil ? "Nueva evaluación" : nombre(evaluacion?.user),
+            actionLabel: evaluacion == nil ? "Guardar borrador" : "Guardar",
+            actionEnabled: falta == nil && cambio,
+            actionLoading: envio.ocupado,
+            disabledReason: falta,
+            size: .completa,
+            dismissDisabled: envio.ocupado,
+            onCancel: { dismiss() },
+            onAction: guardar
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                ErrorEnHoja(texto: envio.error)
+                if evaluacion == nil { ElegirEmpleado(persona: $persona) }
+                ElegirEnMenu(etiqueta: "Calificación", valor: EvaluacionReglas.calificacion(f.calificacion), vacio: "Del 1 al 5") {
+                    ForEach(EvaluacionReglas.calificaciones, id: \.self) { c in
+                        Button(EvaluacionReglas.calificacion(c) ?? "") { f.calificacion = c }
+                    }
+                }
+                ElegirTipo(etiqueta: "Periodo", lista: EvaluacionReglas.periodos, elegido: $f.periodo)
+                NxFechaCampo(label: "Fecha", value: $f.fecha, permitirLimpiar: false)
+                CampoDelineado(etiqueta: "Fortalezas", texto: $f.fortalezas, multilinea: true, minLineas: 2)
+                CampoDelineado(etiqueta: "Áreas de mejora", texto: $f.mejora, multilinea: true, minLineas: 2)
+                CampoDelineado(etiqueta: "Metas", texto: $f.metas, multilinea: true, minLineas: 2)
+                CampoDelineado(etiqueta: "Comentarios", texto: $f.comentarios, multilinea: true, minLineas: 2)
+                if evaluacion != nil {
+                    NxSecondaryButton(
+                        f == antes ? "Enviar evaluación" : "Guardar y enviar", enabled: falta == nil && !envio.ocupado, fullWidth: true
+                    ) { mandar() }
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private func guardar() {
+        guard falta == nil else { return }
+        let escrito = f
+        envio.enviar("No se pudo guardar la evaluación") {
+            if let evaluacion {
+                try await PersonalRepository.corregirEvaluacion(evaluacion.id, EvaluacionReglas.cuerpo(persona: nil, escrito))
+                onHecho("Evaluación corregida.")
+            } else {
+                try await PersonalRepository.crearEvaluacion(EvaluacionReglas.cuerpo(persona: persona?.id, escrito))
+                onHecho("Evaluación guardada en borrador. Ábrela para enviarla.")
+            }
+        }
+    }
+
+    private func mandar() {
+        guard falta == nil, let evaluacion else { return }
+        let escrito = f
+        envio.enviar("No se pudo enviar la evaluación") {
+            if escrito != antes {
+                try await PersonalRepository.corregirEvaluacion(evaluacion.id, EvaluacionReglas.cuerpo(persona: nil, escrito))
+            }
+            try await PersonalRepository.avanzarEvaluacion(evaluacion.id, paso: "submit")
+            onHecho("Evaluación enviada.")
+        }
+    }
+}
+
+private struct HojaEvaluacionEnviada: View {
+    let evaluacion: EvaluacionPersonal
+    let onHecho: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var envio = EnvioPersonal()
+
+    private var porConfirmar: Bool { evaluacion.status == "SUBMITTED" }
+
+    var body: some View {
+        NxSheet(
+            title: nombre(evaluacion.user),
+            cancelLabel: "Cerrar",
+            actionLabel: porConfirmar ? "Confirmar recibido" : nil,
+            actionEnabled: porConfirmar,
+            actionLoading: envio.ocupado,
+            size: .alta,
+            dismissDisabled: envio.ocupado,
+            onCancel: { dismiss() },
+            onAction: porConfirmar ? { confirmar() } : nil
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                Aviso(texto: "\(PersonalRules.etiqueta(EvaluacionReglas.periodos, evaluacion.period)) · \(dia(evaluacion.reviewDate))")
+                ErrorEnHoja(texto: envio.error)
+                NxStatusChip(text: EvaluacionReglas.estado(evaluacion.status), tone: tonoEvaluacion(evaluacion.status)).fixedSize()
+                Dato("Calificación", EvaluacionReglas.calificacion(evaluacion.overallRating))
+                Dato("Evaluó", evaluacion.reviewer?.nombre)
+                Dato("Fortalezas", evaluacion.strengths)
+                Dato("Áreas de mejora", evaluacion.areasOfImprovement)
+                Dato("Metas", evaluacion.goals)
+                Dato("Comentarios", evaluacion.comments)
+                if porConfirmar {
+                    NxSecondaryButton("Regresar a borrador", enabled: !envio.ocupado, fullWidth: true) { regresar() }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private func confirmar() {
+        envio.enviar("No se pudo confirmar la evaluación") {
+            try await PersonalRepository.avanzarEvaluacion(evaluacion.id, paso: "acknowledge")
+            onHecho("Evaluación recibida.")
+        }
+    }
+
+    private func regresar() {
+        envio.enviar("No se pudo regresar a borrador") {
+            try await PersonalRepository.corregirEvaluacion(evaluacion.id, EvaluacionPersonalBody(status: "DRAFT"))
+            onHecho("La evaluación volvió a borrador: ya se puede corregir.")
         }
     }
 }

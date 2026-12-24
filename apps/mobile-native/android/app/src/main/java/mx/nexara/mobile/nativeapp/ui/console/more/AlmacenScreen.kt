@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,10 +34,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
@@ -68,10 +71,12 @@ fun AlmacenScreen(
     comprasVm: PedirCompraViewModel = viewModel(),
     conteoVm: ConteoAlmacenViewModel = viewModel(),
     porRecibirVm: PorRecibirViewModel = viewModel(),
+    ordenesVm: OrdenCompraViewModel = viewModel(),
 ) {
     val compras by comprasVm.estado.collectAsState()
     val conteo by conteoVm.estado.collectAsState()
     val porRecibir by porRecibirVm.estado.collectAsState()
+    val ordenes by ordenesVm.estado.collectAsState()
     var porPedir by remember { mutableStateOf<PedirCompraRules.Formulario?>(null) }
     val state by vm.state.collectAsState()
     val vista by vm.vista.collectAsState()
@@ -79,11 +84,91 @@ fun AlmacenScreen(
     val movimientos by vm.movimientos.collectAsState()
     val avisoBorrado by vm.aviso.collectAsState()
     var porBorrar by remember { mutableStateOf<StockLevelDto?>(null) }
+    var porMinimo by remember { mutableStateOf<StockLevelDto?>(null) }
+    var articulo by remember { mutableStateOf<ArticuloAbierto?>(null) }
+    var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
+    var porApartar by remember { mutableStateOf<StockLevelDto?>(null) }
+    var movimientoAbierto by remember { mutableStateOf<MovimientoStockDto?>(null) }
+    var verLotes by remember { mutableStateOf(false) }
+    var verAlmacenes by remember { mutableStateOf(false) }
+    if (verLotes) HojaLotes(registra = AlmacenRules.muestraEscaner(vm.perfil), onCerrar = { verLotes = false })
+    if (verAlmacenes) HojaAlmacenes(onCambio = vm::refrescar, onCerrar = { verAlmacenes = false })
+    porMinimo?.let { nivel ->
+        HojaMinimo(
+            nivel,
+            guardar = { minimo ->
+                vm.cambiarMinimo(nivel, minimo)
+                conteoVm.cargar()
+            },
+            onCorregir = nivel.product?.id?.takeIf { vm.corrigeArticulos }?.let { id ->
+                {
+                    porMinimo = null
+                    articulo = ArticuloAbierto(id)
+                }
+            },
+            onMovimiento = nivel.product?.sku?.trim()?.takeIf { it.isNotEmpty() }?.let { clave ->
+                {
+                    porMinimo = null
+                    claveDeMovimiento = clave
+                }
+            },
+            onApartar = nivel.takeIf { !it.product?.sku.isNullOrBlank() && it.product?.id != null }?.let {
+                {
+                    porMinimo = null
+                    porApartar = nivel
+                }
+            },
+            onCerrar = { porMinimo = null },
+        )
+    }
+    porApartar?.let { nivel ->
+        HojaApartar(
+            nivel = nivel,
+            onHecho = { aviso ->
+                porApartar = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { porApartar = null },
+        )
+    }
+    movimientoAbierto?.let { abierto ->
+        HojaDeMovimientoHecho(
+            m = abierto,
+            opera = AlmacenRules.muestraEscaner(vm.perfil),
+            onHecho = { aviso ->
+                movimientoAbierto = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { movimientoAbierto = null },
+        )
+    }
+    claveDeMovimiento?.let { clave ->
+        HojaMovimiento(
+            clave = clave,
+            onHecho = { aviso ->
+                claveDeMovimiento = null
+                vm.articuloGuardado(aviso)
+                conteoVm.cargar()
+            },
+            onCerrar = { claveDeMovimiento = null },
+        )
+    }
+    articulo?.let { abierto ->
+        HojaArticulo(
+            productId = abierto.id,
+            onGuardado = { aviso ->
+                articulo = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { articulo = null },
+        )
+    }
 
     LaunchedEffect(Unit) {
         vm.arrancar()
         comprasVm.cargar()
         porRecibirVm.cargar()
+        ordenesVm.cargar()
     }
     // Al abrir, y cada vez que sale un pedido: lo pedido pasa a «Ya pedido».
     LaunchedEffect(compras.mandados) { conteoVm.cargar() }
@@ -138,6 +223,7 @@ fun AlmacenScreen(
             comprasVm.cargar()
             conteoVm.cargar()
             porRecibirVm.cargar()
+            ordenesVm.cargar()
         },
         // Las vistas del módulo son pestañas (no chips): lo único fijo además de la barra.
         cabeceraFija = {
@@ -177,6 +263,10 @@ fun AlmacenScreen(
 
             if (compras.puedePedir) {
                 item(key = "pedir-compra") { PedirCompraBloque(compras, comprasVm) }
+            }
+
+            if (ordenes.visible) {
+                item(key = "ordenes-compra") { OrdenCompraBloque(ordenes, ordenesVm) }
             }
 
             conteo.aviso?.let { aviso ->
@@ -253,11 +343,26 @@ fun AlmacenScreen(
                                     subtitulo = AlmacenRules.subtituloLista(vista, agotados = 0),
                                 )
                             }
-                            item(key = "movimientos") { ListaDeAlmacen(movimientosVisibles) { FilaDeMovimiento(it) } }
+                            item(key = "movimientos") { ListaDeAlmacen(movimientosVisibles) { m -> FilaDeMovimiento(m, onAbrir = { movimientoAbierto = m }) } }
                         }
                     }
                 }
             } else if (datos != null) {
+                if (vm.corrigeArticulos && vista == AlmacenRules.Vista.TODO) {
+                    item(key = "nuevo-articulo") {
+                        NxSecondaryButton("Nuevo artículo", onClick = { articulo = ArticuloAbierto(null) }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                if (vista == AlmacenRules.Vista.TODO) {
+                    item(key = "lotes-y-almacenes") {
+                        NxGrupo {
+                            NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = vm.administraAlmacenes)
+                            if (vm.administraAlmacenes) {
+                                NxFila(principal = "Almacenes", onClick = { verAlmacenes = true }, separador = false)
+                            }
+                        }
+                    }
+                }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
                 if (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6) {
                     item(key = "buscar") {
@@ -275,10 +380,16 @@ fun AlmacenScreen(
                 } else if (faltantesVisibles != null || visibles.isEmpty()) {
                     item(key = "vacio") { VacioDeAlmacen(vista, consulta, datos.niveles.size, perfil, vm) }
                 } else {
+                    // Quien opera el almacén cambia el mínimo tocando la fila, como en la web.
+                    val conMinimo = AlmacenRules.muestraEscaner(perfil)
                     item(key = "cabecera") {
                         MoreCabecera(
                             titulo = AlmacenRules.tituloLista(vista, visibles.size),
-                            subtitulo = AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) }),
+                            subtitulo = if (conMinimo && vista == AlmacenRules.Vista.TODO) {
+                                "Toca un producto para registrar un movimiento${if (vm.corrigeArticulos) ", cambiar su mínimo o corregirlo" else " o cambiar su mínimo"}."
+                            } else {
+                                AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) })
+                            },
                         )
                     }
                     // «Borrar para siempre»: solo nivel alto y solo en «Inventario», no en la lista de compras.
@@ -288,6 +399,7 @@ fun AlmacenScreen(
                             FilaDeExistencia(
                                 nivel,
                                 onBorrar = if (conBorrar && nivel.product?.id != null) ({ porBorrar = nivel }) else null,
+                                onMinimo = if (conMinimo && nivel.id != null) ({ porMinimo = nivel }) else null,
                             )
                         }
                     }
@@ -297,6 +409,9 @@ fun AlmacenScreen(
         }
     }
 }
+
+/** La hoja de artículo abierta: sin [id] es un alta. */
+private data class ArticuloAbierto(val id: Long?)
 
 @Composable
 private fun VacioDeAlmacen(
@@ -362,8 +477,11 @@ internal fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
 
 /** Un movimiento: qué producto, qué tipo, cuánto y de dónde a dónde, quién lo hizo y cuándo. */
 @Composable
-private fun FilaDeMovimiento(m: MovimientoStockDto) {
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun FilaDeMovimiento(m: MovimientoStockDto, onAbrir: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el movimiento", onClick = onAbrir).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         TituloConChip(
             AlmacenRules.tituloMovimiento(m),
             AlmacenRules.etiquetaMovimiento(m.type),
@@ -387,6 +505,12 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )
+        EvidenciaSalidaRules.resumen(m)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+        }
+        EvidenciaSalidaRules.pendientes(m).takeIf { it.isNotEmpty() }?.let {
+            Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+        }
         m.notes?.trim()?.takeIf { it.isNotEmpty() }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3)
         }
@@ -398,13 +522,14 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
  * punto de reorden, la barra que compara lo que hay contra el mínimo.
  */
 @Composable
-private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = null) {
+private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = null, onMinimo: (() -> Unit)? = null) {
     val (estado, tono) = when {
         AlmacenRules.agotado(nivel) -> "Agotado" to NxTone.Danger
         AlmacenRules.bajoMinimo(nivel) -> "Bajo mínimo" to NxTone.Warning
         else -> "En existencia" to NxTone.Success
     }
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val toque = if (onMinimo != null) Modifier.clickable(onClickLabel = "Cambiar el mínimo", onClick = onMinimo) else Modifier
+    Column(Modifier.fillMaxWidth().then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TituloConChip(AlmacenRules.titulo(nivel), estado, tono)
         Text(
             AlmacenRules.detalleTexto(nivel),

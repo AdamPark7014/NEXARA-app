@@ -104,6 +104,22 @@ object ActivityGeofence {
         return distanciaM(oLat, oLng, lat, lng)
     }
 
+    /** Texto del chip de una salida, el mismo que la web (iOS `ActivityGeofence.estadoAlerta`). */
+    fun estadoAlerta(status: String?, revision: String?): String = when {
+        revision == "objetada" -> "Objetada"
+        status != "JUSTIFICADA" -> "Sin justificar"
+        revision == "aceptada" -> "Justificada · aceptada"
+        revision == "pendiente" -> "Justificada · por revisar"
+        else -> "Justificada"
+    }
+
+    /** Ya la justificó y nadie la ha revisado: el jefe puede aceptarla u objetarla. */
+    fun porRevisar(status: String?, revision: String?): Boolean =
+        status == "JUSTIFICADA" && (revision == null || revision == "pendiente")
+
+    /** Mínimo de letras de la nota al objetar (lo mismo que pide la API). */
+    fun notaObjecionLista(nota: String): Boolean = nota.trim().length >= 5
+
     private val hora: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     fun horaDe(iso: String?): String = runCatching {
@@ -258,7 +274,12 @@ private fun DatoLinea(etiqueta: String, valor: String, valorColor: Color = NxCol
 }
 
 @Composable
-fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
+fun AlertaZonaFila(
+    a: GeocercaAlertaDto,
+    onJustificar: (() -> Unit)? = null,
+    /** «Aceptar» y «Objetar» para quien revisa sus evidencias. */
+    revisar: (@Composable () -> Unit)? = null,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -284,11 +305,14 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
                     color = NxColors.DangerText,
                 )
             }
-            if (a.status == "JUSTIFICADA") {
-                NxStatusChip("Justificada", NxTone.Info)
-            } else {
-                NxStatusChip("Sin justificar", NxTone.Warning)
-            }
+            NxStatusChip(
+                ActivityGeofence.estadoAlerta(a.status, a.revision),
+                when {
+                    a.revision == "objetada" -> NxTone.Danger
+                    a.status == "JUSTIFICADA" -> NxTone.Info
+                    else -> NxTone.Warning
+                },
+            )
         }
         Text(
             if (a.returnedAt != null) "Regresó a las ${ActivityGeofence.horaDe(a.returnedAt)}" else "Sigue fuera de la zona",
@@ -297,6 +321,10 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
         )
         a.justificacion?.takeIf { it.isNotBlank() }?.let {
             Text("Motivo: $it", fontSize = 12.sp, color = NxColors.Slate)
+        }
+        // Sin esto, quien salió no sabía por qué se la regresaron.
+        a.notaRevision?.takeIf { a.revision == "objetada" && it.isNotBlank() }?.let {
+            Text("Objetada: «$it». Hay que volver a justificar o regresar al punto.", fontSize = 12.sp, color = NxColors.DangerText)
         }
         a.fotoUrl?.takeIf { it.isNotBlank() }?.let { url ->
             ProtectedImage(
@@ -307,6 +335,7 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
                     .clip(RoundedCornerShape(8.dp)),
             )
         }
+        revisar?.invoke()
         onJustificar?.let {
             NxPrimaryButton(text = "Justificar con motivo y foto", onClick = it, modifier = Modifier.fillMaxWidth())
         }

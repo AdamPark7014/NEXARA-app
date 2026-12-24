@@ -66,6 +66,23 @@ enum PersonalRepository {
 
     static func solicitarBaja(_ cuerpo: SolicitarBajaBody) async throws { _ = try await api.postJSON("users/bajas", body: cuerpo) }
 
+    /// El organigrama: quien no tiene jefe (o lo tiene fuera del mapa) arriba, y su gente dentro. Lo lee todo el personal.
+    static func organigrama() async throws -> [PersonaOrg] {
+        try ApiClient.decodeList(try await api.get("users/orgchart"))
+    }
+
+    /// Con `nil` se queda sin jefe.
+    static func cambiarJefe(_ id: Int, a jefe: Int?) async throws {
+        let cuerpo: [String: Int?] = ["managerId": jefe]
+        _ = try await api.patchJSON("users/\(id)/manager", body: cuerpo)
+    }
+
+    /// Con `nil` regresa a su lugar.
+    static func colocarAlLado(_ id: Int, de otra: Int?) async throws {
+        let cuerpo: [String: Int?] = ["lateralDeId": otra]
+        _ = try await api.patchJSON("users/\(id)/lateral", body: cuerpo)
+    }
+
     static func personal() async throws -> [EmpleadoRef] {
         let todos: [EmpleadoRef] = try ApiClient.decodeList(try await api.get("users/hr-staff"))
         return todos.filter { $0.isActive != false }
@@ -120,6 +137,25 @@ enum PersonalRepository {
         var cuerpo = ["estado": estado]
         cuerpo["pdfUrl"] = pdfUrl
         _ = try await api.patchJSON("hr/medidas-disciplinarias/\(id)/estado", body: cuerpo)
+    }
+
+    // MARK: Evaluaciones
+
+    static func evaluaciones() async throws -> [EvaluacionPersonal] {
+        try ApiClient.decodeList(try await api.get("hr/reviews"))
+    }
+
+    static func crearEvaluacion(_ cuerpo: EvaluacionPersonalBody) async throws {
+        _ = try await api.postJSON("hr/reviews", body: cuerpo, soloEnLinea: true)
+    }
+
+    static func corregirEvaluacion(_ id: Int, _ cuerpo: EvaluacionPersonalBody) async throws {
+        _ = try await api.patchJSON("hr/reviews/\(id)", body: cuerpo, soloEnLinea: true)
+    }
+
+    /// `paso`: `submit` (enviar) | `acknowledge` (confirmar que se recibió).
+    static func avanzarEvaluacion(_ id: Int, paso: String) async throws {
+        _ = try await api.patchJSON("hr/reviews/\(id)/\(paso)", body: [String: String](), soloEnLinea: true)
     }
 
     // MARK: Cargos por pérdida

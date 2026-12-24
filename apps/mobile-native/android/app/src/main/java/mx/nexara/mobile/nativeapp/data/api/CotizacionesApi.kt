@@ -1,10 +1,14 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -120,6 +124,59 @@ interface CotizacionesApi {
     @PUT("cotizaciones/{id}")
     suspend fun cambiarEstado(@Path("id") id: Long, @Body body: EstadoCotizacionBody): ResponseBody
 
+    // ── Textos de la propuesta, plantillas y versiones ──────────────────────
+
+    /** «Redactar con IA»: propone los textos con las partidas del borrador; no guarda nada. */
+    @POST("cotizaciones/redactar")
+    suspend fun redactar(@Body body: RedactarCotizacionBody): CotizacionRedactadaDto
+
+    @GET("cotizaciones/plantillas-guardadas")
+    suspend fun plantillas(): List<PlantillaCotizacionDto>
+
+    @GET("cotizaciones/plantillas-guardadas/{id}")
+    suspend fun plantilla(@Path("id") id: Long): PlantillaCompletaDto
+
+    /** De una cotización ya guardada, sin su cliente ni su folio. */
+    @POST("cotizaciones/plantillas-guardadas")
+    suspend fun guardarPlantilla(@Body body: GuardarPlantillaBody): ResponseBody
+
+    /** La quita de la lista de toda la empresa; las cotizaciones hechas con ella no cambian. */
+    @POST("cotizaciones/plantillas-guardadas/{id}/archivar")
+    suspend fun archivarPlantilla(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): ResponseBody
+
+    /** Cada edición sobre una enviada deja una. */
+    @GET("cotizaciones/{id}/versiones")
+    suspend fun versiones(@Path("id") id: Long): List<CotizacionVersionDto>
+
+    // ── Planos y anexos, paquetes y folio ───────────────────────────────────
+
+    /** Sube un plano o anexo propio (imagen o PDF). Una que ya salió contesta 400. */
+    @Multipart
+    @POST("cotizaciones/{id}/planos")
+    suspend fun subirPlano(@Path("id") id: Long, @Part file: MultipartBody.Part, @Part("nombre") nombre: RequestBody): ResponseBody
+
+    @POST("cotizaciones/{id}/planos/quitar")
+    suspend fun quitarPlano(@Path("id") id: Long, @Body body: QuitarPlanoBody): ResponseBody
+
+    /** Solo reordena y renombra los que ya están. */
+    @PUT("cotizaciones/{id}")
+    suspend fun ordenarPlanos(@Path("id") id: Long, @Body body: OrdenarPlanosBody): ResponseBody
+
+    @GET("cotizaciones/paquetes")
+    suspend fun paquetes(): List<PaqueteCotizacionDto>
+
+    /** Pone las partidas de N paquetes; si ya estaba, las reemplaza con la cantidad nueva. */
+    @POST("cotizaciones/{id}/paquetes")
+    suspend fun agregarPaquete(@Path("id") id: Long, @Body body: AgregarPaqueteBody): ResponseBody
+
+    /** Partidas que hoy cuestan distinto en CT, por su id. Las que no cambiaron no vienen. */
+    @GET("cotizaciones/{id}/costos-de-hoy")
+    suspend fun costosDeHoy(@Path("id") id: Long): Map<String, CostoDeHoyDto>
+
+    /** Le da folio con nomenclatura a un borrador viejo; el anterior queda en sus versiones. */
+    @POST("cotizaciones/{id}/refoliar")
+    suspend fun refoliar(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): ResponseBody
+
     // ── «Nueva cotización» ──────────────────────────────────────────────────
 
     /** Crea el borrador (folio, totales y vigencia los pone el servidor). Pide `cotizaciones.access`. */
@@ -148,6 +205,18 @@ interface CotizacionesApi {
     /** A quién se le puede pedir revisión: personal activo de la empresa, sin quien pregunta. */
     @GET("cotizaciones/revisores")
     suspend fun revisores(): List<RevisorDto>
+
+    /** Le pide a dirección que la autorice, sin enviarla. Contesta cómo quedó. */
+    @POST("cotizaciones/{id}/pedir-aprobacion")
+    suspend fun pedirAprobacion(@Path("id") id: Long): CotizacionAutorizacionDto
+
+    /** Le deja una actividad a esa persona con esta cotización abierta (sin costo ni margen). */
+    @POST("cotizaciones/{id}/pedir-apoyo")
+    suspend fun pedirApoyo(@Path("id") id: Long, @Body body: PedirApoyoBody): ResponseBody
+
+    /** A quién se le puede dejar una actividad, sin quien pregunta. */
+    @GET("users/assignable")
+    suspend fun asignables(): List<PersonaAsignableDto>
 
     /** Suma a esa persona como revisora; la cotización sigue con quien la tiene. */
     @POST("cotizaciones/{id}/pedir-revision")
@@ -375,6 +444,12 @@ data class CrearCotizacionBody(
     val items: List<CotizacionPartidaBody>,
     /** La actividad (iniciada) de la que sale la cotización; la API no deja cotizar desde una sin iniciar. */
     val activityId: Long? = null,
+    /** Los textos de la propuesta (`TextosCotizacionRules`) y lo que trae una plantilla. */
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    val scope: String? = null,
+    val note: String? = null,
+    val opciones: Map<String, Any?>? = null,
 )
 
 /** Cuerpo de `PUT cotizaciones/:id`: lo nulo no viaja y el servidor lo deja como estaba. */
@@ -395,6 +470,11 @@ data class EditarCotizacionBody(
     val conIva: Boolean? = null,
     val marginMode: String? = null,
     val items: List<CotizacionPartidaBody>? = null,
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    val opciones: Map<String, Any?>? = null,
+    /** Los términos reescritos, con su título (`TerminosCotizacionRules.escribir`). */
+    val note: String? = null,
 )
 
 /** `POST cotizaciones/:id/send`. */
@@ -427,6 +507,85 @@ data class CotizacionPartidaBody(
     val laborRate: Double? = null,
     val ieps: Int? = null,
     val retention: Int? = null,
+    /** Solo de una plantilla: en qué grupo va y su foto. */
+    val grupo: String? = null,
+    val imagenUrl: String? = null,
+)
+
+/** Una partida para «Redactar con IA» (`PartidaParaRedactarDto`). */
+data class PartidaRedactarBody(
+    val name: String,
+    val description: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val unit: String? = null,
+    val grupo: String? = null,
+    val qty: Int,
+    val unitPrice: Double,
+    val laborHours: Double? = null,
+    val laborRate: Double? = null,
+)
+
+data class RedactarCotizacionBody(val partidas: List<PartidaRedactarBody>, val segmento: String? = null, val indicacion: String? = null)
+
+/** `via`: `ia` · `general` (la IA no respondió y son los textos de siempre). */
+data class CotizacionRedactadaDto(
+    val via: String? = null,
+    val proyecto: String? = null,
+    val objetivo: ObjetivoRedactadoDto? = null,
+    val bloques: List<Map<String, Any?>>? = null,
+)
+
+data class ObjetivoRedactadoDto(val intro: String? = null, val beneficios: List<String>? = null, val cierre: String? = null)
+
+/** Una fila de `GET cotizaciones/plantillas-guardadas`. */
+data class PlantillaCotizacionDto(
+    val id: Long = 0,
+    val nombre: String? = null,
+    val conPartidas: Boolean? = null,
+    val partidas: Int? = null,
+    val projectName: String? = null,
+)
+
+data class PlantillaCompletaDto(val id: Long = 0, val nombre: String? = null, val contenido: PlantillaContenidoDto? = null)
+
+data class PlantillaContenidoDto(
+    val segmento: String? = null,
+    val projectName: String? = null,
+    val scope: String? = null,
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    val note: String? = null,
+    val depositPercent: Double? = null,
+    val currency: String? = null,
+    val opciones: Map<String, Any?>? = null,
+    val items: List<PlantillaPartidaDto>? = null,
+)
+
+data class PlantillaPartidaDto(
+    val name: String? = null,
+    val description: String? = null,
+    val unit: String? = null,
+    val qty: Double? = null,
+    val unitPrice: Double? = null,
+    val discount: Double? = null,
+    val tax: Double? = null,
+    val grupo: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val imagenUrl: String? = null,
+)
+
+data class GuardarPlantillaBody(val nombre: String, val cotizacionId: Long, val conPartidas: Boolean)
+
+/** Lo que vio el cliente antes de un cambio (`GET cotizaciones/:id/versiones`). */
+data class CotizacionVersionDto(
+    val version: Int? = null,
+    val note: String? = null,
+    val at: String? = null,
+    val por: CotizacionPersonaDto? = null,
+    val folio: String? = null,
+    val total: String? = null,
 )
 
 /** `medio` es uno de `MEDIOS_ENVIO` del servidor (`CotizacionesRules.MedioEnvio`). */
@@ -445,6 +604,13 @@ data class CotizacionCompaneroDto(val id: Long = 0L, val nombre: String? = null,
 data class PasarCotizacionBody(val destinatarioId: Long, val nota: String? = null)
 
 data class EstadoCotizacionBody(val status: String)
+
+data class PedirApoyoBody(val userId: Long, val nota: String? = null)
+
+/** Si necesita la firma de dirección: `motivo` `monto` · `margen` · null; `estado` `por_pedir` · `pendiente` · `autorizada` · null. */
+data class CotizacionAutorizacionDto(val motivo: String? = null, val estado: String? = null)
+
+data class CotizacionMargenDto(val minimo: Double? = null)
 
 /** `POST cotizaciones/:id/destino`. Solo va la liga de su destino; las otras dos, nulas. */
 data class MandarCotizacionBody(
@@ -515,7 +681,7 @@ data class CotizacionResumenDto(
     val folio: String? = null,
     /** El folio sigue la nomenclatura de RH (`NEX-LJ75100126-0007…`); los viejos no. */
     val conNomenclatura: Boolean? = null,
-    /** Borrador viejo sin nomenclatura: en la web se le puede dar folio nuevo. */
+    /** Borrador viejo sin nomenclatura: se le puede asignar uno nuevo desde su ficha. */
     val necesitaRefolio: Boolean? = null,
     val folioNomenclatura: String? = null,
     val folioConsecutivo: Int? = null,
@@ -637,6 +803,11 @@ data class CotizacionDetalleDto(
     val projectName: String? = null,
     /** Párrafo de entrada de «02 Alcance». */
     val scope: String? = null,
+    /** Los textos de la propuesta: se editan en el teléfono desde el 24-12-2026. */
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    /** Personalización del PDF, como llegó: solo se regresa si «Redactar con IA» enciende sus secciones. */
+    val opciones: Map<String, Any?>? = null,
     val issueDate: String? = null,
     val validUntil: String? = null,
     val sentAt: String? = null,
@@ -673,12 +844,20 @@ data class CotizacionDetalleDto(
     val terminos: CotizacionTerminosDto? = null,
     val participantes: List<CotizacionParticipanteDto>? = null,
     val actividades: List<CotizacionActividadDto>? = null,
+    /** Los del segmento sin tocar, para «Restablecer». */
+    val terminosBase: CotizacionTerminosDto? = null,
+    /** Tiempo de entrega capturado a la antigua; las condiciones comerciales lo pisan si traen el suyo. */
+    val deliveryTime: String? = null,
+    /** Los anexos del PDF: los propios y, solo de lectura, los del levantamiento. */
+    val planos: List<PlanoCotizacionDto>? = null,
     /** Lo que salió de la cotización una vez ganada: su proyecto, su factura y su cobro (`hiloDe`). Alimenta las etapas de la ficha. */
     val hilo: CotizacionHiloDto? = null,
     /** `PROYECTO` · `SERVICIO` · `OPERATIVO`; null = todavía es borrador sin destino. */
     val destino: String? = null,
     /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. API vieja = null = no se pide. */
     val faltaDestino: Boolean? = null,
+    val autorizacion: CotizacionAutorizacionDto? = null,
+    val margen: CotizacionMargenDto? = null,
 )
 
 /** Una partida guardada, completa. Los números viajan a veces como texto: todo se declara `String?`. */
@@ -698,6 +877,8 @@ data class CotizacionItemGuardadoDto(
     val retention: String? = null,
     val laborHours: String? = null,
     val laborRate: String? = null,
+    /** De qué paquete salió; al volver a agregarlo, esta partida se reemplaza. */
+    val paqueteClave: String? = null,
 )
 
 data class CotizacionHiloDto(
@@ -714,3 +895,33 @@ data class CotizacionHiloFacturaDto(val estado: String? = null, val id: Long? = 
 
 /** `estado`: `PENDIENTE` · `PARCIAL` · `PAGADA`. */
 data class CotizacionHiloCobroDto(val estado: String? = null)
+
+/** Un plano o anexo. [origen] `actividad` = viene del levantamiento y se cambia en la actividad. */
+data class PlanoCotizacionDto(
+    val url: String? = null,
+    val nombre: String? = null,
+    /** `pdf` · `imagen`. */
+    val tipo: String? = null,
+    val origen: String? = null,
+)
+
+data class QuitarPlanoBody(val url: String)
+
+data class PlanoOrdenadoBody(val url: String, val nombre: String)
+
+data class OrdenarPlanosBody(val planos: List<PlanoOrdenadoBody>)
+
+/** Un conjunto de partidas ya armado («Cámara bala instalada»). */
+data class PaqueteCotizacionDto(
+    val clave: String? = null,
+    val titulo: String? = null,
+    val descripcion: String? = null,
+    val partidas: List<PartidaDePaqueteDto>? = null,
+)
+
+data class PartidaDePaqueteDto(val name: String? = null)
+
+/** [diferencia]: fracción contra el costo guardado (`0.12` = 12 % más caro hoy). */
+data class CostoDeHoyDto(val diferencia: Double? = null)
+
+data class AgregarPaqueteBody(val clave: String, val cantidad: Int)

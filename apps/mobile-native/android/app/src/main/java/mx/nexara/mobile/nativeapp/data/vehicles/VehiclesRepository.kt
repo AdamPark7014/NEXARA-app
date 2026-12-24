@@ -8,12 +8,14 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AltaUnidadBody
 import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.CorregirUnidadBody
 import mx.nexara.mobile.nativeapp.data.api.DecidirSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.EstatusVehiculosDto
 import mx.nexara.mobile.nativeapp.data.api.FichaDireccionDto
 import mx.nexara.mobile.nativeapp.data.api.FichaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.FlotillaListaDto
 import mx.nexara.mobile.nativeapp.data.api.FlotillaMesDto
+import mx.nexara.mobile.nativeapp.data.api.MantenimientoDeUnidadDto
 import mx.nexara.mobile.nativeapp.data.api.MisVehiculosDto
 import mx.nexara.mobile.nativeapp.data.api.NotaBody
 import mx.nexara.mobile.nativeapp.data.api.PedirExtensionBody
@@ -25,12 +27,14 @@ import mx.nexara.mobile.nativeapp.data.api.TableroLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.TicketLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiclesApi
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFichaApi
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.ChecklistVehiculoRules
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 
 /**
  * Vehículos de Core: lo mío, solicitar, y el checklist de salida/devolución.
@@ -209,6 +213,24 @@ class VehiclesRepository(context: Context) {
     }
 
     private fun String?.limpio(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+    suspend fun mantenimiento(vehicleId: Long): MantenimientoDeUnidadDto = fichaApi.mantenimiento(vehicleId)
+
+    suspend fun registrarServicio(vehicleId: Long, campos: Map<String, String>, comprobante: ComprobanteAdjunto?): MantenimientoDeUnidadDto =
+        fichaApi.registrarServicio(vehicleId, campos.mapValues { it.value.toRequestBody(textMedia) }, comprobante?.parte("comprobante"))
+
+    suspend fun agregarDocumento(vehicleId: Long, campos: Map<String, String>, archivo: ComprobanteAdjunto): MantenimientoDeUnidadDto =
+        fichaApi.agregarDocumento(vehicleId, campos.mapValues { it.value.toRequestBody(textMedia) }, archivo.parte("archivo"))
+
+    /** [venceEl] vacío quita el vencimiento. */
+    suspend fun corregirVencimiento(vehicleId: Long, documentoId: Long, venceEl: String): MantenimientoDeUnidadDto {
+        val cuerpo = JSONObject().put("venceEl", venceEl.limpio() ?: JSONObject.NULL).toString()
+        return fichaApi.corregirDocumento(vehicleId, documentoId, cuerpo.toRequestBody("application/json; charset=utf-8".toMediaType()))
+    }
+
+    suspend fun corregirUnidad(vehicleId: Long, nombre: String, placas: String, version: String?) {
+        fichaApi.corregirUnidad(vehicleId, CorregirUnidadBody(nombre.trim(), placas.trim(), version)).close()
+    }
 
     suspend fun ficha(vehicleId: Long): FichaVehiculoDto = fichaApi.ficha(vehicleId)
 

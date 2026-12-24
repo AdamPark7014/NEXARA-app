@@ -633,8 +633,57 @@ struct ProyectoResumenSalud: Decodable, Hashable {
 
 /// Lo que la app lee de `proyectos/:id/planeacion`.
 struct PlaneacionLeida: Decodable, Hashable {
+    /// Con él la API manda la planeación completa; sin él, es una vieja y no se ofrece corregirla.
+    var tienePlan: Bool? = nil
+    var partidas: [PartidaDelPlan]? = nil
+    /// Con qué empezar cuando aún no hay plan: conceptos con sus horas por unidad y sin cantidad.
+    var sugeridas: [PartidaDelPlan]? = nil
+    var personas: Int? = nil
+    var jornada: Double? = nil
+    var jornadaNormal: Double? = nil
+    var jornadaMaxima: Double? = nil
+    var diasPorSemana: Int? = nil
+    /// `DIA` · `NOCHE`.
+    var turno: String? = nil
+    var foraneo: Bool? = nil
+    var horasPersona: Double? = nil
+    var horasReales: Double? = nil
     var reparto: RepartoDelPlan? = nil
     var fechaEsperada: FechaEsperadaProyecto? = nil
+}
+
+struct PartidaDelPlan: Decodable, Hashable {
+    var concepto: String?
+    var cantidad: Double?
+    var horasPorUnidad: Double?
+}
+
+struct GuardarPlaneacionCuerpo: Encodable, Equatable {
+    struct Partida: Encodable, Equatable {
+        let concepto: String
+        let cantidad: Double
+        let horasPorUnidad: Double
+    }
+
+    let foraneo: Bool
+    let turno: String
+    let horasPorDia: Int
+    let personas: Int
+    /// Va siempre con el que ya tenía: sin él, el servidor lo regresa al de la empresa.
+    let diasPorSemana: Int?
+    let partidas: [Partida]
+}
+
+/// `parejo` quita el ajuste y vuelve al reparto que propone el sistema.
+struct GuardarRepartoCuerpo: Encodable, Equatable {
+    struct Renglon: Encodable, Equatable {
+        let userId: Int
+        let concepto: String
+        let cantidad: Double
+    }
+
+    var parejo: Bool?
+    var reparto: [Renglon]?
 }
 
 /// `planeacion.fechaEsperada` (`proyecto-planeacion.ts` › `fechaEsperada`).
@@ -654,6 +703,7 @@ struct RepartoDelPlan: Decodable, Hashable {
     var origen: String?
     var dias: Int?
     var personas: [PersonaDelReparto]?
+    var partidas: [PartidaDelPlan]?
     var completo: Bool?
 }
 
@@ -985,9 +1035,16 @@ struct MovimientoDeAlmacen: Decodable, Identifiable, Hashable {
     var fromWarehouse: StockAlmacenRef?
     var toWarehouse: StockAlmacenRef?
     var createdBy: MovimientoPersona?
+    /// Evidencia de la salida: quién se lo llevó, a qué actividad se cargó, fotos y series.
+    var recibidoPor: MovimientoPersona?
+    var activity: HerramientaActividad?
+    var projectId: Int?
+    var fotos: [FotoDeEvidencia] = []
+    var series: [String] = []
 
     private enum CodingKeys: String, CodingKey {
         case id, movementNumber, type, quantity, notes, createdAt, product, fromWarehouse, toWarehouse, createdBy
+        case recibidoPor, activity, projectId, fotos, series
     }
 
     init(from decoder: Decoder) throws {
@@ -1007,6 +1064,11 @@ struct MovimientoDeAlmacen: Decodable, Identifiable, Hashable {
         fromWarehouse = try? c.decode(StockAlmacenRef.self, forKey: .fromWarehouse)
         toWarehouse = try? c.decode(StockAlmacenRef.self, forKey: .toWarehouse)
         createdBy = try? c.decode(MovimientoPersona.self, forKey: .createdBy)
+        recibidoPor = try? c.decode(MovimientoPersona.self, forKey: .recibidoPor)
+        activity = try? c.decode(HerramientaActividad.self, forKey: .activity)
+        projectId = try? c.decode(Int.self, forKey: .projectId)
+        fotos = (try? c.decode([FotoDeEvidencia].self, forKey: .fotos)) ?? []
+        series = (try? c.decode([String].self, forKey: .series)) ?? []
     }
 }
 
@@ -1020,7 +1082,7 @@ struct AlmacenConsulta {
 
 /// Lectura de los tres módulos de consulta. Solo lectura a propósito: lo que mueve
 /// inventario desde el teléfono (el escáner) vive en `EscaneoRepository`.
-/// (El organigrama se quedó en la web.)
+/// (El organigrama está en `PersonalRepository`.)
 final class CoreExtrasRepository {
     static let shared = CoreExtrasRepository()
     private let api = ApiClient.shared
@@ -1083,6 +1145,17 @@ final class CoreExtrasRepository {
         return (try? JSONDecoder().decode(PlaneacionLeida.self, from: data)) ?? PlaneacionLeida()
     }
 
+    /// Contesta la planeación ya recalculada.
+    func guardarPlaneacion(proyectoId: Int, _ cuerpo: GuardarPlaneacionCuerpo) async throws -> PlaneacionLeida {
+        let data = try await api.putJSON("proyectos/\(proyectoId)/planeacion", body: cuerpo, soloEnLinea: true)
+        return try JSONDecoder().decode(PlaneacionLeida.self, from: data)
+    }
+
+    func guardarReparto(proyectoId: Int, _ cuerpo: GuardarRepartoCuerpo) async throws -> PlaneacionLeida {
+        let data = try await api.putJSON("proyectos/\(proyectoId)/planeacion/reparto", body: cuerpo, soloEnLinea: true)
+        return try JSONDecoder().decode(PlaneacionLeida.self, from: data)
+    }
+
     /// `GET costos/proyectos/:id`: solo el costo directo y el avance para «Dinero del proyecto». La API responde 403 a
     /// quien no ve costos; entonces la tarjeta no sale.
     func costosDelProyecto(id: Int) async throws -> CostosDelProyectoResumen {
@@ -1139,6 +1212,16 @@ final class CoreExtrasRepository {
     func movimientosAlmacen() async throws -> [MovimientoDeAlmacen] {
         let data = try await api.get("stock/movements")
         return try ApiClient.decodeList(data)
+    }
+
+    /// `PATCH stock/levels/:id` (`stock.manage`): la web guarda el mismo número en los dos campos.
+    func cambiarMinimo(nivelId: Int, minimo: Double) async throws {
+        struct Cuerpo: Encodable { let minStock: Double; let reorderPoint: Double }
+        try await CoreRepository.requireOnline()
+        let data = try await api.patchJSON(
+            "stock/levels/\(nivelId)", body: Cuerpo(minStock: minimo, reorderPoint: minimo), soloEnLinea: true
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// `DELETE stock/products/:id`: borra para siempre el artículo con sus existencias y movimientos. Solo

@@ -23,6 +23,14 @@ extension DemoStore {
             }
             return dj(["id": 990, "nombre": "Persona nueva", "email": "persona.nueva@aurora.example"])
         case "bajas": return method == "GET" ? [DemoJSON]() as Any : dj(["ok": true])
+        case "orgchart":
+            func rama(_ jefe: Int?) -> [DemoJSON] {
+                DemoData.people.filter { $0.managerId == jefe }.map { p in
+                    dj(["id": p.id, "nombre": p.nombre, "puesto": p.puesto, "managerId": p.managerId as Any? ?? NSNull(),
+                        "department": dj(["id": 20, "nombre": p.departamento]), "children": rama(p.id)])
+                }
+            }
+            return rama(nil)
         case "hr-staff": return DemoData.people.map { fxEmpleado($0) }
         default:
             guard parts.count > 2, Int(sub) != nil else { return nil }
@@ -56,6 +64,13 @@ extension DemoStore {
         case "medidas-disciplinarias":
             return [dj(["id": 9711, "tipo": "AMONESTACION_ESCRITA", "estado": "NOTIFICADA", "createdAt": hoy, "user": quien(2),
                         "hechos": "No usó el casco ni el arnés durante la instalación en altura."])]
+        case "reviews":
+            return [
+                dj(["id": 9761, "period": "QUARTERLY", "reviewDate": hoy, "overallRating": 4, "status": "DRAFT", "user": quien(1), "reviewer": quien(0),
+                    "strengths": "Entrega limpio y a tiempo.", "goals": "Certificarse en fibra óptica."]),
+                dj(["id": 9762, "period": "QUARTERLY", "reviewDate": hoy, "overallRating": 5, "status": "SUBMITTED", "user": quien(2), "reviewer": quien(0),
+                    "strengths": "Explica bien al cliente lo que se hizo."]),
+            ]
         case "cargos-perdida":
             return [dj(["id": 9721, "montoTotal": "1200", "estado": "PENDIENTE_DIRECCION", "createdAt": hoy, "user": quien(1),
                         "hechos": "Se extravió un multímetro del kit en la obra.", "descargo": "Lo dejé en la caja de la camioneta.",

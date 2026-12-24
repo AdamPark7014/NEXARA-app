@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -37,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -54,9 +57,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRelleno
 
 /** Lo que se le hace a los acuerdos del borrador. Cada uno se nombra por su lugar en la lista. */
 internal class AccionesPorAprobar(
@@ -146,12 +151,7 @@ private fun FilaPropuesta(
                     if (p.responsableId == null) {
                         NxPrimaryButton(text = "Asignar", onClick = onAsignar, compacto = true, modifier = Modifier)
                     } else {
-                        NxFilterChip(
-                            selected = p.crearActividad,
-                            onClick = { onActividad(!p.crearActividad) },
-                            label = { Text(if (p.crearActividad) "Será actividad" else "Crear actividad") },
-                            leadingIcon = if (p.crearActividad) ({ Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }) else null,
-                        )
+                        ChipDeActividad(encendido = p.crearActividad) { onActividad(!p.crearActividad) }
                     }
                 }
             }
@@ -160,6 +160,22 @@ private fun FilaPropuesta(
             }
         }
         if (separador) HorizontalDivider(Modifier.padding(start = NxMedidas.MargenLateral), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+    }
+}
+
+/** «Será actividad» con su paloma, o «Crear actividad». En tono suave, como en la web: lleno se confundía con «Asignar», que sí falta hacer. */
+@Composable
+private fun ChipDeActividad(encendido: Boolean, onTocar: () -> Unit) {
+    val tinta = if (encendido) NxColors.BrandDark else NxColors.Slate
+    Box(Modifier.heightIn(min = NxMedidas.Tactil).clip(NxShapes.Pill).toggleable(value = encendido, role = Role.Switch) { onTocar() }, contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.height(NxMedidas.AltoChip).clip(NxShapes.Pill).background(if (encendido) NxColors.BrandSoft else nxRelleno()).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (encendido) Icon(Icons.Filled.Check, contentDescription = null, tint = tinta, modifier = Modifier.size(16.dp))
+            Text(if (encendido) "Será actividad" else "Crear actividad", style = MaterialTheme.typography.labelLarge, color = tinta)
+        }
     }
 }
 

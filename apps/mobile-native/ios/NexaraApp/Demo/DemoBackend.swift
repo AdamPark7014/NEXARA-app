@@ -176,6 +176,11 @@ extension DemoStore {
             return reply(fxActivityFeed())
         case "operational-projects":
             if isGet { return reply(fxOperationalProjects()) }
+            if parts.count == 2, parts[1] == "alta-rapida" {
+                return reply(dj([
+                    "id": 7101, "title": json["title"] ?? "Proyecto", "status": "ACTIVE", "client": dj(["id": 1, "name": "Cliente"]),
+                ]))
+            }
             return reply(dj(["id": 7100, "ok": true]))
         case "llamadas":
             // Llamadas (16-12-2026): el módulo prendido y el equipo por área para «Agregar» y «Pasar». La llamada de muestra
@@ -218,11 +223,38 @@ extension DemoStore {
             }
             if isGet, parts.count == 3, parts[2] == "planeacion", let id = intAt(parts, 1) {
                 return reply([
+                    "tienePlan": id == 7001,
+                    "partidas": id == 7001 ? fxPartidasDelPlan() : [DemoJSON](),
+                    "sugeridas": [["concepto": "Cámaras", "cantidad": 0, "horasPorUnidad": 1.5] as DemoJSON],
+                    "personas": 2, "jornada": 8, "jornadaMaxima": 12, "diasPorSemana": 6, "turno": "DIA", "foraneo": false,
+                    "horasPersona": 78, "horasReales": 31.5,
                     "reparto": id == 7001 ? fxRepartoDelPlan() as Any : NSNull() as Any,
                     "fechaEsperada": id == 7001
                         ? (["estado": "SE_ALARGA", "fecha": "2026-12-29", "diferenciaDias": 3, "personas": 2, "personasDelPlan": 3] as DemoJSON) as Any
                         : NSNull() as Any,
                 ] as DemoJSON)
+            }
+            if isGet, parts.count == 3, parts[2] == "programacion" {
+                let dia = DemoClock.day(now)
+                return reply(dj([
+                    "proyecto": dj(["inicio": dia, "fin": dia, "siteCount": 1, "hoy": dia]),
+                    "etapas": [dj(["hitoId": 1, "nombre": "Pruebas y entrega", "inicio": dia, "fin": dia, "programadas": [DemoJSON]()])],
+                ]))
+            }
+            if method == "POST", parts.count == 3, parts[2] == "programar-actividades", let id = intAt(parts, 1) {
+                // La demostración no guarda el cambio: contesta el proyecto y una actividad creada.
+                return reply(dj([
+                    "creadas": [dj(["id": 5903, "anNumber": "AN-0175", "titulo": "Pruebas y entrega"])],
+                    "omitidas": [DemoJSON](),
+                    "proyecto": fxProyectoDetalle(id: id),
+                ]))
+            }
+            if isGet, parts.count == 3, parts[2] == "actividades-sin-proyecto" {
+                let cuando = DemoClock.iso(now)
+                return reply([
+                    dj(["id": 5901, "anNumber": "AN-0171", "titulo": "Levantamiento de canalización", "fechaInicio": cuando]),
+                    dj(["id": 5902, "anNumber": "AN-0174", "titulo": "Entrega de material en sitio", "fechaInicio": cuando]),
+                ])
             }
             if isGet, parts.count == 4, parts[2] == "ocupacion" {
                 return reply(["puedesTraerla": true, "proyectos": [DemoJSON]()] as DemoJSON)
@@ -239,10 +271,21 @@ extension DemoStore {
             if parts.count >= 2, parts[1] == "cycle-counts" { return reply(routeConteo(method: method, parts: parts, json: json)) }
             if isGet, parts.count >= 3, parts[1] == "alerts" { return reply(fxLowStock()) }
             if isGet, parts.count == 2, parts[1] == "movements" { return reply(fxMovimientosAlmacen()) }
+            if let lotes = routeLotes(method: method, parts: parts) { return reply(lotes) }
             if let escaneo = routeStockEscaneo(method: method, parts: parts, query: query, json: json) {
                 return reply(escaneo.payload, status: escaneo.status)
             }
             return isGet ? reply([DemoJSON]()) : empty()
+        case "procurement" where parts.count >= 2 && parts[1] == "purchase-orders":
+            return reply(routeOrdenesCompra(method: method, parts: parts))
+        case "procurement" where parts.count >= 2 && parts[1] == "mayoristas":
+            return reply(routeConvenio(method: method, parts: parts))
+        case "procurement" where parts.count >= 2 && (parts[1] == "rfq" || parts[1] == "requisitions"):
+            return reply(routeCompararPrecios(method: method, parts: parts))
+        case "catalog" where isGet && parts.count == 2 && parts[1] == "products":
+            return reply(fxBuscarProductos(query["q"] ?? ""))
+        case "catalog":
+            return reply(routeArticulos(method: method, parts: parts, json: json))
         case "warehouse":
             return isGet ? reply(fxAlmacenes()) : empty()
         case "tool-requests":
@@ -264,7 +307,7 @@ extension DemoStore {
             return reply(respuesta.payload, status: respuesta.status)
         case "users":
             return routeUsers(method: method, parts: parts, json: json, now: now)
-        case "hr" where parts.count > 1 && ["archivos", "expediente", "incidencias", "medidas-disciplinarias", "cargos-perdida"].contains(parts[1]):
+        case "hr" where parts.count > 1 && ["archivos", "expediente", "incidencias", "medidas-disciplinarias", "cargos-perdida", "reviews"].contains(parts[1]):
             return reply(fxRegistrosPersonal(method: method, parts: parts, now: now))
         case "servicios":
             // Tickets de servicio (`DemoFixtures+Servicios`); las fotos llegan en multipart con su `momento`.
@@ -302,7 +345,7 @@ extension DemoStore {
                 if let festivos = fxFestivosMio() { return reply(festivos) }
                 return DemoReply(status: 200, data: Data("null".utf8))
             }
-            return empty()
+            return reply(routeCalendarioFestivos(method: method, fecha: parts.count > 1 ? parts[1] : nil, json: json))
         case "crm":
             let r = routeVentas(method: method, parts: parts, query: query, json: json)
             return reply(r.payload, status: r.status)
@@ -367,8 +410,11 @@ extension DemoStore {
         case "activity-requests":
             let r = routeSolicitudesCompaneros(method: method, parts: parts, json: json)
             return reply(r.payload, status: r.status)
+        case "obra":
+            return reply(routeObra(method: method, json: json))
         case "kpis":
             if method == "POST" { return empty() }
+            if parts.count >= 3, parts[2] == "horarios" { return reply([DemoJSON]()) }
             let range = ConsoleHelpersFallback.range(query)
             return reply(fxKpis(desde: range.desde, hasta: range.hasta))
         case "activities":
@@ -472,7 +518,9 @@ extension DemoStore {
                 "puedeCancelar": false, "puedePasar": false, "personas": [DemoJSON](),
                 "cerrada": false, "motivoMinimo": 10,
             ]))
-        case "team", "herramientas", "evidencia-campos":
+        case "herramientas":
+            return reply(checklistHerramientas(method: method, parts: parts, activityId: id, json: json, now: DemoClock.now))
+        case "team", "evidencia-campos":
             // Lo que «Asignar con IA» guarda al crear (`DemoFixtures+Asistente`): equipo, herramientas y puntos de foto.
             if parts.count == 3, let guardado = routeCompletarAsistente(method: method, accion: action, activityId: id, json: json) {
                 return reply(guardado.payload, status: guardado.status)
@@ -704,8 +752,12 @@ extension DemoStore {
             let tipo = (json["type"] as? String ?? "entrada").lowercased()
             return reply(dj(["message": tipo == "salida" ? "Salida registrada" : "Entrada registrada"]))
         }
-        guard Int(sub) != nil else { return nil }
+        guard let id = Int(sub) else { return nil }
         switch (method, tercera) {
+        case ("PATCH", "uniforme"):
+            let ok = json["ok"] as? Bool
+            uniformes[id] = ok
+            return reply(dj(["message": ok == nil ? "Uniforme sin revisar" : ok == true ? "Con uniforme" : "Sin uniforme"]))
         case ("PATCH", "correccion"):
             return reply(dj(["message": "Checada corregida"]))
         case ("POST", "deshacer-salida"):
@@ -1057,7 +1109,7 @@ extension DemoStore {
     }
 
     /// Campos de texto de un `multipart/form-data` (las fotos se ignoran).
-    private func multipartFields(_ body: Data?) -> [String: String] {
+    func multipartFields(_ body: Data?) -> [String: String] {
         guard let body, !body.isEmpty else { return [:] }
         let text = String(decoding: body, as: UTF8.self)
         guard let regex = try? NSRegularExpression(
@@ -1098,6 +1150,9 @@ extension DemoStore {
             if method == "GET" { return reply(fxFichaVehiculo()) }
             if parts.count > 2, parts[2] == "leer-foto" {
                 return reply(multipartFields(body)["tipo"] == "TICKET" ? fxTicketLeido() : fxTableroLeido())
+            }
+            if parts.count > 3, parts[3] == "servicios" || parts[3] == "documentos" {
+                return reply(fxMantenimiento(parts: parts, json: json, campos: multipartFields(body)))
             }
             // La carga guardada: el demo no lleva historial de cargas.
             return empty()

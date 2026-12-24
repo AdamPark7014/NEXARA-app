@@ -24,6 +24,15 @@ enum InicioVertientesRules {
         return CifrasDeVertientes.sinCeros(linea).first
     }
 
+    /// «4 en obra» → «4» y «en obra»: la cifra va grande y su palabra debajo. `nil` si no empieza con un número.
+    static func partir(_ cifra: String) -> (numero: String, palabra: String)? {
+        guard let corte = cifra.firstIndex(of: " ") else { return nil }
+        let numero = String(cifra[..<corte])
+        let palabra = cifra[cifra.index(after: corte)...].trimmingCharacters(in: .whitespaces)
+        guard let primero = numero.first, primero.isNumber, !palabra.isEmpty else { return nil }
+        return (numero, palabra)
+    }
+
     /// Las tarjetas del Inicio: las de Módulos sin Comercial, máximo tres.
     static func cuadros(_ todos: [ModulosRules.CuadroVertiente]) -> [ModulosRules.CuadroVertiente] {
         // Sin pantalla que abrir desde Inicio (Clientes no es un módulo extra) no hay tarjeta.
@@ -49,7 +58,7 @@ struct InicioVertientes: View {
     var body: some View {
         let lista = cuadros
         if !lista.isEmpty {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
                 ForEach(lista) { cuadro in
                     tarjeta(cuadro)
                 }
@@ -64,30 +73,47 @@ struct InicioVertientes: View {
 
     private func tarjeta(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
         let cifra = InicioVertientesRules.cifra(modelo.cifrasVertientes[cuadro.vertiente]?.linea)
+        let partida = cifra.flatMap(InicioVertientesRules.partir)
         let texto = cifra ?? InicioVertientesRules.frase(cuadro.vertiente)
-        let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let forma = RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
         return Button {
             abrir(cuadro)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                NxIconoColorCuadro(clave: cuadro.vertiente.rawValue, lado: 44)
+            VStack(alignment: .leading, spacing: 0) {
+                NxIconoTintado(clave: cuadro.vertiente.rawValue, lado: 34)
+                    .padding(.bottom, 8)
                 Text(cuadro.vertiente.titulo)
-                    .font(NxV2Type.cuerpoFuerte)
+                    .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(texto)
-                    .font(cifra == nil ? NxV2Type.nota : NxV2Type.notaFuerte)
-                    .foregroundStyle(cifra == nil ? NxColors.fg2 : cuadro.tintaTexto)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let partida {
+                    // Maqueta v4: la cifra manda y su palabra va debajo.
+                    Text(partida.numero)
+                        .font(NxFont.titulo(26, relativeTo: .title))
+                        .monospacedDigit()
+                        .foregroundStyle(cuadro.tintaTexto)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(partida.palabra)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                } else {
+                    Text(texto)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                }
                 Spacer(minLength: 0)
             }
+            .multilineTextAlignment(.leading)
             .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
             .background { NxVidrioFondo(forma: forma) }
-            .clipShape(forma)
             .contentShape(forma)
         }
         .buttonStyle(NxPressableStyle())

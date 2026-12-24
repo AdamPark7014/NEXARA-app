@@ -12,6 +12,8 @@ enum AsistenciasTab: String, CaseIterable, Identifiable {
     case horarios
     /// Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
     case guardias
+    /// Qué días no se laboran; dirección los cambia. Solo quien tiene equipo.
+    case festivos
     case trayectoria
 
     var id: String { rawValue }
@@ -132,7 +134,7 @@ final class AttendanceVM: ObservableObject {
 
     var tabs: [AsistenciasTab] {
         var lista: [AsistenciasTab] = [.equipo, .comidas, .horarios]
-        if canManageTeam { lista.append(.guardias) }
+        if canManageTeam { lista.append(contentsOf: [.guardias, .festivos]) }
         if canSeeTrajectory { lista.append(.trayectoria) }
         return lista
     }
@@ -145,6 +147,7 @@ final class AttendanceVM: ObservableObject {
         case .comidas: return "Comidas"
         case .horarios: return canManageTeam ? "Horarios" : "Mi horario"
         case .guardias: return "Guardias"
+        case .festivos: return "Festivos"
         case .trayectoria: return "Trayectoria"
         }
     }
@@ -421,6 +424,28 @@ final class AttendanceVM: ObservableObject {
         }
     }
 
+    /// Quita una justificación puesta por error y recarga. Devuelve el error legible o `nil`.
+    func quitarJustificacion(id: Int) async -> String? {
+        do {
+            try await AsistenciasRepository.shared.quitarJustificacion(id: id)
+            await loadTeam(initial: false)
+            return nil
+        } catch {
+            return error.toUserMessage(fallback: "No se pudo quitar la justificación")
+        }
+    }
+
+    /// Uniforme de la foto de entrada (`nil` = sin revisar) y recarga. Devuelve el error legible o `nil`.
+    func marcarUniforme(entradaId: Int, ok: Bool?) async -> String? {
+        do {
+            try await AsistenciasRepository.shared.marcarUniforme(entradaId: entradaId, ok: ok)
+            await loadTeam(initial: false)
+            return nil
+        } catch {
+            return error.toUserMessage(fallback: "No se pudo guardar el uniforme")
+        }
+    }
+
     /// GPS del equipo y mi trayecto del día (solo dirección).
     func loadTrajectory() async {
         guard canSeeTrajectory else { return }
@@ -660,7 +685,7 @@ struct AttendanceView: View {
                 }
             case .trayectoria:
                 await vm.loadTrajectory()
-            case .comidas, .horarios, .guardias:
+            case .comidas, .horarios, .guardias, .festivos:
                 break
             }
         }
@@ -776,6 +801,8 @@ struct AttendanceView: View {
             HorariosView(checa: vm.canRegisterSelf, gestiona: vm.canManageTeam)
         case .guardias:
             GuardiasView()
+        case .festivos:
+            CalendarioFestivosView()
         case .trayectoria:
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {

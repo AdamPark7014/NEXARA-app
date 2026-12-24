@@ -131,6 +131,18 @@ class PagosViewModel(app: Application) : AndroidViewModel(app) {
         ) { repo.marcarPagado(id) }
     }
 
+    fun corregir(pago: PagoEmpleadoDto, cambios: Map<String, String>, comprobante: ComprobanteAdjunto?, onListo: () -> Unit) {
+        val id = pago.id ?: return
+        ejecutar(hecho = CorregirPagoRules.AVISO_CORREGIDO, fallo = "No se pudo corregir el pago", onListo = onListo) {
+            repo.corregir(id, cambios, comprobante)
+        }
+    }
+
+    fun anular(pago: PagoEmpleadoDto, onListo: () -> Unit) {
+        val id = pago.id ?: return
+        ejecutar(hecho = CorregirPagoRules.AVISO_ANULADO, fallo = "No se pudo anular el pago", onListo = onListo) { repo.anular(id) }
+    }
+
     /**
      * Nada optimista: mueve dinero. La lista se relee hasta que el servidor confirmó, y si contesta
      * error se enseña su mensaje y no se cierra nada.

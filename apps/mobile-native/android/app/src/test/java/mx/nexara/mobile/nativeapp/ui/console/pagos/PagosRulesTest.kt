@@ -619,22 +619,6 @@ class PagosRulesTest {
         assertNull(PagosRules.pagadoElTexto(fila))
     }
 
-    /**
-     * El pie cabe en una frase. Registrar y marcar pagado ya se hacen aquí (Adam, 04-11-2026): en la
-     * computadora solo sigue corregir y anular, y no puede volver a decir que el alta se hace allá.
-     */
-    @Test
-    fun elPieCabeEnUnaFrase() {
-        val pie = PagosRules.LIMITE
-        assertEquals(
-            "Aquí registras y marcas pagado; corregir o anular un pago se hace desde la computadora.",
-            pie,
-        )
-        assertEquals(1, pie.count { it == '.' })
-        assertFalse(pie.contains("Consulta"))
-        assertFalse(pie.contains("registrar un pago"))
-    }
-
     // Barrido por perfil 18-12-2026 (web c1102bb): RH lee la semana, pero la lista pide contabilidad.view.
     @Test
     fun `la lista de pagos solo para quien lleva las cuentas`() {

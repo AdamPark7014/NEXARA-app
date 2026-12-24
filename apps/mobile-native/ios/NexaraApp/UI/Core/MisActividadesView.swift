@@ -7,17 +7,13 @@ private struct PendingMove: Identifiable {
     let to: Int
 }
 
-/// Mis actividades (GET me/activities), Android `MisActividadesContent`: cifras que filtran, buscador con Filtros y
-/// Ruta del día, la actividad protagonista (la «de ahora» de Inicio) con UNA sola acción llena, «En cola · N» en filas
-/// numeradas, reordenar con motivo (encargados), tomar una actividad, repartir despachos, seguimiento, hechas hoy y
-/// «Anteriores».
-///
-/// Actividades «Obra» (21-12-2026): la protagonista y las cifras de vidrio viven en `ActividadesProtagonista` y
-/// `ActividadesCifras`; los filtros y los textos, en `ActividadesPremiumReglas`. Aquí solo se arma la pantalla: la lista, su
-/// orden, sus acciones y su carga no cambiaron.
+/// Mis actividades (GET me/activities), Android `MisActividadesContent`, en lenguaje de lista (maqueta v4, 24-12-2026): una
+/// fila de chips, buscador con el mapa del día, la actividad de «Ahora» con UNA acción llena y, debajo, renglones: «Siguen hoy»,
+/// «Próximas», «En seguimiento» y «Hechas hoy». Reordenar con motivo (encargados), autoasignarse, pedir a un compañero y
+/// «Anteriores» siguen aquí.
 struct MisActividadesView: View {
-    @AppStorage("nx.consejo.ordenar.visto") private var consejoOrdenVisto = false
-
+    /// «Mi equipo» y «Traslados», para quien tiene gente a su cargo: van al final de la misma fila de chips.
+    var chipsDeEquipo: [PastillaDeConsulta] = []
     /// Abre el detalle en la pestaña indicada (nil = Detalle).
     let onOpenActivity: (Int, String?) -> Void
     /// «Repartir» lleva al día de uno mismo, donde está el panel de despacho.
@@ -56,7 +52,6 @@ struct MisActividadesView: View {
     private var open: [MyActivityItem] { data?.open ?? [] }
     private var done: [MyActivityItem] { data?.doneToday ?? [] }
     private var seguimiento: [MyActivityItem] { data?.seguimiento ?? [] }
-    private var urgentes: Int { open.filter { ActividadesUx.esUrgente($0.prioridad) }.count }
     private var canReorder: Bool { data?.canReorder == true && open.count > 1 }
     private var canSelfAssign: Bool { data?.canSelfAssign == true }
     private var myId: Int? { session.currentUser.flatMap { Int($0.id) } }
@@ -67,13 +62,20 @@ struct MisActividadesView: View {
         .de(cargando: loading && data == nil, error: error, hayDatos: hayAlgo)
     }
 
-    private var metricas: [NxMetric] {
-        ActividadesUx.metricas(porHacer: open.count, urgentes: urgentes, hechasHoy: done.count, seguimiento: seguimiento.count)
+    private var proximas: Int { open.filter { ActividadesListaReglas.esProxima($0) }.count }
+
+    private var chips: [ActividadesListaReglas.Chip] {
+        ActividadesListaReglas.chips(
+            hoy: open.count - proximas,
+            proximas: proximas,
+            hechas: done.count,
+            seguimiento: seguimiento.count
+        )
     }
 
-    /// La cifra elegida, mientras siga en la tira.
+    /// El chip elegido, mientras siga en la fila; nil = «Hoy», que enseña todo.
     private var seleccionVigente: String? {
-        ActividadesFiltro.seleccionVigente(seleccion, claves: metricas.map { $0.clave })
+        ActividadesFiltro.seleccionVigente(seleccion, claves: chips.compactMap { $0.clave })
     }
     private var partes: ActividadesFiltro.Partes { ActividadesFiltro.partes(seleccion: seleccionVigente) }
     private var buscando: Bool { !ActividadesFiltro.palabras(busqueda).isEmpty }
@@ -83,6 +85,7 @@ struct MisActividadesView: View {
     private var colaVisible: [(offset: Int, element: MyActivityItem)] {
         Array(open.enumerated()).filter {
             ActividadesFiltro.coincide($0.element, busqueda)
+                && (seleccionVigente != ActividadesListaReglas.chipProximas || ActividadesListaReglas.esProxima($0.element))
                 && ActividadesPremiumReglas.coincide($0.element, de: .cola, filtros: filtros)
         }
     }
@@ -97,7 +100,7 @@ struct MisActividadesView: View {
         guard partes.cola else { return nil }
         return ActividadesPremiumReglas.protagonista(cola: open, visibles: colaVisible.map { $0.element })
     }
-    /// «En cola · N»: las demás de la cola, con su lugar real.
+    /// Las demás de la cola, con su lugar real.
     private var filasEnCola: [(offset: Int, element: MyActivityItem)] {
         colaVisible.filter { $0.element.id != protagonista?.id }
     }
@@ -116,21 +119,11 @@ struct MisActividadesView: View {
             // Los cumpleaños y aniversarios ya no van aquí arriba (empujaban todo hacia abajo al cargar): los pone
             // `ActividadesHomeView` como un aviso inferior que no mueve la lista (Ola 2, 19-12-2026).
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                encabezado
-                // Regla 7: sin nada que contar, la tira no se pinta.
-                if !metricas.isEmpty {
-                    ActividadesCifras(
-                        items: metricas,
-                        seleccion: seleccionVigente,
-                        onSelect: { clave in
-                            withAnimation(.snappy) { seleccion = ActividadesFiltro.alternar(seleccionVigente, clave) }
-                        }
-                    )
-                }
+                FilaDePastillasDeConsulta(pastillas: pastillas, alBorde: true)
                 if estado == .contenido {
                     ActividadesBuscador(
                         texto: $busqueda,
-                        conCampo: ActividadesFiltro.muestraBuscador(
+                        conFiltros: filtrando || ActividadesFiltro.muestraBuscador(
                             total: open.count + seguimiento.count + done.count,
                             consulta: busqueda
                         ),
@@ -152,13 +145,12 @@ struct MisActividadesView: View {
                         onOpenActivity: { id in onOpenActivity(id, nil) },
                         onCambio: { Task { await load() } }
                     )
-                    anterioresAcceso
+                    otrasAcciones
                 }
                 Color.clear.frame(height: NxSpacing.sectionGap)
             }
-            .padding(NxSpacing.screenH)
+            .padding(.horizontal, NxSpacing.screenH)
         }
-        .background(NxColors.surface)
         .refreshable {
             vueltas += 1
             await load()
@@ -199,19 +191,20 @@ struct MisActividadesView: View {
         }
     }
 
-    // MARK: Encabezado
+    // MARK: Chips
 
-    /// Sin saludo ni instrucción (capataz 13-12: «Hola, Valeria / Empieza por la primera» era relleno que repetía
-    /// Inicio). Solo «Tomar actividad», a la derecha, cuando se puede.
-    @ViewBuilder
-    private var encabezado: some View {
-        if ActividadesUx.muestraAutoasignar(canSelfAssign) {
-            HStack {
-                Spacer(minLength: 0)
-                Button("Asignarme una actividad") { showSelfAssign = true }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-            }
-        }
+    private var pastillas: [PastillaDeConsulta] {
+        chips.map { chip in
+            PastillaDeConsulta(
+                etiqueta: chip.etiqueta,
+                conteo: chip.conteo,
+                seleccionada: seleccionVigente == chip.clave,
+                onClick: {
+                    NxHaptics.tick()
+                    withAnimation(.snappy) { seleccion = chip.clave }
+                }
+            )
+        } + chipsDeEquipo
     }
 
     // MARK: Estados
@@ -239,40 +232,27 @@ struct MisActividadesView: View {
                     cola
                 }
                 if partes.seguimiento && !seguimientoVisible.isEmpty {
-                    // Sin la cuenta: ya está en la tira de cifras («En seguimiento 1»).
-                    NxDenseSectionHeader(
-                        title: "En seguimiento",
-                        hint: seguimiento.count == 1
-                            ? "Ya la repartiste: aquí ves a quién y cómo va quien la ejecuta."
-                            : "Ya las repartiste: aquí ves a quién y cómo van quienes las ejecutan."
-                    )
-                    .padding(.top, partes.cola ? NxSpacing.listGap : 0)
-                    ForEach(seguimientoVisible) { s in
-                        SeguimientoCard(
-                            s: s,
-                            onOpenHistory: { onOpenActivity(s.id, "historial") },
-                            onReprogramado: { Task { await load() } }
-                        )
+                    NxSeccionMaqueta("En seguimiento") {
+                        VStack(spacing: NxSpacing.listGap) {
+                            ForEach(seguimientoVisible) { s in
+                                SeguimientoCard(
+                                    s: s,
+                                    onOpenHistory: { onOpenActivity(s.id, "historial") },
+                                    onReprogramado: { Task { await load() } }
+                                )
+                            }
+                        }
                     }
+                    .padding(.top, NxSpacing.xs)
                 }
                 if partes.hechas && !hechasVisibles.isEmpty {
-                    // Plegable solo cuando se ve todo; con la cifra «Hechas hoy» elegida o con una búsqueda, abierta.
-                    if viendoTodo {
-                        NxDenseSectionHeader(title: "Hechas hoy") {
-                            Button(showDone ? "Ocultar" : "Ver") { showDone.toggle() }
-                                .font(NxType.labelLarge)
-                                .foregroundStyle(NxColors.brandText)
-                                .nxTapTarget()
+                    NxSeccionMaqueta("Hechas hoy") {
+                        // Con el chip «Hechas» o una búsqueda se ven todas.
+                        ActividadesListaCorta(hechasVisibles, visibles: viendoTodo ? 3 : hechasVisibles.count) { a in
+                            hecha(a)
                         }
-                        .padding(.top, NxSpacing.listGap)
-                        if showDone {
-                            hechas
-                        }
-                    } else {
-                        NxDenseSectionHeader(title: "Hechas hoy")
-                            .padding(.top, partes.cola || partes.seguimiento ? NxSpacing.listGap : 0)
-                        hechas
                     }
+                    .padding(.top, NxSpacing.xs)
                 }
             }
         }
@@ -309,46 +289,30 @@ struct MisActividadesView: View {
         }
     }
 
-    /// «Anteriores»: una fila al final de la lista, con el mismo aspecto de «Hechas hoy».
-    private var anterioresAcceso: some View {
-        Button {
-            NxHaptics.tick()
-            onOpenAnteriores()
-        } label: {
-            HStack(alignment: .center, spacing: 10) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(NxColors.brandText)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Anteriores")
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                    Text(ActividadesAnteriores.textoAcceso)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
+    /// Lo de vez en cuando, al final: autoasignarse y lo ya cerrado.
+    private var otrasAcciones: some View {
+        NxAgrupada(vidrio: true) {
+            if ActividadesUx.muestraAutoasignar(canSelfAssign), !open.isEmpty {
+                Button {
+                    NxHaptics.tick()
+                    showSelfAssign = true
+                } label: {
+                    NxFilaMaqueta(.dibujo("actividades"), titulo: "Asignarme una actividad", subtitulo: "Eliges qué y cuándo")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
+                .buttonStyle(NxPressableStyle())
+                .accessibilityIdentifier("actividades-asignarme")
+                NxAgrupadaDivisor()
             }
-            .padding(.horizontal, NxSpacing.m)
-            .padding(.vertical, 10)
-            .frame(minHeight: NxMetrics.minTap)
-            .contentShape(Rectangle())
+            Button {
+                NxHaptics.tick()
+                onOpenAnteriores()
+            } label: {
+                NxFilaMaqueta(.dibujo("asistencia"), titulo: "Anteriores", subtitulo: ActividadesAnteriores.textoAcceso)
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityIdentifier("actividades-anteriores")
         }
-        .buttonStyle(.plain)
-        .background(NxColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
-        .padding(.top, NxSpacing.listGap)
-        .accessibilityIdentifier("actividades-anteriores")
+        .padding(.top, NxSpacing.xs)
     }
 
     private var accionVacia: (() -> Void)? {
@@ -356,40 +320,7 @@ struct MisActividadesView: View {
         return { showSelfAssign = true }
     }
 
-    @ViewBuilder
-    private var notaDeOrden: some View {
-        if canReorder {
-            // Consejo de una sola vez (revisión estricta 07-12): el menú «Ordenar» ya se explica solo; quien lo leyó
-            // lo cierra y no vuelve a salir.
-            if !consejoOrdenVisto {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("Puedes cambiar el orden con «Ordenar»; te pediremos un motivo corto.")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        withAnimation(.snappy) { consejoOrdenVisto = true }
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .frame(width: NxMetrics.minTap, height: 28)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Entendido, no mostrar otra vez")
-                }
-            }
-        } else if open.count > 1 {
-            Text("El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// La protagonista arriba y, debajo, «En cola · N» en filas con su lugar real.
+    /// La protagonista arriba y, debajo, «Siguen hoy» y «Próximas» en renglones, en el orden de la cola.
     @ViewBuilder
     private var cola: some View {
         if let p = protagonista, let lugarEnCola = open.firstIndex(where: { $0.id == p.id }) {
@@ -415,31 +346,40 @@ struct MisActividadesView: View {
                     .allowsHitTesting(false)
             )
         }
-        if !filasEnCola.isEmpty {
-            NxDenseSectionHeader(title: ActividadesPremiumReglas.tituloCola(filasEnCola.count))
-                .padding(.top, protagonista == nil ? 0 : NxSpacing.xs)
-            ForEach(filasEnCola, id: \.element.id) { index, a in
-                ColaFila(
-                    a: a,
-                    index: index,
-                    total: open.count,
-                    highlighted: highlightId == a.id,
-                    canReorder: canReorder && !buscando && !filtrando,
-                    // La acción llena siempre fue de la #1: si otra va corriendo (la protagonista), la #1 la conserva aquí.
-                    conAccion: ActividadesPremiumReglas.muestraAccionEnFila(
+        let deHoy = filasEnCola.filter { !ActividadesListaReglas.esProxima($0.element) }
+        let siguientes = filasEnCola.filter { ActividadesListaReglas.esProxima($0.element) }
+        if !deHoy.isEmpty { renglones(protagonista == nil ? "Hoy" : "Siguen hoy", deHoy) }
+        if !siguientes.isEmpty { renglones("Próximas", siguientes) }
+    }
+
+    private func renglones(_ titulo: String, _ filas: [(offset: Int, element: MyActivityItem)]) -> some View {
+        NxSeccionMaqueta(titulo) {
+            NxAgrupada(vidrio: true) {
+                ForEach(filas, id: \.element.id) { index, a in
+                    if a.id != filas.first?.element.id { NxAgrupadaDivisor() }
+                    ColaFila(
+                        a: a,
                         index: index,
-                        id: a.id,
-                        protagonistaId: protagonista?.id
-                    ),
-                    iniciando: iniciandoId == a.id,
-                    iniciarError: iniciarErrorId == a.id ? iniciarError : nil,
-                    onOpen: { tab in onOpenActivity(a.id, tab) },
-                    onIniciar: { tab in Task { await iniciar(a, tab: tab) } },
-                    onRepartir: { if let myId { onOpenPerson(myId) } },
-                    onMove: { from, to in pedirMover(a, from: from, to: to) }
-                )
+                        total: open.count,
+                        highlighted: highlightId == a.id,
+                        canReorder: canReorder && !buscando && !filtrando,
+                        // La acción llena siempre fue de la #1: si otra va corriendo (la protagonista), la #1 la conserva aquí.
+                        conAccion: ActividadesPremiumReglas.muestraAccionEnFila(
+                            index: index,
+                            id: a.id,
+                            protagonistaId: protagonista?.id
+                        ),
+                        iniciando: iniciandoId == a.id,
+                        iniciarError: iniciarErrorId == a.id ? iniciarError : nil,
+                        onOpen: { tab in onOpenActivity(a.id, tab) },
+                        onIniciar: { tab in Task { await iniciar(a, tab: tab) } },
+                        onRepartir: { if let myId { onOpenPerson(myId) } },
+                        onMove: { from, to in pedirMover(a, from: from, to: to) }
+                    )
+                }
             }
         }
+        .padding(.top, NxSpacing.xs)
     }
 
     private func pedirMover(_ a: MyActivityItem, from: Int, to: Int) {
@@ -448,54 +388,24 @@ struct MisActividadesView: View {
         }
     }
 
-    /// Una sola superficie con filas separadas por una línea (el mismo sangrado de 16 en todas).
-    private var hechas: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(hechasVisibles.enumerated()), id: \.element.id) { i, a in
-                if i > 0 { NxInsetDivider() }
-                Button { onOpenActivity(a.id, nil) } label: {
-                    HStack(alignment: .center, spacing: 10) {
-                        NxIconoTintado(clave: "aprobaciones")
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(a.titulo ?? "")
-                                .font(NxV2Type.cuerpoFuerte)
-                                .foregroundStyle(NxColors.fg)
-                                .lineLimit(1)
-                            let secundaria = ActividadesPremiumReglas.clienteYFolio(a)
-                            if !secundaria.isEmpty {
-                                Text(secundaria)
-                                    .font(NxV2Type.nota)
-                                    .foregroundStyle(NxColors.muted)
-                                    .lineLimit(1)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        // El estado con el vocabulario único si no hay hora de cierre.
-                        Text(a.fechaFinalizacion != nil
-                             ? ActividadesTexto.hora(a.fechaFinalizacion)
-                             : CoreStatusUI.estatus(a.estatus).label)
-                            .font(NxType.bodySmall)
-                            .monospacedDigit()
-                            .foregroundStyle(NxColors.muted)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 60)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+    private func hecha(_ a: MyActivityItem) -> some View {
+        Button { onOpenActivity(a.id, nil) } label: {
+            NxFilaMaqueta(
+                .dibujo("aprobaciones"),
+                titulo: a.displayTitle,
+                subtitulo: ActividadesPremiumReglas.clienteYFolio(a)
+            ) {
+                // El estado con el vocabulario único si no hay hora de cierre.
+                Text(a.fechaFinalizacion != nil
+                     ? ActividadesTexto.hora(a.fechaFinalizacion)
+                     : CoreStatusUI.estatus(a.estatus).label)
+                    .font(NxV2Type.secundarioFuerte)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.brandText)
+                    .fixedSize()
             }
         }
-        .background(NxColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
+        .buttonStyle(NxPressableStyle())
     }
 
     // MARK: Acciones
@@ -539,10 +449,9 @@ struct MisActividadesView: View {
 
 // MARK: - Una fila de la cola
 
-/// Fila tocable entera (abre el detalle) con su lugar real en la cola, en TRES líneas: el título, «cliente · folio» y
-/// «cuándo · cuánto», con una sola palabra de color al final de la tercera SOLO si algo pide atención («Urgente»,
-/// «Atrasada», «Por repartir», «Te la regresaron»). La acción llena vive en la protagonista (`ActividadesProtagonista`) y,
-/// en las demás, en el dock del detalle. El orden se cambia desde el menú «···» de la derecha (encargados).
+/// Renglón de la cola (maqueta v4): dibujo de su vertiente, título y «10:30 · IPADE Santa Fe», con una palabra de color por
+/// delante SOLO si algo pide atención. A la derecha, el chevron, el menú «···» del orden (encargados) o, en la #1 cuando otra va
+/// corriendo, su botón chico. Tocar el renglón abre el detalle.
 private struct ColaFila: View {
     let a: MyActivityItem
     /// Su lugar REAL en la cola (0 = la primera), aunque la búsqueda o los filtros escondan a las de antes.
@@ -550,7 +459,7 @@ private struct ColaFila: View {
     let total: Int
     let highlighted: Bool
     let canReorder: Bool
-    /// Pinta la acción llena de la actividad (solo la #1 cuando no es la protagonista).
+    /// Pinta el botón de la actividad (solo la #1 cuando no es la protagonista).
     let conAccion: Bool
     let iniciando: Bool
     let iniciarError: String?
@@ -562,63 +471,35 @@ private struct ColaFila: View {
     @Environment(\.openURL) private var openURL
 
     private var accion: ActividadesUx.PrimaryAction { ActividadesUx.primaryAction(a) }
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
     private var mostrarOrden: Bool { canReorder && ActividadesPremiumReglas.hayMovimientos(index: index, total: total) }
-
-    /// Solo la #1 ya empezada y con pasos por hacer: «Faltan 3 de 4 pasos: …».
-    private var motivoNoTerminar: String? {
-        guard conAccion, ActividadesUx.terminarAparte(a) else { return nil }
-        return ActividadesUx.motivoNoTerminar(a)
-    }
+    private var boton: String? { conAccion ? ActividadesListaReglas.botonDeFila(accion.kind) : nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 0) {
-                Button { onOpen(nil) } label: {
-                    contenido
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button { onOpen(nil) } label: { contenido }
+                    .buttonStyle(NxPressableStyle())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint("Abre el detalle de la actividad")
+                    .accessibilityIdentifier("actividad-detalle")
+                if let boton {
+                    NxBotonDeFila(titulo: boton, habilitado: !iniciando, accion: alPulsar)
+                        .padding(.trailing, mostrarOrden ? 0 : 14)
                 }
-                .buttonStyle(NxPressableStyle())
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Abre el detalle de la actividad")
-                .accessibilityIdentifier("actividad-detalle")
                 if mostrarOrden {
                     ActividadesOrdenMenu(index: index, total: total, onMove: onMove)
                 }
             }
-            // El menú «···» (área de 44) se asoma al margen para que su icono quede alineado con el borde de la fila.
-            .padding(.trailing, mostrarOrden ? -(NxSpacing.m - NxSpacing.xs) : 0)
-            if conAccion {
-                NxBotonMarca(
-                    accion.label,
-                    systemImage: ActividadesPremiumReglas.iconoDeAccion(accion.kind),
-                    loading: iniciando,
-                    enabled: !iniciando,
-                    // Mientras guarda el inicio, un segundo toque (o VoiceOver) no repite la petición.
-                    action: { if !iniciando { alPulsar() } }
-                )
-            }
-            // Una acción que todavía no se puede dice cuánto falta, en una línea y sin segundo botón.
-            if let motivoNoTerminar {
-                Text(motivoNoTerminar)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if let iniciarError {
                 Text(iniciarError)
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
             }
         }
-        .padding(.horizontal, NxSpacing.m)
-        .padding(.vertical, NxSpacing.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxVidrio()
-        .overlay(
-            forma.strokeBorder(highlighted ? NxColors.brand : Color.clear, lineWidth: 1.5)
-                .allowsHitTesting(false)
-        )
+        .background(highlighted ? NxColors.brandSoft : Color.clear)
         // Quien no ve el menú «···» (VoiceOver) igual puede repartir una que le toca repartir.
         .accessibilityAction(named: Text("Repartir")) {
             if accion.kind == .repartir { onRepartir() }
@@ -637,7 +518,6 @@ private struct ColaFila: View {
     }
 
     private func alPulsar() {
-        NxHaptics.tick()
         if accion.kind == .repartir {
             onRepartir()
         } else if accion.kind == .abrir {
@@ -650,51 +530,33 @@ private struct ColaFila: View {
     }
 
     private var contenido: some View {
-        HStack(alignment: .top, spacing: 12) {
-            // El dibujo de su vertiente (maqueta 21-12) con su lugar real en la cola en una placa chica.
-            NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(a), lado: 44)
-                .overlay(alignment: .bottomTrailing) {
-                    Text("\(index + 1)")
-                        .font(.system(size: 11, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(NxColors.fg2)
-                        .frame(minWidth: 18, minHeight: 18)
-                        .background(NxColors.card, in: Capsule())
-                        .overlay(Capsule().strokeBorder(NxColors.borderSubtle, lineWidth: 1))
-                        .offset(x: 5, y: 5)
-                }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(a.titulo ?? "")
-                    .font(NxType.titleSmall)
+        HStack(spacing: 12) {
+            NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(a))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(a.displayTitle)
+                    .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                let secundaria = ActividadesPremiumReglas.clienteYFolio(a)
-                if !secundaria.isEmpty {
-                    Text(secundaria)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
-                }
-                ActividadesLineaCuando(a: a)
-                    .font(NxType.bodySmall)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                detalle
+                    .font(NxV2Type.secundario)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !mostrarOrden {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .frame(width: 20, height: 28)
-                    .accessibilityHidden(true)
-            }
+            if !mostrarOrden && boton == nil { NxChevronMaqueta() }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 14)
+        .padding(.trailing, mostrarOrden || boton != nil ? 8 : 14)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
         .contentShape(Rectangle())
+    }
+
+    private var detalle: Text {
+        let base = Text(ActividadesListaReglas.detalle(a)).foregroundStyle(NxColors.muted)
+        guard let alerta = ActividadesPremiumReglas.alerta(a) else { return base }
+        let palabra = Text(alerta.texto).fontWeight(.semibold).foregroundStyle(alerta.gravedad.color)
+        return palabra + Text(" · ").foregroundStyle(NxColors.muted) + base
     }
 }
 

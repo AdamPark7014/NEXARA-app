@@ -66,4 +66,12 @@ class NuevoProyectoRulesTest {
         assertTrue(r.esDelCliente(ipade, null, "Grupo IPADE"))
         assertFalse(r.esDelCliente(ipade, "JOI", null))
     }
+
+    @Test
+    fun `el alta rapida pide solo nombre y cliente`() {
+        val cliente = NuevoProyectoRules.Cliente(7, "IPADE")
+        assertEquals("Ponle nombre al proyecto.", NuevoProyectoRules.faltaRapido("  AB ", cliente))
+        assertEquals("Elige el cliente.", NuevoProyectoRules.faltaRapido("Cámaras norte", null))
+        assertEquals(null, NuevoProyectoRules.faltaRapido("Cámaras norte", cliente))
+    }
 }

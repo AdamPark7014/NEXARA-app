@@ -259,6 +259,7 @@ struct CambiarHorarioView: View {
     @State private var error: String?
     /// Lo que el servidor avisó al programar: se lee y se confirma.
     @State private var avisos: [String] = []
+    @State private var deSiempre = false
 
     init(persona: PersonaHorario, onListo: @escaping () -> Void) {
         self.persona = persona
@@ -331,6 +332,15 @@ struct CambiarHorarioView: View {
                 if dia?.programado == true {
                     NxSecondaryButton("Volver a su horario de siempre", enabled: !enviando, fullWidth: true) { volverAlDeSiempre() }
                 }
+                NxTextButton("Cambiar el de todos los días") { deSiempre = true }
+                    .disabled(enviando)
+            }
+        }
+        .sheet(isPresented: $deSiempre) {
+            // Con otro horario de siempre, el día de esta hoja ya no es el que se leyó: se cierra y se vuelve a cargar.
+            HorarioDeSiempreView(persona: persona) {
+                onListo()
+                dismiss()
             }
         }
         .onChange(of: nuevaEntrada) { _, _ in limpiar() }

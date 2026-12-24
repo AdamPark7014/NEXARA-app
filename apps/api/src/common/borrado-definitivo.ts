@@ -104,6 +104,8 @@ export const EXCEPCIONES_BORRADO: Readonly<Record<string, string>> = {
   'costos/costos.controller.ts:por-ligar/:activityId': 'Deshacer la liga de costos de una actividad',
   'ventas/ventas-clientes.controller.ts::id/sectors/:sector': 'Quitar un sector al cliente',
   'integra/integra.controller.ts:people/:id/link': 'Desvincular persona del control de acceso',
+  'hr/expediente/expediente.controller.ts:documentos/:id':
+    'Quitar un documento del expediente: el archivo se conserva y su dirección queda en la línea de tiempo; RH o dirección (o la propia persona mientras nadie lo revisa)',
   // Borrado lógico (el registro se queda con deletedAt o se desactiva)
   'accounting/invoices.controller.ts::id': 'Lógico: factura en borrador o cancelada, la contadora',
   'expenses/expenses.controller.ts::id': 'Lógico: gasto no pagado',

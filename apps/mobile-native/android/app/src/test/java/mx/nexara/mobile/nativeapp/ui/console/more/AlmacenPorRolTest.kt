@@ -121,7 +121,8 @@ class AlmacenPorRolTest {
         assertTrue(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("Cuando almacén"))
         assertFalse(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("Iván"))
         assertFalse(AlmacenRules.vacioSinExistencias(Perfil.CONSULTA).contains("Escanea"))
-        assertTrue(AlmacenRules.vacioMovimientos(Perfil.OPERA).contains("escáner"))
+        // También se registran desde el artículo, sin escáner (24-12-2026).
+        assertTrue(AlmacenRules.vacioMovimientos(Perfil.OPERA).contains("quién lo hizo"))
         assertTrue(AlmacenRules.vacioMovimientos(Perfil.DIRECCION).contains("quién"))
     }
 

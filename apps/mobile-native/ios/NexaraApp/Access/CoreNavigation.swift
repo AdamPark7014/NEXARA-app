@@ -301,7 +301,7 @@ enum CoreNavigation {
     /// - con navegación: los que ésta concede;
     /// - sin navegación todavía (primer arranque u offline): Herramientas,
     ///   Vehículos y Viáticos, los tres que tiene todo el personal. (El
-    ///   organigrama se quedó en la web: es una pantalla de escritorio.)
+    ///   organigrama no es un módulo: está en el Perfil y en Usuarios.)
     ///
     /// Pagos a empleados: dirección o RH (Tere / prenómina).
     static func extraModules(for user: SessionUser?) -> [CoreExtraModule] {

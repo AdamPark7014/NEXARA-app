@@ -1,9 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,7 +64,7 @@ fun NxIconoTintado(clave: String, lado: Dp = 36.dp) {
 @Composable
 fun NxValorFila(valor: String, nota: String? = null, color: Color = NxTheme.colors.fg) {
     Column(horizontalAlignment = Alignment.End) {
-        Text(valor, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = color, maxLines = 1)
+        Text(valor, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = color, maxLines = 1)
         if (!nota.isNullOrBlank()) Text(nota, fontSize = 11.sp, color = NxTheme.colors.muted, maxLines = 1)
     }
 }
@@ -120,7 +117,7 @@ fun NxSeccionMaqueta(
             if (accion != null && onAccion != null) {
                 // Alto de 32 como en iPhone; Compose extiende solo el área de toque a 48.
                 Box(Modifier.heightIn(min = 32.dp).clickable(role = Role.Button, onClick = onAccion), contentAlignment = Alignment.Center) {
-                    Text(accion, color = c.brandText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(accion, color = c.brandText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
@@ -128,40 +125,48 @@ fun NxSeccionMaqueta(
     }
 }
 
-/**
- * Las cifras que filtran, como chips de la maqueta 21-12 (igual que iOS `ActividadesCifras`): «Por atender 4», «Hechas hoy 1»;
- * el elegido en tinta. Un punto rojo si la pista habla de urgentes. Tocar el elegido otra vez lo suelta (lo decide quien llama).
- */
+/** La acción de una fila («Aprobar»): pastilla de 32 a la derecha; Compose extiende el toque a 48. Igual que `NxBotonDeFila` de iPhone. */
 @Composable
-fun NxChipsCifras(items: List<NxMetric>, seleccion: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    if (items.isEmpty()) return
+fun NxBotonDeFila(
+    titulo: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    lleno: Boolean = true,
+    habilitado: Boolean = true,
+) {
     val c = NxTheme.colors
-    androidx.compose.foundation.layout.Row(
-        modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .heightIn(min = 32.dp)
+            .clip(NxShapes.Pill)
+            .background(if (!habilitado) c.sunken else if (lleno) NxProfundidad.BotonMedio else c.brandSoft)
+            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        items.forEach { m ->
-            val activa = seleccion != null && seleccion == m.clave
-            val urgente = m.pista?.contains("urgente") == true
-            val descripcion = listOfNotNull(m.etiqueta, m.valor, m.pista).joinToString(", ")
-            androidx.compose.foundation.layout.Row(
-                Modifier
-                    .heightIn(min = 40.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(if (activa) c.fg else c.card)
-                    .border(1.dp, if (activa) Color.Transparent else c.borderSubtle, androidx.compose.foundation.shape.CircleShape)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onSelect(m.clave) }
-                    .semantics(mergeDescendants = true) { contentDescription = descripcion; selected = activa }
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(m.etiqueta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (activa) c.surface else c.fg, maxLines = 1)
-                Text(m.valor, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (activa) c.surface.copy(alpha = 0.75f) else c.muted, maxLines = 1)
-                if (urgente) {
-                    androidx.compose.foundation.layout.Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.danger))
-                }
-            }
-        }
+        Text(
+            titulo,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (!habilitado) c.fg2 else if (lleno) Color.White else c.brandText,
+            maxLines = 1,
+        )
+    }
+}
+
+/** La acción redonda de una fila (el globo de chat): 36 a la vista, el toque llega a 48. */
+@Composable
+fun NxBotonRedondoDeFila(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .size(36.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(c.brandSoft)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = descripcion },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icono, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
     }
 }

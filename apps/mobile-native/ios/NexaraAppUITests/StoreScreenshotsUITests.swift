@@ -54,7 +54,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         var escritorio: String? = nil
 
         static let inicio = Pestana(id: "tab-inicio", etiqueta: "Inicio", escritorio: "escritorio-logo")
-        static let actividades = Pestana(id: "tab-actividades", etiqueta: "Actividades")
+        static let actividades = Pestana(id: "tab-actividades", etiqueta: "Actividades", escritorio: "escritorio-actividades")
         static let asistencias = Pestana(id: "tab-asistencias", etiqueta: "Asistencia")
         static let chat = Pestana(id: "tab-chat", etiqueta: "Chat", escritorio: "escritorio-chat")
         static let mas = Pestana(id: "tab-mas", etiqueta: "Módulos", escritorio: "escritorio-buscar")
@@ -95,16 +95,17 @@ final class StoreScreenshotsUITests: XCTestCase {
 
     // MARK: - Test
 
-    /// La ficha de App Store 1.5.2 (05-12-2026): ocho capturas, en el orden en que cuentan el diseño nuevo.
-    ///   01 inicio del director · 02 asignar con IA y por voz · 03 Módulos · 04 chat · 05 cotizaciones ·
-    ///   06 inicio del técnico (la actividad de ahora) · 07 vehículos · 08 inicio del director en oscuro.
-    /// Cada bloque relanza el demo con el reloj congelado (viernes 4 de diciembre, 09:41) y SIN la franja «Modo
-    /// demostración» (`NEXARA_DEMO_SIN_BANNER`): una captura de tienda no lleva el aviso del demo.
+    /// La ficha de la tienda 1.5.8 (24-12-2026): las MISMAS ocho pantallas, en el mismo orden, que la de Google Play
+    /// (`scripts/store-demo/enmarcar-capturas.py` les pone el mismo titular).
+    ///   01 inicio de dirección · 02 asignar con IA · 03 inicio del técnico · 04 actividades del equipo · 05 chat ·
+    ///   06 cotizaciones · 07 Módulos · 08 inicio de dirección en oscuro.
+    /// Cada bloque relanza el demo con el reloj congelado y SIN la franja «Modo demostración»
+    /// (`NEXARA_DEMO_SIN_BANNER`): una captura de tienda no lleva el aviso del demo.
     func testCapturasDeTienda() throws {
         // Dirección: el inicio y «Asignar con IA» ya interpretado.
         guard relanzar(direccion: true, asistente: "propuestas", oscuro: false) else { return }
-        capturar(1, "inicio-director")
-        adjuntarJerarquia("dbg-inicio-director")
+        capturar(1, "inicio-direccion")
+        adjuntarJerarquia("dbg-inicio-direccion")
         let asignar = [
             app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
@@ -117,29 +118,40 @@ final class StoreScreenshotsUITests: XCTestCase {
             adjuntarJerarquia("dbg-sin-asistente")
         }
 
-        // Técnico: la actividad de ahora, Módulos, el chat, cotizaciones y vehículos.
+        // Dirección otra vez (la hoja quedó abierta): las actividades del equipo.
+        guard relanzar(direccion: true, asistente: nil, oscuro: false) else { return }
+        if irAPestana(.actividades) {
+            _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mi equipo")).firstMatch], timeout: 3)
+            Thread.sleep(forTimeInterval: 1.5)
+            capturar(4, "actividades-equipo")
+        } else {
+            omitir("actividades-equipo: no se encontro la pestana Actividades")
+            adjuntarJerarquia("dbg-sin-actividades")
+        }
+
+        // Técnico: la actividad de ahora, Módulos, cotizaciones y el chat.
         guard relanzar(direccion: false, asistente: nil, oscuro: false) else { return }
-        capturar(6, "inicio-tecnico")
+        // En el iPad el Inicio es de cuadros: la actividad de ahora vive en «Resumen».
+        let resumen = app.buttons.matching(identifier: "escritorio-resumen").firstMatch
+        let raizInicio = tituloActual()
+        let enResumen = resumen.exists && tocarSiExiste([resumen], timeout: 3)
+        // El mapa ancho del iPad tarda en pintar todos sus mosaicos.
+        if enResumen { Thread.sleep(forTimeInterval: 8) }
+        capturar(3, "inicio-tecnico")
+        if enResumen { volver(a: raizInicio) }
 
         if irAPestana(.mas) {
-            capturar(3, "modulos")
+            capturar(7, "modulos")
             let raizMas = tituloActual()
             if abrirModuloDelHub("modulos-erp-cotizaciones", "Cotizaciones") {
-                capturar(5, "cotizaciones")
+                capturar(6, "cotizaciones")
                 volver(a: raizMas)
             } else {
                 omitir("cotizaciones: no se abrio desde «Módulos»")
                 adjuntarJerarquia("dbg-sin-cotizaciones")
             }
-            if abrirModuloDelHub("modulos-erp-vehiculos", "Vehículos") {
-                capturar(7, "vehiculos")
-                volver(a: raizMas)
-            } else {
-                omitir("vehiculos: no se abrio desde «Módulos»")
-                adjuntarJerarquia("dbg-sin-vehiculos")
-            }
         } else {
-            omitir("modulos / cotizaciones / vehiculos: no se encontro la pestana Módulos")
+            omitir("modulos / cotizaciones: no se encontro la pestana Módulos")
             adjuntarJerarquia("dbg-sin-mas")
         }
 
@@ -151,7 +163,7 @@ final class StoreScreenshotsUITests: XCTestCase {
                 .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
             if tocarSiExiste([fila], timeout: 8) {
                 Thread.sleep(forTimeInterval: 1.5)
-                capturar(4, "chat")
+                capturar(5, "chat")
                 volver(a: tituloChat)
             } else {
                 omitir("chat: no se encontro una conversacion que abrir")
@@ -163,7 +175,7 @@ final class StoreScreenshotsUITests: XCTestCase {
 
         // Dirección en oscuro: el mismo inicio con el tema oscuro.
         if relanzar(direccion: true, asistente: nil, oscuro: true) {
-            capturar(8, "inicio-director-oscuro")
+            capturar(8, "inicio-direccion-oscuro")
         }
 
         let listaCapturadas = capturadas.joined(separator: ", ")

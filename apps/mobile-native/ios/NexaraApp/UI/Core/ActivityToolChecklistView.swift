@@ -68,12 +68,20 @@ enum HerramientasChecklistReglas {
 /// contesta 400 con el texto de `HerramientasChecklistReglas.mensajePendiente`.
 ///
 /// Dibuja su propia tarjeta (`NxPanelShell`). No pinta nada cuando la OT no pide
-/// herramientas, ni cuando quien mira no la tiene asignada (el API contesta 403/404).
+/// herramientas, salvo a quien puede definirlas (`puedeDefinir`). Quien no la tiene
+/// asignada la lee por `activities/:id/herramientas`.
 struct ActivityToolChecklistView: View {
     let activityId: Int
     var refreshToken: Int = 0
+    /// Mueve actividades: puede palomear aunque no sea suya.
+    var puedeGestionar = false
+    /// Además, la actividad sigue abierta: puede cambiar la lista.
+    var puedeDefinir = false
+    var onAviso: (String) -> Void = { _ in }
 
-    @State private var requisitos: [HerramientaRequisito]?
+    @State private var checklist: HerramientasChecklist?
+    @State private var ajena = false
+    @State private var editando = false
     @State private var cargando = true
     @State private var error: String?
     @State private var oculta = false
@@ -85,12 +93,30 @@ struct ActivityToolChecklistView: View {
     var body: some View {
         contenido
             .task(id: taskKey) { await load() }
+            .sheet(isPresented: $editando) {
+                if let checklist {
+                    HojaHerramientas(activityId: activityId, actual: checklist) { guardada, aviso in
+                        self.checklist = guardada
+                        onAviso(aviso)
+                    }
+                }
+            }
+    }
+
+    private var requisitos: [HerramientaRequisito]? { checklist?.items }
+
+    /// Sin lista no hay tarjeta, salvo para quien la define.
+    private var sinNada: Bool {
+        if oculta { return true }
+        return !puedeDefinir && !cargando && error == nil && (requisitos ?? []).isEmpty
     }
 
     @ViewBuilder
     private var contenido: some View {
-        if oculta || (!cargando && error == nil && (requisitos ?? []).isEmpty) {
-            // Android no pinta nada (OT sin herramientas o no asignada a mí).
+        if puedeDefinir && cargando && checklist == nil && !oculta {
+            // Un `Color` de alto cero y no `EmptyView`: si nace vacía, `.task` no corre.
+            Color.clear.frame(height: 0)
+        } else if sinNada {
             EmptyView()
         } else {
             NxPanelShell {
@@ -100,8 +126,18 @@ struct ActivityToolChecklistView: View {
                     NxSkeletonList(itemCount: 2, itemHeight: 72)
                 } else if let error {
                     NxErrorBlock(message: error, onRetry: { recarga += 1 })
+                } else if (requisitos ?? []).isEmpty {
+                    Text("Nadie ha dicho qué hay que llevar.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .padding(.vertical, 6)
+                    NxSecondaryButton("Definir herramientas", enabled: true) { editando = true }
                 } else {
                     lista(requisitos ?? [])
+                    if puedeDefinir {
+                        NxSecondaryButton("Editar herramientas", enabled: guardandoId == nil) { editando = true }
+                            .padding(.top, 8)
+                    }
                 }
             }
         }
@@ -133,6 +169,7 @@ struct ActivityToolChecklistView: View {
             HerramientaRequisitoFila(
                 req: req,
                 guardando: guardandoId != nil && guardandoId == req.id,
+                puedePalomear: !ajena || puedeGestionar,
                 onPalomear: { ok in Task { await palomear(req, ok: ok) } }
             )
         }
@@ -145,11 +182,18 @@ struct ActivityToolChecklistView: View {
         cargando = true
         error = nil
         do {
-            let checklist = try await CoreRepository.shared.herramientasChecklist(activityId: activityId)
-            requisitos = checklist.items
+            do {
+                checklist = try await CoreRepository.shared.herramientasChecklist(activityId: activityId)
+                ajena = false
+            } catch let ApiError.http(code, _) where code == 403 {
+                // No la tengo asignada: la veo como la ve quien la gestiona.
+                checklist = try await HerramientasDeActividadRepository.shared.lista(activityId)
+                ajena = true
+            }
+            oculta = false
             cargando = false
         } catch let ApiError.http(code, _) where code == 403 || code == 404 {
-            // No asignada a mí o sin checklist: no es un error, simplemente no va.
+            // Sin permiso o sin checklist: no es un error, simplemente no va.
             oculta = true
             cargando = false
         } catch {
@@ -168,12 +212,9 @@ struct ActivityToolChecklistView: View {
         error = nil
         defer { guardandoId = nil }
         do {
-            let checklist = try await CoreRepository.shared.palomearHerramienta(
-                activityId: activityId,
-                requirementId: id,
-                ok: ok
-            )
-            requisitos = checklist.items
+            checklist = ajena
+                ? try await HerramientasDeActividadRepository.shared.palomear(activityId, requirementId: id, ok: ok)
+                : try await CoreRepository.shared.palomearHerramienta(activityId: activityId, requirementId: id, ok: ok)
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo guardar el palomeo")
         }
@@ -187,6 +228,7 @@ struct ActivityToolChecklistView: View {
 private struct HerramientaRequisitoFila: View {
     let req: HerramientaRequisito
     let guardando: Bool
+    let puedePalomear: Bool
     let onPalomear: (Bool) -> Void
 
     private var ok: Bool? { req.check?.ok }
@@ -226,7 +268,7 @@ private struct HerramientaRequisitoFila: View {
             }
             // Las dos respuestas, de contorno y del mismo ancho (la acción primaria de la pantalla es
             // el dock): el estado lo dice el chip de arriba. Tocar la que ya está elegida no hace nada.
-            HStack(alignment: .center, spacing: 8) {
+            if puedePalomear { HStack(alignment: .center, spacing: 8) {
                 Button {
                     if ok != true { onPalomear(true) }
                 } label: {
@@ -241,7 +283,7 @@ private struct HerramientaRequisitoFila: View {
                 }
                 .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong, fullWidth: true))
                 .disabled(guardando)
-            }
+            } }
             if let nota = req.check?.nota, !nota.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(nota)
                     .font(NxType.bodySmall)

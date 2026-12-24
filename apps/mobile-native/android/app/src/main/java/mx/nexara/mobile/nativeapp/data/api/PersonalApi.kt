@@ -54,6 +54,16 @@ interface PersonalApi {
     @POST("users/bajas")
     suspend fun solicitarBaja(@Body cuerpo: SolicitarBajaBody): ResponseBody
 
+    /** El organigrama: quien no tiene jefe (o lo tiene fuera del mapa) arriba, y su gente dentro. Lo lee todo el personal. */
+    @GET("users/orgchart")
+    suspend fun organigrama(): List<PersonaOrgDto>
+
+    @PATCH("users/{id}/manager")
+    suspend fun cambiarJefe(@Path("id") id: Long, @Body cuerpo: CambiarJefeBody): ResponseBody
+
+    @PATCH("users/{id}/lateral")
+    suspend fun colocarAlLado(@Path("id") id: Long, @Body cuerpo: ColocarAlLadoBody): ResponseBody
+
     @GET("users/hr-staff")
     suspend fun personal(): List<EmpleadoRefDto>
 
@@ -85,6 +95,19 @@ interface PersonalApi {
 
     @PATCH("hr/medidas-disciplinarias/{id}/estado")
     suspend fun moverMedida(@Path("id") id: Long, @Body cuerpo: MedidaEstadoBody): ResponseBody
+
+    @GET("hr/reviews")
+    suspend fun evaluaciones(): List<EvaluacionDto>
+
+    @POST("hr/reviews")
+    suspend fun crearEvaluacion(@Body cuerpo: EvaluacionBody): ResponseBody
+
+    @PATCH("hr/reviews/{id}")
+    suspend fun corregirEvaluacion(@Path("id") id: Long, @Body cuerpo: EvaluacionBody): ResponseBody
+
+    /** [paso]: `submit` (enviar) | `acknowledge` (confirmar que se recibió). */
+    @PATCH("hr/reviews/{id}/{paso}")
+    suspend fun avanzarEvaluacion(@Path("id") id: Long, @Path("paso") paso: String): ResponseBody
 
     @GET("hr/cargos-perdida")
     suspend fun cargos(): List<CargoPerdidaDto>
@@ -159,6 +182,24 @@ data class PersonaCreadaDto(val id: Long = 0, val nombre: String? = null, val em
 
 data class PersonaActivaBody(val activo: Boolean)
 
+data class PersonaOrgDto(
+    val id: Long = 0,
+    val nombre: String? = null,
+    val puesto: String? = null,
+    val avatarUrl: String? = null,
+    val managerId: Long? = null,
+    /** Se dibuja al lado de esa persona. No es mando: su jefe sigue siendo `managerId`. */
+    val lateralDeId: Long? = null,
+    val department: UsuarioRefDto? = null,
+    val children: List<PersonaOrgDto>? = null,
+)
+
+/** Sin `managerId` la API lo deja sin jefe. */
+data class CambiarJefeBody(val managerId: Long?)
+
+/** Sin `lateralDeId` la API lo regresa a su lugar. */
+data class ColocarAlLadoBody(val lateralDeId: Long?)
+
 data class CotizacionAbiertaDto(val id: Long? = null)
 
 data class CotizacionesAbiertasDto(val cotizaciones: List<CotizacionAbiertaDto>? = null)
@@ -232,6 +273,35 @@ data class MedidaPersonalBody(
 )
 
 data class MedidaEstadoBody(val estado: String, val pdfUrl: String? = null)
+
+data class EvaluacionDto(
+    val id: Long = 0,
+    /** `MONTHLY` | `QUARTERLY` | `SEMI_ANNUAL` | `ANNUAL`. */
+    val period: String? = null,
+    val reviewDate: String? = null,
+    val overallRating: Double? = null,
+    val strengths: String? = null,
+    val areasOfImprovement: String? = null,
+    val goals: String? = null,
+    val comments: String? = null,
+    /** `DRAFT` | `SUBMITTED` | `ACKNOWLEDGED`. */
+    val status: String? = null,
+    val user: EmpleadoRefDto? = null,
+    val reviewer: EmpleadoRefDto? = null,
+)
+
+/** Lo nulo no viaja: al corregir, la API deja como estaba lo que no se manda. */
+data class EvaluacionBody(
+    val userId: Long? = null,
+    val period: String? = null,
+    val reviewDate: String? = null,
+    val overallRating: Double? = null,
+    val strengths: String? = null,
+    val areasOfImprovement: String? = null,
+    val goals: String? = null,
+    val comments: String? = null,
+    val status: String? = null,
+)
 
 data class CuotaCargoDto(val semanaIso: String? = null, val monto: Double? = null)
 

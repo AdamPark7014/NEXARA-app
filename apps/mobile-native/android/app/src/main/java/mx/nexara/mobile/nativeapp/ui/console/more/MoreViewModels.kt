@@ -207,6 +207,9 @@ class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumen
         AuthRepository(getApplication()).loadSession()?.let { u -> u.isSuperAdmin || "activities.manage" in u.permissions } ?: false
     }
 
+    /** «Obra»: dirección, quien coordina operaciones y el arquitecto. */
+    val veObra: Boolean by lazy { PorRol.veTiemposDeObra(AuthRepository(getApplication()).loadSession()) }
+
     override suspend fun cargar(): List<ProyectoResumenDto> {
         // Actuales y anteriores (2.3, 2.7) se leen aparte: si fallan, la lista de siempre se ve igual.
         runCatching { repo.situacionClientes() }.onSuccess { _situaciones.value = ProyectosRules.situaciones(it) }
@@ -268,6 +271,17 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     /** Christian, Getzemani y Adam: ven «Borrar para siempre». El servidor lo vuelve a revisar. */
     val puedeBorrar: Boolean = PorRol.puedeBorrarDefinitivo(AuthRepository(app.applicationContext).loadSession())
 
+    /** «Nuevo artículo» y «Corregir el artículo». */
+    val corrigeArticulos: Boolean = PorRol.corrigeArticulos(AuthRepository(app.applicationContext).loadSession())
+
+    /** «Almacenes»: dar de alta y corregir. */
+    val administraAlmacenes: Boolean = PorRol.administraAlmacenes(AuthRepository(app.applicationContext).loadSession())
+
+    fun articuloGuardado(aviso: String) {
+        _aviso.value = aviso
+        refrescar()
+    }
+
     /** El resultado de borrar (o su error), para la cinta de arriba. */
     private val _aviso = MutableStateFlow<String?>(null)
     val aviso: StateFlow<String?> = _aviso
@@ -292,6 +306,13 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
                 borrando = false
             }
         }
+    }
+
+    /** Lanza si el servidor dice que no: la hoja lo enseña y se queda abierta. */
+    suspend fun cambiarMinimo(nivel: StockLevelDto, minimo: Double) {
+        repo.cambiarMinimo(nivel.id ?: return, minimo)
+        _aviso.value = MinimoRules.aviso(AlmacenRules.titulo(nivel), minimo)
+        refrescar()
     }
 
     override suspend fun cargar(): CoreExtrasRepository.Almacen {

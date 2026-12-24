@@ -7,6 +7,8 @@ struct PrestamosDeQuienGestiona: View {
 
     let filas: [FilaVehiculo]
     let error: String?
+    /// Registrar servicios, papeles y corregir unidades.
+    let inventario: Bool
     let onReintentar: () -> Void
     let onChecklist: (ChecklistRequest) -> Void
     /// Algo cambió: el aviso y a releer.
@@ -14,15 +16,17 @@ struct PrestamosDeQuienGestiona: View {
 
     @State private var abierta: FilaVehiculo?
     @State private var prestando = false
+    @State private var mantenimiento = false
     /// La salida o el regreso por abrir en cuanto cierre la hoja del préstamo.
     @State private var porAbrir: ChecklistRequest?
 
     var body: some View {
         let prestados = Reglas.prestados(filas)
+        let daMantenimiento = inventario && !filas.isEmpty
         let sePuedePrestar = !Reglas.prestables(filas).isEmpty
         VStack(alignment: .leading, spacing: 8) {
             if let error { NxRefreshErrorBanner(message: error, onRetry: onReintentar) }
-            if !prestados.isEmpty || sePuedePrestar {
+            if !prestados.isEmpty || sePuedePrestar || daMantenimiento {
                 NxSectionHeader(title: "Prestados") {
                     if sePuedePrestar { NxTextButton("Prestar") { prestando = true } }
                 }
@@ -34,6 +38,15 @@ struct PrestamosDeQuienGestiona: View {
                         NxFila(titulo: Reglas.nombre(v), subtitulo: Reglas.resumen(v, ahora: NxClock.now), onClick: { abierta = v }) {
                             NxStatusChip(text: estado.texto, tone: estado.tono).fixedSize()
                         }
+                    }
+                    if daMantenimiento {
+                        NxAgrupadaDivisor()
+                        NxFila(
+                            titulo: "Mantenimiento y papeles",
+                            subtitulo: "Servicios, seguro, verificación y placas",
+                            chevron: true,
+                            onClick: { mantenimiento = true }
+                        )
                     }
                 }
             }
@@ -51,6 +64,7 @@ struct PrestamosDeQuienGestiona: View {
                 }
             )
         }
+        .sheet(isPresented: $mantenimiento) { HojaMantenimiento(filas: filas, onCambio: onListo) }
         .sheet(isPresented: $prestando) { HojaPrestarVehiculo(filas: filas, onListo: onListo) }
     }
 

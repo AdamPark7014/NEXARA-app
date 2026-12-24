@@ -4,12 +4,15 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.AltaRapidaProyectoRequest
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.ClienteParecidoDto
 import mx.nexara.mobile.nativeapp.data.api.CoreActivitiesApi
 import mx.nexara.mobile.nativeapp.data.api.CoreExtrasApi
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionesApi
+import mx.nexara.mobile.nativeapp.data.api.OperationalProjectDto
+import mx.nexara.mobile.nativeapp.data.api.PasadoAComercialDto
 import mx.nexara.mobile.nativeapp.data.api.SalesClientDto
 import mx.nexara.mobile.nativeapp.ui.console.more.NuevoProyectoRules
 
@@ -60,6 +63,13 @@ class NuevoProyectoRepository(context: Context) {
         api.crearProyecto(cuerpoConNulos(NuevoProyectoRules.cuerpo(b, servicioId))).id
             ?: error("El proyecto se creó, pero no se pudo abrir. Búscalo en la lista.")
     }
+
+    /** Solo nombre y cliente, desde «Nueva actividad». Contesta el proyecto listo para elegirse. */
+    suspend fun altaRapida(titulo: String, cliente: NuevoProyectoRules.Cliente): OperationalProjectDto =
+        withContext(Dispatchers.IO) { api.altaRapidaDeProyecto(AltaRapidaProyectoRequest(titulo.trim(), cliente.id)) }
+
+    /** Mueve sus actividades, cotizaciones, documentos y reuniones; el proyecto queda cancelado. */
+    suspend fun pasarAComercial(id: Long): PasadoAComercialDto = withContext(Dispatchers.IO) { api.pasarAComercial(id) }
 
     private fun cliente(c: SalesClientDto) = NuevoProyectoRules.Cliente(
         id = c.id,

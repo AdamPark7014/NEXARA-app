@@ -121,6 +121,9 @@ data class CotizacionDetalleUiState(
     /** A quién se la puedes pasar: null mientras carga; se pide al abrir esa hoja. */
     val companeros: List<mx.nexara.mobile.nativeapp.data.api.CotizacionCompaneroDto>? = null,
     val errorCompaneros: String? = null,
+    /** A quién se le puede pedir apoyo: null mientras carga. */
+    val asignables: List<mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto>? = null,
+    val errorAsignables: String? = null,
 ) {
     val hayDatos: Boolean get() = cotizacion != null
 }
@@ -130,6 +133,10 @@ data class PdfDeCotizacion(val archivo: File, val titulo: String)
 
 class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CotizacionesRepository(app.applicationContext)
+
+    /** Quien no reparte trabajo no ve «Pedirle apoyo a alguien»: el servidor le contestaría que no. */
+    val puedeAsignar: Boolean = mx.nexara.mobile.nativeapp.data.AuthRepository(app.applicationContext).loadSession()
+        ?.let { CotizacionSeguimientoRules.puedeAsignar(it.isSuperAdmin, it.permissions, it.roleKey) } ?: false
 
     private val _state = MutableStateFlow(CotizacionDetalleUiState())
     val state: StateFlow<CotizacionDetalleUiState> = _state
@@ -234,6 +241,11 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         CotizacionesRules.avisoDeGanada(repo.ganar(cotizacionId, medio.clave))
     }
 
+    /** La ganada que se quedó sin proyecto: el mismo `ganar`, que si ya existe lo devuelve en vez de duplicarlo. */
+    fun crearProyecto(onListo: () -> Unit) = accionConAviso("No se pudo crear el proyecto", onListo) {
+        CotizacionSeguimientoRules.avisoDeProyecto(repo.ganar(cotizacionId))
+    }
+
     fun perder(motivo: String, onListo: () -> Unit) =
         accion(CotizacionSeguimientoRules.AVISO_PERDIDA, "No se pudo marcar como perdida", onListo) { repo.rechazar(cotizacionId, motivo) }
 
@@ -250,6 +262,27 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         accion(CotizacionSeguimientoRules.AVISO_PASADA, "No se pudo pasar a tu compañero", onListo) {
             repo.pasar(cotizacionId, destinatarioId, nota)
         }
+
+    fun pedirAprobacion() = accionConAviso("No se pudo pedir la aprobación", onListo = {}) {
+        CotizacionAprobacionRules.aviso(repo.pedirAprobacion(cotizacionId))
+    }
+
+    fun pedirApoyo(userId: Long, nota: String, onListo: () -> Unit) =
+        accion(CotizacionSeguimientoRules.AVISO_APOYO, "No se pudo pedir el apoyo", onListo) { repo.pedirApoyo(cotizacionId, userId, nota) }
+
+    fun cargarAsignables() {
+        _state.update { it.copy(asignables = null, errorAsignables = null) }
+        viewModelScope.launch {
+            try {
+                val lista = repo.asignables().sortedBy { it.nombre.lowercase() }
+                _state.update { it.copy(asignables = lista) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(errorAsignables = e.toUserMessage("No se pudo traer a tu gente")) }
+            }
+        }
+    }
 
     fun cargarCompaneros() {
         _state.update { it.copy(companeros = null, errorCompaneros = null) }

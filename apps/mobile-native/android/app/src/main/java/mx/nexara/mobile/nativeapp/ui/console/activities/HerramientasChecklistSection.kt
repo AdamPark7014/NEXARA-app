@@ -31,9 +31,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.HerramientaRequisitoDto
+import mx.nexara.mobile.nativeapp.data.api.HerramientasChecklistDto
 import mx.nexara.mobile.nativeapp.data.api.isForbidden
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
+import mx.nexara.mobile.nativeapp.data.console.HerramientasDeActividadRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
@@ -50,8 +52,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
  * checklist. Mientras quede un renglón sin palomear, `iniciar` contesta 400 con el
  * texto de [HerramientasChecklistRules.mensajePendiente].
  *
- * No se pinta nada cuando la OT no pide herramientas (o cuando quien mira no la
- * tiene asignada: el API contesta 403).
+ * No se pinta nada cuando la OT no pide herramientas, salvo a quien puede definirlas
+ * ([puedeDefinir]). Quien no la tiene asignada la lee por `activities/:id/herramientas`.
  */
 @Composable
 fun HerramientasChecklistSection(
@@ -59,12 +61,20 @@ fun HerramientasChecklistSection(
     modifier: Modifier = Modifier,
     /** Cambia para volver a pedir el checklist (p. ej. al recargar el detalle). */
     refreshKey: Int = 0,
+    /** Mueve actividades: puede palomear aunque no sea suya. */
+    puedeGestionar: Boolean = false,
+    /** Además, la actividad sigue abierta: puede cambiar la lista. */
+    puedeDefinir: Boolean = false,
+    onAviso: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = remember(context) { CoreActivitiesRepository(context) }
+    val gestion = remember(context) { HerramientasDeActividadRepository(context) }
     val scope = rememberCoroutineScope()
 
-    var requisitos by remember(activityId) { mutableStateOf<List<HerramientaRequisitoDto>?>(null) }
+    var checklist by remember(activityId) { mutableStateOf<HerramientasChecklistDto?>(null) }
+    var ajena by remember(activityId) { mutableStateOf(false) }
+    var editando by remember(activityId) { mutableStateOf(false) }
     var cargando by remember(activityId) { mutableStateOf(true) }
     var error by remember(activityId) { mutableStateOf<String?>(null) }
     var oculta by remember(activityId) { mutableStateOf(false) }
@@ -75,10 +85,20 @@ fun HerramientasChecklistSection(
         cargando = true
         error = null
         try {
-            val dto = withContext(Dispatchers.IO) { repo.herramientasChecklist(activityId) }
-            requisitos = dto.requisitos.orEmpty()
+            checklist = try {
+                val mia = withContext(Dispatchers.IO) { repo.herramientasChecklist(activityId) }
+                ajena = false
+                mia
+            } catch (e: HttpException) {
+                // No la tengo asignada: la veo como la ve quien la gestiona.
+                if (e.code() != 403) throw e
+                val deOtro = gestion.lista(activityId)
+                ajena = true
+                deOtro
+            }
+            oculta = false
         } catch (e: Exception) {
-            // No asignada a mí o sin checklist: no es un error, simplemente no va.
+            // Sin permiso o sin checklist: no es un error, simplemente no va.
             if (e.isForbidden() || (e as? HttpException)?.code() == 404) {
                 oculta = true
             } else {
@@ -90,14 +110,35 @@ fun HerramientasChecklistSection(
     }
 
     if (oculta) return
-    val lista = requisitos
-    if (!cargando && error == null && lista.isNullOrEmpty()) return
+    val lista = checklist?.requisitos
+    if (!puedeDefinir && !cargando && error == null && lista.isNullOrEmpty()) return
+    // Sin saber aún si hay lista, no se reserva una tarjeta que casi siempre desaparecería.
+    if (puedeDefinir && cargando && checklist == null) return
+
+    val abierta = checklist
+    if (editando && abierta != null) {
+        HojaHerramientas(
+            activityId = activityId,
+            actual = abierta,
+            onGuardado = { guardada, aviso ->
+                checklist = guardada
+                editando = false
+                onAviso(aviso)
+            },
+            onCerrar = { editando = false },
+        )
+    }
 
     NxPanelShell(modifier = modifier) {
         NxSectionHeader("Herramientas a ocupar")
         when {
             cargando && lista == null -> NxLoadingBlock("Cargando checklist…")
             error != null -> NxErrorBlock(error!!, onRetry = { recarga++ })
+            lista.isNullOrEmpty() -> {
+                Text("Nadie ha dicho qué hay que llevar.", fontSize = 13.sp, color = NxColors.Muted)
+                Spacer(Modifier.height(8.dp))
+                NxSecondaryButton(text = "Definir herramientas", onClick = { editando = true })
+            }
             else -> {
                 val items = lista.orEmpty()
                 val faltan = HerramientasChecklistRules.pendientes(items)
@@ -126,16 +167,16 @@ fun HerramientasChecklistSection(
                     HerramientaRequisitoRow(
                         req = req,
                         guardando = guardandoId == req.id,
+                        puedePalomear = !ajena || puedeGestionar,
                         onPalomear = { ok ->
                             val id = req.id ?: return@HerramientaRequisitoRow
                             scope.launch {
                                 guardandoId = id
                                 error = null
                                 try {
-                                    val dto = withContext(Dispatchers.IO) {
-                                        repo.palomearHerramienta(activityId, id, ok)
+                                    checklist = withContext(Dispatchers.IO) {
+                                        if (ajena) gestion.palomear(activityId, id, ok) else repo.palomearHerramienta(activityId, id, ok)
                                     }
-                                    requisitos = dto.requisitos.orEmpty()
                                 } catch (e: Exception) {
                                     error = e.toUserMessage("No se pudo guardar el palomeo")
                                 } finally {
@@ -145,13 +186,17 @@ fun HerramientasChecklistSection(
                         },
                     )
                 }
+                if (puedeDefinir) {
+                    Spacer(Modifier.height(8.dp))
+                    NxSecondaryButton(text = "Editar herramientas", onClick = { editando = true }, enabled = guardandoId == null)
+                }
             }
         }
     }
 }
 
 /** «2» en vez de «2.0»; los decimales solo aparecen si los hay (metros de cable). */
-private fun cantidadTexto(cantidad: Double): String =
+internal fun cantidadTexto(cantidad: Double): String =
     if (cantidad % 1.0 == 0.0) cantidad.toLong().toString() else cantidad.toString()
 
 /** Cantidad, serie y SKU, cada uno en su renglón. */
@@ -166,6 +211,7 @@ private fun datosDe(req: HerramientaRequisitoDto): List<String> = listOfNotNull(
 private fun HerramientaRequisitoRow(
     req: HerramientaRequisitoDto,
     guardando: Boolean,
+    puedePalomear: Boolean,
     onPalomear: (Boolean) -> Unit,
 ) {
     val ok = req.check?.ok
@@ -199,7 +245,7 @@ private fun HerramientaRequisitoRow(
             }
             ToneChip(estado.first, estado.second)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (puedePalomear) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NxPrimaryButton(
                 text = "Lo traigo",
                 onClick = { onPalomear(true) },

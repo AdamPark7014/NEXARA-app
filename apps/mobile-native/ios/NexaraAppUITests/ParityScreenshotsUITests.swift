@@ -424,9 +424,10 @@ final class ParityScreenshotsUITests: XCTestCase {
 
         if irA("tab-actividades", "Actividades") {
             capturar("actividades")
-            if tocarSiExiste(textoTocable("Mi equipo"), timeout: 3) {
+            // El chip lleva su cuenta: «Mi equipo, 9».
+            if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mi equipo")).firstMatch], timeout: 3) {
                 capturar("actividades-equipo")
-                _ = tocarSiExiste(textoTocable("Mis actividades"), timeout: 3)
+                _ = tocarSiExiste(textoTocable("Mías"), timeout: 3)
             } else {
                 omitir("actividades-equipo: no hay «Mi equipo»")
             }
@@ -1724,8 +1725,14 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testReunionResumenParaElCliente() throws {
         numero = 173
         guard abrirReunionDemo(9034, en: "Minutas") else { cerrarRecorrido(); return }
-        let revisar = app.descendants(matching: .any).matching(identifier: "reunion-resumen-cliente").firstMatch
-        guard buscar([revisar], timeout: 8) != nil else {
+        // De una que ya pasó, el resumen para el cliente va con sus datos, que se abren al tocarlos.
+        _ = bajarYTocar("reunion-datos")
+        let revisar = identificador("reunion-resumen-cliente")
+        for _ in 0..<4 where !(revisar.exists && revisar.isHittable) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        guard revisar.exists, revisar.isHittable else {
             omitir("reunion-resumen-cliente: no salió el resumen")
             cerrarRecorrido()
             return
@@ -1819,6 +1826,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         if pestanaDeReuniones("Minutas") { capturar("reuniones-minutas") }
         if pestanaDeReuniones("Llamadas") {
             capturar("reuniones-llamadas")
+            XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "reunion-fila-")).count, 0,
+                           "En «Llamadas» siguen los renglones de la pestaña anterior")
             if tocarSiExiste([identificador("llamada-fila-800")], timeout: 5, pausa: 1.5) {
                 capturar("reuniones-llamada")
                 cerrarHoja()
@@ -1900,7 +1909,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", nombre)).firstMatch], timeout: 5)
         }
         capturar("reunion-quienes-estan")
-        _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Grabar con")).firstMatch], timeout: 4, pausa: 3)
+        _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label == %@", "Empezar a grabar")).firstMatch], timeout: 4, pausa: 3)
         if buscar([identificador("reunion-concluir")], timeout: 10) != nil {
             capturar("reunion-grabando")
         } else {

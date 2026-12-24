@@ -43,8 +43,8 @@ import androidx.compose.ui.util.lerp
 object NxCabeceraMedidas {
     val Expandida = 68.dp
     val Colapsada = 56.dp
-    /** Título expandido y colapsado: 28 → 22 (el 22 es el de [NxTopBar]: al colapsar son la misma cabecera). */
-    const val TituloGrande = 28f
+    /** Título expandido y colapsado: 30 → 22 (el 22 es el de [NxTopBar]: al colapsar son la misma cabecera). */
+    const val TituloGrande = 30f
     const val TituloChico = 22f
 }
 

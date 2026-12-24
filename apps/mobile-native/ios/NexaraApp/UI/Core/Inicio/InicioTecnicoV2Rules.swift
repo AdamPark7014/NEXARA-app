@@ -106,23 +106,17 @@ enum InicioTecnicoV2Rules {
         return "Elige hasta \(maxAccesos)."
     }
 
-    // MARK: Jornada en una línea
+    // MARK: Jornada en una fila
 
-    /// «En jornada · entrada 08:52 · GPS activo». Sin entrada: «Sin entrada registrada». Sin segundos y sin segundo
-    /// reloj: lo trabajado va a la derecha, en minutos. «GPS apagado» se conserva del aviso de antes: sin recorrido
-    /// la jornada no cuenta bien.
-    static func lineaJornada(enJornada: Bool, entrada: String?, gpsActivo: Bool) -> String {
-        guard enJornada else { return "Sin entrada registrada" }
-        var partes = ["En jornada"]
-        if let hora = horaUtil(entrada) { partes.append("entrada \(hora)") }
-        partes.append(gpsActivo ? "GPS activo" : "GPS apagado")
-        return partes.joined(separator: " · ")
-    }
-
-    /// «Jornada completada · 08:52 – 17:30».
-    static func lineaJornadaCompletada(entrada: String?, salida: String?) -> String {
-        guard let desde = horaUtil(entrada), let hasta = horaUtil(salida) else { return "Jornada completada" }
-        return "Jornada completada · \(desde) – \(hasta)"
+    /// La fila de la jornada en «Tu día»: «En jornada desde 08:52» y «GPS activo» (o «GPS apagado»: sin recorrido la jornada
+    /// no cuenta bien); cerrada, «Jornada completada» y «08:52 a 17:30». Lo trabajado va a la derecha.
+    static func filaJornada(abierta: Bool, entrada: String?, salida: String?, gpsActivo: Bool) -> (titulo: String, detalle: String) {
+        let desde = horaUtil(entrada)
+        if abierta {
+            return (desde.map { "En jornada desde \($0)" } ?? "En jornada", gpsActivo ? "GPS activo" : "GPS apagado")
+        }
+        guard let desde, let hasta = horaUtil(salida) else { return ("Jornada completada", "Entrada y salida registradas") }
+        return ("Jornada completada", "\(desde) a \(hasta)")
     }
 
     /// Una jornada abierta más de 24 h no es un cronómetro sino un olvido: «Sin salida desde el 3 dic» (SISTEMA-APPS).

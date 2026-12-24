@@ -50,6 +50,40 @@ extension DemoStore {
         ])
     }
 
+    /// `GET festivos` y `PUT|DELETE festivos/:fecha`: dos de ley y lo que se marque en la sesión.
+    func routeCalendarioFestivos(method: String, fecha: String?, json: DemoJSON) -> DemoJSON {
+        let hoy = AttendanceClock.today()
+        let ley = [(12, 25, "Navidad"), (1, 1, "Año Nuevo")].map { mes, dia, nombre -> DemoJSON in
+            let f = siguienteFecha(mes: mes, dia: dia, despuesDe: hoy)
+            return dj([
+                "fecha": f, "nombre": nombre, "origen": "LEY", "modo": "NO_SE_LABORA", "personas": [Int](),
+                "pagoDoble": true, "avisar": true, "guardado": false, "finDeSemana": esFinDeSemana(f),
+            ])
+        }
+        if let fecha, method == "PUT" {
+            var dia = json
+            let deLey = ley.first { $0["fecha"] as? String == fecha }
+            dia["fecha"] = fecha
+            dia["origen"] = deLey == nil ? "EMPRESA" : "LEY"
+            if let nombre = deLey?["nombre"] { dia["nombre"] = nombre }
+            dia["guardado"] = true
+            dia["finDeSemana"] = esFinDeSemana(fecha)
+            festivosMarcados[fecha] = dia
+            return dia
+        }
+        if let fecha, method == "DELETE" {
+            let quitado = festivosMarcados.removeValue(forKey: fecha) != nil
+            return dj(["quitado": quitado, "fecha": fecha])
+        }
+        let sinCambios = ley.filter { festivosMarcados[$0["fecha"] as? String ?? ""] == nil }
+        let items = (sinCambios + Array(festivosMarcados.values))
+            .sorted { ($0["fecha"] as? String ?? "") < ($1["fecha"] as? String ?? "") }
+        return dj([
+            "hoy": hoy, "puedeEditar": true, "items": items,
+            "personas": [dj(["id": 9001, "nombre": "Ana López", "puesto": "Técnica"]), dj(["id": 9002, "nombre": "Carlos Méndez", "puesto": "Técnico"])],
+        ])
+    }
+
     /// La siguiente fecha `AAAA-MM-DD` con ese mes y día, después de `hoy` (este año o el que sigue).
     private func siguienteFecha(mes: Int, dia: Int, despuesDe hoy: String) -> String {
         let anio = Int(hoy.prefix(4)) ?? 2026

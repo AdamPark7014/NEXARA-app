@@ -457,9 +457,6 @@ enum PagosRules {
     /// Lo que se escribe cuando no hay cifra. Nunca un cero.
     static let sinDato = "—"
 
-    /// Qué NO hace esta pantalla. Se dice al pie, sin botón que eche al navegador.
-    static let limite = "Corregir o anular un pago: en la computadora."
-
     /// El vacío de una empresa sin pagos: dice qué sigue.
     static let vacioSinPagos = "El primero queda en borrador; el dinero no se mueve hasta que lo marques pagado."
 

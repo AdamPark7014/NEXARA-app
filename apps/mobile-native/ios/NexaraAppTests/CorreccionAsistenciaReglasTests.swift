@@ -308,6 +308,10 @@ final class CorreccionAsistenciaReglasTests: XCTestCase {
         // Prisma puede mandarlo como texto.
         XCTAssertEqual(AttendancePunch(raw: ["id": "322", "type": "salida", "timestamp": salida]).serverId, 322)
         XCTAssertNil(AttendancePunch(raw: ["type": "entrada", "timestamp": entrada]).serverId)
+        // Uniforme: sí, no o sin revisar (el API manda null).
+        XCTAssertNil(con.uniformeOk)
+        XCTAssertEqual(AttendancePunch(raw: ["id": 1, "type": "entrada", "timestamp": entrada, "uniformeOk": false]).uniformeOk, false)
+        XCTAssertNil(AttendancePunch(raw: ["id": 1, "type": "entrada", "timestamp": entrada, "uniformeOk": NSNull()]).uniformeOk)
     }
 
     func testElObjetivoSaleDeLaFilaDeLaPersona() {
@@ -360,10 +364,10 @@ final class CorreccionAsistenciaReglasTests: XCTestCase {
         XCTAssertTrue(ApiClient.isNeverQueued(path: "attendance/101/correccion"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "attendance/101/deshacer-salida"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "attendance/101/quitar-entrada"))
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "attendance/101/uniforme"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "/attendance/101/Quitar-Entrada/"))
         // Lo demás de asistencia sigue como estaba.
         XCTAssertFalse(ApiClient.isNeverQueued(path: "attendance"))
-        XCTAssertFalse(ApiClient.isNeverQueued(path: "attendance/101/uniforme"))
         XCTAssertFalse(ApiClient.isNeverQueued(path: "attendance/justificaciones"))
     }
 }

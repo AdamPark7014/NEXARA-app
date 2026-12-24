@@ -1095,11 +1095,14 @@ class CapturasV2Test {
         CabeceraGrande("Actividades", persona = DatosDeCaptura.DIEGO)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val todas = listOf(enCurso) + siguientes
-            todas.forEachIndexed { i, a ->
-                mx.nexara.mobile.nativeapp.ui.console.activities.OpenActivityCard(
-                    a = a, index = i, total = todas.size, highlighted = false, canReorder = true,
-                    onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
-                )
+            NxGrupo(vidrio = true) {
+                todas.forEachIndexed { i, a ->
+                    if (i > 0) mx.nexara.mobile.nativeapp.ui.console.activities.DivisorDeLista()
+                    mx.nexara.mobile.nativeapp.ui.console.activities.OpenActivityCard(
+                        a = a, index = i, total = todas.size, highlighted = false, canReorder = true,
+                        onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
+                    )
+                }
             }
         }
         BarraInferior("act", tecnico = true)
@@ -1160,7 +1163,7 @@ class CapturasV2Test {
     private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico(conUnidad: Boolean = false) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = DatosDeCaptura.DIEGO, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO), onAvatar = {})
-            JornadaLinea("En jornada · entrada 08:52 · GPS activo", "49 min", enJornada = true)
+            JornadaLinea("En jornada desde 08:52", "GPS activo", "49 min")
             AhoraTarjeta(
                 a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {},
                 // «Terminar actividad» a la vista (ya pasó la foto de inicio y faltan pasos) y, si la unidad sigue fuera, «Registrar regreso».

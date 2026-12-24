@@ -49,6 +49,13 @@ class EdicionProyectoRepository(context: Context) {
 
     suspend fun proyecto(id: Long): ProyectoDetalleDto = withContext(Dispatchers.IO) { api.proyecto(id) }
 
+    suspend fun programacion(id: Long) = withContext(Dispatchers.IO) { api.programacionDelProyecto(id) }
+
+    suspend fun programar(id: Long, cuerpo: Map<String, Any?>) =
+        withContext(Dispatchers.IO) { api.programarActividades(id, cuerpoConNulos(cuerpo)) }
+
+    suspend fun actividadesSinProyecto(id: Long) = withContext(Dispatchers.IO) { api.actividadesSinProyecto(id) }
+
     suspend fun ocupacion(id: Long, userId: Long): OcupacionDePersonaDto =
         withContext(Dispatchers.IO) { api.ocupacionDePersona(id, userId) }
 

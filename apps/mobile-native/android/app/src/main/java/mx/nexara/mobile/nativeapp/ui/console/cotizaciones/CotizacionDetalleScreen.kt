@@ -116,7 +116,10 @@ fun CotizacionDetalleScreen(
     // «¿Para qué es?» (8.2): vive en la pantalla para que el diálogo de la acción la mande junto.
     var destino by remember(cotizacionId) { mutableStateOf<DestinoCotizacion?>(null) }
     var eleccion by remember(cotizacionId) { mutableStateOf<Pair<Long, String>?>(null) }
-    val pideDestino = DestinoCotizacionRules.pide(state.cotizacion)
+    val borradorListo = state.cotizacion?.let { CotizacionesRules.accion(it) } == CotizacionesRules.Accion.MARCAR_ENVIADA
+    val aprobacion = CotizacionAprobacionRules.paso(borradorListo, state.cotizacion?.autorizacion)
+    // Mientras falta la firma no sale al cliente: el «¿para qué es?» se pregunta cuando ya se puede enviar.
+    val pideDestino = DestinoCotizacionRules.pide(state.cotizacion) && aprobacion == CotizacionAprobacionRules.Paso.LIBRE
     LaunchedEffect(pideDestino) { if (pideDestino) vm.cargarOpcionesDestino() }
     val elegido = if (pideDestino) DestinoCotizacionRules.elegido(destino, eleccion?.first) else null
     val faltaDestino = if (pideDestino) DestinoCotizacionRules.falta(destino, eleccion?.first) else null
@@ -206,15 +209,26 @@ fun CotizacionDetalleScreen(
 
                 participantesDeCotizacion(cotizacion)
 
-                val otras = CotizacionSeguimientoRules.acciones(cotizacion)
+                item(key = "planos-paquetes") {
+                    PlanosYPaquetes(cotizacion) { aviso ->
+                        vm.refrescar()
+                        alcance.launch { snackbar.showSnackbar(aviso) }
+                    }
+                }
+
+                val otras = CotizacionSeguimientoRules.acciones(cotizacion, vm.puedeAsignar)
                 if (otras.isNotEmpty()) {
                     item(key = "otras-acciones") {
                         OtrasAcciones(otras, habilitadas = !state.enviandoAccion) { elegida ->
                             vm.limpiarAccion()
                             if (elegida == CotizacionSeguimientoRules.Accion.PASAR) vm.cargarCompaneros()
+                            if (elegida == CotizacionSeguimientoRules.Accion.APOYO) vm.cargarAsignables()
                             seguimiento = elegida
                         }
                     }
+                }
+                item(key = "plantilla-versiones") {
+                    PlantillaYVersiones(cotizacionId, cotizacion.updatedAt) { aviso -> alcance.launch { snackbar.showSnackbar(aviso) } }
                 }
             }
 
@@ -229,7 +243,13 @@ fun CotizacionDetalleScreen(
                 onAccion = { accion?.let { dialogo = it } },
                 onPdf = vm::abrirPdf,
                 onPdfInterno = vm::abrirPdfInterno,
-                onCorreo = if (CotizacionesRules.puedeIrPorCorreo(cotizacion)) ({ correoAbierto = true }) else null,
+                aprobacion = aprobacion,
+                porQueAprobacion = CotizacionAprobacionRules.porQue(borradorListo, cotizacion.autorizacion, cotizacion.margen?.minimo),
+                enviando = state.enviandoAccion,
+                // Con una hoja abierta el error se lee en ella.
+                errorAprobacion = state.errorAccion.takeIf { dialogo == null && seguimiento == null && !correoAbierto },
+                onPedirAprobacion = vm::pedirAprobacion,
+                onCorreo = if (aprobacion == CotizacionAprobacionRules.Paso.LIBRE && CotizacionesRules.puedeIrPorCorreo(cotizacion)) ({ correoAbierto = true }) else null,
                 onEditar = onEditar?.takeIf { EditarCotizacionRules.puede(cotizacion) }?.let { abrir -> { abrir(cotizacionId) } },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -281,13 +301,18 @@ fun CotizacionDetalleScreen(
                 onCerrar = { seguimiento = null; vm.limpiarAccion() },
                 onReintentarCompaneros = vm::cargarCompaneros,
                 onPasar = { id, nota -> vm.pasar(id, nota) { seguimiento = null } },
+                onReintentarAsignables = vm::cargarAsignables,
+                onPedirApoyo = { id, nota -> vm.pedirApoyo(id, nota) { seguimiento = null } },
                 onMotivo = { motivo ->
                     if (accion == CotizacionSeguimientoRules.Accion.PERDER) vm.perder(motivo) { seguimiento = null }
                     else vm.descartar(motivo) { seguimiento = null }
                 },
                 onConfirmar = {
-                    if (accion == CotizacionSeguimientoRules.Accion.RETOMAR) vm.retomar { seguimiento = null }
-                    else vm.revisar { seguimiento = null }
+                    when (accion) {
+                        CotizacionSeguimientoRules.Accion.RETOMAR -> vm.retomar { seguimiento = null }
+                        CotizacionSeguimientoRules.Accion.CREAR_PROYECTO -> vm.crearProyecto { seguimiento = null }
+                        else -> vm.revisar { seguimiento = null }
+                    }
                 },
             )
         }
@@ -323,6 +348,11 @@ internal fun DockDeCotizacion(
     modifier: Modifier = Modifier,
     onCorreo: (() -> Unit)? = null,
     onEditar: (() -> Unit)? = null,
+    aprobacion: CotizacionAprobacionRules.Paso = CotizacionAprobacionRules.Paso.LIBRE,
+    porQueAprobacion: String? = null,
+    enviando: Boolean = false,
+    errorAprobacion: String? = null,
+    onPedirAprobacion: () -> Unit = {},
 ) {
     val c = NxTheme.colors
     val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
@@ -365,10 +395,21 @@ internal fun DockDeCotizacion(
                     NxTextButton(text = "PDF interno", onClick = onPdfInterno, enabled = !descargando, contentColor = c.fg2)
                 }
             }
+            porQueAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(end = 8.dp)) }
             falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
+            errorAprobacion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText, modifier = Modifier.padding(end = 8.dp)) }
             Box(Modifier.padding(end = 8.dp)) {
                 // Un borrador listo se manda desde aquí; «Ya la envié» (salió por fuera) queda abajo.
-                if (accion == CotizacionesRules.Accion.MARCAR_ENVIADA && onCorreo != null) {
+                if (aprobacion != CotizacionAprobacionRules.Paso.LIBRE) {
+                    val pedir = aprobacion == CotizacionAprobacionRules.Paso.PEDIR
+                    NxPrimaryButton(
+                        text = if (pedir) "Pedir aprobación" else "La tiene dirección",
+                        onClick = onPedirAprobacion,
+                        enabled = pedir && !enviando,
+                        loading = pedir && enviando,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    )
+                } else if (accion == CotizacionesRules.Accion.MARCAR_ENVIADA && onCorreo != null) {
                     NxPrimaryButton(
                         text = "Enviar por correo",
                         onClick = onCorreo,

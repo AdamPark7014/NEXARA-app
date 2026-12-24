@@ -1,0 +1,193 @@
+/**
+ * Empresa ficticia para recorrer las apps con cada perfil contra el servidor DE VERDAD (`android-perfiles.yml`).
+ * Solo corre en una base local y desechable. Personas, clientes y montos son inventados; los correos son los de cada
+ * puesto porque varias reglas de permiso los usan. La contraseña llega por `PERFILES_CLAVE` y se genera en cada corrida.
+ *
+ *   PERFILES_CLAVE=… DATABASE_URL=…@localhost… API=http://localhost:4000/api node scripts/perfiles/sembrar.cjs cuentas|dia
+ *
+ * `cuentas` escribe en la base; `dia` hace todo por la API, con los mismos cuerpos que mandan las apps, y dice qué falló.
+ */
+const CLAVE = process.env.PERFILES_CLAVE;
+const API = process.env.API || 'http://localhost:4000/api';
+if (!CLAVE) throw new Error('Falta PERFILES_CLAVE');
+
+const DOMINIO = '@nexara.com.mx';
+// [cuenta, nombre, rol, puesto, jefe]
+const PERSONAS = [
+  ['gerencia', 'Andrés Villalba', 'ceo', 'Director general', null],
+  ['direccion.operaciones', 'Fernando Lara', 'dir_operaciones', 'Supervisor general', 'gerencia'],
+  ['operaciones', 'Diego Santillán', 'coord_operaciones', 'Encargado de proyectos', 'direccion.operaciones'],
+  ['lizeth.antonio', 'Carmen Ibarra', 'coord_admin', 'Viáticos y vehículos', 'gerencia'],
+  ['tere.garcia', 'Rosa Méndez', 'rh', 'Recursos Humanos', 'gerencia'],
+  ['administracion.ventas', 'Hugo Paredes', 'administrativo', 'Ventas', 'direccion.operaciones'],
+  ['finanzas', 'Elena Castro', 'administrativo', 'Contabilidad', 'gerencia'],
+  ['qa.arquitecto', 'Jorge Luna', 'arquitecto', 'Arquitecto de obra', 'direccion.operaciones'],
+  ['qa.campo', 'Pablo Nieto', 'ing_campo', 'Ingeniero de campo', 'operaciones'],
+  ['qa.campo2', 'Marco Ruiz', 'ing_campo', 'Ingeniero de campo', 'operaciones'],
+  ['qa.soporte', 'Ana Solís', 'ing_soporte', 'Ingeniera de soporte', 'operaciones'],
+  ['qa.diseno', 'Sofía Vega', 'lider_diseno', 'Diseño', 'gerencia'],
+];
+
+async function cuentas() {
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL || '')) throw new Error('Solo en una base local');
+  const { PrismaClient } = require('@prisma/client');
+  const bcrypt = require('bcryptjs');
+  const p = new PrismaClient();
+  const empresa = (await p.companyProfile.findFirst({ where: { isPrimary: true } }))
+    || (await p.companyProfile.create({ data: { slug: 'nexara', legalName: 'Nexara de prueba', isPrimary: true } }));
+  const roles = await p.role.findMany();
+  const area = (await p.department.findFirst({ where: { nombre: 'Operaciones' } })) || (await p.department.findFirst());
+  // Las migraciones viejas dejan cuentas: aquí no se ve ninguna.
+  for (const u of await p.user.findMany({ select: { id: true } })) {
+    await p.user.update({ where: { id: u.id }, data: { nombre: `Sin uso ${u.id}`, isActive: false } });
+  }
+  const passwordHash = await bcrypt.hash(CLAVE, 10);
+  const id = {};
+  for (const [cuenta, nombre, roleKey, puesto] of PERSONAS) {
+    const rol = roles.find((r) => r.orgRoleKey === roleKey) || roles.find((r) => r.orgRoleKey === 'administrativo');
+    const datos = {
+      nombre, passwordHash, roleKey, roleId: rol.id, departmentId: area.id, puesto, isActive: true,
+      passwordChangedAt: new Date(), fechaIngreso: new Date('2024-02-05T12:00:00Z'), locationConsent: true,
+    };
+    const u = await p.user.upsert({ where: { email: cuenta + DOMINIO }, update: datos, create: { email: cuenta + DOMINIO, ...datos } });
+    id[cuenta] = u.id;
+    const llave = { userId: u.id, companyId: empresa.id };
+    await p.userCompany.upsert({ where: { userId_companyId: llave }, update: { isDefault: true }, create: { ...llave, isDefault: true } });
+  }
+  for (const [cuenta, , , , jefe] of PERSONAS) {
+    if (jefe) await p.user.update({ where: { id: id[cuenta] }, data: { managerId: id[jefe] } });
+  }
+  for (const [nombre, placas] of [['Nissan NP300 blanca', 'TRB-41-08'], ['Chevrolet Tornado', 'TSK-77-20']]) {
+    if (!(await p.vehicleAsset.findFirst({ where: { placas } }))) await p.vehicleAsset.create({ data: { nombre, placas, companyId: empresa.id } });
+  }
+  console.log(JSON.stringify(id));
+  await p.$disconnect();
+}
+
+const sesiones = {};
+const numero = {};
+async function sesion(cuenta) {
+  if (sesiones[cuenta]) return sesiones[cuenta];
+  const r = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-client-platform': 'android' },
+    body: JSON.stringify({ email: cuenta + DOMINIO, password: CLAVE }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`${cuenta} no entra: ${r.status} ${j.message}`);
+  numero[cuenta] = j.user?.id;
+  return (sesiones[cuenta] = j.access_token || j.accessToken || j.token);
+}
+
+const fallas = [];
+/** Igual que la app: mismo cuerpo, misma identificación. Lo que no salga queda en la lista y se sigue. */
+async function pide(cuenta, metodo, ruta, cuerpo, que) {
+  const forma = cuerpo instanceof FormData;
+  const r = await fetch(API + ruta, {
+    method: metodo,
+    headers: {
+      authorization: `Bearer ${await sesion(cuenta)}`,
+      'x-client-platform': 'android',
+      'user-agent': 'NexaraApp/0 (Android 15; recorrido de perfiles)',
+      ...(cuerpo && !forma ? { 'content-type': 'application/json' } : {}),
+    },
+    body: cuerpo ? (forma ? cuerpo : JSON.stringify(cuerpo)) : undefined,
+  });
+  const texto = await r.text();
+  let j;
+  try { j = JSON.parse(texto); } catch { j = texto; }
+  if (que) {
+    console.log(`${r.ok ? 'ok   ' : 'FALLA'} ${que} (${cuenta}) ${r.ok ? '' : `${r.status} ${j?.message ?? texto.slice(0, 200)}`}`);
+    if (!r.ok) fallas.push(`${que} (${cuenta}): ${r.status} ${j?.message ?? ''}`);
+  }
+  return j || {};
+}
+
+const LUGAR = { latitude: 19.0414, longitude: -98.2063 };
+async function imagen() {
+  const sharp = require('sharp');
+  const c = () => 60 + Math.floor(Math.random() * 150);
+  return sharp({ create: { width: 480, height: 360, channels: 3, background: { r: c(), g: c(), b: c() }, noise: { type: 'gaussian', mean: 128, sigma: 30 } } }).jpeg().toBuffer();
+}
+const foto = async () => `data:image/jpeg;base64,${(await imagen()).toString('base64')}`;
+async function forma(campos, archivos = {}) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(campos)) if (v != null) f.append(k, String(v));
+  for (const k of Object.keys(archivos)) f.append(k, new Blob([await imagen()], { type: 'image/jpeg' }), 'foto.jpg');
+  return f;
+}
+const hora = (n) => new Date(Date.now() + n * 36e5).toISOString();
+const dia = (n) => hora(n * 24).slice(0, 10);
+
+async function jornada() {
+  for (const [cuenta] of PERSONAS) await sesion(cuenta);
+  const id = numero;
+  if (!id.gerencia) throw new Error('No pude leer a las personas');
+
+  for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones']) {
+    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await foto() }, 'checar entrada');
+  }
+
+  const cliente = await pide('administracion.ventas', 'POST', '/ventas/clientes', { name: 'Colegio Montebello', sectors: ['COMERCIAL'], billingEmail: 'compras@montebello.example' }, 'alta de cliente');
+  const proyecto = await pide('operaciones', 'POST', '/operational-projects/alta-rapida', { title: 'Cámaras Plantel Norte', salesClientId: cliente.id }, 'alta rápida de proyecto');
+  const proyectoId = proyecto.id ?? proyecto.project?.id;
+
+  const asigna = (de, a, titulo, fin, mas = {}) => pide(de, 'POST', '/activities', {
+    titulo, indicaciones: 'Dejar el área limpia y tomar foto de cada equipo.', activityType: 'INTERNAL', creadoPorId: id[de], responsableId: id[a],
+    tiempoEstimadoMin: 60, fechaAsignacion: hora(0), fechaEntregaEsperada: hora(fin), fechaMaxima: hora(fin), evidencePhotoRequired: 2, ...mas,
+  }, `asignar «${titulo}»`);
+  const revisada = await asigna('operaciones', 'qa.campo', 'Instalar 4 cámaras en el acceso', 2);
+  await asigna('operaciones', 'qa.campo', 'Configurar el grabador', 3);
+  const corriendo = await asigna('operaciones', 'qa.campo2', 'Canalizar el pasillo B', 2);
+  await asigna('direccion.operaciones', 'operaciones', 'Revisar material de la semana', 3);
+  await asigna('direccion.operaciones', 'qa.arquitecto', 'Levantamiento del Plantel Norte', 3);
+  await asigna('gerencia', 'direccion.operaciones', 'Plan de trabajo de mañana', 3);
+  await asigna('gerencia', 'qa.diseno', 'Lámina de accesos para el cliente', 3);
+  await asigna('direccion.operaciones', 'administracion.ventas', 'Cotizar accesos del Colegio Montebello', 3);
+  await asigna('gerencia', 'finanzas', 'Conciliar gastos de la semana', 3);
+
+  const e = `/activity-evidence/${revisada.id}`;
+  await pide('qa.campo', 'POST', `/me/activities/${revisada.id}/iniciar`, {}, 'iniciar actividad');
+  await pide('qa.campo', 'POST', `${e}/entry-photo`, { photoUrl: await foto(), ...LUGAR }, 'foto de entrada');
+  for (let n = 0; n < 2; n++) await pide('qa.campo', 'POST', `${e}/evidence-photos/draft`, { photoUrl: await foto(), photoGeo: LUGAR }, 'foto de evidencia');
+  await pide('qa.campo', 'POST', `${e}/evidence-photos`, { photoUrls: [], photoGeo: [] }, 'enviar evidencias');
+  await pide('qa.campo', 'POST', `${e}/service-sheet-data`, { observaciones: 'Cuatro cámaras funcionando y grabando.' }, 'hoja de servicio');
+  await pide('qa.campo', 'POST', `${e}/exit-photo`, { photoUrl: await foto(), ...LUGAR }, 'foto final');
+  await pide('qa.campo2', 'POST', `/me/activities/${corriendo.id}/iniciar`, {}, 'iniciar actividad');
+
+  const viatico = async (de, monto, motivo, categoria) => pide(de, 'POST', '/viatics', await forma({ montoSolicitado: monto, motivo, categoria, destino: 'PROYECTO', proyectoId }), `pedir viático de $${monto}`);
+  await viatico('qa.campo', 350, 'Gasolina al Plantel Norte', 'COMBUSTIBLE');
+  const porFirmar = await viatico('qa.campo2', 480, 'Comida del equipo', 'ALIMENTACION');
+  const pagado = await viatico('qa.soporte', 260, 'Taxi con equipo', 'TRANSPORTE');
+  for (const v of [porFirmar, pagado]) await pide('operaciones', 'PATCH', `/viatics/${v.id}/approve`, { action: 'approve' }, 'visto bueno del encargado');
+  await pide('gerencia', 'PATCH', `/viatics/${pagado.id}/approve`, { action: 'approve' }, 'autorizar viático');
+  await pide('lizeth.antonio', 'POST', `/viatics/panel/${pagado.id}/pagar`, await forma({ monto: 260 }, { comprobante: 1 }), 'pagar viático');
+
+  const unidades = await pide('qa.campo', 'GET', '/vehicles/inventory', null, 'ver unidades');
+  const pideUnidad = (de, n, desde, hasta, motivoUso) => pide(de, 'POST', '/vehicles', { destino: 'PROYECTO', proyectoId, vehicleId: unidades[n]?.id, motivoUso, fechaInicioSolicitada: hora(desde), fechaFinSolicitada: hora(hasta) }, 'pedir vehículo');
+  await pideUnidad('qa.campo', 0, 0.1, 5, 'Llevar cámaras y escalera');
+  const prestada = await pideUnidad('qa.soporte', 1, 0.1, 4, 'Mantenimiento en sitio');
+  for (const q of ['lizeth.antonio', 'gerencia']) await pide(q, 'PATCH', `/vehicles/${prestada.id}/approve`, { action: 'approve' }, 'autorizar vehículo');
+
+  for (const [toolName, model, serialNumber] of [['Taladro inalámbrico', 'DCD771', 'TL-0091'], ['Ponchadora de red', 'RJ45 Pro', 'PN-0233'], ['Escalera de tijera', '6 peldaños', 'ES-0014']]) {
+    await pide('administracion.ventas', 'POST', '/tool-requests/inventory', await forma({ toolName, model, serialNumber }, { panoramicPhoto: 1, serialPhoto: 1 }), `alta de herramienta ${toolName}`);
+  }
+  const libres = await pide('qa.campo', 'GET', '/tool-requests/inventory/search?q=a');
+  if (libres[0]) await pide('qa.campo', 'POST', '/tool-requests', { usuarioId: id['qa.campo'], inventoryItemId: libres[0].id, reason: 'Fijar las cámaras del acceso', startDate: hora(1), expectedReturnDate: hora(6), destino: 'PROYECTO', proyectoId }, 'pedir herramienta');
+
+  await pide('qa.campo', 'POST', '/ausencias/solicitar', { tipo: 'PERSONAL', desde: dia(12), hasta: dia(12), motivo: 'Cita médica', horaDesde: '16:00', horaHasta: '18:00' }, 'pedir permiso');
+  await pide('qa.soporte', 'POST', '/ausencias/solicitar', { tipo: 'VACATION', desde: dia(20), hasta: dia(24), motivo: 'Viaje familiar' }, 'pedir vacaciones');
+  await pide('administracion.ventas', 'POST', '/me/pedidos-compra', { title: 'Cable para Plantel Norte', priority: 'MEDIA', items: [{ description: 'Bobina UTP Cat 6', quantity: 2 }] }, 'pedir compra');
+  await pide('lizeth.antonio', 'POST', '/expenses', await forma({ concepto: 'Papelería', monto: 850, categoria: 'OFICINA', esRecurrente: false, fecha: dia(0) }, { ticketEvidencia: 1 }), 'registrar gasto');
+
+  await pide('administracion.ventas', 'POST', '/cotizaciones', {
+    segmento: 'COMERCIAL', salesClientId: cliente.id, clientName: 'Colegio Montebello', trabajo: 'OTRO', projectName: 'Accesos del Plantel Norte',
+    issueDate: dia(0), validUntil: dia(15), depositPercent: 50, marginPercent: 20, conIva: true, currency: 'MXN', marginMode: 'ANTES_IVA',
+    items: [{ name: 'Cámara IP 4 MP', unit: 'pza', qty: 4, unitPrice: 1890, unitCost: 1200, discount: 0, tax: 16 }, { name: 'Grabador de 16 canales', unit: 'pza', qty: 1, unitPrice: 7450, unitCost: 5100, discount: 0, tax: 16 }],
+  }, 'crear cotización');
+  await pide('tere.garcia', 'POST', '/reuniones', { tipo: 'DIARIA', fecha: dia(1), titulo: 'Arranque del día', asistentes: [id.operaciones, id['qa.campo']] }, 'agendar reunión');
+
+  console.log(fallas.length ? `\n${fallas.length} no salieron:\n- ${fallas.join('\n- ')}` : '\nTodo salió.');
+}
+
+({ cuentas, dia: jornada })[process.argv[2]]().catch((e) => { console.error(e.message); process.exit(1); });

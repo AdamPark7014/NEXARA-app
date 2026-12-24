@@ -1,0 +1,1 @@
+erp,crm,actividades,campo,cotizaciones,asistencia,viaticos,evidencias,proyectos,cctv,almacen,nomina

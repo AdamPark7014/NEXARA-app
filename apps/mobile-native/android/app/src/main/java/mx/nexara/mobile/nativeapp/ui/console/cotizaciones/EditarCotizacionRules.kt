@@ -12,7 +12,7 @@ import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.V
 /**
  * Editar una cotización que ya existe y mandarla por correo, como el editor de la web (Adam, 24-12-2026: «que se pueda hacer todo lo que se
  * puede hacer en la web, en la móvil»). Se edita con la misma pantalla de «Nueva cotización»; al guardar solo viaja lo que cambió, y el
- * objetivo, el alcance, los planos y los términos quedan como estaban.
+ * los planos y los términos quedan como estaban.
  *
  * Sin Android: `EditarCotizacionRulesTest`.
  */
@@ -59,6 +59,8 @@ object EditarCotizacionRules {
                 tarifaManoDeObra = numero(p.laborRate),
             )
         },
+        textos = TextosCotizacionRules.leer(d.objetivo, d.alcanceBloques),
+        opciones = d.opciones,
     )
 
     /** Las condiciones que ya tiene: son las que rigen mientras no se cambien aquí. */
@@ -102,6 +104,9 @@ object EditarCotizacionRules {
             conIva = b.conIva,
             marginMode = b.modoMargen?.clave,
             items = if (b.partidas != original.partidas) NuevaCotizacionRules.partidasDeApi(b.partidas, valores) else null,
+            objetivo = TextosCotizacionRules.escribirObjetivo(b.textos).takeIf { it != TextosCotizacionRules.escribirObjetivo(original.textos) },
+            alcanceBloques = if (b.textos.bloques != original.textos.bloques) TextosCotizacionRules.bloquesParaApi(b.textos.bloques) else null,
+            opciones = b.opciones.takeIf { it != original.opciones },
         )
     }
 

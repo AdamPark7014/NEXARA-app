@@ -1,8 +1,8 @@
 Dispositivo: iPhone 14 Plus
 Runtime: com.apple.CoreSimulator.SimRuntime.iOS-26-2
 Xcode: Xcode 26.3 Build version 17C529 
-Commit de la app: 17cdfa86c7d5d7f0b4b8554134e178b72b75b4ad
-Fecha (UTC): 2026-12-21
+Commit de la app: f0edcd2ee06def74d51ff007a6e53c319fb9183f
+Fecha (UTC): 2026-12-24
 Codigo de xcodebuild test: 0
 Capturas: 8
 Medidas: 1284x2778

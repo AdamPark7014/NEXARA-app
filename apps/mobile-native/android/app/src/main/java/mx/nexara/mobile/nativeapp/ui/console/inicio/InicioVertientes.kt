@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +23,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 
@@ -65,27 +66,32 @@ internal fun InicioVertientes(
             val cifra = InicioVertientesRules.cifra(cifras(cuadro.vertiente))
             val texto = cifra ?: InicioVertientesRules.frase(cuadro.vertiente)
             val base = Color(ModulosRules.colorDeVertiente(cuadro.vertiente))
+            val partida = InicioCifrasRules.principal(cifras(cuadro.vertiente))
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .heightIn(min = 132.dp)
-                    .nxVidrio(RoundedCornerShape(20.dp))
+                    .heightIn(min = 124.dp)
+                    .nxVidrio()
                     .clickable(role = Role.Button, onClickLabel = "Abrir ${cuadro.vertiente.titulo}") { onAbrir(cuadro) }
                     .semantics(mergeDescendants = true) { contentDescription = "${cuadro.vertiente.titulo}, $texto" }
                     .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                NxIconoColorCuadro(cuadro.vertiente.name.lowercase(), lado = 44.dp)
-                Text(cuadro.vertiente.titulo, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    texto,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (cifra != null) FontWeight.SemiBold else FontWeight.Normal),
-                    // En oscuro el color del área se aclara para que la cifra se lea sobre la tarjeta.
-                    color = if (cifra == null) c.fg2 else if (c.isDark) lerp(base, Color.White, 0.4f) else base,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                NxIconoTintado(cuadro.vertiente.name.lowercase(), lado = 34.dp)
+                Spacer(Modifier.height(8.dp))
+                Text(cuadro.vertiente.titulo, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (partida != null) {
+                    // Maqueta v4: la cifra manda y su palabra va debajo. En oscuro el color del área se aclara para que se lea.
+                    Text(
+                        "${partida.valor}",
+                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontFeatureSettings = "tnum"),
+                        color = if (c.isDark) lerp(base, Color.White, 0.4f) else base,
+                        maxLines = 1,
+                    )
+                    Text(partida.etiqueta, fontSize = 12.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Text(texto, fontSize = 12.sp, lineHeight = 16.sp, color = c.muted, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                }
             }
         }
     }

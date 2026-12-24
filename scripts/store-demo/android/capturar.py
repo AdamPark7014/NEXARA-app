@@ -166,7 +166,10 @@ def main():
         capturar("asignar-ia-entrada")
         if tocar(r"^Quién, qué", 2):
             # Sin acentos ni eñes: `input text` no los escribe.
-            sh("input text 'Asigna%sa%sDiego%sel%scableado%sdel%ssite%sde%sHotel%sCasa%sAzul%spara%sel%slunes%sa%slas%s10'")
+            # Palabra por palabra: de un jalón el emulador soltaba el final de la frase.
+            for palabra in "Diego y Javier van a instalar 24 equipos en el Plantel Norte del Colegio Montebello el lunes a las 10".split():
+                sh(f"input text '{palabra}%s'")
+                time.sleep(0.4)
             time.sleep(1)
             sh("input keyevent 111")
             time.sleep(2)

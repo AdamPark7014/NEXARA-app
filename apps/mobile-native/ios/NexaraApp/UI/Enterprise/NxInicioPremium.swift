@@ -28,16 +28,16 @@ enum NxProfundidad {
     static let alfaCieloOscuro: Double = 0.16
 
     /// Velo de la tarjeta sobre el material: el vidrio se nota pero ninguna letra depende de lo que haya detrás.
-    static let alfaVidrioClaro: Double = 0.74
+    static let alfaVidrioClaro: Double = 0.89
     static let alfaVidrioOscuro: Double = 0.70
 
     // Botón principal: degradado vertical de marca. Con letra blanca, TODOS los puntos dan ≥ 4.5:1 (WCAG AA texto):
-    // #17806A 4.85 · #12705D 6.0 · #0E5A4A 8.1. (El verde de relleno de la app, #1A8F78, da 4.0 y no sirve para letra.)
-    static let botonArriba: UInt32 = 0x17806A
-    static let botonMedio: UInt32 = 0x12705D
-    static let botonAbajo: UInt32 = 0x0E5A4A
-    static let botonAlto: CGFloat = 58
-    static let botonAltoCompacto: CGFloat = 48
+    // #148469 4.6 · #117A62 5.3 · #0F6E59 6.2 (más claro que antes, como el de la maqueta v4). (El verde de relleno de la app, #1A8F78, da 4.0 y no sirve para letra.)
+    static let botonArriba: UInt32 = 0x148469
+    static let botonMedio: UInt32 = 0x117A62
+    static let botonAbajo: UInt32 = 0x0F6E59
+    static let botonAlto: CGFloat = 50
+    static let botonAltoCompacto: CGFloat = 46
 
     /// Luminancia relativa WCAG de un color `0xRRGGBB`.
     static func luminancia(_ hex: UInt32) -> Double {
@@ -103,11 +103,31 @@ struct NxVidrioFondo<Forma: InsettableShape>: View {
         forma
             .fill(.ultraThinMaterial)
             .overlay(forma.fill(NxColors.card.opacity(sinTransparencia ? 1 : velo)))
-            .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
+            .overlay(forma.strokeBorder(NxColors.borderSubtle, lineWidth: 1))
+            .nxSombraTarjeta()
+    }
+}
+
+/// La sombra baja y larga de las tarjetas de la maqueta v4: despega la tarjeta blanca del fondo gris. En oscuro no hay
+/// sombra que se vea: ahí la despega su filo.
+private struct NxSombraTarjeta: ViewModifier {
+    @Environment(\.colorScheme) private var esquema
+
+    func body(content: Content) -> some View {
+        content.shadow(
+            color: esquema == .dark ? Color.clear : NxColors.rgb(0x0F172A, alpha: 0.07),
+            radius: 12,
+            x: 0,
+            y: 6
+        )
     }
 }
 
 extension View {
+    /// Va sobre el FONDO de la tarjeta (nunca sobre su contenido: la letra también proyectaría).
+    func nxSombraTarjeta() -> some View { modifier(NxSombraTarjeta()) }
+
+
     /// Superficie de vidrio discreta con el radio único de tarjeta (`NxRadius.l`). Solo Inicio (Fase 0).
     func nxVidrio(radio: CGFloat = NxRadius.l) -> some View {
         background {
@@ -125,7 +145,7 @@ extension View {
 
 // MARK: Botón principal de marca
 
-/// Botón principal con degradado de marca: 58 pt (48 compacto), radio único `NxRadius.boton`, letra blanca 17 seminegrita
+/// Botón principal con degradado de marca: 50 pt (46 compacto), radio único `NxRadius.boton`, letra blanca 15 seminegrita
 /// (≥ 4.5:1 en todo el degradado), filo claro arriba y un resplandor verde muy corto. Deshabilitado legible (relleno
 /// `seleccion` y letra `fg2`, como `NxPrimaryButtonStyle`). Reemplaza al botón de tinta SOLO en Inicio.
 struct NxMarcaButtonStyle: ButtonStyle {
@@ -146,10 +166,10 @@ private struct NxMarcaButtonBody: View {
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
         configuration.label
-            .font(compacto ? NxV2Type.secundarioFuerte : NxV2Type.cuerpoFuerte)
+            .font(NxV2Type.cuerpoFuerte)
             .foregroundStyle(isEnabled ? Color.white : NxColors.fg2)
             .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(.vertical, 8)
             .frame(
                 maxWidth: fullWidth ? .infinity : nil,
                 minHeight: compacto ? NxProfundidad.botonAltoCompacto : NxProfundidad.botonAlto

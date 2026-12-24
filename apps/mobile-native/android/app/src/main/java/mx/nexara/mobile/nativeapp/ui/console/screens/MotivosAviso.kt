@@ -266,17 +266,16 @@ fun MotivoAvisoFranja(
 
 /** Bandeja del jefe: aceptar u objetar los motivos de su gente. Sin pendientes (o sin permiso) no se pinta. */
 @Composable
-fun MotivosEquipoCard(modifier: Modifier = Modifier) {
+fun MotivosEquipoCard(porDecidir: List<MotivoAvisoDto>, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val repo = remember { MotivosAvisoRepository(context) }
     val scope = rememberCoroutineScope()
-    var lista by remember { mutableStateOf<List<MotivoAvisoDto>>(emptyList()) }
+    var lista by remember(porDecidir) { mutableStateOf(porDecidir) }
     var objetando by remember { mutableStateOf<MotivoAvisoDto?>(null) }
     var nota by remember { mutableStateOf("") }
     var enviando by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) { runCatching { repo.porDecidir() }.onSuccess { lista = it } }
     if (lista.isEmpty()) return
 
     fun decidir(m: MotivoAvisoDto, decision: String, texto: String? = null) {

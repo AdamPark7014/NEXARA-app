@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.data.SessionUser
+import mx.nexara.mobile.nativeapp.ui.console.more.ObraRules
 
 /**
  * Quién es quién en la app: dirección, quien administra (Iván) y el personal.
@@ -48,6 +49,26 @@ object PorRol {
     /** Iván y el nivel alto: escanean, dan de alta artículos y registran entradas y salidas. */
     fun operaAlmacen(user: SessionUser?): Boolean =
         puedeBorrarDefinitivo(user) || (!esDireccion(user) && tiene(user, STOCK_MANAGE))
+
+    /** Crea órdenes de compra y da de alta proveedores: lo mismo que pide `POST procurement/purchase-orders`. */
+    fun creaOrdenesDeCompra(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "procurement.manage"))
+
+    /** Elige al proveedor de una comparación, lo que crea la orden: lo mismo que pide `POST procurement/rfq/:id/award`. */
+    fun apruebaCompras(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "procurement.approve"))
+
+    /** Da de alta y corrige artículos: lo mismo que pide `POST catalog/products`. */
+    fun corrigeArticulos(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "catalog.manage"))
+
+    /** Da de alta y corrige almacenes: lo mismo que pide `POST warehouse`. */
+    fun administraAlmacenes(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "warehouse.manage"))
+
+    /** «Obra» en Proyectos: tiempos de obra. */
+    fun veTiemposDeObra(user: SessionUser?): Boolean =
+        user != null && ObraRules.laVe(esDireccion(user), rol(user))
 
     /** Dirección que solo consulta (el rol CEO de prueba, Claudia): el nivel alto ya opera. */
     fun direccionQueConsulta(user: SessionUser?): Boolean = esDireccion(user) && !puedeBorrarDefinitivo(user)

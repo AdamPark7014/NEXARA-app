@@ -376,9 +376,6 @@ enum ActividadesPremiumReglas {
         a.enCurso == true && a.enPausa != true && a.despachador != true && !SesionActividad.cerrada(a.estatus)
     }
 
-    /// «En cola · 3»: lo que sigue después de la protagonista.
-    static func tituloCola(_ cantidad: Int) -> String { "En cola · \(cantidad)" }
-
     // MARK: Ruta del día
 
     /// Cuántas actividades abiertas se consultan para pintar la ruta (una petición del detalle por cada una).

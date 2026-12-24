@@ -27,7 +27,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
  *
  * Solo dirección abre este módulo. Aquí se registra un pago en borrador y se marca pagado, con
  * confirmación: nada es optimista, la fila cambia cuando el servidor confirma. Corregir y anular
- * siguen en la computadora. Cada pago es una fila densa que contesta lo que se pregunta con el teléfono en
+ * viven en `CorregirPagoRules`. Cada pago es una fila densa que contesta lo que se pregunta con el teléfono en
  * la mano — **a quién, cuánto, de qué periodo y si ya salió**.
  *
  * Sin Android ni Compose: se prueba entera en la JVM (`PagosRulesTest`).
@@ -508,9 +508,6 @@ object PagosRules {
     const val AMBAR = 0xFFD97706L
     const val GRIS = 0xFF94A3B8L
 
-    /** Qué NO hace esta pantalla. Se dice al pie, sin botón que eche al navegador. */
-    const val LIMITE = "Aquí registras y marcas pagado; corregir o anular un pago se hace desde la computadora."
-
     // ── Registrar y marcar pagado ────────────────────────────────────────────
 
     /**
@@ -523,7 +520,7 @@ object PagosRules {
     /** A quién, cuánto y qué pasa. Es lo último que se lee antes de mover dinero. */
     fun confirmacionPago(row: PagoEmpleadoDto): String =
         "Vas a marcar ${montoTexto(row)} como pagados a ${empleadoTexto(row)}. " +
-            "Esto genera la póliza contable y ya no se deshace desde el teléfono."
+            "Esto genera la póliza contable; si te equivocas, tendrás que anularlo."
 
     fun avisoPagoMarcado(row: PagoEmpleadoDto): String =
         "Pago a ${empleadoTexto(row)} marcado como pagado; la póliza quedó generada."

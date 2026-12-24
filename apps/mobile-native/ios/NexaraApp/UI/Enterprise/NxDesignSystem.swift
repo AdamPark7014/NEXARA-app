@@ -48,8 +48,8 @@ enum NxSpacing {
     static let screenH: CGFloat = 16
     /// Separación entre tarjetas de una lista (SISTEMA-APPS: 12).
     static let listGap: CGFloat = 12
-    /// Separación entre secciones de una pantalla (SISTEMA-APPS: 24).
-    static let sectionGap: CGFloat = 24
+    /// Separación entre secciones de una pantalla (maqueta v4: 18).
+    static let sectionGap: CGFloat = 18
 }
 
 /// Radios del SISTEMA de las apps (03-12-2026): 8 campos y chips cuadrados · 12 botones ·
@@ -59,10 +59,11 @@ enum NxRadius {
     static let s: CGFloat = 8
     static let m: CGFloat = 12
     /// UN solo radio para los tres niveles de botón (lleno, tintado, de texto) y para las acciones compactas de fila
-    /// (Ola 1, 19-12-2026). Maquetas 16-12-2026: `boton_telefono` 16; es el mismo de las tarjetas (`l`).
+    /// (Ola 1, 19-12-2026). Maquetas 16-12-2026: `boton_telefono` 16; las tarjetas van en `l`.
     static let boton: CGFloat = 16
-    static let l: CGFloat = 16
-    static let xl: CGFloat = 16
+    /// Tarjetas y listas agrupadas: 22, como la maqueta v4 (24-12-2026; antes 16).
+    static let l: CGFloat = 22
+    static let xl: CGFloat = 22
 }
 
 /// Medidas mínimas de toque (HIG: 44 pt).
@@ -70,9 +71,9 @@ enum NxMetrics {
     static let minTap: CGFloat = 44
     /// Botón principal (SISTEMA-APPS: 48/50): 50 pt, se toca con guantes y sin mirar.
     /// Maquetas 16-12-2026: `boton_principal_telefono` 54.
-    static let primaryButtonHeight: CGFloat = 54
+    static let primaryButtonHeight: CGFloat = 50
     /// Alto visible de un chip de filtro; el área táctil sigue siendo `minTap`.
-    static let chipHeight: CGFloat = 36
+    static let chipHeight: CGFloat = 34
     /// Acción principal del dock del detalle, al alcance del pulgar.
     static let dockButtonHeight: CGFloat = 56
 }

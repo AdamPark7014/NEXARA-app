@@ -1,0 +1,175 @@
+import XCTest
+
+/// La app de iPhone REAL, sin modo demo, entrando con cada perfil contra la API de este mismo commit y una empresa
+/// ficticia (`scripts/perfiles/sembrar.cjs`). El flujo borra la app y el llavero entre una cuenta y otra. La lanza `ios-perfiles.yml`; sin `PERFILES_CUENTAS` no hace nada, para que
+/// ningún otro flujo dependa de un servidor. Gemela de `scripts/perfiles/recorrer_android.py`.
+///
+/// Por perfil: Inicio, Módulos, cada módulo que la app le ofrece (arriba y abajo) y la hoja de su botón principal.
+final class PerfilesUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var carpeta: URL!
+    private var avisos: [String] = []
+    private let entorno = ProcessInfo.processInfo.environment
+
+    private let malos = ["HTTP 4", "HTTP 5", "Sin permiso", "No tienes permiso", "no puede acceder", "Sesión expirada", "Error del servidor",
+                         "Sin conexión", "No se pud", "Reintentar", "Parámetros de la petición", "undefined", "NaN"]
+    private let principales = ["Nuev", "Solicitar", "Pedir", "Registrar", "Asignar", "Crear", "Agregar", "Cotizar", "Programar", "Subir", "Alta"]
+
+    func testPerfiles() throws {
+        let cuentas = (entorno["PERFILES_CUENTAS"] ?? "").split(separator: " ").map(String.init)
+        guard !cuentas.isEmpty, let clave = entorno["PERFILES_CLAVE"], let salida = entorno["PERFILES_SALIDA"] else {
+            throw XCTSkip("Solo corre desde ios-perfiles.yml")
+        }
+        continueAfterFailure = true
+        for cuenta in cuentas {
+            carpeta = URL(fileURLWithPath: salida).appendingPathComponent(cuenta)
+            try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+            recorrer(cuenta, clave: clave)
+            try (avisos.joined(separator: "\n") + "\n").write(
+                to: URL(fileURLWithPath: salida).appendingPathComponent("avisos-\(cuentas[0]).txt"), atomically: true, encoding: .utf8)
+        }
+    }
+
+    private func recorrer(_ cuenta: String, clave: String) {
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-nexara.onboarding.completado", "1"]
+        app.launchEnvironment["TZ"] = "America/Mexico_City"
+        abrir()
+        guard entrar(cuenta, clave: clave) else {
+            capturar("00-sin-entrar")
+            avisos.append("\(cuenta): no pudo entrar")
+            return
+        }
+        capturar("00-inicio")
+        for n in 1...2 { app.swipeUp(); capturar("00-inicio-\(n)") }
+
+        abrir()
+        guard irAModulos() else { avisos.append("\(cuenta): no llegó a Módulos"); return }
+        capturar("01-modulos")
+        var claves = cuadros()
+        for n in 1...3 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            let nuevas = cuadros().filter { !claves.contains($0) }
+            if nuevas.isEmpty { break }
+            claves += nuevas
+            capturar("01-modulos-\(n)")
+        }
+        for (i, id) in claves.enumerated() {
+            abrir()
+            guard irAModulos(), tocarCuadro(id) else { avisos.append("\(cuenta): no abrió \(id)"); continue }
+            Thread.sleep(forTimeInterval: 4)
+            let nombre = String(format: "%02d-%@", i + 2, id.replacingOccurrences(of: "modulos-", with: "").replacingOccurrences(of: "/", with: "-"))
+            capturar(nombre)
+            if let boton = botonPrincipal() {
+                boton.tap()
+                Thread.sleep(forTimeInterval: 2.5)
+                capturar("\(nombre)-accion")
+                let cancelar = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancelar", "Cerrar"])).firstMatch
+                if cancelar.exists, cancelar.isHittable { cancelar.tap(); Thread.sleep(forTimeInterval: 1) }
+            }
+            app.swipeUp()
+            capturar("\(nombre)-abajo")
+        }
+    }
+
+    // MARK: - Sesión
+
+    private func abrir() {
+        app.terminate()
+        app.launch()
+        _ = app.wait(for: .runningForeground, timeout: 30)
+        Thread.sleep(forTimeInterval: 5)
+        permitir()
+    }
+
+    /// Las hojas de permisos son del sistema: se aceptan como lo haría la persona.
+    private func permitir() {
+        let sistema = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<3 {
+            let si = sistema.buttons.matching(NSPredicate(format: "label IN %@", ["Permitir", "Permitir al usar la app", "OK", "Allow", "Allow While Using App"])).firstMatch
+            guard si.exists else { return }
+            si.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    private func entrar(_ cuenta: String, clave: String) -> Bool {
+        let otra = app.buttons["Entrar con otra cuenta"]
+        if otra.exists { otra.tap() }
+        let correo = app.textFields.firstMatch, contrasena = app.secureTextFields.firstMatch
+        guard correo.waitForExistence(timeout: 15), contrasena.exists else { return false }
+        correo.tap()
+        if let previo = correo.value as? String, previo.contains("@"), previo != "nombre@nexara.com.mx" {
+            correo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previo.count))
+        }
+        correo.typeText("\(cuenta)@nexara.com.mx")
+        contrasena.tap()
+        contrasena.typeText(clave + "\n")
+        // Guardar contraseña, Face ID y la bienvenida: lo que salga antes de la casa.
+        for _ in 0..<12 {
+            Thread.sleep(forTimeInterval: 2)
+            permitir()
+            if pestana("tab-inicio", "Inicio").exists { Thread.sleep(forTimeInterval: 4); permitir(); return true }
+            let paso = app.buttons.matching(NSPredicate(format: "label IN %@", ["Ahora no", "Omitir", "Saltar", "Más tarde", "Not Now", "Comenzar"])).firstMatch
+            if paso.exists, paso.isHittable { paso.tap() }
+        }
+        return false
+    }
+
+    // MARK: - Módulos
+
+    private func pestana(_ id: String, _ etiqueta: String) -> XCUIElement {
+        let propia = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        return propia.exists ? propia : app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", etiqueta)).firstMatch
+    }
+
+    private func irAModulos() -> Bool {
+        let boton = pestana("tab-mas", "Módulos")
+        guard boton.waitForExistence(timeout: 10) else { return false }
+        boton.tap()
+        Thread.sleep(forTimeInterval: 2)
+        return true
+    }
+
+    private func cuadros() -> [String] {
+        let todos = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'modulos-'"))
+        var vistos: [String] = []
+        for e in todos.allElementsBoundByIndex {
+            let id = e.identifier
+            let ajeno = ["modulos-editar", "modulos-elegir", "modulos-favorito-", "modulos-buscando", "modulos-vertiente-"].contains { id.hasPrefix($0) }
+            if !ajeno, !vistos.contains(id) { vistos.append(id) }
+        }
+        return vistos
+    }
+
+    private func tocarCuadro(_ id: String) -> Bool {
+        for _ in 0..<7 {
+            let cuadro = app.descendants(matching: .any).matching(identifier: id).firstMatch
+            if cuadro.exists, cuadro.isHittable, cuadro.frame.maxY < app.frame.height - 100 { cuadro.tap(); return true }
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        return false
+    }
+
+    private func botonPrincipal() -> XCUIElement? {
+        for palabra in principales {
+            let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", palabra)).firstMatch
+            if b.exists, b.isHittable { return b }
+        }
+        return nil
+    }
+
+    // MARK: - Captura
+
+    private func capturar(_ nombre: String) {
+        Thread.sleep(forTimeInterval: 1)
+        permitir()
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: carpeta.appendingPathComponent("\(nombre).png"))
+        let textos = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).prefix(220).map(\.label).filter { !$0.isEmpty }
+        try? textos.joined(separator: "\n").write(to: carpeta.appendingPathComponent("\(nombre).txt"), atomically: true, encoding: .utf8)
+        let hallados = textos.filter { t in malos.contains { t.contains($0) } }
+        if !hallados.isEmpty { avisos.append("\(carpeta.lastPathComponent)/\(nombre): \(Array(Set(hallados)).prefix(4))") }
+    }
+}

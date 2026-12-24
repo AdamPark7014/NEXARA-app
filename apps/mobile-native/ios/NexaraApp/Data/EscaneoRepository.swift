@@ -122,7 +122,7 @@ struct AltaPorCodigoBody: Encodable {
 
 struct MovimientoPorCodigoBody: Encodable {
     let codigo: String
-    /// RECEIPT (entrada) | DISPATCH (salida).
+    /// RECEIPT (entrada) | DISPATCH (salida) | TRANSFER (los dos almacenes) | RETURN | ADJUSTMENT.
     let type: String
     let quantity: Double
     var fromWarehouseId: Int?
@@ -132,6 +132,37 @@ struct MovimientoPorCodigoBody: Encodable {
     var activityId: Int?
     var series: [String]?
     var recibidoPorId: Int?
+}
+
+/// Material apartado (`GET stock/reservations`).
+struct ApartadoDeAlmacen: Decodable, Hashable, Identifiable {
+    var id: Int = 0
+    var cantidad: Double?
+    var reason: String?
+    var expiresAt: String?
+    var warehouse: StockAlmacenRef?
+    var createdBy: MovimientoPersona?
+
+    private enum CodingKeys: String, CodingKey { case id, quantity, reason, expiresAt, warehouse, createdBy }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(Int.self, forKey: .id)) ?? 0
+        cantidad = numeroFlexible(c, .quantity)
+        reason = try? c.decode(String.self, forKey: .reason)
+        expiresAt = try? c.decode(String.self, forKey: .expiresAt)
+        warehouse = try? c.decode(StockAlmacenRef.self, forKey: .warehouse)
+        createdBy = try? c.decode(MovimientoPersona.self, forKey: .createdBy)
+    }
+}
+
+struct ApartarBody: Encodable {
+    let productId: Int
+    let warehouseId: Int
+    let quantity: Double
+    let reason: String
+    /// AAAA-MM-DD.
+    var expiresAt: String?
 }
 
 /// Alguien que puede recibir material de almacén (`GET stock/receptores`).
@@ -272,6 +303,23 @@ final class EscaneoRepository {
         try mutar(try await api.postJSON("stock/products/por-codigo", body: body))
     }
 
+    /// El catálogo de productos, para ligar un código a uno que ya existe.
+    func buscarProductos(_ q: String) async throws -> [ProductoCodigo] {
+        struct Pagina: Decodable { let data: [ProductoCodigo]? }
+        var permitidos = CharacterSet.urlQueryAllowed
+        permitidos.remove(charactersIn: "&+=?#")
+        let consulta = q.addingPercentEncoding(withAllowedCharacters: permitidos) ?? ""
+        let data = try await api.get("catalog/products?take=12&q=\(consulta)")
+        return try JSONDecoder().decode(Pagina.self, from: data).data ?? []
+    }
+
+    /// Liga un código de barras a un producto que ya existe (`stock.manage`); 409 si alguno ya tiene otro.
+    func ligarCodigo(productId: Int, codigo: String, reemplazar: Bool = false) async throws {
+        struct Cuerpo: Encodable { let codigo: String; let reemplazar: Bool }
+        try await CoreRepository.requireOnline()
+        try mutar(try await api.patchJSON("stock/products/\(productId)/codigo-barras", body: Cuerpo(codigo: codigo, reemplazar: reemplazar), soloEnLinea: true))
+    }
+
     /// `POST stock/movements/por-codigo` (`stock.manage`): entrada o salida con solo el código.
     /// Devuelve el id del movimiento creado, para colgarle las fotos de lo que salió.
     @discardableResult
@@ -316,6 +364,22 @@ final class EscaneoRepository {
         fotos.enumerated().map { i, foto in
             (field: "fotos", data: foto.jpeg, fileName: "\(prefijo)-\(i + 1).jpg", mimeType: "image/jpeg")
         }
+    }
+
+    /// `GET stock/reservations` (`stock.view`): lo apartado de un artículo que sigue vigente.
+    func apartados(productId: Int) async throws -> [ApartadoDeAlmacen] {
+        let data = try await api.get("stock/reservations", query: ["productId": String(productId)])
+        return try ApiClient.decodeList(data)
+    }
+
+    /// `POST stock/reservations` (`stock.manage`): aparta sin sacarlo del almacén.
+    func apartar(_ body: ApartarBody) async throws {
+        try mutar(try await api.postJSON("stock/reservations", body: body, soloEnLinea: true))
+    }
+
+    /// `PATCH stock/reservations/:id/release` (`stock.manage`): regresa lo apartado a lo disponible.
+    func liberarApartado(id: Int) async throws {
+        try mutar(try await api.patchJSON("stock/reservations/\(id)/release", body: [String: String](), soloEnLinea: true))
     }
 
     /// `GET warehouse` (`warehouse.view`): almacenes de la empresa, para elegir destino.
@@ -394,12 +458,58 @@ enum EscaneoReglas {
     enum Movimiento: String, CaseIterable, Identifiable {
         case entrada
         case salida
+        case traspaso
+        case devolucion
+        case ajusteAlta
+        case ajusteBaja
 
         var id: String { rawValue }
-        var api: String { self == .entrada ? "RECEIPT" : "DISPATCH" }
-        var etiqueta: String { self == .entrada ? "Entrada" : "Salida" }
-        var verbo: String { self == .entrada ? "Entrada registrada" : "Salida registrada" }
+        /// El ajuste viaja siempre como `ADJUSTMENT`: lo que cambia es de qué lado va el almacén.
+        var api: String {
+            switch self {
+            case .entrada: return "RECEIPT"
+            case .salida: return "DISPATCH"
+            case .traspaso: return "TRANSFER"
+            case .devolucion: return "RETURN"
+            case .ajusteAlta, .ajusteBaja: return "ADJUSTMENT"
+            }
+        }
+        var etiqueta: String {
+            switch self {
+            case .entrada: return "Entrada"
+            case .salida: return "Salida"
+            case .traspaso: return "Traspaso"
+            case .devolucion: return "Devolución"
+            case .ajusteAlta: return "Ajuste (alta)"
+            case .ajusteBaja: return "Ajuste (baja)"
+            }
+        }
+        var verbo: String {
+            switch self {
+            case .entrada: return "Entrada registrada"
+            case .salida: return "Salida registrada"
+            case .traspaso: return "Traspaso registrado"
+            case .devolucion: return "Devolución registrada"
+            case .ajusteAlta, .ajusteBaja: return "Ajuste registrado"
+            }
+        }
+        var explicacion: String {
+            switch self {
+            case .entrada, .salida: return ""
+            case .traspaso: return "Pasa de un almacén a otro."
+            case .devolucion: return "Material que salió y regresa."
+            case .ajusteAlta: return "Hay más de lo que dice el sistema."
+            case .ajusteBaja: return "Hay menos de lo que dice el sistema."
+            }
+        }
+        /// `sale` y `entra` dicen qué almacén se pide: el traspaso lleva los dos.
+        var sale: Bool { self == .salida || self == .traspaso || self == .ajusteBaja }
+        var entra: Bool { self != .salida && self != .ajusteBaja }
+        var esAjuste: Bool { api == "ADJUSTMENT" }
     }
+
+    /// Entrada y salida van a la vista; lo demás, detrás de «Otro», para no estorbar lo de diario.
+    static let otrosMovimientos: [Movimiento] = [.traspaso, .devolucion, .ajusteAlta, .ajusteBaja]
 
     struct OpcionAlmacen: Identifiable, Hashable {
         let id: Int
@@ -411,7 +521,7 @@ enum EscaneoReglas {
         (existencias ?? []).reduce(0) { $0 + ($1.cantidad ?? 0) }
     }
 
-    /// Salida: solo donde hay existencia (sacar de donde no hay da 400). Entrada: todos
+    /// Si sale material: solo donde hay existencia (sacar de donde no hay da 400). Si entra: todos
     /// los de la empresa; si no se pudieron leer, al menos los que ya tienen el producto.
     static func almacenesPara(
         _ movimiento: Movimiento,
@@ -424,10 +534,9 @@ enum EscaneoReglas {
             return (id: id, nombre: e.almacen?.nilSiVacio ?? "Almacén \(id)", cantidad: e.cantidad ?? 0)
         }
         let opciones: [OpcionAlmacen]
-        switch movimiento {
-        case .salida:
+        if movimiento.sale {
             opciones = conProducto.filter { $0.cantidad > 0 }.map { OpcionAlmacen(id: $0.id, nombre: $0.nombre) }
-        case .entrada:
+        } else {
             let todos = (almacenes ?? []).compactMap { a -> OpcionAlmacen? in
                 guard a.id > 0 else { return nil }
                 return OpcionAlmacen(id: a.id, nombre: a.name.nilSiVacio ?? a.code.nilSiVacio ?? "Almacén \(a.id)")
@@ -436,6 +545,20 @@ enum EscaneoReglas {
         }
         var vistos = Set<Int>()
         return opciones.filter { vistos.insert($0.id).inserted }
+    }
+
+    /// A dónde puede llegar un traspaso: cualquier almacén menos el de origen.
+    static func destinosDeTraspaso(
+        origenId: Int?,
+        existencias: [ExistenciaCodigo]?,
+        almacenes: [StockAlmacenRef]?
+    ) -> [OpcionAlmacen] {
+        almacenesPara(.entrada, existencias: existencias, almacenes: almacenes).filter { $0.id != origenId }
+    }
+
+    static func etiquetaNota(_ movimiento: Movimiento, conActividad: Bool) -> String {
+        if movimiento == .salida && !conActividad { return "¿Para qué es?" }
+        return movimiento.esAjuste ? "Motivo del ajuste (opcional)" : "Nota (opcional)"
     }
 
     /// En qué se cuenta la cantidad: cajas si se escaneó una caja, si no la unidad del producto.
@@ -460,13 +583,18 @@ enum EscaneoReglas {
         cantidad: Double?,
         almacenId: Int?,
         disponibleEnOrigen: Double?,
-        movimiento: Movimiento
+        movimiento: Movimiento,
+        destinoId: Int? = nil
     ) -> String? {
         guard let cantidad else { return "Escribe una cantidad mayor a cero." }
         guard almacenId != nil else {
-            return movimiento == .salida ? "Elige de qué almacén sale." : "Elige a qué almacén entra."
+            return movimiento.sale ? "Elige de qué almacén sale." : "Elige a qué almacén entra."
         }
-        if movimiento == .salida, let disponible = disponibleEnOrigen, cantidad > disponible {
+        if movimiento == .traspaso {
+            guard let destinoId else { return "Elige a qué almacén llega." }
+            if destinoId == almacenId { return "El almacén de origen y el de destino deben ser distintos." }
+        }
+        if movimiento.sale, let disponible = disponibleEnOrigen, cantidad > disponible {
             return "No alcanza: en ese almacén hay \(CoreExtrasFormato.numero(disponible))."
         }
         return nil

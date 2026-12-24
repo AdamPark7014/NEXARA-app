@@ -638,7 +638,7 @@ extension DemoStore {
     func fxMovimientosAlmacen() -> [DemoJSON] {
         func movimiento(
             _ id: Int, _ tipo: String, _ cantidad: String, producto indice: Int, de origen: Int?, a destino: Int?,
-            quien: Int, hace minutos: Int, nota: String? = nil
+            quien: Int, hace minutos: Int, nota: String? = nil, recibe: Int? = nil, series: [String] = []
         ) -> DemoJSON {
             let semilla = DemoData.stock[indice]
             func almacen(_ almacenId: Int?) -> Any {
@@ -646,7 +646,18 @@ extension DemoStore {
                 return dj(["id": dato.id, "code": dato.code, "name": dato.name])
             }
             let persona = DemoData.person(quien)
+            let recibio: Any = recibe.map { clave -> Any in
+                let quienRecibe = DemoData.person(clave)
+                return dj(["id": quienRecibe.id, "nombre": quienRecibe.nombre])
+            } ?? NSNull()
+            let actividad: Any = recibe == nil
+                ? NSNull()
+                : dj(["id": 9101, "anNumber": "AN-0412", "titulo": "Instalación día 1: 10 cámaras"])
             return dj([
+                "recibidoPor": recibio,
+                "activity": actividad,
+                "series": series,
+                "fotos": [DemoJSON](),
                 "id": id,
                 "movementNumber": "MOV-2026-\(id)",
                 "type": tipo,
@@ -661,7 +672,8 @@ extension DemoStore {
         }
         return [
             // Horas de oficina de hoy (09:41), ayer y los días de antes: nadie mueve almacén de madrugada.
-            movimiento(4412, "DISPATCH", "2", producto: 0, de: 1, a: nil, quien: 109, hace: 95, nota: "Para el site de Corporativo Atlixco."),
+            movimiento(4412, "DISPATCH", "2", producto: 0, de: 1, a: nil, quien: 109, hace: 95, nota: "Para el site de Corporativo Atlixco.", recibe: 107,
+                       series: ["DS-2CD-0412", "DS-2CD-0413"]),
             movimiento(4411, "RECEIPT", "50", producto: 1, de: nil, a: 1, quien: 109, hace: 150),
             movimiento(4410, "TRANSFER", "6", producto: 7, de: 1, a: 2, quien: 107, hace: 21 * 60, nota: "Se van a la obra de Atlixco."),
             movimiento(4409, "DISPATCH", "12", producto: 3, de: 1, a: nil, quien: 109, hace: 25 * 60),
@@ -679,9 +691,14 @@ extension DemoStore {
     func routePagosPorRol(method: String, parts: [String], query: [String: String] = [:], body: Data?) -> DemoRespuesta {
         porRolAsegurar()
         let estado = PorRolDemoEstado.shared
+        if parts.count >= 2, parts[1] == "control-semanal", let r = routeControlSemana(method: method, parts: parts, query: query, body: body) {
+            return r
+        }
         if parts.count >= 3, parts[1] == "control-semanal" {
             return porRolPagoSemanal(method: method, subruta: parts[2], query: query, body: body)
         }
+        if parts.count >= 2, parts[1] == "preview-period" { return (200, porRolPrenomina(query)) }
+        if method == "POST", parts.count >= 3, parts[1] == "prenomina" { return (201, porRolCrearBorradores(body)) }
         if method == "GET", parts.count == 1 { return (200, estado.pagos) }
         if method == "POST", parts.count == 1 { return porRolRegistrarPago(porRolCampos(body)) }
         if method == "PATCH", parts.count >= 3, parts[2] == "pagado", let id = Int(parts[1]) {
@@ -699,7 +716,44 @@ extension DemoStore {
             estado.pagos[indice]["journalEntryId"] = 4000 + id % 1000
             return (200, estado.pagos[indice])
         }
+        if parts.count == 2, method == "PATCH" || method == "DELETE", let id = Int(parts[1]) {
+            guard let indice = estado.pagos.firstIndex(where: { ($0["id"] as? Int) == id }) else {
+                return porRolError(404, "Pago no encontrado")
+            }
+            if method == "DELETE" {
+                let anulado = estado.pagos.remove(at: indice)
+                return (200, anulado)
+            }
+            for (campo, valor) in porRolCampos(body) where ["concepto", "note", "amount", "periodFrom", "periodTo"].contains(campo) {
+                estado.pagos[indice][campo] = campo.hasPrefix("period") ? "\(valor)T00:00:00.000Z" : valor
+            }
+            return (200, estado.pagos[indice])
+        }
         return (200, method == "GET" ? [DemoJSON]() as Any : DemoJSON() as Any)
+    }
+
+    /// Lo sugerido sale de la misma semana de muestra que el control semanal.
+    private func porRolPrenomina(_ query: [String: String]) -> DemoJSON {
+        let filas = porRolFilasSemana(lunes: porRolLunesTexto(porRolSemanaBase())).enumerated().map { entrada -> DemoJSON in
+            let fila = entrada.element
+            return dj([
+                "userId": fila.userId,
+                "nombre": DemoData.person(fila.userId).nombre,
+                "totalMinutes": 2400,
+                "daysWithAttendance": 5,
+                "approvedOvertimeMinutes": fila.ajuste > 0 ? 120 : 0,
+                "openDays": entrada.offset == 1 ? [query["from"] ?? ""] : [String](),
+                "sueldoSemanal": Double(fila.sugerido) / 100,
+                "suggestedAmount": Double(fila.final) / 100,
+            ])
+        }
+        return dj(["from": query["from"] ?? "", "to": query["to"] ?? "", "count": filas.count, "rows": filas])
+    }
+
+    private func porRolCrearBorradores(_ body: Data?) -> DemoJSON {
+        let json = body.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? DemoJSON } ?? [:]
+        let personas = (json["userIds"] as? [Int]) ?? []
+        return dj(["created": personas.count, "skipped": [DemoJSON]()])
     }
 
     private func porRolRegistrarPago(_ campos: [String: String]) -> DemoRespuesta {
@@ -788,7 +842,7 @@ extension DemoStore {
             return PagoSemanaDemo(
                 userId: fila.id,
                 sugerido: fila.sugerido + vaiven,
-                ajuste: fila.ajuste,
+                ajuste: fila.ajuste + controlSemanaAjuste(lunes: lunes, userId: fila.id),
                 avance: avance,
                 extraPendienteMin: semanas > 0 ? 0 : fila.extra,
                 motivoAjuste: fila.motivo

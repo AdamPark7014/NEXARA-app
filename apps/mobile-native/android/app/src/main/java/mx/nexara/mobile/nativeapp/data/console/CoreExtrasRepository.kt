@@ -20,7 +20,7 @@ import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 
 /**
  * Lectura de los tres módulos de consulta de «Más»: KPIs del equipo, proyectos
- * y almacén. (El organigrama se quedó en la web: es una pantalla de escritorio.)
+ * y almacén. (El organigrama está en `PersonalRepository`.)
  *
  * Son de solo lectura a propósito: lo que mueve inventario desde el teléfono (el escáner) vive en
  * `EscaneoRepository`. Lo que la app no hace, lo dice la pantalla; no hay ningún
@@ -57,6 +57,12 @@ class CoreExtrasRepository(context: Context) {
 
     suspend fun planeacionProyecto(id: Long): ProyectoPlaneacionDto =
         withContext(Dispatchers.IO) { api.planeacionProyecto(id) }
+
+    suspend fun guardarPlaneacion(id: Long, body: mx.nexara.mobile.nativeapp.data.api.GuardarPlaneacionRequest): ProyectoPlaneacionDto =
+        withContext(Dispatchers.IO) { api.guardarPlaneacion(id, body) }
+
+    suspend fun guardarReparto(id: Long, body: mx.nexara.mobile.nativeapp.data.api.GuardarRepartoRequest): ProyectoPlaneacionDto =
+        withContext(Dispatchers.IO) { api.guardarReparto(id, body) }
 
     suspend fun expedienteProyecto(id: Long): ProyectoExpedienteDto =
         withContext(Dispatchers.IO) { api.expedienteProyecto(id) }
@@ -99,6 +105,10 @@ class CoreExtrasRepository(context: Context) {
     /** Solo nivel alto; el 403 del servidor sube tal cual. */
     suspend fun borrarArticulo(productId: Long): mx.nexara.mobile.nativeapp.data.api.ArticuloBorradoDto =
         withContext(Dispatchers.IO) { api.borrarArticulo(productId) }
+
+    suspend fun cambiarMinimo(nivelId: Long, minimo: Double) = withContext(Dispatchers.IO) {
+        api.cambiarMinimo(nivelId, mx.nexara.mobile.nativeapp.data.api.MinimoStockBody(minimo, minimo)).close()
+    }
 
     /** Existencias y alertas de mínimo. */
     data class Almacen(

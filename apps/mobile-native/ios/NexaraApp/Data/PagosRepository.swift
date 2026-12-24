@@ -9,6 +9,8 @@ import Foundation
 /// | Lista         | `GET employee-payments`              | `CONTABILIDAD_VIEW`   |
 /// | Registrar     | `POST employee-payments` (multipart) | `CONTABILIDAD_MANAGE` |
 /// | Marcar pagado | `PATCH employee-payments/:id/pagado` | `CONTABILIDAD_MANAGE` |
+/// | Corregir      | `PATCH employee-payments/:id`        | dirección             |
+/// | Anular        | `DELETE employee-payments/:id`       | dirección             |
 ///
 /// La lista va **sin parámetros**, igual que la web y que Android. El controlador
 /// acepta además `from`, `to`, `userId` y `status`, pero la web no los usa: filtra
@@ -156,8 +158,7 @@ struct PagoEmpleado: Decodable, Hashable {
 ///
 /// **Mueve dinero: solo con señal.** Registrar y marcar pagado nunca van a la cola sin
 /// conexión (`ApiClient.isOnlineOnly`): marcar pagado asienta una póliza, y encolado se
-/// daría por hecho un dinero que el servidor todavía puede rechazar. Corregir y anular
-/// siguen en la computadora.
+/// daría por hecho un dinero que el servidor todavía puede rechazar. Corregir y anular, igual.
 final class PagosEmpleadosRepository {
     static let shared = PagosEmpleadosRepository()
 
@@ -207,6 +208,22 @@ final class PagosEmpleadosRepository {
         try await CoreRepository.requireOnline()
         let data = try await ApiClient.shared.patchJSON("employee-payments/\(id)/pagado", body: Vacio())
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `PATCH employee-payments/:id` (multipart): solo los campos que cambiaron; el comprobante se suma a los que ya tenía.
+    func corregir(id: Int, cambios: [String: String], comprobante: ComprobanteAdjunto?) async throws {
+        try await CoreRepository.requireOnline()
+        let archivos = comprobante.map { [$0.parte(campo: "files")] } ?? []
+        let data = try await ApiClient.shared.uploadMultipartFiles(
+            "employee-payments/\(id)", method: "PATCH", fields: cambios, files: archivos
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `DELETE employee-payments/:id`: lo anula y lo quita de la lista; si tenía póliza, la revierte.
+    func anular(id: Int) async throws {
+        try await CoreRepository.requireOnline()
+        try await ApiClient.shared.delete("employee-payments/\(id)")
     }
 
     /// La lista completa, sin filtros de servidor: el periodo, el estado y la

@@ -4,16 +4,29 @@ import android.content.Context
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCompaneroDto
+import mx.nexara.mobile.nativeapp.data.api.AgregarPaqueteBody
 import mx.nexara.mobile.nativeapp.data.api.EstadoCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.OrdenarPlanosBody
+import mx.nexara.mobile.nativeapp.data.api.PaqueteCotizacionDto
+import mx.nexara.mobile.nativeapp.data.api.PlanoOrdenadoBody
+import mx.nexara.mobile.nativeapp.data.api.QuitarPlanoBody
 import mx.nexara.mobile.nativeapp.data.api.GanarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.PasarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.RechazarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCreadaDto
+import mx.nexara.mobile.nativeapp.data.api.CotizacionRedactadaDto
+import mx.nexara.mobile.nativeapp.data.api.CotizacionVersionDto
+import mx.nexara.mobile.nativeapp.data.api.GuardarPlantillaBody
+import mx.nexara.mobile.nativeapp.data.api.PlantillaCompletaDto
+import mx.nexara.mobile.nativeapp.data.api.PlantillaCotizacionDto
+import mx.nexara.mobile.nativeapp.data.api.RedactarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.EditarCotizacionBody
@@ -30,6 +43,7 @@ import mx.nexara.mobile.nativeapp.data.api.MarcarEnviadaBody
 import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionElegido
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionRules
@@ -144,7 +158,7 @@ class CotizacionesRepository internal constructor(
     // ── Seguimiento, como en la web. Todo sin cola: son decisiones que el servidor tiene que aceptar en el momento ──
 
     /** Devuelve por qué no se pudo crear el proyecto, o null si quedó creado. */
-    suspend fun ganar(id: Long, via: String): String? = withContext(Dispatchers.IO) {
+    suspend fun ganar(id: Long, via: String? = null): String? = withContext(Dispatchers.IO) {
         apiSinCola.ganar(id, GanarCotizacionBody(via)).errorProyecto?.trim()?.ifEmpty { null }
     }
 
@@ -158,6 +172,14 @@ class CotizacionesRepository internal constructor(
 
     suspend fun pasar(id: Long, destinatarioId: Long, nota: String) = withContext(Dispatchers.IO) {
         apiSinCola.asignar(id, PasarCotizacionBody(destinatarioId, nota.trim().ifEmpty { null })).close()
+    }
+
+    suspend fun pedirAprobacion(id: Long) = withContext(Dispatchers.IO) { apiSinCola.pedirAprobacion(id) }
+
+    suspend fun asignables() = withContext(Dispatchers.IO) { apiSinCola.asignables() }
+
+    suspend fun pedirApoyo(id: Long, userId: Long, nota: String) = withContext(Dispatchers.IO) {
+        apiSinCola.pedirApoyo(id, mx.nexara.mobile.nativeapp.data.api.PedirApoyoBody(userId, nota.trim().ifEmpty { null })).close()
     }
 
     suspend fun retomar(id: Long) = withContext(Dispatchers.IO) {
@@ -202,6 +224,40 @@ class CotizacionesRepository internal constructor(
     /** «Cotizar con IA»: propuesta para revisar, sin guardar (`POST cotizaciones/interpretar`). Sin cola: sin red no hay qué proponer. */
     suspend fun interpretar(texto: String, moneda: String? = null): PropuestaCotizacionDto =
         withContext(Dispatchers.IO) { apiIa.interpretar(InterpretarCotizacionBody(texto.trim(), moneda)) }
+
+    /** «Redactar con IA» tarda unos segundos: espera lo mismo que «Cotizar con IA». */
+    suspend fun redactar(cuerpo: RedactarCotizacionBody): CotizacionRedactadaDto = withContext(Dispatchers.IO) { apiIa.redactar(cuerpo) }
+
+    suspend fun plantillas(): List<PlantillaCotizacionDto> = withContext(Dispatchers.IO) { apiSinCola.plantillas() }
+
+    suspend fun plantilla(id: Long): PlantillaCompletaDto = withContext(Dispatchers.IO) { apiSinCola.plantilla(id) }
+
+    suspend fun guardarPlantilla(nombre: String, cotizacionId: Long, conPartidas: Boolean) =
+        withContext(Dispatchers.IO) { apiSinCola.guardarPlantilla(GuardarPlantillaBody(nombre, cotizacionId, conPartidas)).close() }
+
+    suspend fun archivarPlantilla(id: Long) = withContext(Dispatchers.IO) { apiSinCola.archivarPlantilla(id).close() }
+
+    suspend fun versiones(id: Long): List<CotizacionVersionDto> = withContext(Dispatchers.IO) { apiSinCola.versiones(id) }
+
+    /** Usa la espera larga: un plano de varios megas con mala señal no cabe en la normal. */
+    suspend fun subirPlano(id: Long, archivo: ComprobanteAdjunto, nombre: String) = withContext(Dispatchers.IO) {
+        apiIa.subirPlano(id, archivo.parte("file"), nombre.toRequestBody("text/plain; charset=utf-8".toMediaType())).close()
+    }
+
+    suspend fun quitarPlano(id: Long, url: String) = withContext(Dispatchers.IO) { apiSinCola.quitarPlano(id, QuitarPlanoBody(url)).close() }
+
+    suspend fun ordenarPlanos(id: Long, planos: List<PlanoOrdenadoBody>) =
+        withContext(Dispatchers.IO) { apiSinCola.ordenarPlanos(id, OrdenarPlanosBody(planos)).close() }
+
+    suspend fun paquetes(): List<PaqueteCotizacionDto> = withContext(Dispatchers.IO) { apiSinCola.paquetes() }
+
+    suspend fun agregarPaquete(id: Long, clave: String, cantidad: Int) =
+        withContext(Dispatchers.IO) { apiSinCola.agregarPaquete(id, AgregarPaqueteBody(clave, cantidad)).close() }
+
+    suspend fun costosDeHoy(id: Long): List<Double> =
+        withContext(Dispatchers.IO) { apiSinCola.costosDeHoy(id).values.mapNotNull { it.diferencia } }
+
+    suspend fun refoliar(id: Long) = withContext(Dispatchers.IO) { apiSinCola.refoliar(id).close() }
 
     suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {
         apiSinCola.pedirRevision(id, PedirRevisionBody(userId, nota?.trim()?.takeIf { it.isNotEmpty() })).close()

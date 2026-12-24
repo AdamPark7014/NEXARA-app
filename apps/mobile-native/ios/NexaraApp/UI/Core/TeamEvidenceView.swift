@@ -697,6 +697,11 @@ struct TeamEvidenceView: View {
                             decision: aprobar ? "aprobar" : "devolver",
                             pasos: pasos
                         )
+                    },
+                    activityId: activityId,
+                    onZonaRevisada: { texto in
+                        notice = texto
+                        reload += 1
                     }
                 )
             }
@@ -931,6 +936,9 @@ private struct TeamMemberCard: View {
     let onOpenVisor: ([CorePhotoItem], Int) -> Void
     /// Persona, ¿aprobar?, pasos ya marcados.
     let onRevisar: (TeamEvidenceMember, Bool, [String]) -> Void
+    let activityId: Int
+    /// Aceptó u objetó una salida de zona: aviso y recarga.
+    let onZonaRevisada: (String) -> Void
 
     @State private var abierta: Bool
 
@@ -938,12 +946,16 @@ private struct TeamMemberCard: View {
         member: TeamEvidenceMember,
         coreKind: String?,
         onOpenVisor: @escaping ([CorePhotoItem], Int) -> Void,
-        onRevisar: @escaping (TeamEvidenceMember, Bool, [String]) -> Void
+        onRevisar: @escaping (TeamEvidenceMember, Bool, [String]) -> Void,
+        activityId: Int,
+        onZonaRevisada: @escaping (String) -> Void
     ) {
         self.member = member
         self.coreKind = coreKind
         self.onOpenVisor = onOpenVisor
         self.onRevisar = onRevisar
+        self.activityId = activityId
+        self.onZonaRevisada = onZonaRevisada
         _abierta = State(initialValue: !member.splits)
     }
 
@@ -1168,6 +1180,9 @@ private struct TeamMemberCard: View {
                 .foregroundStyle(TeamEvidenceUI.errorRed)
             ForEach(member.zoneAlerts) { alert in
                 TeamZoneAlertRow(alert: alert) { abrirFotoZona(alert) }
+                if member.canReview, alert.porRevisar {
+                    RevisarSalidaDeZona(activityId: activityId, alerta: alert, onHecho: onZonaRevisada)
+                }
             }
         }
     }
@@ -1634,11 +1649,7 @@ private struct TeamZoneAlertRow: View {
                     color: TeamEvidenceUI.errorRed
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if alert.isJustified {
-                    NxStatusChip(text: "Justificada", tone: .info)
-                } else {
-                    NxStatusChip(text: "Sin justificar", tone: .warning)
-                }
+                NxStatusChip(text: alert.estadoTexto, tone: ActivityGeofenceUI.alertTone(alert))
             }
             Text(alert.returnedAt != nil ? "Regresó a las \(TeamEvidenceTime.hora(alert.returnedAt))" : "Sigue fuera de la zona")
                 .font(.system(size: 12))
@@ -1647,6 +1658,12 @@ private struct TeamZoneAlertRow: View {
                 Text("Motivo: \(motivo)")
                     .font(.system(size: 12))
                     .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let objecion = alert.textoObjecion {
+                Text(objecion)
+                    .font(.system(size: 12))
+                    .foregroundStyle(TeamEvidenceUI.errorRed)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let url = alert.fotoUrl, teHasText(url) {

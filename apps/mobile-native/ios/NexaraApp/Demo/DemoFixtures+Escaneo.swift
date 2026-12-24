@@ -111,11 +111,14 @@ extension DemoStore {
 
     private func seedPorCodigo(_ codigo: String) -> DemoStockSeed? {
         let buscado = codigo.uppercased()
+        if let id = stockCodigos[buscado] { return DemoData.stock.first { $0.id == id } }
         return DemoData.stock.first { seed in
             let ean = DemoStore.eanDemo(seed)
             return seed.sku.uppercased() == buscado || ean == buscado || ean == "0" + buscado
         }
     }
+
+    func minimoDemo(_ seed: DemoStockSeed) -> Double { stockMinimos[seed.id] ?? seed.reorder }
 
     func cantidadDemo(_ seed: DemoStockSeed) -> Double {
         max(0, seed.qty + (stockAjustes[seed.id] ?? 0))
@@ -206,6 +209,18 @@ extension DemoStore {
                     "marca": "Volteck", "modelo": "CDP-15", "categoria": "Material eléctrico",
                 ]),
             ]))
+        case ("GET", "reservations"):
+            guard let seed = DemoData.stock.first(where: { 300 + $0.id == Int(query["productId"] ?? "") }), seed.reserved > 0 else {
+                return (200, [DemoJSON]())
+            }
+            let almacen = DemoData.warehouses.first { $0.id == seed.warehouseId }
+            return (200, [dj([
+                "id": 610, "quantity": seed.reserved, "reason": "Cotización COT-2026-0118", "status": "ACTIVE",
+                "warehouse": dj(["id": seed.warehouseId, "code": almacen?.code ?? "", "name": almacen?.name ?? ""]),
+                "createdBy": dj(["id": 109, "nombre": DemoData.person(109).nombre]),
+            ])])
+        case ("POST", "reservations"), ("PATCH", "reservations"):
+            return (200, dj(["ok": true]))
         case ("GET", "receptores"):
             // Evidencia de la salida (21-11-2026): quién puede llevarse material y sus actividades abiertas.
             if parts.count >= 4, parts[3] == "actividades" {
@@ -221,11 +236,42 @@ extension DemoStore {
             ])
         case ("POST", "products") where parts.count > 2 && parts[2] == "por-codigo":
             return altaPorCodigoDemo(json)
+        case ("PATCH", "levels") where parts.count > 2:
+            guard let id = Int(parts[2]), let seed = DemoData.stock.first(where: { $0.id == id }) else {
+                return error(404, "Existencia no encontrada")
+            }
+            if let minimo = (json["minStock"] as? NSNumber)?.doubleValue { stockMinimos[id] = max(0, minimo) }
+            return (200, stockLevelJSON(seed))
+        case ("PATCH", "products") where parts.count > 3 && parts[3] == "codigo-barras":
+            return ligarCodigoDemo(productId: Int(parts[2]) ?? 0, json)
         case ("POST", "movements") where parts.count > 2 && parts[2] == "por-codigo":
             return movimientoPorCodigoDemo(json)
         default:
             return nil
         }
+    }
+
+    /// `GET catalog/products?q=`: los de la semilla cuyo nombre o clave contiene lo escrito.
+    func fxBuscarProductos(_ q: String) -> DemoJSON {
+        let filas = DemoData.stock
+            .filter { $0.name.localizedCaseInsensitiveContains(q) || $0.sku.localizedCaseInsensitiveContains(q) }
+            .prefix(12)
+            .map { dj(["id": 300 + $0.id, "sku": $0.sku, "name": $0.name]) }
+        return dj(["data": Array(filas), "total": filas.count])
+    }
+
+    /// `PATCH stock/products/:id/codigo-barras`: un código es de un solo producto.
+    private func ligarCodigoDemo(productId: Int, _ json: DemoJSON) -> DemoRespuesta {
+        let codigo = CodigoBarras.limpiar(json["codigo"] as? String)
+        if let motivo = CodigoBarras.motivoInvalido(codigo) { return error(400, motivo) }
+        guard let seed = DemoData.stock.first(where: { 300 + $0.id == productId }) else {
+            return error(404, "Producto no encontrado")
+        }
+        if let otro = seedPorCodigo(codigo), otro.id != seed.id {
+            return error(409, "El código \(codigo) ya es de «\(otro.name)» (clave \(otro.sku))")
+        }
+        stockCodigos[codigo.uppercased()] = seed.id
+        return (200, dj(["id": productId, "sku": seed.sku, "name": seed.name, "codigoBarras": codigo]))
     }
 
     /// `POST stock/products/por-codigo`: mismas validaciones y textos que `altaPorCodigo` del API.
@@ -278,21 +324,32 @@ extension DemoStore {
         let cantidad = (json["quantity"] as? Double) ?? Double(json["quantity"] as? Int ?? 0)
         guard cantidad.isFinite, cantidad > 0 else { return error(400, "Indica una cantidad mayor a cero") }
         let tipo = (json["type"] as? String ?? "").uppercased()
-        let salida = tipo == "DISPATCH" || tipo == "OUT"
-        guard salida || tipo == "RECEIPT" || tipo == "IN" else { return error(400, "Indica el tipo de movimiento") }
+        guard ["RECEIPT", "DISPATCH", "TRANSFER", "ADJUSTMENT", "RETURN"].contains(tipo) else {
+            return error(400, "Indica el tipo de movimiento")
+        }
+        // Como el servidor: lo que decide si resta o suma es de qué lado viene el almacén.
+        let salida = json["fromWarehouseId"] is Int
+        let destinoId = salida ? json["toWarehouseId"] as? Int : nil
+        if tipo == "TRANSFER" && destinoId == nil {
+            return error(400, "Transferencias requieren almacén origen y destino")
+        }
         guard let almacenId = (salida ? json["fromWarehouseId"] : json["toWarehouseId"]) as? Int else {
             return error(400, "El movimiento requiere almacén de origen y/o destino")
         }
         guard let almacen = DemoData.warehouses.first(where: { $0.id == almacenId }) else {
             return error(400, salida ? "Almacén de origen inválido" : "Almacén de destino inválido")
         }
-        var movimiento = dj(["type": salida ? "DISPATCH" : "RECEIPT", "quantity": cantidad])
+        var movimiento = dj(["type": tipo, "quantity": cantidad])
 
         if let seed = seedPorCodigo(codigo) {
             let disponible = disponibleDemo(seed, almacen: almacen.id)
             if salida && cantidad > disponible { return stockInsuficiente(disponible, cantidad) }
             let llave = almacen.id == seed.warehouseId ? seed.id : Self.llaveOtroAlmacen(seed.id, almacen.id)
             stockAjustes[llave, default: 0] += salida ? -cantidad : cantidad
+            if let destinoId {
+                let llegada = destinoId == seed.warehouseId ? seed.id : Self.llaveOtroAlmacen(seed.id, destinoId)
+                stockAjustes[llegada, default: 0] += cantidad
+            }
             movimiento["id"] = 7000 + seed.id
             return (201, dj([
                 "match": "producto", "codigoBarras": codigo,
@@ -304,6 +361,7 @@ extension DemoStore {
         guard let llave = llaveDeAlta(codigo), var alta = stockAltas[llave] else {
             return error(404, "No hay producto con código «\(codigo)»")
         }
+        if destinoId != nil { return error(400, "En la demostración, traspasa un artículo que ya estaba en el almacén") }
         var existencias = alta["existencias"] as? [DemoJSON] ?? []
         let indice = existencias.firstIndex { ($0["warehouseId"] as? Int) == almacen.id }
         let actual = indice.flatMap { existencias[$0]["cantidad"] as? Double } ?? 0

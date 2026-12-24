@@ -113,4 +113,14 @@ class EdicionProyectoRulesTest {
         assertEquals(emptyList<OtroProyectoDto>(), r.movibles(false, listOf(cruza)))
         assertEquals(listOf(9L), r.saleDe(listOf(cruza, aparte)))
     }
+
+    @Test
+    fun `ligar manda cada actividad una vez y dice por que no se puede`() {
+        val c = r.ligar(listOf(9L, 4L, 9L))
+        assertEquals("ligar-actividades", c.ruta)
+        assertEquals(mapOf("activityIds" to listOf(4L, 9L)), c.cuerpo)
+        assertEquals(null, r.noSePuedeLigar("ACTIVE", "2027-01-01", "2027-02-01"))
+        assertEquals("Reabre el proyecto antes de ligar actividades.", r.noSePuedeLigar("COMPLETED", "2027-01-01", "2027-02-01"))
+        assertEquals("Completa las fechas del proyecto para buscar actividades.", r.noSePuedeLigar("PLANNING", "2027-01-01", null))
+    }
 }

@@ -658,9 +658,9 @@ object CotizacionesRules {
         return if (interno) "$base · interno" else base
     }
 
-    /** Qué hace y qué no hace esta pantalla: desde el teléfono se crea el borrador y se consulta; afinar la propuesta es de la computadora. */
+    /** Qué hace y qué no hace esta pantalla: desde el teléfono se crea, se afina, se manda y se le da seguimiento. */
     fun limite(): String =
-        "Aquí creas borradores, consultas, los mandas al cliente y marcas las ganadas y las perdidas. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
+        "Aquí creas borradores, consultas, los mandas al cliente y marcas las ganadas y las perdidas."
 
     /** La empresa todavía no tiene cotizaciones: se dice qué sigue, con el camino a la vista. */
     fun vacioSinRegistros(esDireccion: Boolean): String =

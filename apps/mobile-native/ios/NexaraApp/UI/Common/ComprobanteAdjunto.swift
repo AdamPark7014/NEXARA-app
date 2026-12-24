@@ -144,6 +144,7 @@ struct ComprobanteCampo: View {
     var pista: String? = nil
     @Binding var adjunto: ComprobanteAdjunto?
     var habilitado: Bool = true
+    var quitar = "Quitar comprobante"
     let onTomarFoto: () -> Void
 
     @State private var verArchivos = false
@@ -191,7 +192,7 @@ struct ComprobanteCampo: View {
                 .accessibilityIdentifier("comprobante-archivo")
                 if adjunto != nil {
                     NxSecondaryButton(
-                        "Quitar comprobante",
+                        quitar,
                         systemImage: "trash",
                         enabled: habilitado && !cargando,
                         fullWidth: true,

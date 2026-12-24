@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
@@ -113,11 +112,9 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.RepartoViaticoScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosScreen
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
@@ -125,6 +122,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxLuzDeFondo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import mx.nexara.mobile.nativeapp.ui.shared.NotificationsScreen
@@ -237,6 +235,9 @@ internal object ConsoleRoutes {
     /** Marca en la lista de Reuniones: se creó o cambió una (o terminó una grabación) y toca releerla. */
     const val REUNIONES_CHANGED_KEY = "reuniones_cambiaron"
 
+    /** Marca en la lista de Proyectos: uno pasó a Comercial y toca releerla. */
+    const val PROYECTOS_CHANGED_KEY = "proyectos_cambiaron"
+
     fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
 
     /** Almacén (`/erp/almacen`): existencias, bajo mínimo y movimientos; quien opera, además, el escáner. */
@@ -265,6 +266,7 @@ internal object ConsoleRoutes {
 
     /** «Mi gente» (`/erp/perfiles`): quien tiene personal a su cargo lo da de alta y corrige sus datos. */
     const val MiGente = "console/mi-gente"
+    const val Organigrama = "console/organigrama"
 
     fun reciboDetalle(id: Long): String = "console/recibos/$id"
 
@@ -395,7 +397,7 @@ internal object ConsoleRoutes {
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
         FacturaDetalle, NuevaFactura, EditarFactura,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
-        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, MiGente,
+        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, MiGente, Organigrama,
     )
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -598,7 +600,6 @@ fun ConsoleNavHost(
     // «Asignar con IA y por voz»: el botón solo existe si la API dice que esta cuenta puede usarlo.
     val asistenteRepo = remember(context) { AsistenteIaRepository(context) }
     var asistenteDisponible by remember { mutableStateOf(false) }
-    var asistenteParaMi by remember { mutableStateOf(false) }
     var asistenteAbierto by remember { mutableStateOf(false) }
     var asistenteTexto by remember { mutableStateOf("") }
     var pausandoActividadId by remember { mutableStateOf<Long?>(null) }
@@ -612,7 +613,6 @@ fun ConsoleNavHost(
             if (estado != null) {
                 val modo = AsistenteIaRules.modo(estado)
                 asistenteDisponible = modo != null
-                asistenteParaMi = modo == AsistenteIaRules.Modo.PROPIO
                 break
             }
             asistenteDisponible = false
@@ -813,6 +813,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.PagosEmpleados -> "Nómina"
         ConsoleRoutes.Ausencias -> "Vacaciones y permisos"
         ConsoleRoutes.MiGente -> "Mi gente"
+        ConsoleRoutes.Organigrama -> "Organigrama"
         ConsoleRoutes.Recibos -> "Mis recibos de nómina"
         ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
         ConsoleRoutes.Gastos -> "Gastos"
@@ -941,9 +942,12 @@ fun ConsoleNavHost(
     }
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo) {
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
     Scaffold(
-        containerColor = NxColors.Surface,
-        modifier = Modifier.nestedScroll(cabeceraEstado.conexion),
+        // La luz de fondo es una sola, detrás de la cabecera y de la pantalla (maqueta v4).
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.nxLuzDeFondo().nestedScroll(cabeceraEstado.conexion),
         topBar = {
           Column {
             if (escritorio) {
@@ -970,14 +974,16 @@ fun ConsoleNavHost(
                     ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
             }
             if (conCabeceraGrande) {
+                // Actividades (maqueta v4) lleva título y «Asignar»: la campana y la foto viven en Inicio, igual que en iPhone.
+                val sinPerfil = enRaizDeModulo || currentRoute == ConsoleRoutes.Activities
                 NxLargeTopBar(
                     titulo = currentTitle,
                     estado = cabeceraEstado,
-                    avatar = if (enRaizDeModulo) null else ({ NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) }),
-                    onAvatar = if (enRaizDeModulo) null else ({ navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } }),
+                    avatar = if (sinPerfil) null else ({ NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) }),
+                    onAvatar = if (sinPerfil) null else ({ navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } }),
                     acciones = cabeceraDestino.contenido,
                     unreadCount = unreadCount,
-                    onCampana = if (enRaizDeModulo) null else ({ navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }),
+                    onCampana = if (sinPerfil) null else ({ navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }),
                     onBack = if (enRaizDeModulo) ({ navController.popBackStack() }) else null,
                     moduloIcono = if (enRaizDeModulo) iconoDeModulo else null,
                     moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
@@ -1080,12 +1086,6 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.Resumen, style = NxNavAnimStyle.Push) { pantallaResumen() }
             nxComposable(ConsoleRoutes.Activities) {
-                // «Asignar con IA y por voz» en la cabecera, solo si la API lo permite a esta cuenta.
-                if (asistenteDisponible) {
-                    NxCabeceraAcciones {
-                        NxAccionCabecera(Icons.Outlined.AutoAwesome, if (asistenteParaMi) "Asignarme con IA y por voz" else "Asignar con IA y por voz", onClick = { asistenteAbierto = true })
-                    }
-                }
                 // Core (/erp/pizarra): CEO → pizarra; con equipo → pestañas; resto → lo suyo.
                 ActividadesScreen(
                     initialVista = actividadesVista,
@@ -1093,6 +1093,8 @@ fun ConsoleNavHost(
                     onOpenPerson = openPerson,
                     onSelfAssign = openSelfAssign,
                     onFormatos = { navController.navigate(ConsoleRoutes.Formatos) { launchSingleTop = true } },
+                    // «Asignar» de la cabecera también la arma con IA y por voz, solo si la API lo permite a esta cuenta.
+                    onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
                     highlightActivityId = nuevaActividadId,
                 )
                 // El resaltado dura mientras sigues en la lista; al salir se olvida.
@@ -1234,6 +1236,7 @@ fun ConsoleNavHost(
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenMiGente = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.MiGente) { launchSingleTop = true } }),
+                    onOpenOrganigrama = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.Organigrama) { launchSingleTop = true } }),
                     onOpenAusencias = { navController.navigate(ConsoleRoutes.Ausencias) { launchSingleTop = true } },
                     onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
                     onAbrirLoTuyo = { parte ->
@@ -1303,9 +1306,14 @@ fun ConsoleNavHost(
                     mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen(onOpenActivity = { id -> openActivity(id, null) })
                 }
             }
-            nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) { entry ->
+                val recargar by entry.savedStateHandle
+                    .getStateFlow(ConsoleRoutes.PROYECTOS_CHANGED_KEY, false)
+                    .collectAsState()
                 if (CoreExtraModule.PROYECTOS in extras) {
                     ProyectosScreen(
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.PROYECTOS_CHANGED_KEY] = false },
                         resaltarId = proyectoResaltado,
                         onOpenProyecto = { id ->
                             navController.navigate("console/proyectos/$id") { launchSingleTop = true }
@@ -1436,6 +1444,10 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.PROYECTOS in extras && id != null) {
                     ProyectoDetalleScreen(
                         proyectoId = id,
+                        onSalir = {
+                            navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.PROYECTOS_CHANGED_KEY, true)
+                            navController.popBackStack()
+                        },
                         onOpenActivity = openActivity,
                         onNuevaActividad = { navController.navigate(ConsoleRoutes.selfAssignEnProyecto(id)) { launchSingleTop = true } },
                         onAbrirCotizacion = { cot -> navController.navigate(ConsoleRoutes.cotizacionDetalle(cot)) { launchSingleTop = true } },
@@ -1625,6 +1637,7 @@ fun ConsoleNavHost(
                     pide = !mx.nexara.mobile.nativeapp.access.PlatformAccounts.isNonEmployeeEmail(userAlDia?.email),
                 )
             }
+            nxComposable(ConsoleRoutes.Organigrama, style = NxNavAnimStyle.Push) { mx.nexara.mobile.nativeapp.ui.console.usuarios.OrganigramaScreen() }
             nxComposable(ConsoleRoutes.MiGente, style = NxNavAnimStyle.Push) { mx.nexara.mobile.nativeapp.ui.console.usuarios.MiGenteScreen() }
             // Mis recibos de nómina: lo propio de cada persona. El API decide qué recibos son suyos (403 si no lo es).
             nxComposable(ConsoleRoutes.Recibos, style = NxNavAnimStyle.Push) {
@@ -1777,6 +1790,7 @@ fun ConsoleNavHost(
             }
         }
         }
+    }
     }
     }
     }

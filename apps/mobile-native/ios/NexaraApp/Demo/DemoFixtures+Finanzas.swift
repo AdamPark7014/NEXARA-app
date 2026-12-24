@@ -28,6 +28,13 @@ private final class FinDemoEstado {
     var pasadas: [Int: (destinatarioId: Int, nota: String)] = [:]
     /// Las que se crearon en esta sesión con «Nueva cotización» (`POST cotizaciones`).
     var creadas: [FinCotizacionSemilla] = []
+    /// Los anexos que se subieron en esta sesión y las partidas que puso cada paquete.
+    var planos: [Int: [DemoJSON]] = [:]
+    var deAnexo = 0
+    /// Los términos y la personalización que se guardaron en esta sesión.
+    var notas: [Int: String] = [:]
+    var opciones: [Int: DemoJSON] = [:]
+    var paquetes: [Int: [String: [FinPartida]]] = [:]
 }
 
 private struct FinPartida {
@@ -57,7 +64,7 @@ private struct FinCotizacionSemilla {
     let revision: Int
     let actividadId: Int?
     var rechazo: String?
-    let partidas: [FinPartida]
+    var partidas: [FinPartida]
 }
 
 private struct FinAprobacionSemilla {
@@ -99,7 +106,8 @@ extension DemoStore {
         switch parts.first ?? "" {
         case "cotizaciones":
             if let nueva = finRutaNuevaCotizacion(method: method, parts: parts, query: query, json: json) { return nueva }
-            return finRutaCotizaciones(method: method, parts: parts, json: json)
+            return finRutaPlanos(method: method, parts: parts, json: json, body: body)
+                ?? finRutaCotizaciones(method: method, parts: parts, json: json)
         case "expenses":
             return finRutaGastos(method: method, parts: parts, json: json, body: body)
         case "workflow":
@@ -121,6 +129,10 @@ extension DemoStore {
         estado.estadosDeCotizacion = [:]
         estado.motivosDePerdida = [:]
         estado.creadas = []
+        estado.planos = [:]
+        estado.notas = [:]
+        estado.opciones = [:]
+        estado.paquetes = [:]
     }
 
     private func finRespuesta(_ payload: Any, status: Int = 200) -> DemoReply {
@@ -174,7 +186,10 @@ extension DemoStore {
 
     /// Las semillas, con lo que cambió de estado en esta sesión.
     private var finCotizaciones: [FinCotizacionSemilla] {
-        (FinDemoEstado.shared.creadas + finSemillasDeCotizacion).map { semilla -> FinCotizacionSemilla in
+        (FinDemoEstado.shared.creadas + finSemillasDeCotizacion).map { base -> FinCotizacionSemilla in
+            var semilla = base
+            let puestos = FinDemoEstado.shared.paquetes[base.id] ?? [:]
+            for clave in puestos.keys.sorted() { semilla.partidas += puestos[clave] ?? [] }
             guard let nuevo = FinDemoEstado.shared.estadosDeCotizacion[semilla.id] else { return semilla }
             var cambiada = semilla
             cambiada.estado = nuevo
@@ -315,10 +330,45 @@ extension DemoStore {
             })
         case ("POST", "vista-previa"):
             return finRespuesta(finVistaPrevia(json))
+        case ("GET", "plantillas-guardadas"):
+            return finRespuesta([dj(["id": 1, "nombre": "CCTV para nave industrial", "segmento": "COMERCIAL", "conPartidas": true, "partidas": 2, "projectName": "Videovigilancia de la nave"])])
+        case ("GET", "plantillas-guardadas/1"):
+            return finRespuesta(dj([
+                "id": 1, "nombre": "CCTV para nave industrial", "conPartidas": true,
+                "contenido": dj([
+                    "segmento": "COMERCIAL", "projectName": "Videovigilancia de la nave", "scope": "", "note": "", "depositPercent": 50, "currency": "MXN",
+                    "objetivo": "La nave contará con videovigilancia en accesos y andenes.\n\nBeneficios:\n1. Registro de cada entrada y salida.\n2. Consulta desde el celular.\n\nCierre:\nEl cliente tendrá evidencia clara de lo que pasa en su operación.",
+                    "alcanceBloques": [dj(["clave": "libre-1", "titulo": "Instalación", "texto": "Montaje, cableado y puesta en marcha.", "vinetas": ["Pruebas con el cliente", "Capacitación de uso"]])],
+                    "items": [
+                        dj(["name": "Cámara bala 4 MP", "unit": "Pieza", "qty": 8, "unitPrice": 2450, "discount": 0, "tax": 16, "grupo": "EQUIPOS"]),
+                        dj(["name": "Instalación y configuración", "unit": "Servicio", "qty": 1, "unitPrice": 9800, "discount": 0, "tax": 16, "grupo": "MANO_DE_OBRA"]),
+                    ],
+                ]),
+            ]))
+        case ("POST", "plantillas-guardadas"):
+            return finRespuesta(dj(["id": 2, "nombre": json["nombre"] ?? "Plantilla"]), status: 201)
+        case ("POST", "plantillas-guardadas/1/archivar"):
+            return finRespuesta(dj(["id": 1, "archivada": true]))
+        case ("POST", "redactar"):
+            return finRespuesta(dj([
+                "via": "ia", "proyecto": "Sistema de videovigilancia",
+                "objetivo": dj([
+                    "intro": "Este proyecto dará visibilidad de los accesos y las áreas de operación con equipo nuevo.",
+                    "beneficios": ["Cobertura: cada acceso queda grabado.", "Consulta: el video se revisa desde el celular."],
+                    "cierre": "El cliente podrá revisar lo ocurrido en minutos.",
+                ]),
+                "bloques": [dj(["clave": "ia:justificacion", "titulo": "Justificación tecnológica", "texto": "Los equipos son compatibles entre sí y los respalda el fabricante.", "vinetas": ["El sistema puede crecer sin reemplazar lo instalado."]])],
+            ]))
         case ("POST", ""):
             return finCrearCotizacion(json)
         default:
             break
+        }
+        if method == "GET", parts.count == 3, parts[2] == "versiones", let id = Int(parts[1]) {
+            let revision = finCotizaciones.first { $0.id == id }?.revision ?? 1
+            return finRespuesta(revision > 1
+                ? [dj(["version": 1, "note": "Edición sobre Enviada", "at": "2026-12-18T17:20:00.000Z", "por": dj(["id": 1, "nombre": finGente(1).nombre]), "total": 84_500])]
+                : [DemoJSON]())
         }
         if method == "POST", parts.count == 3, parts[2] == "pedir-revision", let id = Int(parts[1]) {
             guard finCotizaciones.contains(where: { $0.id == id }) else { return finFallo(404, "Cotización no encontrada") }
@@ -432,6 +482,63 @@ extension DemoStore {
         return finRespuesta(dj(["id": id, "quoteNumber": finFolio(semilla)]), status: 201)
     }
 
+    /// cotizaciones/paquetes · :id/planos · :id/planos/quitar · :id/paquetes · :id/refoliar, y el orden de los anexos.
+    private func finRutaPlanos(method: String, parts: [String], json: DemoJSON, body: Data?) -> DemoReply? {
+        let clave = "camara-bala-instalada"
+        let delPaquete = [
+            FinPartida(grupo: "EQUIPOS", nombre: "Cámara bala 2 MP exterior IP67", unidad: "pza", cantidad: 1, precio: 592.42, costo: 410),
+            FinPartida(grupo: "MANO_DE_OBRA", nombre: "Instalación de cámara puesta a punto", unidad: "serv", cantidad: 1, precio: 1_000, costo: 600),
+        ]
+        if method == "GET", parts.count == 2, parts[1] == "paquetes" {
+            return finRespuesta([dj([
+                "clave": clave,
+                "titulo": "Cámara bala instalada",
+                "descripcion": "Cámara bala, balún, adaptador de corriente, caja de conexiones e instalación puesta a punto.",
+                "partidas": delPaquete.map { dj(["name": $0.nombre]) },
+            ])])
+        }
+        guard parts.count >= 2, let id = Int(parts[1]), let semilla = finCotizaciones.first(where: { $0.id == id }) else { return nil }
+        let estado = FinDemoEstado.shared
+        if method == "PUT", parts.count == 2, let orden = json["planos"] as? [DemoJSON] {
+            let previos = estado.planos[id] ?? []
+            estado.planos[id] = orden.compactMap { nuevo in
+                guard var p = previos.first(where: { ($0["url"] as? String) == (nuevo["url"] as? String) }) else { return nil }
+                p["nombre"] = nuevo["nombre"] as? String ?? "Anexo"
+                return p
+            }
+            return finRespuesta(dj(["id": id]))
+        }
+        if method == "GET", parts.count == 3, parts[2] == "costos-de-hoy" { return finRespuesta(dj([:])) }
+        if method == "PUT", parts.count == 2, json["note"] != nil || (json["opciones"] != nil && json["items"] == nil) {
+            if let nota = json["note"] as? String { estado.notas[id] = nota }
+            if let opciones = json["opciones"] as? DemoJSON { estado.opciones[id] = opciones }
+            return finRespuesta(dj(["id": id]))
+        }
+        guard method == "POST", parts.count >= 3, ["planos", "paquetes", "refoliar"].contains(parts[2]) else { return nil }
+        guard semilla.estado == "BORRADOR" else {
+            return finFallo(400, "Esta cotización ya salió al cliente: edítala para crear una versión nueva.")
+        }
+        if parts[2] == "paquetes" {
+            guard (json["clave"] as? String) == clave else { return finFallo(400, "Ese paquete no existe.") }
+            let n = Double(json["cantidad"] as? Int ?? 1)
+            estado.paquetes[id, default: [:]][clave] = delPaquete.map {
+                FinPartida(grupo: $0.grupo, nombre: $0.nombre, unidad: $0.unidad, cantidad: n, precio: $0.precio, costo: $0.costo)
+            }
+        } else if parts[2] == "planos", parts.count == 4 {
+            let url = json["url"] as? String
+            estado.planos[id]?.removeAll { ($0["url"] as? String) == url }
+        } else if parts[2] == "planos" {
+            estado.deAnexo += 1
+            estado.planos[id, default: []].append(dj([
+                "url": "/uploads/cotizaciones-planos/demo-\(estado.deAnexo).jpg",
+                "nombre": multipartFields(body)["nombre"] ?? "Anexo",
+                "tipo": "imagen",
+                "origen": "cotizacion",
+            ]))
+        }
+        return finRespuesta(dj(["id": id]))
+    }
+
     private func finRutaCotizaciones(method: String, parts: [String], json: DemoJSON) -> DemoReply? {
         // cotizaciones/:id/marcar-enviada · aprobar · ganar · rechazar, con las transiciones del API.
         if method == "POST", parts.count >= 3, let id = Int(parts[1]),
@@ -477,6 +584,13 @@ extension DemoStore {
                 // «Marcar como revisada»: deja constancia, sin cambiar el estado (no vale en una ganada de la web, pero la
                 // API la acepta).
                 return finRespuesta(dj(["id": id, "estado": semilla.estado]))
+            case "pedir-aprobacion":
+                return finRespuesta(dj(["motivo": NSNull(), "estado": NSNull()]))
+            case "pedir-apoyo":
+                guard semilla.estado == "BORRADOR" else {
+                    return finFallo(400, "Ya salió al cliente: regrésala a borrador antes de pedir apoyo")
+                }
+                return finRespuesta(dj(["activityId": 9_801]), status: 201)
             case "asignar":
                 // «Pasar a un compañero»: solo un borrador (la enviada está bloqueada) y a alguien que cotiza.
                 guard semilla.estado == "BORRADOR" else {
@@ -658,17 +772,34 @@ extension DemoStore {
             .folding(options: .diacriticInsensitive, locale: Locale(identifier: "es_MX"))
             .replacingOccurrences(of: " ", with: "")
         let siglas = finParticipantes(s).compactMap { $0["siglas"] as? String }.joined(separator: " / ")
-        let condiciones: [DemoJSON] = [
-            dj(["clave": "VIGENCIA", "titulo": "Vigencia",
-                "texto": "Esta propuesta es válida por \(s.vigenciaDias) días naturales a partir de su fecha de emisión.",
-                "personalizado": false]),
-            dj(["clave": "PAGO", "titulo": "Forma de pago",
+        // Como el servidor: los del segmento, encima lo reescrito en `note`, y las condiciones de la personalización.
+        let personalizacion = FinDemoEstado.shared.opciones[s.id] ?? dj(["condiciones": dj([
+            "tiempoEntrega": "De 10 a 15 días hábiles después de recibir el anticipo.",
+            "garantia": "Un año en equipos contra defectos de fábrica y 90 días en mano de obra.",
+        ])])
+        let delSegmento: [DemoJSON] = [
+            dj(["clave": "pago", "titulo": "Forma de pago",
                 "texto": "50 % de anticipo para iniciar y 50 % contra entrega, por transferencia.", "personalizado": false]),
-            dj(["clave": "ENTREGA", "titulo": "Tiempo de entrega",
-                "texto": "De 10 a 15 días hábiles después de recibir el anticipo.", "personalizado": s.segmento == "OBRA"]),
-            dj(["clave": "GARANTIA", "titulo": "Garantía",
-                "texto": "Un año en equipos contra defectos de fábrica y 90 días en mano de obra.", "personalizado": false]),
         ]
+        let reescritos = (FinDemoEstado.shared.notas[s.id] ?? "").components(separatedBy: "\n\n")
+        var condiciones: [DemoJSON] = []
+        for (clave, titulo) in [("pago", "Forma de pago"), ("alcance", "Alcance de la cotización"), ("noIncluye", "No incluye"),
+                                ("disponibilidad", "Disponibilidad"), ("otras", "Otras condiciones")] {
+            let propio = reescritos.first { $0.hasPrefix("\(titulo):") }
+                .map { String($0.dropFirst(titulo.count + 1)).trimmingCharacters(in: .whitespacesAndNewlines) }
+            let base = delSegmento.first { ($0["clave"] as? String) == clave }?["texto"] as? String
+            let texto = propio ?? base ?? ""
+            if !texto.isEmpty { condiciones.append(dj(["clave": clave, "titulo": titulo, "texto": texto, "personalizado": propio != nil])) }
+        }
+        let comerciales = personalizacion["condiciones"] as? DemoJSON ?? [:]
+        for (clave, campo, titulo) in [("entrega", "tiempoEntrega", "Tiempo de entrega"), ("garantia", "garantia", "Garantía")] {
+            if let texto = comerciales[campo] as? String, !texto.isEmpty {
+                condiciones.append(dj(["clave": clave, "titulo": titulo, "texto": texto, "personalizado": false]))
+            }
+        }
+        condiciones.append(dj(["clave": "vigencia", "titulo": "Vigencia",
+                               "texto": "Esta propuesta es válida por \(s.vigenciaDias) días naturales a partir de su fecha de emisión.",
+                               "personalizado": false]))
         detalle["folioBase"] = finFolio(s)
         detalle["quoteNumber"] = "COT-\(s.id)"
         detalle["cadenaParticipantes"] = siglas
@@ -713,7 +844,10 @@ extension DemoStore {
         }
         detalle["totalesPorGrupo"] = totales
         detalle["terminos"] = dj(["modalidad": "ESTANDAR", "titulo": "Términos y condiciones", "lineas": [String](), "partes": condiciones])
+        detalle["terminosBase"] = dj(["modalidad": "ESTANDAR", "titulo": "Términos y condiciones", "lineas": [String](), "partes": delSegmento])
+        detalle["opciones"] = personalizacion
         detalle["participantes"] = finParticipantes(s)
+        detalle["planos"] = FinDemoEstado.shared.planos[s.id] ?? []
         return detalle
     }
 

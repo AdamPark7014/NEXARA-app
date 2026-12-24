@@ -33,6 +33,8 @@ struct VehiculosView: View {
     /// Quién trae cada unidad; solo se pide para quien tiene `vehicles.review`.
     @State private var prestamos: [FilaVehiculo] = []
     @State private var gestiona = false
+    /// Registra servicios y papeles, y corrige unidades.
+    @State private var inventario = false
     @State private var errorPrestamos: String?
     @State private var mensaje: String?
     @State private var dandoDeAlta = false
@@ -321,10 +323,12 @@ struct VehiculosView: View {
     @ViewBuilder
     private var prestados: some View {
         let hayAlgo = !PrestamosReglas.prestados(prestamos).isEmpty || !PrestamosReglas.prestables(prestamos).isEmpty
+            || (inventario && !prestamos.isEmpty)
         if gestiona, hayAlgo || errorPrestamos != nil {
             PrestamosDeQuienGestiona(
                 filas: prestamos,
                 error: errorPrestamos,
+                inventario: inventario,
                 onReintentar: { Task { await cargarPrestamos() } },
                 onChecklist: { abrirChecklist($0) },
                 onListo: { aviso in
@@ -418,6 +422,7 @@ struct VehiculosView: View {
             let estatus = try await VehiculosRepository.shared.estatus()
             prestamos = estatus.vehiculos ?? []
             gestiona = estatus.acceso?.gestiona ?? true
+            inventario = estatus.acceso?.inventario ?? false
             errorPrestamos = nil
         } catch {
             gestiona = true

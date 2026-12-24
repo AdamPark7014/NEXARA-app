@@ -128,6 +128,59 @@ extension NxFilaMaqueta where Derecha == NxChevronMaqueta {
     }
 }
 
+/// El botón chico a la derecha de una fila («Aprobar», «Justificar»): píldora suave de 32 con 44 de toque.
+struct NxBotonDeFila: View {
+    let titulo: String
+    var lleno: Bool = false
+    var habilitado: Bool = true
+    let accion: () -> Void
+
+    var body: some View {
+        Button {
+            NxHaptics.tick()
+            accion()
+        } label: {
+            Text(titulo)
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(lleno ? Color.white : NxColors.brandText)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .background(lleno ? NxColors.rgb(NxProfundidad.botonMedio) : NxColors.brandSoft, in: Capsule())
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .disabled(!habilitado)
+        .opacity(habilitado ? 1 : 0.5)
+        .fixedSize()
+    }
+}
+
+/// El botón redondo a la derecha de una fila (escribirle a alguien, ir al lugar): 36 con 44 de toque.
+struct NxBotonRedondoDeFila: View {
+    let systemImage: String
+    let etiqueta: String
+    let accion: () -> Void
+
+    var body: some View {
+        Button {
+            NxHaptics.tick()
+            accion()
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(NxColors.brandText)
+                .frame(width: 36, height: 36)
+                .background(NxColors.brandSoft, in: Circle())
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityLabel(etiqueta)
+    }
+}
+
 struct NxChevronMaqueta: View {
     var body: some View {
         Image(systemName: "chevron.right")
@@ -163,7 +216,8 @@ struct NxSeccionMaqueta<Contenido: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(titulo)
-                    .font(NxFont.titulo(19, relativeTo: .title3))
+                    .font(NxV2Type.seccion)
+                    .tracking(-0.3)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -173,7 +227,7 @@ struct NxSeccionMaqueta<Contenido: View>: View {
                         onAccion()
                     } label: {
                         Text(accion)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(NxV2Type.secundarioFuerte)
                             .foregroundStyle(NxColors.brandText)
                             .frame(minHeight: 32)
                             .contentShape(Rectangle())

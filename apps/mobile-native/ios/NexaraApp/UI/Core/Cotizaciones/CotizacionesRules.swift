@@ -578,7 +578,7 @@ enum CotizacionesRules {
     /// Qué no hace esta pantalla.
     static let limite =
         "Aquí creas borradores con «Nueva», los consultas, los marcas como enviados y dices si la "
-        + "ganamos o la perdimos. El objetivo, el alcance, los términos y los planos se afinan en la computadora."
+        + "ganamos o la perdimos."
 
     /// El aviso de «La ganamos» con el mensaje de la API: si ya quedó ganada pero el proyecto no se pudo crear, lo dice.
     static func avisoDeGanada(errorProyecto: String?) -> String {

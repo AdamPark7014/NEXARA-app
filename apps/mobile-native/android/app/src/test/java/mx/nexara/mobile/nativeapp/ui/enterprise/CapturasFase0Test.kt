@@ -162,7 +162,7 @@ class CapturasFase0Test {
         JornadaTarjeta(
             jornada = InicioRules.Jornada.EN_JORNADA, titulo = "Mi jornada", detalle = "Entraste 08:52", loading = false, entradaHabilitada = false,
             onEntrada = {}, onSalida = {}, onComida = {}, onVerJornada = {},
-            compacta = true, lineaCompacta = "En jornada · entrada 08:52 · GPS activo", trabajadoCompacto = "49 min",
+            compacta = true, filaCompacta = "En jornada desde 08:52" to "GPS activo", trabajadoCompacto = "49 min",
         )
         AhoraTarjeta(a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {}, onTerminar = {})
         AccesosRapidos(extras = extras, onAbrir = {})

@@ -63,8 +63,8 @@ final class ApiClient {
         try await sendJSON(path, method: "POST", body: body, idempotencyKey: idempotencyKey, soloEnLinea: soloEnLinea)
     }
 
-    func putJSON<T: Encodable>(_ path: String, body: T) async throws -> Data {
-        try await sendJSON(path, method: "PUT", body: body)
+    func putJSON<T: Encodable>(_ path: String, body: T, soloEnLinea: Bool = false) async throws -> Data {
+        try await sendJSON(path, method: "PUT", body: body, soloEnLinea: soloEnLinea)
     }
 
     func patchJSON<T: Encodable>(_ path: String, body: T, soloEnLinea: Bool = false) async throws -> Data {
@@ -288,7 +288,8 @@ final class ApiClient {
         // salida); encoladas llegarían horas después sobre una jornada que ya cambió y nadie vería el rechazo.
         if path == "attendance/registro-asistido" { return true }
         if path.hasPrefix("attendance/"),
-           path.hasSuffix("/correccion") || path.hasSuffix("/deshacer-salida") || path.hasSuffix("/quitar-entrada") {
+           path.hasSuffix("/correccion") || path.hasSuffix("/deshacer-salida") || path.hasSuffix("/quitar-entrada")
+            || path.hasSuffix("/uniforme") {
             return true
         }
         // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió (24-12-2026).
@@ -327,6 +328,8 @@ final class ApiClient {
         if path.hasPrefix("employee-payments") { return true }
         // Vacaciones y permisos: una solicitud que sale horas después, o dos veces, es peor que saber que no se pudo.
         if path.hasPrefix("ausencias") { return true }
+        // Precios y crédito de un proveedor: encolado, pisaría horas después lo que alguien ya corrigió.
+        if path.hasPrefix("procurement/mayoristas") { return true }
         // Ventas: tomar un prospecto o moverlo de etapa lo gana quien llega primero; encolado, pisaría a otro.
         if path.hasPrefix("crm/") || path.hasPrefix("operativo/prospectos/") { return true }
         // Clientes finales: el servidor dice si ya existe; encolado, saldría repetido o rechazado sin que nadie lo vea.
@@ -355,6 +358,8 @@ final class ApiClient {
         }
         // Marcar revisada, pasar a un compañero y retomar como borrador (`PUT cotizaciones/:id`): cambian a quién le toca
         // y en qué estado está; encoladas llegarían sobre una cotización que ya cambió.
+        // Subir un plano va en multipart, que no trae `soloEnLinea`.
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/planos") { return true }
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/revisar") || path.hasSuffix("/asignar") {
             return true
         }
@@ -414,7 +419,7 @@ final class ApiClient {
         // Personal (24-12-2026): un alta lleva una contraseña, que no debe quedar en el teléfono; las bajas, incidencias, medidas y cargos
         // los decide el servidor en el momento.
         if path == "users/delegated" || path.hasPrefix("users/delegated/") || path == "users/bajas" { return true }
-        if path.hasPrefix("users/"), ["/unlock", "/sessions/revoke-all", "/mfa/quitar", "/cotizaciones-abiertas/pasar"].contains(where: { path.hasSuffix($0) }) {
+        if path.hasPrefix("users/"), ["/unlock", "/sessions/revoke-all", "/mfa/quitar", "/cotizaciones-abiertas/pasar", "/manager", "/lateral"].contains(where: { path.hasSuffix($0) }) {
             return true
         }
         // El expediente laboral también: lleva sueldo, CLABE y documentos.
@@ -427,7 +432,7 @@ final class ApiClient {
 
     private static func esConsultaDeVoz(path: String) -> Bool {
         // «Cotizar con IA» busca en el catálogo y, si hace falta, pregunta a la IA: espera lo mismo que el dictado.
-        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" || path == "cotizaciones/interpretar"
+        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" || path == "cotizaciones/interpretar" || path == "cotizaciones/redactar"
             // Enviar una cotización por correo arma el PDF y manda el correo antes de contestar.
             || (path.hasPrefix("cotizaciones/") && path.hasSuffix("/send"))
     }

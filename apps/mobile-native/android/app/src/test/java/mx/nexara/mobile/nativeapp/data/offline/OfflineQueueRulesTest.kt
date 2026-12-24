@@ -36,6 +36,10 @@ class OfflineQueueRulesTest {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/registro-asistido", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/correccion", "PATCH"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/quitar-entrada", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/uniforme", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/activity-evidence/9/geocerca/alertas/3/revision", "POST"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/activity-evidence/9/geocerca/alertas/3/justificacion", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/justificaciones/7", "DELETE"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/deshacer-salida", "POST"))
         // Lo que sí se encola de la asistencia no cambia: la checada propia y el estado de ubicación.
         assertTrue(OfflineHttpInterceptor.isQueueable("$base/attendance", "POST"))
@@ -80,6 +84,8 @@ class OfflineQueueRulesTest {
     fun `escaner de almacen y herramientas solo en linea`() {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/movements/por-codigo", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/products/por-codigo", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/reservations", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/reservations/4/release", "PATCH"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/ai/complejidad/sugerir", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos/terminar", "POST"))

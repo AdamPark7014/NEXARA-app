@@ -29,6 +29,7 @@ struct AlmacenView: View {
     @StateObject private var compras = PedirCompraModelo()
     @StateObject private var conteo = ConteoAlmacenModelo()
     @StateObject private var porRecibir = PorRecibirModelo()
+    @StateObject private var ordenes = OrdenCompraModelo()
     @State private var porPedir: PorPedir?
     @State private var estado = CoreExtrasEstado<AlmacenConsulta>()
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
@@ -36,6 +37,11 @@ struct AlmacenView: View {
     @State private var consulta = ""
     /// «Borrar para siempre» (solo nivel alto): la existencia por confirmar y el resultado.
     @State private var porBorrar: StockNivel?
+    @State private var porMinimo: StockNivel?
+    @State private var movimientoAbierto: MovimientoDeAlmacen?
+    @State private var nuevoArticulo = false
+    @State private var verLotes = false
+    @State private var verAlmacenes = false
     @State private var avisoBorrado: String?
     @State private var borrando = false
 
@@ -83,6 +89,8 @@ struct AlmacenView: View {
     /// Christian, Getzemani y Adam. El servidor lo vuelve a revisar.
     private var puedeBorrar: Bool { CoreOrg.puedeBorrarDefinitivo(session.currentUser?.email) }
 
+    private var corrigeArticulos: Bool { AlmacenReglas.corrigeArticulos(session.currentUser) }
+
     private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
         AlmacenReglas.vistas(perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
     }
@@ -103,6 +111,8 @@ struct AlmacenView: View {
                     }
 
                     if compras.puedePedir { PedirCompraBloque(modelo: compras) }
+
+                    if ordenes.visible { OrdenCompraBloque(modelo: ordenes) }
 
                     if let aviso = conteo.aviso {
                         MoreAvisoDesactualizado(mensaje: aviso) { conteo.aviso = nil }
@@ -147,6 +157,7 @@ struct AlmacenView: View {
                 await recargarTodo()
                 await compras.cargar()
                 await porRecibir.cargar()
+                await ordenes.cargar()
             }
         }
         // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
@@ -158,11 +169,48 @@ struct AlmacenView: View {
         .task { await compras.cargar() }
         .task { await conteo.cargar() }
         .task { await porRecibir.cargar() }
+        .task { await ordenes.cargar() }
         .sheet(item: $porPedir) { pedido in
             HojaPedirCompra(modelo: compras, inicial: pedido.formulario) {
                 porPedir = nil
                 // Lo recién pedido pasa a «Ya pedido».
                 Task { await conteo.cargar() }
+            }
+        }
+        .sheet(item: $porMinimo) { nivel in
+            HojaMinimo(
+                nivel: nivel,
+                corrige: corrigeArticulos,
+                onGuardado: { aviso in
+                    porMinimo = nil
+                    avisoBorrado = aviso
+                    Task { await recargarTodo() }
+                },
+                onCerrar: { porMinimo = nil }
+            )
+        }
+        .sheet(item: $movimientoAbierto) { abierto in
+            HojaDeMovimientoHecho(
+                movimiento: abierto,
+                opera: AlmacenReglas.muestraEscaner(perfil),
+                onHecho: { aviso in
+                    movimientoAbierto = nil
+                    avisoBorrado = aviso
+                    Task { await cargarMovimientos() }
+                },
+                onCerrar: { movimientoAbierto = nil }
+            )
+        }
+        .sheet(isPresented: $verLotes) {
+            HojaLotes(registra: AlmacenReglas.muestraEscaner(perfil), onCerrar: { verLotes = false })
+        }
+        .sheet(isPresented: $verAlmacenes) {
+            HojaAlmacenes(onCambio: { Task { await recargarTodo() } }, onCerrar: { verAlmacenes = false })
+        }
+        .sheet(isPresented: $nuevoArticulo) {
+            HojaArticulo(productId: nil) { aviso in
+                avisoBorrado = aviso
+                Task { await recargarTodo() }
             }
         }
         .alert(
@@ -212,6 +260,10 @@ struct AlmacenView: View {
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
         let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
+        if corrigeArticulos && vista == .todo {
+            NxSecondaryButton("Nuevo artículo", fullWidth: true) { nuevoArticulo = true }
+        }
+        if vista == .todo { lotesYAlmacenes }
         if vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
         }
@@ -223,18 +275,33 @@ struct AlmacenView: View {
         } else if porComprar != nil || filas.isEmpty {
             vacio(total: datos.niveles.count)
         } else {
+            // Quien opera el almacén cambia el mínimo tocando la fila, como en la web.
+            let conMinimo = AlmacenReglas.muestraEscaner(perfil)
             // La cuenta va en el encabezado (una sola vez) y debajo, el orden.
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
-                subtitulo: AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
+                subtitulo: conMinimo && vista == .todo
+                    ? "Toca un producto para registrar un movimiento\(corrigeArticulos ? ", cambiar su mínimo o corregirlo" : " o cambiar su mínimo")."
+                    : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.
             let conBorrar = puedeBorrar && vista == .todo
             NxAgrupadaLista(filas) { nivel in
                 FilaDeExistencia(
                     nivel: nivel,
-                    onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil
+                    onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil,
+                    onMinimo: conMinimo && nivel.id > 0 ? { porMinimo = nivel } : nil
                 )
+            }
+        }
+    }
+
+    private var lotesYAlmacenes: some View {
+        NxFormGroup {
+            NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
+            if AlmacenReglas.administraAlmacenes(session.currentUser) {
+                NxInsetDivider()
+                NxFila(titulo: "Almacenes", chevron: true, onClick: { verAlmacenes = true })
             }
         }
     }
@@ -304,7 +371,9 @@ struct AlmacenView: View {
                     titulo: AlmacenReglas.tituloLista(.movimientos, total: filas.count),
                     subtitulo: AlmacenReglas.subtituloLista(.movimientos, agotados: 0)
                 )
-                NxAgrupadaLista(filas) { FilaDeMovimiento(movimiento: $0) }
+                NxAgrupadaLista(filas) { fila in
+                    FilaDeMovimiento(movimiento: fila, onAbrir: { movimientoAbierto = fila })
+                }
             }
         }
     }
@@ -344,11 +413,12 @@ struct AlmacenView: View {
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
     var onBorrar: (() -> Void)? = nil
+    var onMinimo: (() -> Void)? = nil
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
         let estado = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "En existencia")
-        MoreTarjeta {
+        MoreTarjeta(onClick: onMinimo) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(nivel.titulo)
@@ -381,6 +451,7 @@ private struct FilaDeExistencia: View {
 /// Un movimiento: qué producto, qué tipo, cuánto y de dónde a dónde, quién lo hizo y cuándo.
 private struct FilaDeMovimiento: View {
     let movimiento: MovimientoDeAlmacen
+    let onAbrir: () -> Void
 
     private var tono: NxTone {
         switch AlmacenReglas.tonoMovimiento(movimiento.type) {
@@ -396,7 +467,8 @@ private struct FilaDeMovimiento: View {
         let cuando = AlmacenReglas.cuando(iso: movimiento.createdAt)
         let cantidad = AlmacenReglas.cantidad(movimiento.cantidad)
         let quien = [AlmacenReglas.quienLoHizo(movimiento), cuando].compactMap { $0 }.joined(separator: " · ")
-        MoreTarjeta {
+        let pendientes = EvidenciaSalidaReglas.pendientes(movimiento)
+        MoreTarjeta(onClick: onAbrir) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(AlmacenReglas.tituloMovimiento(movimiento))
@@ -413,6 +485,16 @@ private struct FilaDeMovimiento: View {
                 Text(quien)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
+                if let resumen = EvidenciaSalidaReglas.resumen(movimiento) {
+                    Text(resumen)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if !pendientes.isEmpty {
+                    Text(pendientes.joined(separator: " · "))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.warningText)
+                }
                 if let nota = movimiento.notes?.nilSiVacio {
                     Text(nota)
                         .font(NxType.bodySmall)

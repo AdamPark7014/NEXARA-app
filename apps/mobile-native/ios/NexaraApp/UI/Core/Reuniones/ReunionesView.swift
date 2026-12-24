@@ -48,12 +48,18 @@ struct ReunionesView: View {
     @State private var buscar = ""
     @State private var hoja: Hoja?
     @State private var destino: Destino?
+    /// Lo que se eligió en una hoja: se abre cuando la hoja terminó de cerrarse. A la vez, la pantalla nueva quedaba corrida
+    /// unos puntos bajo la barra, con dos líneas.
+    @State private var alCerrarHoja: Destino?
 
     private var yo: Int? { SessionStore.shared.currentUser.flatMap { Int($0.id) } }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) { contenido }
+                // Cada pestaña es otra lista: sus días se llaman igual («Hoy», «Ayer») y, con la misma identidad, la lista
+                // perezosa dejaba puestos los renglones de la pestaña anterior.
+                .id(vista)
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
@@ -72,7 +78,7 @@ struct ReunionesView: View {
         // Solo mientras se ve la pantalla: seguido si algo está pasando, de vez en cuando si no.
         .task(id: fase == .active) { if fase == .active { await modelo.vigilar() } }
         .task(id: "\(vista.rawValue) \(modelo.hoy)") { await cargarVista() }
-        .sheet(item: $hoja) { presentada($0) }
+        .sheet(item: $hoja, onDismiss: { (destino, alCerrarHoja) = (alCerrarHoja ?? destino, nil) }) { presentada($0) }
         .navigationDestination(item: $destino) { pantalla($0) }
         .nxAvisoCorto($modelo.mensaje)
     }
@@ -256,6 +262,11 @@ struct ReunionesView: View {
 
     // MARK: Hojas y pantallas
 
+    private func salirDeLaHoja(a siguiente: Destino) {
+        alCerrarHoja = siguiente
+        hoja = nil
+    }
+
     @ViewBuilder
     private func presentada(_ h: Hoja) -> some View {
         switch h {
@@ -274,8 +285,7 @@ struct ReunionesView: View {
                     NxHaptics.tick()
                     Task {
                         guard let id = await modelo.crearParaGrabar(ids) else { return }
-                        hoja = nil
-                        destino = .ficha(id, grabar: true)
+                        salirDeLaHoja(a: .ficha(id, grabar: true))
                     }
                 }
             )
@@ -283,12 +293,12 @@ struct ReunionesView: View {
         case .acuerdos:
             HojaAcuerdosAbiertos(
                 onCerrar: { hoja = nil },
-                onAbrirReunion: { hoja = nil; abrir($0) },
-                onAbrirActividad: { hoja = nil; destino = .actividad($0) },
+                onAbrirReunion: { salirDeLaHoja(a: .ficha($0, grabar: false)) },
+                onAbrirActividad: { salirDeLaHoja(a: .actividad($0)) },
                 onCambio: { Task { await modelo.refrescar() } }
             )
         case .lecciones:
-            HojaLecciones(onCerrar: { hoja = nil }, onAbrirReunion: { hoja = nil; abrir($0) })
+            HojaLecciones(onCerrar: { hoja = nil }, onAbrirReunion: { salirDeLaHoja(a: .ficha($0, grabar: false)) })
         case .llamada(let elegida):
             HojaLlamada(
                 // La fila puede haber cambiado mientras la hoja está abierta (se contestó, ya tiene minuta).
@@ -301,7 +311,7 @@ struct ReunionesView: View {
                     hoja = nil
                     centro.llamar(ids.map(Int64.init), video: video)
                 },
-                onVerReunion: { hoja = nil; abrir($0) }
+                onVerReunion: { salirDeLaHoja(a: .ficha($0, grabar: false)) }
             )
         }
     }

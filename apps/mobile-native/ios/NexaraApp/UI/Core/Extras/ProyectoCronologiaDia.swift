@@ -67,7 +67,7 @@ enum ProyectoCronologiaDia {
         return diaDeMexico(d)
     }
 
-    private static func diaDe(_ a: ProyectoActividad) -> String? {
+    static func diaDe(_ a: ProyectoActividad) -> String? {
         if let v = a.fechaInicio, !v.isEmpty { return diaDeInstante(v) }
         if let v = a.periodoInicio, v.count >= 10 {
             let dia = String(v.prefix(10))

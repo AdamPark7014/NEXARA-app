@@ -12,7 +12,7 @@ struct ProyectosView: View {
     @State private var estado = CoreExtrasEstado<[ProyectoResumenFila]>()
     @State private var filtro: ProyectosRules.Filtro = .vigentes
     @State private var consulta = ""
-    /// 0: la lista de proyectos; 1: los clientes de proyecto (como la web).
+    /// 0: la lista de proyectos; 1: los clientes de proyecto (como la web); 2: tiempos de obra.
     @State private var vista = 0
     /// El cliente elegido en «Clientes de proyecto»: la lista queda solo con lo suyo.
     @State private var cliente: ProyectosRules.ClienteDeProyecto?
@@ -21,6 +21,7 @@ struct ProyectosView: View {
     /// nil = el primer grupo con alguien (`grupoInicial`).
     @State private var verGrupo: ProyectosRules.GrupoDeCliente?
     @State private var nuevo = false
+    @State private var vueltaDeObra = 0
     /// El proyecto recién creado: se abre su ficha para sumarle etapas, equipo y alcance.
     @State private var recienCreado: Int?
 
@@ -28,6 +29,13 @@ struct ProyectosView: View {
     private var puedeCrear: Bool {
         guard let u = SessionStore.shared.currentUser else { return false }
         return u.isSuperAdmin || u.permissions.contains("activities.manage")
+    }
+
+    /// «Obra» (tiempos de obra) solo para quien la abre en la web.
+    private var veObra: Bool {
+        guard let u = SessionStore.shared.currentUser else { return false }
+        let rol = RolePanelMatrix.canonicalRoleKey(roleKey: u.roleKey, orgRoleKey: u.orgRoleKey, roleDisplayName: u.role)
+        return ObraReglas.laVe(esDireccion: CoreOrg.esDireccion(email: u.email, roleKey: u.roleKey), rol: rol)
     }
 
     private var todos: [ProyectoResumenFila] { estado.datos ?? [] }
@@ -45,11 +53,20 @@ struct ProyectosView: View {
         let pastillasDeGrupo = ProyectosRules.gruposConPastilla(clientes)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if !clientes.isEmpty {
+                if veObra {
+                    NxSegmented(options: ["Proyectos", "Clientes", "Obra"], selection: $vista)
+                } else if !clientes.isEmpty {
                     NxSegmented(options: ["Proyectos", "Clientes"], selection: $vista)
                 }
-                if vista == 1 {
+                if vista == 2 {
+                    TiemposDeObraView(proyectos: todos, vuelta: vueltaDeObra)
+                } else if vista == 1 {
                     MoreCabecera(titulo: "Clientes de proyecto")
+                    if clientes.isEmpty {
+                        Text("Todavía no hay clientes con proyecto.")
+                            .font(NxType.bodyMedium)
+                            .foregroundStyle(NxColors.muted)
+                    }
                     if pastillasDeGrupo.count > 1 {
                         NxEncabezadoDeModulo(
                             pastillas: pastillasDeGrupo.map { g in
@@ -102,7 +119,7 @@ struct ProyectosView: View {
                         // cuenta) y sin buscador dentro del scroll (es el del sistema, bajo el título): la primera fila sube.
                         NxAgrupadaLista(visibles) { proyecto in
                             NavigationLink {
-                                ProyectoDetalleView(proyectoId: proyecto.id)
+                                ProyectoDetalleView(proyectoId: proyecto.id, onPasado: { Task { await cargar() } })
                                     .nxBrandNavBar(title: "Proyecto")
                             } label: {
                                 TarjetaDeProyecto(proyecto: proyecto, resaltado: proyecto.id == resaltarId)
@@ -119,7 +136,10 @@ struct ProyectosView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .refreshable {
+            vueltaDeObra += 1
+            await cargar()
+        }
         .task { if !estado.hayDatos { await cargar() } }
         .nxAddButton("Nuevo proyecto", visible: puedeCrear) { nuevo = true }
         .sheet(isPresented: $nuevo) {

@@ -331,6 +331,8 @@ fun MyProfileScreen(
     onOpenAusencias: (() -> Unit)? = null,
     /** «Mi gente»: dar de alta y corregir a quien le reporta. Solo sale si la API dice que puede y no tiene «Usuarios». */
     onOpenMiGente: (() -> Unit)? = null,
+    /** «Organigrama»: quién reporta a quién (null = cuenta de cliente, o ya lo tiene en Usuarios). */
+    onOpenOrganigrama: (() -> Unit)? = null,
     /** «Tu firma» (dirección): «Ver lo que espera tu firma» abre Aprobaciones (null = el rol no lo abre). */
     onOpenAprobaciones: (() -> Unit)? = null,
     /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo. Vivía en Inicio; aquí va igual que en iOS (24-12-2026). */
@@ -571,6 +573,9 @@ fun MyProfileScreen(
                     },
                     onOpenMiGente?.takeIf { puedeDarDeAlta }?.let {
                         PerfilTileUi("Mi gente", "Da de alta y corrige a quien te reporta", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
+                    },
+                    onOpenOrganigrama?.let {
+                        PerfilTileUi("Organigrama", "Quién reporta a quién", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
                     },
                     PerfilTileUi(
                         titulo = "Mis datos",

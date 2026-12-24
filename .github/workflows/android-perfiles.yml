@@ -1,0 +1,203 @@
+name: Android · recorrido por perfil
+
+# La app Android REAL (debug) en un emulador, contra la API REAL de este commit, con una empresa ficticia
+# (`scripts/perfiles/sembrar.cjs`). Entra con cada perfil, abre lo que la app le ofrece y deja las láminas en
+# docs/perfiles-capturas/android. No toca producción ni usa cuentas reales: la base nace y muere en el runner, y la
+# contraseña de prueba se genera en cada corrida.
+
+on:
+  workflow_dispatch:
+    inputs:
+      perfiles:
+        description: "Solo estas cuentas, separadas por espacio (vacío = todas)"
+        required: false
+        default: ""
+
+concurrency:
+  group: android-perfiles
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  recorrido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        cuentas:
+          - "qa.campo qa.soporte qa.diseno"
+          - "operaciones direccion.operaciones qa.arquitecto"
+          - "lizeth.antonio tere.garcia administracion.ventas"
+          - "gerencia finanzas"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: prueba
+          POSTGRES_PASSWORD: solo-para-esta-corrida
+          POSTGRES_DB: perfiles
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql://prueba:solo-para-esta-corrida@localhost:5432/perfiles
+      API: http://localhost:4000/api
+      TZ: America/Mexico_City
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Qué cuentas tocan aquí
+        env:
+          PEDIDAS: ${{ inputs.perfiles }}
+          MIAS: ${{ matrix.cuentas }}
+        run: |
+          set -euo pipefail
+          TOCAN=""
+          for c in $MIAS; do
+            if [ -z "$PEDIDAS" ] || [[ " $PEDIDAS " == *" $c "* ]]; then TOCAN="$TOCAN $c"; fi
+          done
+          echo "TOCAN=${TOCAN# }" >> "$GITHUB_ENV"
+
+      - name: SDK y emulador
+        if: env.TOCAN != ''
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          BIN="$SDK/cmdline-tools/latest/bin"
+          ( yes | "$BIN/sdkmanager" --licenses ) > /dev/null 2>&1 || true
+          for n in 1 2 3; do
+            "$BIN/sdkmanager" "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "system-images;android-35;google_apis;x86_64" > /dev/null && break
+            [ "$n" = 3 ] && exit 1
+            sleep 10
+          done
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$BIN/avdmanager" create avd -n perfiles -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          printf 'hw.keyboard=yes\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/perfiles.avd/config.ini"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Servidor de este commit
+        if: env.TOCAN != ''
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx prisma generate --schema apps/api/prisma/schema.prisma > /dev/null
+          npm run prisma:deploy --workspace=apps/api | tail -3
+          npm run prisma:seed --workspace=apps/api | tail -5
+          npm run build --workspace=apps/api
+          CLAVE="$(openssl rand -hex 12)"
+          echo "::add-mask::$CLAVE"
+          echo "PERFILES_CLAVE=$CLAVE" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/archivos"
+          cd apps/api
+          JWT_SECRET="$(openssl rand -hex 32)" PORT=4000 REDIS_URL=redis://localhost:6379 AUTH_RATE_LIMIT_MAX=1000 GLOBAL_RATE_LIMIT_MAX=100000 \
+            UPLOADS_ROOT="$RUNNER_TEMP/archivos" TENANT_ALLOW_PRIMARY_FALLBACK=1 \
+            nohup node "$(ls dist/main.js dist/src/main.js 2>/dev/null | head -1)" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:4000/api/health && exit 0; sleep 2; done
+          tail -40 "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: Empresa ficticia y un día de trabajo
+        if: env.TOCAN != ''
+        run: |
+          node scripts/perfiles/sembrar.cjs cuentas > /dev/null
+          node scripts/perfiles/sembrar.cjs dia | tee "$RUNNER_TEMP/dia.txt"
+
+      # Igual que en `android-capturas.yml`: la llave de Maps está atada a la firma. Este APK no sale del runner.
+      - name: Compilar la app
+        if: env.TOCAN != ''
+        working-directory: apps/mobile-native/android
+        env:
+          MK: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug -PDEV_API_BASE_URL=http://10.0.2.2:4000/api "-PGOOGLE_MAPS_API_KEY=$MK" --no-daemon --console=plain -q
+          umask 177
+          printf '%s' "$KS" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/subida.jks"
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          "$SDK/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/subida.jks" --ks-key-alias "$KA" \
+            --ks-pass env:KSP --key-pass env:KP --out "$RUNNER_TEMP/perfiles.apk" app/build/outputs/apk/debug/app-debug.apk
+          rm -f "$RUNNER_TEMP/subida.jks"
+
+      - name: Recorrer la app
+        if: env.TOCAN != ''
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          nohup "$SDK/emulator/emulator" -avd perfiles -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          adb wait-for-device
+          for _ in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          adb root; adb wait-for-device
+          adb shell 'setprop persist.sys.locale es-MX; setprop ctl.restart zygote'
+          sleep 25
+          for _ in $(seq 60); do adb shell pm path android > /dev/null 2>&1 && break; sleep 3; done
+          sleep 15
+          adb install -r "$RUNNER_TEMP/perfiles.apk"
+          python3 scripts/perfiles/recorrer_android.py build/perfiles $TOCAN
+
+      - name: Láminas
+        if: always() && env.TOCAN != ''
+        run: |
+          pip install --quiet pillow
+          python3 scripts/perfiles/hojas.py build/perfiles build/hojas
+          PRIMERA="${TOCAN%% *}"
+          for c in $TOCAN; do mkdir -p "build/hojas/textos/$c"; cp "build/perfiles/$c/"*.txt "build/hojas/textos/$c/" || true; done
+          { cat build/perfiles/avisos-*.txt; echo; echo "Un día de trabajo por la API:"; cat "$RUNNER_TEMP/dia.txt"
+            echo; echo "Respuestas con error que recibió la app:"; grep -a '^{' "$RUNNER_TEMP/api.log" | jq -rR 'fromjson? | select(.status >= 400) | "\(.status) \(.method) \(.path) · usuario \(.user.id? // .user? // "-" | tostring | .[0:40]) · \(.message | tostring | .[0:160])"' | sort | uniq -c | sort -rn | head -60
+          } > "build/hojas/avisos-$PRIMERA.txt" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always() && env.TOCAN != ''
+        with:
+          name: hojas-${{ strategy.job-index }}
+          path: build/hojas
+          retention-days: 14
+
+  guardar:
+    needs: recorrido
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hojas-*
+          path: docs/perfiles-capturas/android
+          merge-multiple: true
+
+      - name: Guardar en main
+        run: |
+          set -euo pipefail
+          git add docs/perfiles-capturas/android
+          git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "chore(android): recorrido por perfil [skip ci]"
+          for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "::error::No se pudo guardar en main"; exit 1

@@ -173,7 +173,7 @@ private struct ActividadesProtagonistaContenido: View {
     // Maqueta v4 (Adam 21-12 05:44 «Exacto de eso hablo»): tarjeta compacta, sin anillo ni franja de mapa. Icono de color,
     // línea de estado, título, cliente · folio; la evidencia con su barra; la acción verde y, si corre, «Pausar».
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             encabezado
             evidencia
             botones
@@ -190,7 +190,7 @@ private struct ActividadesProtagonistaContenido: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxVidrio()
         .accessibilityElement(children: .contain)
@@ -216,7 +216,7 @@ private struct ActividadesProtagonistaContenido: View {
         HStack(alignment: .top, spacing: 12) {
             Button { onAbrir(nil) } label: {
                 HStack(alignment: .top, spacing: 12) {
-                    NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(item), lado: 48)
+                    NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(item), lado: 44)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Circle().fill(verde).frame(width: 7, height: 7)
@@ -228,7 +228,7 @@ private struct ActividadesProtagonistaContenido: View {
                                 .minimumScaleFactor(0.85)
                         }
                         Text(InicioRules.titulo(item))
-                            .font(NxV2Type.titulo)
+                            .font(Font.system(.callout, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -345,12 +345,13 @@ private struct ActividadesProtagonistaContenido: View {
                     pidiendoMotivo = true
                 } label: {
                     Label(pausando ? "Pausando…" : "Pausar", systemImage: "pause.fill")
-                        .font(NxV2Type.secundarioFuerte)
-                        .foregroundStyle(NxColors.brandText)
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 54)
-                        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: NxProfundidad.botonAlto)
+                        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
                 }
                 .buttonStyle(NxPressableStyle())
                 .disabled(pausando)

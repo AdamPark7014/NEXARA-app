@@ -61,10 +61,40 @@ enum NuevoProyectoRepository {
         return try JSONDecoder().decode(Creado.self, from: data).id
     }
 
+    /// Solo nombre y cliente, desde «Nueva actividad». Contesta el proyecto listo para elegirse.
+    static func altaRapida(titulo: String, cliente: Reglas.Cliente) async throws -> CoreProjectOption {
+        struct Cuerpo: Encodable { let title: String; let salesClientId: Int }
+        let cuerpo = Cuerpo(title: titulo.trimmingCharacters(in: .whitespacesAndNewlines), salesClientId: cliente.id)
+        let data = try await ApiClient.shared.postJSON("operational-projects/alta-rapida", body: cuerpo, soloEnLinea: true)
+        guard let creado = CoreRepository.proyecto(ConsoleHelpers.decodeMap(data)) else {
+            throw ApiError.http(502, "El proyecto se creó, pero no se pudo elegir. Vuelve a abrir la actividad.")
+        }
+        return creado
+    }
+
+    /// Lo que no era obra pasa a la parte comercial del mismo cliente, con lo suyo; el proyecto queda cancelado. Solo dirección general.
+    static func pasarAComercial(_ id: Int) async throws -> PasadoAComercial {
+        let data = try await ApiClient.shared.postJSON("operational-projects/\(id)/pasar-a-comercial", body: [String: String](), soloEnLinea: true)
+        return try ApiClient.decodeOne(data)
+    }
+
     private static func cliente(_ c: CoreSalesClient) -> Reglas.Cliente {
         let nombre = c.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return Reglas.Cliente(
             id: c.id, nombre: nombre.isEmpty ? "Cliente \(c.id)" : nombre, servicioId: c.serviceClientId, razonSocial: c.legalName
         )
     }
+}
+
+struct PasadoAComercial: Decodable, Equatable {
+    struct Cliente: Decodable, Equatable { var nombre: String? }
+    struct Movidas: Decodable, Equatable {
+        var actividades: Int?
+        var cotizaciones: Int?
+        var documentos: Int?
+        var reuniones: Int?
+    }
+
+    var clienteFinal: Cliente?
+    var movidas: Movidas?
 }

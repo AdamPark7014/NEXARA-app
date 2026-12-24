@@ -33,6 +33,14 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Checkbox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,7 +61,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,7 +68,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
-import mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo
 import mx.nexara.mobile.nativeapp.ui.console.activities.SesionActividadRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.sesion
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
@@ -82,7 +88,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
@@ -101,49 +106,48 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 
 // ── Jornada en una línea ────────────────────────────────────────────────────
 
-/** «En jornada · entrada 08:52 · GPS activo» y a la derecha lo trabajado («0:49 h»). Sin tarjeta y sin segundo reloj. */
+/** «En jornada desde 08:52», «GPS activo» y a la derecha lo trabajado: una fila de «Tu día» (maqueta v4). */
 @Composable
 fun JornadaLinea(
-    texto: String,
+    titulo: String,
+    detalle: String,
     trabajado: String?,
-    enJornada: Boolean,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
+    alerta: Boolean = false,
 ) {
     val c = NxTheme.colors
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = NxMedidas.Tactil)
-            .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .semantics(mergeDescendants = true) {
-                contentDescription = texto + (trabajado?.let { ", llevas $it" } ?: "")
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(if (enJornada) c.success else c.muted))
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (trabajado != null) {
-            Text(trabajado, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg)
-        }
-    }
+    NxFilaMaqueta(
+        titulo = titulo,
+        subtitulo = detalle,
+        colorSubtitulo = if (alerta) c.warningText else c.muted,
+        izquierda = { NxIconoTintado("asistencia") },
+        derecha = if (trabajado != null) ({ NxValorFila(trabajado, nota = "hoy") }) else null,
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = listOfNotNull(titulo, detalle, trabajado?.let { "llevas $it" }).joinToString(", ")
+        },
+    )
+}
+
+/** «Tu meta de hoy · 1 de 5 actividades hechas · 20 %»: una fila de «Tu día», igual que iOS (`InicioMetaDeHoyFila`). */
+@Composable
+internal fun MetaDeHoyFila(hechas: Int, total: Int, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    val porcentaje = if (total > 0) Math.round(hechas.toFloat() / total * 100f).coerceIn(0, 100) else 0
+    val texto = if (hechas >= total) "Terminaste las $total de hoy" else "$hechas de $total actividades hechas"
+    NxFilaMaqueta(
+        titulo = "Tu meta de hoy",
+        subtitulo = texto,
+        izquierda = { NxIconoTintado("actividades") },
+        derecha = { NxValorFila("$porcentaje %", color = if (hechas >= total) c.successText else c.fg) },
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = "Tu meta de hoy: $texto" },
+    )
 }
 
 // ── La tarjeta «Ahora» ──────────────────────────────────────────────────────
 
-/** Estado de la actividad en palabras y tono, sin folio (el técnico no lo usa). */
-internal fun estadoAhora(a: MyActivityItemDto): Pair<String, NxTone> = when {
-    a.enPausa == true -> "Ahora · En pausa" to NxTone.Warning
-    a.enCurso == true -> "Ahora · En curso" to NxTone.Brand
-    a.inicioRealAt.isNullOrBlank() && (a.minutosReales ?: 0.0) <= 0.0 -> "Ahora · Por iniciar" to NxTone.Neutral
-    else -> "Ahora · Sigue" to NxTone.Info
-}
-
 /**
- * El protagonista: la actividad de ahora. Cliente y lugar, el tiempo en 34 negrita tabular, una barra lineal
- * de 6 contra el plan y la acción principal de 56 a 2/3 del ancho con «Pausar» al otro tercio. «Cómo llegar»
- * abre el mapa con el lugar. La evidencia faltante ("2/4") y el ETA necesitan datos que la API aún no manda.
+ * El protagonista: la actividad de ahora (maqueta v4, igual que iOS). Dibujo de color, línea de estado, título y cliente; la evidencia
+ * con su barra; la acción principal y «Pausar» en la misma fila. Lo que se usa de vez en cuando («Terminar», «Cómo llegar») va en «…».
  */
 @Composable
 internal fun AhoraTarjeta(
@@ -158,13 +162,8 @@ internal fun AhoraTarjeta(
     /** La unidad que sigue fuera («Nissan Frontier · TXA-12-34») y el atajo «Registrar regreso»; null = no hay unidad por regresar. */
     vehiculo: String? = null,
     onRegresoVehiculo: (() -> Unit)? = null,
-    /**
-     * A1 «Obra» (Adam, 20-12): el lugar con coordenadas (el `destino` del detalle de la actividad). Con él la tarjeta lleva arriba la franja de
-     * MAPA REAL con el pin del lugar y, si hay, la posición propia; tocar el mapa abre «Cómo llegar». Sin él la tarjeta queda como antes.
-     */
+    /** El lugar con coordenadas (el `destino` del detalle de la actividad): «Cómo llegar» va al punto exacto; sin él, al nombre del lugar. */
     destino: NxPuntoMapa? = null,
-    /** Última posición conocida de la persona (si ya dio permiso de ubicación); null = solo el pin del lugar. */
-    posicion: NxPuntoMapa? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -180,48 +179,30 @@ internal fun AhoraTarjeta(
         }
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
-    val avance = InicioRules.avancePlan(a, segundos)
-    val (estado, tono) = estadoAhora(a)
-    // El contador de evidencia manda en la tarjeta («Evidencia 2 de 4»): dice cuánto falta para poder terminar.
     // «Terminar actividad» siempre a la vista cuando ya empezó la captura y la principal es otra (fotos, hoja): lleva a Evidencias,
     // sin abrir la cámara, y dice qué falta. Cuando la principal YA es terminar, no se repite.
     val conTerminar = onTerminar != null && InicioRules.terminarAparte(a, accion)
     // Con evidencia incompleta el botón está apagado y DICE por qué (cuántos pasos faltan): no se puede cerrar a medias.
     val motivo = if (conTerminar) InicioRules.motivoNoTerminar(a) else null
-    // Ola 2: «Evidencia 1 de 4» y «Faltan 3 de 4 pasos» eran el mismo dato: si el motivo ya se lee bajo el botón, no se repite arriba.
-    val evidencia = InicioRules.avance(a)?.takeIf { motivo == null }?.let { (hechos, total) -> "Evidencia $hechos de $total" }
-    val pie = listOfNotNull(InicioRules.pieBanda(a), evidencia).joinToString(" · ").ifEmpty { null }
-        ?: if (segundos == null) "Programada para hoy" else null
-
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosColumnas()
-    // La franja de mapa va solo con el teléfono de pie (acostado, la tarjeta ya va en dos columnas y no sobra alto).
-    val conMapa = destino != null && !horizontal
-    val luz = InicioRules.pastillaBanda(a)
-    val tonoLuz = when (ActivitySemaforo.luz(a.semaforo)?.clave) {
-        ActivitySemaforo.ROJO -> NxTone.Danger
-        ActivitySemaforo.AMARILLO -> NxTone.Warning
-        else -> NxTone.Success
-    }
     val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            // Maqueta v4 (21-12, igual que Actividades): icono de color, línea de estado, título y cliente; debajo la evidencia con su
-            // barra. Sin anillo. El mapa (la franja de arriba) se queda: es el mapa del día del técnico.
             val linea = mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.lineaAhora(a, segundos)
             val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetalle),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(
                     mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.dibujo(a),
-                    lado = 48.dp,
+                    lado = 44.dp,
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(colorLinea))
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(colorLinea))
                         Text(
                             linea,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = colorLinea,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -229,25 +210,57 @@ internal fun AhoraTarjeta(
                     }
                     Text(
                         InicioRules.titulo(a),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 16.sp),
                         color = c.fg,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     val secundaria = listOfNotNull(lugar, a.anNumber?.takeIf { it.isNotBlank() }).joinToString(" · ")
                     if (secundaria.isNotEmpty()) {
-                        Text(secundaria, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(secundaria, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (lugar != null && !conMapa) {
+                if (conTerminar || destino != null || lugar != null) {
+                    var abierto by remember { mutableStateOf(false) }
                     Box(
                         Modifier
-                            .size(44.dp)
+                            .requiredSize(NxMedidas.Tactil)
                             .clip(CircleShape)
-                            .clickable(onClickLabel = "Cómo llegar a $lugar", role = Role.Button) { abrirMapa(context, lugar) },
+                            .clickable(onClickLabel = "Más acciones de la actividad", role = Role.Button) { abierto = true },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Outlined.Navigation, contentDescription = "Cómo llegar a $lugar", tint = c.brandText, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Outlined.MoreHoriz, contentDescription = "Más acciones de la actividad", tint = c.muted, modifier = Modifier.size(22.dp))
+                        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+                            if (conTerminar) {
+                                DropdownMenuItem(
+                                    // Con la evidencia incompleta no se puede cerrar a medias: dice cuántos pasos faltan.
+                                    text = {
+                                        Column {
+                                            Text("Terminar")
+                                            motivo?.let { Text(it.substringBefore(":"), style = MaterialTheme.typography.bodySmall, color = c.fg2) }
+                                        }
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.TaskAlt, contentDescription = null) },
+                                    enabled = motivo == null,
+                                    onClick = { abierto = false; onTerminar?.invoke() },
+                                )
+                            }
+                            if (destino != null || lugar != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Cómo llegar") },
+                                    leadingIcon = { Icon(Icons.Outlined.Navigation, contentDescription = null) },
+                                    onClick = {
+                                        abierto = false
+                                        if (destino != null) comoLlegar(context, destino, lugar) else lugar?.let { abrirMapa(context, it) }
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Abrir la actividad") },
+                                leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                                onClick = { abierto = false; onDetalle() },
+                            )
+                        }
                     }
                 }
             }
@@ -260,9 +273,9 @@ internal fun AhoraTarjeta(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Evidencia: $hechos de $total pasos", style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1)
+                        Text("Evidencia: $hechos de $total pasos", style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 1)
                         Spacer(Modifier.weight(1f))
-                        sigue?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        sigue?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
                         Box(
@@ -278,62 +291,31 @@ internal fun AhoraTarjeta(
     }
     val acciones: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
-            // Ola 2 (punto 1): UNA acción principal, la que toca ahora, a todo lo ancho; «Pausar» y «Terminar» van tintados y más bajos,
-            // lado a lado, como en iOS.
-            // Fase 0 del Inicio premium: el principal del día con el degradado de marca y 58 dp (antes, tinta plana de 56).
-            NxBotonMarca(
-                text = InicioRules.etiquetaCorta(accion),
-                onClick = { onPrimary(accion) },
-                loading = accionEnCurso,
-                icon = when (accion.kind) {
-                    InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
-                    InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
-                    else -> null
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (pausable || conTerminar) {
-                // Fila y motivo pegados (sin el hueco de 8 dp entre bloques): «Faltan 3 de 4 pasos» es del botón de arriba.
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    // Con letra grande (o el teléfono acostado) las dos de texto se apilan: ninguna se corta.
-                    val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
-                    val pausar: @Composable (Modifier) -> Unit = {
-                        NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, compacto = true, modifier = it)
-                    }
-                    val terminar: @Composable (Modifier) -> Unit = {
-                        NxSecondaryButton(
-                            text = "Terminar",
-                            onClick = { onTerminar?.invoke() },
-                            enabled = motivo == null,
-                            icon = Icons.Outlined.TaskAlt,
-                            compacto = true,
-                            modifier = it.semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
-                        )
-                    }
-                    if (apilar) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (pausable) pausar(Modifier.fillMaxWidth())
-                            if (conTerminar) terminar(Modifier.fillMaxWidth())
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (pausable) pausar(Modifier.weight(1f))
-                            if (conTerminar) terminar(Modifier.weight(1f))
-                        }
-                    }
-                    // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error. Una sola línea («Faltan 3 de 4 pasos»); los
-                    // pasos concretos los dice «Evidencia 1 de 4» y el botón principal (el siguiente paso).
-                    motivo?.let {
-                        Text(
-                            it.substringBefore(":"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.fg2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                        )
-                    }
+            val principal: @Composable (Modifier) -> Unit = { m ->
+                NxBotonMarca(
+                    text = InicioRules.etiquetaCorta(accion),
+                    onClick = { onPrimary(accion) },
+                    loading = accionEnCurso,
+                    icon = when (accion.kind) {
+                        InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
+                        InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
+                        else -> null
+                    },
+                    modifier = m,
+                )
+            }
+            val pausar: @Composable (Modifier) -> Unit = { m ->
+                NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, contentColor = c.fg, modifier = m)
+            }
+            // La principal y «Pausar» en la misma fila, a la altura del pulgar; con letra grande o acostado se apilan para que no se corten.
+            if (!pausable) {
+                principal(Modifier.fillMaxWidth())
+            } else if (horizontal || LocalDensity.current.fontScale >= 1.3f) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { principal(Modifier.fillMaxWidth()); pausar(Modifier.fillMaxWidth()) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    principal(Modifier.weight(1f))
+                    pausar(Modifier)
                 }
             }
             // La unidad sigue fuera: «Registrar regreso» en la misma tarjeta, en una fila (con la tinta de Vehículos) y a un toque del
@@ -362,43 +344,15 @@ internal fun AhoraTarjeta(
             }
             InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
     }
-    // Con mapa la tarjeta no lleva relleno: la franja va de borde a borde arriba y el resto lleva su propio margen de 16.
-    NxTarjetaVidrio(contentPadding = androidx.compose.foundation.layout.PaddingValues(if (conMapa) 0.dp else 16.dp)) {
+    NxTarjetaVidrio(contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         if (horizontal) {
             // Acostado: la actividad a la izquierda y sus acciones a la derecha; la tarjeta cabe en ~200 dp de alto.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { info() }
-                Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { info() }
+                Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
             }
-        } else if (conMapa) {
-            FranjaMapaAhora(
-                destino = destino,
-                posicion = posicion,
-                lugar = lugar,
-                estado = estado,
-                tono = tono,
-                luz = luz,
-                tonoLuz = tonoLuz,
-                onDetalle = onDetalle,
-                onComoLlegar = { comoLlegar(context, destino, lugar) },
-            )
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { info(); acciones() }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { info(); acciones() }
-        }
-    }
-}
-
-/** Un dato junto al anillo: la etiqueta pequeña en mayúsculas con su color, el valor en negrita y, si hay, una línea de apoyo. Lleva una barra vertical del color del trazo que le corresponde. */
-@Composable
-private fun DatoDelAnillo(etiqueta: String, valor: String, color: androidx.compose.ui.graphics.Color, apoyo: String? = null) {
-    val c = NxTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-        Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(color))
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(etiqueta, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold), color = c.fg2)
-            Text(valor, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = c.fg)
-            if (apoyo != null) Text(apoyo, style = MaterialTheme.typography.bodySmall, color = c.fg2)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { info(); acciones() }
         }
     }
 }
@@ -421,27 +375,19 @@ internal fun comoLlegar(context: Context, punto: NxPuntoMapa, lugar: String?) {
     }
 }
 
-// ── La franja de mapa de «Ahora» (A1 «Obra») ────────────────────────────────
+// ── «A dónde vas»: el mapa del técnico ──────────────────────────────────────
 
-/** Alto de la franja de mapa de la tarjeta «Ahora». */
-private val AltoFranjaMapa = 104.dp
+/** Alto del mapa «A dónde vas» (el mismo de iOS). */
+private val AltoMapaAhora = 170.dp
 
 /**
- * Lo que va encima del mapa: estado (arriba a la izquierda, abre la actividad), semáforo (arriba a la derecha), el lugar (abajo a la
- * izquierda) y «Cómo llegar» (abajo a la derecha). Los chips llevan fondo de tarjeta casi opaco: se leen sobre cualquier mapa, claro u oscuro.
+ * El lugar de la actividad de ahora y tu punto, con «Cómo llegar» a un toque. Hasta el 24-12-2026 era una franja dentro de la tarjeta
+ * «Ahora» y empujaba sus botones fuera de la vista. Los chips llevan fondo casi opaco: se leen sobre cualquier mapa, claro u oscuro.
  */
 @Composable
-private fun FranjaMapaAhora(
-    destino: NxPuntoMapa,
-    posicion: NxPuntoMapa?,
-    lugar: String?,
-    estado: String,
-    tono: NxTone,
-    luz: String?,
-    tonoLuz: NxTone,
-    onDetalle: () -> Unit,
-    onComoLlegar: () -> Unit,
-) {
+internal fun MapaAhora(destino: NxPuntoMapa, posicion: NxPuntoMapa?, lugar: String?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val onComoLlegar: () -> Unit = { comoLlegar(context, destino, lugar) }
     // El lugar y, si hay y no está encima (ya en el sitio), la posición propia.
     val pines = remember(destino, posicion) {
         InicioMapaRules.puntosAhora(destino, posicion).map { p ->
@@ -455,12 +401,12 @@ private fun FranjaMapaAhora(
         append(". Toca para ")
         append(InicioMapaRules.etiquetaComoLlegar(lugar).replaceFirstChar { it.lowercase() })
     }
-    Box(Modifier.fillMaxWidth().height(AltoFranjaMapa)) {
-        // El mapa deja libres arriba y abajo las bandas de los chips; el logo de Google sube sobre ellos y el pin queda en lo libre.
+    Box(modifier.fillMaxWidth().height(AltoMapaAhora).nxVidrio()) {
+        // El mapa deja libre abajo la banda de los chips; el logo de Google sube sobre ellos y el pin queda en lo libre.
         NxMapaInicio(
             pines = pines,
             modifier = Modifier.matchParentSize().clearAndSetSemantics { },
-            relleno = androidx.compose.foundation.layout.PaddingValues(top = 38.dp, bottom = 36.dp),
+            relleno = androidx.compose.foundation.layout.PaddingValues(top = 12.dp, bottom = 40.dp),
         )
         // La capa que se toca: todo el mapa abre «Cómo llegar».
         Box(
@@ -470,16 +416,7 @@ private fun FranjaMapaAhora(
                 .semantics { contentDescription = descripcion },
         )
         Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp).align(Alignment.TopStart),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            NxChipMapa(estado, Modifier.clickable(role = Role.Button, onClick = onDetalle), punto = tono.punto())
-            Spacer(Modifier.weight(1f))
-            if (luz != null) NxChipMapa(luz, Modifier.clearAndSetSemantics { contentDescription = "Semáforo: $luz" }, punto = tonoLuz.punto())
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).align(Alignment.BottomStart),
+            Modifier.fillMaxWidth().padding(10.dp).align(Alignment.BottomStart),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -522,8 +459,7 @@ fun MiniReproductor(
     Row(
         modifier
             .fillMaxWidth()
-            .background(c.surface)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .clip(forma)
             .background(c.card)
             .border(1.dp, c.border, forma)
@@ -619,11 +555,11 @@ fun AccesosRapidos(
     if (disponibles.isEmpty()) return
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Título compacto (24 dp de alto); «Editar» conserva su zona táctil de 48 dp saliéndose del renglón (los mosaicos, que van encima, ganan el toque).
-        Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Título compacto (26 dp de alto); «Editar» conserva su zona táctil de 48 dp saliéndose del renglón (los mosaicos, que van encima, ganan el toque).
+        Row(Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Accesos rápidos",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
                 color = NxColors.Slate,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -635,7 +571,7 @@ fun AccesosRapidos(
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Editar", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
+                Text("Editar", color = NxColors.BrandDark, style = MaterialTheme.typography.labelMedium)
             }
         }
         if (LocalDensity.current.fontScale < 1.15f) {
@@ -649,17 +585,17 @@ fun AccesosRapidos(
                             .fillMaxHeight()
                             .heightIn(min = AltoAcceso)
                             .nxPresion(fuente)
-                            .nxVidrio(RoundedCornerShape(16.dp))
+                            .nxVidrio()
                             .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = acceso.etiqueta) {
                                 haptics.tick()
                                 onAbrir(acceso)
                             }
-                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                            .padding(horizontal = 4.dp, vertical = 10.dp)
                             .semantics(mergeDescendants = true) { contentDescription = acceso.etiqueta },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                     ) {
-                        if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 40.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 34.dp)
+                        if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 30.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 30.dp)
                         Text(
                             acceso.etiqueta,
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),

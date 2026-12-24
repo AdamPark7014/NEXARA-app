@@ -154,19 +154,21 @@ extension CoreRepository {
 
     func operationalProjects() async throws -> [CoreProjectOption] {
         let rows = ApiClient.decodeMapList(try await ApiClient.shared.get("operational-projects"))
-        return rows.compactMap { row in
-            guard let id = ActivityParse.int(row["id"]) else { return nil }
-            let client = row["client"] as? [String: Any] ?? [:]
-            return CoreProjectOption(
-                id: id,
-                title: ActivityParse.str(row["title"]),
-                status: ActivityParse.str(row["status"]),
-                clientId: ActivityParse.int(client["id"]),
-                clientName: ActivityParse.str(client["name"]),
-                startDate: row["startDate"] as? String,
-                endDate: row["endDate"] as? String
-            )
-        }
+        return rows.compactMap(Self.proyecto)
+    }
+
+    static func proyecto(_ row: [String: Any]) -> CoreProjectOption? {
+        guard let id = ActivityParse.int(row["id"]) else { return nil }
+        let client = row["client"] as? [String: Any] ?? [:]
+        return CoreProjectOption(
+            id: id,
+            title: ActivityParse.str(row["title"]),
+            status: ActivityParse.str(row["status"]),
+            clientId: ActivityParse.int(client["id"]),
+            clientName: ActivityParse.str(client["name"]),
+            startDate: row["startDate"] as? String,
+            endDate: row["endDate"] as? String
+        )
     }
 
     /// Clientes de los sectores dados, sin repetir y solo los que ya tienen cliente de servicio.

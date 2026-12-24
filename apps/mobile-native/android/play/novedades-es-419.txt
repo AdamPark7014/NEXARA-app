@@ -1,6 +1,8 @@
-Íconos de color nuevos en todos los módulos.
-«Tu meta de hoy»: ve cuántas actividades llevas y cuántas te faltan.
-Botón grande para registrar tu entrada.
-Barra de abajo más clara.
-Nuevos íconos de Asistencia e Incidencias.
-Evidencias con revisión previa; regresa decisiones de gastos.
+• El mapa del equipo, dentro de la app y desde el Inicio.
+• Asignar con IA pregunta lo que falta antes de asignar.
+• Nómina, vacaciones y permisos en el teléfono.
+• Cotizaciones: créalas, edítalas y envíalas por correo.
+• Servicios, Supervisión, Reuniones y Personal, completos.
+• Botón «Corregir» para arreglar un error.
+• Almacén, vehículos y herramientas más completos.
+• Diseño más limpio y el mismo en todos tus dispositivos.

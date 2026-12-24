@@ -433,6 +433,8 @@ struct ServicioFicha: Decodable, Hashable {
     var concepto: String?
     var costo: Double?
     var proveedor: String?
+    var odometro: Double?
+    var comprobanteUrl: String?
 }
 
 struct DesgloseCosto: Decodable, Hashable {

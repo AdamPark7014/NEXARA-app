@@ -166,7 +166,7 @@ class DeepLinkParserTest {
             "/contabilidad/pagos",
             "/erp/dashboard",
             "/erp/hr/fines?highlight=1",
-            // El organigrama es de escritorio: en la app no hay pantalla.
+            // El organigrama no es un módulo: se abre desde el Perfil o Usuarios.
             "/erp/organigrama",
             "/erp/hr/orgchart",
             "/panels",

@@ -436,6 +436,7 @@ struct CoreActivityFormView: View {
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                     }
+                    ProyectoRapido(onCreado: usarProyectoNuevo)
                 }
             }
 
@@ -1243,6 +1244,16 @@ struct CoreActivityFormView: View {
                 trasladoProyectoId = id
             }
         }
+    }
+
+    @MainActor
+    private func usarProyectoNuevo(_ p: CoreProjectOption) {
+        projects = projects.filter { $0.id != p.id } + [p]
+        // Lista vacía = sin filtro de sector: meter uno aquí escondería los demás proyectos.
+        if let cliente = p.clientId, !sectorClients.isEmpty, !sectorClients.contains(where: { $0.serviceClientId == cliente }) {
+            sectorClients.append(CoreSectorClientOption(salesClientId: -cliente, serviceClientId: cliente, name: p.clientName))
+        }
+        projectId = p.id
     }
 
     @MainActor

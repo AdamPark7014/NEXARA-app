@@ -262,7 +262,7 @@ object ActividadesUx {
     data class Secciones(val porHacer: Boolean, val seguimiento: Boolean, val hechasHoy: Boolean, val hechasHoyAbiertas: Boolean)
 
     fun seccionesVisibles(seleccion: String?): Secciones = when (seleccion) {
-        METRICA_POR_HACER -> Secciones(porHacer = true, seguimiento = false, hechasHoy = false, hechasHoyAbiertas = false)
+        METRICA_POR_HACER, ActividadesListaRules.CHIP_PROXIMAS -> Secciones(porHacer = true, seguimiento = false, hechasHoy = false, hechasHoyAbiertas = false)
         METRICA_HECHAS -> Secciones(porHacer = false, seguimiento = false, hechasHoy = true, hechasHoyAbiertas = true)
         METRICA_SEGUIMIENTO -> Secciones(porHacer = false, seguimiento = true, hechasHoy = false, hechasHoyAbiertas = false)
         else -> Secciones(porHacer = true, seguimiento = true, hechasHoy = true, hechasHoyAbiertas = false)
@@ -274,6 +274,7 @@ object ActividadesUx {
     /** Lo que dice la lista filtrada por cifra cuando no hay nada: «Nada en “Hechas hoy”». */
     fun tituloVacio(seleccion: String?): String = when (seleccion) {
         METRICA_POR_HACER -> "Nada por hacer"
+        ActividadesListaRules.CHIP_PROXIMAS -> "Nada próximo"
         METRICA_HECHAS -> "Nada hecho hoy"
         METRICA_SEGUIMIENTO -> "Nada en seguimiento"
         else -> "Nada por mostrar"

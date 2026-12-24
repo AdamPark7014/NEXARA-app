@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.Visibility
@@ -45,6 +47,8 @@ private val Accion.icono: ImageVector
     get() = when (this) {
         Accion.PERDER -> Icons.Outlined.ThumbDown
         Accion.PASAR -> Icons.Outlined.Group
+        Accion.APOYO -> Icons.Outlined.PersonAdd
+        Accion.CREAR_PROYECTO -> Icons.Outlined.CreateNewFolder
         Accion.REVISAR -> Icons.Outlined.Visibility
         Accion.RETOMAR -> Icons.Outlined.Refresh
         Accion.DESCARTAR -> Icons.Outlined.Delete
@@ -144,6 +148,8 @@ internal fun HojaDeSeguimiento(
     onCerrar: () -> Unit,
     onReintentarCompaneros: () -> Unit,
     onPasar: (Long, String) -> Unit,
+    onReintentarAsignables: () -> Unit,
+    onPedirApoyo: (Long, String) -> Unit,
     onMotivo: (String) -> Unit,
     onConfirmar: () -> Unit,
 ) {
@@ -152,6 +158,8 @@ internal fun HojaDeSeguimiento(
     var motivo by rememberSaveable(accion) { mutableStateOf("") }
     when (accion) {
         Accion.PASAR -> HojaPasar(state, onCerrar, onReintentarCompaneros, onPasar)
+
+        Accion.APOYO -> HojaApoyo(state, onCerrar, onReintentarAsignables, onPedirApoyo)
 
         Accion.PERDER -> HojaDeCotizacion(
             titulo = "La perdimos",
@@ -196,6 +204,17 @@ internal fun HojaDeSeguimiento(
             titulo = "Marcar como revisada",
             texto = "Queda registrado que la revisaste. Su estado no cambia.",
             accion = "Marcar como revisada",
+            puede = true,
+            enviando = enviando,
+            error = error,
+            onCerrar = onCerrar,
+            onAccion = onConfirmar,
+        )
+
+        Accion.CREAR_PROYECTO -> HojaDeCotizacion(
+            titulo = "Crear el proyecto",
+            texto = "Se crea con las partidas como alcance, y de él sale la factura.",
+            accion = "Crear proyecto",
             puede = true,
             enviando = enviando,
             error = error,
@@ -261,5 +280,53 @@ private fun HojaPasar(
             readOnly = enviando,
             imeAction = ImeAction.Default,
         )
+    }
+}
+
+/** «Pedirle apoyo solo en esta cotización»: para quien no tiene Cotizaciones. Le llega como actividad. */
+@Composable
+private fun HojaApoyo(
+    state: CotizacionDetalleUiState,
+    onCerrar: () -> Unit,
+    onReintentar: () -> Unit,
+    onPedir: (Long, String) -> Unit,
+) {
+    var elegido by rememberSaveable { mutableStateOf<Long?>(null) }
+    var nota by rememberSaveable { mutableStateOf("") }
+    val lista = state.asignables
+    val enviando = state.enviandoAccion
+    HojaDeCotizacion(
+        titulo = "Pedirle apoyo solo en esta cotización",
+        texto = "Le llega como actividad. Trabaja partidas y precios de esta cotización, sin ver costo ni margen, hasta que la termine.",
+        accion = "Pedir apoyo",
+        puede = elegido != null,
+        enviando = enviando,
+        error = state.errorAccion,
+        onCerrar = onCerrar,
+        onAccion = { elegido?.let { onPedir(it, nota) } },
+    ) {
+        NxFormTextField(
+            value = nota,
+            onValueChange = { nota = it.take(CotizacionSeguimientoRules.NOTA_DE_APOYO_MAXIMA) },
+            label = "Qué necesitas",
+            singleLine = false,
+            minLines = 2,
+            readOnly = enviando,
+            imeAction = ImeAction.Default,
+        )
+        Text("A quién", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+        val errorLista = state.errorAsignables
+        when {
+            errorLista != null -> NxErrorBlock(errorLista, onRetry = onReintentar)
+            lista == null -> NxSkeletonList(itemCount = 3, itemHeight = 48.dp)
+            lista.isEmpty() -> Text(
+                "No hay nadie a quien le puedas asignar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Muted,
+            )
+            else -> Column(Modifier.selectableGroup()) {
+                lista.forEach { p -> OpcionDeHoja(p.nombre.ifBlank { "Sin nombre" }, elegido == p.id, !enviando) { elegido = p.id } }
+            }
+        }
     }
 }

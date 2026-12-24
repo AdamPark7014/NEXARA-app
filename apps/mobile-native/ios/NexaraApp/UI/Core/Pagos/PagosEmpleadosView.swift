@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// Solo le sale a dirección (`CoreNavigation.extraModules`). Cada pago es una fila densa
 /// que contesta **a quién**, **cuánto**, **de qué periodo** y **si el dinero ya salió**.
-/// Desde aquí se registra un pago y se marca pagado; corregir y anular siguen en la web.
+/// Desde aquí se registra un pago y se marca pagado; al tocar la fila se corrige o se anula.
 ///
 /// **Mueve dinero: nada es optimista.** La fila cambia cuando el servidor confirma y se
 /// relee la lista; si contesta error, se enseña su mensaje y la fila se queda como estaba.
@@ -29,6 +29,8 @@ struct PagosEmpleadosView: View {
     @State private var porConfirmar: PagoEmpleado?
     /// El id del pago que ya salió al servidor y no ha contestado.
     @State private var marcando: Int?
+    /// El pago abierto en «Corregir pago».
+    @State private var corrigiendo: PagoEmpleado?
     /// Lo que dijo el servidor al registrar o marcar: su error, o que ya quedó.
     @State private var aviso: String?
 
@@ -94,6 +96,14 @@ struct PagosEmpleadosView: View {
                 Task { await cargar(refresco: true) }
             })
         }
+        .sheet(isPresented: Binding(get: { corrigiendo != nil }, set: { if !$0 { corrigiendo = nil } })) {
+            if let pago = corrigiendo {
+                CorregirPagoView(pago: pago) { hecho in
+                    aviso = hecho
+                    Task { await cargar(refresco: true) }
+                }
+            }
+        }
         .alert(PagosRules.tituloConfirmarPagado, isPresented: confirmando, presenting: porConfirmar) { pago in
             Button("Cancelar", role: .cancel) {}
             Button("Sí, marcar pagado") { marcarPagado(pago) }
@@ -147,7 +157,8 @@ struct PagosEmpleadosView: View {
                         pago: pago,
                         marcando: pago.id != nil && marcando == pago.id,
                         bloqueado: marcando != nil,
-                        onMarcarPagado: { porConfirmar = pago }
+                        onMarcarPagado: { porConfirmar = pago },
+                        onCorregir: { corrigiendo = pago }
                     )
                 }
             }
@@ -264,6 +275,7 @@ private struct FilaDePago: View {
     /// Otro pago está en camino: mover dos a la vez no se ofrece.
     let bloqueado: Bool
     let onMarcarPagado: () -> Void
+    let onCorregir: () -> Void
 
     var body: some View {
         let empleado = PagosRules.empleadoTexto(pago)
@@ -272,6 +284,8 @@ private struct FilaDePago: View {
         let monto = PagosRules.montoTexto(pago)
         let estado = PagosRules.estadoDe(pago)
         let pagadoEl = PagosRules.pagadoElTexto(pago)
+
+        let seCorrige = CorregirPagoReglas.puedeAbrir(pago) && !marcando
 
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             HStack(alignment: .top, spacing: NxSpacing.m) {
@@ -313,10 +327,21 @@ private struct FilaDePago: View {
                     // La única señal de estado de la fila: un chip, no punto más palabra.
                     NxStatusChip(text: estado.etiqueta, tone: PagosRules.tonoDe(estado))
                 }
+                if seCorrige {
+                    Image(systemName: "chevron.right")
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.muted)
+                        .frame(maxHeight: .infinity)
+                }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { if seCorrige { onCorregir() } }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(descripcion(empleado: empleado, concepto: concepto, monto: monto,
                                             estado: estado, contexto: contexto, pagadoEl: pagadoEl))
+            .accessibilityAddTraits(seCorrige ? .isButton : [])
+            .accessibilityHint(seCorrige ? "Abre para corregirlo o anularlo" : "")
+            .accessibilityAction { if seCorrige { onCorregir() } }
 
             if PagosRules.puedeMarcarPagado(pago) {
                 // Acción de fila con forma de botón (contorno, radio 12, 44 de alto), nunca texto suelto.

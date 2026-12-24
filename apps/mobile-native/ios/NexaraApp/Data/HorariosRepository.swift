@@ -6,6 +6,26 @@ import Foundation
 
 // MARK: - Horarios
 
+/// Lo nulo es «lo de la plantilla»: 10:00 a 18:00, lunes a viernes, 8 h y 15 min de tolerancia.
+struct HorarioDeSiempre: Decodable, Equatable {
+    var userId: Int?
+    var horaEntrada: String?
+    var horaSalida: String?
+    /// 0 domingo … 6 sábado.
+    var dias: [Int]?
+    var graciaMin: Int?
+    var jornadaOrdinariaMin: Int?
+}
+
+struct HorarioDeSiempreCuerpo: Encodable, Equatable {
+    let userId: Int
+    let horaEntrada: String?
+    let horaSalida: String?
+    let dias: [Int]
+    let graciaMin: Int?
+    let jornadaOrdinariaMin: Int?
+}
+
 struct HorarioCitado: Decodable, Hashable {
     var horaEntrada: String?
     var horaSalida: String?
@@ -129,6 +149,19 @@ final class HorariosRepository {
         guard r.requiereConfirmacion == true else { return [] }
         let textos = HorariosReglas.avisos(r.avisos)
         return textos.isEmpty ? ["Ese horario se encima con otro. Revísalo antes de dejarlo."] : textos
+    }
+
+    /// El horario de siempre de una persona; `nil` si lleva el de la plantilla. Con señal: guardar encima de uno viejo borraría
+    /// lo que otro puso.
+    func deSiempre(userId: Int) async throws -> HorarioDeSiempre? {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.get("me/kpis/horarios")
+        return try JSONDecoder().decode([HorarioDeSiempre].self, from: data).first { $0.userId == userId }
+    }
+
+    /// Con todo vacío regresa a la plantilla.
+    func guardarDeSiempre(_ cuerpo: HorarioDeSiempreCuerpo) async throws {
+        _ = try await ApiClient.shared.postJSON("me/kpis/horarios", body: cuerpo, soloEnLinea: true)
     }
 
     /// Quita lo puesto para ese día: vuelve su horario de siempre.

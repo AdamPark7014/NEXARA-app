@@ -2,11 +2,13 @@ package mx.nexara.mobile.nativeapp.data.api
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 
 /**
@@ -18,6 +20,8 @@ import retrofit2.http.Path
  * | Lista         | `GET employee-payments`              | `CONTABILIDAD_VIEW`   |
  * | Registrar     | `POST employee-payments` (multipart) | `CONTABILIDAD_MANAGE` |
  * | Marcar pagado | `PATCH employee-payments/:id/pagado` | `CONTABILIDAD_MANAGE` |
+ * | Corregir      | `PATCH employee-payments/:id`        | dirección             |
+ * | Anular        | `DELETE employee-payments/:id`       | dirección             |
  *
  * La lista va **sin parámetros**, igual que la web: filtra en el navegador sobre la lista completa.
  * Aquí se hace lo mismo en `PagosRules`, porque si el teléfono acotara el periodo y la web no, la misma
@@ -63,6 +67,19 @@ interface EmployeePaymentsApi {
     /** Sin cuerpo: el controlador no lee ninguno. Levanta la póliza contable. */
     @PATCH("employee-payments/{id}/pagado")
     suspend fun marcarPagado(@Path("id") id: Long): PagoEmpleadoDto
+
+    /** Solo los campos que cambiaron (`CorregirPagoRules.cambios`); el comprobante se suma a los que ya tenía. */
+    @Multipart
+    @PATCH("employee-payments/{id}")
+    suspend fun corregir(
+        @Path("id") id: Long,
+        @PartMap cambios: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part files: MultipartBody.Part?,
+    ): PagoEmpleadoDto
+
+    /** Lo anula y lo quita de la lista; si tenía póliza, la revierte. */
+    @DELETE("employee-payments/{id}")
+    suspend fun anular(@Path("id") id: Long): PagoEmpleadoDto
 }
 
 /** El empleado del pago, o quien lo capturó. Es un `User` de Prisma recortado. */

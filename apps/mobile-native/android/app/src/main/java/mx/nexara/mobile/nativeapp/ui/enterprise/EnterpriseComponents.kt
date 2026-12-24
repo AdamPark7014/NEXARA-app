@@ -133,7 +133,7 @@ object NxColors {
 /** Radios del sistema (8 · 12 · 16 · píldora) y la altura del botón principal. */
 object NxDimens {
     /** Tarjetas y paneles. */
-    val PanelRadius = 20.dp
+    val PanelRadius = 22.dp
     /** Controles: botones y campos grandes. */
     val ControlRadius = 12.dp
     /** Hojas y diálogos: el mismo radio que las tarjetas. */
@@ -141,7 +141,7 @@ object NxDimens {
     /** Sin sombra difusa: la tarjeta se define por su borde de 1 px. */
     val PanelElevation = 0.dp
     /** Acción principal en el teléfono: se toca con el pulgar y con guantes. */
-    val PrimaryButtonHeight = 54.dp
+    val PrimaryButtonHeight = 50.dp
     /** Botón compacto (barra y filas de lista): 40 dp visibles, el toque de 48 lo da su caja. */
     val BotonCompactoAlto = 40.dp
     /** Acción principal del dock de detalle (al alcance del pulgar). */
@@ -582,15 +582,15 @@ fun NxSearchField(
         singleLine = true,
         enabled = enabled,
         textStyle = MaterialTheme.typography.bodyMedium,
-        // Buscador relleno y sin marco, con esquinas de 12: el mismo de iPhone.
-        shape = RoundedCornerShape(12.dp),
+        // Buscador de tarjeta con filo fino, el mismo de iPhone.
+        shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedContainerColor = nxRelleno(),
-            unfocusedContainerColor = nxRelleno(),
-            disabledContainerColor = nxRelleno(),
+            unfocusedBorderColor = NxColors.Border,
+            disabledBorderColor = NxColors.BorderSubtle,
+            focusedContainerColor = NxColors.Card,
+            unfocusedContainerColor = NxColors.Card,
+            disabledContainerColor = NxColors.Card,
             cursorColor = NxTheme.acento,
             focusedLeadingIconColor = NxTheme.acentoTexto,
         ),
@@ -741,7 +741,7 @@ fun NxScreenScaffold(
     cabeceraFija: (@Composable () -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = NxColors.Surface) {
+    Surface(modifier = modifier.fillMaxSize(), color = nxColorDeFondo(), contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.fillMaxSize()) {
             cabeceraFija?.invoke()
             Box(Modifier.weight(1f).fillMaxWidth()) {
