@@ -119,7 +119,7 @@ struct ProyectosView: View {
                         // cuenta) y sin buscador dentro del scroll (es el del sistema, bajo el título): la primera fila sube.
                         NxAgrupadaLista(visibles) { proyecto in
                             NavigationLink {
-                                ProyectoDetalleView(proyectoId: proyecto.id)
+                                ProyectoDetalleView(proyectoId: proyecto.id, onPasado: { Task { await cargar() } })
                                     .nxBrandNavBar(title: "Proyecto")
                             } label: {
                                 TarjetaDeProyecto(proyecto: proyecto, resaltado: proyecto.id == resaltarId)

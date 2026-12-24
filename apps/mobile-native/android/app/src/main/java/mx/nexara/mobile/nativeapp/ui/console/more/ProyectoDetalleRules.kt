@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.data.api.PasadoAComercialDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.data.api.ProyectoAlcanceDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
@@ -13,6 +14,26 @@ import mx.nexara.mobile.nativeapp.data.api.ProyectoEtapaDto
  * Sin Android: se prueba en la JVM (`ProyectoDetalleRulesTest`). Espejo: `ProyectoDetalleRules.swift`.
  */
 object ProyectoDetalleRules {
+    /** Lo que se mueve, antes de confirmar: no se deshace desde la app. */
+    fun preguntaComercial(cliente: String?): String =
+        "Deja de ser proyecto y pasa a la parte comercial de ${cliente?.trim()?.ifEmpty { null } ?: "su cliente"}, con sus actividades, " +
+            "cotizaciones, documentos y reuniones. El proyecto queda cancelado y no se puede regresar desde aquí."
+
+    /** «Quedó con «IPADE»: 3 actividades y 1 cotización.» */
+    fun avisoDeComercial(r: PasadoAComercialDto): String {
+        val m = r.movidas
+        val partes = listOf(
+            Triple(m?.actividades, "actividad", "actividades"),
+            Triple(m?.cotizaciones, "cotización", "cotizaciones"),
+            Triple(m?.documentos, "documento", "documentos"),
+            Triple(m?.reuniones, "reunión", "reuniones"),
+        ).mapNotNull { (n, una, varias) -> n?.takeIf { it > 0 }?.let { "$it ${if (it == 1) una else varias}" } }
+        val quien = r.clienteFinal?.nombre?.trim()?.ifEmpty { null }?.let { "«$it»" } ?: "su cliente comercial"
+        if (partes.isEmpty()) return "Quedó con $quien. No tenía nada más que mover."
+        val lista = if (partes.size == 1) partes[0] else partes.dropLast(1).joinToString(", ") + " y " + partes.last()
+        return "Quedó con $quien: $lista."
+    }
+
     /** Las pestañas de la ficha, en el orden de la web (`erp/proyectos/[id]/page.tsx`, 13-12-2026). */
     enum class Seccion(val etiqueta: String) {
         RESUMEN("Resumen"),

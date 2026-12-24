@@ -237,6 +237,9 @@ internal object ConsoleRoutes {
     /** Marca en la lista de Reuniones: se creó o cambió una (o terminó una grabación) y toca releerla. */
     const val REUNIONES_CHANGED_KEY = "reuniones_cambiaron"
 
+    /** Marca en la lista de Proyectos: uno pasó a Comercial y toca releerla. */
+    const val PROYECTOS_CHANGED_KEY = "proyectos_cambiaron"
+
     fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
 
     /** Almacén (`/erp/almacen`): existencias, bajo mínimo y movimientos; quien opera, además, el escáner. */
@@ -1303,9 +1306,14 @@ fun ConsoleNavHost(
                     mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen(onOpenActivity = { id -> openActivity(id, null) })
                 }
             }
-            nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) { entry ->
+                val recargar by entry.savedStateHandle
+                    .getStateFlow(ConsoleRoutes.PROYECTOS_CHANGED_KEY, false)
+                    .collectAsState()
                 if (CoreExtraModule.PROYECTOS in extras) {
                     ProyectosScreen(
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.PROYECTOS_CHANGED_KEY] = false },
                         resaltarId = proyectoResaltado,
                         onOpenProyecto = { id ->
                             navController.navigate("console/proyectos/$id") { launchSingleTop = true }
@@ -1436,6 +1444,10 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.PROYECTOS in extras && id != null) {
                     ProyectoDetalleScreen(
                         proyectoId = id,
+                        onSalir = {
+                            navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.PROYECTOS_CHANGED_KEY, true)
+                            navController.popBackStack()
+                        },
                         onOpenActivity = openActivity,
                         onNuevaActividad = { navController.navigate(ConsoleRoutes.selfAssignEnProyecto(id)) { launchSingleTop = true } },
                         onAbrirCotizacion = { cot -> navController.navigate(ConsoleRoutes.cotizacionDetalle(cot)) { launchSingleTop = true } },

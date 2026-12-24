@@ -72,7 +72,9 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.clients.ClientsRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
+import mx.nexara.mobile.nativeapp.data.console.NuevoProyectoRepository
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -105,11 +107,16 @@ data class ProyectoDetalleUiState(
     val expediente: ProyectoExpedienteDto? = null,
     /** «Dinero del proyecto»: solo si la API deja ver costos (si contesta 403, la tarjeta no sale). */
     val dinero: mx.nexara.mobile.nativeapp.data.api.CostosProyectoDto? = null,
+    /** «Pasar a Comercial»: solo dirección general (el mismo permiso que eliminar); sin respuesta no se ofrece. */
+    val puedePasarAComercial: Boolean = false,
+    /** Ya pasó: lo que se dice antes de salir de la ficha. */
+    val pasado: String? = null,
 )
 
 class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CoreExtrasRepository(app.applicationContext)
     private val auth = AuthRepository(app.applicationContext)
+    private val altas = NuevoProyectoRepository(app.applicationContext)
 
     private val _state = MutableStateFlow(ProyectoDetalleUiState())
     val state: StateFlow<ProyectoDetalleUiState> = _state
@@ -131,6 +138,10 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { repo.expedienteProyecto(id) }.onSuccess { r -> _state.update { it.copy(expediente = r) } }
         }
         viewModelScope.launch {
+            runCatching { ClientsRepository(getApplication()).permissions() }
+                .onSuccess { r -> _state.update { it.copy(puedePasarAComercial = r.puedeEliminar) } }
+        }
+        viewModelScope.launch {
             runCatching { repo.costosProyecto(id) }.onSuccess { r -> _state.update { it.copy(dinero = r) } }
         }
         viewModelScope.launch {
@@ -149,6 +160,19 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
     fun actualizado(p: ProyectoDetalleDto) = _state.update { it.copy(proyecto = p) }
 
     fun planeacionGuardada(p: ProyectoPlaneacionDto) = _state.update { it.copy(planeacion = p) }
+
+    fun pasarAComercial(id: Long) {
+        if (_state.value.cambiando) return
+        _state.update { it.copy(cambiando = true, errorCambio = null) }
+        viewModelScope.launch {
+            try {
+                val r = altas.pasarAComercial(id)
+                _state.update { it.copy(cambiando = false, pasado = ProyectoDetalleRules.avisoDeComercial(r)) }
+            } catch (e: Throwable) {
+                _state.update { it.copy(cambiando = false, errorCambio = e.toUserMessage("No se pudo pasar el proyecto a Comercial")) }
+            }
+        }
+    }
 
     fun cambiarEstado(id: Long, estado: String, motivo: String?, fechaDeEntrega: String? = null) {
         if (_state.value.cambiando) return
@@ -180,11 +204,14 @@ fun ProyectoDetalleScreen(
     onNuevaActividad: (() -> Unit)? = null,
     /** «Siguiente paso: facturar» abre la cotización; `null` = no se ofrece. */
     onAbrirCotizacion: ((Long) -> Unit)? = null,
+    /** El proyecto ya no existe como tal: regresa a la lista. */
+    onSalir: () -> Unit = {},
     vm: ProyectoDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
     var seccionNombre by rememberSaveable { mutableStateOf(ProyectoDetalleRules.Seccion.RESUMEN.name) }
     var accionPedida by remember { mutableStateOf<ProyectoDetalleRules.AccionDeEstado?>(null) }
+    var preguntaComercial by remember { mutableStateOf(false) }
     /** «Asignar <paso>» abierto (levantamiento, planos…), o null. */
     var pasoAsignando by remember { mutableStateOf<String?>(null) }
     var nuevaActividad by remember { mutableStateOf(false) }
@@ -282,6 +309,7 @@ fun ProyectoDetalleScreen(
                             ocupado = state.cambiando,
                             error = state.errorCambio,
                             onAccion = { accionPedida = it },
+                            onComercial = if (state.puedePasarAComercial) ({ preguntaComercial = true }) else null,
                             onEditar = if (puedeEditar) ({ seccionAEditar = null; editando = true }) else null,
                         )
                     }
@@ -545,6 +573,36 @@ fun ProyectoDetalleScreen(
         }
     }
 
+    if (preguntaComercial) {
+        AlertDialog(
+            onDismissRequest = { preguntaComercial = false },
+            title = { Text("¿Pasar a Comercial?") },
+            text = { Text(ProyectoDetalleRules.preguntaComercial(state.proyecto?.client?.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        preguntaComercial = false
+                        vm.pasarAComercial(proyectoId)
+                    },
+                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                ) { Text("Pasar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { preguntaComercial = false }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Volver") }
+            },
+        )
+    }
+    state.pasado?.let { aviso ->
+        AlertDialog(
+            onDismissRequest = onSalir,
+            title = { Text("Ya está en Comercial") },
+            text = { Text(aviso) },
+            confirmButton = {
+                TextButton(onClick = onSalir, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Listo") }
+            },
+        )
+    }
+
     accionPedida?.let { accion ->
         DialogoAccion(
             accion = accion,
@@ -567,6 +625,8 @@ private fun Cabecera(
     ocupado: Boolean,
     error: String?,
     onAccion: (ProyectoDetalleRules.AccionDeEstado) -> Unit,
+    /** «Pasar a Comercial»; `null` = quien mira no puede. */
+    onComercial: (() -> Unit)? = null,
     /** «Editar el plan»; `null` = quien mira no lo lleva. */
     onEditar: (() -> Unit)? = null,
 ) {
@@ -579,7 +639,7 @@ private fun Cabecera(
             // El mismo atraso que dice la lista («Retrasado 6 días»): antes la ficha solo decía «En curso».
             ProyectoDetalleRules.chipDeSalud(p.status, p.resumen)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
             Spacer(Modifier.weight(1f))
-            if (enMenu.isNotEmpty()) {
+            if (enMenu.isNotEmpty() || onComercial != null) {
                 Box {
                     IconButton(onClick = { menuAbierto = true }, enabled = !ocupado) {
                         Icon(Icons.Outlined.MoreHoriz, contentDescription = "Cambiar el estado del proyecto", tint = NxColors.BrandDark)
@@ -589,6 +649,12 @@ private fun Cabecera(
                             DropdownMenuItem(
                                 text = { Text(a.etiqueta, color = if (a.peligro) NxColors.DangerText else NxColors.Slate) },
                                 onClick = { menuAbierto = false; onAccion(a) },
+                            )
+                        }
+                        onComercial?.let {
+                            DropdownMenuItem(
+                                text = { Text("Pasar a Comercial", color = NxColors.Slate) },
+                                onClick = { menuAbierto = false; it() },
                             )
                         }
                     }

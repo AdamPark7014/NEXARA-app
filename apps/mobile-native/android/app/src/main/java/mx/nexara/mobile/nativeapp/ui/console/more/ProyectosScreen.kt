@@ -69,6 +69,9 @@ fun ProyectosScreen(
     onOpenProyecto: (Long) -> Unit = {},
     /** «Archivo» en la barra: lo vencido, que se ve y se reactiva (Adam, 18-12-2026). */
     onArchivo: (() -> Unit)? = null,
+    /** Se volvió de una ficha que dejó de ser proyecto: se relee la lista. */
+    recargar: Boolean = false,
+    onRecargaConsumida: () -> Unit = {},
 ) {
     var nuevo by rememberSaveable { mutableStateOf(false) }
     var verObra by rememberSaveable { mutableStateOf(false) }
@@ -87,6 +90,12 @@ fun ProyectosScreen(
     val grupoElegido by vm.grupo.collectAsState()
 
     LaunchedEffect(Unit) { vm.arrancar() }
+    LaunchedEffect(recargar) {
+        if (recargar) {
+            vm.refrescar()
+            onRecargaConsumida()
+        }
+    }
 
     val todos = state.datos.orEmpty()
     val delCliente = remember(todos, cliente) { cliente?.let { c -> todos.filter { it.client?.id == c.id } } ?: todos }

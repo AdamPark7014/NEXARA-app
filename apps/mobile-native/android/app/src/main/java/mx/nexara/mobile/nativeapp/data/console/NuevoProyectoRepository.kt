@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.CoreExtrasApi
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionesApi
 import mx.nexara.mobile.nativeapp.data.api.OperationalProjectDto
+import mx.nexara.mobile.nativeapp.data.api.PasadoAComercialDto
 import mx.nexara.mobile.nativeapp.data.api.SalesClientDto
 import mx.nexara.mobile.nativeapp.ui.console.more.NuevoProyectoRules
 
@@ -66,6 +67,9 @@ class NuevoProyectoRepository(context: Context) {
     /** Solo nombre y cliente, desde «Nueva actividad». Contesta el proyecto listo para elegirse. */
     suspend fun altaRapida(titulo: String, cliente: NuevoProyectoRules.Cliente): OperationalProjectDto =
         withContext(Dispatchers.IO) { api.altaRapidaDeProyecto(AltaRapidaProyectoRequest(titulo.trim(), cliente.id)) }
+
+    /** Mueve sus actividades, cotizaciones, documentos y reuniones; el proyecto queda cancelado. */
+    suspend fun pasarAComercial(id: Long): PasadoAComercialDto = withContext(Dispatchers.IO) { api.pasarAComercial(id) }
 
     private fun cliente(c: SalesClientDto) = NuevoProyectoRules.Cliente(
         id = c.id,

@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.data.api.ClienteComercialDto
+import mx.nexara.mobile.nativeapp.data.api.MovidasAComercialDto
+import mx.nexara.mobile.nativeapp.data.api.PasadoAComercialDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoAlcanceDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
@@ -162,5 +165,13 @@ class ProyectoDetalleRulesTest {
         assertEquals("Listo", ProyectoDetalleRules.etiquetaRequerimiento("CUMPLIDO"))
         assertEquals("Instalador", ProyectoDetalleRules.etiquetaRol(null, "INSTALADOR"))
         assertEquals("Jefe de obra", ProyectoDetalleRules.etiquetaRol("Jefe de obra", "INSTALADOR"))
+    }
+
+    @Test
+    fun `pasar a Comercial dice que se movio y a quien`() {
+        val r = PasadoAComercialDto(ClienteComercialDto("IPADE"), MovidasAComercialDto(actividades = 3, cotizaciones = 1, documentos = 0))
+        assertEquals("Quedó con «IPADE»: 3 actividades y 1 cotización.", ProyectoDetalleRules.avisoDeComercial(r))
+        assertEquals("Quedó con su cliente comercial. No tenía nada más que mover.", ProyectoDetalleRules.avisoDeComercial(PasadoAComercialDto()))
+        assertTrue(ProyectoDetalleRules.preguntaComercial(" ").contains("comercial de su cliente, con"))
     }
 }

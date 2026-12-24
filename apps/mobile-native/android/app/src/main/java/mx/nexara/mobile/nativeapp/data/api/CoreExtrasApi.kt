@@ -101,6 +101,10 @@ interface CoreExtrasApi {
     @POST("operational-projects/alta-rapida")
     suspend fun altaRapidaDeProyecto(@Body cuerpo: AltaRapidaProyectoRequest): OperationalProjectDto
 
+    /** Lo que no era obra pasa a la parte comercial del mismo cliente. Solo dirección general. */
+    @POST("operational-projects/{id}/pasar-a-comercial")
+    suspend fun pasarAComercial(@Path("id") id: Long): PasadoAComercialDto
+
     /** «¿Ya existe este cliente?» antes de darlo de alta. */
     @POST("ventas/clientes/parecidos")
     suspend fun clientesParecidos(@Body cuerpo: Map<String, String>): ClientesParecidosDto
@@ -900,3 +904,14 @@ data class ClientesParecidosDto(val parecidos: List<ClienteParecidoDto>? = null)
 
 /** [salesClientId]: el del padrón; la API lo activa en operación si hacía falta. */
 data class AltaRapidaProyectoRequest(val title: String, val salesClientId: Long)
+
+data class PasadoAComercialDto(val clienteFinal: ClienteComercialDto? = null, val movidas: MovidasAComercialDto? = null)
+
+data class ClienteComercialDto(val nombre: String? = null)
+
+data class MovidasAComercialDto(
+    val actividades: Int? = null,
+    val cotizaciones: Int? = null,
+    val documentos: Int? = null,
+    val reuniones: Int? = null,
+)

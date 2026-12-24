@@ -27,6 +27,32 @@ enum ProyectoDetalleRules {
         }
     }
 
+    /// Lo que se mueve, antes de confirmar: no se deshace desde la app.
+    static func preguntaComercial(_ cliente: String?) -> String {
+        let nombre = (cliente ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return "Deja de ser proyecto y pasa a la parte comercial de \(nombre.isEmpty ? "su cliente" : nombre), con sus actividades, "
+            + "cotizaciones, documentos y reuniones. El proyecto queda cancelado y no se puede regresar desde aquí."
+    }
+
+    /// «Quedó con «IPADE»: 3 actividades y 1 cotización.»
+    static func avisoDeComercial(_ r: PasadoAComercial) -> String {
+        let cuentas: [(Int?, String, String)] = [
+            (r.movidas?.actividades, "actividad", "actividades"),
+            (r.movidas?.cotizaciones, "cotización", "cotizaciones"),
+            (r.movidas?.documentos, "documento", "documentos"),
+            (r.movidas?.reuniones, "reunión", "reuniones"),
+        ]
+        let partes = cuentas.compactMap { cuenta -> String? in
+            guard let n = cuenta.0, n > 0 else { return nil }
+            return "\(n) \(n == 1 ? cuenta.1 : cuenta.2)"
+        }
+        let nombre = (r.clienteFinal?.nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let quien = nombre.isEmpty ? "su cliente comercial" : "«\(nombre)»"
+        guard let ultima = partes.last else { return "Quedó con \(quien). No tenía nada más que mover." }
+        let lista = partes.count == 1 ? ultima : partes.dropLast().joined(separator: ", ") + " y " + ultima
+        return "Quedó con \(quien): \(lista)."
+    }
+
     /// «Que un proyecto solo vea lo que tiene que ver» (Adam 18-12, API 438f101). Sin `miPapel`, como antes.
     static func gestiona(_ p: ProyectoDetalle) -> Bool { p.miPapel?.gestiona ?? true }
     static func veDinero(_ p: ProyectoDetalle) -> Bool { p.miPapel?.veDinero ?? true }
@@ -205,6 +231,8 @@ enum ProyectoDetalleRules {
 /// SIEMPRE con chip y el avance con la barra plana de un color y su número.
 struct ProyectoDetalleView: View {
     let proyectoId: Int
+    /// Pasó a Comercial y ya no es proyecto: la lista se vuelve a leer.
+    var onPasado: () -> Void = {}
 
     @State private var proyecto: ProyectoDetalle?
     @State private var cargando = true
@@ -212,6 +240,12 @@ struct ProyectoDetalleView: View {
     @State private var accionPedida: ProyectoDetalleRules.AccionDeEstado?
     @State private var ocupado = false
     @State private var errorCambio: String?
+    /// «Pasar a Comercial»: solo dirección general (el mismo permiso que eliminar); sin respuesta no se ofrece.
+    @State private var puedePasarAComercial = false
+    @State private var preguntaComercial = false
+    /// Ya pasó: lo que se dice antes de salir de la ficha.
+    @State private var pasado: String?
+    @Environment(\.dismiss) private var salir
     /// «Nueva actividad» del proyecto: se elige el tipo (levantamiento incluido) y a quién le toca.
     @State private var nuevaActividad = false
     /// «Asignar <paso>» (levantamiento, planos…) abierto, o nil (18-12-2026).
@@ -267,6 +301,21 @@ struct ProyectoDetalleView: View {
         // Visor de los documentos (PDF, imágenes…) y su aviso «Abriendo archivo…» / «No se pudo abrir».
         .modifier(ChatAttachmentPresenter(viewer: visorDeDocumentos, uploading: false))
         .task { if proyecto == nil { await cargar() } }
+        .task { puedePasarAComercial = (try? await ClientesRepository.shared.permissions())?.puedeEliminar ?? false }
+        .alert("¿Pasar a Comercial?", isPresented: $preguntaComercial) {
+            Button("Pasar") { pasarAComercial() }
+            Button("Volver", role: .cancel) {}
+        } message: {
+            Text(ProyectoDetalleRules.preguntaComercial(proyecto?.client?.name))
+        }
+        .alert("Ya está en Comercial", isPresented: Binding(get: { pasado != nil }, set: { if !$0 { pasado = nil } })) {
+            Button("Listo") {
+                onPasado()
+                salir()
+            }
+        } message: {
+            Text(pasado ?? "")
+        }
         // Hoja única del sistema: «Volver» a la izquierda y la acción a la derecha (cancelar pide motivo).
         .sheet(item: $accionPedida) { accion in
             HojaAccionDeEstado(
@@ -523,10 +572,13 @@ struct ProyectoDetalleView: View {
                     NxStatusChip(text: salud.texto, tone: salud.tono).fixedSize()
                 }
                 Spacer(minLength: 0)
-                if !enMenu.isEmpty {
+                if !enMenu.isEmpty || puedePasarAComercial {
                     Menu {
                         ForEach(enMenu) { a in
                             Button(role: a.peligro ? .destructive : nil) { accionPedida = a } label: { Text(a.etiqueta) }
+                        }
+                        if puedePasarAComercial {
+                            Button("Pasar a Comercial") { preguntaComercial = true }
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -702,6 +754,20 @@ struct ProyectoDetalleView: View {
             self.error = error.toUserMessage(fallback: "No se pudo abrir el proyecto")
         }
         cargando = false
+    }
+
+    private func pasarAComercial() {
+        guard !ocupado else { return }
+        ocupado = true
+        errorCambio = nil
+        Task { @MainActor in
+            do {
+                pasado = ProyectoDetalleRules.avisoDeComercial(try await NuevoProyectoRepository.pasarAComercial(proyectoId))
+            } catch {
+                errorCambio = error.toUserMessage(fallback: "No se pudo pasar el proyecto a Comercial")
+            }
+            ocupado = false
+        }
     }
 
     private func cambiar(_ accion: ProyectoDetalleRules.AccionDeEstado, _ motivo: String) {
