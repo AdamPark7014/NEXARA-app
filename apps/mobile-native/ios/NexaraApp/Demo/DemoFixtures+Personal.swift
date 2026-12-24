@@ -23,6 +23,14 @@ extension DemoStore {
             }
             return dj(["id": 990, "nombre": "Persona nueva", "email": "persona.nueva@aurora.example"])
         case "bajas": return method == "GET" ? [DemoJSON]() as Any : dj(["ok": true])
+        case "orgchart":
+            func rama(_ jefe: Int?) -> [DemoJSON] {
+                DemoData.people.filter { $0.managerId == jefe }.map { p in
+                    dj(["id": p.id, "nombre": p.nombre, "puesto": p.puesto, "managerId": p.managerId as Any? ?? NSNull(),
+                        "department": dj(["id": 20, "nombre": p.departamento]), "children": rama(p.id)])
+                }
+            }
+            return rama(nil)
         case "hr-staff": return DemoData.people.map { fxEmpleado($0) }
         default:
             guard parts.count > 2, Int(sub) != nil else { return nil }

@@ -135,8 +135,8 @@ object CoreMenu {
 
     /**
      * Los de «Más» que todo el personal tiene: herramientas, vehículos y
-     * viáticos (ver [CoreExtraModule.paraTodoElPersonal]). El organigrama no va
-     * en el teléfono: es una pantalla de escritorio.
+     * viáticos (ver [CoreExtraModule.paraTodoElPersonal]). El organigrama no es
+     * un módulo: está en el Perfil y, para dirección y RH, en Usuarios.
      */
     private val EVERYONE_EXTRAS = listOf(
         CoreExtraModule.HERRAMIENTAS,

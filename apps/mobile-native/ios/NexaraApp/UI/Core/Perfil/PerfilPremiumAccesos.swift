@@ -50,6 +50,7 @@ struct PerfilAccesoDato: Identifiable {
         case viaticos
         case ausencias
         case miGente
+        case organigrama
         case accion(() -> Void)
     }
 
@@ -188,6 +189,13 @@ struct PerfilPremiumAccesos: View {
         case .miGente:
             NavigationLink {
                 MiGenteView().nxBrandNavBar(title: "Mi gente")
+            } label: {
+                renglon(acceso)
+            }
+            .buttonStyle(NxPressableStyle())
+        case .organigrama:
+            NavigationLink {
+                OrganigramaPantalla().nxBrandNavBar(title: "Organigrama")
             } label: {
                 renglon(acceso)
             }

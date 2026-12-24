@@ -419,7 +419,7 @@ final class ApiClient {
         // Personal (24-12-2026): un alta lleva una contraseña, que no debe quedar en el teléfono; las bajas, incidencias, medidas y cargos
         // los decide el servidor en el momento.
         if path == "users/delegated" || path.hasPrefix("users/delegated/") || path == "users/bajas" { return true }
-        if path.hasPrefix("users/"), ["/unlock", "/sessions/revoke-all", "/mfa/quitar", "/cotizaciones-abiertas/pasar"].contains(where: { path.hasSuffix($0) }) {
+        if path.hasPrefix("users/"), ["/unlock", "/sessions/revoke-all", "/mfa/quitar", "/cotizaciones-abiertas/pasar", "/manager", "/lateral"].contains(where: { path.hasSuffix($0) }) {
             return true
         }
         // El expediente laboral también: lleva sueldo, CLABE y documentos.

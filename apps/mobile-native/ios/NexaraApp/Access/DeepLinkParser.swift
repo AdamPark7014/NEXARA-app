@@ -237,7 +237,7 @@ enum DeepLinkParser {
             return .core(extraLink(.viaticos, entityId: positiveInt64(second) ?? positiveInt64(params["highlight"])))
         case "hr":
             // Nada de RH existe en Core; el organigrama (`/erp/hr/orgchart`,
-            // `/erp/organigrama`) es de escritorio y la app ya no lo tiene.
+            // `/erp/organigrama`) no es un módulo: se abre desde el Perfil o Usuarios.
             return .core(CoreLink.home)
         case "cotizaciones":
             // `/erp/cotizaciones/:id` conserva el id (el chat abre esa cotización).

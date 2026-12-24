@@ -15,6 +15,19 @@ struct EmpleadoRef: Decodable, Equatable, Identifiable {
     var isActive: Bool?
 }
 
+/// Una persona del organigrama con su gente dentro (`users/orgchart`).
+struct PersonaOrg: Decodable, Equatable, Identifiable {
+    var id: Int
+    var nombre: String?
+    var puesto: String?
+    var avatarUrl: String?
+    var managerId: Int?
+    /// Se dibuja al lado de esa persona. No es mando: su jefe sigue siendo `managerId`.
+    var lateralDeId: Int?
+    var department: EmpleadoRef?
+    var children: [PersonaOrg]?
+}
+
 struct PersonaDeEquipo: Decodable, Equatable, Identifiable {
     var id: Int
     var nombre: String?

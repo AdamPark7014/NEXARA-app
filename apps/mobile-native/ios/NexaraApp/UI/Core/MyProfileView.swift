@@ -259,6 +259,20 @@ struct MyProfileView: View {
                 )
             )
         }
+        // Dirección y RH lo tienen en Usuarios.
+        if personal, let user = session.currentUser, !CoreNavigation.extraModules(for: user).contains(.usuarios) {
+            lista.append(
+                PerfilAccesoDato(
+                    id: "organigrama",
+                    titulo: "Organigrama",
+                    subtitulo: "Quién reporta a quién",
+                    simbolo: "person.3.fill",
+                    tinta: PerfilTintas.datos,
+                    destino: .organigrama,
+                    identificador: "perfil-acceso-organigrama"
+                )
+            )
+        }
         lista.append(
             PerfilAccesoDato(
                 id: "datos",

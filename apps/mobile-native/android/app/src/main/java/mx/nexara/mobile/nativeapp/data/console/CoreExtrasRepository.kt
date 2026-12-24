@@ -20,7 +20,7 @@ import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 
 /**
  * Lectura de los tres módulos de consulta de «Más»: KPIs del equipo, proyectos
- * y almacén. (El organigrama se quedó en la web: es una pantalla de escritorio.)
+ * y almacén. (El organigrama está en `PersonalRepository`.)
  *
  * Son de solo lectura a propósito: lo que mueve inventario desde el teléfono (el escáner) vive en
  * `EscaneoRepository`. Lo que la app no hace, lo dice la pantalla; no hay ningún

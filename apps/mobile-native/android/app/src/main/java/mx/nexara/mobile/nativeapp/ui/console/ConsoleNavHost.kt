@@ -268,6 +268,7 @@ internal object ConsoleRoutes {
 
     /** «Mi gente» (`/erp/perfiles`): quien tiene personal a su cargo lo da de alta y corrige sus datos. */
     const val MiGente = "console/mi-gente"
+    const val Organigrama = "console/organigrama"
 
     fun reciboDetalle(id: Long): String = "console/recibos/$id"
 
@@ -398,7 +399,7 @@ internal object ConsoleRoutes {
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
         FacturaDetalle, NuevaFactura, EditarFactura,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
-        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, MiGente,
+        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, MiGente, Organigrama,
     )
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -816,6 +817,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.PagosEmpleados -> "Nómina"
         ConsoleRoutes.Ausencias -> "Vacaciones y permisos"
         ConsoleRoutes.MiGente -> "Mi gente"
+        ConsoleRoutes.Organigrama -> "Organigrama"
         ConsoleRoutes.Recibos -> "Mis recibos de nómina"
         ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
         ConsoleRoutes.Gastos -> "Gastos"
@@ -1237,6 +1239,7 @@ fun ConsoleNavHost(
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenMiGente = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.MiGente) { launchSingleTop = true } }),
+                    onOpenOrganigrama = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.Organigrama) { launchSingleTop = true } }),
                     onOpenAusencias = { navController.navigate(ConsoleRoutes.Ausencias) { launchSingleTop = true } },
                     onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
                     onAbrirLoTuyo = { parte ->
@@ -1637,6 +1640,7 @@ fun ConsoleNavHost(
                     pide = !mx.nexara.mobile.nativeapp.access.PlatformAccounts.isNonEmployeeEmail(userAlDia?.email),
                 )
             }
+            nxComposable(ConsoleRoutes.Organigrama, style = NxNavAnimStyle.Push) { mx.nexara.mobile.nativeapp.ui.console.usuarios.OrganigramaScreen() }
             nxComposable(ConsoleRoutes.MiGente, style = NxNavAnimStyle.Push) { mx.nexara.mobile.nativeapp.ui.console.usuarios.MiGenteScreen() }
             // Mis recibos de nómina: lo propio de cada persona. El API decide qué recibos son suyos (403 si no lo es).
             nxComposable(ConsoleRoutes.Recibos, style = NxNavAnimStyle.Push) {

@@ -54,6 +54,16 @@ interface PersonalApi {
     @POST("users/bajas")
     suspend fun solicitarBaja(@Body cuerpo: SolicitarBajaBody): ResponseBody
 
+    /** El organigrama: quien no tiene jefe (o lo tiene fuera del mapa) arriba, y su gente dentro. Lo lee todo el personal. */
+    @GET("users/orgchart")
+    suspend fun organigrama(): List<PersonaOrgDto>
+
+    @PATCH("users/{id}/manager")
+    suspend fun cambiarJefe(@Path("id") id: Long, @Body cuerpo: CambiarJefeBody): ResponseBody
+
+    @PATCH("users/{id}/lateral")
+    suspend fun colocarAlLado(@Path("id") id: Long, @Body cuerpo: ColocarAlLadoBody): ResponseBody
+
     @GET("users/hr-staff")
     suspend fun personal(): List<EmpleadoRefDto>
 
@@ -171,6 +181,24 @@ data class ContextoPersonalDto(
 data class PersonaCreadaDto(val id: Long = 0, val nombre: String? = null, val email: String? = null, val roleKey: String? = null)
 
 data class PersonaActivaBody(val activo: Boolean)
+
+data class PersonaOrgDto(
+    val id: Long = 0,
+    val nombre: String? = null,
+    val puesto: String? = null,
+    val avatarUrl: String? = null,
+    val managerId: Long? = null,
+    /** Se dibuja al lado de esa persona. No es mando: su jefe sigue siendo `managerId`. */
+    val lateralDeId: Long? = null,
+    val department: UsuarioRefDto? = null,
+    val children: List<PersonaOrgDto>? = null,
+)
+
+/** Sin `managerId` la API lo deja sin jefe. */
+data class CambiarJefeBody(val managerId: Long?)
+
+/** Sin `lateralDeId` la API lo regresa a su lugar. */
+data class ColocarAlLadoBody(val lateralDeId: Long?)
 
 data class CotizacionAbiertaDto(val id: Long? = null)
 

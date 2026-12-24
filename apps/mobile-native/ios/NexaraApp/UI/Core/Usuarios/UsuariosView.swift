@@ -33,6 +33,7 @@ struct UsuariosView: View {
                 NxUnderlineTabs(tabs: PersonalRules.Pestana.allCases.map { NxUnderlineTab(id: $0, title: $0.rawValue) }, selection: $pestana)
                 switch pestana {
                 case .cuentas: cuentas
+                case .organigrama: OrganigramaView(editable: direccion)
                 case .incidencias: IncidenciasPersonalView(puedeEscribir: direccion || esRh, puedeAplicar: direccion)
                 case .medidas: MedidasPersonalView()
                 case .cargos: CargosPersonalView(decide: !esRh)

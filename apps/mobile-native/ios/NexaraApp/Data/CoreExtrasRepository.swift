@@ -1082,7 +1082,7 @@ struct AlmacenConsulta {
 
 /// Lectura de los tres módulos de consulta. Solo lectura a propósito: lo que mueve
 /// inventario desde el teléfono (el escáner) vive en `EscaneoRepository`.
-/// (El organigrama se quedó en la web.)
+/// (El organigrama está en `PersonalRepository`.)
 final class CoreExtrasRepository {
     static let shared = CoreExtrasRepository()
     private let api = ApiClient.shared

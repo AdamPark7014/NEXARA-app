@@ -6,7 +6,7 @@ enum PersonalRules {
     typealias Opcion = (clave: String, nombre: String)
 
     enum Pestana: String, CaseIterable, Identifiable {
-        case cuentas = "Cuentas", incidencias = "Incidencias", medidas = "Medidas", cargos = "Cargos"
+        case cuentas = "Cuentas", organigrama = "Organigrama", incidencias = "Incidencias", medidas = "Medidas", cargos = "Cargos"
         case evaluaciones = "Evaluaciones"
         var id: String { rawValue }
     }
