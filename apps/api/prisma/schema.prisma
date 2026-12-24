@@ -3916,6 +3916,8 @@ enum NotificationType {
   SOPORTE_CASO
   /// Un ticket de servicio pasó su tiempo límite sin resolverse (aviso único, 19-12).
   SERVICIO_TIEMPO_VENCIDO
+  /// Le asignaron un ticket de servicio (24-12).
+  SERVICIO_ASIGNADO
 }
 
 model Notification {

@@ -1,0 +1,488 @@
+/* Servicios · tarjetas de tickets y la ficha del elegido (maqueta del 24-12-2026). */
+
+/* ─── Tarjeta de la lista ──────────────────────────────────────────────── */
+
+/* En la ficha del cliente va sin MaestroDetalle: el contenedor lo trae la propia lista. */
+.lista {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: lista;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.nadie {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: 50%;
+  color: var(--ui-fg-3);
+}
+
+.nadie svg {
+  width: 17px;
+  height: 17px;
+}
+
+.texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rotulo {
+  font-family: var(--ui-font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+  overflow-wrap: anywhere;
+}
+
+.rotulo b {
+  font-weight: 600;
+  color: var(--ui-danger-text);
+}
+
+.que {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.donde {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+@container lista (max-width: 420px) {
+  .fila {
+    align-items: start;
+  }
+
+  .fila > :last-child {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+/* ─── Panel del elegido (container `panel`) ────────────────────────────── */
+
+.panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px 22px;
+}
+
+.panel > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.arriba {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.arriba .rotulo {
+  flex: 1;
+  min-width: 0;
+}
+
+.mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-3);
+  cursor: pointer;
+}
+
+.mas:hover,
+.mas[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+}
+
+.titulo {
+  margin-top: -4px !important;
+  font-family: var(--ui-font-display);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin-top: -8px !important;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+}
+
+.sub a {
+  color: var(--ui-brand-text);
+  text-underline-offset: 3px;
+}
+
+.descripcion {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resolucion {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+  background: var(--ui-success-bg);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.resolucion b {
+  font-weight: 650;
+}
+
+.resolucion p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resolucion small {
+  font-size: 12.5px;
+  color: var(--ui-fg-2);
+}
+
+/* ─── Visitas ──────────────────────────────────────────────────────────── */
+
+.visitas {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: visitas;
+}
+
+.visita {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+  background: var(--ui-surface-sunken);
+}
+
+.visitaCabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.visitaQuien {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ui-fg-2);
+}
+
+.visitaTitulo {
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: normal;
+  color: var(--ui-fg);
+}
+
+.horas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.horas > div {
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+}
+
+.horas dt {
+  font-family: var(--ui-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.horas dd {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.horas [data-aviso] {
+  color: var(--ui-warning-text);
+}
+
+.evidencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 12px;
+}
+
+.fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.foto,
+.hueco {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 76px;
+  height: 94px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.foto {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-active);
+}
+
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Sobre una foto: siempre letra clara en fondo oscuro, en los dos temas. */
+.foto span {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(10 12 18 / 72%);
+  font-family: var(--ui-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.foto:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.hueco {
+  place-content: center;
+  place-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px dashed var(--ui-border-strong);
+  color: var(--ui-fg-3);
+  text-align: center;
+}
+
+.hueco svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hueco[data-sube] {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ui-fg-2);
+  cursor: pointer;
+}
+
+.hueco[data-sube]:hover {
+  background: var(--ui-hover);
+}
+
+.hueco[data-sube]:focus-within {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+}
+
+.hueco input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.nota {
+  flex: 1 1 180px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+}
+
+.aviso svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--ui-fg-3);
+}
+
+@container visitas (max-width: 260px) {
+  .horas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ─── Qué sigue ────────────────────────────────────────────────────────── */
+
+/* Con muchas visitas el panel se desplaza por dentro: el siguiente paso se queda a la mano. */
+.sigue {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  margin: 0 -22px -22px !important;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.sigue:empty {
+  display: none;
+}
+
+.forma {
+  display: grid;
+  gap: 12px;
+}
+
+.botones {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.botones > * {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.pista {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ui-fg-3);
+  text-align: center;
+}
+
+.historial {
+  padding: 14px 18px 18px;
+}
+
+.campos {
+  display: grid;
+  gap: 14px;
+}
+
+.dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+@container panel (max-width: 380px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .sigue {
+    margin: 0 -16px -16px !important;
+    padding: 14px 16px;
+  }
+
+  .titulo {
+    font-size: 19px;
+  }
+
+  .botones {
+    grid-auto-flow: row;
+  }
+}
+
+@media (max-width: 420px) {
+  .botones {
+    grid-auto-flow: row;
+  }
+}
+
+@media (pointer: coarse) {
+  .mas {
+    width: 44px;
+    height: 44px;
+  }
+}
