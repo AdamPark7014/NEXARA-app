@@ -301,6 +301,8 @@ fun NxSheet(
     onAccion: (() -> Unit)? = null,
     accionHabilitada: Boolean = true,
     accionCargando: Boolean = false,
+    /** Por qué la acción está apagada: se lee sobre el botón mientras no se pueda tocar (iOS `disabledReason`). */
+    motivoDeshabilitada: String? = null,
     /** Segunda decisión, en texto de peligro bajo la primaria («Rechazar»). */
     etiquetaDestructiva: String? = null,
     onDestructiva: (() -> Unit)? = null,
@@ -327,6 +329,7 @@ fun NxSheet(
             onAccion = onAccion,
             accionHabilitada = accionHabilitada,
             accionCargando = accionCargando,
+            motivoDeshabilitada = motivoDeshabilitada,
             etiquetaDestructiva = etiquetaDestructiva,
             onDestructiva = onDestructiva,
             etiquetaCancelar = etiquetaCancelar,
@@ -354,6 +357,7 @@ internal fun NxHojaContenido(
     onDestructiva: (() -> Unit)?,
     etiquetaCancelar: String?,
     pie: (@Composable ColumnScope.() -> Unit)? = null,
+    motivoDeshabilitada: String? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
         Column(
@@ -422,6 +426,15 @@ internal fun NxHojaContenido(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    motivoDeshabilitada?.takeIf { it.isNotBlank() && !accionHabilitada && !accionCargando }?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NxColors.Muted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        )
+                    }
                     NxPrimaryButton(
                         text = etiquetaAccion,
                         onClick = onAccion,

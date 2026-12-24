@@ -467,6 +467,7 @@ private fun HojaAnular(
         onAccion = { onAnular(motivo) },
         accionHabilitada = !enviando && falta == null,
         accionCargando = enviando,
+        motivoDeshabilitada = falta,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -489,7 +490,6 @@ private fun HojaAnular(
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
