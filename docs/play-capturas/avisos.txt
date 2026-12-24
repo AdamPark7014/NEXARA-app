@@ -1,8 +1,7 @@
-no encontré «^No autorizado»
 no encontré «^Luis Fernando»
 tecnico-perfil-abajo: ['No se pudo cargar el perfil', 'Reintentar']
-    566 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-    162 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    468 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    123 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
      20 direccion	VACIO	GET	/api/chat/asistente/estado
      13 direccion	VACIO	GET	/api/attendance/estado-jornada
       4 tecnico	VACIO	GET	/api/chat/asistente/estado
@@ -12,6 +11,7 @@ tecnico-perfil-abajo: ['No se pudo cargar el perfil', 'Reintentar']
       2 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
       2 direccion	VACIO	GET	/api/activities/no-cumplidas/por-reprogramar?dias=14
       2 direccion	SIN DATOS	GET	/api/stock/resumen
+      2 direccion	SIN DATOS	GET	/api/stock/por-recibir
       2 direccion	SIN DATOS	GET	/api/gestion-viaticos/por-facturar
       1 tecnico	VACIO	GET	/api/me/perfil
       1 tecnico	VACIO	GET	/api/attendance/estado-jornada
@@ -20,7 +20,9 @@ tecnico-perfil-abajo: ['No se pudo cargar el perfil', 'Reintentar']
       1 tecnico	SIN DATOS	GET	/api/users/delegated/contexto
       1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/88
       1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/61
+      1 tecnico	SIN DATOS	GET	/api/activities/5153/recomendaciones
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
       1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
+      1 direccion	SIN DATOS	GET	/api/reuniones/tablero
       1 direccion	SIN DATOS	GET	/api/documentos/resumen
