@@ -50,12 +50,14 @@ final class StoreScreenshotsUITests: XCTestCase {
     private struct Pestana {
         let id: String
         let etiqueta: String
+        /// El mismo destino en la barra superior de escritorio (iPad de 13": sin riel ni barra inferior).
+        var escritorio: String? = nil
 
-        static let inicio = Pestana(id: "tab-inicio", etiqueta: "Inicio")
+        static let inicio = Pestana(id: "tab-inicio", etiqueta: "Inicio", escritorio: "escritorio-logo")
         static let actividades = Pestana(id: "tab-actividades", etiqueta: "Actividades")
         static let asistencias = Pestana(id: "tab-asistencias", etiqueta: "Asistencia")
-        static let chat = Pestana(id: "tab-chat", etiqueta: "Chat")
-        static let mas = Pestana(id: "tab-mas", etiqueta: "Módulos")
+        static let chat = Pestana(id: "tab-chat", etiqueta: "Chat", escritorio: "escritorio-chat")
+        static let mas = Pestana(id: "tab-mas", etiqueta: "Módulos", escritorio: "escritorio-buscar")
     }
 
     // MARK: - Ciclo de vida
@@ -271,8 +273,10 @@ final class StoreScreenshotsUITests: XCTestCase {
     /// Por identificador (lo que pone la app) y, como plan B, por la etiqueta visible.
     /// La barra inferior es la NATIVA del sistema desde la Ola 1 (19-12-2026): sus pestañas salen en `app.tabBars`
     /// (el plan B por etiqueta); el identificador `tab-<clave>` queda para el riel de pantallas anchas.
+    /// En el iPad de 13" no hay pestañas: Inicio, Chat y Módulos se abren desde la barra superior (`escritorio-…`).
     private func elementosDePestana(_ pestana: Pestana) -> [XCUIElement] {
-        [
+        let deEscritorio = pestana.escritorio.map { [app.buttons.matching(identifier: $0).firstMatch] } ?? []
+        return deEscritorio + [
             app.buttons.matching(identifier: pestana.id).firstMatch,
             app.descendants(matching: .any).matching(identifier: pestana.id).firstMatch,
             app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", pestana.etiqueta)).firstMatch
