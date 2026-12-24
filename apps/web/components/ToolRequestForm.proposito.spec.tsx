@@ -29,15 +29,17 @@ function json(cuerpo: unknown) {
 }
 
 let enviados: Array<Record<string, unknown>>;
+let encontradas: unknown[];
 
 beforeEach(() => {
   enviados = [];
+  encontradas = [HERRAMIENTA];
   useUser.mockReturnValue({ user: { id: 3, token: "jwt-3" } });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       const ruta = String(url);
-      if (ruta.includes("tool-requests/inventory/search")) return json([HERRAMIENTA]);
+      if (ruta.includes("tool-requests/inventory/search")) return json(encontradas);
       if (ruta.includes("tool-requests/mis-actividades")) return json([]);
       if (ruta.includes("tool-requests/destinos")) {
         return json({
@@ -114,5 +116,25 @@ describe("pedir herramienta con propósito", () => {
 
     await waitFor(() => expect(enviados).toHaveLength(1));
     expect(enviados[0]).toMatchObject({ destino: "OPERATIVO", proyectoId: null, servicioClienteId: null });
+  });
+});
+
+describe("buscar la herramienta que se va a pedir", () => {
+  it("la que ya pidió alguien más se ve, pero no se puede elegir", async () => {
+    encontradas = [{ ...HERRAMIENTA, yaPedida: true }];
+    const user = userEvent.setup();
+    render(<ToolRequestForm />);
+    await user.type(screen.getByPlaceholderText("Busca por nombre, modelo o serie"), "ponch");
+    const opcion = await screen.findByRole("button", { name: /Ponchadora RJ45/ });
+    expect(opcion).toBeDisabled();
+    expect(opcion).toHaveTextContent("Ya la pidieron");
+  });
+
+  it("si nada coincide lo dice, en vez de quedarse en blanco", async () => {
+    encontradas = [];
+    const user = userEvent.setup();
+    render(<ToolRequestForm />);
+    await user.type(screen.getByPlaceholderText("Busca por nombre, modelo o serie"), "grúa");
+    expect(await screen.findByText(/No hay ninguna disponible con «grúa»/)).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { ResumenAlmacenService } from './resumen-almacen.service.js';
 import { fijarCompartimentada } from '../common/visibilidad/visibilidad.js';
-import { claseDeMovimiento, diasTarde, filasBajoMinimo, skuDeDescripcion, textoDeDestino, type NivelParaResumen } from './resumen-almacen.js';
+import { claseDeMovimiento, filasBajoMinimo, skuDeDescripcion, textoDeDestino, type NivelParaResumen } from './resumen-almacen.js';
 
 const nivel = (over: Partial<NivelParaResumen> = {}): NivelParaResumen => ({
   stockLevelId: 1,
@@ -54,12 +54,6 @@ describe('cómo se lee un movimiento', () => {
     expect(claseDeMovimiento('RETURN')).toBe('REGRESO');
     expect(claseDeMovimiento('OTRO')).toBe('AJUSTE');
   });
-});
-
-it('el día pactado completo todavía es a tiempo', () => {
-  expect(diasTarde('2026-12-14T18:00:00.000Z', '2026-12-16')).toBe(2);
-  expect(diasTarde('2026-12-16T18:00:00.000Z', '2026-12-16')).toBe(0);
-  expect(diasTarde(null, '2026-12-16')).toBe(0);
 });
 
 it('reconoce el artículo por la clave que va al final del renglón del pedido', () => {

@@ -462,8 +462,10 @@ export type CycleCountRow = {
   closedAt?: string | null;
   notes?: string | null;
   warehouse?: { id: number; name: string; code?: string } | null;
+  /** Solo en el detalle: la lista trae cuántos son y cuántos van contados. */
   items?: CycleCountItemRow[];
   _count?: { items: number };
+  contados?: number;
   createdBy?: { id: number; nombre: string } | null;
   closedBy?: { id: number; nombre: string } | null;
 };

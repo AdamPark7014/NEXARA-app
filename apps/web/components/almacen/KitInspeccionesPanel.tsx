@@ -37,6 +37,7 @@ import {
   type KitPorInspeccionar,
 } from "@/lib/almacen-api";
 import InfoBreve from "./InfoBreve";
+import { contar } from "@/lib/plural";
 import s from "./KitInspeccionesPanel.module.css";
 
 const INFO =
@@ -71,13 +72,14 @@ function tagProgramacion(k: KitPorInspeccionar) {
         tone="danger"
         size="sm"
         dot
-        label={k.diasDeAtraso === 0 ? "Toca hoy" : `${k.diasDeAtraso} d de atraso`}
+        label={k.diasDeAtraso === 0 ? "Toca hoy" : `${contar(k.diasDeAtraso, "día")} de atraso`}
       />
     );
   }
-  if (k.porVencer) return <StatusBadge tone="warning" size="sm" dot label={`En ${k.diasParaLaProxima} d`} />;
+  const faltan = `En ${contar(k.diasParaLaProxima ?? 0, "día")}`;
+  if (k.porVencer) return <StatusBadge tone="warning" size="sm" dot label={faltan} />;
   if (k.diasParaLaProxima == null) return <StatusBadge tone="neutral" size="sm" label="Sin programar" />;
-  return <StatusBadge tone="neutral" size="sm" dot label={`En ${k.diasParaLaProxima} d`} />;
+  return <StatusBadge tone="neutral" size="sm" dot label={faltan} />;
 }
 
 /** «Revisar kit»: lo que toca revisar hoy, y el registro de cada revisión. */

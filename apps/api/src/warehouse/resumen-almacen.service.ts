@@ -5,11 +5,10 @@ import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { puedeVerPrecios, type Actor } from '../common/visibilidad/visibilidad.js';
 import { canManageTools } from '../tool-requests/tools-access.js';
-import { diaDePrestamo } from '../tool-requests/plazo-prestamo.js';
+import { diaDePrestamo, diasTarde } from '../tool-requests/plazo-prestamo.js';
 import { ReabastecimientoService } from './reabastecimiento.service.js';
 import {
   claseDeMovimiento,
-  diasTarde,
   filasBajoMinimo,
   skuDeDescripcion,
   textoDeDestino,
@@ -57,6 +56,8 @@ export class ResumenAlmacenService {
       hoy,
       articulos: existencias.articulos,
       bajoMinimo,
+      /** Los renglones de «Reabastecimiento» (solo material circulante): la cuenta de su pestaña. */
+      porReponer: calculos.length,
       movimientosDeHoy: movimientos,
       herramientas,
       conteo,

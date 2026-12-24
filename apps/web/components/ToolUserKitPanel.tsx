@@ -3,9 +3,6 @@ import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import BackpackOutlined from '@mui/icons-material/BackpackOutlined';
-import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
-import AutorenewOutlined from '@mui/icons-material/AutorenewOutlined';
-import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import QrCodeScannerOutlined from '@mui/icons-material/QrCodeScannerOutlined';
 import PrintOutlined from '@mui/icons-material/PrintOutlined';
 import { useUser } from './UserContext';
@@ -24,11 +21,8 @@ import {
   Segmented,
   Select,
   SkeletonRows,
-  Stat,
-  StatRow,
   StatusBadge,
   Textarea,
-  type StatMeterSegment,
   type Tone,
 } from './base';
 import { FotoAlmacen, claseMono } from './almacen/PiezasAlmacen';
@@ -36,15 +30,11 @@ import styles from './ToolUserKitPanel.module.css';
 import { Socket } from 'socket.io-client';
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { buscarHerramientaPorCodigo } from '@/lib/almacen-api';
+import { formatApiError } from '@/lib/erp-api';
+import { personasParaKit, type PersonaParaKit } from '@/lib/herramientas-api';
 import { ATRIBUTO_CAMPO_LECTOR, useLectorDeCodigos } from '@/lib/lector-codigos';
 import EtiquetasHerramientaDialog from '@/components/almacen/EtiquetasHerramientaDialog';
 import type { HerramientaEtiquetable } from '@/lib/etiquetas-herramienta';
-
-interface AssignableUser {
-  id: number;
-  nombre: string;
-  email: string;
-}
 
 interface InventoryOption {
   id: number;
@@ -53,6 +43,7 @@ interface InventoryOption {
   serialNumber: string;
   panoramicPhotoUrl?: string | null;
   serialPhotoUrl?: string | null;
+  yaPedida?: boolean;
 }
 
 interface UserKitRow {
@@ -62,7 +53,7 @@ interface UserKitRow {
   assignedAt: string;
   dueReturnDate?: string | null;
   replacementCount: number;
-  user: { id: number; nombre: string; email: string; role?: { nombre?: string } };
+  user: { id: number; nombre: string; email: string; avatarUrl?: string | null; role?: { nombre?: string } };
   inventoryItem: {
     id: number;
     toolName: string;
@@ -109,7 +100,7 @@ const RESOLUCION: Record<string, { etiqueta: string; tono: Tone }> = {
 const ToolUserKitPanel: React.FC = () => {
   const { user } = useUser();
   const [rows, setRows] = useState<UserKitRow[]>([]);
-  const [users, setUsers] = useState<AssignableUser[]>([]);
+  const [users, setUsers] = useState<PersonaParaKit[]>([]);
   const [inventoryQuery, setInventoryQuery] = useState('');
   const [inventoryOptions, setInventoryOptions] = useState<InventoryOption[]>([]);
   const [selectedInventory, setSelectedInventory] = useState<InventoryOption | null>(null);
@@ -149,22 +140,17 @@ const ToolUserKitPanel: React.FC = () => {
     }
   }, [user?.token]);
 
-  const fetchAssignableUsers = useCallback(async () => {
+  // La lista de `kits/personas`: la de «a quién le asigno actividades» le salía vacía al encargado.
+  const fetchPersonas = useCallback(async () => {
     if (!user?.token) return;
     try {
-      const response = await fetch(buildApiUrl('users/assignable'), {
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      if (!response.ok) {
-        setUsers([]);
-        return;
-      }
-      const payload = await response.json();
-      setUsers(Array.isArray(payload) ? payload : []);
-    } catch {
-      setUsers([]);
+      const personas = await personasParaKit(user.token);
+      setUsers(personas);
+    } catch (err) {
+      setError(formatApiError(err, 'No se pudo cargar la lista de personas'));
+      setErrorDeCarga(true);
     }
-  }, [user?.token, user?.id, user?.nombre, user?.email]);
+  }, [user?.token]);
 
   const searchInventory = useCallback(async (rawQuery: string) => {
     const query = rawQuery.trim();
@@ -190,8 +176,8 @@ const ToolUserKitPanel: React.FC = () => {
 
   useEffect(() => {
     fetchRows();
-    fetchAssignableUsers();
-  }, [fetchRows, fetchAssignableUsers]);
+    fetchPersonas();
+  }, [fetchRows, fetchPersonas]);
 
   useEffect(() => {
     if (inventoryQuery.trim().length < 2) {
@@ -217,7 +203,7 @@ const ToolUserKitPanel: React.FC = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         fetchRows();
-        fetchAssignableUsers();
+        fetchPersonas();
         if (inventoryQuery.trim().length >= 2) {
           searchInventory(inventoryQuery);
         }
@@ -235,7 +221,7 @@ const ToolUserKitPanel: React.FC = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       socket.disconnect();
     };
-  }, [user?.token, inventoryQuery, fetchRows, fetchAssignableUsers, searchInventory]);
+  }, [user?.token, inventoryQuery, fetchRows, fetchPersonas, searchInventory]);
 
   const groupedByUser = useMemo(() => {
     const map = new Map<number, { user: UserKitRow['user']; rows: UserKitRow[] }>();
@@ -385,50 +371,11 @@ const ToolUserKitPanel: React.FC = () => {
     }
   };
 
-  const pendingEvents = rows.reduce(
-    (acc, row) => acc + (row.events?.filter((e) => e.resolution === 'PENDING').length ?? 0),
-    0,
-  );
-  const kitCounts = {
-    activeAssignments: rows.filter((r) => r.isActive).length,
-    usersWithKit: groupedByUser.length,
-    loans: rows.filter((r) => r.isActive && r.assignmentType === 'LOAN').length,
-    pendingEvents,
-  };
-  const kitsActivos = rows.filter((r) => r.isActive && r.assignmentType === 'KIT').length;
-  const cerradas = rows.filter((r) => !r.isActive).length;
-
   return (
     <div className={styles.root}>
-      {!loading && rows.length > 0 && (
-        <StatRow ariaLabel="Resumen de kits" cols={4}>
-          <Stat
-            label="Asignaciones activas"
-            value={kitCounts.activeAssignments}
-            icon={<BackpackOutlined />}
-            meter={[
-              { value: kitsActivos, tone: 'brand', label: 'Kit base' },
-              { value: kitCounts.loans, tone: 'warning', label: 'Préstamos' },
-              { value: cerradas, tone: 'neutral', label: 'Cerradas' },
-            ].filter((m) => m.value > 0) as StatMeterSegment[]}
-            meterMax={rows.length}
-          />
-          <Stat label="Usuarios con kit" value={kitCounts.usersWithKit} icon={<GroupsOutlined />} iconTone="info" />
-          <Stat label="Préstamos activos" value={kitCounts.loans} icon={<AutorenewOutlined />} iconTone="warning" />
-          <Stat
-            label="Incidentes pendientes"
-            value={kitCounts.pendingEvents}
-            tone={kitCounts.pendingEvents > 0 ? 'danger' : 'success'}
-            icon={<ReportProblemOutlined />}
-            iconTone={kitCounts.pendingEvents > 0 ? 'danger' : 'success'}
-            semaforo={kitCounts.pendingEvents > 0 ? 'rojo' : 'verde'}
-          />
-        </StatRow>
-      )}
-
       <form onSubmit={assign}>
         <FormSection
-          title="Gestión de herramientas por usuario"
+          title="Asignar una herramienta"
           description="Escanea la etiqueta (o busca la herramienta), elige a la persona y si es su kit base o un préstamo."
         >
           <div className={styles.formGrid}>
@@ -464,6 +411,11 @@ const ToolUserKitPanel: React.FC = () => {
                           }}
                         >
                           <LineasHerramienta nombre={option.toolName} modelo={option.model} serie={option.serialNumber} />
+                          {option.yaPedida ? (
+                            <Badge tone="info" size="sm">
+                              Ya la pidieron
+                            </Badge>
+                          ) : null}
                         </Button>
                       </li>
                     ))}
@@ -484,9 +436,9 @@ const ToolUserKitPanel: React.FC = () => {
 
             <Field label="Persona" required>
               <Select value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)}>
-                <option value="">Selecciona ingeniero</option>
+                <option value="">Elige a la persona</option>
                 {users.map((target) => (
-                  <option key={target.id} value={target.id}>{target.nombre} · {target.email}</option>
+                  <option key={target.id} value={target.id}>{target.puesto ? `${target.nombre} · ${target.puesto}` : target.nombre}</option>
                 ))}
               </Select>
             </Field>
@@ -525,11 +477,11 @@ const ToolUserKitPanel: React.FC = () => {
             <Select
               controlSize="sm"
               wrapperClassName={styles.filtroUsuario}
-              aria-label="Filtrar por usuario"
+              aria-label="De quién"
               value={filterUserId}
               onChange={(e) => setFilterUserId(e.target.value)}
             >
-              <option value="">Filtrar: todos los usuarios</option>
+              <option value="">De todos</option>
               {users.map((target) => (
                 <option key={target.id} value={target.id}>{target.nombre}</option>
               ))}
@@ -548,7 +500,10 @@ const ToolUserKitPanel: React.FC = () => {
               }}
               action={
                 errorDeCarga ? (
-                  <Button size="sm" variant="secondary" onClick={() => void fetchRows()}>
+                  <Button size="sm" variant="secondary" onClick={() => {
+                      void fetchRows();
+                      void fetchPersonas();
+                    }}>
                     Reintentar
                   </Button>
                 ) : undefined
@@ -571,7 +526,7 @@ const ToolUserKitPanel: React.FC = () => {
               return (
                 <section key={group.user.id} className={styles.userGroup} aria-label={`Kit de ${group.user.nombre}`}>
                   <header className={styles.userHead}>
-                    <PersonCell name={group.user.nombre} subtitle={group.user.email} size={36} />
+                    <PersonCell name={group.user.nombre} avatarUrl={group.user.avatarUrl} subtitle={group.user.email} size={36} />
                     <span className={styles.userHeadEnd}>
                       <Badge tone="neutral" size="sm">
                         {activas.length} activa{activas.length === 1 ? '' : 's'}

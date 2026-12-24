@@ -160,7 +160,21 @@ const LO_DE_HERRAMIENTAS = [
   'POST tool-requests/1/deliver',
   'POST tool-requests/1/return',
   'POST tool-requests/kits/assign',
+  'GET tool-requests/kits/users',
+  'GET tool-requests/kits/personas',
+  'GET tool-requests/kits/inspecciones/pendientes',
+  'GET tool-requests/pickup/pendientes',
+  'GET tool-requests/renewals/pending',
+  'POST tool-requests/renewals/1/approve',
+  'POST tool-requests/renewals/1/reject',
+  'POST tool-requests/1/mover-devolucion',
+  'POST tool-requests/1/recordar',
+  'PUT tool-requests/inventory/1',
+  'POST tool-requests/inventory/1/replace',
+  'POST tool-requests/inventory/codigos/completar',
 ];
+/** Consultar herramientas sin administrarlas: la portada, el inventario con quién trae cada una y los préstamos. */
+const CONSULTAR_HERRAMIENTAS = ['GET tool-requests/resumen', 'GET tool-requests/inventory', 'GET tool-requests'];
 const LO_DE_DINERO = ['GET employee-payments', 'POST employee-payments', 'PATCH employee-payments/1/pagado'];
 const BORRAR = ['DELETE tool-requests/1', 'DELETE vehicles/inventory/1', 'DELETE employee-payments/1'];
 
@@ -261,6 +275,28 @@ describe('la app, persona por persona, contra las guardas reales', () => {
       ['josue@example.com', 'arquitecto'],
     ]) {
       await revisar(usuario(email, rol), DE_TODO_EL_PERSONAL, [...LO_DE_DINERO, ...LO_DE_ALMACEN, 'POST tool-requests/inventory']);
+    }
+  });
+
+  it('herramientas: las cuentas que hacen lo del CEO y el encargado administran; los mandos consultan; los demás solo piden', async () => {
+    for (const [email, rol] of [
+      ['getzemani.delvalle@nexara.com.mx', 'ceo'],
+      ['claudia.bernal@nexara.com.mx', 'ceo'],
+      ['administracion.ventas@nexara.com.mx', 'ing_campo'],
+    ]) {
+      await revisar(usuario(email, rol), [...CONSULTAR_HERRAMIENTAS, ...LO_DE_HERRAMIENTAS], []);
+    }
+    for (const rol of ['dir_admin', 'dir_operaciones', 'arquitecto', 'coord_operaciones', 'coord_admin']) {
+      await revisar(usuario('mando@example.com', rol), [...CONSULTAR_HERRAMIENTAS, 'POST tool-requests'], [
+        'POST tool-requests/1/approve',
+        'POST tool-requests/1/deliver',
+        'POST tool-requests/1/mover-devolucion',
+        'POST tool-requests/inventory',
+        'GET tool-requests/renewals/pending',
+      ]);
+    }
+    for (const rol of ['ing_campo', 'ing_soporte', 'enc_soporte', 'administrativo', 'vendedor', 'rh', 'contabilidad']) {
+      await revisar(usuario('persona@example.com', rol), ['POST tool-requests', 'GET tool-requests/my-requests'], CONSULTAR_HERRAMIENTAS);
     }
   });
 

@@ -1,8 +1,7 @@
 /**
- * Reglas del Resumen de Almacén (maqueta aprobada el 24-12-2026): qué está bajo el mínimo, cómo se
- * lee un movimiento y qué préstamo va tarde. Puro: no toca la base, para poder probarlo solo.
+ * Reglas del Resumen de Almacén (maqueta aprobada el 24-12-2026): qué está bajo el mínimo y cómo se
+ * lee un movimiento. Puro: no toca la base, para poder probarlo solo.
  */
-import { diaDePrestamo } from '../tool-requests/plazo-prestamo.js';
 
 /** Existencia de un artículo en un almacén, con el mínimo capturado a mano. */
 export type NivelParaResumen = {
@@ -131,13 +130,6 @@ export function textoDeDestino(m: MovimientoParaTexto): string {
   }
   if (clase === 'REGRESO') return proyecto || actividad ? `De ${proyecto || actividad}` : escrito || 'Sobrante';
   return escrito || (clase === 'MERMA' ? 'Sin motivo escrito' : 'Ajuste de existencia');
-}
-
-/** Días completos de atraso de un préstamo: el día pactado todavía cuenta como a tiempo. */
-export function diasTarde(devolucion: unknown, hoy: string): number {
-  const dia = diaDePrestamo(devolucion);
-  if (!dia || dia >= hoy) return 0;
-  return Math.round((Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${dia}T00:00:00Z`)) / 86_400_000);
 }
 
 /** «Conector RJ45 (CON-RJ45)»: así se escribe un artículo en el pedido, y así se reconoce después. */

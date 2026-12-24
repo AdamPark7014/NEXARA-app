@@ -36,6 +36,7 @@ import {
 import { assertCanCreateToolLoan, assertCanManageTools, hasToolsManageAccess } from './tools-access.js';
 import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 import { BusquedaRapidaService } from './busqueda-rapida.service.js';
+import { ResumenHerramientasService } from './resumen-herramientas.service.js';
 import { MAX_FOTOS_EVIDENCIA, fotosDelCuerpo } from './evidencia-prestamo.js';
 
 interface MulterFile {
@@ -56,6 +57,7 @@ export class ToolRequestsController {
   constructor(
     private readonly toolRequestsService: ToolRequestsService,
     private readonly busquedaRapidaService: BusquedaRapidaService,
+    private readonly resumenHerramientas: ResumenHerramientasService,
   ) {}
 
   // ===== INVENTARIO INTELIGENTE =====
@@ -83,6 +85,13 @@ export class ToolRequestsController {
     return this.busquedaRapidaService.buscar({ q, tipo, limite, usuario: user }, companyId);
   }
 
+  /** Portada de Herramientas: cifras, lo que espera respuesta, lo que no ha vuelto y los kits. Va antes de `:id`. */
+  @Get('resumen')
+  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.TOOLS_INVENTORY] })
+  async resumen(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.resumenHerramientas.resumen(user, companyId);
+  }
+
   // Dirección ve todo sin administrar (Adam, 04-11-2026): leer pide `tools.inventory` o `tools.manage`.
   @Get('inventory')
   @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.TOOLS_INVENTORY] })
@@ -91,7 +100,8 @@ export class ToolRequestsController {
     @Query('includeRetired') includeRetired?: string,
     @CurrentCompanyId() companyId?: number | null,
   ) {
-    return this.toolRequestsService.getInventory(q, includeRetired === 'true', companyId);
+    const items = await this.toolRequestsService.getInventory(q, includeRetired === 'true', companyId);
+    return this.resumenHerramientas.conPoseedor(items, companyId);
   }
 
   @Post('inventory')

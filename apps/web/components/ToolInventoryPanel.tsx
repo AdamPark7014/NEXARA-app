@@ -1,6 +1,6 @@
-"use client";
-import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
-import { resolveAssetUrl } from "@/lib/evidence-display";
+'use client';
+import { buildApiUrl, getSocketBaseUrl } from '@/lib/api-base';
+import { resolveAssetUrl } from '@/lib/evidence-display';
 import React, { useEffect, useRef, useState } from 'react';
 import { Socket } from 'socket.io-client';
 import AddOutlined from '@mui/icons-material/AddOutlined';
@@ -9,9 +9,7 @@ import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AutorenewOutlined from '@mui/icons-material/AutorenewOutlined';
 import HandymanOutlined from '@mui/icons-material/HandymanOutlined';
-import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
-import LocalShippingOutlined from '@mui/icons-material/LocalShippingOutlined';
-import BuildOutlined from '@mui/icons-material/BuildOutlined';
+import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 import AutoFixHighOutlined from '@mui/icons-material/AutoFixHighOutlined';
 import { useUser } from './UserContext';
 import {
@@ -20,7 +18,6 @@ import {
   Card,
   CardHead,
   Checkbox,
-  DataTable,
   EmptyState,
   Field,
   FieldGrid,
@@ -28,24 +25,27 @@ import {
   FilterChips,
   FormSection,
   Input,
+  LinkButton,
   ListFooter,
   ModuleToolbar,
-  PersonCell,
   SearchInput,
   Select,
   SkeletonRows,
-  Stat,
-  StatRow,
   StatusBadge,
-  type Column,
 } from '@/components/base';
-import { FotoAlmacen, claseMono, estadoHerramienta } from '@/components/almacen/PiezasAlmacen';
+import { FotoAlmacen, claseMono } from '@/components/almacen/PiezasAlmacen';
 import styles from './ToolInventoryPanel.module.css';
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import EtiquetasHerramientaDialog from '@/components/almacen/EtiquetasHerramientaDialog';
 import { completarCodigosHerramientas } from '@/lib/almacen-api';
 import { formatApiError } from '@/lib/erp-api';
-import { PERMISSIONS, hasPermission } from '@/lib/permissions';
+import { accesoHerramientas } from '@/lib/tools-access';
+import { dondeEsta, ordenDeInventario, type Poseedor } from '@/lib/herramientas-api';
+import { diaEnMexico } from '@/lib/dia-pactado';
+import { contar } from '@/lib/plural';
+import { Desplegable, OpcionDeMenu } from '@/components/cotizaciones/desplegable';
+import { Persona } from '@/components/cotizaciones/persona';
+import Modal from '@/components/ui/Modal';
 import { toast } from '@/components/Toast';
 import { puedeBorrarDefinitivo } from '@/lib/borrado-definitivo';
 
@@ -60,17 +60,16 @@ interface InventoryItem {
   serialPhotoUrl: string;
   status: 'AVAILABLE' | 'ASSIGNED' | 'IN_REPAIR' | 'RETIRED';
   replacements?: { id: number; serialNumber: string; status: string; createdAt: string }[];
+  /** Quién la trae (préstamo, kit o apartada); lo manda la API a todo el que puede ver el inventario. */
+  poseedor?: Poseedor | null;
 }
 
-const STATUS_LABEL: Record<InventoryItem["status"], string> = {
-  AVAILABLE: "Disponible",
-  ASSIGNED: "Asignada",
-  IN_REPAIR: "En reparación",
-  RETIRED: "Retirada",
+const STATUS_LABEL: Record<InventoryItem['status'], string> = {
+  AVAILABLE: 'Disponible',
+  ASSIGNED: 'Asignada',
+  IN_REPAIR: 'En reparación',
+  RETIRED: 'Retirada',
 };
-
-/** Quién tiene una herramienta fuera del almacén (de los kits y préstamos activos). */
-type Poseedor = { nombre: string; tipo: 'kit' | 'prestamo' };
 
 type FiltroEstado = 'todas' | InventoryItem['status'];
 
@@ -79,10 +78,21 @@ type ToolInventoryPanelProps = {
   busquedaInicial?: string;
   /** Abre ya desplegado el alta («Nueva herramienta» desde el alta de artículo). */
   abrirAlta?: boolean;
+  /** Portada: solo los primeros renglones, sin buscador ni filtros, con un enlace a la lista completa. */
+  onVerTodo?: () => void;
+  /** Algo cambió en el inventario: las cifras de arriba se vuelven a leer. */
+  onCambio?: () => void;
 };
 
-const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial = '', abrirAlta = false }) => {
+/** Cuántos renglones enseña la portada antes de «Ver todo». */
+const A_LA_VISTA = 5;
+
+const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial = '', abrirAlta = false, onVerTodo, onCambio }) => {
   const { user } = useUser();
+  const hoy = diaEnMexico();
+  const compacto = Boolean(onVerTodo);
+  // Quien solo consulta ve todo sin un solo botón que la API le niegue.
+  const { inventariar } = accesoHerramientas(user);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [query, setQuery] = useState(busquedaInicial);
   const [includeRetired, setIncludeRetired] = useState(false);
@@ -117,22 +127,22 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
   const [replacementSerialPhotoPreview, setReplacementSerialPhotoPreview] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [editTarget, setEditTarget] = useState<InventoryItem | null>(null);
-  const [editModel, setEditModel] = useState("");
-  const [editSerial, setEditSerial] = useState("");
-  const [editStatus, setEditStatus] = useState<InventoryItem["status"]>("AVAILABLE");
+  const [editModel, setEditModel] = useState('');
+  const [editSerial, setEditSerial] = useState('');
+  const [editStatus, setEditStatus] = useState<InventoryItem['status']>('AVAILABLE');
   const [editSaving, setEditSaving] = useState(false);
   // Etiquetas: las marcadas para imprimir juntas y las que están en el diálogo.
   const [seleccion, setSeleccion] = useState<number[]>([]);
   const [porEtiquetar, setPorEtiquetar] = useState<InventoryItem[] | null>(null);
 
-  // Presentación: filtro por estado, alta plegada y quién tiene cada herramienta.
+  // Presentación: filtro por estado y alta plegada.
   const [estadoFiltro, setEstadoFiltro] = useState<FiltroEstado>('todas');
   const [altaAbierta, setAltaAbierta] = useState(abrirAlta);
-  const [poseedores, setPoseedores] = useState<Map<number, Poseedor>>(() => new Map());
+  // «Elegir para imprimir»: las casillas solo estorban cuando no se está imprimiendo.
+  const [eligiendo, setEligiendo] = useState(false);
   // «Completar códigos»: confirmación ligera en línea y la llamada en curso.
   const [confirmarCodigos, setConfirmarCodigos] = useState(false);
   const [completando, setCompletando] = useState(false);
-  const puedeCompletarCodigos = hasPermission(user, PERMISSIONS.TOOLS_MANAGE);
 
   useEffect(() => {
     return () => {
@@ -141,12 +151,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
       if (replacementPanoramicPhotoPreview) URL.revokeObjectURL(replacementPanoramicPhotoPreview);
       if (replacementSerialPhotoPreview) URL.revokeObjectURL(replacementSerialPhotoPreview);
     };
-  }, [
-    panoramicPhotoPreview,
-    serialPhotoPreview,
-    replacementPanoramicPhotoPreview,
-    replacementSerialPhotoPreview,
-  ]);
+  }, [panoramicPhotoPreview, serialPhotoPreview, replacementPanoramicPhotoPreview, replacementSerialPhotoPreview]);
 
   const setCreateFile = (type: 'panoramic' | 'serial', file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -211,45 +216,11 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
     }
   };
 
-  /**
-   * Quién la tiene: sale de los kits y préstamos activos (la misma lista de «Kits por
-   * persona»). Es solo para enseñarlo; si no carga, la columna queda en «—».
-   */
-  const fetchPoseedores = async () => {
-    if (!user?.token) return;
-    try {
-      const response = await fetch(buildApiUrl('tool-requests/kits/users'), {
-        headers: { Authorization: `Bearer ${user.token}` },
-      });
-      if (!response.ok) return;
-      const payload: unknown = await response.json();
-      const mapa = new Map<number, Poseedor>();
-      for (const fila of Array.isArray(payload) ? payload : []) {
-        const f = fila as {
-          isActive?: boolean;
-          assignmentType?: string;
-          user?: { nombre?: string } | null;
-          inventoryItem?: { id?: number } | null;
-        };
-        if (f.isActive === false || !f.inventoryItem?.id || !f.user?.nombre) continue;
-        mapa.set(f.inventoryItem.id, { nombre: f.user.nombre, tipo: f.assignmentType === 'LOAN' ? 'prestamo' : 'kit' });
-      }
-      setPoseedores(mapa);
-    } catch {
-      /* sin el dato de quién la tiene, la lista sigue igual */
-    }
-  };
-
   useEffect(() => {
     const background = items.length > 0;
     void fetchItems(background ? { background: true } : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch al cambiar filtros; background si ya hay filas
   }, [user?.token, query, includeRetired]);
-
-  useEffect(() => {
-    void fetchPoseedores();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cambia con la sesión
-  }, [user?.token]);
 
   useEffect(() => {
     if (!user?.token) return;
@@ -262,13 +233,12 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         void fetchItems({ background: true });
-        void fetchPoseedores();
       }, 250);
     };
 
     socket.on('entity:updated', (payload: { model?: string }) => {
       if (!payload?.model) return;
-      if (['ToolInventoryItem', 'ToolRequest'].includes(payload.model)) {
+      if (['ToolInventoryItem', 'ToolRequest', 'ToolKitAssignment'].includes(payload.model)) {
         scheduleRefresh();
       }
     });
@@ -287,10 +257,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
   const descargarZpl = async (item: InventoryItem) => {
     if (!user?.token) return;
     try {
-      const res = await fetch(
-        buildApiUrl(`tool-requests/inventory/${item.id}/label?format=zpl`),
-        { headers: { Authorization: `Bearer ${user.token}` } },
-      );
+      const res = await fetch(buildApiUrl(`tool-requests/inventory/${item.id}/label?format=zpl`), { headers: { Authorization: `Bearer ${user.token}` } });
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -363,7 +330,10 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
       setSerialPhotoPreview(null);
       if (createPanoramicInputRef.current) createPanoramicInputRef.current.value = '';
       if (createSerialInputRef.current) createSerialInputRef.current.value = '';
+      setAltaAbierta(false);
+      toast.success(`${toolName.trim()} quedó en el inventario`);
       await fetchItems();
+      onCambio?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
     }
@@ -389,15 +359,16 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
     setBorrando(true);
     try {
       const res = await fetch(buildApiUrl(`tool-requests/inventory/${editTarget.id}`), {
-        method: "DELETE",
+        method: 'DELETE',
         headers: { Authorization: `Bearer ${user.token}` },
       });
-      if (!res.ok) throw new Error(formatApiError(await res.text().catch(() => ""), `HTTP ${res.status}`));
-      toast.success("Herramienta borrada");
+      if (!res.ok) throw new Error(formatApiError(await res.text().catch(() => ''), `HTTP ${res.status}`));
+      toast.success('Herramienta borrada');
       setEditTarget(null);
       await fetchItems();
+      onCambio?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo borrar");
+      setError(err instanceof Error ? err.message : 'No se pudo borrar');
     } finally {
       setBorrando(false);
     }
@@ -409,10 +380,10 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
     setEditSaving(true);
     try {
       const res = await fetch(buildApiUrl(`tool-requests/inventory/${editTarget.id}`), {
-        method: "PUT",
+        method: 'PUT',
         headers: {
           Authorization: `Bearer ${user.token}`,
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           model: editModel.trim() || editTarget.model,
@@ -420,11 +391,12 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
           status: editStatus,
         }),
       });
-      if (!res.ok) throw new Error(await res.text().catch(() => `HTTP ${res.status}`));
+      if (!res.ok) throw new Error(formatApiError(await res.text().catch(() => ''), 'No se pudo guardar el cambio'));
       setEditTarget(null);
       await fetchItems();
+      onCambio?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al editar");
+      setError(err instanceof Error ? err.message : 'Error al editar');
     } finally {
       setEditSaving(false);
     }
@@ -483,6 +455,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
 
       setReplacementTarget(null);
       await fetchItems();
+      onCambio?.();
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -498,11 +471,11 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
     inRepair: items.filter((i) => i.status === 'IN_REPAIR').length,
     retired: items.filter((i) => i.status === 'RETIRED').length,
   };
-  const enKit = items.filter((i) => i.status === 'ASSIGNED' && poseedores.get(i.id)?.tipo === 'kit').length;
-  const prestadas = items.filter((i) => i.status === 'ASSIGNED' && poseedores.get(i.id)?.tipo === 'prestamo').length;
-
   // El filtro por estado es de la vista; la búsqueda y «Ver retiradas» van a la API.
-  const filas = estadoFiltro === 'todas' ? items : items.filter((i) => i.status === estadoFiltro);
+  const filas = (estadoFiltro === 'todas' ? [...items] : items.filter((i) => i.status === estadoFiltro)).sort(
+    (a, b) => ordenDeInventario(a.status, a.poseedor) - ordenDeInventario(b.status, b.poseedor) || a.toolName.localeCompare(b.toolName, 'es'),
+  );
+  const visibles = compacto ? filas.slice(0, A_LA_VISTA) : filas;
   // Solo cuentan las que siguen a la vista: un filtro no deja etiquetas «fantasma».
   const seleccionadas = filas.filter((i) => seleccion.includes(i.id));
   const alternarFiltro = (f: FiltroEstado) => setEstadoFiltro((actual) => (actual === f ? 'todas' : f));
@@ -549,9 +522,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
         )}
         <span className={styles.dropzoneTexto}>
           <span className={styles.dropzoneLabel}>{opciones.etiqueta}</span>
-          <span className={styles.dropzoneHint}>
-            {opciones.archivo ? opciones.archivo.name : 'Arrastra una imagen o haz clic'}
-          </span>
+          <span className={styles.dropzoneHint}>{opciones.archivo ? opciones.archivo.name : 'Arrastra una imagen o haz clic'}</span>
         </span>
       </button>
       <input
@@ -569,167 +540,43 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
     </div>
   );
 
-  const editandoAlgo = Boolean(editTarget || replacementTarget);
+  // Lo que alguien trae se recibe o se quita del kit; cambiarle el estado a mano lo dejaría en dos lugares.
+  const laTraeAlguien = editTarget?.poseedor?.tipo === 'PRESTAMO' || editTarget?.poseedor?.tipo === 'KIT';
   const buscando = query.trim().length > 0;
   // Sin herramientas no hay nada que esconder: el alta se enseña sola.
-  const mostrarAlta = altaAbierta || (!loading && items.length === 0 && !buscando);
+  const mostrarAlta = inventariar && !compacto && (altaAbierta || (!loading && items.length === 0 && !buscando && !error));
   const cargandoLista = loading && items.length === 0;
 
-  const columnas: Column<InventoryItem>[] = [
-    {
-      key: 'herramienta',
-      label: 'Herramienta',
-      render: (item) => {
-        const panoramicSrc = resolveAssetUrl(item.panoramicPhotoUrl);
+  /** Lo que se le hace a una herramienta, en el «⋯» de su renglón. */
+  const menuDe = (item: InventoryItem) => (
+    <Desplegable boton={<MoreHorizRounded fontSize="small" />} etiqueta={`Más opciones de ${item.toolName}`} claseBoton={styles.mas}>
+      {(cerrar) => {
+        const con = (accion: () => void) => () => {
+          cerrar();
+          accion();
+        };
         return (
-          <span className={styles.celdaHerramienta}>
-            <FotoAlmacen
-              src={item.panoramicPhotoUrl}
-              tipo="herramienta"
-              size={44}
-              href={panoramicSrc || null}
-              alt={`${item.toolName}, equipo completo`}
-            />
-            <span className={styles.celdaTexto}>
-              <span className={styles.nombre}>{item.toolName}</span>
-              <span className={styles.meta}>{item.model}</span>
-            </span>
-          </span>
+          <>
+            <OpcionDeMenu icono={<EditOutlined fontSize="small" />} onClick={con(() => startEdit(item))}>
+              Editar
+            </OpcionDeMenu>
+            <OpcionDeMenu icono={<AutorenewOutlined fontSize="small" />} onClick={con(() => startReplacement(item))}>
+              Reemplazar por otra
+            </OpcionDeMenu>
+            <OpcionDeMenu icono={<PrintOutlined fontSize="small" />} onClick={con(() => setPorEtiquetar([item]))}>
+              Imprimir etiqueta
+            </OpcionDeMenu>
+            <OpcionDeMenu icono={<FileDownloadOutlined fontSize="small" />} onClick={con(() => void descargarZpl(item))}>
+              Etiqueta para impresora Zebra
+            </OpcionDeMenu>
+          </>
         );
-      },
-    },
-    {
-      key: 'serie',
-      label: 'Serie',
-      width: 190,
-      render: (item) => {
-        const serialSrc = resolveAssetUrl(item.serialPhotoUrl);
-        return (
-          <span className={styles.celdaSerie}>
-            <FotoAlmacen
-              src={item.serialPhotoUrl}
-              tipo="herramienta"
-              size={32}
-              href={serialSrc || null}
-              alt={`${item.toolName}, número de serie`}
-            />
-            <span className={styles.meta}>{item.serialNumber}</span>
-          </span>
-        );
-      },
-    },
-    {
-      key: 'codigo',
-      label: 'Código',
-      width: 150,
-      render: (item) => (item.codigoInterno ? <code className={claseMono}>{item.codigoInterno}</code> : <span className={styles.vacio}>—</span>),
-    },
-    {
-      key: 'estado',
-      label: 'Estado',
-      width: 150,
-      render: (item) => {
-        const fuera = item.status === 'ASSIGNED' ? poseedores.get(item.id)?.tipo ?? null : null;
-        const estado = estadoHerramienta(item.status, fuera);
-        const reemplazos = item.replacements?.length ?? 0;
-        return (
-          <span className={styles.celdaEstado}>
-            <StatusBadge label={estado.etiqueta} tone={estado.tono} size="sm" dot />
-            {reemplazos > 0 && (
-              <span className={styles.meta}>
-                {reemplazos} reemplazo{reemplazos === 1 ? '' : 's'}
-              </span>
-            )}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'quien',
-      label: 'Quién la tiene',
-      width: 190,
-      render: (item) => {
-        const p = item.status === 'ASSIGNED' ? poseedores.get(item.id) : undefined;
-        if (p) return <PersonCell name={p.nombre} subtitle={p.tipo === 'kit' ? 'En su kit' : 'Préstamo'} size={28} />;
-        if (item.status === 'AVAILABLE') return <span className={styles.meta}>En almacén</span>;
-        return <span className={styles.vacio}>—</span>;
-      },
-    },
-  ];
-
-  const accionesFila = (item: InventoryItem) => (
-    <>
-      <Button size="sm" variant="ghost" icon title="Imprimir etiqueta" aria-label={`Imprimir etiqueta de ${item.toolName}`} onClick={() => setPorEtiquetar([item])}>
-        <PrintOutlined fontSize="small" />
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        icon
-        title="Etiqueta Zebra: descarga el archivo que entiende una impresora Zebra"
-        aria-label={`Etiqueta Zebra de ${item.toolName}`}
-        onClick={() => void descargarZpl(item)}
-      >
-        <FileDownloadOutlined fontSize="small" />
-      </Button>
-      <Button size="sm" variant="ghost" icon title="Editar" aria-label={`Editar ${item.toolName}`} onClick={() => startEdit(item)}>
-        <EditOutlined fontSize="small" />
-      </Button>
-      <Button size="sm" variant="ghost" icon title="Reemplazar" aria-label={`Reemplazar ${item.toolName}`} onClick={() => startReplacement(item)}>
-        <AutorenewOutlined fontSize="small" />
-      </Button>
-    </>
+      }}
+    </Desplegable>
   );
 
   return (
     <div className={styles.wrapper}>
-      {/* El resumen se aparta desde la primera pintura (con cifras en esqueleto) y se queda aunque no haya herramientas (ceros):
-          si llegaba o se iba con la respuesta, empujaba toda la lista. */}
-      <StatRow ariaLabel="Resumen de inventario" cols={4}>
-        <Stat
-          label="Herramientas"
-          value={counts.total}
-          hint={includeRetired && counts.retired > 0 ? `dadas de alta · ${counts.retired} retiradas` : 'dadas de alta'}
-          icon={<HandymanOutlined />}
-          loading={cargandoLista}
-          onClick={() => setEstadoFiltro('todas')}
-          pressed={estadoFiltro === 'todas'}
-        />
-        <Stat
-          label="Disponibles"
-          value={counts.available}
-          hint="se pueden prestar"
-          tone={counts.available > 0 ? 'success' : 'default'}
-          icon={<CheckCircleOutline />}
-          iconTone="success"
-          loading={cargandoLista}
-          onClick={() => alternarFiltro('AVAILABLE')}
-          pressed={estadoFiltro === 'AVAILABLE'}
-        />
-        <Stat
-          label="Asignadas"
-          value={counts.assigned}
-          hint={enKit + prestadas > 0 ? `${enKit} en kit · ${prestadas} prestadas` : 'en manos de alguien'}
-          icon={<LocalShippingOutlined />}
-          iconTone="info"
-          loading={cargandoLista}
-          onClick={() => alternarFiltro('ASSIGNED')}
-          pressed={estadoFiltro === 'ASSIGNED'}
-        />
-        <Stat
-          label="En reparación"
-          value={counts.inRepair}
-          hint="fuera de servicio"
-          tone={counts.inRepair > 0 ? 'warning' : 'default'}
-          icon={<BuildOutlined />}
-          iconTone={counts.inRepair > 0 ? 'warning' : 'neutral'}
-          semaforo={counts.inRepair > 0 ? 'ambar' : 'verde'}
-          loading={cargandoLista}
-          onClick={() => alternarFiltro('IN_REPAIR')}
-          pressed={estadoFiltro === 'IN_REPAIR'}
-        />
-      </StatRow>
-
       {mostrarAlta && (
         // Si el alta se abre sola (no hay herramientas) va DESPUÉS de la lista: arriba empujaba la lista 700 px al llegar la respuesta.
         <form onSubmit={createItem} className={altaAbierta ? undefined : styles.altaAutomatica}>
@@ -765,8 +612,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                   archivo: panoramicPhotoFile,
                   preview: panoramicPhotoPreview,
                   onDragOver: () => setDragOverCreate('panoramic'),
-                  onDragLeave: () =>
-                    setDragOverCreate((current) => (current === 'panoramic' ? null : current)),
+                  onDragLeave: () => setDragOverCreate((current) => (current === 'panoramic' ? null : current)),
                   onFile: (file) => setCreateFile('panoramic', file),
                 })}
                 {zonaFoto({
@@ -776,8 +622,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                   archivo: serialPhotoFile,
                   preview: serialPhotoPreview,
                   onDragOver: () => setDragOverCreate('serial'),
-                  onDragLeave: () =>
-                    setDragOverCreate((current) => (current === 'serial' ? null : current)),
+                  onDragLeave: () => setDragOverCreate((current) => (current === 'serial' ? null : current)),
                   onFile: (file) => setCreateFile('serial', file),
                 })}
               </div>
@@ -795,9 +640,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
               </details>
 
               <div className={styles.formActions}>
-                {/* Mientras hay una edición o un reemplazo abiertos, el primario es
-                    el de esa tarea; este baja a gris para no competir. */}
-                <Button type="submit" variant={editandoAlgo ? 'secondary' : 'primary'} iconStart={<AddOutlined fontSize="small" />}>
+                <Button type="submit" variant="primary" iconStart={<AddOutlined fontSize="small" />}>
                   Agregar herramienta
                 </Button>
               </div>
@@ -807,19 +650,27 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
       )}
 
       {editTarget && (
-        <form onSubmit={submitEdit}>
-          <FormSection title={`Editar ${editTarget.toolName}`}>
+        <Modal open size="lg" title={`Editar ${editTarget.toolName}`} onClose={() => setEditTarget(null)}>
+          <form onSubmit={submitEdit}>
             <div className={styles.formCuerpo}>
-              <FieldGrid columns={3}>
+              <FieldGrid>
                 <Field label="Modelo">
                   <Input value={editModel} onChange={(e) => setEditModel(e.target.value)} />
                 </Field>
                 <Field label="Número de serie">
                   <Input value={editSerial} onChange={(e) => setEditSerial(e.target.value)} />
                 </Field>
-                <Field label="Dónde está" hint="«Retirada» la saca del inventario activo">
-                  <Select value={editStatus} onChange={(e) => setEditStatus(e.target.value as InventoryItem["status"])}>
-                    {(Object.keys(STATUS_LABEL) as InventoryItem["status"][]).map((s) => (
+                <Field
+                  label="Dónde está"
+                  fullWidth
+                  hint={
+                    laTraeAlguien
+                      ? `La trae ${editTarget.poseedor?.persona.nombre}: ${editTarget.poseedor?.tipo === 'KIT' ? 'es de su kit' : 'recíbela en «Préstamos»'} y aquí cambia sola.`
+                      : '«Retirada» la saca del inventario activo'
+                  }
+                >
+                  <Select disabled={laTraeAlguien} value={editStatus} onChange={(e) => setEditStatus(e.target.value as InventoryItem['status'])}>
+                    {(Object.keys(STATUS_LABEL) as InventoryItem['status'][]).map((s) => (
                       <option key={s} value={s}>
                         {STATUS_LABEL[s]}
                       </option>
@@ -827,6 +678,11 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                   </Select>
                 </Field>
               </FieldGrid>
+              {error ? (
+                <Alert tone="danger" role="alert">
+                  {error}
+                </Alert>
+              ) : null}
               <div className={`${styles.formActions} ${styles.formActionsLinea}`}>
                 {puedeBorrar ? (
                   <Button type="button" variant="danger" loading={borrando} onClick={() => void borrarHerramienta()}>
@@ -841,16 +697,22 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                 </Button>
               </div>
             </div>
-          </FormSection>
-        </form>
+          </form>
+        </Modal>
       )}
 
       {replacementTarget && (
-        <form onSubmit={submitReplacement}>
-          <FormSection
-            title={`Reemplazar ${replacementTarget.toolName}`}
-            description={`Se retira la serie ${replacementTarget.serialNumber} y entra una nueva en su lugar.`}
-          >
+        <Modal
+          open
+          size="lg"
+          title={`Reemplazar ${replacementTarget.toolName}`}
+          description={`Se retira la serie ${replacementTarget.serialNumber} y entra una nueva en su lugar.`}
+          dirty={Boolean(replacementSerialNumber || replacementPanoramicPhotoFile || replacementSerialPhotoFile)}
+          onClose={() => {
+            if (!replacing) setReplacementTarget(null);
+          }}
+        >
+          <form onSubmit={submitReplacement}>
             <div className={styles.formCuerpo}>
               <FieldGrid>
                 <Field label="Modelo que entra">
@@ -872,8 +734,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                   archivo: replacementPanoramicPhotoFile,
                   preview: replacementPanoramicPhotoPreview,
                   onDragOver: () => setDragOverReplace('panoramic'),
-                  onDragLeave: () =>
-                    setDragOverReplace((current) => (current === 'panoramic' ? null : current)),
+                  onDragLeave: () => setDragOverReplace((current) => (current === 'panoramic' ? null : current)),
                   onFile: (file) => setReplacementFile('panoramic', file),
                 })}
                 {zonaFoto({
@@ -883,8 +744,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                   archivo: replacementSerialPhotoFile,
                   preview: replacementSerialPhotoPreview,
                   onDragOver: () => setDragOverReplace('serial'),
-                  onDragLeave: () =>
-                    setDragOverReplace((current) => (current === 'serial' ? null : current)),
+                  onDragLeave: () => setDragOverReplace((current) => (current === 'serial' ? null : current)),
                   onFile: (file) => setReplacementFile('serial', file),
                 })}
               </div>
@@ -901,13 +761,13 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                 </FieldGrid>
               </details>
 
+              {error ? (
+                <Alert tone="danger" role="alert">
+                  {error}
+                </Alert>
+              ) : null}
               <div className={`${styles.formActions} ${styles.formActionsLinea}`}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setReplacementTarget(null)}
-                  disabled={replacing}
-                >
+                <Button type="button" variant="ghost" onClick={() => setReplacementTarget(null)} disabled={replacing}>
                   Cancelar
                 </Button>
                 <Button type="submit" variant="primary" loading={replacing}>
@@ -915,51 +775,70 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                 </Button>
               </div>
             </div>
-          </FormSection>
-        </form>
+          </form>
+        </Modal>
       )}
 
-      <Card aria-label="Herramientas dadas de alta">
+      <Card aria-label="Inventario de herramientas" className={styles.tarjeta}>
         <CardHead
-          title="Herramientas dadas de alta"
-          subtitle="Con su foto, su código de etiqueta y quién la tiene."
+          title="Inventario"
+          subtitle={compacto ? 'Lo prestado, arriba' : 'Lo prestado, arriba. Cada una con su foto, su código y quién la trae.'}
           actions={
-            <>
-              {puedeCompletarCodigos && (
-                <Button
-                  size="sm"
-                  variant="tertiary"
-                  iconStart={<AutoFixHighOutlined fontSize="small" />}
-                  onClick={() => setConfirmarCodigos(true)}
-                  disabled={confirmarCodigos || completando}
-                  title="Guarda el código de etiqueta de las herramientas que aún no lo tienen"
-                >
-                  Completar códigos
-                </Button>
-              )}
-              {filas.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  iconStart={<PrintOutlined fontSize="small" />}
-                  onClick={() => setPorEtiquetar(seleccionadas.length > 0 ? seleccionadas : filas)}
-                >
-                  {seleccionadas.length > 0
-                    ? `Imprimir ${seleccionadas.length} etiqueta${seleccionadas.length === 1 ? '' : 's'}`
-                    : 'Imprimir todas las etiquetas'}
-                </Button>
-              )}
-              {!mostrarAlta && (
-                <Button
-                  size="sm"
-                  variant={editandoAlgo ? 'secondary' : 'primary'}
-                  iconStart={<AddOutlined fontSize="small" />}
-                  onClick={() => setAltaAbierta(true)}
-                >
-                  Nueva herramienta
-                </Button>
-              )}
-            </>
+            compacto ? (
+              <LinkButton onClick={onVerTodo}>{items.length > A_LA_VISTA ? `Ver las ${items.length}` : 'Ver el inventario'}</LinkButton>
+            ) : inventariar && items.length > 0 ? (
+              eligiendo ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setEligiendo(false);
+                      setSeleccion([]);
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => setSeleccion(seleccionadas.length === filas.length ? [] : filas.map((f) => f.id))}>
+                    {seleccionadas.length === filas.length ? 'Quitar todas' : 'Elegir todas'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    iconStart={<PrintOutlined fontSize="small" />}
+                    disabled={seleccionadas.length === 0}
+                    onClick={() => setPorEtiquetar(seleccionadas)}
+                  >
+                    {seleccionadas.length === 0 ? 'Imprimir etiquetas' : `Imprimir ${contar(seleccionadas.length, 'etiqueta')}`}
+                  </Button>
+                </>
+              ) : (
+                <Desplegable boton={<MoreHorizRounded fontSize="small" />} etiqueta="Más opciones del inventario" claseBoton={styles.mas}>
+                  {(cerrar) => (
+                    <>
+                      <OpcionDeMenu
+                        icono={<PrintOutlined fontSize="small" />}
+                        onClick={() => {
+                          cerrar();
+                          setEligiendo(true);
+                        }}
+                      >
+                        Imprimir etiquetas
+                      </OpcionDeMenu>
+                      <OpcionDeMenu
+                        icono={<AutoFixHighOutlined fontSize="small" />}
+                        onClick={() => {
+                          cerrar();
+                          setConfirmarCodigos(true);
+                        }}
+                      >
+                        Completar códigos
+                      </OpcionDeMenu>
+                    </>
+                  )}
+                </Desplegable>
+              )
+            ) : undefined
           }
         />
 
@@ -984,51 +863,54 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
           </div>
         )}
 
-        <ModuleToolbar
-          search={
-            <SearchInput
-              placeholder="Buscar por herramienta, modelo, serie o código"
-              aria-label="Buscar por herramienta, modelo, serie o código"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          }
-          chips={
-            items.length > 0 ? (
-              <FilterChips ariaLabel="Estado de las herramientas">
-                <FilterChip active={estadoFiltro === 'todas'} count={counts.total} onClick={() => setEstadoFiltro('todas')}>
-                  Todas
-                </FilterChip>
-                <FilterChip active={estadoFiltro === 'AVAILABLE'} count={counts.available} dot="success" onClick={() => alternarFiltro('AVAILABLE')}>
-                  Disponibles
-                </FilterChip>
-                <FilterChip active={estadoFiltro === 'ASSIGNED'} count={counts.assigned} dot="info" onClick={() => alternarFiltro('ASSIGNED')}>
-                  Asignadas
-                </FilterChip>
-                <FilterChip active={estadoFiltro === 'IN_REPAIR'} count={counts.inRepair} dot="warning" onClick={() => alternarFiltro('IN_REPAIR')}>
-                  En reparación
-                </FilterChip>
-                {includeRetired && (
-                  <FilterChip active={estadoFiltro === 'RETIRED'} count={counts.retired} dot="neutral" onClick={() => alternarFiltro('RETIRED')}>
-                    Retiradas
+        {compacto ? null : (
+          <ModuleToolbar
+            search={
+              <SearchInput
+                autoFocus
+                placeholder="Nombre, serie o código"
+                aria-label="Buscar por herramienta, modelo, serie o código"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            }
+            chips={
+              items.length > 0 ? (
+                <FilterChips ariaLabel="Estado de las herramientas">
+                  <FilterChip active={estadoFiltro === 'todas'} count={counts.total} onClick={() => setEstadoFiltro('todas')}>
+                    Todas
                   </FilterChip>
-                )}
-              </FilterChips>
-            ) : undefined
-          }
-          end={
-            <Checkbox
-              label="Ver retiradas"
-              checked={includeRetired}
-              onChange={(e) => {
-                setIncludeRetired(e.target.checked);
-                if (!e.target.checked && estadoFiltro === 'RETIRED') setEstadoFiltro('todas');
-              }}
-            />
-          }
-        />
+                  <FilterChip active={estadoFiltro === 'AVAILABLE'} count={counts.available} dot="success" onClick={() => alternarFiltro('AVAILABLE')}>
+                    Disponibles
+                  </FilterChip>
+                  <FilterChip active={estadoFiltro === 'ASSIGNED'} count={counts.assigned} dot="info" onClick={() => alternarFiltro('ASSIGNED')}>
+                    Asignadas
+                  </FilterChip>
+                  <FilterChip active={estadoFiltro === 'IN_REPAIR'} count={counts.inRepair} dot="warning" onClick={() => alternarFiltro('IN_REPAIR')}>
+                    En reparación
+                  </FilterChip>
+                  {includeRetired && (
+                    <FilterChip active={estadoFiltro === 'RETIRED'} count={counts.retired} dot="neutral" onClick={() => alternarFiltro('RETIRED')}>
+                      Retiradas
+                    </FilterChip>
+                  )}
+                </FilterChips>
+              ) : undefined
+            }
+            end={
+              <Checkbox
+                label="Ver retiradas"
+                checked={includeRetired}
+                onChange={(e) => {
+                  setIncludeRetired(e.target.checked);
+                  if (!e.target.checked && estadoFiltro === 'RETIRED') setEstadoFiltro('todas');
+                }}
+              />
+            }
+          />
+        )}
 
-        {error && (
+        {error && !editTarget && !replacementTarget && (
           <div className={styles.aviso}>
             <Alert
               tone="danger"
@@ -1068,14 +950,22 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
               size="compact"
               icon={<HandymanOutlined />}
               title="Todavía no hay ninguna herramienta"
-              description="Da de alta la primera abajo: nombre, modelo, serie y las dos fotos."
+              description={
+                inventariar && !compacto
+                  ? 'Da de alta la primera abajo: nombre, modelo, serie y las dos fotos.'
+                  : 'Cuando almacén dé de alta la primera, aparece aquí.'
+              }
             />
           ) : (
             <EmptyState
               size="compact"
               icon={<HandymanOutlined />}
               title="Ninguna herramienta activa"
-              description="Puede que todas estén retiradas. Marca «Ver retiradas» para comprobarlo, o da una de alta abajo."
+              description={
+                inventariar && !compacto
+                  ? 'Puede que todas estén retiradas. Marca «Ver retiradas» para comprobarlo, o da una de alta abajo.'
+                  : 'Aún no hay ninguna dada de alta, o todas están retiradas.'
+              }
             />
           )
         ) : filas.length === 0 ? (
@@ -1090,27 +980,66 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
             }
           />
         ) : (
-          <DataTable
-            columns={columnas}
-            rows={filas}
-            rowKey={(item) => item.id}
-            flush
-            ariaLabel="Herramientas dadas de alta"
-            rowActions={accionesFila}
-            rowActionsLabel="Acciones"
-            selectable
-            selectedKeys={seleccion}
-            onSelectionChange={(keys) => setSeleccion(keys.map((k) => Number(k)))}
-            selectRowLabel={(item) => `Imprimir con otras: ${item.toolName}`}
-            selectionBar={({ count }) => (
-              <Button size="sm" variant="ghost" iconStart={<PrintOutlined fontSize="small" />} onClick={() => setPorEtiquetar(seleccionadas)}>
-                {`Imprimir ${count} etiqueta${count === 1 ? '' : 's'}`}
-              </Button>
-            )}
-          />
+          <ul className={styles.lista} data-eligiendo={eligiendo ? '' : undefined}>
+            {visibles.map((item) => {
+              const donde = dondeEsta(item.status, item.poseedor, hoy);
+              const reemplazos = item.replacements?.length ?? 0;
+              const p = item.poseedor;
+              return (
+                <li key={item.id} className={styles.fila}>
+                  {eligiendo ? (
+                    <Checkbox
+                      label={<span className="ui-sr-only">Imprimir la etiqueta de {item.toolName}</span>}
+                      checked={seleccion.includes(item.id)}
+                      onChange={(e) => setSeleccion((ids) => (e.target.checked ? [...ids, item.id] : ids.filter((id) => id !== item.id)))}
+                    />
+                  ) : null}
+                  <FotoAlmacen
+                    src={item.panoramicPhotoUrl}
+                    tipo="herramienta"
+                    size={40}
+                    href={resolveAssetUrl(item.panoramicPhotoUrl) || null}
+                    alt={`${item.toolName}, equipo completo`}
+                  />
+                  <span className={styles.celdaTexto}>
+                    <span className={styles.nombre}>
+                      {item.toolName} {item.model}
+                    </span>
+                    <span className={styles.meta}>
+                      {item.codigoInterno ? <code className={claseMono}>{item.codigoInterno}</code> : null}
+                      {item.codigoInterno ? ' · ' : null}
+                      {item.serialPhotoUrl ? (
+                        <a href={resolveAssetUrl(item.serialPhotoUrl)} target="_blank" rel="noreferrer" title="Ver la foto de la serie">
+                          serie {item.serialNumber}
+                        </a>
+                      ) : (
+                        `serie ${item.serialNumber}`
+                      )}
+                      {reemplazos > 0 ? ` · ${contar(reemplazos, 'reemplazo')}` : null}
+                    </span>
+                  </span>
+                  <span className={styles.quien}>
+                    {p ? (
+                      <>
+                        <Persona nombre={p.persona.nombre} avatarUrl={p.persona.avatarUrl} tam={28} />
+                        <span>
+                          {p.persona.nombre}
+                          {p.para?.nombre ? <small>{p.para.nombre}</small> : null}
+                        </span>
+                      </>
+                    ) : item.status === 'AVAILABLE' ? (
+                      <span>En almacén</span>
+                    ) : null}
+                  </span>
+                  <StatusBadge label={donde.texto} tone={donde.tono} size="sm" dot className={styles.estado} />
+                  {inventariar && !compacto && !eligiendo ? menuDe(item) : null}
+                </li>
+              );
+            })}
+          </ul>
         )}
 
-        {filas.length > 0 && <ListFooter total={filas.length} unit={filas.length === 1 ? 'herramienta' : 'herramientas'} />}
+        {!compacto && filas.length > 0 && <ListFooter total={filas.length} unit={filas.length === 1 ? 'herramienta' : 'herramientas'} />}
       </Card>
 
       <EtiquetasHerramientaDialog herramientas={porEtiquetar} onClose={() => setPorEtiquetar(null)} />

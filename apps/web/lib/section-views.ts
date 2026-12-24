@@ -12,7 +12,6 @@ import { resolveV2RoleKey, type UserAccessInput } from '@/lib/rbac/role-mapping'
 import { esExterna, noSeMide, sinActividades } from '@/lib/platform-accounts';
 import { isAdvancedOnlyModuleId, isNavAdvanced } from '@/lib/nav-mode';
 import { PERMISSIONS } from '@/lib/permissions';
-import { canCreateToolLoan, canManageTools } from '@/lib/tools-access';
 import { canManageAlmacen } from '@/lib/almacen-access';
 import { veDisenadorCctv } from '@/lib/cctv/acceso';
 import { puedeVender } from '@/lib/ventas-acceso';
@@ -1602,7 +1601,6 @@ export function getOpsDashboardSectionConfig(user: UserAccessInput | null | unde
 
 type OpsTeamModule =
   | 'vehicles'
-  | 'tools'
   | 'projects'
   | 'maintenance'
   | 'maintenance-contracts'
@@ -1615,7 +1613,6 @@ type OpsTeamModule =
 
 const OPS_TEAM_COPY: Record<OpsTeamModule, { title: string; subtitle: string }> = {
   vehicles: { title: 'Flotilla · Gestión', subtitle: 'Asigna y controla la flotilla.' },
-  tools: { title: 'Herramientas', subtitle: 'Inventario, préstamos y kits de campo.' },
   projects: { title: 'Proyectos OPS', subtitle: 'Proyectos de implementación y entrega en sitio.' },
   maintenance: { title: 'Mantenimiento', subtitle: 'Órdenes de mantenimiento preventivo y correctivo.' },
   'maintenance-contracts': { title: 'Contratos de mantenimiento', subtitle: 'Acuerdos de servicio y SLA con clientes.' },
@@ -1664,67 +1661,6 @@ export function getOpsTeamSectionConfig(
       canApprove: true,
       title: copy.title,
       subtitle: 'Gestión de candidatos y etapas del proceso de selección.',
-    };
-  }
-
-  // Tools: administrar por correo (espejo API), NO por OPS_MANAGERS/WAREHOUSE.
-  // Todo el personal pide; Christian/Iván aprueban. TOOLS_MANAGE JWT = señal secundaria.
-  if (module === 'tools') {
-    const manageUi =
-      canManageTools(user?.email)
-      || Boolean(user?.isSuperAdmin)
-      || Boolean(user?.permissions?.includes(PERMISSIONS.TOOLS_MANAGE));
-    const createLoan = canCreateToolLoan({ roleKey: v2, isSuperAdmin: user?.isSuperAdmin });
-
-    if (manageUi && createLoan) {
-      return {
-        viewMode: 'manage_execute',
-        defaultScope: 'team',
-        canCreate: true,
-        canEdit: true,
-        canDelete: false,
-        canAssign: true,
-        canApprove: true,
-        title: copy.title,
-        subtitle: copy.subtitle,
-      };
-    }
-    if (manageUi) {
-      return {
-        viewMode: 'manage',
-        defaultScope: 'team',
-        canCreate: false,
-        canEdit: true,
-        canDelete: false,
-        canAssign: true,
-        canApprove: true,
-        title: copy.title,
-        subtitle: copy.subtitle,
-      };
-    }
-    if (createLoan) {
-      return {
-        viewMode: 'execute',
-        defaultScope: 'self',
-        canCreate: true,
-        canEdit: true,
-        canDelete: false,
-        canAssign: false,
-        canApprove: false,
-        title: 'Mis herramientas',
-        subtitle: 'Solicita y rastrea tu kit.',
-      };
-    }
-    return {
-      viewMode: 'execute',
-      defaultScope: 'self',
-      canCreate: false,
-      canEdit: false,
-      canDelete: false,
-      canAssign: false,
-      canApprove: false,
-      title: 'Herramientas',
-      subtitle: 'Consulta tu kit asignado.',
     };
   }
 

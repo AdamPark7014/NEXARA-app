@@ -759,6 +759,10 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/maintenance-contracts/**', scope: 'write'   },
     { path: '/api/gps/**',    methods: ['GET'], scope: 'read' },
     { path: '/api/vehicles/**', methods: ['GET'], scope: 'read' },
+    // Tenía `tools.inventory` y esta lista lo dejaba fuera: consulta el inventario y los préstamos, sin administrarlos.
+    { path: '/api/tool-requests', methods: ['GET'], scope: 'read' },
+    { path: '/api/tool-requests/inventory', methods: ['GET'], scope: 'read' },
+    { path: '/api/tool-requests/resumen', methods: ['GET'], scope: 'read' },
     // ERP parcial — ve lo operacional, no finanzas ni usuarios
     { path: '/erp',                         scope: 'read' },
     { path: '/erp/dashboard',               scope: 'read' },

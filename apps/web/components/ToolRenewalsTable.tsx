@@ -9,10 +9,6 @@ import {
   rejectToolRenewal,
   type ToolRenewalRow,
 } from "@/lib/tool-requests-api";
-import AutorenewOutlined from "@mui/icons-material/AutorenewOutlined";
-import HourglassBottomOutlined from "@mui/icons-material/HourglassBottomOutlined";
-import ReportProblemOutlined from "@mui/icons-material/ReportProblemOutlined";
-import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
 import { createRealtimeSocket } from "@/lib/realtime-socket";
 import Modal from "./ui/Modal";
 import {
@@ -26,16 +22,14 @@ import {
   FilterChips,
   ListFooter,
   ModuleToolbar,
-  PersonCell,
   SearchInput,
   SkeletonRows,
-  Stat,
-  StatRow,
   StatusBadge,
   Textarea,
   type Column,
 } from "./base";
 import { tonoDeVariante } from "./almacen/PiezasAlmacen";
+import { Persona } from "./cotizaciones/persona";
 import { useUser } from "./UserContext";
 import { textoDiaPactado } from "@/lib/dia-pactado";
 import { contar } from "@/lib/plural";
@@ -45,12 +39,12 @@ const FILTROS = [
   { value: "PENDING", label: "Pendientes", dot: "warning" },
   { value: "APPROVED", label: "Aprobadas", dot: "success" },
   { value: "REJECTED", label: "Rechazadas", dot: "danger" },
-  { value: "all", label: "Todos", dot: undefined },
+  { value: "all", label: "Todas", dot: undefined },
 ] as const;
 
 interface ToolRenewalsTableProps {
-  refreshTrigger?: number;
   highlightId?: string | null;
+  onCambio?: () => void;
 }
 
 function renewalStatusVariant(status: string): "warning" | "positive" | "danger" | "default" {
@@ -60,7 +54,7 @@ function renewalStatusVariant(status: string): "warning" | "positive" | "danger"
   return "default";
 }
 
-const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 0, highlightId = null }) => {
+const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ highlightId = null, onCambio }) => {
   const { user } = useUser();
   const token = user?.token ?? "";
 
@@ -88,7 +82,7 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
 
   useEffect(() => {
     void load();
-  }, [load, refreshTrigger]);
+  }, [load]);
 
   useEffect(() => {
     if (!token) return;
@@ -126,13 +120,6 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
     return rows;
   }, [items, filterStatus, searchQ, highlightId]);
 
-  const counts = {
-    total: items.length,
-    pending: items.filter((r) => r.status === "PENDING").length,
-    urgent: items.filter((r) => r.status === "PENDING" && r.daysOverdue >= 1).length,
-    approved: items.filter((r) => r.status === "APPROVED").length,
-  };
-
   const runModalAction = async () => {
     if (!token || !modal) return;
     setActionLoading(true);
@@ -146,6 +133,7 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
       setModal(null);
       setRejectReason("");
       await load();
+      onCambio?.();
     } catch (err) {
       setError(formatApiError(err, "Error en la acción"));
     } finally {
@@ -167,57 +155,55 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
 
   const columns: Column<ToolRenewalRow>[] = [
     {
-      key: "user",
-      label: "Usuario",
-      render: (r) => <PersonCell name={r.userName} subtitle={r.userEmail || undefined} size={28} />,
-      width: 200,
-    },
-    { key: "tool", label: "Herramienta", render: (r) => <span className={s.fuerte}>{r.toolName}</span> },
-    { key: "prev", label: "Fecha actual", render: (r) => <span className={s.fecha}>{textoDiaPactado(r.previousReturnDate)}</span>, width: 116 },
-    { key: "new", label: "Nueva fecha", render: (r) => <span className={s.fecha}>{textoDiaPactado(r.newReturnDate)}</span>, width: 116 },
-    {
-      key: "overdue",
-      label: "Vencimiento",
+      key: "tool",
+      label: "Herramienta y quién la tiene",
       render: (r) => (
-        <span className={s.doble}>
-          {r.daysOverdue >= 1 ? (
-            <StatusBadge label={contar(r.daysOverdue, "día")} tone="danger" size="sm" dot />
-          ) : (
-            <span className={s.fecha}>{contar(r.daysOverdue, "día")}</span>
-          )}
-          {r.renewalReason && <span className={s.tenue}>{r.renewalReason}</span>}
+        <span className={s.conFoto}>
+          <Persona nombre={r.userName} avatarUrl={r.userAvatarUrl} tam={36} />
+          <span className={s.doble}>
+            <span className={s.fuerte}>{r.toolName}</span>
+            <span className={s.tenue}>{[r.userName, r.renewalReason].filter(Boolean).join(" · ")}</span>
+          </span>
         </span>
       ),
-      width: 160,
+    },
+    {
+      key: "new",
+      label: "Pide hasta",
+      render: (r) => (
+        <span className={s.doble}>
+          <span className={s.fecha}>{textoDiaPactado(r.newReturnDate)}</span>
+          <span className={`${s.tenue} ${s.sinCorte}`}>Antes: {textoDiaPactado(r.previousReturnDate)}</span>
+        </span>
+      ),
+      width: 150,
     },
     {
       key: "status",
       label: "Estado",
       render: (r) => (
-        <StatusBadge
-          label={r.status === "PENDING" ? "Pendiente" : r.status === "APPROVED" ? "Aprobada" : "Rechazada"}
-          tone={tonoDeVariante(renewalStatusVariant(r.status))}
-          size="sm"
-          dot
-        />
+        <span className={s.doble}>
+          <span className={s.insignias}>
+            <StatusBadge
+              label={r.status === "PENDING" ? "Pendiente" : r.status === "APPROVED" ? "Aprobada" : "Rechazada"}
+              tone={tonoDeVariante(renewalStatusVariant(r.status))}
+              size="sm"
+              dot
+            />
+            {r.status === "PENDING" && r.daysOverdue >= 1 ? <StatusBadge label={`${contar(r.daysOverdue, "día")} tarde`} tone="danger" size="sm" /> : null}
+          </span>
+          {r.status !== "PENDING" && r.approverName ? <span className={s.tenue}>Por {r.approverName}</span> : null}
+        </span>
       ),
-      width: 120,
-    },
-    {
-      key: "processed",
-      label: "Resolvió",
-      render: (r) =>
-        r.status === "PENDING" ? (
-          <span className={s.tenue}>—</span>
-        ) : (
-          <span className={s.tenue}>{r.approverName ? `Por ${r.approverName}` : "Procesado"}</span>
-        ),
-      width: 140,
+      width: 170,
     },
   ];
 
   const acciones = (r: ToolRenewalRow) =>
-    r.status === "PENDING" ? (
+    r.status !== "PENDING" ? null : r.userEmail.toLowerCase() === String(user?.email ?? "").toLowerCase() ? (
+      // Nadie se aprueba lo suyo: la API lo niega y el botón solo daría error.
+      <span className={s.tenue}>La aprueba dirección</span>
+    ) : (
       <>
         <Button size="sm" variant="ghost" onClick={() => setModal({ id: r.id, type: "reject" })}>
           Rechazar
@@ -226,7 +212,7 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
           Aprobar
         </Button>
       </>
-    ) : null;
+    );
 
   const cerrarModal = () => {
     if (!actionLoading) setModal(null);
@@ -234,41 +220,8 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
 
   return (
     <div className={s.pila}>
-      {!loading || items.length > 0 ? (
-        <StatRow ariaLabel="Resumen de renovaciones" cols={4}>
-          <Stat label="Total" value={counts.total} icon={<AutorenewOutlined />} iconTone="neutral" onClick={() => setFilterStatus("all")} pressed={filterStatus === "all"} />
-          <Stat
-            label="Pendientes"
-            value={counts.pending}
-            tone={counts.pending > 0 ? "warning" : "default"}
-            icon={<HourglassBottomOutlined />}
-            iconTone={counts.pending > 0 ? "warning" : "neutral"}
-            onClick={() => setFilterStatus("PENDING")}
-            pressed={filterStatus === "PENDING"}
-          />
-          <Stat
-            label="Urgentes"
-            value={counts.urgent}
-            hint="pendientes y ya vencidas"
-            tone={counts.urgent > 0 ? "danger" : "success"}
-            icon={<ReportProblemOutlined />}
-            iconTone={counts.urgent > 0 ? "danger" : "success"}
-            semaforo={counts.urgent > 0 ? "rojo" : "verde"}
-          />
-          <Stat
-            label="Aprobadas"
-            value={counts.approved}
-            tone="success"
-            icon={<CheckCircleOutline />}
-            iconTone="success"
-            onClick={() => setFilterStatus("APPROVED")}
-            pressed={filterStatus === "APPROVED"}
-          />
-        </StatRow>
-      ) : null}
-
       <Card aria-label="Renovaciones de herramientas">
-        <CardHead title="Renovaciones de herramientas" subtitle="Quien necesita la herramienta más días pide una nueva fecha de devolución." />
+        <CardHead title="Renovaciones" subtitle="Quien necesita la herramienta más días pide otra fecha de devolución." />
         {error && (
           <div className={s.avisos}>
             <Alert tone="danger" role="alert" action={<Button size="sm" variant="secondary" onClick={() => void load()}>Reintentar</Button>}>
@@ -282,7 +235,7 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
             <SearchInput
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="Buscar herramienta o usuario…"
+              placeholder="Herramienta o persona"
               aria-label="Buscar renovaciones"
             />
           }
@@ -316,9 +269,8 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
             ariaLabel="Renovaciones de herramientas"
             rowActions={acciones}
             rowActionsLabel="Acciones"
-            rowActionsAlwaysVisible
             emptyTitle="Sin renovaciones"
-            emptyDescription="No hay renovaciones con los filtros actuales"
+            emptyDescription={filterStatus === "PENDING" && !searchQ ? "Nadie espera respuesta." : "Ninguna con esos filtros."}
             emptyAction={
               searchQ || filterStatus !== "PENDING" ? (
                 <Button
@@ -335,7 +287,7 @@ const ToolRenewalsTable: React.FC<ToolRenewalsTableProps> = ({ refreshTrigger = 
             }
           />
         )}
-        {!loading && visibleItems.length > 0 ? <ListFooter total={visibleItems.length} unit="renovaciones" /> : null}
+        {!loading && visibleItems.length > 0 ? <ListFooter total={visibleItems.length} unit={visibleItems.length === 1 ? "renovación" : "renovaciones"} /> : null}
       </Card>
 
       <Modal

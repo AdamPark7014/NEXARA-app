@@ -1349,7 +1349,7 @@ export class ToolRequestsService {
     const q = (search || '').trim();
     if (!q) return [];
 
-    return (this.prisma as any).toolInventoryItem.findMany({
+    const opciones = await (this.prisma as any).toolInventoryItem.findMany({
       where: mergeCompanyWhere(
         {
           status: 'AVAILABLE',
@@ -1377,6 +1377,20 @@ export class ToolRequestsService {
       take: 15,
       orderBy: [{ toolName: 'asc' }, { model: 'asc' }],
     });
+    if (!opciones.length) return opciones;
+
+    // Está en almacén, pero alguien ya la pidió: `createRequest` rechaza otra solicitud, así que se avisa desde la
+    // búsqueda y no después de llenar el formulario entero.
+    const pedidas = await this.prisma.toolRequest.findMany({
+      where: {
+        inventoryItemId: { in: opciones.map((o: { id: number }) => o.id) },
+        status: { in: ['PENDING', 'APPROVED', 'IN_USE'] },
+        ...companyWhere(tenantId),
+      },
+      select: { inventoryItemId: true },
+    });
+    const conSolicitud = new Set(pedidas.map((r) => r.inventoryItemId));
+    return opciones.map((o: { id: number }) => ({ ...o, yaPedida: conSolicitud.has(o.id) }));
   }
 
   async createInventoryItem(data: CreateInventoryItemDto, currentUserId: number, companyId?: number | null) {

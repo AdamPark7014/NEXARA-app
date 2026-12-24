@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  canCreateToolLoan,
-  canManageTools,
-} from "@/lib/tools-access";
-import { getOpsTeamSectionConfig } from "@/lib/section-views";
+import { accesoHerramientas, canCreateToolLoan, canManageTools } from "@/lib/tools-access";
+import { CEO_EQUIVALENT_EMAILS } from "@/lib/platform-accounts";
 import { ROLES } from "@/lib/rbac/roles";
+import type { UserAccessInput } from "@/lib/rbac/role-mapping";
 import { PERMISSIONS } from "@/lib/permissions";
 
 describe("tools-access (web mirror)", () => {
-  it("solo Christian e Iván administran", () => {
+  it("administran el encargado y quien hace lo de dirección", () => {
     expect(canManageTools("gerencia@nexara.com.mx")).toBe(true);
     expect(canManageTools("administracion.ventas@nexara.com.mx")).toBe(true);
     expect(canManageTools("operaciones@nexara.com.mx")).toBe(false);
@@ -25,63 +23,46 @@ describe("tools-access (web mirror)", () => {
   });
 });
 
-describe("getOpsTeamSectionConfig('tools') por email", () => {
-  it("David (coord_operaciones) pide, no aprueba — sin chrome manage", () => {
-    const cfg = getOpsTeamSectionConfig(
-      {
-        email: "operaciones@nexara.com.mx",
-        roleKey: ROLES.COORD_OPERACIONES,
-      },
-      "tools",
-    );
-    expect(cfg.viewMode).toBe("execute");
-    expect(cfg.canCreate).toBe(true);
-    expect(cfg.canApprove).toBe(false);
+describe("accesoHerramientas: qué le toca a cada perfil", () => {
+  const como = (email: string, roleKey: string, extra: Partial<UserAccessInput> = {}) => accesoHerramientas({ email, roleKey, ...extra });
+
+  it("dirección y Dirección General deciden e inventarían, y no piden prestado", () => {
+    for (const email of ["gerencia@nexara.com.mx", ...CEO_EQUIVALENT_EMAILS]) {
+      expect(como(email, ROLES.CEO)).toEqual({ decidir: true, inventariar: true, consultar: true, pedir: false });
+    }
   });
 
-  it("Iván (ing_campo) aprueba vía email aunque el rol sea campo", () => {
-    const cfg = getOpsTeamSectionConfig(
-      {
-        email: "administracion.ventas@nexara.com.mx",
-        roleKey: ROLES.ING_CAMPO,
-      },
-      "tools",
-    );
-    expect(cfg.viewMode).toBe("manage_execute");
-    expect(cfg.canApprove).toBe(true);
-    expect(cfg.canCreate).toBe(true);
+  it("el encargado decide por persona aunque su rol sea de campo, y también pide", () => {
+    expect(como("administracion.ventas@nexara.com.mx", ROLES.ING_CAMPO)).toEqual({ decidir: true, inventariar: true, consultar: true, pedir: true });
   });
 
-  it("Christian (ceo) manage por email", () => {
-    const cfg = getOpsTeamSectionConfig(
-      { email: "gerencia@nexara.com.mx", roleKey: ROLES.CEO },
-      "tools",
-    );
-    expect(cfg.viewMode).toBe("manage");
-    expect(cfg.canApprove).toBe(true);
-    expect(cfg.canCreate).toBe(false);
+  it("los mandos ven el inventario y los préstamos, sin botones que la API les niega", () => {
+    for (const rol of [ROLES.DIR_OPERACIONES, ROLES.COORD_OPERACIONES, ROLES.COORD_ADMIN, ROLES.ARQUITECTO]) {
+      expect(como("mando@nexara.com.mx", rol, { permissions: [PERMISSIONS.TOOLS_INVENTORY] })).toEqual({
+        decidir: false,
+        inventariar: false,
+        consultar: true,
+        pedir: true,
+      });
+    }
   });
 
-  it("TOOLS_MANAGE en JWT abre manage si el email no está en la lista", () => {
-    const cfg = getOpsTeamSectionConfig(
-      {
-        email: "otro@nexara.com.mx",
-        roleKey: ROLES.ING_CAMPO,
-        permissions: [PERMISSIONS.TOOLS_MANAGE],
-      },
-      "tools",
-    );
-    expect(cfg.viewMode).toBe("manage_execute");
-    expect(cfg.canApprove).toBe(true);
+  it("la cuenta técnica inventaría, pero no decide: la API se lo niega por persona", () => {
+    expect(como("developer@nexara.com.mx", ROLES.SUPER_ADMIN, { isSuperAdmin: true })).toEqual({
+      decidir: false,
+      inventariar: true,
+      consultar: true,
+      pedir: false,
+    });
   });
 
-  it("campo genérico: pide préstamo, no aprueba", () => {
-    const cfg = getOpsTeamSectionConfig(
-      { email: "tecnico@nexara.com.mx", roleKey: ROLES.ING_CAMPO },
-      "tools",
-    );
-    expect(cfg.viewMode).toBe("execute");
-    expect(cfg.canCreate).toBe(true);
-    expect(cfg.canApprove).toBe(false);
+  it("el resto del personal pide y ve lo suyo", () => {
+    for (const rol of [ROLES.ING_CAMPO, ROLES.ING_SOPORTE, ROLES.ADMINISTRATIVO]) {
+      expect(como("persona@nexara.com.mx", rol)).toEqual({ decidir: false, inventariar: false, consultar: false, pedir: true });
+    }
+  });
+
+  it("sin sesión no le toca nada", () => {
+    expect(accesoHerramientas(null)).toEqual({ decidir: false, inventariar: false, consultar: false, pedir: false });
   });
 });

@@ -24,6 +24,7 @@ export type ToolRequestRow = {
   returnDate: string | null;
   requestedByName: string;
   requestedByEmail: string;
+  requestedByAvatarUrl: string | null;
   approvedByName: string | null;
   renewalCount: number;
   /** Código que el almacén pide al entregar. Solo llega en los préstamos propios o a quien gestiona. */
@@ -89,6 +90,7 @@ export type ToolRenewalRow = {
   toolName: string;
   userName: string;
   userEmail: string;
+  userAvatarUrl: string | null;
   previousReturnDate: string;
   newReturnDate: string;
   renewalReason: string | null;
@@ -217,6 +219,7 @@ export function normalizeToolRequestRow(raw: Record<string, unknown>): ToolReque
     returnDate: raw.returnDate ? String(raw.returnDate) : null,
     requestedByName: String(requestedBy.nombre ?? "N/A"),
     requestedByEmail: String(requestedBy.email ?? ""),
+    requestedByAvatarUrl: requestedBy.avatarUrl ? String(requestedBy.avatarUrl) : null,
     approvedByName: approvedBy ? String(approvedBy.nombre ?? "") : null,
     renewalCount: Number(raw.renewalCount ?? 0),
     pickupCode: raw.pickupCode ? String(raw.pickupCode) : null,
@@ -367,6 +370,7 @@ export function normalizeToolRenewalRow(raw: Record<string, unknown>): ToolRenew
     toolName: String(toolRequest.toolName ?? ""),
     userName: String(usuario.nombre ?? "N/A"),
     userEmail: String(usuario.email ?? ""),
+    userAvatarUrl: usuario.avatarUrl ? String(usuario.avatarUrl) : null,
     previousReturnDate: String(raw.previousReturnDate ?? ""),
     newReturnDate: String(raw.newReturnDate ?? ""),
     renewalReason: raw.renewalReason ? String(raw.renewalReason) : null,

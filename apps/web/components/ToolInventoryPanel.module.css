@@ -1,9 +1,9 @@
 /*
  * Inventario de herramientas (sistema visual v2).
  *
- * La lista es una tabla de la base (`DataTable`) con foto, código, estado y quién
- * la tiene; los formularios son `FormSection`. Aquí solo queda lo propio: las
- * celdas de la tabla y las zonas de soltar fotos, que son botones de verdad.
+ * La lista trae foto, código, quién la tiene y dónde anda cada herramienta; editar
+ * y reemplazar abren en una ventana. Aquí solo queda lo propio: los renglones y las
+ * zonas de soltar fotos, que son botones de verdad.
  * Solo tokens `--ui-*`: claro y oscuro salen del mismo archivo.
  */
 
@@ -163,11 +163,94 @@
   padding: var(--ui-s3) var(--ui-s5) var(--ui-s4);
 }
 
-.celdaHerramienta {
+.tarjeta {
+  container-type: inline-size;
+  container-name: inventario;
+}
+
+/* Las columnas son de la lista, no de cada renglón: así quién la trae cae siempre en la misma línea. */
+.lista {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, auto) auto;
+  column-gap: 14px;
+  margin: 0;
+  padding: 0 var(--ui-s5) var(--ui-s3);
+  list-style: none;
+}
+
+.lista:has(.mas) {
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, auto) auto auto;
+}
+
+.lista[data-eligiendo] {
+  grid-template-columns: auto 40px minmax(0, 1fr) minmax(0, auto) auto;
+}
+
+.fila {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: 6px;
+  min-height: 60px;
+  padding: 9px 0;
+  border-top: 1px solid var(--ui-border);
+}
+
+.fila:first-child {
+  border-top: 0;
+}
+
+.fila > .estado {
+  justify-self: end;
+}
+
+.quien {
   display: flex;
   align-items: center;
-  gap: var(--ui-s3);
+  gap: 8px;
   min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ui-fg-2);
+}
+
+.quien > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quien small {
+  display: block;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.mas {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-boton-radio);
+  background: transparent;
+  color: var(--ui-fg-2);
+  cursor: pointer;
+}
+
+.mas:hover {
+  background: var(--ui-surface-sunken);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.meta a {
+  color: inherit;
+  text-underline-offset: 2px;
 }
 
 .celdaTexto {
@@ -189,21 +272,45 @@
   overflow-wrap: anywhere;
 }
 
-.celdaSerie {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-s2);
-  min-width: 0;
+/* En poco ancho, quién la trae baja debajo del nombre y el estado se queda a la derecha. */
+@container inventario (max-width: 620px) {
+  .lista,
+  .lista:has(.mas) {
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  }
+
+  .lista[data-eligiendo] {
+    grid-template-columns: auto 40px minmax(0, 1fr) auto;
+  }
+
+  .fila > .quien {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+
+  .lista[data-eligiendo] .quien {
+    grid-column: 3 / -1;
+  }
+
+  .fila > .quien:empty {
+    display: none;
+  }
 }
 
-.celdaEstado {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-}
+@container inventario (max-width: 420px) {
+  .lista {
+    padding: 0 var(--ui-s4) var(--ui-s3);
+  }
 
-.vacio {
-  color: var(--ui-fg-3);
+  .fila > .estado {
+    grid-row: 3;
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .lista[data-eligiendo] .estado {
+    grid-column: 3 / -1;
+  }
 }
 
 @media (max-width: 640px) {
