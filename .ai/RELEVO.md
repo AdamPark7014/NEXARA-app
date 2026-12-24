@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 09:53 México (15:53 UTC) · claude-code (nube, hilo «Igualar la app con la web») · En las apps: nómina completa y proyecto rápido desde «Nueva actividad».** Android e iOS:
+  - Pagos a empleados › Semana › «Control de la semana»: por persona se corrige qué fue cada día, se aceptan, agregan o quitan descuentos, se ajusta el pago con motivo y se pone nota; al final se cierra o se reabre la semana. RH lo usa sin ver montos. También se llega desde el detalle de una persona.
+  - Semana › «Prenómina»: un borrador por persona en un paso. Lista de pagos: tocar un pago lo corrige o lo anula (uno ya pagado solo deja concepto, nota y comprobante).
+  - Nueva actividad: si el proyecto no existe, se da de alta ahí mismo y queda elegido.
+  - Arreglo: la única prueba de iPhone que falló en 51615159157 se contradecía desde que el uniforme se corrige en línea (mío).
+  - Comprobado: API local de punta a punta (días, sugeridos, descuentos, cerrar, reabrir, prenómina, corregir, anular); reglas de «Control de la semana» 6/6 en Kotlin y 7/7 en Swift; tipos de Android sin errores nuevos. Falta: compilar en GitHub y un teléfono.
+  - Pendiente en API y web (congeladas): el alta rápida de proyecto contesta 403 a Luis, Iván, encargado de soporte, líder de diseño e ingeniero de soporte, que sí crean actividades; el importe de un pago ya pagado se puede cambiar sin tocar su póliza; la web no deja a RH corregir días aunque la API sí; al cerrar, la web no cuenta a quien ya tiene pago; y poner «Oficina» en un día sin registro baja el sueldo más que dejarlo en «Falta» (cuenta como día esperado con 0 horas).
+  - Web: ya lo tenía (salvo lo pendiente) · API: sin cambios · Android: hecho · iOS: hecho.
 - **24-12-2026 09:29 México (15:29 UTC) · claude-code (nube, hilo «Igualar la app con la web») · En las apps: comparar proveedores, y planeación del proyecto con reparto por persona.** Android e iOS:
   - Almacén › «Comparar proveedores» (quien lleva compras): se elige algo ya pedido y a quién preguntarle, se anotan precio y días de cada quien, y quien aprueba compras crea la orden con el que convenga. Dice «Mejor precio» y «Entrega más rápida» solo si hay con quién comparar.
   - Proyecto › «Planeación» (quien lleva el proyecto): cantidades, gente, horas por día, turno y lugar, con las horas y los días al momento; y «Repartir entre el equipo», que no deja repartir de más y avisa a quién no le cabe en su jornada.
