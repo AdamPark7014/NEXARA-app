@@ -5,9 +5,9 @@ import { puedeGestionarActividades, esGestorOperativo } from './puede-gestionar.
  * en la que están en el equipo. Su matriz de URL no tiene `/api/activities/**`, solo
  * `ACTIVIDAD_PROPIA_URL_RULES`, que desde el 07-11 incluye `GET /api/activities/:id`.
  * Para ellos el detalle se valida aquí; los demás roles siguen como estaban.
+ * RH no está: Tere supervisa las actividades de todos (Adam, 18-12-2026) y al tocar una en el tablero le salía «no es tuya».
  */
 export const ROLES_SOLO_ACTIVIDAD_PROPIA = new Set([
-  'rh',
   'contabilidad',
   'coord_admin',
   'coord_ventas',

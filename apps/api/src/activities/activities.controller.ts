@@ -368,13 +368,14 @@ export class ActivitiesController {
   @Patch(':id')
   @UseGuards(RbacGuard)
   @UseFilters(FiltroEdicionSimultanea)
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE] })
   async update(
     @Param('id') id: string,
     @Body() updateActivityDto: UpdateActivityDto,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    await this.activitiesService.assertPuedeCorregir(+id, user, companyId);
     if (updateActivityDto.responsableId != null) {
       const prev = await this.activitiesService.findOne(+id, companyId);
       if (prev && Number(prev.responsableId) !== Number(updateActivityDto.responsableId)) {
@@ -388,7 +389,7 @@ export class ActivitiesController {
         await this.assertResponsablePermitido(user, targetUser, companyId);
       }
     }
-    const actor = user?.id ? { id: user.id, nombre: user.nombre, email: user.email ?? null } : undefined;
+    const actor = user?.id ? { id: user.id, nombre: user.nombre, email: user.email ?? null, roleKey: user.roleKey ?? null } : undefined;
     return this.activitiesService.update(+id, updateActivityDto, actor, companyId);
   }
 
@@ -432,7 +433,7 @@ export class ActivitiesController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    const actor = user?.id ? { id: user.id, nombre: user.nombre, email: user.email ?? null } : undefined;
+    const actor = user?.id ? { id: user.id, nombre: user.nombre, email: user.email ?? null, roleKey: user.roleKey ?? null } : undefined;
     return this.activitiesService.cancel(id, body?.motivo, actor, companyId);
   }
 
@@ -461,7 +462,7 @@ export class ActivitiesController {
     if (body.estatus) allowed.estatus = body.estatus;
     if (body.fechaInicio) allowed.fechaInicio = body.fechaInicio;
     if (body.fechaFinalizacion) allowed.fechaFinalizacion = body.fechaFinalizacion;
-    const actor = user?.id ? { id: user.id, nombre: user.nombre, email: user.email ?? null } : undefined;
+    const actor = user?.id ? { id: user.id, nombre: user.nombre, email: user.email ?? null, roleKey: user.roleKey ?? null } : undefined;
     return this.activitiesService.update(+id, allowed, actor, companyId);
   }
 

@@ -121,17 +121,20 @@ fun attendanceScopeParam(user: SessionUser?): String? =
     if (attendanceIsCompanyWideViewer(user)) null else "subtree"
 
 /**
- * La pestaña Trayectoria (mapa del equipo y recorrido del día) es **solo de
- * dirección** — contrato A, «GPS solo dirección».
+ * La pestaña Trayectoria (mapa del equipo y recorrido del día) es de dirección y
+ * de RH — contrato A, «GPS solo dirección», más Tere desde el 21-12-2026.
  *
  * Antes bastaba `gps.manage` o ser super admin, así que un coordinador veía por
  * dónde anduvo su gente todo el día. Ahora el API contesta 403 en las rutas de
  * GPS a
- * quien no sea CEO-equivalente (Christian y Claudia) y manda `puntos: []` en la
+ * quien no sea dirección ni RH y manda `puntos: []` en la
  * geocerca; la pestaña se esconde para que nadie choque contra ese 403. Las
  * alertas de zona y su justificación siguen visibles para sus jefes, y mandar
  * la propia ubicación (`POST gps`) no cambia para nadie.
  */
 fun attendanceCanSeeTrajectory(email: String?): Boolean = PlatformAccounts.isCeoEquivalentEmail(email)
 
-fun attendanceCanSeeTrajectory(user: SessionUser?): Boolean = attendanceCanSeeTrajectory(user?.email)
+/** Además de dirección, RH ve a todos (Adam, 21-12-2026) y Luis y David a su gente (24-12-2026). El API recorta a quién. */
+fun attendanceCanSeeTrajectory(user: SessionUser?): Boolean =
+    attendanceCanSeeTrajectory(user?.email) ||
+        user?.roleKey.orEmpty().trim().lowercase() in setOf("rh", "dir_operaciones", "coord_operaciones")

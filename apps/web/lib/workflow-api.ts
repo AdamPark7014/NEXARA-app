@@ -290,6 +290,12 @@ export const listarMisDelegaciones = async (token: string, historial = false): P
   return { hoy: data?.hoy ?? "", dadas: data?.dadas ?? [], recibidas: data?.recibidas ?? [] };
 };
 
+/** A quién le puedo ceder mis aprobaciones: solo personas activas que sí pueden aprobar (sin mí), ya ordenadas. */
+export const listarCandidatosDelegacion = async (token: string): Promise<Array<{ id: number; nombre: string | null }>> => {
+  const data = await apiFetch("workflow/delegaciones/candidatos", token, { method: "GET" });
+  return Array.isArray(data) ? data : [];
+};
+
 /** Cede mis aprobaciones a `delegadoId` entre dos días. Repetir lo mismo devuelve la que ya existe (doble toque). */
 export const crearDelegacion = async (
   token: string,

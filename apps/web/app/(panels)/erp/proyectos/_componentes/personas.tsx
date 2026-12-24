@@ -31,9 +31,11 @@ export function usePersonasAsignables(
         setBase(rows.map((u) => ({ id: u.id, nombre: u.nombre, detalle: u.role?.nombre ?? null })));
         setAviso(null);
       })
-      .catch(() => {
+      .catch((e: unknown) => {
         if (!vivo) return;
         setBase([]);
+        // Sin gente a su cargo la API contesta 403: no es una falla, solo se elige a sí mismo.
+        if (/"statusCode":\s*403|no puede acceder/.test(String((e as Error | null)?.message ?? ""))) return setAviso(null);
         setAviso("No se pudo cargar tu equipo: por ahora solo puedes elegirte a ti.");
       })
       .finally(() => vivo && setCargando(false));

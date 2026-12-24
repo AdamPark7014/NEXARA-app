@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12 01:06 México / 24-12 07:06 UTC (claude-code, nube, hilo «Igualar la app con la web»). Huecos por perfil y las tres decisiones de Adam: Tere mueve actividades, Luis y David ven en el mapa a su gente, Iván, Luis y David piden compras. En main, SIN DESPLEGAR. Sin migración.**
+  - **Tere (rh):** asigna, corrige, cancela, reprograma y reasigna a todos menos a dirección. Sin precios ni cotizaciones; la evidencia la sigue aprobando el encargado. Reglas en `puede-gestionar.ts` y `activity-superiors.ts`.
+  - **Mapa:** `gps/team` y `gps/trajectory` responden a dirección y RH con todos, y a `dir_operaciones` y `coord_operaciones` solo con su gente. Los vehículos siguen solo para dirección.
+  - **Pedir compra:** `GET/POST me/pedidos-compra` y `POST :id/cancelar`. Solo lo propio, sin costos ni proveedores. Quién puede: `procurement/pedir-compra-access.ts`. En la web y las apps vive en Almacén (`/erp/almacen?tab=pedidos`).
+  - **Huecos cerrados:** botones que el servidor negaba (adjuntos, guardias, festivos, actividad reciente, revisión de comida, estatus de vehículos). `PERSONAL_URL_RULES` es para el personal y nunca para clientes. La lista de `operational-projects` ya no manda el presupuesto.
+  - Plataformas: Web hecho. API hecho. Android hecho e iOS hecho, compilan solo en CI (sin SDK en la nube). Falta probar en un teléfono real.
 - **24-12 00:30 México / 06:30 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara») — la web pública enseña la sucursal de la CDMX. Solo `lib/brand.ts`, `app/layout.tsx` y `app/(sitio)/contacto/page.tsx`. En main, SIN desplegar.**
   - Adam (24-12 06:16 UTC): «añádelo en la web pública la sucursal de CDMX de nexara». Datos de Mónica (18-12): Plaza Polanco, Av. Jaime Balmes 11, Torre B, Piso 4, Los Morales, 11510, Miguel Hidalgo. Sin teléfono, horario ni ficha de Google propios: no se inventaron (campos `null`).
   - `NEXARA_SUCURSAL_CDMX` + `sucursalLista()` (solo existe con dirección completa), `sucursalSchema()`: va como `department` del negocio en los datos estructurados del layout; en Contacto, dato «Sucursal CDMX» con liga a Maps y la bajada menciona Miguel Hidalgo.

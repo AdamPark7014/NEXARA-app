@@ -20,6 +20,7 @@ import SwiftUI
 struct AlmacenView: View {
     @ObservedObject private var session = SessionStore.shared
 
+    @StateObject private var compras = PedirCompraModelo()
     @State private var estado = CoreExtrasEstado<AlmacenConsulta>()
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
     @State private var vista: AlmacenReglas.Vista = .bajoMinimo
@@ -88,6 +89,8 @@ struct AlmacenView: View {
                         EscanerDeAlmacen(onMovimiento: { Task { await cargar() } })
                     }
 
+                    if compras.puedePedir { PedirCompraBloque(modelo: compras) }
+
                     if let aviso = avisoBorrado {
                         MoreAvisoDesactualizado(mensaje: aviso) { avisoBorrado = nil }
                     }
@@ -118,7 +121,10 @@ struct AlmacenView: View {
             }
             // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
             .scrollDismissesKeyboard(.interactively)
-            .refreshable { await cargar() }
+            .refreshable {
+                await cargar()
+                await compras.cargar()
+            }
         }
         // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
         .nxEncabezadoFijo {
@@ -126,6 +132,7 @@ struct AlmacenView: View {
         }
         .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }
+        .task { await compras.cargar() }
         .alert(
             "¿Borrar para siempre?",
             isPresented: Binding(get: { porBorrar != nil }, set: { if !$0 { porBorrar = nil } }),

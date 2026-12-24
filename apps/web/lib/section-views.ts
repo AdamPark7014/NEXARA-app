@@ -800,6 +800,20 @@ export function getActivitiesSectionConfig(user: UserAccessInput | null | undefi
       subtitle: 'Asigna actividades, también fuera de tu departamento.',
     };
   }
+  // Tere (RH): asigna y mueve a todos menos a dirección; la evidencia la aprueba el encargado (Adam, 24-12-2026).
+  if (v2 === ROLES.RH) {
+    return {
+      viewMode: 'manage',
+      defaultScope: 'team',
+      canCreate: true,
+      canEdit: true,
+      canDelete: false,
+      canAssign: true,
+      canApprove: false,
+      title: 'Órdenes de trabajo · Asignación',
+      subtitle: 'Asigna y mueve el trabajo del equipo.',
+    };
+  }
   if (OPS_MANAGERS.has(v2)) {
     return {
       viewMode: 'manage_execute',

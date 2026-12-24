@@ -1,4 +1,5 @@
-import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
+import { esSuperAdmin, whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -19,6 +20,8 @@ export type ActivityFeedItem = {
   icon: string;
   priority?: 'high' | 'normal' | 'low';
 };
+
+const ROLES_CON_FEED_DE_EMPRESA = new Set<string>([ROLES.SUPER_ADMIN, ROLES.CEO, ROLES.DIR_OPERACIONES]);
 
 @Injectable()
 export class ActivityFeedService {
@@ -60,6 +63,11 @@ export class ActivityFeedService {
         priority: (n.priority as ActivityFeedItem['priority']) || 'normal',
       });
     }
+
+    // Lo de toda la empresa (bitácora, atrasadas, tickets, cotizaciones) no es de cada quien: solo dirección y Luis. Los
+    // demás se quedan con sus propios avisos.
+    const veEmpresa = actor == null || esSuperAdmin(actor) || ROLES_CON_FEED_DE_EMPRESA.has(actor.roleKey ?? '');
+    if (!veEmpresa) return { items, total: items.length };
 
     const canAudit = permissions.includes(PERMISSIONS.AUDIT_VIEW);
     const canSalesAudit =

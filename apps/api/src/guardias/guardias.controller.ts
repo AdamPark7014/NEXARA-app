@@ -56,7 +56,7 @@ export class GuardiasController {
   }
 
   /** `{ userId, fecha: AAAA-MM-DD (sábado o domingo), nota? }` */
-  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
   @Post()
   programar(
     @Req() req: any,
@@ -66,7 +66,7 @@ export class GuardiasController {
     return this.service.programar(this.actor(req), body, companyId);
   }
 
-  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
   @Delete(':id')
   quitar(@Req() req: any, @Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
     return this.service.quitar(this.actor(req), id, companyId);

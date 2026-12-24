@@ -63,4 +63,13 @@ describe('feed de actividad · bitácora', () => {
     expect(auditoria[0].where).toMatchObject({ source: 'sales', action: { not: 'EXP' } });
     expect(items.filter((i) => i.id.startsWith('audit-')).map((i) => i.id)).toEqual(['audit-1']);
   });
+
+  it('a quien no es dirección solo le trae sus avisos, aunque tenga permisos de operación', async () => {
+    const { servicio, auditoria } = armar([fila(1, 'UPDATE')]);
+    const { items } = await servicio.getFeed(1, 7, [PERMISSIONS.AUDIT_VIEW, PERMISSIONS.ACTIVITIES_VIEW], 40, { id: 1, roleKey: 'ing_campo' });
+    expect(items).toEqual([]);
+    expect(auditoria).toEqual([]);
+    const luis = await servicio.getFeed(7, 7, [PERMISSIONS.AUDIT_VIEW], 40, { id: 7, roleKey: 'dir_operaciones' });
+    expect(luis.items.map((i) => i.id)).toEqual(['audit-1']);
+  });
 });

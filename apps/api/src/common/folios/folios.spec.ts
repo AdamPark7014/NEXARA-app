@@ -498,3 +498,30 @@ describe('FolioService (las 12 series de siempre): la siembra', () => {
     expect(maximo.sql).not.toMatch(/'[^']*\bd\+\$'/);
   });
 });
+
+describe('dos personas dan de alta a la vez con «máximo + 1»', () => {
+  const choque = () => Object.assign(new Error('Unique constraint failed'), { code: 'P2002', meta: { target: ['companyId', 'anNumber'] } });
+
+  it.each(['apagada', 'aprendizaje'] as const)('con la regla %s, quien pierde el número recibe el siguiente y no un error', async (modo) => {
+    const { prisma } = prismaFalso({ maximo: 806 });
+    const { svc } = reglasFalsas(modo);
+    const folios = new FoliosService(prisma as never, svc as never).usarCatalogoDeReglasParaPruebas([CLAVE]);
+    const viejo = jest.fn().mockResolvedValueOnce('AN-0807').mockResolvedValueOnce('AN-0808');
+    const crear = jest.fn(async (folio: string) => {
+      if (folio === 'AN-0807') throw choque();
+      return folio;
+    });
+    await expect(folios.conFolio('ACTIVITY', 7, { viejo }, crear)).resolves.toBe('AN-0808');
+  });
+
+  it('dentro de una transacción no reintenta: ya quedó abortada', async () => {
+    const { prisma } = prismaFalso();
+    const { svc } = reglasFalsas('apagada');
+    const folios = new FoliosService(prisma as never, svc as never).usarCatalogoDeReglasParaPruebas([CLAVE]);
+    const crear = jest.fn(async () => {
+      throw choque();
+    });
+    await expect(folios.conFolio('ACTIVITY', 7, { viejo: async () => 'AN-0807', tx: prisma as never }, crear)).rejects.toThrow('Unique');
+    expect(crear).toHaveBeenCalledTimes(1);
+  });
+});

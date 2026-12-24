@@ -286,7 +286,8 @@ export class ToolRequestsController {
   }
 
   @Get('kits/users')
-  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.ACTIVITIES_MANAGE] })
+  // RH también asigna actividades (Adam, 24-12-2026): ve el kit de la persona a la que asigna.
+  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE] })
   async getUsersKit(
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,

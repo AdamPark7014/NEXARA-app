@@ -60,7 +60,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.fg
  * Las cuentas viven en [AlmacenRules], que se prueba sin Android.
  */
 @Composable
-fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
+fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraViewModel = viewModel()) {
+    val compras by comprasVm.estado.collectAsState()
     val state by vm.state.collectAsState()
     val vista by vm.vista.collectAsState()
     val consulta by vm.consulta.collectAsState()
@@ -68,7 +69,10 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
     val avisoBorrado by vm.aviso.collectAsState()
     var porBorrar by remember { mutableStateOf<StockLevelDto?>(null) }
 
-    LaunchedEffect(Unit) { vm.arrancar() }
+    LaunchedEffect(Unit) {
+        vm.arrancar()
+        comprasVm.cargar()
+    }
 
     porBorrar?.let { nivel ->
         AlertDialog(
@@ -109,7 +113,10 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
 
     NxScreenScaffold(
         isRefreshing = state.refrescando,
-        onRefresh = vm::refrescar,
+        onRefresh = {
+            vm.refrescar()
+            comprasVm.cargar()
+        },
         // Las vistas del módulo son pestañas (no chips): lo único fijo además de la barra.
         cabeceraFija = {
             NxTabs(
@@ -139,6 +146,10 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
         ) {
             if (AlmacenRules.muestraEscaner(perfil)) {
                 item(key = "escaner") { EscanerDeAlmacen(onMovimiento = vm::refrescar) }
+            }
+
+            if (compras.puedePedir) {
+                item(key = "pedir-compra") { PedirCompraBloque(compras, comprasVm) }
             }
 
             avisoBorrado?.let { aviso ->

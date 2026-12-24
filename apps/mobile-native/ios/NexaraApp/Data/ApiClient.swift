@@ -308,6 +308,8 @@ final class ApiClient {
         if path.hasPrefix("employee-payments") { return true }
         // Vacaciones y permisos: una solicitud que sale horas después, o dos veces, es peor que saber que no se pudo.
         if path.hasPrefix("ausencias") { return true }
+        // Pedir una compra: encolada, saldría horas después o dos veces.
+        if path.hasPrefix("me/pedidos-compra") { return true }
         // Firmar un recibo de nómina (20-12-2026): es un acuse con valor legal; encolada, la firma llegaría horas después, con
         // la persona sin saber si el servidor la aceptó (409 si ya se firmó o se anuló). Sale en el momento o se avisa.
         if path.hasPrefix("me/recibos-nomina"), path.hasSuffix("/firmar") { return true }

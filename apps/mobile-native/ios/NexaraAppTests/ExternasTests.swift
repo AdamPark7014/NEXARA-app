@@ -43,6 +43,23 @@ final class TereMenuYNominaTests: XCTestCase {
         XCTAssertTrue(CoreNavigation.permitePorRol(.pagosEmpleados, esDireccion: false, esRh: true))
     }
 
+    /// «CEO y Tere todos, cada quien lo suyo» (Adam, 21-12-2026): ubicación y recorrido del equipo.
+    func testTereVeElRecorridoDelEquipo() {
+        func persona(_ rol: String, _ correo: String) -> SessionUser {
+            SessionUser(
+                id: "23", nombre: "Tere", email: correo, role: nil, department: nil, token: "t", permissions: [],
+                isSuperAdmin: false, isClient: false, isBranchUser: false, clientId: nil, branchId: nil, roleKey: rol
+            )
+        }
+        let tere = persona("rh", "tere.garcia@nexara.com.mx")
+        XCTAssertTrue(AsistenciasAccess.canSeeTrajectory(tere))
+        XCTAssertFalse(AsistenciasAccess.canSeeOwnTrajectory(tere, checa: false))
+        // Luis y David, a su gente; Liz no.
+        XCTAssertTrue(AsistenciasAccess.canSeeTrajectory(persona("dir_operaciones", "luis@nexara.com.mx")))
+        XCTAssertTrue(AsistenciasAccess.canSeeTrajectory(persona("coord_operaciones", "david@nexara.com.mx")))
+        XCTAssertFalse(AsistenciasAccess.canSeeTrajectory(persona("coord_admin", "liz@nexara.com.mx")))
+    }
+
     func testNominaSinContabilidadSoloControlSemanal() {
         XCTAssertFalse(NominaRules.vePagos(permisos: ["hr.manage"], isSuperAdmin: false, demo: false))
         XCTAssertTrue(NominaRules.vePagos(permisos: ["contabilidad.view"], isSuperAdmin: false, demo: false))

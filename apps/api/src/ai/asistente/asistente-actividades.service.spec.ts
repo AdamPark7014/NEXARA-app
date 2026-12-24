@@ -101,7 +101,7 @@ describe('AsistenteActividadesService', () => {
         new AsistenteActividadesService({ user: { count: jest.fn().mockResolvedValue(aCargo) } } as never, {} as never, {} as never, {} as never);
       await expect(conGente(2).alcance(tecnico)).resolves.toBe('EQUIPO');
       await expect(conGente(0).alcance(tecnico)).resolves.toBe('PROPIO');
-      await expect(conGente(0).alcance({ ...tecnico, roleKey: 'rh' })).resolves.toBeNull();
+      await expect(conGente(0).alcance({ ...tecnico, roleKey: 'rh' })).resolves.toBe('EQUIPO');
     });
   });
 

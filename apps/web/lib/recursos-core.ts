@@ -18,6 +18,20 @@ export const VEHICULOS_GPS_PATH = '/erp/vehiculos/gps';
 export const VEHICULOS_REVISION_PATH = '/erp/vehiculos/revision';
 export const ORGANIGRAMA_PATH = '/erp/organigrama';
 
+/** Ubicación y recorrido de la gente: dirección y RH (Adam, 21-12-2026). Espejo de la API; los vehículos siguen aparte. */
+export function puedeVerUbicacionDeTodos(user?: { email?: string | null; roleKey?: string | null } | null): boolean {
+  return puedeVerGpsDireccion(user) || String(user?.roleKey ?? "").trim().toLowerCase() === "rh";
+}
+
+/**
+ * Quién ve dónde está alguien más: dirección y RH, a todos; Luis y David, solo a la gente que les reporta (Adam,
+ * 24-12-2026). A quién ve cada uno lo recorta la API.
+ */
+export function puedeVerUbicacionDeOtros(user?: { email?: string | null; roleKey?: string | null } | null): boolean {
+  const rol = String(user?.roleKey ?? "").trim().toLowerCase();
+  return puedeVerUbicacionDeTodos(user) || rol === "dir_operaciones" || rol === "coord_operaciones";
+}
+
 /**
  * GPS de la flotilla: solo Dirección General. Espejo de `puedeVerGpsDireccion`
  * (`apps/api/src/attendance/asistencia-confiable.ts`), que decide lo mismo en la API.

@@ -59,7 +59,7 @@ import { conOrigen } from "@/lib/actividad-origen";
 import { PausarDeEquipo } from "@/components/pizarra/SesionActividad";
 import { textoPausa } from "@/lib/sesion-actividad";
 import { FotoProtegida, VisorPdf } from "@/components/ops/EquipoEvidencias";
-import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { puedeMoverActividades } from "@/lib/actividad-edicion";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
 import c from "@/components/pizarra/comun.module.css";
 import f from "./ficha.module.css";
@@ -240,7 +240,7 @@ export default function PizarraPersonaPage() {
   const puedoPausar = Boolean(!isSelf && token && user.puedePausar);
   const actCfg = getActivitiesSectionConfig(me);
   const canAssign =
-    hasPermission(me, PERMISSIONS.ACTIVITIES_MANAGE) && actCfg.canCreate && actCfg.canAssign;
+    puedeMoverActividades(me) && actCfg.canCreate && actCfg.canAssign;
   const espera = user.enEsperaAprobacion ?? 0;
 
   const meta: RecordMetaItem[] = [

@@ -210,6 +210,8 @@ export type GuardasDeEdicion = {
   metodo: 'PATCH' | 'PUT';
   /** Lo que declara `@RBAC({ permissions })` en el controlador: todos. */
   permissions: readonly string[];
+  /** Otro permiso que por sí solo también abre la ruta (`anyPermissions` del controlador). */
+  oBasta?: readonly string[];
 };
 
 /** Quien edita: el `req.user` de la sesión, con lo que miran las guardas de rol. */
@@ -248,12 +250,13 @@ export function puedeEditarPorGuardas(user: QuienEdita | null | undefined, guard
   const rol = rolDeMatriz(user);
   if (rol && !checkUrlAccess(rol, guardas.ruta(id), guardas.metodo).allowed) return false;
   const permisos = user.permissions ?? [];
+  if (guardas.oBasta?.some((p) => permisos.includes(p))) return true;
   return guardas.permissions.every((p) => permisos.includes(p));
 }
 
 /** Las guardas de edición de cada tipo de la lista blanca: las de la ruta que usa la pantalla. La prueba las compara con los decoradores. */
 export const GUARDAS_DE_EDICION: Record<TipoDeshacible, GuardasDeEdicion> = {
-  Activity: { ruta: (id) => `/api/activities/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.ACTIVITIES_MANAGE] },
+  Activity: { ruta: (id) => `/api/activities/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.ACTIVITIES_MANAGE], oBasta: [PERMISSIONS.HR_MANAGE] },
   OperationalProject: { ruta: (id) => `/api/proyectos/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.ACTIVITIES_MANAGE] },
   VehicleAsset: { ruta: (id) => `/api/vehicles/inventory/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.VEHICLES_INVENTORY] },
 };

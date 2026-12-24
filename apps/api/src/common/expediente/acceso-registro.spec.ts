@@ -269,10 +269,12 @@ describe('permiso por registro · quién ve el historial', () => {
 
   it('actividad: los roles que solo abren lo suyo ven el historial de lo suyo y de nadie más', async () => {
     const { servicio } = armarBase();
-    const rh = (id: number) => conPermisos(id, [PERMISSIONS.ACTIVITIES_VIEW], { roleKey: 'rh' });
-    expect(await servicio.puedeVer('Activity', 5, rh(9), 1)).toBe(true); // responsable y quien la creó
-    expect(await servicio.puedeVer('Activity', 5, rh(12), 1)).toBe(true); // en el equipo
-    expect(await servicio.puedeVer('Activity', 5, rh(77), 1)).toBe(false);
+    const conta = (id: number) => conPermisos(id, [PERMISSIONS.ACTIVITIES_VIEW], { roleKey: 'contabilidad' });
+    expect(await servicio.puedeVer('Activity', 5, conta(9), 1)).toBe(true); // responsable y quien la creó
+    expect(await servicio.puedeVer('Activity', 5, conta(12), 1)).toBe(true); // en el equipo
+    expect(await servicio.puedeVer('Activity', 5, conta(77), 1)).toBe(false);
+    // Tere supervisa a todos (Adam, 24-12-2026).
+    expect(await servicio.puedeVer('Activity', 5, conPermisos(77, [PERMISSIONS.ACTIVITIES_VIEW], { roleKey: 'rh' }), 1)).toBe(true);
     // Un rol de campo, que abre cualquier actividad, la ve.
     expect(await servicio.puedeVer('Activity', 5, conPermisos(77, [PERMISSIONS.ACTIVITIES_VIEW], { roleKey: 'ing_campo' }), 1)).toBe(true);
   });

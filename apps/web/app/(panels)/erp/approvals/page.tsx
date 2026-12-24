@@ -27,6 +27,7 @@ import {
   type ApprovalChainStep,
 } from "@/lib/workflow-api";
 import BandejaUnica from "@/components/approvals/BandejaUnica";
+import EnlaceCuandoNoEste from "@/components/approvals/EnlaceCuandoNoEste";
 import { textoCubres } from "@/lib/delegaciones-reglas";
 import type { GrupoBandeja } from "@/lib/bandeja";
 import s from "./approvals.module.css";
@@ -335,9 +336,7 @@ export default function ApprovalsPage() {
       subtitle={cfg.subtitle}
       secondaryActions={
         <>
-          <Link href="/erp/approvals/cuando-no-este" className={`${s.entityLink} ${s.enlaceMarca}`}>
-            Cuando no esté
-          </Link>
+          <EnlaceCuandoNoEste token={token ?? ""} className={`${s.entityLink} ${s.enlaceMarca}`} />
           <Button variant="ghost" iconLeft="↻" onClick={() => void fetchPending()} loading={loading && data !== null} disabled={loading}>
             Actualizar
           </Button>

@@ -138,6 +138,8 @@ class OfflineHttpInterceptor(
          * foto de entrada es la que marca el inicio al subirse.
          */
         private val SOLO_EN_LINEA = listOf(
+            // Pedir una compra: encolada, saldría horas después o dos veces.
+            "/me/pedidos-compra",
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
             // Reprogramar en lote: la respuesta dice cuáles no se pudieron; encolado, la pantalla no sabría.
             "/no-cumplidas/reprogramar-lote",

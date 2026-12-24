@@ -58,13 +58,14 @@ export class GpsController {
   ) {
     const pedido = userId ? Number(userId) : user.id;
     const targetId = Number.isFinite(pedido) && pedido > 0 ? pedido : user.id;
-    // Incluido el recorrido propio: el permiso lo decide el servicio (solo dirección).
+    // Incluido el recorrido propio: el permiso lo decide el servicio (dirección, RH y cada jefe con su gente).
     return this.gpsService.getTrajectoryForUser(user, targetId, date, companyId);
   }
 
   @Get('team')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.GPS_MANAGE] })
+  // David (coord_operaciones) entra con ATTENDANCE_MANAGE; quién ve a quién lo decide el servicio.
+  @RBAC({ anyPermissions: [PERMISSIONS.GPS_MANAGE, PERMISSIONS.HR_MANAGE, PERMISSIONS.ATTENDANCE_MANAGE] })
   findTeam(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
     return this.gpsService.findTeamLocations(user, companyId);
   }

@@ -390,6 +390,21 @@ export function horaCierreAutomatico(
 }
 
 /**
+ * Dónde está cada quien (`gps/team`) y su recorrido del día: dirección y Recursos Humanos. «CEO y Tere todos, cada quien
+ * lo suyo» (Adam, 21-12-2026). El GPS de los vehículos sigue solo con dirección (`puedeVerGpsDireccion`).
+ */
+export function puedeVerUbicacionDeTodos(user?: { email?: string | null; roleKey?: string | null } | null): boolean {
+  return puedeVerGpsDireccion(user) || String(user?.roleKey ?? '').trim().toLowerCase() === 'rh';
+}
+
+/** Luis y David: el mapa y el recorrido de la gente que les reporta, y de nadie más (Adam, 24-12-2026). */
+const ROLES_UBICACION_DE_SU_GENTE = new Set(['dir_operaciones', 'coord_operaciones']);
+
+export function puedeVerUbicacionDeSuGente(user?: { roleKey?: string | null } | null): boolean {
+  return ROLES_UBICACION_DE_SU_GENTE.has(String(user?.roleKey ?? '').trim().toLowerCase());
+}
+
+/**
  * GPS en vivo (mapa del equipo, trayectorias, recorrido de la geocerca): sólo
  * dirección. Un coordinador ve las checadas de su gente —con su punto y su
  * distancia al sitio—, no su telemetría minuto a minuto.

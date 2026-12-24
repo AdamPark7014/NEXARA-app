@@ -32,7 +32,7 @@ export class ActivityToolsController {
    * desaparece se borra. `[]` deja la OT sin checklist y sin candado al iniciar.
    */
   @Put()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE] })
   definir(
     @Param('id', ParseIntPipe) activityId: number,
     @Body()

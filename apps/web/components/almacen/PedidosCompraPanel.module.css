@@ -1,0 +1,70 @@
+/* Pedidos de compra en Almacén. Solo tokens `--ui-*` (claro y oscuro). */
+
+.doble {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  justify-items: start;
+}
+
+.fuerte {
+  font-size: var(--ui-fs-label);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.tenue {
+  font-size: var(--ui-fs-caption);
+  color: var(--ui-fg-3);
+  overflow-wrap: anywhere;
+}
+
+.materiales {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.urgente {
+  color: var(--ui-danger-fg);
+}
+
+.form {
+  display: grid;
+  gap: var(--ui-s4);
+}
+
+.renglones {
+  display: grid;
+  gap: var(--ui-s2);
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.leyenda {
+  padding: 0;
+  margin-bottom: var(--ui-s2);
+  font-size: var(--ui-fs-label);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg);
+}
+
+.renglon {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  gap: var(--ui-s2);
+  align-items: center;
+  width: 100%;
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: var(--ui-s2);
+}

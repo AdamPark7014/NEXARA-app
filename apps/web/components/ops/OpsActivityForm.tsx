@@ -44,6 +44,7 @@ import {
   type RequisitoBorrador,
 } from "@/lib/herramientas-checklist";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { puedeMoverActividades } from "@/lib/actividad-edicion";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
 import { etiquetaProyecto, proyectosPorCliente } from "@/lib/proyecto-etiqueta";
 import { desglosarPorDias, MENSAJE_UN_SOLO_DIA, type DiaDesglose } from "@/lib/actividad-un-solo-dia";
@@ -259,7 +260,7 @@ export default function OpsActivityForm({
   const actCfg = getActivitiesSectionConfig(user);
   const canAssign =
     selfAssign ||
-    (hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE) && actCfg.canCreate && actCfg.canAssign);
+    (puedeMoverActividades(user) && actCfg.canCreate && actCfg.canAssign);
   const isEdit = activityId != null && activityId > 0;
 
   /** Lo que la IA leyó del título (cantidad y destino) para el tiempo estándar. */
@@ -342,7 +343,7 @@ export default function OpsActivityForm({
 
   // «Qué hay que fotografiar»: se definen al crear y se mandan en cuanto existe la actividad.
   // La API pide gestión de actividades para definirlos; editar va en el detalle de la actividad.
-  const puedeDefinirCampos = !isEdit && hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE);
+  const puedeDefinirCampos = !isEdit && puedeMoverActividades(user);
   const [campos, setCampos] = useState<CampoBorrador[]>([]);
   /** Equipos de la actividad (modelo único, 18-12-2026): cada unidad suma un punto a documentar. */
   const [equipos, setEquipos] = useState<EquipoElegido[]>([]);

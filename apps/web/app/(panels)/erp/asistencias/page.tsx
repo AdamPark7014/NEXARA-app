@@ -60,6 +60,7 @@ import { resolveAssetUrl } from "@/lib/evidence-display";
 import { attendanceMapUrl } from "@/lib/gps-map-links";
 import { getAttendanceSectionConfig } from "@/lib/user-access";
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail, isNonEmployeeEmail } from "@/lib/platform-accounts";
+import { puedeVerUbicacionDeOtros } from "@/lib/recursos-core";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { idsTrabajandoSinEntrada, etiquetaTrabajandoSinEntrada } from "@/lib/trabajando-sin-entrada";
 import { createRealtimeSocket } from "@/lib/realtime-socket";
@@ -296,10 +297,9 @@ export default function ErpAsistenciasPage() {
   const attCfg = useMemo(() => getAttendanceSectionConfig(user), [user]);
   const isManager = attCfg.canManageTeam;
   const canRegister = attCfg.canRegisterSelf;
-  // GPS en vivo (mapa del equipo y trayectorias): solo dirección —Christian y
-  // Claudia— por el contrato del viernes 18-09. Un encargado ve las checadas de
-  // su gente, con su punto y su distancia al sitio, no el rastro del día.
-  const canLiveGps = isCeoEquivalentEmail(user?.email);
+  // Mapa del equipo y recorridos: dirección y RH, a todos; Luis y David, a su gente (Adam, 24-12-2026). Los demás jefes ven
+  // las checadas de su gente, con su punto y su distancia al sitio, no el rastro del día.
+  const canLiveGps = puedeVerUbicacionDeOtros(user);
   // «Mi recorrido del día» solo a quien checa y manda su GPS. Dirección (Christian, Getzemani, Claudia) ve el
   // mapa del equipo pero no se rastrea: a ellos no les sale (Adam, 17-12: «él no tiene localización de GPS»).
   const canSeeOwnTrajectory = canLiveGps && canRegister && !isNonEmployeeEmail(user?.email);
@@ -1267,7 +1267,7 @@ export default function ErpAsistenciasPage() {
         ]
       : []),
     { id: "horarios", label: isManager ? "Horarios" : "Mi horario" },
-    // Mapa del equipo y recorridos: solo dirección.
+    // Mapa del equipo y recorridos: dirección, RH y cada jefe con su gente (la API recorta).
     ...(canLiveGps ? [{ id: "trayectoria" as const, label: "Recorrido del día" }] : []),
     { id: "guardias", label: "Guardias" },
     { id: "festivos", label: "Días festivos" },

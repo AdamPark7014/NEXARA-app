@@ -61,12 +61,15 @@ import {
 import { MINUTOS_JORNADA_NETOS, minutosNetosDe, validarUnSoloDia } from './actividad-un-solo-dia.js';
 import {
   assertCanCancel,
+  chainPeopleIds,
   cleanMotivo,
+  esRecursosHumanos,
   isCancelledStatus,
   isSuperiorInChain,
   loadActivityChain,
   MOTIVO_MINIMO,
 } from './activity-superiors.js';
+import { PERMISSIONS } from '../common/permissions.js';
 import { esAutoasignacion, parametrosCambiados } from './tiempo-entrega.js';
 import { TiemposActividadService } from './tiempos-actividad.service.js';
 import { normalizarMomento, normalizarMomentos, progresoDeCampos, type Momento } from './evidence/evidence-fields.helpers.js';
@@ -1576,7 +1579,7 @@ export class ActivitiesService {
   async cancel(
     id: number,
     motivoRaw: unknown,
-    actor: { id: number; nombre?: string; email?: string | null } | undefined,
+    actor: { id: number; nombre?: string; email?: string | null; roleKey?: string | null } | undefined,
     companyId?: number | null,
   ) {
     if (!actor?.id) throw new ForbiddenException('Usuario no autenticado');
@@ -1643,10 +1646,27 @@ export class ActivitiesService {
     return updated;
   }
 
+  /**
+   * Corregir una actividad ajena: quien gestiona actividades. Recursos Humanos también, menos la que lleva alguien de
+   * dirección (Adam, 24-12-2026).
+   */
+  async assertPuedeCorregir(
+    id: number,
+    actor: { id?: number; email?: string | null; roleKey?: string | null; isSuperAdmin?: boolean; permissions?: string[] | null } | undefined,
+    companyId?: number | null,
+  ) {
+    if (actor?.isSuperAdmin || actor?.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE)) return;
+    if (!esRecursosHumanos(actor)) throw new ForbiddenException('No tienes permiso para corregir actividades');
+    const chain = await loadActivityChain(this.prisma, id, companyId);
+    if (chainPeopleIds(chain).some((persona) => chain.direccion?.has(persona))) {
+      throw new ForbiddenException('El trabajo de dirección solo lo mueve dirección');
+    }
+  }
+
   async update(
     id: number,
     updateActivityDto: UpdateActivityDto,
-    actor?: { id: number; nombre?: string; email?: string | null },
+    actor?: { id: number; nombre?: string; email?: string | null; roleKey?: string | null },
     companyId?: number | null,
   ) {
     // `versionEsperada` es del contrato de edición simultánea: se compara y NUNCA se guarda, así que sale del cuerpo

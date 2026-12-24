@@ -6,11 +6,17 @@ import {
   isCoreMount,
   puedeGestionarInventarioVehiculos,
   puedeVerGpsDireccion,
+  puedeVerUbicacionDeOtros,
+  puedeVerUbicacionDeTodos,
   vehiclesBasePath,
 } from './recursos-core';
 import { ALL_ROLES, ROLES } from './rbac/roles';
 // La regla de la API es la fuente: la web solo la repite para pintar o esconder la página.
-import { puedeVerGpsDireccion as puedeVerGpsDireccionApi } from '../../api/src/attendance/asistencia-confiable';
+import {
+  puedeVerGpsDireccion as puedeVerGpsDireccionApi,
+  puedeVerUbicacionDeSuGente as puedeVerUbicacionDeSuGenteApi,
+  puedeVerUbicacionDeTodos as puedeVerUbicacionDeTodosApi,
+} from '../../api/src/attendance/asistencia-confiable';
 
 describe('recursos de Core', () => {
   it('el GPS de la flotilla es solo de Dirección General, igual que en la API', () => {
@@ -27,6 +33,23 @@ describe('recursos de Core', () => {
     expect(puedeVerGpsDireccion({ email: 'gerencia@nexara.com.mx' })).toBe(true);
     expect(puedeVerGpsDireccion({ email: 'operaciones@nexara.com.mx' })).toBe(false);
     expect(puedeVerGpsDireccion(null)).toBe(false);
+  });
+
+  it("la ubicación de la gente la ven dirección y RH, igual que la API; los vehículos no", () => {
+    const tere = { email: "tere.garcia@nexara.com.mx", roleKey: "rh" };
+    const casos = [tere, { email: "gerencia@nexara.com.mx", roleKey: "ceo" }, { email: "operaciones@nexara.com.mx", roleKey: "coord_operaciones" }, null];
+    expect(casos.map((u) => puedeVerUbicacionDeTodos(u))).toEqual([true, true, false, false]);
+    for (const u of casos) expect(puedeVerUbicacionDeTodos(u)).toBe(puedeVerUbicacionDeTodosApi(u));
+    expect(puedeVerGpsDireccion(tere)).toBe(false);
+  });
+
+  it("Luis y David ven la de su gente; un técnico, Liz o el arquitecto no", () => {
+    for (const roleKey of ALL_ROLES) {
+      const u = { email: "persona@nexara.com.mx", roleKey };
+      expect([roleKey, puedeVerUbicacionDeOtros(u)]).toEqual([roleKey, puedeVerUbicacionDeTodosApi(u) || puedeVerUbicacionDeSuGenteApi(u)]);
+    }
+    expect(puedeVerUbicacionDeOtros({ roleKey: "coord_operaciones" })).toBe(true);
+    expect(puedeVerUbicacionDeOtros({ roleKey: "ing_campo" })).toBe(false);
   });
 
   it('en Core, quien no gestiona flotilla cae en «Mis vehículos» y puede pedir', () => {

@@ -39,7 +39,7 @@ export class ActivityEvidenceFieldsController {
    * Mandar `[]` deja la actividad sin campos: vuelve al flujo de N fotos libres.
    */
   @Put()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE] })
   definir(
     @Param('id', ParseIntPipe) activityId: number,
     @Body()

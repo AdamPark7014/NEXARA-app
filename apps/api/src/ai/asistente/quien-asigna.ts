@@ -12,6 +12,7 @@
  * Es la única autoridad: la web pregunta a `GET ai/asistente/estado` y no repite la regla.
  */
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail, sinActividades } from '../../common/platform-accounts.js';
+import { esRecursosHumanos } from '../../activities/activity-superiors.js';
 import { extrasDeAsignacion } from '../../me/equipo-alcance.js';
 
 /** Lo único que hace falta de Prisma; así la regla se prueba sin base. */
@@ -27,6 +28,8 @@ export async function puedeAsignarConIa(
   if (isCeoEquivalentEmail(actor.email) || isDeveloperSuperAdminEmail(actor.email)) return true;
   // El arquitecto no tiene gente a cargo, pero asigna obra a las cuadrillas de David y José Antonio (10-11).
   if ((actor.roleKey || '').trim() === 'arquitecto') return true;
+  // Tere (RH) reparte a todos menos a dirección (Adam, 24-12-2026).
+  if (esRecursosHumanos(actor)) return true;
   const id = Number(actor.id);
   if (!Number.isInteger(id) || id <= 0) return false;
   const extras = extrasDeAsignacion(actor.email);

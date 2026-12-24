@@ -114,6 +114,24 @@ class AttendanceViewModeTest {
         assertFalse(attendanceCanSeeTrajectory(null as String?))
     }
 
+    @Test
+    fun `Tere (RH) ve donde esta cada quien y su recorrido`() {
+        val tere = mx.nexara.mobile.nativeapp.data.SessionUser(
+            id = 23,
+            nombre = "Tere",
+            email = "tere.garcia@nexara.com.mx",
+            role = "Recursos Humanos",
+            department = "",
+            token = "t",
+            roleKey = "rh",
+        )
+        assertTrue(attendanceCanSeeTrajectory(tere))
+        // Luis y David, a su gente: a quién exactamente lo recorta el servidor.
+        assertTrue(attendanceCanSeeTrajectory(tere.copy(email = "luis@nexara.com.mx", roleKey = "dir_operaciones")))
+        assertTrue(attendanceCanSeeTrajectory(tere.copy(email = "david@nexara.com.mx", roleKey = "coord_operaciones")))
+        assertFalse(attendanceCanSeeTrajectory(tere.copy(email = "liz@nexara.com.mx", roleKey = "coord_admin")))
+    }
+
     private fun attendanceScopeParamFor(email: String?, roleKey: String?, isSuperAdmin: Boolean): String? =
         if (attendanceIsCompanyWideViewer(email, roleKey, isSuperAdmin)) null else "subtree"
 }

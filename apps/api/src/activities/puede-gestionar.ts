@@ -16,5 +16,8 @@ export function puedeGestionarActividades(user: QuienAsigna): boolean {
   if (user.isSuperAdmin) return true;
   if (user.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE)) return true;
   if (user.roleKey === 'enc_soporte') return true;
+  // Tere (RH) reparte y mueve el trabajo de todos menos el de dirección (Adam, 24-12-2026). No recibe ACTIVITIES_MANAGE:
+  // ese permiso también abre proyectos, multas y la revisión de evidencia.
+  if (user.roleKey === 'rh') return true;
   return esGestorOperativo(user);
 }

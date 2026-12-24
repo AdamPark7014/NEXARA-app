@@ -37,7 +37,8 @@ import {
   type FotoDeCampo,
   type Momento,
 } from "@/lib/evidencia-campos";
-import { hasAnyPermission, hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { puedeMoverActividades } from "@/lib/actividad-edicion";
+import { hasAnyPermission, PERMISSIONS } from "@/lib/permissions";
 
 type Props = {
   activityId: number;
@@ -241,7 +242,7 @@ export default function EvidenciaPorCampos({
   const { user, token } = useUser();
   const tituloId = useId();
   const puedeEditar =
-    canManage ?? hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE);
+    canManage ?? puedeMoverActividades(user);
   const puedeDescargar =
     canDownload ??
     hasAnyPermission(user, [

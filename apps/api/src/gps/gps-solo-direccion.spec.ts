@@ -3,7 +3,7 @@ import { GpsService } from './gps.service.js';
 import { PERMISSIONS } from '../common/permissions.js';
 
 /**
- * El GPS en vivo es de dirección, no de los encargados.
+ * El GPS en vivo es de dirección y Tere; Luis y David, solo el de su gente (Adam, 24-12-2026).
  *
  * Antes, cualquiera con `gps.manage` veía el mapa del equipo, y con
  * `attendance.manage` el recorrido completo de sus subordinados. Eso es seguir
@@ -47,6 +47,13 @@ describe('mapa del equipo', () => {
     await expect(service.findTeamLocations(claudia as any, 7)).resolves.toEqual([]);
   });
 
+  it('Tere (RH) también: «CEO y Tere todos, cada quien lo suyo» (Adam, 21-12-2026)', async () => {
+    const { service } = build();
+    const tere = { id: 23, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh', permissions: [] as string[] };
+    await expect(service.findTeamLocations(tere as any, 7)).resolves.toEqual([]);
+    await expect(service.getTrajectoryForUser(tere as any, 9, '2026-09-17', 7)).resolves.toEqual([]);
+  });
+
   it('un coordinador con gps.manage y console.admin, no', async () => {
     const { service, prisma } = build();
     await expect(service.findTeamLocations(coordinador as any, 7)).rejects.toThrow(
@@ -61,7 +68,7 @@ describe('trayectoria del día', () => {
     const { service } = build();
     await expect(
       service.getTrajectoryForUser(coordinador as any, 9, '2026-09-17', 7),
-    ).rejects.toThrow(/solo para dirección/);
+    ).rejects.toThrow(/el jefe de cada quien/);
   });
 
   it('ni la suya propia: el recorrido es telemetría, no asistencia', async () => {
@@ -76,6 +83,46 @@ describe('trayectoria del día', () => {
     await expect(
       service.getTrajectoryForUser(christian as any, 9, '2026-09-17', 7),
     ).resolves.toEqual([]);
+  });
+});
+
+describe('Luis y David: solo su gente (Adam, 24-12-2026)', () => {
+  // 7 Luis (servicios) → 8 David → 27 técnico; 40 no le reporta a ninguno.
+  const EMPRESA = [
+    { id: 7, email: 'luis@ejemplo.test', managerId: 1 },
+    { id: 8, email: 'david@ejemplo.test', managerId: 7 },
+    { id: 27, email: 'tecnico@ejemplo.test', managerId: 8 },
+    { id: 40, email: 'otra@ejemplo.test', managerId: 1 },
+  ];
+  const luis = { id: 7, email: 'luis@ejemplo.test', roleKey: 'dir_operaciones' };
+  const david = { id: 8, email: 'david@ejemplo.test', roleKey: 'coord_operaciones' };
+
+  function conEmpresa() {
+    const { service, prisma } = build();
+    prisma.user.findMany = jest.fn(async ({ where }: any) =>
+      EMPRESA.filter((p) => !where.id || where.id.in.includes(p.id)),
+    );
+    return { service, prisma };
+  }
+  const pedidos = (prisma: any) => [...prisma.locationTracking.findMany.mock.calls[0][0].where.usuarioId.in].sort((a: number, b: number) => a - b);
+
+  it('David ve a su técnico y no a su jefe ni a otra área', async () => {
+    const { service, prisma } = conEmpresa();
+    await service.findTeamLocations(david as any, 7);
+    expect(pedidos(prisma)).toEqual([8, 27]);
+  });
+
+  it('Luis ve también a quien le reporta a David', async () => {
+    const { service, prisma } = conEmpresa();
+    await service.findTeamLocations(luis as any, 7);
+    expect(pedidos(prisma)).toEqual([7, 8, 27]);
+  });
+
+  it('el recorrido, igual: el de su técnico sí, el de su jefe y el de otra área no', async () => {
+    const { service } = conEmpresa();
+    await expect(service.getTrajectoryForUser(david as any, 27, '2026-12-23', 7)).resolves.toEqual([]);
+    await expect(service.getTrajectoryForUser(david as any, 7, '2026-12-23', 7)).rejects.toThrow(/te reporta/);
+    await expect(service.getTrajectoryForUser(luis as any, 40, '2026-12-23', 7)).rejects.toThrow(/te reporta/);
   });
 });
 

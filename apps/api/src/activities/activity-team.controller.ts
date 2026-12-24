@@ -97,7 +97,7 @@ export class ActivityNoCumplidasController {
   @Get('por-reprogramar')
   @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
   porReprogramar(@Query('dias') dias: string | undefined, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
-    return this.incumplimientos.porReprogramar({ id: Number(user?.id), email: user?.email ?? null }, companyId, dias);
+    return this.incumplimientos.porReprogramar({ id: Number(user?.id), email: user?.email ?? null, roleKey: user?.roleKey ?? null }, companyId, dias);
   }
 
   @Post('reprogramar-lote')
@@ -107,7 +107,7 @@ export class ActivityNoCumplidasController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.incumplimientos.reprogramarLote(body ?? {}, { id: Number(user?.id), email: user?.email ?? null }, companyId);
+    return this.incumplimientos.reprogramarLote(body ?? {}, { id: Number(user?.id), email: user?.email ?? null, roleKey: user?.roleKey ?? null }, companyId);
   }
 }
 
@@ -134,7 +134,7 @@ export class ActivityReassignController {
     return this.incumplimientos.registrar(
       activityId,
       body ?? {},
-      { id: Number(user?.id), email: user?.email ?? null },
+      { id: Number(user?.id), email: user?.email ?? null, roleKey: user?.roleKey ?? null },
       companyId,
     );
   }
@@ -151,7 +151,7 @@ export class ActivityReassignController {
     return this.incumplimientos.reprogramar(
       activityId,
       body ?? {},
-      { id: Number(user?.id), email: user?.email ?? null },
+      { id: Number(user?.id), email: user?.email ?? null, roleKey: user?.roleKey ?? null },
       companyId,
     );
   }
@@ -180,7 +180,7 @@ export class ActivityReassignController {
     return this.service.reassign(
       activityId,
       body,
-      { id: Number(user?.id), email: user?.email ?? null },
+      { id: Number(user?.id), email: user?.email ?? null, roleKey: user?.roleKey ?? null },
       companyId,
     );
   }
@@ -219,7 +219,7 @@ export class ActivityReassignController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.superiorActions(activityId, { id: Number(user?.id), email: user?.email ?? null }, companyId);
+    return this.service.superiorActions(activityId, { id: Number(user?.id), email: user?.email ?? null, roleKey: user?.roleKey ?? null }, companyId);
   }
 
   @Get('reasignaciones')

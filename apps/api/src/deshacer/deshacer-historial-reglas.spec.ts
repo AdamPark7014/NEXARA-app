@@ -215,8 +215,10 @@ describe('(c) quien hoy puede editar: las guardas de la ruta de edición', () =>
       expect(metodoHttp(controlador, metodo)).toBe(RequestMethod.PATCH);
       expect(GUARDAS_DE_EDICION[tipo].metodo).toBe('PATCH');
       expect(GUARDAS_DE_EDICION[tipo].ruta(7)).toBe(esperada.replace(':id', '7'));
-      const declarados = (rbac(controlador, metodo)?.permissions ?? []) as string[];
-      expect([...GUARDAS_DE_EDICION[tipo].permissions].sort()).toEqual([...declarados].sort());
+      const deLaRuta = rbac(controlador, metodo);
+      const declarados = (deLaRuta?.anyPermissions ?? deLaRuta?.permissions ?? []) as string[];
+      const guardas = GUARDAS_DE_EDICION[tipo];
+      expect([...guardas.permissions, ...(guardas.oBasta ?? [])].sort()).toEqual([...declarados].sort());
     }
   });
 

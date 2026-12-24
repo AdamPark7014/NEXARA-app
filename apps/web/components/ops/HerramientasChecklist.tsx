@@ -26,7 +26,8 @@ import {
   type RequisitoHerramienta,
 } from "@/lib/herramientas-checklist";
 import { getActivity, listActivityTeam } from "@/lib/ops-activities-api";
-import { hasAnyPermission, hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { puedeMoverActividades } from "@/lib/actividad-edicion";
+import { hasAnyPermission, PERMISSIONS } from "@/lib/permissions";
 
 type Props = {
   activityId: number;
@@ -81,7 +82,7 @@ function estadoDe(r: RequisitoHerramienta): Estado {
 export default function HerramientasChecklist({ activityId, canManage, canCheck, style }: Props) {
   const { user, token } = useUser();
   const tituloId = useId();
-  const puedeEditar = canManage ?? hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE);
+  const puedeEditar = canManage ?? puedeMoverActividades(user);
   const puedePalomear =
     canCheck ?? hasAnyPermission(user, [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE]);
 

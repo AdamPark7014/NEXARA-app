@@ -15,6 +15,7 @@ import { assertRefsBelongToCompany } from '../common/tenant/assert-refs.js';
 import { EmpaqueInvalidoError, convertirCaptura, type Empaque } from '../warehouse/empaque.js';
 import { generatePurchaseOrderPdf, type PurchaseOrderPdfPayload } from './purchase-order-pdf.js';
 import { generateGoodsReceiptPdf, type GoodsReceiptPdfPayload } from './goods-receipt-pdf.js';
+import { pedidoPropio } from './pedido-compra.js';
 import { workDateColumn, workDateKey } from '../common/time/workday.js';
 
 @Injectable()
@@ -155,6 +156,42 @@ export class ProcurementService {
       include,
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  private readonly incluirPedido = {
+    items: { orderBy: { id: 'asc' as const } },
+    approvedBy: { select: { nombre: true } },
+  };
+
+  /** Lo que ha pedido una persona, lo más nuevo primero. */
+  async misPedidos(userId: number, companyId?: number | null) {
+    const filas = await this.prisma.purchaseRequisition.findMany({
+      where: { requestedById: userId, ...companyWhere(requireCompanyId(companyId)) },
+      include: this.incluirPedido,
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return filas.map(pedidoPropio);
+  }
+
+  async miPedido(id: number, userId: number, companyId?: number | null) {
+    const fila = await this.prisma.purchaseRequisition.findFirst({
+      where: { id, requestedById: userId, ...companyWhere(requireCompanyId(companyId)) },
+      include: this.incluirPedido,
+    });
+    if (!fila) throw new NotFoundException('No encontramos ese pedido entre los tuyos');
+    return pedidoPropio(fila);
+  }
+
+  async cancelarMiPedido(id: number, userId: number, companyId?: number | null) {
+    await this.miPedido(id, userId, companyId);
+    // Condicionado al estado: si la aprobaron mientras tanto, no se pisa la decisión.
+    const { count } = await this.prisma.purchaseRequisition.updateMany({
+      where: { id, requestedById: userId, status: { in: ['DRAFT', 'SUBMITTED'] }, ...companyWhere(requireCompanyId(companyId)) },
+      data: { status: 'CANCELLED' },
+    });
+    if (!count) throw new BadRequestException('Ese pedido ya se decidió: no se puede cancelar');
+    return this.miPedido(id, userId, companyId);
   }
 
   async getRequisition(id: number, companyId?: number | null) {

@@ -336,6 +336,8 @@ extension DemoStore {
             return reply(fxQueSigue())
         case "pendientes":
             return reply(fxPendientes())
+        case "pedidos-compra":
+            return reply(routePedidosCompra(method: method))
         case "kpis":
             let range = ConsoleHelpersFallback.range(query)
             return reply(fxKpis(desde: range.desde, hasta: range.hasta))

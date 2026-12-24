@@ -1584,7 +1584,9 @@ export class ToolRequestsService {
       Boolean(currentUser.isSuperAdmin) ||
       currentUser.roleKey === 'ceo';
     const canAssign = Boolean(
-      currentUser.isSuperAdmin || currentUser.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE),
+      currentUser.isSuperAdmin ||
+        currentUser.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE) ||
+        currentUser.roleKey === 'rh',
     );
     // Quien asigna una actividad consulta el kit de esa persona. Sin userId no
     // se lista el inventario de herramientas de toda la empresa.

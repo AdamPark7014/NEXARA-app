@@ -10,12 +10,13 @@ import { FormField } from "@/components/ui/FormField";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/Toast";
+import { esSinPermiso } from "@/lib/inicio-api";
 import { chipDeDelegacion, errorDelegacion, hoyMx, rangoCorto, sePuedeCancelar, sumarDias } from "@/lib/delegaciones-reglas";
 import { formatApiError } from "@/lib/erp-api";
-import { listUsers, type ApiUserRow } from "@/lib/users-api";
 import {
   cancelarDelegacion,
   crearDelegacion,
+  listarCandidatosDelegacion,
   listarMisDelegaciones,
   type Delegacion,
   type MisDelegaciones,
@@ -28,7 +29,7 @@ import s from "./cuando-no-este.module.css";
  * suyo») las hace cumplir el servidor y su mensaje se muestra tal cual.
  */
 
-type Estado = { fase: "cargando" } | { fase: "listo"; datos: MisDelegaciones } | { fase: "error"; mensaje: string };
+type Estado = { fase: "cargando" } | { fase: "listo"; datos: MisDelegaciones } | { fase: "error"; mensaje: string } | { fase: "no-aplica" };
 
 function Fila({
   d,
@@ -79,7 +80,8 @@ export default function CuandoNoEste({ token, miId }: { token: string; miId: num
     try {
       setEstado({ fase: "listo", datos: await listarMisDelegaciones(token, historial) });
     } catch (e) {
-      setEstado({ fase: "error", mensaje: formatApiError(e, "No pudimos cargar tus delegaciones.") });
+      if (esSinPermiso(e)) setEstado({ fase: "no-aplica" });
+      else setEstado({ fase: "error", mensaje: formatApiError(e, "No pudimos cargar tus delegaciones.") });
     }
   }, [token, historial]);
 
@@ -126,15 +128,19 @@ export default function CuandoNoEste({ token, miId }: { token: string; miId: num
             cancelar cuando quieras.
           </p>
         </div>
-        <Button variant="primary" onClick={() => setAbierto(true)}>
-          Delegar mis aprobaciones
-        </Button>
+        {estado.fase === "no-aplica" ? null : (
+          <Button variant="primary" onClick={() => setAbierto(true)}>
+            Delegar mis aprobaciones
+          </Button>
+        )}
       </div>
 
       {estado.fase === "cargando" ? (
         <div aria-busy="true" aria-label="Cargando tus delegaciones">
           <SkeletonRows rows={2} label="Cargando tus delegaciones" />
         </div>
+      ) : estado.fase === "no-aplica" ? (
+        <p className={s.apoyo}>Tu puesto no firma aprobaciones, así que no tienes nada que ceder mientras faltas.</p>
       ) : estado.fase === "error" ? (
         <div className={s.aviso}>
           <InlineAlert
@@ -177,11 +183,13 @@ export default function CuandoNoEste({ token, miId }: { token: string; miId: num
         </>
       )}
 
-      <div className={s.historial}>
-        <Button size="sm" variant="ghost" aria-pressed={historial} onClick={() => setHistorial((h) => !h)}>
-          {historial ? "Ocultar lo que ya terminó" : "Ver también lo que ya terminó"}
-        </Button>
-      </div>
+      {estado.fase === "no-aplica" ? null : (
+        <div className={s.historial}>
+          <Button size="sm" variant="ghost" aria-pressed={historial} onClick={() => setHistorial((h) => !h)}>
+            {historial ? "Ocultar lo que ya terminó" : "Ver también lo que ya terminó"}
+          </Button>
+        </div>
+      )}
 
       <FormularioDelegar
         abierto={abierto}
@@ -213,7 +221,7 @@ function FormularioDelegar({
   onCreada: () => void | Promise<void>;
 }) {
   const hoy = useMemo(() => hoyMx(), []);
-  const [personas, setPersonas] = useState<ApiUserRow[] | null>(null);
+  const [personas, setPersonas] = useState<Array<{ id: number; nombre: string | null }> | null>(null);
   const [errorPersonas, setErrorPersonas] = useState<string | null>(null);
   const [delegadoId, setDelegadoId] = useState("");
   const [desde, setDesde] = useState(hoy);
@@ -227,7 +235,9 @@ function FormularioDelegar({
   useEffect(() => {
     if (!abierto || personas) return;
     let vivo = true;
-    listUsers(token, { limit: 400 })
+    // Los candidatos los da el servidor: la lista de usuarios le contestaba 403 a contabilidad y almacén, y ofrecía a
+    // personas a las que después no se les podía delegar.
+    listarCandidatosDelegacion(token)
       .then((filas) => {
         if (vivo) setPersonas(filas);
       })
@@ -239,13 +249,7 @@ function FormularioDelegar({
     };
   }, [abierto, personas, token]);
 
-  const opciones = useMemo(
-    () =>
-      (personas ?? [])
-        .filter((p) => p.id !== miId && p.isActive !== false)
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
-    [personas, miId],
-  );
+  const opciones = useMemo(() => (personas ?? []).filter((p) => p.id !== miId), [personas, miId]);
 
   const enviar = async () => {
     if (cerrojo.current) return;
@@ -296,8 +300,7 @@ function FormularioDelegar({
             <option value="">{personas || errorPersonas ? "Elige a una persona" : "Cargando personas…"}</option>
             {opciones.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nombre}
-                {p.role?.nombre ? ` · ${p.role.nombre}` : ""}
+                {p.nombre ?? "Sin nombre"}
               </option>
             ))}
           </Select>

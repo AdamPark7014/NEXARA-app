@@ -56,6 +56,9 @@ function minutosLargos(min: number): string {
  * Servicio que maneja notificaciones jerárquicas
  * Determina a quién notificar en la cadena de mando
  */
+/** Quien pide una compra la sigue en Almacén: no todos los que piden abren el módulo de Compras. */
+const MIS_PEDIDOS_URL = '/erp/almacen?tab=pedidos';
+
 @Injectable()
 export class NotificationHierarchyService {
   private readonly logger = new Logger(NotificationHierarchyService.name);
@@ -2896,7 +2899,7 @@ export class NotificationHierarchyService {
         message: `${reqNumber} quedó creada.`,
         relatedEntityId: requisitionId,
         entityType: 'PurchaseRequisition',
-        relatedUrl: `/erp/procurement?tab=requisitions&id=${requisitionId}`,
+        relatedUrl: MIS_PEDIDOS_URL,
       });
     } catch (error) {
       this.logger.error('notifyPurchaseRequisitionCreated', error);
@@ -2937,7 +2940,7 @@ export class NotificationHierarchyService {
           triggerUserId: approverId,
           relatedEntityId: requisitionId,
           entityType: 'PurchaseRequisition',
-          relatedUrl: `/erp/procurement?tab=requisitions&id=${requisitionId}`,
+          relatedUrl: MIS_PEDIDOS_URL,
         });
       }
     } catch (error) {
@@ -2981,7 +2984,7 @@ export class NotificationHierarchyService {
           triggerUserId: approverId,
           relatedEntityId: requisitionId,
           entityType: 'PurchaseRequisition',
-          relatedUrl: `/erp/procurement?tab=requisitions&id=${requisitionId}`,
+          relatedUrl: MIS_PEDIDOS_URL,
           priority: 'high',
         });
       }

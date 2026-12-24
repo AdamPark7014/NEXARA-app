@@ -444,7 +444,7 @@ export class OperationalProjectsService {
     if (clientId) where.clientId = clientId;
     if (status) where.status = status;
 
-    return this.projectRepo.findMany({
+    const proyectos = await this.projectRepo.findMany({
       where,
       include: {
         vendor: {
@@ -473,6 +473,8 @@ export class OperationalProjectsService {
       },
       orderBy: { createdAt: 'desc' },
     });
+    // Esta lista la abre todo el que asigna (también RH): el presupuesto se ve en Proyectos, con sus reglas de montos.
+    return proyectos.map((p) => ({ ...p, budgetAmount: undefined }));
   }
 
   async findById(id: number, companyId?: number | null) {

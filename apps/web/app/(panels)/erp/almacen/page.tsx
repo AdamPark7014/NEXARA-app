@@ -9,7 +9,9 @@ import { getErpInventorySectionConfig } from "@/lib/section-views";
 import { VistaAlmacen, type WarehouseView } from "../warehouse/VistaAlmacen";
 import ReabastecimientoPanel from "@/components/almacen/ReabastecimientoPanel";
 import ScannerAlmacenPanel from "@/components/almacen/ScannerAlmacenPanel";
+import PedidosCompraPanel from "@/components/almacen/PedidosCompraPanel";
 import BusquedaRapidaInventario from "@/components/almacen/BusquedaRapidaInventario";
+import { listarMisPedidos, type MisPedidosCompra } from "@/lib/pedidos-compra-api";
 import { esMismaPagina, type ResultadoBusqueda } from "@/lib/busqueda-inventario-api";
 import s from "./almacen-portada.module.css";
 
@@ -35,6 +37,7 @@ const PESTANAS = [
   { key: "conteos", label: "Conteos" },
   { key: "scanner", label: "Escáner" },
   { key: "reabastecimiento", label: "Reabastecimiento" },
+  { key: "pedidos", label: "Pedir compra" },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["key"];
@@ -58,6 +61,18 @@ export default function AlmacenPage() {
   const pathname = usePathname();
   const cfg = useMemo(() => getErpInventorySectionConfig(user, "warehouse"), [user]);
   const [tab, setTab] = useState<Pestana>("inventario");
+  // «Pedir compra» sale solo a quien la API se lo abre (Iván, Luis, David y quien ya lleva compras).
+  const token = user?.token ?? "";
+  const [misPedidos, setMisPedidos] = useState<MisPedidosCompra | null>(null);
+  const cargarPedidos = useCallback(async () => {
+    if (!token) return;
+    // Si falla, la pestaña conserva lo que ya tenía; el resto del almacén no depende de esto.
+    await listarMisPedidos(token).then(setMisPedidos).catch(() => undefined);
+  }, [token]);
+  useEffect(() => {
+    void cargarPedidos();
+  }, [cargarPedidos]);
+  const pestanas = useMemo(() => ITEMS_PESTANAS.filter((p) => p.id !== "pedidos" || misPedidos?.puedePedir), [misPedidos?.puedePedir]);
   // Abrir un artículo desde la búsqueda rápida vuelve a montar el inventario, que lee
   // `?producto=` al montar (el router no lo vuelve a montar si solo cambia la query).
   const [vueltasInventario, setVueltasInventario] = useState(0);
@@ -135,7 +150,7 @@ export default function AlmacenPage() {
         description={cfg.subtitle}
         icon={<WarehouseOutlined />}
         actions={vistaStock ? <div ref={setSlotAcciones} className={s.acciones} /> : undefined}
-        tabs={<Tabs ariaLabel="Secciones de almacén" value={tab} onChange={cambiarTab} items={ITEMS_PESTANAS} todasVisibles />}
+        tabs={<Tabs ariaLabel="Secciones de almacén" value={tab} onChange={cambiarTab} items={pestanas} todasVisibles />}
       />
 
       <div className={s.cuerpo}>
@@ -145,7 +160,7 @@ export default function AlmacenPage() {
           En Escáner no va: ahí el lector manda, y una caja con el foco le quitaría las lecturas.
           Por lo mismo solo toma el foco en las pestañas que no escuchan el lector.
         */}
-        {tab !== "scanner" && (
+        {tab !== "scanner" && tab !== "pedidos" && (
           <BusquedaRapidaInventario
             // Hermana de <VistaAlmacen>: las dos llaves cuentan desde 0, así que llevan prefijo para no chocar.
             key={`busqueda-${vueltasBusqueda}`}
@@ -164,6 +179,8 @@ export default function AlmacenPage() {
         {tab === "scanner" && <ScannerAlmacenPanel />}
 
         {tab === "reabastecimiento" && <ReabastecimientoPanel />}
+
+        {tab === "pedidos" && misPedidos?.puedePedir && <PedidosCompraPanel token={token} pedidos={misPedidos.pedidos} onCambio={cargarPedidos} />}
       </div>
     </>
   );

@@ -116,9 +116,12 @@ describe('alcance de «Asignar con IA»: al equipo o solo para uno mismo', () =>
     expect(await alcance(EMPRESA.find((p) => p.id === 41)!)).toBe('PROPIO');
   });
 
-  it('quien no lleva actividades propias queda fuera: RH y la cuenta de revisión de las tiendas', async () => {
-    expect(await alcance({ id: 50, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toBeNull();
+  it('quien no lleva actividades propias queda fuera: la cuenta de revisión de las tiendas', async () => {
     expect(await alcance({ id: 90, email: 'play.review@nexara.com.mx' })).toBeNull();
+  });
+
+  it('RH reparte a todos aunque no tenga gente a cargo (Adam, 24-12-2026)', async () => {
+    expect(await alcance({ id: 50, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toBe('EQUIPO');
   });
 
   it('un cliente o una sucursal del portal nunca entran', async () => {

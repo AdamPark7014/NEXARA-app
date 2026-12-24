@@ -831,6 +831,8 @@ export class MyActivitiesService {
     }));
 
     const todo = revisaTodo(viewer);
+    // RH (Tere) supervisa las actividades de todos: ve la evidencia, pero la decide el jefe de cada quien.
+    const supervisa = viewer.roleKey === 'rh';
     const esResponsable = activity.responsableId === viewer.id;
     // Quien la creó ve todo, pero solo lectura (salvo que además sea superior de alguien).
     const esCreador = activity.creadoPorId === viewer.id;
@@ -869,6 +871,7 @@ export class MyActivitiesService {
       m.userId === viewer.id ||
       reemplazados.has(m.userId) ||
       todo ||
+      supervisa ||
       esResponsable ||
       esCreador ||
       puedeRevisar(m) ||
@@ -994,7 +997,7 @@ export class MyActivitiesService {
         evidencePhotoRequired: activity.evidencePhotoRequired,
         fechaFinalizacion: activity.fechaFinalizacion,
       },
-      alcance: todo || esResponsable || esCreador ? 'todo' : visibles.length > 1 ? 'equipo' : 'propio',
+      alcance: todo || supervisa || esResponsable || esCreador ? 'todo' : visibles.length > 1 ? 'equipo' : 'propio',
       creador: activity.creador?.nombre ?? null,
       responsable: activity.responsable?.nombre ?? null,
       /** No puedo revisar a nadie de lo que veo (p. ej. quien la creó). */

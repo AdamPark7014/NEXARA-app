@@ -56,9 +56,9 @@ describe('matriz: mis festivos en las apps', () => {
     expect(checkUrlAccess(role, '/api/festivos/2026-12-25', 'DELETE').allowed).toBe(false);
   });
 
-  it('el listado sigue siendo de quien ya lo leía', () => {
-    const conListado = PERSONAL.filter((role) => checkUrlAccess(role, '/api/festivos', 'GET').allowed);
-    expect(conListado).toEqual([ROLES.CEO, ROLES.DIR_OPERACIONES, ROLES.DIR_ADMIN]);
+  // La pestaña «Días festivos» de Asistencias la abre todo el personal (24-12-2026).
+  it.each(PERSONAL)('%s lee el listado', (role) => {
+    expect(checkUrlAccess(role, '/api/festivos', 'GET').allowed).toBe(true);
   });
 });
 

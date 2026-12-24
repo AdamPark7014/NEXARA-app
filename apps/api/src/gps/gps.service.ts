@@ -5,7 +5,8 @@ import { companyWhere, requireCompanyId, resolveRequiredCompanyId } from '../com
 import { CreateGpsDto } from './dto/create-gps.dto.js';
 import { parseWorkDate, workDateColumn, workDayBounds } from '../common/time/workday.js';
 import { ActivityGeofenceService } from '../activities/geofence/activity-geofence.service.js';
-import { puedeVerGpsDireccion } from '../attendance/asistencia-confiable.js';
+import { puedeVerUbicacionDeSuGente, puedeVerUbicacionDeTodos } from '../attendance/asistencia-confiable.js';
+import { alcanzaA } from '../me/equipo-alcance.js';
 import { registrarEstadoUbicacion } from '../attendance/estado-ubicacion.js';
 import { AttendanceService } from '../attendance/attendance.service.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
@@ -273,17 +274,24 @@ export class GpsService {
   }
 
   /**
-   * GPS en vivo: sólo dirección.
-   *
-   * El mapa del equipo y las trayectorias son telemetría minuto a minuto, no
-   * asistencia. Un coordinador ve las checadas de su gente —con el punto desde
-   * el que ficharon y su distancia al sitio—; seguir a alguien por la ciudad se
-   * queda en dirección (contrato del viernes 18-09, sección A).
+   * A quién le ve la ubicación quien pregunta. `null`: a toda la empresa (dirección y Tere; Adam, 21-12-2026). Luis y
+   * David, solo a la gente que les reporta (Adam, 24-12-2026). Los demás jefes ven las checadas de su gente, con su
+   * punto y su distancia al sitio, no dónde andan.
    */
-  private exigirDireccion(requester?: { email?: string | null } | null) {
-    if (!puedeVerGpsDireccion(requester)) {
-      throw new ForbiddenException('El GPS en vivo del equipo es solo para dirección');
+  private async personasQueUbica(
+    requester: { id: number; email?: string | null; roleKey?: string | null } | null | undefined,
+    tenantId: number,
+  ): Promise<Set<number> | null> {
+    if (puedeVerUbicacionDeTodos(requester)) return null;
+    if (!requester || !puedeVerUbicacionDeSuGente(requester)) {
+      throw new ForbiddenException('La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien');
     }
+    const personas = await this.prisma.user.findMany({
+      where: { isActive: true, companyMemberships: { some: { companyId: tenantId } } },
+      select: { id: true, email: true, managerId: true },
+    });
+    const viewer = { id: requester.id, email: requester.email, roleKey: requester.roleKey };
+    return new Set(personas.filter((p) => alcanzaA(viewer, personas, p.id)).map((p) => p.id));
   }
 
   async findTeamLocations(
@@ -291,19 +299,21 @@ export class GpsService {
       id: number;
       departmentId?: number;
       email?: string | null;
+      roleKey?: string | null;
       permissions?: string[];
       isSuperAdmin?: boolean;
     },
     companyId?: number | null,
   ) {
     const tenantId = requireCompanyId(companyId);
-    this.exigirDireccion(requester);
+    const suGente = await this.personasQueUbica(requester, tenantId);
     const today = this.getTodayDateOnly();
 
     const userFilter: any = {
       locationConsent: true,
       attendanceDays: { some: { date: today, isOpen: true } },
       companyMemberships: { some: { companyId: tenantId } },
+      ...(suGente ? { id: { in: [...suGente] } } : {}),
     };
 
     const allowedUsers = await this.prisma.user.findMany({
@@ -321,7 +331,12 @@ export class GpsService {
       },
       orderBy: { ultimaActualizacion: 'desc' },
       include: {
-        usuario: { include: { role: true, department: true } },
+        usuario: {
+          select: {
+            id: true, nombre: true, email: true, puesto: true, avatarUrl: true, roleKey: true, managerId: true,
+            locationConsent: true, role: true, department: true,
+          },
+        },
         actividad: true,
       },
     });
@@ -344,17 +359,15 @@ export class GpsService {
   }
 
   /**
-   * Trayectoria de una persona: sólo dirección, la suya incluida.
-   *
-   * Antes un encargado con `attendance.manage` veía el recorrido completo de
-   * sus subordinados. Eso es seguir a alguien por la ciudad, no comprobar que
-   * llegó: para eso están la checada, su punto y su distancia al sitio.
+   * Trayectoria de una persona: dirección y Tere, la de quien sea; Luis y David, la de su gente
+   * (`personasQueUbica`).
    */
   async getTrajectoryForUser(
     requester: {
       id: number;
       departmentId?: number;
       email?: string | null;
+      roleKey?: string | null;
       permissions?: string[];
       isSuperAdmin?: boolean;
     },
@@ -362,7 +375,10 @@ export class GpsService {
     date?: string,
     companyId?: number | null,
   ) {
-    this.exigirDireccion(requester);
+    const suGente = await this.personasQueUbica(requester, requireCompanyId(companyId));
+    if (suGente && !suGente.has(targetUserId)) {
+      throw new ForbiddenException('Solo ves el recorrido de la gente que te reporta');
+    }
     return this.getMyTrajectory(targetUserId, date, companyId);
   }
 

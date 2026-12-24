@@ -38,6 +38,7 @@ import {
   type Column,
   type Tone,
 } from "@/components/base";
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useUser } from "@/components/UserContext";
 import { seccionesDeProyectos } from "@/lib/secciones-de-area";
 import { DIRECCION_VISIBLE, ROLES_DE_OBRA } from "@/lib/direccion-api";
@@ -142,6 +143,7 @@ function origenAvance(origen: ProyectoFila["resumen"]["avance"]["origen"]): stri
 
 export default function ProyectosPage() {
   const { user, token } = useUser();
+  const { hidden: modulosOcultos } = useHiddenModuleIds();
   const router = useRouter();
   const hoy = useMemo(() => hoyISO(), []);
   const [muestra, setMuestra] = useState(false);
@@ -604,7 +606,8 @@ export default function ProyectosPage() {
         // La sección de clientes sale cuando el padrón contestó: hay puestos que no lo pueden listar.
         conClientes: Boolean(clientes),
         cuentas: { proyectos: primeraCarga ? null : items.length, clientes: clientes?.length },
-      })}
+        // La empresa le quita Cotizaciones a algunos puestos (Liz): sin esto la pestaña llevaba a «no está en tu rol».
+      }).filter((x) => x.id !== "cotizaciones" || !modulosOcultos.has("erp-cotizaciones"))}
     />
   );
 

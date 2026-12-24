@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Delegacion, MisDelegaciones } from "@/lib/workflow-api";
 import CuandoNoEste from "./CuandoNoEste";
+import EnlaceCuandoNoEste from "./EnlaceCuandoNoEste";
 import TuFirma from "./TuFirma";
 
 const listar = vi.fn();
@@ -13,14 +14,11 @@ vi.mock("@/lib/workflow-api", async (original) => ({
   listarMisDelegaciones: (...a: unknown[]) => listar(...a),
   crearDelegacion: (...a: unknown[]) => crear(...a),
   cancelarDelegacion: (...a: unknown[]) => cancelar(...a),
-  cargarMiFirma: (...a: unknown[]) => firma(...a),
-}));
-vi.mock("@/lib/users-api", () => ({
-  listUsers: async () => [
-    { id: 1, nombre: "Luis", email: "l@x.mx", isActive: true },
-    { id: 3, nombre: "Sofía Ruiz", email: "s@x.mx", isActive: true, role: { id: 2, nombre: "Dirección administrativa" } },
-    { id: 9, nombre: "Baja Persona", email: "b@x.mx", isActive: false },
+  listarCandidatosDelegacion: async () => [
+    { id: 1, nombre: "Luis" },
+    { id: 3, nombre: "Sofía Ruiz" },
   ],
+  cargarMiFirma: (...a: unknown[]) => firma(...a),
 }));
 vi.mock("@/components/Toast", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
@@ -72,10 +70,30 @@ describe("Cuando no esté", () => {
     expect(screen.getByRole("button", { name: "Devolver" })).toBeEnabled();
   });
 
-  it("si falla la carga dice el motivo del servidor y deja reintentar", async () => {
-    listar.mockRejectedValueOnce(new Error("Tu rol (Técnico) no puede acceder a workflow")).mockResolvedValueOnce(mias());
+  it("a quien no firma aprobaciones se lo dice, sin botón ni error, y el enlace no le sale", async () => {
+    listar.mockRejectedValue(new Error(JSON.stringify({ statusCode: 403, message: "Tu rol (ing_campo) no puede acceder" })));
+    const { container } = render(<EnlaceCuandoNoEste token="tok" />);
     render(<CuandoNoEste token="tok" miId={1} />);
-    expect(await screen.findByText(/Tu rol \(Técnico\) no puede acceder a workflow/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tu puesto no firma aprobaciones/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delegar mis aprobaciones" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("a quien sí firma le sale el enlace, también si la red falla", async () => {
+    listar.mockResolvedValueOnce(mias());
+    render(<EnlaceCuandoNoEste token="tok" />);
+    expect(await screen.findByRole("link", { name: "Cuando no esté" })).toBeInTheDocument();
+    cleanup();
+    listar.mockRejectedValueOnce(new Error("Failed to fetch"));
+    render(<EnlaceCuandoNoEste token="tok" />);
+    expect(await screen.findByRole("link", { name: "Cuando no esté" })).toBeInTheDocument();
+  });
+
+  it("si falla la carga dice el motivo del servidor y deja reintentar", async () => {
+    listar.mockRejectedValueOnce(new Error("El servidor tardó demasiado en contestar")).mockResolvedValueOnce(mias());
+    render(<CuandoNoEste token="tok" miId={1} />);
+    expect(await screen.findByText(/El servidor tardó demasiado/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText(/No has delegado tus aprobaciones/)).toBeInTheDocument();
     expect(listar).toHaveBeenCalledTimes(2);
@@ -90,11 +108,10 @@ describe("Cuando no esté", () => {
     expect(await screen.findByText("Elige a quién le delegas tus aprobaciones.")).toBeInTheDocument();
     expect(crear).not.toHaveBeenCalled();
 
-    // Quien delega no se ofrece a sí mismo ni se ofrecen las personas dadas de baja.
+    // Los candidatos los da el servidor (ya sin bajas ni quien no puede aprobar); quien delega no se ofrece a sí mismo.
     const select = await screen.findByRole("combobox");
     await waitFor(() => expect(screen.getByRole("option", { name: /Sofía Ruiz/ })).toBeInTheDocument());
     expect(screen.queryByRole("option", { name: "Luis" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Baja Persona/ })).not.toBeInTheDocument();
 
     fireEvent.change(select, { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: "Viaje a Monterrey" } });

@@ -1,3 +1,4 @@
+import { esPersonaDeDireccion, esRecursosHumanos } from './activity-superiors.js';
 import { esDeTodaLaEmpresa, puedeAsignarA, type Alcanzador } from '../me/equipo-alcance.js';
 
 /**
@@ -85,6 +86,8 @@ export function puedeDejarActividadA(
   roster: DestinoAsignacion[],
 ): boolean {
   if (target.id === actor.id) return true;
+  // Tere (RH) asigna a todos menos a dirección (Adam, 24-12-2026).
+  if (!actor.isSuperAdmin && esRecursosHumanos(actor) && esPersonaDeDireccion(target)) return false;
   if (actor.isSuperAdmin || esDeTodaLaEmpresa(actor)) return true;
   // Igual que el candado anterior: `!==` solo niega cuando los departamentos difieren
   // (dos null cuentan como el mismo).
@@ -97,6 +100,7 @@ export function mensajeAsignacionDenegada(actor: {
   roleKey?: string | null;
   email?: string | null;
 }): string {
+  if (esRecursosHumanos(actor)) return 'El trabajo de dirección solo lo mueve dirección';
   if (coordinaActividades(actor)) {
     return 'Solo puedes asignar fuera de tu departamento a un coordinador o a alguien de tu equipo';
   }

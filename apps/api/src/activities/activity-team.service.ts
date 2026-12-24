@@ -18,6 +18,8 @@ import {
   chainExecutorIds,
   chainPeopleIds,
   cleanMotivo,
+  esPersonaDeDireccion,
+  esRecursosHumanos,
   loadActivityChain,
   MOTIVO_MINIMO,
   REASSIGN_FORBIDDEN,
@@ -653,9 +655,12 @@ export class ActivityTeamService {
     // El compañero que la continúa tiene que ser de esta empresa; uno ajeno se responde como uno que no existe.
     const destino = await this.prisma.user.findFirst({
       where: { id: aUsuarioId, isActive: true, companyMemberships: { some: { companyId: tenantId } } },
-      select: { id: true },
+      select: { id: true, email: true, roleKey: true },
     });
     if (!destino) throw new NotFoundException('El compañero elegido no existe o está inactivo');
+    if (esRecursosHumanos(actor) && esPersonaDeDireccion(destino)) {
+      throw new ForbiddenException('El trabajo de dirección solo lo mueve dirección');
+    }
 
     const retirar = input?.retirarAnterior !== false;
     const esResponsable = anterior === chain.responsableId;

@@ -352,7 +352,7 @@ export class AttendanceController {
 
   /** Fotos y checadas de un colaborador — bandeja RRHH / ficha de persona. */
   @UseGuards(AuthGuard('jwt'), RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.ATTENDANCE_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.HR_MANAGE] })
   @Get('for-user')
   async forUser(
     @CurrentCompanyId() companyId: number | null,

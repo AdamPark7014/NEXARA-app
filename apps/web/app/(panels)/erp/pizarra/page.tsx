@@ -52,7 +52,7 @@ import { veQueHaceCadaQuien } from "@/lib/actividades-panel-api";
 import { pestanasDePizarra } from "@/lib/pizarra-pestanas";
 import { sinActividades } from "@/lib/platform-accounts";
 import { formatHourMinute } from "@/lib/activity-labels";
-import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { puedeMoverActividades } from "@/lib/actividad-edicion";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
 import { renglonesDeHoy, renglonesTerminados, type RenglonActividad, type VerActividades } from "@/lib/actividades-lista";
 import ListaActividades from "@/components/pizarra/ListaActividades";
@@ -325,7 +325,7 @@ export default function PizarraPage() {
   }, [users, filtro, busqueda]);
 
   const actCfg = getActivitiesSectionConfig(user);
-  const puedeAsignar = hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE) && actCfg.canCreate && actCfg.canAssign;
+  const puedeAsignar = puedeMoverActividades(user) && actCfg.canCreate && actCfg.canAssign;
   /** «＋ Asignar» de la tarjeta y del panel «Para atender»: con permiso y nunca a uno mismo. */
   const asignarA = (u: TeamBoardUser): string | undefined =>
     puedeAsignar && u.id !== user?.id ? `/erp/pizarra/${u.id}/asignar` : undefined;

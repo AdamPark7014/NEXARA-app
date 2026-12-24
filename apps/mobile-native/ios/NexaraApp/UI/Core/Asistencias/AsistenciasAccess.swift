@@ -70,12 +70,15 @@ enum AsistenciasAccess {
         return role(user) == RolePanelMatrix.ceo
     }
 
-    /// Pestaña «Trayectoria»: **solo dirección** (Christian y su equivalente), igual
+    /// Pestaña «Trayectoria»: dirección y RH («CEO y Tere todos», Adam 21-12-2026), igual
     /// que `attendanceCanSeeTrajectory` de Android. El API contesta 403 en `gps/team`
     /// y `gps/trajectory` a cualquier otro; antes iOS la abría con `gps.manage` y un
     /// coordinador chocaba contra ese 403. En demo la persona ficticia es dirección.
     static func canSeeTrajectory(_ user: SessionUser?) -> Bool {
-        CoreOrg.isCeo(user?.email)
+        guard let user else { return false }
+        let rol = (user.roleKey ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+        // Luis y David, a su gente (Adam, 24-12-2026): a quién exactamente lo recorta el API.
+        return CoreOrg.isCeo(user.email) || ["rh", "dir_operaciones", "coord_operaciones"].contains(rol)
     }
 
     /// «Mi trayecto»: solo a quien también se rastrea. Dirección ve el GPS del equipo pero no checa ni manda su

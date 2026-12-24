@@ -77,6 +77,9 @@ export const SELF_ATTENDANCE_URL_RULES: UrlRule[] = [
   { path: '/erp/hr/lunch-breaks', scope: 'write' },
   { path: '/api/attendance/**', methods: ['GET', 'POST'], scope: 'write' },
   { path: '/api/lunch-breaks/**', methods: ['GET', 'POST', 'PUT'], scope: 'write' },
+  // Aprobar o rechazar una comida a destiempo: el servicio solo deja a los jefes de esa persona. Estaba en la regla del
+  // personal y a Luis (jefe de todos) le salía el botón y luego «Tu rol no puede acceder» (24-12-2026).
+  { path: '/api/lunch-breaks/*/revision', methods: ['PATCH'], scope: 'approve' },
   // Tras checada: consent + punto GPS propio (campo / self-attendance).
   { path: '/api/gps', methods: ['POST'], scope: 'write' },
   { path: '/api/gps/consent', methods: ['PATCH'], scope: 'write' },
@@ -346,6 +349,7 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/viatics/panel/rubros', methods: ['GET'], scope: 'read' },
   { path: '/api/viatics/panel/destinos', methods: ['GET'], scope: 'read' },
   { path: '/api/vehicles/prestamos/mio', methods: ['GET'], scope: 'read' },
+  { path: '/api/vehicles/estatus', methods: ['GET'], scope: 'read' },
   { path: '/api/vehicles/prestamos/*/gasolina', methods: ['POST'], scope: 'write' },
   ...GESTION_VIATICOS_SELF_URL_RULES,
 ];
@@ -418,8 +422,6 @@ export const CORE_OLA1_URL_RULES: UrlRule[] = [
   // propio, solo jefes aprueban, solo quien ejecuta sube evidencia) lo decide cada servicio.
   ...SELF_ATTENDANCE_URL_RULES,
   ...ATTENDANCE_UNIFORME_URL_RULES,
-  // Aprobar/rechazar comida a destiempo: el servicio solo deja a los jefes de esa persona.
-  { path: '/api/lunch-breaks/**', methods: ['PATCH'], scope: 'approve' },
   { path: '/api/integra/identity/me', methods: ['GET'], scope: 'read' },
   { path: '/api/activities/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
   { path: '/api/equipos-catalogo', methods: ['GET', 'POST'], scope: 'write' },
@@ -536,6 +538,35 @@ export const USERS_ASSIGNABLE_URL_RULES: UrlRule[] = [
 export const OPS_OPERATIONAL_PROJECTS_URL_RULES: UrlRule[] = [
   { path: '/api/operational-projects/**', scope: 'write' },
   { path: '/api/proyectos/**', scope: 'write' },
+];
+
+/**
+ * Lo que alcanza todo el personal y nunca una cuenta de cliente (`checkUrlAccess` la salta). Quién puede de verdad lo
+ * decide cada servicio.
+ */
+export const PERSONAL_URL_RULES: UrlRule[] = [
+  // «Pedir compra» en Almacén: quién puede lo decide `puedePedirCompra`; cada quien ve solo lo suyo.
+  { path: '/api/me/pedidos-compra', methods: ['GET', 'POST'], scope: 'write' },
+  { path: '/api/me/pedidos-compra/*/cancelar', methods: ['POST'], scope: 'write' },
+  // Recorrido por perfil (24-12-2026): los tres botones ya salían y la matriz contestaba 403. Quitar un adjunto (quien lo
+  // subió o lleva la actividad) y definir los equipos de lo propio lo deciden sus servicios.
+  { path: '/api/activities/*/adjuntos/*', methods: ['DELETE'], scope: 'write' },
+  { path: '/api/activities/*/equipos', methods: ['PUT'], scope: 'write' },
+  // Guardias de fin de semana: cada quien ve las suyas; un jefe, las de su gente, y solo a ella le programa o le quita.
+  { path: '/api/guardias', methods: ['GET', 'POST'], scope: 'write' },
+  { path: '/api/guardias/cobertura', methods: ['GET'], scope: 'read' },
+  { path: '/api/guardias/*', methods: ['DELETE'], scope: 'write' },
+  // Lo que el formulario de actividad pide mientras se llena: tiempo típico, tiempo estándar, complejidad y qué foto
+  // pedir. Solo contestaba a dirección y a Luis; a los demás que crean se les quedaba en blanco (24-12-2026).
+  { path: '/api/ai/complejidad/tiempos', methods: ['GET'], scope: 'read' },
+  { path: '/api/ai/complejidad/sugerir', methods: ['POST'], scope: 'read' },
+  { path: '/api/ai/evidencia/sugerir', methods: ['POST'], scope: 'read' },
+  { path: '/api/ai/estandar/tabla', methods: ['GET'], scope: 'read' },
+  { path: '/api/ai/estandar/ruta', methods: ['POST'], scope: 'read' },
+  // «Días festivos» en Asistencias: los ve todo el equipo. Marcarlos es solo de dirección (`puedeEditarFestivos`).
+  { path: '/api/festivos', methods: ['GET'], scope: 'read' },
+  // «Actividad reciente» del centro de avisos: a quien no es dirección solo le trae sus propios avisos.
+  { path: '/api/activity-feed', methods: ['GET'], scope: 'read' },
 ];
 
 /** APIs de sesión propias — todo rol autenticado (deny-by-default no las bloquea). */
@@ -1085,7 +1116,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/maintenance/**', scope: 'write' },
     { path: '/api/maintenance-contracts/**', scope: 'write' },
     { path: '/api/vehicles/**', scope: 'approve' },
-    // Sin /api/gps/** amplio: live team es GPS_MANAGE (dirección). Self vía SELF_ATTENDANCE.
+    // Dónde está su gente, y solo su gente (Adam, 24-12-2026): lo recorta `GpsService`. Sin /api/gps/** amplio.
+    { path: '/api/gps/team', methods: ['GET'], scope: 'read' },
     { path: '/api/service-sheets/**', scope: 'write' },
     { path: '/api/tool-requests/**', methods: ['GET', 'POST', 'PUT', 'PATCH'], scope: 'write' },
     // PAGE_MATRIX ya da `/ops/**` (incl. viáticos de equipo). Sin estas reglas
@@ -1441,6 +1473,23 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/asistencias', scope: 'write' },
     { path: '/erp/asistencias/**', scope: 'write' },
     ...KPIS_EQUIPO_URL_RULES,
+    // Dónde está cada quien y su recorrido (Adam, 21-12-2026: «CEO y Tere todos»); lo exige también el servicio.
+    { path: '/api/gps/team', methods: ['GET'], scope: 'read' },
+    { path: '/api/gps/trajectory', methods: ['GET'], scope: 'read' },
+    // La evidencia de lo que supervisa, solo lectura: la decide el jefe de cada quien.
+    { path: '/api/activity-evidence/*/campos', methods: ['GET'], scope: 'read' },
+    { path: '/api/activity-evidence/*/geocerca', methods: ['GET'], scope: 'read' },
+    // Mueve el trabajo de todos menos el de dirección (Adam, 24-12-2026): asignar, corregir y cambiar de fecha. Cancelar,
+    // reasignar y reprogramar van en ACTIVITY_SUPERIOR_URL_RULES. Lo decide `puede-gestionar.ts` y la cadena de mando.
+    { path: '/api/activities', methods: ['POST'], scope: 'write' },
+    { path: '/api/activities/*', methods: ['PATCH'], scope: 'write' },
+    { path: '/api/activities/*/evidencia-campos', methods: ['PUT'], scope: 'write' },
+    { path: '/api/activities/*/herramientas', methods: ['PUT'], scope: 'write' },
+    { path: '/api/activities/*/adjuntos', methods: ['POST'], scope: 'write' },
+    { path: '/api/equipos-catalogo', methods: ['GET'], scope: 'read' },
+    // Lo que pide el formulario de asignar: la lista de proyectos (sin montos, `OcultarMontosInterceptor`) y el kit de la persona.
+    { path: '/api/operational-projects', methods: ['GET'], scope: 'read' },
+    { path: '/api/tool-requests/kits/users', methods: ['GET'], scope: 'read' },
     // Tere supervisa sin actividades propias: pizarra sí, «Mis actividades» no.
     // Sus festivos en «Mi día» (antes llegaban por FORMATOS_ACTIVIDAD_URL_RULES, que RH ya no tiene).
     { path: '/api/festivos/mio', methods: ['GET'], scope: 'read' },
@@ -1664,7 +1713,8 @@ export function checkUrlAccess(
   // Normaliza: quita query, trailing slash, y mapea paths legacy → canónicos.
   const path = normalizeUrlToCanonical(url);
 
-  const rules = [...(URL_MATRIX[role] ?? []), ...SHARED_SESSION_URL_RULES];
+  const delPersonal = role === ROLES.CLIENTE ? [] : PERSONAL_URL_RULES;
+  const rules = [...(URL_MATRIX[role] ?? []), ...delPersonal, ...SHARED_SESSION_URL_RULES];
   for (const rule of rules) {
     if (rule.methods && !rule.methods.includes(method)) continue;
     if (regexFor(rule.path).test(path)) {

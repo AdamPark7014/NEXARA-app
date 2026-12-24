@@ -22,6 +22,8 @@ const TERMINA_EN_NUMERO = '\\d{1,15}$';
 const INTENTOS_RESERVA = 6;
 /** Cuántas veces se vuelve a pedir folio si, sin transacción, otro camino ganó el mismo folio justo antes. */
 const REINTENTOS_COLISION = 2;
+/** Lo mismo con el folio de siempre («máximo + 1»): varias personas dan de alta a la vez y solo una gana cada número. */
+const REINTENTOS_VIEJO = 8;
 
 export type OpcionesFolio = {
   /** Transacción del alta, si existe: el folio se reserva dentro y, si el alta se deshace, el folio también. */
@@ -168,7 +170,7 @@ export class FoliosService {
     const def = SERIES_CONTADOR[serie];
     const modo = await this.modo(serie);
 
-    if (modo === 'apagada') return crear(await opciones.viejo());
+    if (modo === 'apagada') return this.conFolioDeSiempre(def, opciones, crear);
 
     if (modo === 'aprendizaje') {
       const viejo = await opciones.viejo();
@@ -182,8 +184,9 @@ export class FoliosService {
       const difiere = nuevo !== null && nuevo !== viejo;
       if (difiere) this.logger.warn(`aprendizaje de ${def.etiqueta}: se usó ${viejo} y el contador habría dado ${nuevo}`);
       try {
-        const creado = await crear(viejo);
-        await this.contar(serie, companyId, difiere);
+        let choco = false;
+        const creado = await this.conFolioDeSiempre(def, opciones, crear, viejo, () => (choco = true));
+        await this.contar(serie, companyId, difiere || choco);
         return creado;
       } catch (error) {
         // El índice único dijo que otro alta ganó el mismo folio: justo lo que el contador evita.
@@ -194,6 +197,33 @@ export class FoliosService {
 
     // activa
     return this.conContador(serie, companyId, opciones, crear);
+  }
+
+  /**
+   * El alta con «máximo + 1». Si otra persona guardó justo antes con el mismo número, se pide el siguiente y se vuelve
+   * a intentar: antes salía «Ya existe un registro con esos datos» y la actividad se perdía (24-12-2026). Dentro de una
+   * transacción el error la deja abortada, así que ahí no se reintenta.
+   */
+  private async conFolioDeSiempre<T>(
+    def: DefSerieContador,
+    opciones: OpcionesConFolio,
+    crear: (folio: string) => Promise<T>,
+    primero?: string,
+    alChocar?: () => void,
+  ): Promise<T> {
+    let folio = primero ?? (await opciones.viejo());
+    for (let intento = 0; ; intento++) {
+      try {
+        return await crear(folio);
+      } catch (error) {
+        if (opciones.tx || intento >= REINTENTOS_VIEJO || !esColisionDeFolio(error, def.columna)) throw error;
+        alChocar?.();
+        this.logger.warn(`folio ${folio} de ${def.etiqueta} ganado por otra alta; se pide el siguiente`);
+        // Una pausa corta y al azar separa a quienes chocaron juntos.
+        await new Promise((listo) => setTimeout(listo, Math.random() * 25 * (intento + 1)));
+        folio = await opciones.viejo();
+      }
+    }
   }
 
   // ───────────────────────── camino nuevo ─────────────────────────

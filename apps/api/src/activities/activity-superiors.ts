@@ -5,7 +5,8 @@
  *  - su jefe por organigrama (`managerId` hacia arriba, cualquier nivel);
  *  - el responsable o quien la creó, siempre que no la esté ejecutando él mismo;
  *  - un encargado (LEAD activo) que la recibió antes que esa persona (la cadena de despacho);
- *  - Christian (y su equivalente de pruebas) y la cuenta de desarrollo, sobre cualquiera.
+ *  - Christian (y su equivalente de pruebas) y la cuenta de desarrollo, sobre cualquiera;
+ *  - Recursos Humanos (Tere), sobre todos menos dirección (Adam, 24-12-2026).
  *
  * Cancelar exige ser superior de **todos** los que la ejecutan; pasarla a otro compañero, de la
  * persona a la que se reemplaza. Las reglas son funciones puras para probarlas sin base de datos;
@@ -15,7 +16,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail } from '../common/platform-accounts.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus } from './activity-status.js';
-import { ROLE_TIER, type RoleKey } from '../common/rbac/roles.v2.js';
+import { ROLE_TIER, ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
 
 /** Dos personas sumadas con menos de 5 s de diferencia están en el mismo nivel de la cadena. */
 export const MISMO_MOMENTO_MS = 5_000;
@@ -48,15 +49,27 @@ export type ActivityChain = {
   /** Jefes (managerId hacia arriba) de cada persona de la actividad. */
   managersOf: Map<number, Set<number>>;
   nombres: Map<number, string>;
+  /** Personas de la actividad que son dirección: Recursos Humanos no mueve su trabajo. */
+  direccion?: Set<number>;
   /** Rango (`ROLE_TIER`) de cada persona. Sin él, la regla de quien creó no mira rango (pruebas viejas). */
   rangos?: Map<number, number>;
 };
 
-export type ChainActor = { id: number; email?: string | null };
+export type ChainActor = { id: number; email?: string | null; roleKey?: string | null };
 
 /** Christian, su equivalente de pruebas o la cuenta de desarrollo. */
 export function isChainTopAuthority(actor?: ChainActor | null): boolean {
   return isCeoEquivalentEmail(actor?.email) || isDeveloperSuperAdminEmail(actor?.email);
+}
+
+/** Dirección y plataforma: Christian, Getsemaní, Adam y la cuenta de pruebas, por correo o por rol. */
+export function esPersonaDeDireccion(p?: { email?: string | null; roleKey?: string | null } | null): boolean {
+  return isChainTopAuthority({ id: 0, email: p?.email }) || p?.roleKey === ROLES.CEO || p?.roleKey === ROLES.SUPER_ADMIN;
+}
+
+/** Tere (RH): mueve el trabajo de todos menos el de dirección. */
+export function esRecursosHumanos(actor?: { roleKey?: string | null } | null): boolean {
+  return String(actor?.roleKey ?? '').trim().toLowerCase() === ROLES.RH;
 }
 
 /**
@@ -83,6 +96,7 @@ export function isSuperiorInChain(actor: ChainActor | null | undefined, chain: A
   if (!actor?.id || !targetUserId) return false;
   if (actor.id === targetUserId) return false;
   if (isChainTopAuthority(actor)) return true;
+  if (esRecursosHumanos(actor)) return !chain.direccion?.has(targetUserId);
 
   if (chain.managersOf.get(targetUserId)?.has(actor.id)) return true;
 
@@ -162,7 +176,8 @@ export async function loadActivityChain(
   });
   if (!activity) throw new NotFoundException('Actividad no encontrada');
 
-  const users = await prisma.user.findMany({ select: { id: true, managerId: true, nombre: true, roleKey: true } });
+  const users = await prisma.user.findMany({ select: { id: true, managerId: true, nombre: true, roleKey: true, email: true } });
+  const direccion = new Set(users.filter((u) => esPersonaDeDireccion(u as { email?: string | null; roleKey?: string | null })).map((u) => u.id));
   const rangos = new Map(users.map((u: { id: number; roleKey?: string | null }) => [u.id, ROLE_TIER[u.roleKey as RoleKey] ?? 0]));
   const jefeDe = new Map(users.map((u) => [u.id, u.managerId]));
   const nombres = new Map(users.map((u) => [u.id, String(u.nombre ?? '').trim()]));
@@ -194,6 +209,7 @@ export async function loadActivityChain(
     members,
     managersOf,
     nombres,
+    direccion,
     rangos,
   };
 }

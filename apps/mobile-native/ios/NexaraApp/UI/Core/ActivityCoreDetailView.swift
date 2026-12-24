@@ -224,7 +224,9 @@ struct ActivityCoreDetailView: View {
     // Permisos de «Editar» (Android: `activities.manage`/`console.admin` o la tengo asignada).
     private var canManage: Bool {
         guard let user = session.currentUser else { return false }
+        // RH también mueve las actividades (Adam, 24-12-2026); las de dirección se las niega el servidor.
         return user.isSuperAdmin || user.permissions.contains("activities.manage") || user.permissions.contains("console.admin")
+            || user.roleKey?.lowercased() == "rh"
     }
 
     private var canExecute: Bool { soyResponsable && !canManage }
@@ -239,7 +241,7 @@ struct ActivityCoreDetailView: View {
         if soyResponsable || creadorId == myId || miFila != nil { return true }
         if user.isSuperAdmin || user.roleKey == "ceo" || CoreOrg.isCeo(user.email) { return true }
         if CoreOrg.normalized(user.email) == CoreOrg.developerEmail { return true }
-        return user.permissions.contains("activities.manage")
+        return user.permissions.contains("activities.manage") || user.roleKey?.lowercased() == "rh"
     }
 
     private var cancelAviso: String? {

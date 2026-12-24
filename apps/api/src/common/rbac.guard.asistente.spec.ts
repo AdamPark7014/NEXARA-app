@@ -52,10 +52,13 @@ describe('RbacGuard · «Asignar con IA» por gente a cargo', () => {
   });
 
   it('quien no lleva actividades propias y no tiene gente a cargo no interpreta', async () => {
-    const rh = { id: 50, email: 'tere@nexara.com.mx', roleKey: 'rh' };
-    await expect(guardia(0).canActivate(contexto(rh, 'POST', INTERPRETAR))).rejects.toBeInstanceOf(ForbiddenException);
     const tiendas = { id: 90, email: 'play.review@nexara.com.mx', roleKey: ROLES.ADMINISTRATIVO };
     await expect(guardia(0).canActivate(contexto(tiendas, 'POST', INTERPRETAR))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('RH interpreta aunque no tenga gente a cargo: reparte a todos (Adam, 24-12-2026)', async () => {
+    const rh = { id: 50, email: 'tere@nexara.com.mx', roleKey: 'rh' };
+    await expect(guardia(0).canActivate(contexto(rh, 'POST', INTERPRETAR))).resolves.toBe(true);
   });
 
   it('autoasignarse no abre ninguna otra ruta', async () => {

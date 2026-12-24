@@ -110,7 +110,9 @@ fun ActivityDetailScreen(
 
     val isSuperAdmin = user?.isSuperAdmin == true
     val perms = user?.permissions ?: emptyList()
-    val canManage = isSuperAdmin || perms.contains("activities.manage") || perms.contains("console.admin")
+    // RH también mueve las actividades (Adam, 24-12-2026); las de dirección se las niega el servidor.
+    val canManage = isSuperAdmin || perms.contains("activities.manage") || perms.contains("console.admin") ||
+        user?.roleKey.equals("rh", ignoreCase = true)
     val isAssigned = user?.id != null &&
         (detail.responsableId == user.id || detail.responsable?.id == user.id)
     val canExecute = isAssigned && !canManage
