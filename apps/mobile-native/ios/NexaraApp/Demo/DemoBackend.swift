@@ -865,6 +865,8 @@ extension DemoStore {
             return routeChatChannels(method: method, parts: parts, query: query, json: json, now: now)
         case "messages":
             return routeChatMessages(method: method, parts: parts, json: json, now: now)
+        case "asistente" where method == "GET" && parts.last == "estado":
+            return reply(dj(["privado": true, "grupos": true, "ia": true, "tope": 30, "restantes": 30]))
         case "colleagues":
             return reply(fxColleagues(query: query["q"] ?? ""))
         case "mentions":

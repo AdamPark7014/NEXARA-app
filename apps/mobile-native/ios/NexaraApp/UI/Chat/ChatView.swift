@@ -133,14 +133,9 @@ struct ChatView: View {
         .accessibilityIdentifier("chat-lista")
     }
 
-    /// A la derecha de la cabecera: «Asistente» (solo con el chat privado encendido) y «Nueva conversación».
+    /// A la derecha de la cabecera solo «Nuevo» (maqueta 09): Nexi tiene su fila y la campana y la foto viven en Inicio.
     private var accesoriosCabecera: some View {
-        HStack(spacing: 4) {
-            if store.asistenteEstado?.privado == true {
-                ChatPildoraAsistente { store.abrirChatPrivado() }
-            }
-            ChatBotonNuevo { showNewConversation = true }
-        }
+        ChatBotonNuevo { showNewConversation = true }
     }
 
     private var contenidoLista: some View {
@@ -175,7 +170,7 @@ struct ChatView: View {
                 if filter != .supervision || count > 0 || listFilter == filter {
                 NxFilterPill(
                     label: filter.label,
-                    count: count == 0 ? nil : count,
+                    count: count == 0 || !filter.conConteo ? nil : count,
                     selected: listFilter == filter
                 ) {
                     NxHaptics.tick()

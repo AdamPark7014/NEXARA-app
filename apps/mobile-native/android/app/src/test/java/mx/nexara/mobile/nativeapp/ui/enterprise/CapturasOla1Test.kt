@@ -161,7 +161,11 @@ class CapturasOla1Test {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 NxEncabezadoDeModulo(cifras = SaldoViaticosRules.cifras(SaldoViaticosDto(paraGastar = 1200.0, porComprobar = 2, porRecibir = 560.0, porRecibirCuantos = 1, porAprobar = 850.0, porAprobarCuantos = 1)))
+                NxSeccionMaqueta("Todos") {
+            NxGrupo(vidrio = true) {
                 viaticos.forEach { TarjetaViatico(viatico = it, mostrarPersona = false, onClick = {}) }
+            }
+        }
             }
         }
         MoreFab(text = "Pedir viático", onClick = {})

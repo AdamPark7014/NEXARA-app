@@ -327,7 +327,7 @@ struct NxBrandNavTitle: View {
 private struct NxRaizModifier<Accesorio: View>: ViewModifier {
     let titulo: String
     let accesorio: Accesorio
-    /// Maqueta v4: en la pestaña con acción propia (Actividades) la campana y la foto se quedan en Inicio.
+    /// Maqueta v4: en Actividades, Chat y Asistencia la campana y la foto se quedan en Inicio.
     var conPerfil: Bool = true
     @Environment(\.nxOpenNotifications) private var openNotifications
     @Environment(\.nxOpenPerfil) private var openPerfil

@@ -37,7 +37,7 @@ internal fun PasosViaticos(
     onElegir: (PasosViaticosRules.Paso?) -> Unit,
     pie: String? = null,
 ) {
-    NxGrupo(pie = pie) {
+    NxGrupo(pie = pie, vidrio = true) {
         resumen.forEachIndexed { i, r ->
             val activo = r.paso == elegido
             val toca = r.teTocan > 0

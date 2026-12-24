@@ -1,9 +1,15 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.fg
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,10 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,8 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -54,14 +55,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -224,27 +220,50 @@ fun ViaticosScreen(
                     item { NxSkeletonList(itemCount = 4, itemHeight = 96.dp) }
                 }
 
-                items(tickets, key = { "ticket-${it.clave}" }) { fila ->
-                    TarjetaDeMesa(
-                        fila = fila,
-                        ocupada = state.mesaOcupada == fila.clave,
-                        bloqueada = state.mesaOcupada != null,
-                        onAprobar = { vm.resolverFila(fila, aprobar = true) },
-                        onRechazar = { rechazando = fila },
-                        onAbrir = MesaViaticosRules.viaticoDe(fila)?.let { id -> { onAbrirViatico(id) } },
-                        onVerPapeles = { viendoPapeles = fila },
-                    )
+                if (tickets.isNotEmpty()) {
+                    item(key = "tickets") {
+                        NxSeccionMaqueta("Tickets por revisar") {
+                            NxGrupo(vidrio = true) {
+                                tickets.forEachIndexed { i, fila ->
+                                    if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                                    TarjetaDeMesa(
+                                        fila = fila,
+                                        bloqueada = state.mesaOcupada != null,
+                                        onAprobar = { vm.resolverFila(fila, aprobar = true) },
+                                        onRechazar = { rechazando = fila },
+                                        onAbrir = MesaViaticosRules.viaticoDe(fila)?.let { id -> { onAbrirViatico(id) } },
+                                        onVerPapeles = { viendoPapeles = fila },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
-                items(lista, key = { it.id }) { viatico ->
-                    TarjetaViatico(
-                        viatico = viatico,
-                        mostrarPersona = enEquipo,
-                        mostrarPaso = paso == null,
-                        puedeAutorizar = state.quien.puedeAutorizar,
-                        conAccion = enEquipo && PasosViaticosRules.teTocaEn(viatico, PasosViaticosRules.Paso.AUTORIZAR, state.quien),
-                        onClick = { onAbrirViatico(viatico.id) },
-                    )
+                if (lista.isNotEmpty()) {
+                    item(key = "lista") {
+                        var completa by rememberSaveable(actual, paso) { mutableStateOf(false) }
+                        val aLaVista = if (completa || lista.size <= LIMITE_LISTA) lista else lista.take(LIMITE_LISTA)
+                        NxSeccionMaqueta(
+                            titulo = paso?.titulo ?: "Todos",
+                            accion = if (aLaVista.size < lista.size) "Ver los ${lista.size}" else null,
+                            onAccion = { completa = true },
+                        ) {
+                            NxGrupo(vidrio = true) {
+                                aLaVista.forEachIndexed { i, viatico ->
+                                    if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                                    TarjetaViatico(
+                                        viatico = viatico,
+                                        mostrarPersona = enEquipo,
+                                        mostrarPaso = paso == null,
+                                        puedeAutorizar = state.quien.puedeAutorizar,
+                                        conAccion = enEquipo && PasosViaticosRules.teTocaEn(viatico, PasosViaticosRules.Paso.AUTORIZAR, state.quien),
+                                        onClick = { onAbrirViatico(viatico.id) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if (!state.loading && lista.isEmpty() && tickets.isEmpty()) {
@@ -352,69 +371,67 @@ private enum class Pestana(val etiqueta: String) {
     REPORTE("Reporte"),
 }
 
+/** Cuántos viáticos se ven antes de «Ver los N». */
+private const val LIMITE_LISTA = 15
+
+/** Un ticket por revisar en su renglón: qué es, de quién y cuánto; abajo, verlo, rechazarlo o aprobarlo. */
 @Composable
 private fun TarjetaDeMesa(
     fila: FilaMesaDto,
-    ocupada: Boolean,
     bloqueada: Boolean,
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
     onAbrir: (() -> Unit)?,
     onVerPapeles: () -> Unit,
 ) {
+    val c = NxTheme.colors
     val accion = MesaViaticosRules.accion(fila)
     val papeles = MesaViaticosRules.papeles(fila)
-    NxPanelShell(onClick = onAbrir) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onAbrir != null) Modifier.clickable(onClickLabel = "Abrir viático", onClick = onAbrir) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            NxIconoTintado("viaticos")
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     fila.titulo?.trim()?.ifEmpty { null } ?: MesaViaticosRules.etiqueta(fila.urgencia),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = NxColors.Slate,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.fg,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
                 )
-                NxStatusChip(
+                fila.resumen?.trim()?.ifEmpty { null }?.let {
+                    Text(it, fontSize = 13.sp, color = c.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+                Text(
                     MesaViaticosRules.etiqueta(fila.urgencia),
-                    if (fila.venceHoy == true) NxTone.Danger else NxTone.Neutral,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (fila.venceHoy == true) c.dangerText else c.muted,
                 )
             }
-            fila.resumen?.trim()?.ifEmpty { null }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
-            fila.monto?.takeIf { it > 0 }?.let {
-                NxDineroText(Dinero.pesos(Dinero.deApi(it)), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
-            }
-            if (papeles.isNotEmpty()) {
-                TextButton(onClick = onVerPapeles, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(MesaViaticosRules.textoPapeles(papeles.size))
-                }
-            }
+            fila.monto?.takeIf { it > 0 }?.let { MontoDeFila(Dinero.pesos(Dinero.deApi(it))) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (papeles.isNotEmpty()) NxBotonDeFila(MesaViaticosRules.textoPapeles(papeles.size), onClick = onVerPapeles)
+            Spacer(Modifier.weight(1f))
             if (accion != MesaViaticosRules.Accion.NINGUNA) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    NxSecondaryButton(
-                        text = MesaViaticosRules.textoRechazar(fila),
-                        onClick = onRechazar,
-                        enabled = !bloqueada,
-                        contentColor = NxColors.DangerText,
-                        modifier = Modifier.weight(1f),
-                    )
-                    NxPrimaryButton(
-                        text = MesaViaticosRules.textoAprobar(fila),
-                        onClick = onAprobar,
-                        enabled = !bloqueada,
-                        loading = ocupada,
-                        modifier = Modifier.weight(1f),
-                    )
+                TextButton(onClick = onRechazar, enabled = !bloqueada) {
+                    Text(MesaViaticosRules.textoRechazar(fila), color = c.dangerText, style = MaterialTheme.typography.labelLarge)
                 }
+                NxBotonDeFila(MesaViaticosRules.textoAprobar(fila), onClick = onAprobar, habilitado = !bloqueada)
             }
         }
     }
+}
+
+@Composable
+private fun MontoDeFila(texto: String) {
+    NxDineroText(texto, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = NxTheme.colors.fg)
 }
 
 @Composable
@@ -445,9 +462,9 @@ private fun DialogoRechazo(fila: FilaMesaDto, onCancelar: () -> Unit, onConfirma
 }
 
 /**
- * Un viático en la lista: la cifra manda, el estado la acompaña.
+ * Un viático en su renglón (maqueta v4): quién (o la maleta, en lo propio), para qué, y a la derecha cuánto. Va dentro de un [NxGrupo].
  *
- * Toda la tarjeta es un solo objetivo de toque y se lee de una sola vez con
+ * Todo el renglón es un solo objetivo de toque y se lee de una sola vez con
  * lector de pantalla; los chips sueltos sonarían a lista de palabras.
  */
 @Composable
@@ -483,65 +500,50 @@ internal fun TarjetaViatico(
         viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { append("$it. ") }
     }
 
-    NxPanelShell(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = AlturaToque).clearAndSetSemantics {
-            contentDescription = descripcion
-        },
+    val c = NxTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "Abrir viático", onClick = onClick)
+            .clearAndSetSemantics { contentDescription = descripcion }
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Mismo orden que en iPhone: motivo y monto, una línea con quién, a qué se carga, tipo y fecha, y el estado abajo.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Text(
-                    titulo,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    NxDineroText(
-                        Dinero.pesos(vigente),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = NxColors.Slate,
-                    )
-                    if (recortado) {
-                        // El jefe recortó la cifra: se dice, no se esconde.
-                        Text("Solicitado ${Dinero.pesos(solicitado)}", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                    }
-                }
-            }
+        if (mostrarPersona && persona.isNotEmpty()) {
+            NxAvatar(persona, lado = 36.dp, semilla = viatico.usuarioId?.toString())
+        } else {
+            NxIconoTintado("viaticos")
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = c.fg,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 listOf(persona.takeIf { mostrarPersona }.orEmpty(), cargo, etiquetaCategoria(viatico.categoria), fecha)
                     .filter { it.isNotBlank() }
                     .joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
+                fontSize = 13.sp,
+                color = c.muted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            enQueVa?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = NxTheme.colors.brandText) }
+            // Con «Aprobar» a la vista, «Te toca a ti» sobra.
+            val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { conAccion }).joinToString(" · ")
+            if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tonoEstado.fg(), maxLines = 2)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
-            viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {
-                Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                NxStatusChip(textoEstado, tonoEstado)
-                Spacer(Modifier.weight(1f))
-                if (conAccion) {
-                    Box(
-                        Modifier.heightIn(min = 36.dp).clip(NxShapes.Boton).background(NxTheme.colors.brand).padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("Aprobar", style = MaterialTheme.typography.labelLarge, color = Color.White) }
-                } else {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
-                }
-            }
+            viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { Text(it, fontSize = 12.sp, color = c.fg2) }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            MontoDeFila(Dinero.pesos(vigente))
+            // El jefe recortó la cifra: se dice, no se esconde.
+            if (recortado) Text("de ${Dinero.pesos(solicitado)}", fontSize = 11.sp, color = c.muted, maxLines = 1)
+            if (conAccion) NxBotonDeFila("Aprobar", onClick = onClick)
         }
     }
 }

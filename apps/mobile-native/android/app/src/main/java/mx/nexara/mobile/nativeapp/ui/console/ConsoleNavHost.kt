@@ -980,8 +980,8 @@ fun ConsoleNavHost(
                     ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
             }
             if (conCabeceraGrande) {
-                // Actividades (maqueta v4) lleva título y «Asignar»: la campana y la foto viven en Inicio, igual que en iPhone.
-                val sinPerfil = enRaizDeModulo || currentRoute == ConsoleRoutes.Activities
+                // Actividades, Chat y Asistencia (maqueta v4) llevan solo título y su acción: la campana y la foto viven en Inicio, igual que en iPhone.
+                val sinPerfil = enRaizDeModulo || currentRoute in listOf(ConsoleRoutes.Activities, ConsoleRoutes.Chat, ConsoleRoutes.Attendance)
                 NxLargeTopBar(
                     titulo = currentTitle,
                     estado = cabeceraEstado,

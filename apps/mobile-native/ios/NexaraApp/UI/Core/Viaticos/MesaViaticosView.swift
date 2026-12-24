@@ -160,9 +160,12 @@ struct TicketsDeMesaView: View {
     @State private var viendoPapeles: FilaMesa?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            ForEach(filas) { fila in
-                tarjeta(fila)
+        NxSeccionMaqueta("Tickets por revisar") {
+            NxAgrupada(vidrio: true) {
+                ForEach(Array(filas.enumerated()), id: \.element.id) { i, fila in
+                    if i > 0 { NxAgrupadaDivisor() }
+                    tarjeta(fila)
+                }
             }
         }
         .sheet(item: $viendoPapeles) { fila in
@@ -195,60 +198,68 @@ struct TicketsDeMesaView: View {
         }
     }
 
-    @ViewBuilder
+    /// Un ticket en su renglón: qué es, de quién y cuánto; abajo, verlo, rechazarlo o aprobarlo.
     private func tarjeta(_ fila: FilaMesa) -> some View {
         let accion = MesaViaticosRules.accion(fila)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                Text(fila.titulo.isEmpty ? MesaViaticosRules.etiqueta(fila.urgencia) : fila.titulo)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+        return VStack(alignment: .leading, spacing: 2) {
+            Button {
+                if let viaticoId = MesaViaticosRules.viaticoDe(fila) { onAbrirViatico(viaticoId) }
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    NxIconoTintado(clave: "viaticos")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(fila.titulo.isEmpty ? MesaViaticosRules.etiqueta(fila.urgencia) : fila.titulo)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(2)
+                        if !fila.resumen.isEmpty {
+                            Text(fila.resumen)
+                                .font(.system(size: 13))
+                                .foregroundStyle(NxColors.muted)
+                                .lineLimit(3)
+                        }
+                        Text(MesaViaticosRules.etiqueta(fila.urgencia))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(fila.venceHoy ? NxColors.dangerText : NxColors.muted)
+                    }
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: MesaViaticosRules.etiqueta(fila.urgencia), tone: fila.venceHoy ? .danger : .neutral)
-                    .fixedSize()
+                    if let monto = fila.monto, monto > 0 {
+                        NxDinero.texto(
+                            Dinero.pesos(Dinero.deApi(monto)),
+                            fuente: .system(size: 15, weight: .bold),
+                            centavos: .system(size: 12, weight: .bold)
+                        )
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                    }
+                }
+                .contentShape(Rectangle())
             }
-            if !fila.resumen.isEmpty {
-                Text(fila.resumen)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(3)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if let monto = fila.monto, monto > 0 {
-                Text(Dinero.pesos(Dinero.deApi(monto)))
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-            }
-            if !fila.archivos.isEmpty {
-                Button(MesaViaticosRules.textoPapeles(fila.archivos.count)) { viendoPapeles = fila }
-                    .font(NxType.bodySmall.weight(.semibold))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(minHeight: 44)
-            }
-            if let viaticoId = MesaViaticosRules.viaticoDe(fila) {
-                Button("Abrir viático") { onAbrirViatico(viaticoId) }
-                    .font(NxType.bodySmall.weight(.semibold))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(minHeight: 44)
-            }
-            if accion != .ninguna {
-                HStack(spacing: NxSpacing.s) {
-                    NxSecondaryButton(
-                        MesaViaticosRules.textoRechazar(fila),
-                        enabled: modelo.ocupada == nil,
-                        fullWidth: true,
-                        tint: NxColors.dangerText
-                    ) { rechazando = fila }
-                    NxPrimaryButton(
-                        MesaViaticosRules.textoAprobar(fila),
-                        loading: modelo.ocupada == fila.clave,
-                        enabled: modelo.ocupada == nil
-                    ) { resolver(fila, aprobar: true) }
+            .buttonStyle(.plain)
+            .disabled(MesaViaticosRules.viaticoDe(fila) == nil)
+            HStack(spacing: 8) {
+                if !fila.archivos.isEmpty {
+                    NxBotonDeFila(titulo: MesaViaticosRules.textoPapeles(fila.archivos.count)) { viendoPapeles = fila }
+                }
+                Spacer(minLength: 0)
+                if accion != .ninguna {
+                    Button(MesaViaticosRules.textoRechazar(fila)) { rechazando = fila }
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(NxColors.dangerText)
+                        .padding(.horizontal, 8)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .disabled(modelo.ocupada != nil)
+                    NxBotonDeFila(titulo: MesaViaticosRules.textoAprobar(fila), habilitado: modelo.ocupada == nil) {
+                        resolver(fila, aprobar: true)
+                    }
                 }
             }
         }
-        .nxCard(padding: NxSpacing.screenH)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
     }
 }
 

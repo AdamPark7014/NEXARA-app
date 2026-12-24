@@ -127,6 +127,8 @@ enum ChatAsistente {
     // MARK: Chat privado y grupos (16-12-2026)
 
     static let nombre = "Nexi"
+    /// La línea de su fila en la lista de conversaciones.
+    static let preguntale = "Pregúntale lo que sea"
     static let soloTuLaVes = "Solo tú ves esta conversación"
     static let modoPrivado = "privado"
     static let modoGrupo = "grupo"

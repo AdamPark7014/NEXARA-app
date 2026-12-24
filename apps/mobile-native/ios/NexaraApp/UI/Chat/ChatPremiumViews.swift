@@ -40,7 +40,7 @@ struct ChatPantallaPremium<Accesorio: View, Content: View>: View {
         .refreshable { await refrescar?() }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NxFondoProfundo().ignoresSafeArea())
-        .nxRaizGrande(titulo) { accesorio }
+        .nxRaizGrande(titulo, conPerfil: false) { accesorio }
     }
 }
 
@@ -107,34 +107,6 @@ struct ChatBotonNuevo: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Nueva conversación")
         .accessibilityIdentifier("chat-nueva-conversacion")
-    }
-}
-
-/// La píldora «Asistente» de la cabecera: abre el chat privado con Nexi (solo con ese chat encendido).
-struct ChatPildoraAsistente: View {
-    let accion: () -> Void
-
-    var body: some View {
-        Button(action: accion) {
-            HStack(spacing: 6) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("Asistente")
-                    .font(NxV2Type.secundarioFuerte)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(NxColors.brandText)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 36)
-            .background { NxVidrioFondo(forma: Capsule()) }
-            .frame(minHeight: NxMetrics.minTap)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Asistente Nexi")
-        .accessibilityHint("Abre tu chat privado con el asistente")
-        .accessibilityIdentifier("chat-asistente")
     }
 }
 

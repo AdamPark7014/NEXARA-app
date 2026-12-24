@@ -172,7 +172,11 @@ class CapturasTanda1Test {
             elegido = null,
             onElegir = {},
         )
-        lista.forEach { TarjetaViatico(viatico = it, mostrarPersona = true, onClick = {}) }
+        NxSeccionMaqueta("Todos") {
+            NxGrupo(vidrio = true) {
+                lista.forEach { TarjetaViatico(viatico = it, mostrarPersona = true, onClick = {}) }
+            }
+        }
     }
 
     @Test fun viaticosDespues() = capturar("4-viaticos-busqueda-despues") { Viaticos("gas") }

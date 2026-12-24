@@ -169,7 +169,7 @@ struct PasosViaticosVista: View {
     let onElegir: (PasosViaticosRules.Paso?) -> Void
 
     var body: some View {
-        NxAgrupada(pie: pie) {
+        NxAgrupada(pie: pie, vidrio: true) {
             ForEach(resumen) { r in
                 fila(r)
                 if r.paso != resumen.last?.paso { NxAgrupadaDivisor() }
