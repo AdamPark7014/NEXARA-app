@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12 01:15 México / 07:15 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). Capturas de iPad 13" para App Store y suite de iOS en verde. Nada publicado.**
+  - `ios-screenshots.yml` acepta la clase `13` (iPad Pro 13", 2064x2752): 8 láminas en `docs/store/ios-screenshots/ipad-13`, vistas a ojo. `asc_publicar.py` las sube con `accion=capturas` si existen; esa subida NO se ha probado contra Apple.
+  - El recorrido reconoce la barra superior del iPad (`escritorio-logo`, `escritorio-chat`, `escritorio-buscar`): en 13" no hay pestañas.
+  - Por pulir: la fecha de la barra de estado sale 24 dic y la app dice 4 dic (simctl acepta la fecha pero el iPad no la cambia); en Módulos, Cotizaciones y Vehículos se ven dos flechas de volver, una sobre otra.
+  - «Qué hace cada quien» (f4f2c50): compilación y pruebas en verde en el run 51529400577 (748fcd8). No se ha visto en pantalla (no sale en demo).
+  - Publicar con iPad: quitar `soloIphone` en `ios-testflight.yml`. Apple no deja retirar el iPad después, así que pide el OK de Adam.
 - **24-12 01:06 México / 24-12 07:06 UTC (claude-code, nube, hilo «Igualar la app con la web»). Huecos por perfil y las tres decisiones de Adam: Tere mueve actividades, Luis y David ven en el mapa a su gente, Iván, Luis y David piden compras. En main, SIN DESPLEGAR. Sin migración.**
   - **Tere (rh):** asigna, corrige, cancela, reprograma y reasigna a todos menos a dirección. Sin precios ni cotizaciones; la evidencia la sigue aprobando el encargado. Reglas en `puede-gestionar.ts` y `activity-superiors.ts`.
   - **Mapa:** `gps/team` y `gps/trajectory` responden a dirección y RH con todos, y a `dir_operaciones` y `coord_operaciones` solo con su gente. Los vehículos siguen solo para dirección.
