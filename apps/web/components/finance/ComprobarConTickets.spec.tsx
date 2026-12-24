@@ -99,7 +99,7 @@ describe("ComprobarConTickets", () => {
     expect(screen.getByText(/Otro papel del mismo gasto \(Operadora SA\): no se suma/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Es otro gasto" }));
     await waitFor(() => expect(api.separarTicket).toHaveBeenCalledWith("t", 2));
-    expect(await screen.findAllByText("$250.50")).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByText("$250.50")).toHaveLength(2));
   });
 
   it("pregunta si dos tickets del mismo importe son el mismo gasto; solo quien revisa dice que son dos", async () => {
@@ -111,7 +111,7 @@ describe("ComprobarConTickets", () => {
     expect(screen.queryByRole("button", { name: "Son dos gastos" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Es el mismo gasto" }));
     await waitFor(() => expect(api.juntarTickets).toHaveBeenCalledWith("t", 2, 1));
-    expect(await screen.findAllByText("$250.50")).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByText("$250.50")).toHaveLength(1));
     unmount();
     api.fetchComprobacion.mockResolvedValue(con(dos, { puedeRevisar: true, puedeSubir: false }));
     render(<ComprobarConTickets token="t" viaticoId={5} />);
