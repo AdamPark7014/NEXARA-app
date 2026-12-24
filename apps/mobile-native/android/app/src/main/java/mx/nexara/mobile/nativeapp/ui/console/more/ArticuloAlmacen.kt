@@ -45,6 +45,7 @@ internal fun HojaMinimo(
     onCorregir: (() -> Unit)? = null,
     /** Null: el artículo no tiene clave con qué registrar. */
     onMovimiento: (() -> Unit)? = null,
+    onApartar: (() -> Unit)? = null,
     onCerrar: () -> Unit,
 ) {
     val alcance = rememberCoroutineScope()
@@ -99,6 +100,7 @@ internal fun HojaMinimo(
             onMovimiento?.let {
                 NxSecondaryButton("Registrar movimiento", onClick = it, modifier = Modifier.fillMaxWidth(), enabled = !guardando)
             }
+            onApartar?.let { NxTextButton("Apartar material o liberarlo", onClick = it, enabled = !guardando) }
             onCorregir?.let { NxTextButton("Corregir nombre, tipo o empaque", onClick = it, enabled = !guardando) }
         }
     }

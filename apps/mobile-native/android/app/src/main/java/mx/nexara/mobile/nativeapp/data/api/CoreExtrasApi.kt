@@ -789,6 +789,12 @@ data class MovimientoStockDto(
     val fromWarehouse: StockAlmacenDto? = null,
     val toWarehouse: StockAlmacenDto? = null,
     val createdBy: StockPersonaDto? = null,
+    /** Evidencia de la salida: quién se lo llevó, a qué actividad se cargó, fotos y series. */
+    val recibidoPor: StockPersonaDto? = null,
+    val activity: HerramientaActividadDto? = null,
+    val projectId: Long? = null,
+    val fotos: List<FotoEvidenciaDto>? = null,
+    val series: List<String>? = null,
 )
 
 /**

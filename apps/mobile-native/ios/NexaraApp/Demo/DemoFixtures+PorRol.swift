@@ -638,7 +638,7 @@ extension DemoStore {
     func fxMovimientosAlmacen() -> [DemoJSON] {
         func movimiento(
             _ id: Int, _ tipo: String, _ cantidad: String, producto indice: Int, de origen: Int?, a destino: Int?,
-            quien: Int, hace minutos: Int, nota: String? = nil
+            quien: Int, hace minutos: Int, nota: String? = nil, recibe: Int? = nil, series: [String] = []
         ) -> DemoJSON {
             let semilla = DemoData.stock[indice]
             func almacen(_ almacenId: Int?) -> Any {
@@ -646,7 +646,18 @@ extension DemoStore {
                 return dj(["id": dato.id, "code": dato.code, "name": dato.name])
             }
             let persona = DemoData.person(quien)
+            let recibio: Any = recibe.map { clave -> Any in
+                let quienRecibe = DemoData.person(clave)
+                return dj(["id": quienRecibe.id, "nombre": quienRecibe.nombre])
+            } ?? NSNull()
+            let actividad: Any = recibe == nil
+                ? NSNull()
+                : dj(["id": 9101, "anNumber": "AN-0412", "titulo": "Instalación día 1: 10 cámaras"])
             return dj([
+                "recibidoPor": recibio,
+                "activity": actividad,
+                "series": series,
+                "fotos": [DemoJSON](),
                 "id": id,
                 "movementNumber": "MOV-2026-\(id)",
                 "type": tipo,
@@ -661,7 +672,8 @@ extension DemoStore {
         }
         return [
             // Horas de oficina de hoy (09:41), ayer y los días de antes: nadie mueve almacén de madrugada.
-            movimiento(4412, "DISPATCH", "2", producto: 0, de: 1, a: nil, quien: 109, hace: 95, nota: "Para el site de Corporativo Atlixco."),
+            movimiento(4412, "DISPATCH", "2", producto: 0, de: 1, a: nil, quien: 109, hace: 95, nota: "Para el site de Corporativo Atlixco.", recibe: 107,
+                       series: ["DS-2CD-0412", "DS-2CD-0413"]),
             movimiento(4411, "RECEIPT", "50", producto: 1, de: nil, a: 1, quien: 109, hace: 150),
             movimiento(4410, "TRANSFER", "6", producto: 7, de: 1, a: 2, quien: 107, hace: 21 * 60, nota: "Se van a la obra de Atlixco."),
             movimiento(4409, "DISPATCH", "12", producto: 3, de: 1, a: nil, quien: 109, hace: 25 * 60),

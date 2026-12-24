@@ -144,6 +144,8 @@ class OfflineHttpInterceptor(
             "/stock/por-recibir",
             // El mínimo de un artículo y ligarle un código: el servidor decide en el momento.
             "/stock/levels/", "/codigo-barras",
+            // Apartar o liberar material: el servidor decide con lo disponible en el momento.
+            "/stock/reservations",
             // Un conteo físico compara contra lo que hay al momento de contar: horas después ajustaría de más.
             "/stock/cycle-counts",
             // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió.

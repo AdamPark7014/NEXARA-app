@@ -1,6 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.data.api.FotoEvidenciaDto
 import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
+import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
+import mx.nexara.mobile.nativeapp.data.api.StockPersonaDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -76,5 +79,24 @@ class EvidenciaSalidaRulesTest {
         val aviso = EvidenciaSalidaRules.avisoFotosPendientes("Salida registrada: 2 pz de Cámara.")
         assertTrue(aviso.startsWith("Salida registrada: 2 pz de Cámara."))
         assertTrue(aviso.contains("Movimientos"))
+    }
+
+    @Test
+    fun `a una salida se le dice lo que le falta y a una entrada nada`() {
+        assertEquals(
+            listOf("Sin foto", "Sin responsable", "Sin actividad"),
+            EvidenciaSalidaRules.pendientes(MovimientoStockDto(type = "DISPATCH")),
+        )
+        assertEquals(emptyList<String>(), EvidenciaSalidaRules.pendientes(MovimientoStockDto(type = "RECEIPT")))
+        val completa = MovimientoStockDto(
+            id = 5, type = "DISPATCH", projectId = 2, recibidoPor = StockPersonaDto(id = 3, nombre = "Antonio"),
+            fotos = listOf(FotoEvidenciaDto(url = "/uploads/almacen/a")), series = listOf("A1", "A2"),
+        )
+        assertEquals(emptyList<String>(), EvidenciaSalidaRules.pendientes(completa))
+        assertEquals("Se lo llevó Antonio · 1 foto · 2 series", EvidenciaSalidaRules.resumen(completa))
+        assertNull(EvidenciaSalidaRules.resumen(MovimientoStockDto(type = "RECEIPT")))
+        assertTrue(EvidenciaSalidaRules.agregaFotos(completa, opera = true))
+        assertTrue(!EvidenciaSalidaRules.agregaFotos(completa, opera = false))
+        assertTrue(!EvidenciaSalidaRules.agregaFotos(completa.copy(type = "TRANSFER"), opera = true))
     }
 }

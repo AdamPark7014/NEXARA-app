@@ -189,6 +189,32 @@ enum EvidenciaSalidaReglas {
 
     /// El movimiento quedó hecho pero las fotos no subieron: se dice, no se esconde.
     static func avisoFotosPendientes(_ aviso: String) -> String {
-        "\(aviso) Las fotos no se subieron: agrégalas desde la web, en Movimientos."
+        "\(aviso) Las fotos no se subieron: agrégalas tocando la salida en «Movimientos»."
+    }
+
+    /// Lo que le falta a una salida ya registrada, como lo marca la web. Lo que no es salida nunca debe nada.
+    static func pendientes(_ m: MovimientoDeAlmacen) -> [String] {
+        guard esSalida(m) else { return [] }
+        var faltan: [String] = []
+        if m.fotos.isEmpty { faltan.append("Sin foto") }
+        if m.recibidoPor == nil { faltan.append("Sin responsable") }
+        if m.activity == nil && m.projectId == nil { faltan.append("Sin actividad") }
+        return faltan
+    }
+
+    /// «Se lo llevó Antonio · 2 fotos · 1 serie»; `nil` si no hay nada que contar.
+    static func resumen(_ m: MovimientoDeAlmacen) -> String? {
+        var partes: [String] = []
+        if let nombre = m.recibidoPor?.nombre?.nilSiVacio { partes.append("Se lo llevó \(nombre)") }
+        if !m.fotos.isEmpty { partes.append("\(m.fotos.count) \(m.fotos.count == 1 ? "foto" : "fotos")") }
+        if !m.series.isEmpty { partes.append("\(m.series.count) \(m.series.count == 1 ? "serie" : "series")") }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
+    /// Solo a una salida se le agrega foto, y solo quien opera el almacén.
+    static func agregaFotos(_ m: MovimientoDeAlmacen, opera: Bool) -> Bool { opera && m.id > 0 && esSalida(m) }
+
+    private static func esSalida(_ m: MovimientoDeAlmacen) -> Bool {
+        m.type?.trimmingCharacters(in: .whitespaces).uppercased() == "DISPATCH"
     }
 }

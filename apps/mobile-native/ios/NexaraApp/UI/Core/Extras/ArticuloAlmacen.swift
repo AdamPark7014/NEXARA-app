@@ -10,6 +10,7 @@ struct HojaMinimo: View {
 
     @State private var corrigiendo = false
     @State private var moviendo = false
+    @State private var apartando = false
     @State private var texto: String
     @State private var guardando = false
     @State private var error: String?
@@ -51,8 +52,10 @@ struct HojaMinimo: View {
                     maxLargo: 9
                 )
                 if let error { ErrorEnHoja(texto: error) }
-                if nivel.product?.sku?.nilSiVacio != nil {
+                if nivel.product?.sku.nilSiVacio != nil {
                     NxSecondaryButton("Registrar movimiento", enabled: !guardando, fullWidth: true) { moviendo = true }
+                    NxTextButton("Apartar material o liberarlo") { apartando = true }
+                        .disabled(guardando)
                 }
                 if corrige, (nivel.product?.id ?? 0) > 0 {
                     NxTextButton("Corregir nombre, tipo o empaque") { corrigiendo = true }
@@ -61,9 +64,19 @@ struct HojaMinimo: View {
             }
         }
         .sheet(isPresented: $corrigiendo) { HojaArticulo(productId: nivel.product?.id, onGuardado: onGuardado) }
+        .sheet(isPresented: $apartando) {
+            HojaApartar(
+                nivel: nivel,
+                onHecho: { aviso in
+                    apartando = false
+                    onGuardado(aviso)
+                },
+                onCerrar: { apartando = false }
+            )
+        }
         .sheet(isPresented: $moviendo) {
             HojaMovimiento(
-                clave: nivel.product?.sku?.nilSiVacio ?? "",
+                clave: nivel.product?.sku.nilSiVacio ?? "",
                 onHecho: { aviso in
                     moviendo = false
                     onGuardado(aviso)

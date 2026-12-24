@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
 import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
+import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 
 /**
  * Evidencia de una salida de almacén (21-11-2026): lo que sale lleva responsable, foto, y la
@@ -57,5 +58,30 @@ object EvidenciaSalidaRules {
 
     /** El movimiento quedó hecho pero las fotos no subieron: se dice, no se esconde. */
     fun avisoFotosPendientes(aviso: String): String =
-        "$aviso Las fotos no se subieron: agrégalas desde la web, en Movimientos."
+        "$aviso Las fotos no se subieron: agrégalas tocando la salida en «Movimientos»."
+
+    /** Lo que le falta a una salida ya registrada, como lo marca la web. Lo que no es salida nunca debe nada. */
+    fun pendientes(m: MovimientoStockDto): List<String> {
+        if (m.type?.trim()?.uppercase() != "DISPATCH") return emptyList()
+        return listOfNotNull(
+            "Sin foto".takeIf { m.fotos.isNullOrEmpty() },
+            "Sin responsable".takeIf { m.recibidoPor == null },
+            "Sin actividad".takeIf { m.activity == null && m.projectId == null },
+        )
+    }
+
+    /** «Se lo llevó Antonio · 2 fotos · 1 serie»; `null` si no hay nada que contar. */
+    fun resumen(m: MovimientoStockDto): String? {
+        val fotos = m.fotos.orEmpty().size
+        val series = m.series.orEmpty().size
+        return listOfNotNull(
+            m.recibidoPor?.nombre?.trim()?.ifEmpty { null }?.let { "Se lo llevó $it" },
+            if (fotos > 0) "$fotos ${if (fotos == 1) "foto" else "fotos"}" else null,
+            if (series > 0) "$series ${if (series == 1) "serie" else "series"}" else null,
+        ).joinToString(" · ").ifEmpty { null }
+    }
+
+    /** Solo a una salida se le agrega foto, y solo quien opera el almacén. */
+    fun agregaFotos(m: MovimientoStockDto, opera: Boolean): Boolean =
+        opera && m.id != null && m.type?.trim()?.uppercase() == "DISPATCH"
 }

@@ -84,6 +84,8 @@ class OfflineQueueRulesTest {
     fun `escaner de almacen y herramientas solo en linea`() {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/movements/por-codigo", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/products/por-codigo", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/reservations", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/stock/reservations/4/release", "PATCH"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/ai/complejidad/sugerir", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos/terminar", "POST"))

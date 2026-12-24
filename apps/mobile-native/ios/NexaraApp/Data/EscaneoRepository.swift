@@ -134,6 +134,37 @@ struct MovimientoPorCodigoBody: Encodable {
     var recibidoPorId: Int?
 }
 
+/// Material apartado (`GET stock/reservations`).
+struct ApartadoDeAlmacen: Decodable, Hashable, Identifiable {
+    var id: Int = 0
+    var cantidad: Double?
+    var reason: String?
+    var expiresAt: String?
+    var warehouse: StockAlmacenRef?
+    var createdBy: MovimientoPersona?
+
+    private enum CodingKeys: String, CodingKey { case id, quantity, reason, expiresAt, warehouse, createdBy }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(Int.self, forKey: .id)) ?? 0
+        cantidad = numeroFlexible(c, .quantity)
+        reason = try? c.decode(String.self, forKey: .reason)
+        expiresAt = try? c.decode(String.self, forKey: .expiresAt)
+        warehouse = try? c.decode(StockAlmacenRef.self, forKey: .warehouse)
+        createdBy = try? c.decode(MovimientoPersona.self, forKey: .createdBy)
+    }
+}
+
+struct ApartarBody: Encodable {
+    let productId: Int
+    let warehouseId: Int
+    let quantity: Double
+    let reason: String
+    /// AAAA-MM-DD.
+    var expiresAt: String?
+}
+
 /// Alguien que puede recibir material de almacén (`GET stock/receptores`).
 struct ReceptorDeMaterial: Decodable, Hashable, Identifiable {
     var id: Int = 0
@@ -333,6 +364,22 @@ final class EscaneoRepository {
         fotos.enumerated().map { i, foto in
             (field: "fotos", data: foto.jpeg, fileName: "\(prefijo)-\(i + 1).jpg", mimeType: "image/jpeg")
         }
+    }
+
+    /// `GET stock/reservations` (`stock.view`): lo apartado de un artículo que sigue vigente.
+    func apartados(productId: Int) async throws -> [ApartadoDeAlmacen] {
+        let data = try await api.get("stock/reservations", query: ["productId": String(productId)])
+        return try ApiClient.decodeList(data)
+    }
+
+    /// `POST stock/reservations` (`stock.manage`): aparta sin sacarlo del almacén.
+    func apartar(_ body: ApartarBody) async throws {
+        try mutar(try await api.postJSON("stock/reservations", body: body, soloEnLinea: true))
+    }
+
+    /// `PATCH stock/reservations/:id/release` (`stock.manage`): regresa lo apartado a lo disponible.
+    func liberarApartado(id: Int) async throws {
+        try mutar(try await api.patchJSON("stock/reservations/\(id)/release", body: [String: String](), soloEnLinea: true))
     }
 
     /// `GET warehouse` (`warehouse.view`): almacenes de la empresa, para elegir destino.

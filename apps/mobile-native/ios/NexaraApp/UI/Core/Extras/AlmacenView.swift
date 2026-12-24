@@ -38,6 +38,7 @@ struct AlmacenView: View {
     /// «Borrar para siempre» (solo nivel alto): la existencia por confirmar y el resultado.
     @State private var porBorrar: StockNivel?
     @State private var porMinimo: StockNivel?
+    @State private var movimientoAbierto: MovimientoDeAlmacen?
     @State private var nuevoArticulo = false
     @State private var avisoBorrado: String?
     @State private var borrando = false
@@ -184,6 +185,18 @@ struct AlmacenView: View {
                     Task { await recargarTodo() }
                 },
                 onCerrar: { porMinimo = nil }
+            )
+        }
+        .sheet(item: $movimientoAbierto) { abierto in
+            HojaDeMovimientoHecho(
+                movimiento: abierto,
+                opera: AlmacenReglas.muestraEscaner(perfil),
+                onHecho: { aviso in
+                    movimientoAbierto = nil
+                    avisoBorrado = aviso
+                    Task { await cargarMovimientos() }
+                },
+                onCerrar: { movimientoAbierto = nil }
             )
         }
         .sheet(isPresented: $nuevoArticulo) {
@@ -339,7 +352,9 @@ struct AlmacenView: View {
                     titulo: AlmacenReglas.tituloLista(.movimientos, total: filas.count),
                     subtitulo: AlmacenReglas.subtituloLista(.movimientos, agotados: 0)
                 )
-                NxAgrupadaLista(filas) { FilaDeMovimiento(movimiento: $0) }
+                NxAgrupadaLista(filas) { fila in
+                    FilaDeMovimiento(movimiento: fila, onAbrir: { movimientoAbierto = fila })
+                }
             }
         }
     }
@@ -417,6 +432,7 @@ private struct FilaDeExistencia: View {
 /// Un movimiento: qué producto, qué tipo, cuánto y de dónde a dónde, quién lo hizo y cuándo.
 private struct FilaDeMovimiento: View {
     let movimiento: MovimientoDeAlmacen
+    let onAbrir: () -> Void
 
     private var tono: NxTone {
         switch AlmacenReglas.tonoMovimiento(movimiento.type) {
@@ -432,7 +448,8 @@ private struct FilaDeMovimiento: View {
         let cuando = AlmacenReglas.cuando(iso: movimiento.createdAt)
         let cantidad = AlmacenReglas.cantidad(movimiento.cantidad)
         let quien = [AlmacenReglas.quienLoHizo(movimiento), cuando].compactMap { $0 }.joined(separator: " · ")
-        MoreTarjeta {
+        let pendientes = EvidenciaSalidaReglas.pendientes(movimiento)
+        MoreTarjeta(onClick: onAbrir) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(AlmacenReglas.tituloMovimiento(movimiento))
@@ -449,6 +466,16 @@ private struct FilaDeMovimiento: View {
                 Text(quien)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
+                if let resumen = EvidenciaSalidaReglas.resumen(movimiento) {
+                    Text(resumen)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if !pendientes.isEmpty {
+                    Text(pendientes.joined(separator: " · "))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.warningText)
+                }
                 if let nota = movimiento.notes?.nilSiVacio {
                     Text(nota)
                         .font(NxType.bodySmall)

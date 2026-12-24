@@ -86,6 +86,8 @@ fun AlmacenScreen(
     var porMinimo by remember { mutableStateOf<StockLevelDto?>(null) }
     var articulo by remember { mutableStateOf<ArticuloAbierto?>(null) }
     var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
+    var porApartar by remember { mutableStateOf<StockLevelDto?>(null) }
+    var movimientoAbierto by remember { mutableStateOf<MovimientoStockDto?>(null) }
     porMinimo?.let { nivel ->
         HojaMinimo(
             nivel,
@@ -105,7 +107,34 @@ fun AlmacenScreen(
                     claveDeMovimiento = clave
                 }
             },
+            onApartar = nivel.takeIf { !it.product?.sku.isNullOrBlank() && it.product?.id != null }?.let {
+                {
+                    porMinimo = null
+                    porApartar = nivel
+                }
+            },
             onCerrar = { porMinimo = null },
+        )
+    }
+    porApartar?.let { nivel ->
+        HojaApartar(
+            nivel = nivel,
+            onHecho = { aviso ->
+                porApartar = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { porApartar = null },
+        )
+    }
+    movimientoAbierto?.let { abierto ->
+        HojaDeMovimientoHecho(
+            m = abierto,
+            opera = AlmacenRules.muestraEscaner(vm.perfil),
+            onHecho = { aviso ->
+                movimientoAbierto = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { movimientoAbierto = null },
         )
     }
     claveDeMovimiento?.let { clave ->
@@ -309,7 +338,7 @@ fun AlmacenScreen(
                                     subtitulo = AlmacenRules.subtituloLista(vista, agotados = 0),
                                 )
                             }
-                            item(key = "movimientos") { ListaDeAlmacen(movimientosVisibles) { FilaDeMovimiento(it) } }
+                            item(key = "movimientos") { ListaDeAlmacen(movimientosVisibles) { m -> FilaDeMovimiento(m, onAbrir = { movimientoAbierto = m }) } }
                         }
                     }
                 }
@@ -433,8 +462,11 @@ internal fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
 
 /** Un movimiento: qué producto, qué tipo, cuánto y de dónde a dónde, quién lo hizo y cuándo. */
 @Composable
-private fun FilaDeMovimiento(m: MovimientoStockDto) {
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun FilaDeMovimiento(m: MovimientoStockDto, onAbrir: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el movimiento", onClick = onAbrir).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         TituloConChip(
             AlmacenRules.tituloMovimiento(m),
             AlmacenRules.etiquetaMovimiento(m.type),
@@ -458,6 +490,12 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )
+        EvidenciaSalidaRules.resumen(m)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+        }
+        EvidenciaSalidaRules.pendientes(m).takeIf { it.isNotEmpty() }?.let {
+            Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+        }
         m.notes?.trim()?.takeIf { it.isNotEmpty() }?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3)
         }

@@ -209,6 +209,18 @@ extension DemoStore {
                     "marca": "Volteck", "modelo": "CDP-15", "categoria": "Material eléctrico",
                 ]),
             ]))
+        case ("GET", "reservations"):
+            guard let seed = DemoData.stock.first(where: { 300 + $0.id == Int(query["productId"] ?? "") }), seed.reserved > 0 else {
+                return (200, [DemoJSON]())
+            }
+            let almacen = DemoData.warehouses.first { $0.id == seed.warehouseId }
+            return (200, [dj([
+                "id": 610, "quantity": seed.reserved, "reason": "Cotización COT-2026-0118", "status": "ACTIVE",
+                "warehouse": dj(["id": seed.warehouseId, "code": almacen?.code ?? "", "name": almacen?.name ?? ""]),
+                "createdBy": dj(["id": 109, "nombre": DemoData.person(109).nombre]),
+            ])])
+        case ("POST", "reservations"), ("PATCH", "reservations"):
+            return (200, dj(["ok": true]))
         case ("GET", "receptores"):
             // Evidencia de la salida (21-11-2026): quién puede llevarse material y sus actividades abiertas.
             if parts.count >= 4, parts[3] == "actividades" {

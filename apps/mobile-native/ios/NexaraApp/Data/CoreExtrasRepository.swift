@@ -985,9 +985,16 @@ struct MovimientoDeAlmacen: Decodable, Identifiable, Hashable {
     var fromWarehouse: StockAlmacenRef?
     var toWarehouse: StockAlmacenRef?
     var createdBy: MovimientoPersona?
+    /// Evidencia de la salida: quién se lo llevó, a qué actividad se cargó, fotos y series.
+    var recibidoPor: MovimientoPersona?
+    var activity: HerramientaActividad?
+    var projectId: Int?
+    var fotos: [FotoDeEvidencia] = []
+    var series: [String] = []
 
     private enum CodingKeys: String, CodingKey {
         case id, movementNumber, type, quantity, notes, createdAt, product, fromWarehouse, toWarehouse, createdBy
+        case recibidoPor, activity, projectId, fotos, series
     }
 
     init(from decoder: Decoder) throws {
@@ -1007,6 +1014,11 @@ struct MovimientoDeAlmacen: Decodable, Identifiable, Hashable {
         fromWarehouse = try? c.decode(StockAlmacenRef.self, forKey: .fromWarehouse)
         toWarehouse = try? c.decode(StockAlmacenRef.self, forKey: .toWarehouse)
         createdBy = try? c.decode(MovimientoPersona.self, forKey: .createdBy)
+        recibidoPor = try? c.decode(MovimientoPersona.self, forKey: .recibidoPor)
+        activity = try? c.decode(HerramientaActividad.self, forKey: .activity)
+        projectId = try? c.decode(Int.self, forKey: .projectId)
+        fotos = (try? c.decode([FotoDeEvidencia].self, forKey: .fotos)) ?? []
+        series = (try? c.decode([String].self, forKey: .series)) ?? []
     }
 }
 

@@ -71,6 +71,18 @@ interface EscaneoApi {
         @Part fotos: List<MultipartBody.Part>,
     ): ResponseBody
 
+    /** `GET stock/reservations` (`stock.view`): lo apartado de un artículo que sigue vigente. */
+    @GET("stock/reservations")
+    suspend fun apartados(@Query("productId") productId: Long): List<ApartadoDto>
+
+    /** `POST stock/reservations` (`stock.manage`): aparta sin sacarlo del almacén. */
+    @POST("stock/reservations")
+    suspend fun apartar(@Body body: ApartarBody): ResponseBody
+
+    /** `PATCH stock/reservations/:id/release` (`stock.manage`): regresa lo apartado a lo disponible. */
+    @retrofit2.http.PATCH("stock/reservations/{id}/release")
+    suspend fun liberarApartado(@Path("id") id: Long): ResponseBody
+
     /** `GET warehouse` (`warehouse.view`): almacenes de la empresa, para elegir destino. */
     @GET("warehouse")
     suspend fun almacenes(): List<StockAlmacenDto>
@@ -199,6 +211,25 @@ data class MovimientoPorCodigoRequest(
     val activityId: Long? = null,
     val series: List<String>? = null,
     val recibidoPorId: Long? = null,
+)
+
+/** Material apartado. `quantity` es `Decimal`: llega como texto. */
+data class ApartadoDto(
+    val id: Long? = null,
+    val quantity: String? = null,
+    val reason: String? = null,
+    val expiresAt: String? = null,
+    val warehouse: StockAlmacenDto? = null,
+    val createdBy: StockPersonaDto? = null,
+)
+
+data class ApartarBody(
+    val productId: Long,
+    val warehouseId: Long,
+    val quantity: Double,
+    val reason: String,
+    /** AAAA-MM-DD. */
+    val expiresAt: String? = null,
 )
 
 /** Alguien que puede recibir material de almacén. */

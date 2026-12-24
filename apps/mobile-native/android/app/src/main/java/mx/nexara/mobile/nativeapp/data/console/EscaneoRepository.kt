@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AltaPorCodigoRequest
+import mx.nexara.mobile.nativeapp.data.api.ApartadoDto
+import mx.nexara.mobile.nativeapp.data.api.ApartarBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.ConsultaUpcDto
 import mx.nexara.mobile.nativeapp.data.api.EntregarHerramientaRequest
@@ -47,6 +49,13 @@ class EscaneoRepository(context: Context) {
 
     suspend fun movimientoPorCodigo(body: MovimientoPorCodigoRequest): MovimientoPorCodigoDto =
         withContext(Dispatchers.IO) { api.movimientoPorCodigo(body) }
+
+    suspend fun apartados(productId: Long): List<ApartadoDto> =
+        withContext(Dispatchers.IO) { api.apartados(productId) }
+
+    suspend fun apartar(body: ApartarBody) = withContext(Dispatchers.IO) { api.apartar(body).close() }
+
+    suspend fun liberarApartado(id: Long) = withContext(Dispatchers.IO) { api.liberarApartado(id).close() }
 
     suspend fun almacenes(): List<StockAlmacenDto> =
         withContext(Dispatchers.IO) { api.almacenes() }
