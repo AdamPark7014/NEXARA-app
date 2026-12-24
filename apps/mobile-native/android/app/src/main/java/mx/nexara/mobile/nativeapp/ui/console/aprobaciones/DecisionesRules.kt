@@ -32,7 +32,6 @@ object DecisionesRules {
     /** Lo mínimo que se acepta como motivo de rechazo, en caracteres (igual que la web: `minimo: 5`). */
     const val MINIMO_MOTIVO = 5
 
-    const val TITULO_SECCION = "Lo que me toca decidir"
 
     const val SIN_CONEXION =
         "Sin conexión. Estas decisiones se toman solo con señal: inténtalo de nuevo cuando la tengas."
@@ -269,14 +268,14 @@ object DecisionesRules {
     fun textoAccion(e: Elemento): String = if (e.aprobable) e.accion ?: textoAccion(e.clave) else "Revisar"
 
     /**
-     * Una frase de lo que espera el grupo, igual que la web: «3 esperan tu autorización · $4,500.00 en total.», «Uno espera tu
+     * Una frase de lo que espera el grupo, igual que la web: «3 esperan tu autorización · suman $4,500.00 MXN.», «Uno espera tu
      * respuesta.» o «Te pidieron revisar 2 cotizaciones antes de enviarlas.».
      */
     fun resumen(g: Grupo): String {
         val quien = if (g.cantidad == 1) "Uno espera" else "${g.cantidad} esperan"
         return when {
             (g.clave == Clave.GASTOS || g.clave == Clave.VIATICOS) && g.importeCentavos != null ->
-                "$quien tu autorización · ${Dinero.pesos(g.importeCentavos)} en total."
+                "$quien tu autorización · suman ${Dinero.pesos(g.importeCentavos)} MXN."
             g.clave == Clave.COTIZACIONES ->
                 if (g.cantidad == 1) {
                     "Te pidieron revisar una cotización antes de enviarla."
@@ -286,10 +285,6 @@ object DecisionesRules {
             else -> "$quien tu respuesta."
         }
     }
-
-    /** «5 esperan tu respuesta» sobre todos los grupos, para el título de la sección. */
-    fun resumenSeccion(total: Int): String =
-        if (total == 1) "Una solicitud espera tu respuesta." else "$total solicitudes esperan tu respuesta."
 
     // ── «Te toca decidir» del Inicio ─────────────────────────────────────────
 

@@ -17,6 +17,7 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.etiquetaCategoria
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
  * Aprobaciones en el teléfono: qué dice cada pendiente antes de pedir una
@@ -230,6 +231,23 @@ object AprobacionesRules {
         else -> "Lleva ${horas / 24L} días sin resolver"
     }
 
+    /**
+     * El único chip de estado de la fila: «Atrasada · 3 días» en rojo si ya pasó el plazo; si no, cuánto lleva, en gris («Hace 40 min»,
+     * «Hace 16 h», «Hace 1 día»). Los mismos textos que iOS.
+     */
+    fun chipEspera(minutos: Long?, atrasada: Boolean): Pair<String, NxTone> {
+        minutos ?: return "Sin fecha" to NxTone.Neutral
+        val horas = minutos / 60
+        val dias = horas / 24
+        return when {
+            atrasada -> "Atrasada · $dias días" to NxTone.Danger
+            minutos < 1 -> "Recién llegó" to NxTone.Neutral
+            minutos < 60 -> "Hace $minutos min" to NxTone.Neutral
+            horas < 24 -> "Hace $horas h" to NxTone.Neutral
+            else -> "Hace $dias ${if (dias == 1L) "día" else "días"}" to NxTone.Neutral
+        }
+    }
+
     // ── «Cubres a …» (API v2, «Cuando no esté») ─────────────────────────────
 
     /**
@@ -340,7 +358,20 @@ object AprobacionesRules {
         val cubresANombre: String? = null,
         /** `USD` y demás cuando el importe no es en pesos; `null` en pesos. */
         val otraMoneda: String? = null,
+        /** «Folio 1187»: el id de lo que se autoriza. */
+        val folio: String? = null,
+        /** De qué se trata, tal cual lo titula el servidor («Pipa de agua para la obra»). */
+        val concepto: String? = null,
+        /** Minutos que lleva esperando; `null` si no trae fecha. */
+        val minutosEsperando: Long? = null,
     ) {
+        /** ¿Trae un importe que se pueda decir? */
+        val traeImporte: Boolean get() = importe.isNotBlank() && importe != SIN_DATO
+
+        /** «Andrea Salgado Núñez · Folio 1187». */
+        val solicitaYFolio: String
+            get() = listOfNotNull(solicita.takeIf { it != "Sin solicitante" }, folio).joinToString(" · ")
+
         /** Clave estable de lista: la aprobación es única por paso e instancia. */
         val clave: String get() = "aprobacion-$aprobacionId"
     }
@@ -376,6 +407,9 @@ object AprobacionesRules {
             cubresA = cubresA(dto.delegadoDe),
             cubresANombre = dto.delegadoDe?.nombre?.trim()?.takeIf { it.isNotEmpty() },
             otraMoneda = moneda,
+            folio = instancia?.entityId?.let { "Folio $it" },
+            concepto = tituloServidor,
+            minutosEsperando = instante(dto.createdAt)?.let { ChronoUnit.MINUTES.between(it, ahora).coerceAtLeast(0L) },
             flujo = enGlosario(instancia?.workflow?.name?.trim()?.ifEmpty { null }) ?: tipo,
             paso = when {
                 miPaso != null && total > 0 -> "Paso $miPaso de $total · $nombrePaso"
@@ -449,7 +483,7 @@ object AprobacionesRules {
 
     /** Lo que se busca en cada solicitud: folio o título, tipo, flujo, quién la pide, el detalle (cliente, proveedor…) y el importe. */
     fun camposBusqueda(f: Pendiente): List<String?> =
-        listOf(f.titulo, f.tipo, f.flujo, f.solicita, f.detalle, f.importe.takeIf { it != SIN_DATO })
+        listOf(f.titulo, f.tipo, f.flujo, f.solicita, f.folio, f.concepto, f.detalle, f.importe.takeIf { it != SIN_DATO })
 
     /** El filtro de pastillas y, encima, la búsqueda: las dos se suman, no se pisan. */
     fun buscar(filas: List<Pendiente>, consulta: String): List<Pendiente> =
@@ -468,12 +502,6 @@ object AprobacionesRules {
 
     fun conteos(filas: List<Pendiente>): Map<Filtro, Int> =
         Filtro.entries.associateWith { filtro -> filas.count { cumple(it, filtro) } }
-
-    fun colorDeFiltro(filtro: Filtro): Long? = when (filtro) {
-        Filtro.ATRASADAS -> ROJO
-        Filtro.CIERRAN -> AMBAR
-        Filtro.TODAS -> null
-    }
 
     // ── Tira de cifras ───────────────────────────────────────────────────────
 
@@ -498,22 +526,21 @@ object AprobacionesRules {
     }
 
     /**
-     * Lo que dice bajo el título de la lista, en un renglón y con los mismos números que el Inicio: «5 esperan · $105,773.70 · 4 cierran contigo».
-     * El importe solo sale si alguna fila lo trae (nunca «$0.00» inventado); «atrasadas» solo si las hay.
+     * La única línea de resumen, bajo «Esperan tu aprobación»: cuánto suma lo que trae importe en pesos y lo que quedó fuera, «Suman
+     * $296,032.50 MXN (sin contar 1 en otra moneda y 1 sin importe)». Cuántas son ya lo dicen los chips. `null` si ninguna trae importe
+     * en pesos. Igual que `resumenImporte` de iOS.
      */
-    fun resumenDeLista(filas: List<Pendiente>): String {
-        if (filas.isEmpty()) return ""
+    fun resumenImporte(filas: List<Pendiente>): String? {
         val c = cifras(filas)
-        return listOfNotNull(
-            if (c.pendientes == 1) "1 espera" else "${c.pendientes} esperan",
-            Dinero.pesos(c.importeCentavos).takeIf { c.conImporte > 0 },
-            when (c.cierranContigo) {
-                0 -> null
-                c.pendientes -> if (c.pendientes == 1) "cierra contigo" else "todas cierran contigo"
-                else -> "${c.cierranContigo} cierran contigo"
-            },
-            "${c.atrasadas} atrasadas".takeIf { c.atrasadas > 1 } ?: "1 atrasada".takeIf { c.atrasadas == 1 },
-        ).joinToString(" · ")
+        if (c.conImporte == 0) return null
+        val otraMoneda = filas.count { it.importeCentavos == null && it.traeImporte }
+        val sinImporte = filas.count { !it.traeImporte }
+        val fuera = listOfNotNull(
+            "$otraMoneda en otra moneda".takeIf { otraMoneda > 0 },
+            "$sinImporte sin importe".takeIf { sinImporte > 0 },
+        )
+        val suma = "Suman ${Dinero.pesos(c.importeCentavos)} MXN"
+        return if (fuera.isEmpty()) suma else "$suma (sin contar ${fuera.joinToString(" y ")})"
     }
 
     /**

@@ -29,6 +29,5 @@ final class PrerevisionBandejaTests: XCTestCase {
         let e = BandejaRules.separar(try lista(#"[{"activityId":1,"persona":{"id":101}},{"activityId":2,"persona":{"id":102}}]"#))
         XCTAssertEqual(BandejaRules.loteDe(e).count, 2)
         XCTAssertNil(BandejaRules.resumenPrevio(e))
-        XCTAssertEqual(BandejaRules.textoBoton(e), BandejaRules.textoBotonLote)
     }
 }

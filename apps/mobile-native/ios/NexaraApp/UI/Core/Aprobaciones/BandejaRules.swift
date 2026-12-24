@@ -79,14 +79,7 @@ enum BandejaRules {
         return ["Revísalo", primero].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// La acción de la barra de Aprobaciones. No lleva número: el número va en el título de su hoja.
-    static let textoBotonLote = "Aprobar en lote"
-    /// Con revisión previa: solo se aprueban de un toque las que se ven bien.
-    static let textoBotonLoteBien = "Aprobar las que se ven bien"
-
-    static func textoBoton(_ e: Evidencias) -> String { conPrevia(e) ? textoBotonLoteBien : textoBotonLote }
-
-    /// Título de la hoja del lote: «Aprobar 1 evidencia» · «Aprobar 28 evidencias» · «Aprobar las 9 que se ven bien».
+    /// El botón del lote y el título de su hoja: «Aprobar 1 evidencia» · «Aprobar 28 evidencias» · «Aprobar las 9 que se ven bien».
     static func tituloHojaLote(_ cuantas: Int, soloBien: Bool = false) -> String {
         if soloBien { return cuantas == 1 ? "Aprobar la que se ve bien" : "Aprobar las \(NxFormat.integer(cuantas)) que se ven bien" }
         return cuantas == 1 ? "Aprobar 1 evidencia" : "Aprobar \(NxFormat.integer(cuantas)) evidencias"

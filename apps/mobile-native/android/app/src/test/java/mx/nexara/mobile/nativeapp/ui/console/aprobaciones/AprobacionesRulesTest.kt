@@ -9,6 +9,7 @@ import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionRespuestaDto
 import mx.nexara.mobile.nativeapp.ui.console.ConsoleRoutes
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -392,12 +393,24 @@ class AprobacionesRulesTest {
     }
 
     @Test
-    fun `el resumen de la lista dice cuantas, cuanto y cuantas cierras tu`() {
-        assertEquals("", AprobacionesRules.resumenDeLista(emptyList()))
-        // Sin importe en el API no se inventa «$0.00»: la bandeja de prueba trae una atrasada y ninguna que cierre contigo.
-        assertEquals("1 espera · 1 atrasada", AprobacionesRules.resumenDeLista(filas(jsonBandeja)))
-        val conImporte = jsonBandeja.replace("\"currentStep\": 2,", "\"currentStep\": 2,\n          \"amount\": \"1000.25\",")
-        assertEquals("1 espera · $1,000.25 · 1 atrasada", AprobacionesRules.resumenDeLista(filas(conImporte)))
+    fun `el resumen de la lista suma los pesos y dice lo que quedo fuera`() {
+        assertNull(AprobacionesRules.resumenImporte(emptyList()))
+        // Sin importe en el API no se inventa «$0.00».
+        val sin = filas(jsonBandeja)
+        assertNull(AprobacionesRules.resumenImporte(sin))
+        val con = filas(jsonBandeja.replace("\"currentStep\": 2,", "\"currentStep\": 2,\n          \"amount\": \"1000.25\","))
+        assertEquals("Suman $1,000.25 MXN", AprobacionesRules.resumenImporte(con))
+        assertEquals("Suman $1,000.25 MXN (sin contar 1 sin importe)", AprobacionesRules.resumenImporte(con + sin))
+    }
+
+    @Test
+    fun `el chip dice cuanto lleva y solo se pone rojo si esta atrasada`() {
+        assertEquals("Sin fecha" to NxTone.Neutral, AprobacionesRules.chipEspera(null, false))
+        assertEquals("Recién llegó" to NxTone.Neutral, AprobacionesRules.chipEspera(0, false))
+        assertEquals("Hace 40 min" to NxTone.Neutral, AprobacionesRules.chipEspera(40, false))
+        assertEquals("Hace 16 h" to NxTone.Neutral, AprobacionesRules.chipEspera(16 * 60, false))
+        assertEquals("Hace 1 día" to NxTone.Neutral, AprobacionesRules.chipEspera(25 * 60, false))
+        assertEquals("Atrasada · 3 días" to NxTone.Danger, AprobacionesRules.chipEspera(73 * 60, true))
     }
 
     @Test

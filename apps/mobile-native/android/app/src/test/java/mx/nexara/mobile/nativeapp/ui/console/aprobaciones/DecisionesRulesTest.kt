@@ -207,7 +207,7 @@ class DecisionesRulesTest {
     @Test
     fun `el resumen del grupo dice lo mismo que la web`() {
         val g = grupos()
-        assertEquals("2 esperan tu autorización · $6,250.50 en total.", DecisionesRules.resumen(g[0]))
+        assertEquals("2 esperan tu autorización · suman $6,250.50 MXN.", DecisionesRules.resumen(g[0]))
         assertEquals("Uno espera tu respuesta.", DecisionesRules.resumen(g[1]))
         assertEquals("Uno espera tu respuesta.", DecisionesRules.resumen(g[2]))
         assertEquals("Te pidieron revisar una cotización antes de enviarla.", DecisionesRules.resumen(g[3]))
@@ -217,8 +217,6 @@ class DecisionesRulesTest {
         )
         // Sin importe, el gasto no inventa una suma.
         assertEquals("2 esperan tu respuesta.", DecisionesRules.resumen(g[0].copy(importeCentavos = null)))
-        assertEquals("Una solicitud espera tu respuesta.", DecisionesRules.resumenSeccion(1))
-        assertEquals("5 solicitudes esperan tu respuesta.", DecisionesRules.resumenSeccion(5))
     }
 
     // ── Decidir: ruta y cuerpo de cada decision ──────────────────────────────
@@ -412,7 +410,7 @@ class DecisionesRulesTest {
             DecisionesRules.Peticion("PATCH", "viatics/5/approve", mapOf("action" to "reject", "note" to "Falta el destino")),
             DecisionesRules.peticion(e, false, " Falta el destino "),
         )
-        assertEquals("Uno espera tu autorización · $1,800.00 en total.", DecisionesRules.resumen(nuevos()[0]))
+        assertEquals("Uno espera tu autorización · suman $1,800.00 MXN.", DecisionesRules.resumen(nuevos()[0]))
         assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
         assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))
