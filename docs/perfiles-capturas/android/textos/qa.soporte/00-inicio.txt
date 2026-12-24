@@ -1,0 +1,11 @@
+Iniciar sesión
+Entra con tu correo de empresa
+Correo de empresa
+Contraseña
+Mostrar contraseña
+¿Olvidaste tu contraseña? Pídele a tu administrador.
+Recordarme
+Entrar
+Al entrar, aceptas la
+Política de privacidad
+Versión 1.5.4
