@@ -2019,6 +2019,7 @@ const SLUG_FRASES: Record<string, string> = {
   "cargos-perdida": "Cargos por pérdida",
   medidas: "Medidas disciplinarias",
   "por-facturar": "Por facturar",
+  "por-proyecto": "Por proyecto",
   "pagos-y-gastos": "Pagos y gastos",
   estados: "Estados financieros",
   conciliacion: "Conciliación",

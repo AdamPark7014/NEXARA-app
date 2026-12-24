@@ -1,65 +1,77 @@
 "use client";
 
 /**
- * Piezas de Costos: la banda oscura con las pestañas y el hook de acceso. Los estilos viven en
- * `costos.module.scss` con tokens `--ui-*`.
+ * Piezas de Costos: la página con sus secciones y el hook de acceso (maqueta aprobada del 24-12-2026). Los estilos
+ * viven en `costos.module.scss` con tokens `--ui-*`.
  */
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button, EmptyState } from "@/components/base";
+import { Button, ButtonLink, EmptyState, ModulePage } from "@/components/base";
+import { useUser } from "@/components/UserContext";
 import { getAcceso, type Acceso, type Tono } from "@/lib/costos";
 import { formatApiError } from "@/lib/erp-api";
+import { canUserAccessPath } from "@/lib/user-access";
 import c from "./costos.module.scss";
 
 export { c };
 
-const PESTANAS = [
+const SECCIONES = [
   { href: "/erp/costos", texto: "Horas sin proyecto", requiere: "puedeLigar" },
   { href: "/erp/costos/por-proyecto", texto: "Por proyecto", requiere: "veTodo" },
   { href: "/erp/costos/tarifas", texto: "Tarifas de costo", requiere: "veTodo" },
 ] as const;
 
-export function Banda({
+/** El encabezado de las tres pantallas de Costos. Las secciones solo salen a quien puede abrir más de una. */
+export function PaginaCostos({
   acceso,
+  area,
   titulo,
   subtitulo,
   acciones,
+  cifras,
+  aviso,
   children,
 }: {
   acceso: Acceso | null;
+  area?: ReactNode;
   titulo: ReactNode;
   subtitulo?: ReactNode;
   acciones?: ReactNode;
+  cifras?: ReactNode;
+  aviso?: ReactNode;
   children?: ReactNode;
 }) {
   const ruta = usePathname();
-  const pestanas = PESTANAS.filter((p) => acceso?.[p.requiere]);
+  const secciones = SECCIONES.filter((p) => acceso?.[p.requiere]);
   return (
-    <header className={c.band}>
-      <div className={c.bandHead}>
-        <div>
-          <div className={c.crumb}>Costos</div>
-          <h1 className={c.bandTitle}>{titulo}</h1>
-          {subtitulo ? <p className={c.bandSub}>{subtitulo}</p> : null}
-        </div>
-        {acciones}
-      </div>
+    <ModulePage
+      card={false}
+      area={area}
+      title={titulo}
+      description={subtitulo}
+      secondaryActions={acciones}
+      tabs={
+        secciones.length > 1 ? (
+          <nav className={c.secciones} aria-label="Secciones de costos" data-scroll-x="">
+            {secciones.map((p) => (
+              <Link key={p.href} href={p.href} className={c.seccion} aria-current={ruta === p.href ? "page" : undefined}>
+                {p.texto}
+              </Link>
+            ))}
+          </nav>
+        ) : undefined
+      }
+      stats={cifras}
+      before={aviso}
+    >
       {children}
-      {pestanas.length > 1 ? (
-        <nav className={c.tabs} aria-label="Secciones de costos">
-          {pestanas.map((p) => (
-            <Link key={p.href} href={p.href} className={c.tab} aria-current={ruta === p.href ? "page" : undefined}>
-              {p.texto}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
-    </header>
+    </ModulePage>
   );
 }
 
+/** Una cifra de la banda de la pestaña «Costos» de un proyecto. */
 export function Kpi({ cifra, texto, tono }: { cifra: ReactNode; texto: ReactNode; tono?: Tono }) {
   return (
     <div className={c.kpi} data-tone={tono}>
@@ -107,15 +119,14 @@ export function useAccesoCostos(token: string | null | undefined): AccesoCostos 
 /** La API no contestó al preguntar el acceso: se dice eso y se ofrece reintentar. */
 export function CostosSinRespuesta({ acceso, titulo }: { acceso: AccesoCostos; titulo: string }) {
   return (
-    <div className={c.page}>
-      <Banda acceso={acceso} titulo={titulo} />
+    <PaginaCostos acceso={acceso} titulo={titulo}>
       <EmptyState
         tone="danger"
         title={`No se pudo abrir ${titulo}`}
         description={acceso.motivo ?? "El servidor no contestó. Vuelve a intentarlo en un momento."}
         action={<Button onClick={() => acceso.reintentar?.()}>Reintentar</Button>}
       />
-    </div>
+    </PaginaCostos>
   );
 }
 
@@ -123,4 +134,11 @@ export function CostosSinRespuesta({ acceso, titulo }: { acceso: AccesoCostos; t
 function fueNegado(e: unknown): boolean {
   const texto = e instanceof Error ? e.message : "";
   return /"status(Code)?"\s*:\s*40[13]\b/.test(texto) || /^HTTP 40[13]\b/.test(texto);
+}
+
+/** Costos no está en el menú: se entra desde Proyectos, y solo le sale a quien de verdad puede ligar horas. */
+export function EntradaACostos() {
+  const { user, token } = useUser();
+  const acceso = useAccesoCostos(canUserAccessPath(user, "/erp/costos") ? token : null);
+  return acceso?.puedeLigar || acceso?.veTodo ? <ButtonLink href="/erp/costos">Horas sin proyecto</ButtonLink> : null;
 }

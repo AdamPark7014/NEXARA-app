@@ -37,7 +37,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TIPOS_LIGA } from './calculos/sugerir-liga.js';
 import { UNIDADES_EQUIPO } from './calculos/tarifa-equipo.js';
 import { puedeLigarHoras, veTodoCostos, type ActorCostos } from './costos-acceso.js';
-import { CostosLigaService, PERIODOS, type Periodo } from './costos-liga.service.js';
+import { CostosLigaService, PERIODOS, type Periodo, type QuienLiga } from './costos-liga.service.js';
 import { CostosProyectoService } from './costos-proyecto.service.js';
 import { CostosTarifasService } from './costos-tarifas.service.js';
 import { LibroCostosService } from './libro-costos.service.js';
@@ -89,12 +89,16 @@ class FichaDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) aceiteCadaUnidades?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) vidaLlantasUnidades?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) otrosAnuales?: number;
+  /** `true` regresa la que se quitó por error. */
+  @IsOptional() @IsBoolean() activo?: boolean;
   @IsOptional() @IsString() @MaxLength(300) notas?: string | null;
 }
 
 class LigarDto {
   @IsIn([...TIPOS_LIGA]) tipo!: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) id?: number | null;
+  /** Mover una que ya estaba ligada, a propósito. Sin esto, la que otra persona ya ligó no se encima. */
+  @IsOptional() @IsBoolean() cambiar?: boolean;
 }
 
 class SugerirDto {
@@ -146,6 +150,18 @@ export class CostosController {
     const actor = await this.actor(user);
     if (!puedeLigarHoras(actor)) throw new ForbiddenException('Tu perfil no liga horas a proyectos');
     return actor;
+  }
+
+  /** Para la bandeja: qué cotizaciones se le ofrecen y si ve lo que cuesta. */
+  private quien(user: any, actor: ActorCostos): QuienLiga {
+    return {
+      id: Number(user?.id) || undefined,
+      isSuperAdmin: Boolean(actor.isSuperAdmin || actor.superadmin),
+      roleKey: actor.roleKey,
+      accesos: user?.accesos ?? null,
+      email: actor.email,
+      veDinero: veTodoCostos(actor),
+    };
   }
 
   private periodo(valor: unknown): Periodo {
@@ -267,8 +283,20 @@ export class CostosController {
     @CurrentCompanyId() companyId: number | null,
     @Query('periodo') periodo?: string,
   ) {
-    await this.exigirLigar(user);
-    return this.liga.porLigar(companyId, this.periodo(periodo));
+    const actor = await this.exigirLigar(user);
+    return this.liga.porLigar(companyId, this.periodo(periodo), new Date(), this.quien(user, actor));
+  }
+
+  /** Lo que ya se ligó a mano, para corregirlo. */
+  @Get('por-ligar/ligadas')
+  @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
+  async ligadas(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Query('periodo') periodo?: string,
+  ) {
+    const actor = await this.exigirLigar(user);
+    return this.liga.ligadas(companyId, this.periodo(periodo), new Date(), this.quien(user, actor));
   }
 
   @Post('por-ligar/sugerir')
@@ -299,7 +327,7 @@ export class CostosController {
   ) {
     const actor = await this.exigirLigar(user);
     if (dto.tipo !== 'INTERNA' && !dto.id) throw new BadRequestException('Elige a qué se liga');
-    return this.liga.decidir(companyId, activityId, dto, actor.id);
+    return this.liga.decidir(companyId, activityId, dto, actor.id, this.quien(user, actor));
   }
 
   @Delete('por-ligar/:activityId')

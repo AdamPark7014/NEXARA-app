@@ -149,6 +149,12 @@ export function regresoDeCuadros(
   if (/^\/erp\/mis-incidencias\/\d+$/.test(ruta)) return { href: "/erp/mis-incidencias", label: "Mis incidencias", alInicio: false };
   const incidencias = /^\/erp\/hr\/(fines|medidas|cargos-perdida)(\/|$)/.test(ruta) ? modulos.find((m) => m.url === "/erp/hr/incidencias") : undefined;
   if (incidencias) return { href: incidencias.url, label: incidencias.label, alInicio: false };
+  // Costos tampoco está en el menú: se entra desde Proyectos o, quien no lo tiene, desde Contabilidad.
+  if (/^\/erp\/costos\/.+/.test(ruta)) return { href: "/erp/costos", label: "Horas sin proyecto", alInicio: false };
+  if (ruta === "/erp/costos") {
+    const proyectos = modulos.find((m) => m.url === "/erp/proyectos");
+    return { href: proyectos?.url ?? "/erp/contabilidad", label: proyectos?.label ?? "Contabilidad", alInicio: false };
+  }
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
   const padre = modulos
     .filter((m) => m.url && ruta.startsWith(`${m.url}/`))

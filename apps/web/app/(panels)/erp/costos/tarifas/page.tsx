@@ -8,12 +8,19 @@
  * Contrato: `/api/costos/tarifas`.
  */
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import FunctionsRoundedIcon from "@mui/icons-material/FunctionsRounded";
+import HealthAndSafetyOutlinedIcon from "@mui/icons-material/HealthAndSafetyOutlined";
+import PercentRoundedIcon from "@mui/icons-material/PercentRounded";
 import { useUser } from "@/components/UserContext";
-import { Button, EmptyState, SkeletonRows } from "@/components/base";
-import { Aviso, Dialogo } from "@/components/mesa-contable/piezas";
+import { Alert, Button, EmptyState, LinkButton, SkeletonRows, Stat, StatRow } from "@/components/base";
+import { Aviso } from "@/components/mesa-contable/piezas";
 import EstandarVehiculos from "@/components/vehiculos/EstandarVehiculos";
-import { Banda, CostosSinRespuesta, Kpi, c, useAccesoCostos } from "@/components/costos/piezas";
+import { CostosSinRespuesta, PaginaCostos, c, useAccesoCostos } from "@/components/costos/piezas";
+import { contar } from "@/lib/plural";
+import { toast } from "@/components/Toast";
+import Modal from "@/components/ui/Modal";
 import { formatApiError } from "@/lib/erp-api";
 import {
   asignarPersona,
@@ -26,14 +33,17 @@ import {
   pesos2,
   quitarEquipo,
   recalcularLibro,
+  regresarEquipo,
   textoAFraccion,
   type DatosEquipo,
+  type Equipo,
   type Parametros,
   type Tarifas,
   type UnidadEquipo,
 } from "@/lib/costos";
 
 const UNIDAD_TEXTO: Record<UnidadEquipo, string> = { KM: "km", HORA: "hora", DIA: "día" };
+const enPlural = (u: UnidadEquipo) => (u === "KM" ? "km" : `${UNIDAD_TEXTO[u]}s`);
 
 type FormParametros = {
   ps: string;
@@ -96,21 +106,29 @@ export default function TarifasDeCosto() {
   const [datos, setDatos] = useState<Tarifas | null>(null);
   const [form, setForm] = useState<FormParametros | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [recalculando, setRecalculando] = useState(false);
   const [equipo, setEquipo] = useState<typeof EQUIPO_VACIO | null>(null);
+  const [guardandoEquipo, setGuardandoEquipo] = useState(false);
+  const peticion = useRef(0);
 
-  const cargar = useCallback(async () => {
-    if (!token) return;
-    try {
-      const t = await getTarifas(token, anio);
-      setDatos(t);
-      setForm(aFormulario(t.parametros));
-    } catch (e) {
-      setError(formatApiError(e, "No se pudieron leer las tarifas."));
-    }
-  }, [token, anio]);
+  /** `soloDatos`: después de tocar una categoría o un equipo no se pisa lo que se está escribiendo en los parámetros. */
+  const cargar = useCallback(
+    async (soloDatos = false) => {
+      if (!token) return;
+      const n = ++peticion.current;
+      try {
+        const t = await getTarifas(token, anio);
+        if (n !== peticion.current) return;
+        setDatos(t);
+        if (!soloDatos) setForm(aFormulario(t.parametros));
+        setError(null);
+      } catch (e) {
+        if (n === peticion.current) setError(formatApiError(e, "No se pudieron leer las tarifas."));
+      }
+    },
+    [token, anio],
+  );
 
   useEffect(() => {
     if (acceso?.veTodo) void cargar();
@@ -138,7 +156,7 @@ export default function TarifasDeCosto() {
         indirectoPct: textoAFraccion(form.indirectoPct),
         tasaInteres: textoAFraccion(form.tasaInteres),
       });
-      setAviso("Guardado. Recalcula el libro para que los proyectos usen estos valores.");
+      toast.success("Guardado. Recalcula el libro para que los proyectos usen estos valores.");
       await cargar();
     } catch (err) {
       setError(formatApiError(err, "No se pudo guardar."));
@@ -153,7 +171,7 @@ export default function TarifasDeCosto() {
     setError(null);
     try {
       const r = await recalcularLibro(token);
-      setAviso(`Libro al día: ${r.total} renglones (${r.creados} nuevos, ${r.actualizados} cambiados, ${r.borrados} quitados).`);
+      toast.success(`Libro al día: ${r.total} renglones (${r.creados} nuevos, ${r.actualizados} cambiados, ${r.borrados} quitados).`);
     } catch (err) {
       setError(formatApiError(err, "No se pudo recalcular."));
     } finally {
@@ -165,9 +183,10 @@ export default function TarifasDeCosto() {
     if (!token) return;
     try {
       await asignarPersona(token, userId, { categoriaId: valor ? Number(valor) : null });
-      await cargar();
+      await cargar(true);
+      toast.success("Categoría guardada.");
     } catch (err) {
-      setError(formatApiError(err, "No se pudo cambiar la categoría."));
+      toast.error(formatApiError(err, "No se pudo cambiar la categoría."));
     }
   }
 
@@ -175,15 +194,37 @@ export default function TarifasDeCosto() {
     if (!token) return;
     try {
       await editarCategoria(token, id, { sueldoSemanalRef: numeroONada(texto) ?? null });
-      await cargar();
+      await cargar(true);
+      toast.success("Sueldo de referencia guardado.");
     } catch (err) {
-      setError(formatApiError(err, "No se pudo guardar el sueldo de referencia."));
+      toast.error(formatApiError(err, "No se pudo guardar el sueldo de referencia."));
     }
   }
 
-  async function guardarEquipo(e?: FormEvent) {
-    e?.preventDefault();
-    if (!token || !equipo) return;
+  async function quitar(q: Equipo) {
+    if (!token) return;
+    try {
+      await quitarEquipo(token, q.id);
+      toast.success({
+        message: `Se quitó ${q.nombre}.`,
+        onUndo: () =>
+          void regresarEquipo(token, q.id)
+            .then(() => cargar(true))
+            .catch((e) => toast.error(formatApiError(e, "No se pudo regresar."))),
+      });
+      await cargar(true);
+    } catch (err) {
+      toast.error(formatApiError(err, "No se pudo quitar el equipo."));
+    }
+  }
+
+  async function guardarEquipo(e: FormEvent) {
+    e.preventDefault();
+    if (!token || !equipo || guardandoEquipo) return;
+    if (!equipo.nombre.trim() || [equipo.valor, equipo.vidaUnidades, equipo.unidadesAnio].some((x) => !((numeroONada(x) ?? 0) > 0))) {
+      toast.error("Para sacar su costo hacen falta el nombre, el valor nuevo, la vida útil y el uso al año.");
+      return;
+    }
     const datosEquipo: DatosEquipo = {
       tipo: equipo.tipo,
       nombre: equipo.nombre.trim(),
@@ -205,12 +246,16 @@ export default function TarifasDeCosto() {
       vidaLlantasUnidades: numeroONada(equipo.vidaLlantasUnidades),
       otrosAnuales: numeroONada(equipo.otrosAnuales),
     };
+    setGuardandoEquipo(true);
     try {
       await crearEquipo(token, datosEquipo);
       setEquipo(null);
-      await cargar();
+      toast.success(`${datosEquipo.nombre} ya tiene su costo.`);
+      await cargar(true);
     } catch (err) {
-      setError(formatApiError(err, "No se pudo guardar el equipo."));
+      toast.error(formatApiError(err, "No se pudo guardar el equipo."));
+    } finally {
+      setGuardandoEquipo(false);
     }
   }
 
@@ -218,10 +263,9 @@ export default function TarifasDeCosto() {
 
   if (acceso && !acceso.veTodo) {
     return (
-      <div className={c.page}>
-        <Banda acceso={acceso} titulo="Tarifas de costo" />
-        <EmptyState title="Las tarifas son de dirección y contabilidad" description="Aquí se ven sueldos, así que no están abiertas a todos." />
-      </div>
+      <PaginaCostos acceso={acceso} titulo="Tarifas de costo">
+        <EmptyState tone="neutral" title="Las tarifas son de dirección y contabilidad" description="Aquí se ven sueldos, así que no están abiertas a todos." />
+      </PaginaCostos>
     );
   }
 
@@ -249,22 +293,33 @@ export default function TarifasDeCosto() {
     ) : null;
 
   return (
-    <div className={c.page}>
-      <Banda
-        acceso={acceso}
-        titulo="Tarifas de costo"
-        subtitulo="Lo que de verdad cuesta una hora, un kilómetro o un día de equipo. Calculado con el método del Reglamento de Obras Públicas."
-      >
-        <div className={c.kpis}>
-          <Kpi cifra={f?.fsr.toFixed(2) ?? "—"} texto="Factor de salario real" />
-          <Kpi cifra={f ? `${f.tp} ÷ ${f.tl}` : "—"} texto="Días pagados ÷ trabajados" />
-          <Kpi cifra={form ? `${form.ps} %` : "—"} texto={av?.psSinValidar ? "Cuotas: sin validar" : "Cuotas: validadas"} tono={av?.psSinValidar ? "atencion" : "ok"} />
-          <Kpi cifra={form?.indirectoPct ? `${form.indirectoPct} %` : "—"} texto="Indirectos del año" />
-        </div>
-      </Banda>
-
-      {error ? <Aviso tono="danger" role="alert">{error}</Aviso> : null}
-      {aviso ? <Aviso tono="success">{aviso}</Aviso> : null}
+    <PaginaCostos
+      acceso={acceso}
+      titulo="Tarifas de costo"
+      subtitulo="Lo que de verdad cuesta una hora, un kilómetro o un día de equipo. Calculado con el método del Reglamento de Obras Públicas."
+      cifras={
+        <StatRow cols={4} ariaLabel="Factores del año">
+          <Stat label="factor de salario real" value={f?.fsr.toFixed(2) ?? "—"} loading={!f && !error} icon={<FunctionsRoundedIcon />} iconTone="info" />
+          <Stat label="días pagados ÷ trabajados" value={f ? `${f.tp} ÷ ${f.tl}` : "—"} loading={!f && !error} icon={<CalendarMonthOutlinedIcon />} iconTone="violet" />
+          <Stat
+            label={av?.psSinValidar ? "cuotas, sin validar" : "cuotas, validadas"}
+            value={form ? `${form.ps} %` : "—"}
+            loading={!f && !error}
+            icon={<HealthAndSafetyOutlinedIcon />}
+            iconTone={av?.psSinValidar ? "warning" : "success"}
+          />
+          <Stat label="indirectos del año" value={form?.indirectoPct ? `${form.indirectoPct} %` : "—"} loading={!f && !error} icon={<PercentRoundedIcon />} iconTone="neutral" />
+        </StatRow>
+      }
+      aviso={
+        error ? (
+          <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+            {error}
+          </Alert>
+        ) : null
+      }
+    >
+      <div className={c.page}>
       {av?.psSinValidar ? (
         <Aviso tono="warning" titulo="Cifras provisionales.">
           Las cuotas de IMSS e Infonavit son un supuesto de 25 % hasta que la contadora capture lo que se paga en el SUA.
@@ -277,9 +332,7 @@ export default function TarifasDeCosto() {
       ) : null}
 
       {!datos || !form ? (
-        <section className={c.card}>
-          <SkeletonRows rows={5} />
-        </section>
+        error ? null : <SkeletonRows rows={5} label="Cargando tarifas" />
       ) : (
         <>
           <div className={c.cols3}>
@@ -305,7 +358,7 @@ export default function TarifasDeCosto() {
               <h2 className={c.cardTitle}>Vehículos y herramienta mayor</h2>
               {!datos.equipos.length ? (
                 <p className={c.hint}>
-                  Aún no hay fichas. {av?.vehiculosSinFicha ? `${av.vehiculosSinFicha} vehículo sin ficha.` : ""} Da de alta uno con su valor, vida útil y consumo para sacar su costo.
+                  Aún no hay fichas. {av?.vehiculosSinFicha ? `${contar(av.vehiculosSinFicha, "vehículo", "vehículos")} sin ficha.` : ""} Da de alta uno con su valor, vida útil y consumo para sacar su costo.
                 </p>
               ) : (
                 <div className={c.lista}>
@@ -318,7 +371,7 @@ export default function TarifasDeCosto() {
                           variant="ghost"
                           size="sm"
                           aria-label={`Quitar ${q.nombre}`}
-                          onClick={() => token && void quitarEquipo(token, q.id).then(cargar)}
+                          onClick={() => void quitar(q)}
                         >
                           Quitar
                         </Button>
@@ -386,8 +439,8 @@ export default function TarifasDeCosto() {
               {campo("otrosDias", "Permisos al año", "días")}
               {campo("aguinaldoDias", "Aguinaldo", "días")}
               {campo("primaVacacional", "Prima vacacional", "%")}
-              {campo("kh", "Herramienta menor", "% Mo")}
-              {campo("ks", "Equipo de seguridad", "% Mo")}
+              {campo("kh", "Herramienta menor", "% de mano de obra")}
+              {campo("ks", "Equipo de seguridad", "% de mano de obra")}
               {campo("indirectoPct", "Indirectos del año", "%")}
               {campo("tasaInteres", "Tasa anual", "%")}
             </div>
@@ -451,7 +504,7 @@ export default function TarifasDeCosto() {
                     </td>
                     <td className={c.der}>
                       {pesos2(k.costoHora)}
-                      <small>{k.origenTarifa === "REFERENCIA" ? "Por referencia" : "Promedio real"}</small>
+                      <small>{k.origenTarifa === "REFERENCIA" ? "Por referencia" : k.costoHora ? "Promedio real" : "Faltan sueldos"}</small>
                     </td>
                   </tr>
                 ))}
@@ -505,25 +558,25 @@ export default function TarifasDeCosto() {
         </>
       )}
 
-      <Dialogo
-        abierto={Boolean(equipo)}
-        titulo="Agregar equipo"
-        descripcion="Con esto se saca su costo por km o por día. Lo de consumo es opcional para herramienta."
-        onCerrar={() => setEquipo(null)}
-        onEnviar={() => void guardarEquipo()}
-        acciones={
+      </div>
+      <Modal
+        open={Boolean(equipo)}
+        onClose={() => setEquipo(null)}
+        title="Agregar equipo"
+        description="Con esto se saca su costo por km o por día. Lo de consumo es opcional para herramienta."
+        size="lg"
+        dirty={Boolean(equipo?.nombre || equipo?.valor)}
+        footer={
           <>
-            <Button variant="ghost" onClick={() => setEquipo(null)}>
-              Cancelar
-            </Button>
-            <Button variant="primary" type="submit">
+            <Button onClick={() => setEquipo(null)}>Cancelar</Button>
+            <Button variant="primary" type="submit" form="equipo-nuevo" loading={guardandoEquipo}>
               Guardar
             </Button>
           </>
         }
       >
         {equipo ? (
-          <div className={c.campos}>
+          <form id="equipo-nuevo" className={c.campos} onSubmit={(e) => void guardarEquipo(e)}>
             <label className={c.campo} htmlFor="e-tipo">
               Tipo
               <select
@@ -566,11 +619,11 @@ export default function TarifasDeCosto() {
             ) : null}
             {campoEquipo("valor", "Valor nuevo ($)")}
             {campoEquipo("rescatePct", "Rescate al final (%)")}
-            {campoEquipo("vidaUnidades", `Vida útil (${UNIDAD_TEXTO[equipo.unidad]}s)`)}
-            {campoEquipo("unidadesAnio", `Uso al año (${UNIDAD_TEXTO[equipo.unidad]}s)`)}
+            {campoEquipo("vidaUnidades", `Vida útil (${enPlural(equipo.unidad)})`)}
+            {campoEquipo("unidadesAnio", `Uso al año (${enPlural(equipo.unidad)})`)}
             {campoEquipo("tasaInteres", "Tasa anual (%)")}
             {campoEquipo("primaSeguro", "Seguro anual (% del valor)")}
-            {campoEquipo("ko", "Mantenimiento (Ko)")}
+            {campoEquipo("ko", "Mantenimiento (veces el desgaste)")}
             {campoEquipo("otrosAnuales", "Tenencia y otros al año ($)")}
             {equipo.tipo === "VEHICULO" ? (
               <>
@@ -582,9 +635,9 @@ export default function TarifasDeCosto() {
                 {campoEquipo("vidaLlantasUnidades", "Vida de las llantas (km)")}
               </>
             ) : null}
-          </div>
+          </form>
         ) : null}
-      </Dialogo>
-    </div>
+      </Modal>
+    </PaginaCostos>
   );
 }

@@ -111,6 +111,7 @@ export const GRUPOS_CONTABILIDAD: NavGroup[] = [
       { id: "proveedores", label: "Proveedores", href: "/erp/contabilidad/proveedores", permissions: VER_FACTURACION },
       { id: "prenomina", label: "Pago al personal", href: "/erp/contabilidad/pre-nomina", permissions: VER_NOMINA },
       { id: "proyectos", label: "Costos por proyecto", href: "/erp/contabilidad/proyectos", permissions: VER_CONTABILIDAD },
+      { id: "horas", label: "Horas sin proyecto", href: "/erp/costos", permissions: VER_CONTABILIDAD },
       { id: "presupuestos", label: "Presupuestos", href: "/erp/contabilidad/presupuestos", permissions: VER_CONTABILIDAD },
       { id: "reportes", label: "Informes", href: "/erp/contabilidad/reportes", permissions: VER_CONTABILIDAD },
       { id: "auditoria", label: "Quién cambió qué", href: "/erp/contabilidad/auditoria", permissions: VER_AUDITORIA },

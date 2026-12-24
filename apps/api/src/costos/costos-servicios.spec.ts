@@ -71,6 +71,7 @@ function prismaFalso(semilla: Partial<Record<string, any[]>> = {}) {
     toolInventoryItem: { findMany: jest.fn(async () => []) },
     user: {
       findMany: jest.fn(async () => t.usuarios),
+      findUnique: jest.fn(async ({ where }: any) => t.usuarios.find((u) => u.id === where.id) ?? null),
     },
     costoActividadLiga: {
       findMany: jest.fn(async ({ where }: any = {}) =>
@@ -81,7 +82,10 @@ function prismaFalso(semilla: Partial<Record<string, any[]>> = {}) {
         if (existente) Object.assign(existente, update);
         else t.ligas.push({ ...create });
       }),
-      updateMany: jest.fn(),
+      findFirst: jest.fn(async ({ where }: any) => t.ligas.find((l) => l.activityId === where.activityId && l.tipo) ?? null),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        for (const l of t.ligas) if (l.activityId === where.activityId) Object.assign(l, data);
+      }),
     },
     activity: {
       findMany: jest.fn(async () => t.actividades),
@@ -469,7 +473,7 @@ describe('bandeja de horas sin proyecto', () => {
   };
   const ahora = new Date(Date.UTC(2026, 9, 22));
 
-  it('solo trae lo que no está ligado, de más a menos horas', async () => {
+  it('solo trae lo que no está ligado, lo más antiguo primero', async () => {
     const { servicio } = armar();
     const r = await servicio.porLigar(1, 'semana', ahora);
     expect(r.filas.map((f) => f.activityId)).toEqual([50, 52]);
@@ -541,6 +545,115 @@ describe('bandeja de horas sin proyecto', () => {
     const ia = claude();
     ia.json.mockRejectedValue(new Error('caída'));
     const { servicio } = armar(ia);
-    expect(await servicio.sugerirConIa(1, 'todo')).toMatchObject({ consultadas: 0, sugeridas: 0 });
+    expect(await servicio.sugerirConIa(1, 'todo')).toMatchObject({ consultadas: 0, sugeridas: 0, fallo: true, quedan: 1 });
+  });
+
+  describe('quién la trabajó, cuándo y cuánto cuesta', () => {
+    const conGente = (sesiones: any[] = []) => {
+      const { prisma, ia } = armar();
+      prisma.t.usuarios = [persona(7, 3500, { avatarUrl: '/f/7.jpg' }), persona(8, null)];
+      prisma.t.sesiones.push(...sesiones);
+      return { prisma, servicio: new CostosLigaService(prisma, ia, new CostosTarifasService(prisma)) };
+    };
+    const DIRECCION = { id: 1, isSuperAdmin: true, roleKey: 'ceo', veDinero: true };
+
+    it('cada fila dice quién, con foto, y de qué hora a qué hora', async () => {
+      const { servicio } = conGente();
+      const r = await servicio.porLigar(1, 'este-mes', ahora);
+      expect(r.mes).toEqual({ anio: 2026, mes: 10 });
+      expect(r.filas[0]).toMatchObject({
+        activityId: 50,
+        gente: [{ id: 7, nombre: 'Persona 7', avatarUrl: '/f/7.jpg' }],
+        dia: '2026-10-21',
+        inicio: hora(15).toISOString(),
+        fin: hora(19).toISOString(),
+      });
+    });
+
+    it('la más antigua va arriba aunque pese menos', async () => {
+      const { servicio, prisma } = conGente([
+        { id: 9, activityId: 60, userId: 7, startedAt: new Date(Date.UTC(2026, 9, 2, 15)), endedAt: new Date(Date.UTC(2026, 9, 2, 16)), endReason: 'FIN' },
+      ]);
+      prisma.t.actividades.push({ id: 60, anNumber: 'A-60', titulo: 'Apoyo en sitio', coreKind: 'tarea', projectId: null, clientId: null, cotizacionId: null });
+      const r = await servicio.porLigar(1, 'este-mes', ahora);
+      expect(r.filas.map((f) => f.activityId)).toEqual([60, 50, 52]);
+    });
+
+    it('lo que cuesta solo viaja a quien ve costos, y avisa de las horas sin sueldo capturado', async () => {
+      const { servicio } = conGente();
+      const r = await servicio.porLigar(1, 'este-mes', ahora, DIRECCION);
+      // 4 h × $125.19; las 3 h de la persona 8 valen cero porque no tiene sueldo.
+      expect(r.resumen).toMatchObject({ costoPorLigar: 500.76, horasSinTarifa: 3 });
+      expect(r.filas[0].costo).toBe(500.76);
+      const coordina = await servicio.porLigar(1, 'este-mes', ahora, { id: 3, roleKey: 'arquitecto' });
+      expect(JSON.stringify(coordina)).not.toMatch(/importe|costo|sueldo/i);
+    });
+  });
+
+  describe('a dónde se puede ligar', () => {
+    const conCotizacion = () => {
+      const { prisma, ia } = armar();
+      prisma.t.cotizaciones = [{ id: 42, quoteNumber: 'NEX-0042', status: 'APPROVED', projectName: 'Acceso', clientCompany: 'Colegio Andes', clientName: null, salesClient: null }];
+      prisma.t.actividades[0].titulo = 'Visita al colegio Andes';
+      return { prisma, servicio: new CostosLigaService(prisma, ia) };
+    };
+
+    it('no ofrece proyectos borrados ni archivados', async () => {
+      const { prisma, servicio } = conCotizacion();
+      await servicio.candidatos(1);
+      expect(prisma.operationalProject.findMany.mock.calls[0][0].where).toMatchObject({ deletedAt: null, archivadoAt: null });
+      expect(prisma.cotizacion.findMany.mock.calls[0][0].where).toMatchObject({ deletedAt: null });
+    });
+
+    it('la cotización dice en qué va', async () => {
+      const { servicio } = conCotizacion();
+      const r = await servicio.porLigar(1, 'este-mes', ahora, { id: 1, isSuperAdmin: true });
+      expect(r.candidatos.find((c) => c.tipo === 'COTIZACION')).toMatchObject({ id: 42, estado: 'APPROVED' });
+      expect(r.filas[0].sugerencia).toMatchObject({ tipo: 'COTIZACION', id: 42 });
+    });
+
+    it('a la gestora externa no se le ofrecen cotizaciones ni se le sugieren por su nombre', async () => {
+      const { servicio } = conCotizacion();
+      const gestora = { id: 30, roleKey: 'coord_admin', email: 'lizeth.antonio@nexara.com.mx' };
+      const r = await servicio.porLigar(1, 'este-mes', ahora, gestora);
+      expect(r.candidatos.map((c) => c.tipo)).toEqual(['PROYECTO']);
+      expect(r.filas[0].sugerencia).toBeNull();
+      await expect(servicio.decidir(1, 50, { tipo: 'COTIZACION', id: 42 }, 30, gestora)).rejects.toThrow(/no encontrada/);
+      await servicio.decidir(1, 50, { tipo: 'COTIZACION', id: 42 }, 5);
+      expect(JSON.stringify(await servicio.ligadas(1, 'este-mes', ahora, gestora))).not.toMatch(/NEX-0042/);
+    });
+  });
+
+  describe('corregir una liga', () => {
+    it('lo ya ligado se puede ver con quién lo hizo, y deshacer', async () => {
+      const { prisma, servicio } = armar();
+      prisma.t.usuarios = [persona(5, null)];
+      await servicio.decidir(1, 50, { tipo: 'PROYECTO', id: 9 }, 5);
+      const r = await servicio.ligadas(1, 'este-mes', ahora);
+      expect(r.total).toBe(1);
+      expect(r.filas[0]).toMatchObject({ activityId: 50, liga: { tipo: 'PROYECTO', id: 9, nombre: 'CCTV Norte', por: 'Persona 5' } });
+      // La 51 trae su proyecto desde la actividad: aquí no se corrige.
+      expect(r.filas.map((f) => f.activityId)).toEqual([50]);
+      await servicio.deshacer(1, 50);
+      expect((await servicio.ligadas(1, 'este-mes', ahora)).total).toBe(0);
+      expect((await servicio.porLigar(1, 'este-mes', ahora)).filas.map((f) => f.activityId)).toContain(50);
+    });
+
+    it('si otra persona ya la ligó a otra parte no se le encima; cambiarla a propósito sí', async () => {
+      const { prisma, servicio } = armar();
+      prisma.t.usuarios = [persona(5, null)];
+      await servicio.decidir(1, 50, { tipo: 'PROYECTO', id: 9 }, 5);
+      await expect(servicio.decidir(1, 50, { tipo: 'INTERNA' }, 6)).rejects.toThrow(/Persona 5 ya la ligó/);
+      expect(prisma.t.ligas[0]).toMatchObject({ tipo: 'PROYECTO', decididoPorId: 5 });
+      await servicio.decidir(1, 50, { tipo: 'INTERNA', cambiar: true }, 6);
+      expect(prisma.t.ligas[0]).toMatchObject({ tipo: 'INTERNA', proyectoId: null, decididoPorId: 6 });
+    });
+
+    it('el doble toque no cambia quién la ligó', async () => {
+      const { prisma, servicio } = armar();
+      await servicio.decidir(1, 50, { tipo: 'PROYECTO', id: 9 }, 5);
+      await servicio.decidir(1, 50, { tipo: 'PROYECTO', id: 9 }, 6);
+      expect(prisma.t.ligas[0].decididoPorId).toBe(5);
+    });
   });
 });

@@ -234,6 +234,9 @@ export const COSTOS_URL_RULES: UrlRule[] = [
   { path: '/erp/costos', scope: 'write' },
   { path: '/erp/costos/**', scope: 'write' },
   { path: '/api/costos/**', methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], scope: 'write' },
+  // El estándar de vehículos se captura en Tarifas: a quien lleva las cuentas sin administrar vehículos le respondía 403.
+  { path: '/api/vehicles/ficha/omisiones', methods: ['GET'], scope: 'read' },
+  { path: '/api/vehicles/ficha/estandar', methods: ['PUT'], scope: 'write' },
 ];
 
 /** Ventas ve los totales del proyecto que vendió, en su pestaña «Costos». Ni tarifas ni bandeja. */
