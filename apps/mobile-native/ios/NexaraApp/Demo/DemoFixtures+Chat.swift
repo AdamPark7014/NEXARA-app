@@ -189,7 +189,12 @@ extension DemoStore {
         var json = channelJSON(seed)
         var members: [DemoJSON] = []
         for memberId in memberIds {
+            // La API manda a cada quien plano (`id`, `nombre`): Android lo lee así y con eso ofrece llamar.
+            let persona = DemoData.person(memberId)
             members.append(dj([
+                "id": persona.id,
+                "nombre": persona.nombre,
+                "email": persona.email,
                 "userId": memberId,
                 "user": authorJSON(memberId),
                 "role": memberId == DemoMode.meId ? "owner" : "member",
