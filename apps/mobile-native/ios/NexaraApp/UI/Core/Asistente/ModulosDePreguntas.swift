@@ -147,7 +147,7 @@ struct ModulosDePreguntas: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(minHeight: 48)
-            .overlay(forma.strokeBorder(escribiendo ? NxColors.brand : NxColors.borderStrong, lineWidth: 1))
+            .overlay(forma.strokeBorder(escribiendo ? NxColors.brand : NxColors.campo, lineWidth: 1))
             .accessibilityLabel(varios ? ModulosIaRules.titulo(de: q) : "Otra respuesta: \(ModulosIaRules.titulo(de: q))")
     }
 
@@ -168,7 +168,7 @@ struct ModulosDePreguntas: View {
                     .frame(width: 110, height: 52)
                     .overlay(
                         RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                            .strokeBorder(escribiendo ? NxColors.brand : NxColors.borderStrong, lineWidth: 1)
+                            .strokeBorder(escribiendo ? NxColors.brand : NxColors.campo, lineWidth: 1)
                     )
                     .accessibilityLabel(ModulosIaRules.titulo(de: q))
                 redondo("plus", "Uno más", activo: valor < 9999) { poner(String(valor + 1), en: q) }

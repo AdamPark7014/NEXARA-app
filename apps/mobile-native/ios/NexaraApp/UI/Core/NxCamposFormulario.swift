@@ -124,8 +124,8 @@ struct NxOutlinedCampo: View {
                 .accessibilityHidden(true)
         }
         .background(
-            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
+            RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
+                .strokeBorder(focused ? NxColors.brand : NxColors.campo, lineWidth: focused ? 2 : 1)
         )
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
@@ -221,8 +221,8 @@ struct NxFechaCampo: View {
                 .accessibilityHidden(true)
         }
         .background(
-            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+            RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
+                .strokeBorder(NxColors.campo, lineWidth: 1)
         )
         .contentShape(Rectangle())
         .onTapGesture { abrir() }

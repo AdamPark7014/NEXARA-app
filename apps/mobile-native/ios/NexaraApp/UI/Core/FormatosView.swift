@@ -212,7 +212,7 @@ struct FormatosView: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .overlay(
                     RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                        .strokeBorder(NxColors.campo, lineWidth: 1)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
@@ -267,7 +267,7 @@ struct FormatosView: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                    .strokeBorder(NxColors.campo, lineWidth: 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
@@ -383,7 +383,7 @@ struct FormatosView: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .overlay(
                     RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                        .strokeBorder(NxColors.campo, lineWidth: 1)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }

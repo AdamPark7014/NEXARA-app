@@ -104,7 +104,7 @@ struct HerrCampoContorno: View {
 
     private var borde: Color {
         if !habilitado { return NxColors.fg.opacity(0.12) }
-        return enfocado ? NxColors.brand : NxColors.borderStrong
+        return enfocado ? NxColors.brand : NxColors.campo
     }
 
     var body: some View {

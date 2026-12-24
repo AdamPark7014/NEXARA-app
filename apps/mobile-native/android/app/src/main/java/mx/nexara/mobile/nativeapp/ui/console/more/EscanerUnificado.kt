@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -90,17 +93,7 @@ internal fun EscanerDeCodigos(
         }
     }
 
-    MoreTarjeta(modifier = modifier) {
-        Text(
-            titulo,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = NxColors.Slate,
-        )
-        Text(
-            EscaneoRules.subtituloEscaner(enAlmacen, puedeAlmacen),
-            style = MaterialTheme.typography.labelMedium,
-            color = NxColors.Muted,
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         EscanearOEscribirCodigo(
             titulo = titulo,
             // Code 128 va en los dos: con Almacén se suman EAN/UPC de los artículos.
@@ -110,6 +103,7 @@ internal fun EscanerDeCodigos(
             etiquetaCampo = if (puedeAlmacen) "Código de barras o etiqueta" else "Código de la etiqueta",
             mayusculas = !enAlmacen,
         )
+        if (error != null || aviso != null || resultado != null) MoreTarjeta {
         error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         aviso?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.SuccessText)
@@ -166,6 +160,7 @@ internal fun EscanerDeCodigos(
                 }
             }
             null -> Unit
+        }
         }
     }
 }

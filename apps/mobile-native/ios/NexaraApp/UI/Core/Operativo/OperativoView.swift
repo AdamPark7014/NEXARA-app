@@ -20,12 +20,23 @@ struct OperativoView: View {
                 if let aviso = modelo.aviso {
                     MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil }
                 }
+                cuales
                 contenido
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.screenH)
         }
         .nxScreenBackground()
+        // Comercial y Operativo son dos áreas con su propio cuadro en Módulos: cada una con su título y sin selector.
+        .preference(key: NxTituloDeAreaKey.self, value: OperativoRules.area(de: vista) == .comercial ? "Comercial" : nil)
+        .nxAddButton(alta, visible: vista != .prospectos) {
+            switch vista {
+            case .tareas: modelo.nueva(comercial: false)
+            case .comercial: modelo.nueva(comercial: true)
+            case .clientes: modelo.altaDeCliente()
+            case .prospectos: break
+            }
+        }
         .refreshable { await modelo.cargar() }
         .avisoSnackbar($modelo.listo)
         .navigationDestination(item: $destino) { d in pantalla(d) }
@@ -73,23 +84,12 @@ struct OperativoView: View {
     @ViewBuilder
     private var filtros: some View {
         let area = OperativoRules.area(de: vista)
-        Picker("Área", selection: Binding(
-            get: { area },
-            set: { nueva in
-                if nueva != area, let primera = nueva.vistas.first { modelo.cambiar(a: primera) }
-            }
-        )) {
-            ForEach(OperativoRules.Area.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("operativo-area")
         if area.vistas.count > 1 {
             FilaDePastillasDeConsulta(pastillas: area.vistas.map(pastilla), alBorde: true)
         }
         if vista == .clientes && (!buscar.isEmpty || (modelo.clientes?.count ?? 0) > 8) {
             NxSearchField(text: $buscar, placeholder: "Cliente, contacto, teléfono o RFC")
         }
-        alta
     }
 
     private func pastilla(_ v: OperativoRules.Vista) -> PastillaDeConsulta {
@@ -103,26 +103,30 @@ struct OperativoView: View {
         return PastillaDeConsulta(etiqueta: v.rawValue, conteo: n > 0 ? n : nil, seleccionada: v == vista, onClick: { modelo.cambiar(a: v) })
     }
 
-    @ViewBuilder
-    private var alta: some View {
+    private var alta: String {
         switch vista {
-        case .tareas:
-            NxSecondaryButton("Nueva tarea", systemImage: "plus", fullWidth: true) { modelo.nueva(comercial: false) }
-                .accessibilityIdentifier("operativo-nueva-tarea")
-            abiertasOTerminadas
-        case .comercial:
-            NxSecondaryButton("Nueva venta", systemImage: "plus", fullWidth: true) { modelo.nueva(comercial: true) }
-            abiertasOTerminadas
-        case .clientes:
-            NxSecondaryButton("Nuevo cliente final", systemImage: "plus", fullWidth: true) { modelo.altaDeCliente() }
-            NxSegmented(options: ["Vigentes", "Archivados"], selectedIndex: modelo.archivados ? 1 : 0, onSelect: { modelo.ver(archivados: $0 == 1) })
-        case .prospectos:
-            EmptyView()
+        case .tareas: return "Nueva tarea"
+        case .comercial: return "Nueva venta"
+        case .clientes, .prospectos: return "Nuevo cliente final"
         }
     }
 
-    private var abiertasOTerminadas: some View {
-        NxSegmented(options: ["Abiertas", "Terminadas"], selectedIndex: modelo.terminadas ? 1 : 0, onSelect: { modelo.ver(terminadas: $0 == 1) })
+    /// Lo archivado o terminado se pide con la acción del encabezado, no con otra fila de filtros.
+    @ViewBuilder
+    private var cuales: some View {
+        if vista == .clientes, buscar.isEmpty {
+            NxSeccionMaqueta(
+                modelo.archivados ? "Archivados" : "Vigentes",
+                accion: modelo.archivados ? "Ver vigentes" : "Ver archivados",
+                onAccion: { modelo.ver(archivados: !modelo.archivados) }
+            ) { EmptyView() }
+        } else if vista == .tareas || vista == .comercial {
+            NxSeccionMaqueta(
+                modelo.terminadas ? "Terminadas" : "Abiertas",
+                accion: modelo.terminadas ? "Ver abiertas" : "Ver terminadas",
+                onAccion: { modelo.ver(terminadas: !modelo.terminadas) }
+            ) { EmptyView() }
+        }
     }
 
     // MARK: Listas
@@ -155,9 +159,9 @@ struct OperativoView: View {
         if l.isEmpty {
             sinClientes
         } else {
-            NxFormGroup(footer: "\(l.count) \(l.count == 1 ? "cliente" : "clientes")") {
+            NxAgrupada(pie: "\(l.count) \(l.count == 1 ? "cliente" : "clientes")", vidrio: true) {
                 ForEach(Array(l.enumerated()), id: \.element.id) { i, c in
-                    if i > 0 { NxInsetDivider() }
+                    if i > 0 { NxAgrupadaDivisor() }
                     fila(c)
                 }
             }
@@ -219,39 +223,27 @@ struct OperativoView: View {
                 systemImage: CoreExtraModule.operativo.systemImage
             )
         } else {
-            MoreCabecera(titulo: modelo.terminadas ? "Terminadas" : "Abiertas", trailing: "\(l.count)")
-            ForEach(l) { a in
-                Button { destino = .actividad(a.id) } label: { TarjetaActividad(actividad: a, hoy: modelo.hoy) }
-                    .buttonStyle(NxPressableStyle())
+            NxAgrupada(vidrio: true) {
+                ForEach(Array(l.enumerated()), id: \.element.id) { i, a in
+                    if i > 0 { NxAgrupadaDivisor() }
+                    filaDeActividad(a)
+                }
             }
         }
     }
-}
 
-private struct TarjetaActividad: View {
-    let actividad: OperativoActividad
-    let hoy: String
-
-    var body: some View {
-        let marca = OperativoRules.marcaDeVenta(abierta: actividad.abierta, estatus: actividad.estatus, entrega: actividad.entrega, hoy: hoy)
-        let sub = OperativoRules.subtitulo(actividad)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                Text(actividad.titulo?.nilSiVacio ?? "Sin título")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let marca {
-                    NxStatusChip(text: marca.texto, tone: marca.tono).fixedSize()
-                }
+    private func filaDeActividad(_ a: OperativoActividad) -> some View {
+        let marca = OperativoRules.marcaDeVenta(abierta: a.abierta, estatus: a.estatus, entrega: a.entrega, hoy: modelo.hoy)
+        let sub = OperativoRules.subtitulo(a)
+        return NxFila(
+            titulo: a.titulo?.nilSiVacio ?? "Sin título",
+            subtitulo: sub.isEmpty ? nil : sub,
+            chevron: marca == nil,
+            onClick: { destino = .actividad(a.id) },
+            leading: { NxIconoTintado(clave: vista == .comercial ? "comercial" : "operativo") },
+            trailing: {
+                if let marca { NxStatusChip(text: marca.texto, tone: marca.tono).fixedSize() }
             }
-            if !sub.isEmpty {
-                Text(sub).font(NxType.bodySmall).foregroundStyle(NxColors.muted).multilineTextAlignment(.leading).lineLimit(2)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCard(padding: NxSpacing.screenH)
+        )
     }
 }

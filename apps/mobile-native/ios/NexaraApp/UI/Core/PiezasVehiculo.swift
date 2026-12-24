@@ -116,7 +116,7 @@ struct CampoVehiculo: View {
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .overlay {
                 RoundedRectangle(cornerRadius: radioCampo, style: .continuous)
-                    .strokeBorder(enfocado ? NxColors.brand : NxColors.borderStrong, lineWidth: enfocado ? 2 : 1)
+                    .strokeBorder(enfocado ? NxColors.brand : NxColors.campo, lineWidth: enfocado ? 2 : 1)
             }
             .contentShape(Rectangle())
             .onTapGesture { if habilitado { enfocado = true } }
@@ -140,7 +140,7 @@ struct CampoSinImporte: View {
                 .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: radioCampo, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: radioCampo, style: .continuous)
-                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                        .strokeBorder(NxColors.campo, lineWidth: 1)
                 }
         }
     }
@@ -177,7 +177,7 @@ struct CampoNivelGasolina: View {
                 .contentShape(Rectangle())
                 .overlay {
                     RoundedRectangle(cornerRadius: radioCampo, style: .continuous)
-                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                        .strokeBorder(NxColors.campo, lineWidth: 1)
                 }
             }
             .disabled(!habilitado)
@@ -243,7 +243,7 @@ struct CasillaFotoVehiculo: View {
             .overlay {
                 RoundedRectangle(cornerRadius: radioTarjeta, style: .continuous)
                     .strokeBorder(
-                        NxColors.borderStrong,
+                        NxColors.campo,
                         style: StrokeStyle(lineWidth: 1, dash: foto == nil ? [5, 4] : [])
                     )
             }

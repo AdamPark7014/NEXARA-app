@@ -88,7 +88,7 @@ private struct GrupoDeDecisiones: View {
     let onRevisar: (ElementoDecision) -> Void
 
     var body: some View {
-        NxAgrupada(titulo: grupo.titulo, subtitulo: DecisionesRules.resumenGrupo(grupo)) {
+        NxAgrupada(titulo: grupo.titulo, subtitulo: DecisionesRules.resumenGrupo(grupo), vidrio: true) {
             ForEach(Array(grupo.elementos.enumerated()), id: \.element.id) { indice, elemento in
                 if indice > 0 { NxAgrupadaDivisor() }
                 FilaDeDecision(
@@ -169,7 +169,7 @@ struct FilaDeDecision: View {
         let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre)
         let secundario = linea ?? DecisionesRules.lineaSecundaria(elemento)
 
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
+        VStack(alignment: .leading, spacing: 0) {
             if soloAcciones {
                 if let motivoNo = botones.motivoNo {
                     Text(motivoNo)
@@ -209,7 +209,7 @@ struct FilaDeDecision: View {
         }
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.top, soloAcciones ? 0 : NxSpacing.m)
-        .padding(.bottom, NxSpacing.m)
+        .padding(.bottom, botones.hayAccion ? 4 : NxSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .alert(DecisionesRules.tituloElemento(elemento), isPresented: $confirmando) {
             Button("Cancelar", role: .cancel) {}
@@ -221,35 +221,40 @@ struct FilaDeDecision: View {
 
     @ViewBuilder
     private func acciones(_ botones: DecisionesRules.Botones) -> some View {
-        if botones.revisar && grupo.clave != .cotizaciones {
-            NxSecondaryButton(DecisionesRules.textoRevisar, fullWidth: true, action: onRevisar)
-        } else if botones.revisar {
-            NavigationLink {
-                CotizacionDetalleView(cotizacionId: elemento.id, onCambio: {})
-                    .nxBrandNavBar(title: "Cotización")
-            } label: {
-                Text(DecisionesRules.textoRevisar)
-                    .font(NxType.labelLarge)
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
-                    .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Abre la cotización para revisarla")
-        } else {
-            HStack(spacing: NxSpacing.s) {
+        // Acciones de renglón (maqueta v4): a la derecha y suaves; el par de botones grandes por solicitud llenaba la pantalla.
+        HStack(spacing: NxSpacing.s) {
+            Spacer(minLength: 0)
+            if botones.revisar && grupo.clave != .cotizaciones {
+                NxBotonDeFila(titulo: DecisionesRules.textoRevisar, accion: onRevisar)
+            } else if botones.revisar {
+                NavigationLink {
+                    CotizacionDetalleView(cotizacionId: elemento.id, onCambio: {})
+                        .nxBrandNavBar(title: "Cotización")
+                } label: {
+                    Text(DecisionesRules.textoRevisar)
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(NxColors.brandSoft, in: Capsule())
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Abre la cotización para revisarla")
+            } else {
                 if botones.rechazar {
-                    NxSecondaryButton(
-                        DecisionesRules.textoRechazar,
-                        enabled: !ocupado,
-                        fullWidth: true,
-                        tint: NxColors.dangerText,
-                        action: onRechazar
-                    )
+                    Button(DecisionesRules.textoRechazar, action: onRechazar)
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(ocupado ? NxColors.fg2 : NxColors.dangerText)
+                        .padding(.horizontal, 8)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .disabled(ocupado)
                 }
                 if let principal = botones.principal {
-                    NxPrimaryButton(principal, loading: enCamino, enabled: !ocupado || enCamino, fullWidth: true) {
+                    NxBotonDeFila(titulo: enCamino ? "Enviando…" : principal, habilitado: !ocupado && !enCamino) {
                         if elemento.confirmar != nil { confirmando = true } else { onAprobar() }
                     }
                 }

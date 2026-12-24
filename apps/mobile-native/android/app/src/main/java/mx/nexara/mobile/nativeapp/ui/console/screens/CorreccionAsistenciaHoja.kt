@@ -320,7 +320,7 @@ private fun FormularioCorreccion(
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NxColors.Brand,
-                unfocusedBorderColor = NxColors.BorderStrong,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 cursorColor = NxColors.Brand,
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -399,7 +399,7 @@ private fun CampoHora(
             shape = NxShapes.Field,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NxColors.Brand,
-                unfocusedBorderColor = NxColors.BorderStrong,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 disabledTextColor = NxColors.Slate,
                 disabledBorderColor = NxColors.BorderStrong,
                 disabledLabelColor = NxColors.Muted,

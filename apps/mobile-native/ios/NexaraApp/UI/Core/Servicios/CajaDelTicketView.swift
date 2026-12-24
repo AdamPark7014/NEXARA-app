@@ -262,8 +262,8 @@ private struct CampoCaja: ViewModifier {
             .frame(minHeight: NxMetrics.minTap)
             .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
+                    .strokeBorder(NxColors.campo, lineWidth: 1)
             )
     }
 }

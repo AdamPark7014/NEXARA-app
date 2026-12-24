@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -1199,7 +1200,7 @@ private fun ProfileField(label: String, value: String, onValueChange: (String) -
         shape = NxShapes.Field,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NxColors.Brand,
-            unfocusedBorderColor = NxColors.BorderStrong,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             focusedContainerColor = NxColors.Card,
             unfocusedContainerColor = NxColors.Card,
         ),

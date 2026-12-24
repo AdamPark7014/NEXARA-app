@@ -1,16 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.operativo
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,15 +21,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalFilaDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoActividadDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
@@ -41,8 +35,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
@@ -76,6 +68,8 @@ fun OperativoScreen(
 ) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
+    // Comercial y Operativo son dos áreas con su propio cuadro en Módulos: cada una se abre con su título y sin selector.
+    LaunchedEffect(state.vista) { OperativoRules.areaVisible.value = OperativoRules.areaDe(state.vista) }
     val snackbar = rememberNxSnackbarHostState()
     LaunchedEffect(state.listo) {
         state.listo?.let {
@@ -108,14 +102,6 @@ fun OperativoScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "area") {
-                val areas = OperativoRules.Area.entries
-                NxSegmented(
-                    options = areas.map { it.etiqueta },
-                    selectedIndex = areas.indexOf(OperativoRules.areaDe(state.vista)),
-                    onSelect = { i -> if (areas[i] != OperativoRules.areaDe(state.vista)) vm.cambiarVista(areas[i].vistas.first()) },
-                )
-            }
             val vistasDelArea = OperativoRules.areaDe(state.vista).vistas
             val conBuscador = state.vista == OperativoRules.Vista.CLIENTES && (buscar.isNotEmpty() || state.clientes.orEmpty().size > 8)
             // Ola 2 (punto 6): las vistas del área en la fila compacta de filtros y, solo con más de ocho clientes, la lupa al final.
@@ -140,25 +126,18 @@ fun OperativoScreen(
                     placeholderBusqueda = "Cliente, contacto, teléfono o RFC",
                 )
             }
-            val alta = when (state.vista) {
-                OperativoRules.Vista.TAREAS -> "Nueva tarea" to { vm.nueva(comercial = false) }
-                OperativoRules.Vista.COMERCIAL -> "Nueva venta" to { vm.nueva(comercial = true) }
-                OperativoRules.Vista.CLIENTES -> "Nuevo cliente final" to { vm.altaDeCliente() }
-                OperativoRules.Vista.PROSPECTOS -> null
-            }
-            alta?.let { (texto, accion) ->
-                item(key = "nueva") { NxSecondaryButton(text = texto, icon = Icons.Outlined.Add, onClick = accion, modifier = Modifier.fillMaxWidth()) }
-                item(key = "cuales") {
-                    val deClientes = state.vista == OperativoRules.Vista.CLIENTES
-                    NxSegmented(
-                        options = if (deClientes) listOf("Vigentes", "Archivados") else listOf("Abiertas", "Terminadas"),
-                        selectedIndex = if (if (deClientes) state.archivados else state.terminadas) 1 else 0,
-                        onSelect = { i -> if (deClientes) vm.verArchivados(i == 1) else vm.verTerminadas(i == 1) },
-                    )
-                }
-            }
             state.aviso?.let { aviso -> item(key = "aviso") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAviso) } }
 
+            // Lo archivado o terminado se pide con la acción del encabezado, no con otra fila de filtros.
+            if (state.vista != OperativoRules.Vista.PROSPECTOS && buscar.isBlank()) item(key = "cuales") {
+                val deClientes = state.vista == OperativoRules.Vista.CLIENTES
+                val otros = if (deClientes) state.archivados else state.terminadas
+                NxSeccionMaqueta(
+                    titulo = if (deClientes) (if (otros) "Archivados" else "Vigentes") else (if (otros) "Terminadas" else "Abiertas"),
+                    accion = if (deClientes) (if (otros) "Ver vigentes" else "Ver archivados") else (if (otros) "Ver abiertas" else "Ver terminadas"),
+                    onAccion = { if (deClientes) vm.verArchivados(!otros) else vm.verTerminadas(!otros) },
+                ) {}
+            }
             when {
                 !cargado && state.error != null -> item(key = "error") {
                     NxEmptyState(
@@ -182,7 +161,7 @@ fun OperativoScreen(
                         }
                     } else {
                         item(key = "prospectos") {
-                            NxGrupo {
+                            NxGrupo(vidrio = true) {
                                 l.forEachIndexed { i, p ->
                                     NxFila(
                                         principal = VentasRules.quienEs(p),
@@ -201,7 +180,7 @@ fun OperativoScreen(
                         item(key = "vacio") { SinClientes(buscando = buscar.isNotBlank(), archivados = state.archivados, onArchivados = { vm.verArchivados(true) }) }
                     } else {
                         item(key = "clientes") {
-                            NxGrupo(pie = "${l.size} ${if (l.size == 1) "cliente" else "clientes"}") {
+                            NxGrupo(vidrio = true, pie = "${l.size} ${if (l.size == 1) "cliente" else "clientes"}") {
                                 l.forEachIndexed { i, c -> FilaCliente(c, separador = i < l.lastIndex) { vm.abrirCliente(c.id) } }
                             }
                         }
@@ -223,10 +202,21 @@ fun OperativoScreen(
                 }
                 else -> {
                     val l = ordenadas.orEmpty()
-                    item(key = "cab-a") { MoreCabecera(titulo = if (state.terminadas) "Terminadas" else "Abiertas", trailing = "${l.size}") }
-                    items(l, key = { "a${it.id}" }) { a -> TarjetaActividad(a, hoy) { onAbrirActividad(a.id) } }
+                    item(key = "actividades") {
+                        NxGrupo(vidrio = true) {
+                            l.forEachIndexed { i, a ->
+                                FilaActividad(a, hoy, comercial = state.vista == OperativoRules.Vista.COMERCIAL, separador = i < l.lastIndex) { onAbrirActividad(a.id) }
+                            }
+                        }
+                    }
                 }
             }
+        }
+        when (state.vista) {
+            OperativoRules.Vista.TAREAS -> MoreFab(text = "Nueva tarea", onClick = { vm.nueva(comercial = false) })
+            OperativoRules.Vista.COMERCIAL -> MoreFab(text = "Nueva venta", onClick = { vm.nueva(comercial = true) })
+            OperativoRules.Vista.CLIENTES -> MoreFab(text = "Nuevo cliente final", onClick = { vm.altaDeCliente() })
+            OperativoRules.Vista.PROSPECTOS -> Unit
         }
         NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
     }
@@ -284,23 +274,16 @@ private fun SinClientes(buscando: Boolean, archivados: Boolean, onArchivados: ()
 }
 
 @Composable
-private fun TarjetaActividad(a: OperativoActividadDto, hoy: String, onOpen: () -> Unit) {
-    MoreTarjeta(onClick = onOpen) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-            Text(
-                a.titulo?.trim().orEmpty().ifEmpty { "Sin título" },
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            OperativoRules.marcaDeVenta(a.abierta, a.estatus, a.entrega, hoy)?.let { NxStatusChip(it.texto, it.tono) }
-        }
-        OperativoRules.subtitulo(a).takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
+private fun FilaActividad(a: OperativoActividadDto, hoy: String, comercial: Boolean, separador: Boolean, onOpen: () -> Unit) {
+    val marca = OperativoRules.marcaDeVenta(a.abierta, a.estatus, a.entrega, hoy)
+    NxFila(
+        principal = a.titulo?.trim().orEmpty().ifEmpty { "Sin título" },
+        secundario = OperativoRules.subtitulo(a).takeIf { it.isNotEmpty() },
+        inicio = { NxIconoTintado(if (comercial) "comercial" else "operativo") },
+        fin = marca?.let { m -> { NxStatusChip(m.texto, m.tono) } },
+        onClick = onOpen,
+        separador = separador,
+    )
 }
 
 @Composable

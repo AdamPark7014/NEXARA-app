@@ -271,7 +271,16 @@ struct SupervisionView: View {
             let yaMando = SupervisionReglas.recibidos(datos).contains { $0.autorId == modelo.autor && $0.acceso?.editar == true }
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if modelo.ajenas.isEmpty {
-                    NxSecondaryButton("Anotar un plan", fullWidth: true) { modelo.abrir(.pegar(.ajeno)) }
+                    NxAgrupada(vidrio: true) {
+                        NxFila(
+                            titulo: "Anotar un plan",
+                            subtitulo: "El que llegó por WhatsApp o de palabra",
+                            chevron: true,
+                            onClick: { modelo.abrir(.pegar(.ajeno)) },
+                            leading: { NxIconoTintado(clave: "actividades") },
+                            trailing: { EmptyView() }
+                        )
+                    }
                 } else {
                     porMandar(modelo.ajenas, .ajeno, titulo: "\(deQuien), por revisar", boton: yaMando ? "Agregar al plan" : "Anotar el plan")
                     agregarOPegar(.ajeno)

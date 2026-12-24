@@ -503,7 +503,7 @@ private struct PersonaRow: View {
             .frame(minHeight: NxMetrics.minTap)
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                    .strokeBorder(NxColors.campo, lineWidth: 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }

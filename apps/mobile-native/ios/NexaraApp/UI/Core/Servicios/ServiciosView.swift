@@ -534,8 +534,8 @@ struct ServicioTicketView: View {
                     .padding(12)
                     .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
+                            .strokeBorder(NxColors.campo, lineWidth: 1)
                     )
                     .onChange(of: nota) { _, v in if v.count > 600 { nota = String(v.prefix(600)) } }
                 if let falta {

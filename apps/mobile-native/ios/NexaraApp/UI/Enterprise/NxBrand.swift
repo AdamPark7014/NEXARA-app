@@ -102,6 +102,8 @@ enum NxColors {
     static let borderSubtle = dyn(rgb(0x0F172A, alpha: 0.06), Color.white.opacity(0.06))
     /// Divisor de sección, contorno de campos, chips y botones de contorno: 3:1 contra la superficie (WCAG 1.4.11).
     static let borderStrong = dyn(rgb(0x7D8799), rgb(0x5F6E85))
+    /// Contorno de los campos en reposo: suave, uno solo en toda la app (Android `BorderField`).
+    static let campo = dyn(rgb(0xBCC5D2), rgb(0x3A4658))
     /// Filo de lo que debe despegarse del fondo en OSCURO (héroe de Inicio, hoja, tarjeta oscura): superficies de 1.1:1
     /// entre sí no se separan; el filo `#5F6E85` da 3.1 a 3.7:1 contra ellas (WCAG 1.4.11). En claro no se dibuja.
     static let filoDeElevacion = dyn(Color.clear, rgb(0x5F6E85))

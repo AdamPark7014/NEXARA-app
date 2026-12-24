@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -172,27 +174,27 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
             }
             if (!genteLista) {
                 item(key = "buscar") {
-                    NxFormTextField(
-                        value = consulta,
-                        onValueChange = { consulta = it },
-                        label = "Buscar persona",
-                        singleLine = true,
-                        imeAction = ImeAction.Search,
-                    )
+                    NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar persona")
                 }
                 if (personas.isNotEmpty()) {
                     item(key = "seguir") {
                         NxPrimaryButton(text = "Seguir", onClick = { genteLista = true; consulta = "" })
                     }
                 }
-                items(AsignarViaticoRules.filtrarPersonas(state.personas, consulta), key = { "p-${it.first}" }) { (id, nombre) ->
-                    NxFila(
-                        principal = nombre,
-                        negrita = false,
-                        flecha = false,
-                        fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
-                        onClick = { personas = AsignarViaticoRules.alternar(personas, id) },
-                    )
+                item(key = "personas") {
+                    val lista = AsignarViaticoRules.filtrarPersonas(state.personas, consulta)
+                    if (lista.isNotEmpty()) NxGrupo(vidrio = true) {
+                        lista.forEachIndexed { i, (id, nombre) ->
+                            NxFila(
+                                principal = nombre,
+                                inicio = { NxAvatar(nombre, lado = 36.dp) },
+                                flecha = false,
+                                fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
+                                onClick = { personas = AsignarViaticoRules.alternar(personas, id) },
+                                separador = i < lista.lastIndex,
+                            )
+                        }
+                    }
                 }
             } else {
                 item(key = "agregar") { NxTextButton(text = "Agregar a alguien más", onClick = { genteLista = false }) }

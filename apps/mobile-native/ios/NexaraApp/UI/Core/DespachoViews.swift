@@ -449,7 +449,7 @@ struct ActividadesCampoTexto: View {
 
     private var filo: Color {
         if error { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.borderStrong
+        return foco ? NxColors.brand : NxColors.campo
     }
 
     var body: some View {
