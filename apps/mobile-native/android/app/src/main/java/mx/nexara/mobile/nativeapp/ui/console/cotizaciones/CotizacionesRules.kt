@@ -651,12 +651,8 @@ object CotizacionesRules {
     }
 
     /** Qué hace y qué no hace esta pantalla: desde el teléfono se crea el borrador y se consulta; afinar la propuesta es de la computadora. */
-    fun limite(esDireccion: Boolean): String =
-        if (esDireccion) {
-            "Aquí creas borradores, consultas, marcas las ganadas y mandas el PDF. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
-        } else {
-            "Aquí creas borradores, consultas, mandas el PDF y la marcas como enviada. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
-        }
+    fun limite(): String =
+        "Aquí creas borradores, consultas, los mandas al cliente y marcas las ganadas y las perdidas. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
 
     /** La empresa todavía no tiene cotizaciones: se dice qué sigue, con el camino a la vista. */
     fun vacioSinRegistros(esDireccion: Boolean): String =
@@ -677,7 +673,7 @@ object CotizacionesRules {
     }
 
     /** Lo que se puede hacer con una cotización. Solo hay una a la vez: depende del estado. */
-    enum class Accion { MARCAR_ENVIADA, APROBAR }
+    enum class Accion { MARCAR_ENVIADA, GANAR }
 
     /** Lo mismo que exige `validarParaEnviar`. La web lo dice igual (`faltaParaEnviar`). */
     fun faltasParaEnviar(d: CotizacionDetalleDto): List<String> = listOfNotNull(
@@ -687,11 +683,11 @@ object CotizacionesRules {
 
     /**
      * Lo que la API no permite en ese estado no se ofrece (`estado-cotizacion.ts`): sale desde borrador,
-     * se aprueba una enviada. Rechazada, vencida y aprobada no tienen nada que hacer aquí.
+     * se gana una enviada, y la marca quien la lleva, igual que en la web. Lo demás va en `CotizacionSeguimientoRules`.
      */
-    fun accion(d: CotizacionDetalleDto, esDireccion: Boolean): Accion? = when (estado(d.estado)) {
+    fun accion(d: CotizacionDetalleDto): Accion? = when (estado(d.estado)) {
         Estado.BORRADOR -> Accion.MARCAR_ENVIADA.takeIf { faltasParaEnviar(d).isEmpty() }
-        Estado.ENVIADA -> Accion.APROBAR.takeIf { esDireccion }
+        Estado.ENVIADA -> Accion.GANAR
         else -> null
     }
 
@@ -707,9 +703,9 @@ object CotizacionesRules {
         return "Para marcarla como enviada falta ${faltas.joinToString(" y ")}: tócala en «Editar»."
     }
 
-    fun confirmacionAprobar(d: CotizacionDetalleDto): String {
+    fun confirmacionGanar(d: CotizacionDetalleDto): String {
         val cliente = d.clientCompany?.trim()?.ifEmpty { null } ?: d.clientName?.trim()?.ifEmpty { null } ?: "el cliente"
-        return "Vas a marcar ${d.folio?.trim()?.ifEmpty { null } ?: "esta cotización"} por ${pesos(d.total)} de $cliente como ganada. " +
+        return "Vas a marcar ${d.folio?.trim()?.ifEmpty { null } ?: "esta cotización"} por ${pesos(d.total)} de $cliente como ganada y se crea su proyecto. " +
             "Ya no se reabre."
     }
 
@@ -717,7 +713,18 @@ object CotizacionesRules {
 
     const val AVISO_ENVIADA = "Marcada como enviada: arranca su seguimiento."
 
-    const val AVISO_APROBADA = "Cotización ganada."
+    /** Ganarla y crear su proyecto son dos pasos: si solo falló el segundo, se dice. */
+    fun avisoDeGanada(errorProyecto: String?): String =
+        errorProyecto?.trim()?.ifEmpty { null }?.let { "Cotización ganada, pero el proyecto no se pudo crear: $it" }
+            ?: "Cotización ganada. Se creó su proyecto."
+
+    /** Cómo aceptó el cliente (`MEDIOS_ACEPTACION` del servidor), con las palabras de la web. */
+    enum class MedioAceptacion(val clave: String, val etiqueta: String) {
+        FIRMA("FIRMA", "Firmó el enlace"),
+        WHATSAPP("WHATSAPP", "Por WhatsApp"),
+        CORREO("CORREO", "Por correo"),
+        EN_PERSONA("EN_PERSONA", "En persona"),
+    }
 
     private val ESPANOL = Locale.forLanguageTag("es-MX")
     private val FORMATO_CORTO = NxFormat.patron("d MMM")

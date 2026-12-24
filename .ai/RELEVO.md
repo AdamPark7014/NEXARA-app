@@ -6,6 +6,13 @@
   - Tiempo (`tiempo-entrega.ts`): un documento que dice cuántas hojas o entregables trae cuenta cada uno a 20 min, la tarifa que ya tenía un reporte (10 hojas = 3 h 20). Si no lo dice, el desglose pide escribirlo. Imprimir, copiar o firmar no cuenta.
   - Traslado (`traslado-destino.ts`): si el título no alcanza, se busca el nombre completo del cliente en las indicaciones (`GET activities/traslado-propuesta` acepta `indicaciones`, opcional). Un lugar suelto en las indicaciones no liga, para no cargarlo a quien no es. Si el cliente no está dado de alta, el aviso dice elegir «De oficina» y ligarlo después.
   - Plataformas: API, web, Android e iOS hecho; las apps publicadas reciben la búsqueda en indicaciones al guardar.
+- **23-12 23:38 México / 24-12 05:38 UTC (claude-code, nube, hilo «Igualar la app con la web»). Cotizaciones: Android ya hace todo el seguimiento, y en las dos apps gana o pierde quien la lleva, como en la web. En main, SIN PUBLICAR. Sin migración.**
+  - Android, al pie de la ficha, «Otras acciones»: pasar a un compañero, marcar como revisada, la perdimos (con motivo), descartar y retomar como borrador. iOS ya las tenía.
+  - «La ganamos» en Android usaba `aprobar`, que no crea el proyecto; ahora usa `ganar`, pregunta cómo aceptó el cliente y dice si el proyecto no se pudo crear.
+  - Las dos apps solo dejaban decir «ganada» o «perdida» a dirección; la web y la API lo permiten a quien tiene cotizaciones. Se quitó ese candado de las apps. La firma por monto o margen la sigue exigiendo la API.
+  - Pruebas: 40 de reglas de Android en verde; iOS, revisión estática. La compilación de las dos la dice la CI. NO visto en un teléfono.
+  - Falta contra la web: revisión nueva de una enviada sin editarla, plantillas y paquetes, objetivo, alcance y términos, planos, y reintentar el proyecto de una ganada.
+  - Plataformas: Web y API no cambian; Android hecho; iOS hecho.
 - **23-12 23:22 México / 24-12 05:22 UTC (claude-code, nube, hilo «Resolver quejas del grupo de WhatsApp»). La jornada de día ya no se cierra sola a las 14 h de haber entrado. En main, SIN DESPLEGAR. Sin migración.**
   - Queja del 21-12: «ya se cerró nuestra jornada desde las 3pm» mientras seguían en carretera. Era cierta: `cerrarJornadasDeNocheOlvidadas` (cada hora) cerraba cualquier jornada con 14 h desde la entrada, aunque fuera de día. Quien entraba a las 6:00 quedaba cerrado a las 20:05 con salida inventada a las 15:00, y ya no podía escribir nada.
   - Ahora la de día de hoy se queda abierta hasta su salida o hasta las 23:30. La de noche y la que quedó abierta de otro día se siguen cerrando igual.

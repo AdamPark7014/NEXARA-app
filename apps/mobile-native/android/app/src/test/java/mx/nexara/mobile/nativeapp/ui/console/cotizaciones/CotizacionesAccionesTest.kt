@@ -30,24 +30,21 @@ class CotizacionesAccionesTest {
     )
 
     @Test
-    fun `un borrador listo se marca como enviado, sea quien sea`() {
-        assertEquals(Accion.MARCAR_ENVIADA, CotizacionesRules.accion(cotizacion("BORRADOR"), esDireccion = false))
-        assertEquals(Accion.MARCAR_ENVIADA, CotizacionesRules.accion(cotizacion("BORRADOR"), esDireccion = true))
+    fun `un borrador listo se marca como enviado`() {
+        assertEquals(Accion.MARCAR_ENVIADA, CotizacionesRules.accion(cotizacion("BORRADOR")))
         // La base guarda el enum en inglés.
-        assertEquals(Accion.MARCAR_ENVIADA, CotizacionesRules.accion(cotizacion("DRAFT"), esDireccion = false))
+        assertEquals(Accion.MARCAR_ENVIADA, CotizacionesRules.accion(cotizacion("DRAFT")))
     }
 
     @Test
-    fun `solo direccion aprueba, y solo una enviada`() {
-        assertEquals(Accion.APROBAR, CotizacionesRules.accion(cotizacion("ENVIADA"), esDireccion = true))
-        assertNull(CotizacionesRules.accion(cotizacion("ENVIADA"), esDireccion = false))
+    fun `una enviada la gana quien la lleva, como en la web`() {
+        assertEquals(Accion.GANAR, CotizacionesRules.accion(cotizacion("ENVIADA")))
     }
 
     @Test
     fun `lo cerrado no ofrece nada`() {
         for (estado in listOf("APROBADA", "RECHAZADA", "VENCIDA", null, "RARO")) {
-            assertNull(CotizacionesRules.accion(cotizacion(estado), esDireccion = true))
-            assertNull(CotizacionesRules.accion(cotizacion(estado), esDireccion = false))
+            assertNull(CotizacionesRules.accion(cotizacion(estado)))
         }
     }
 
@@ -55,8 +52,8 @@ class CotizacionesAccionesTest {
     fun `un borrador al que le falta algo no ofrece un boton que fallaria`() {
         val sinCliente = cotizacion("BORRADOR", cliente = null)
         val sinPartidas = cotizacion("BORRADOR", grupos = emptyList())
-        assertNull(CotizacionesRules.accion(sinCliente, esDireccion = true))
-        assertNull(CotizacionesRules.accion(sinPartidas, esDireccion = true))
+        assertNull(CotizacionesRules.accion(sinCliente))
+        assertNull(CotizacionesRules.accion(sinPartidas))
         assertEquals(listOf("elegir o crear el cliente"), CotizacionesRules.faltasParaEnviar(sinCliente))
         assertEquals(listOf("al menos una partida"), CotizacionesRules.faltasParaEnviar(sinPartidas))
     }
@@ -82,8 +79,8 @@ class CotizacionesAccionesTest {
     }
 
     @Test
-    fun `aprobar dice que, cuanto y de quien`() {
-        val texto = CotizacionesRules.confirmacionAprobar(cotizacion("ENVIADA"))
+    fun `ganar dice que, cuanto y de quien`() {
+        val texto = CotizacionesRules.confirmacionGanar(cotizacion("ENVIADA"))
         assertTrue(texto, texto.contains("NEX-0007"))
         assertTrue(texto, texto.contains("$1,500.50"))
         assertTrue(texto, texto.contains("BUAP"))
@@ -105,13 +102,10 @@ class CotizacionesAccionesTest {
     }
 
     @Test
-    fun `el pie dice que aprobar es de direccion`() {
-        assertTrue(CotizacionesRules.limite(esDireccion = true).contains("marcas las ganadas"))
-        assertFalse(CotizacionesRules.limite(esDireccion = false).contains("marcas las ganadas"))
-        assertTrue(CotizacionesRules.limite(esDireccion = false).contains("marcas como enviada"))
-        // Ahora también se crean borradores desde aquí, y lo que se afina sigue en la computadora.
-        assertTrue(CotizacionesRules.limite(esDireccion = true).contains("creas borradores"))
-        assertTrue(CotizacionesRules.limite(esDireccion = false).contains("creas borradores"))
-        assertTrue(CotizacionesRules.limite(esDireccion = false).contains("computadora"))
+    fun `el pie dice que se hace aqui y que se afina en la computadora`() {
+        val pie = CotizacionesRules.limite()
+        assertTrue(pie.contains("creas borradores"))
+        assertTrue(pie.contains("ganadas y las perdidas"))
+        assertTrue(pie.contains("computadora"))
     }
 }

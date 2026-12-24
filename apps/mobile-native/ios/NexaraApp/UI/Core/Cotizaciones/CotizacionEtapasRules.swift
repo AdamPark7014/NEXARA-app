@@ -314,7 +314,6 @@ enum CotizacionEtapasRules {
     /// Lo que falta para que la cotización avance, según su estado. `nil` con un estado desconocido.
     static func siguientePaso(
         _ detalle: CotizacionDetalle,
-        esDireccion: Bool,
         hoy: CotizacionesRules.Dia = CotizacionesRules.hoyEnMexico()
     ) -> SiguientePaso? {
         let estado = CotizacionesRules.estado(detalle.estado)
@@ -338,9 +337,7 @@ enum CotizacionEtapasRules {
             )
         case .enviada:
             let vence = vigencia(detalle, hoy: hoy)
-            let base = esDireccion
-                ? "Cuando el cliente responda, marca si la ganamos o la perdimos."
-                : "Dirección marca si la ganamos o la perdimos cuando el cliente responda."
+            let base = "Cuando el cliente responda, marca si la ganamos o la perdimos."
             let texto = vence.map { "\(base) \($0.texto)." } ?? base
             return SiguientePaso(
                 titulo: "Esperando al cliente",
@@ -423,7 +420,7 @@ enum CotizacionEtapasRules {
 
     /// Los mismos permisos de siempre (`CotizacionesRules.puedeMarcarEnviada` / `puedeGanar` / `puedePerder`): lo que
     /// el servidor no permitiría en ese estado no se ofrece. La API decide en última instancia.
-    static func botones(_ detalle: CotizacionDetalle, esDireccion: Bool) -> BotonesDeFlujo {
+    static func botones(_ detalle: CotizacionDetalle) -> BotonesDeFlujo {
         if CotizacionesRules.puedeMarcarEnviada(detalle) {
             return BotonesDeFlujo(
                 accion: .marcarEnviada,
@@ -431,12 +428,12 @@ enum CotizacionEtapasRules {
                 pdfEsPrincipal: false
             )
         }
-        if CotizacionesRules.puedeGanar(detalle, esDireccion: esDireccion) {
+        if CotizacionesRules.puedeGanar(detalle) {
             return BotonesDeFlujo(
                 accion: .ganar,
                 mostrarBoton: true,
                 pdfEsPrincipal: false,
-                puedePerder: CotizacionesRules.puedePerder(detalle, esDireccion: esDireccion)
+                puedePerder: CotizacionesRules.puedePerder(detalle)
             )
         }
         return BotonesDeFlujo(accion: nil, mostrarBoton: false, pdfEsPrincipal: true)

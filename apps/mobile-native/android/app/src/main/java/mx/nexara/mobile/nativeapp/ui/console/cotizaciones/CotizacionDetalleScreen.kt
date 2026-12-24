@@ -61,7 +61,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,12 +68,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
-import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionGrupoDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionPartidaDto
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
-import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
@@ -114,8 +111,6 @@ fun CotizacionDetalleScreen(
     vm: CotizacionDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
-    val context = LocalContext.current
-    val esDireccion = remember(context) { PorRol.esDireccion(AuthRepository(context).loadSession()) }
     val snackbar = rememberNxSnackbarHostState()
     var dialogo by remember { mutableStateOf<CotizacionesRules.Accion?>(null) }
     // «¿Para qué es?» (8.2): vive en la pantalla para que el diálogo de la acción la mande junto.
@@ -134,6 +129,7 @@ fun CotizacionDetalleScreen(
         }
     }
     var correoAbierto by remember { mutableStateOf(false) }
+    var seguimiento by remember { mutableStateOf<CotizacionSeguimientoRules.Accion?>(null) }
 
     // En el ámbito de la pantalla: `limpiarAccion` cambia la clave y cancelaría el aviso a media frase.
     val alcance = rememberCoroutineScope()
@@ -149,7 +145,7 @@ fun CotizacionDetalleScreen(
         val densidad = LocalDensity.current
         var alturaDock by remember { mutableStateOf(0.dp) }
         val cotizacion = state.cotizacion
-        val accion = cotizacion?.let { CotizacionesRules.accion(it, esDireccion) }
+        val accion = cotizacion?.let { CotizacionesRules.accion(it) }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + alturaDock),
@@ -209,6 +205,17 @@ fun CotizacionDetalleScreen(
                 terminosDeCotizacion(cotizacion)
 
                 participantesDeCotizacion(cotizacion)
+
+                val otras = CotizacionSeguimientoRules.acciones(cotizacion)
+                if (otras.isNotEmpty()) {
+                    item(key = "otras-acciones") {
+                        OtrasAcciones(otras, habilitadas = !state.enviandoAccion) { elegida ->
+                            vm.limpiarAccion()
+                            if (elegida == CotizacionSeguimientoRules.Accion.PASAR) vm.cargarCompaneros()
+                            seguimiento = elegida
+                        }
+                    }
+                }
             }
 
         }
@@ -258,14 +265,31 @@ fun CotizacionDetalleScreen(
                 onCerrar = cerrar,
                 onConfirmar = { medio -> vm.marcarEnviada(medio, elegido) { dialogo = null } },
             )
-            CotizacionesRules.Accion.APROBAR -> DialogoAprobar(
-                texto = CotizacionesRules.confirmacionAprobar(abierta),
+            CotizacionesRules.Accion.GANAR -> HojaGanar(
+                texto = CotizacionesRules.confirmacionGanar(abierta),
                 enviando = state.enviandoAccion,
                 error = state.errorAccion,
                 onCerrar = cerrar,
-                onConfirmar = { vm.aprobar(elegido) { dialogo = null } },
+                onConfirmar = { medio -> vm.ganar(medio, elegido) { dialogo = null } },
             )
             null -> Unit
+        }
+        seguimiento?.let { accion ->
+            HojaDeSeguimiento(
+                accion = accion,
+                state = state,
+                onCerrar = { seguimiento = null; vm.limpiarAccion() },
+                onReintentarCompaneros = vm::cargarCompaneros,
+                onPasar = { id, nota -> vm.pasar(id, nota) { seguimiento = null } },
+                onMotivo = { motivo ->
+                    if (accion == CotizacionSeguimientoRules.Accion.PERDER) vm.perder(motivo) { seguimiento = null }
+                    else vm.descartar(motivo) { seguimiento = null }
+                },
+                onConfirmar = {
+                    if (accion == CotizacionSeguimientoRules.Accion.RETOMAR) vm.retomar { seguimiento = null }
+                    else vm.revisar { seguimiento = null }
+                },
+            )
         }
     }
 
@@ -355,7 +379,7 @@ internal fun DockDeCotizacion(
                     NxPrimaryButton(
                         text = when (accion) {
                             CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
-                            CotizacionesRules.Accion.APROBAR -> "La ganamos"
+                            CotizacionesRules.Accion.GANAR -> "La ganamos"
                         },
                         onClick = onAccion,
                         enabled = falta == null,
@@ -485,41 +509,6 @@ private fun DialogoMarcarEnviada(
                 onClick = { onConfirmar(medio) },
                 enabled = !enviando,
             ) { Text(if (enviando) "Enviando…" else "Marcar como enviada", fontWeight = FontWeight.SemiBold) }
-        },
-        dismissButton = {
-            TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }
-        },
-    )
-}
-
-@Composable
-private fun DialogoAprobar(
-    texto: String,
-    enviando: Boolean,
-    error: String?,
-    onCerrar: () -> Unit,
-    onConfirmar: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        title = {
-            Text(
-                "¿La ganamos?",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
-            }
-        },
-        confirmButton = {
-            MoreBoton(
-                onClick = onConfirmar,
-                enabled = !enviando,
-            ) { Text(if (enviando) "Enviando…" else "Sí, la ganamos", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }

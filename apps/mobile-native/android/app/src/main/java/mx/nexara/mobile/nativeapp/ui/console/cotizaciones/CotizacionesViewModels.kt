@@ -118,6 +118,9 @@ data class CotizacionDetalleUiState(
     /** «¿Para qué es?» (8.2): null mientras carga; solo se pide si el servidor dice `faltaDestino`. */
     val opcionesDestino: OpcionesMandarA? = null,
     val errorOpcionesDestino: String? = null,
+    /** A quién se la puedes pasar: null mientras carga; se pide al abrir esa hoja. */
+    val companeros: List<mx.nexara.mobile.nativeapp.data.api.CotizacionCompaneroDto>? = null,
+    val errorCompaneros: String? = null,
 ) {
     val hayDatos: Boolean get() = cotizacion != null
 }
@@ -222,22 +225,57 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun aprobar(destino: DestinoCotizacionElegido?, onListo: () -> Unit) = accion(
-        hecho = CotizacionesRules.AVISO_APROBADA,
+    /** Como la web: queda ganada y se crea su proyecto. Si el proyecto no se pudo crear, el aviso dice por qué. */
+    fun ganar(medio: CotizacionesRules.MedioAceptacion, destino: DestinoCotizacionElegido?, onListo: () -> Unit) = accionConAviso(
         fallo = "No se pudo marcar la cotización como ganada",
         onListo = onListo,
     ) {
         destino?.let { repo.mandarA(cotizacionId, it) }
-        repo.aprobar(cotizacionId)
+        CotizacionesRules.avisoDeGanada(repo.ganar(cotizacionId, medio.clave))
+    }
+
+    fun perder(motivo: String, onListo: () -> Unit) =
+        accion(CotizacionSeguimientoRules.AVISO_PERDIDA, "No se pudo marcar como perdida", onListo) { repo.rechazar(cotizacionId, motivo) }
+
+    fun descartar(motivo: String, onListo: () -> Unit) =
+        accion(CotizacionSeguimientoRules.AVISO_DESCARTADA, "No se pudo descartar", onListo) { repo.rechazar(cotizacionId, motivo) }
+
+    fun revisar(onListo: () -> Unit) =
+        accion(CotizacionSeguimientoRules.AVISO_REVISADA, "No se pudo marcar como revisada", onListo) { repo.revisar(cotizacionId) }
+
+    fun retomar(onListo: () -> Unit) =
+        accion(CotizacionSeguimientoRules.AVISO_RETOMADA, "No se pudo retomar", onListo) { repo.retomar(cotizacionId) }
+
+    fun pasar(destinatarioId: Long, nota: String, onListo: () -> Unit) =
+        accion(CotizacionSeguimientoRules.AVISO_PASADA, "No se pudo pasar a tu compañero", onListo) {
+            repo.pasar(cotizacionId, destinatarioId, nota)
+        }
+
+    fun cargarCompaneros() {
+        _state.update { it.copy(companeros = null, errorCompaneros = null) }
+        viewModelScope.launch {
+            try {
+                val lista = repo.companeros()
+                _state.update { it.copy(companeros = lista) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(errorCompaneros = e.toUserMessage("No se pudo leer a quién se la puedes pasar")) }
+            }
+        }
     }
 
     /** El estado lo decide el servidor: se relee en vez de adivinarlo, y un error deja todo como estaba. */
-    private fun accion(hecho: String, fallo: String, onListo: () -> Unit, bloque: suspend () -> Unit) {
+    private fun accion(hecho: String, fallo: String, onListo: () -> Unit, bloque: suspend () -> Unit) =
+        accionConAviso(fallo, onListo) { bloque(); hecho }
+
+    /** [bloque] devuelve el aviso de lo que quedó hecho. */
+    private fun accionConAviso(fallo: String, onListo: () -> Unit, bloque: suspend () -> String) {
         if (cotizacionId <= 0L || _state.value.enviandoAccion) return
         _state.update { it.copy(enviandoAccion = true, errorAccion = null) }
         viewModelScope.launch {
             try {
-                bloque()
+                val hecho = bloque()
                 _state.update { it.copy(enviandoAccion = false, avisoAccion = hecho) }
                 onListo()
                 cargar(cotizacionId, refresco = true)

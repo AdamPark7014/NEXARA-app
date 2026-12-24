@@ -6,6 +6,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.CotizacionCompaneroDto
+import mx.nexara.mobile.nativeapp.data.api.EstadoCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.GanarCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.PasarCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.RechazarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCreadaDto
@@ -134,6 +139,29 @@ class CotizacionesRepository internal constructor(
 
     suspend fun aprobar(id: Long) = withContext(Dispatchers.IO) {
         apiSinCola.aprobar(id).close()
+    }
+
+    // ── Seguimiento, como en la web. Todo sin cola: son decisiones que el servidor tiene que aceptar en el momento ──
+
+    /** Devuelve por qué no se pudo crear el proyecto, o null si quedó creado. */
+    suspend fun ganar(id: Long, via: String): String? = withContext(Dispatchers.IO) {
+        apiSinCola.ganar(id, GanarCotizacionBody(via)).errorProyecto?.trim()?.ifEmpty { null }
+    }
+
+    suspend fun rechazar(id: Long, motivo: String) = withContext(Dispatchers.IO) {
+        apiSinCola.rechazar(id, RechazarCotizacionBody(motivo.trim())).close()
+    }
+
+    suspend fun revisar(id: Long) = withContext(Dispatchers.IO) { apiSinCola.revisar(id).close() }
+
+    suspend fun companeros(): List<CotizacionCompaneroDto> = withContext(Dispatchers.IO) { apiSinCola.companeros() }
+
+    suspend fun pasar(id: Long, destinatarioId: Long, nota: String) = withContext(Dispatchers.IO) {
+        apiSinCola.asignar(id, PasarCotizacionBody(destinatarioId, nota.trim().ifEmpty { null })).close()
+    }
+
+    suspend fun retomar(id: Long) = withContext(Dispatchers.IO) {
+        apiSinCola.cambiarEstado(id, EstadoCotizacionBody("BORRADOR")).close()
     }
 
     /**

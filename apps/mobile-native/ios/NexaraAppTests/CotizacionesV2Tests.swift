@@ -241,31 +241,26 @@ final class CotizacionesV2Tests: XCTestCase {
 
     // MARK: «La ganamos» y «La perdimos» (no «Aprobar»)
 
-    func testLaGanamosSoloSeOfreceAUnaEnviadaYSoloADireccion() throws {
+    func testLaGanamosSoloSeOfreceAUnaEnviada() throws {
         for estado in ["BORRADOR", "APROBADA", "RECHAZADA", "VENCIDA", "", "OTRO"] {
             let d = try detalle("{\"estado\":\"\(estado)\",\"sentAt\":\"2026-12-01\"}")
-            XCTAssertFalse(CotizacionesRules.puedeGanar(d, esDireccion: true), "estado «\(estado)»")
-            XCTAssertFalse(CotizacionesRules.puedePerder(d, esDireccion: true), "estado «\(estado)»")
+            XCTAssertFalse(CotizacionesRules.puedeGanar(d), "estado «\(estado)»")
+            XCTAssertFalse(CotizacionesRules.puedePerder(d), "estado «\(estado)»")
         }
         let enviada = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01"}"#)
-        XCTAssertTrue(CotizacionesRules.puedeGanar(enviada, esDireccion: true))
-        XCTAssertTrue(CotizacionesRules.puedePerder(enviada, esDireccion: true))
-        XCTAssertFalse(CotizacionesRules.puedeGanar(enviada, esDireccion: false))
-        XCTAssertFalse(CotizacionesRules.puedePerder(enviada, esDireccion: false))
+        XCTAssertTrue(CotizacionesRules.puedeGanar(enviada))
+        XCTAssertTrue(CotizacionesRules.puedePerder(enviada))
         // En inglés de la base también es una enviada.
-        XCTAssertTrue(CotizacionesRules.puedeGanar(try detalle(#"{"estado":"SENT"}"#), esDireccion: true))
+        XCTAssertTrue(CotizacionesRules.puedeGanar(try detalle(#"{"estado":"SENT"}"#)))
     }
 
     func testLosBotonesDelFlujoSonLaGanamosYLaPerdimos() throws {
         let enviada = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01"}"#)
-        let direccion = CotizacionEtapasRules.botones(enviada, esDireccion: true)
-        XCTAssertEqual(direccion.accion, .ganar)
-        XCTAssertTrue(direccion.puedePerder)
-        let personal = CotizacionEtapasRules.botones(enviada, esDireccion: false)
-        XCTAssertNil(personal.accion)
-        XCTAssertFalse(personal.puedePerder)
+        let botones = CotizacionEtapasRules.botones(enviada)
+        XCTAssertEqual(botones.accion, .ganar)
+        XCTAssertTrue(botones.puedePerder)
         // Un borrador listo o incompleto sigue siendo «marcar como enviada», sin «La perdimos».
-        let borrador = CotizacionEtapasRules.botones(try detalle(#"{"estado":"BORRADOR"}"#), esDireccion: true)
+        let borrador = CotizacionEtapasRules.botones(try detalle(#"{"estado":"BORRADOR"}"#))
         XCTAssertEqual(borrador.accion, .marcarEnviada)
         XCTAssertFalse(borrador.puedePerder)
     }

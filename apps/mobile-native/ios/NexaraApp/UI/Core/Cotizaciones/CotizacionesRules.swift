@@ -526,16 +526,16 @@ enum CotizacionesRules {
         return faltas.isEmpty ? nil : "Antes falta \(faltas.joined(separator: " y ")): tócala en «Editar»."
     }
 
-    /// «La ganamos»: dirección cierra una enviada cuando el cliente aceptó (`POST cotizaciones/:id/ganar`: la deja
+    /// «La ganamos»: quien lleva la cotización cierra una enviada cuando el cliente aceptó, igual que en la web (`POST cotizaciones/:id/ganar`: la deja
     /// ganada y le crea su proyecto). Solo lo que está enviada: `transicionPermitida` no deja ganar un borrador, una
     /// vencida ni una perdida. «Aprobar» queda para lo que pida el módulo Aprobaciones, no para una cotización.
-    static func puedeGanar(_ detalle: CotizacionDetalle, esDireccion: Bool) -> Bool {
-        esDireccion && estado(detalle.estado) == .enviada
+    static func puedeGanar(_ detalle: CotizacionDetalle) -> Bool {
+        estado(detalle.estado) == .enviada
     }
 
     /// «La perdimos»: lo mismo que «La ganamos», pero con motivo (`POST cotizaciones/:id/rechazar`).
-    static func puedePerder(_ detalle: CotizacionDetalle, esDireccion: Bool) -> Bool {
-        puedeGanar(detalle, esDireccion: esDireccion)
+    static func puedePerder(_ detalle: CotizacionDetalle) -> Bool {
+        puedeGanar(detalle)
     }
 
     /// Cómo aceptó el cliente (`MEDIOS_ACEPTACION` del servidor) y las palabras de la web (`ComoTermino.tsx`).
@@ -577,7 +577,7 @@ enum CotizacionesRules {
 
     /// Qué no hace esta pantalla.
     static let limite =
-        "Aquí creas borradores con «Nueva», los consultas, los marcas como enviados y dirección dice si la "
+        "Aquí creas borradores con «Nueva», los consultas, los marcas como enviados y dices si la "
         + "ganamos o la perdimos. El objetivo, el alcance, los términos y los planos se afinan en la computadora."
 
     /// El aviso de «La ganamos» con el mensaje de la API: si ya quedó ganada pero el proyecto no se pudo crear, lo dice.

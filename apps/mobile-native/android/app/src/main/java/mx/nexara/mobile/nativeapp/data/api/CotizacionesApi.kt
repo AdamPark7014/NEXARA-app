@@ -18,7 +18,9 @@ import retrofit2.http.Streaming
  * | Detalle             | `GET cotizaciones/core/:id`       |
  * | PDF de la propuesta | `GET cotizaciones/:id/pdf`        |
  * | «Ya la envié»       | `POST cotizaciones/:id/marcar-enviada` |
- * | Aprobar             | `POST cotizaciones/:id/aprobar`   |
+ * | «La ganamos»        | `POST cotizaciones/:id/ganar`     |
+ * | «La perdimos» y descartar | `POST cotizaciones/:id/rechazar` |
+ * | Aprobar (chat)      | `POST cotizaciones/:id/aprobar`   |
  *
  * Se usan **las rutas de Core** (`/core`) y no `GET cotizaciones`, porque son
  * las que el servidor ya devuelve presentadas: estado y segmento en español,
@@ -93,6 +95,30 @@ interface CotizacionesApi {
     /** Sin cuerpo. Una aprobada ya no se reabre. */
     @POST("cotizaciones/{id}/aprobar")
     suspend fun aprobar(@Path("id") id: Long): ResponseBody
+
+    /** «La ganamos», como la web: la deja ganada y crea su proyecto con las partidas como alcance. */
+    @POST("cotizaciones/{id}/ganar")
+    suspend fun ganar(@Path("id") id: Long, @Body body: GanarCotizacionBody): CotizacionGanadaDto
+
+    /** «La perdimos» de una enviada y «Descartar» de un borrador: el motivo pide al menos 5 letras. */
+    @POST("cotizaciones/{id}/rechazar")
+    suspend fun rechazar(@Path("id") id: Long, @Body body: RechazarCotizacionBody): ResponseBody
+
+    /** Deja constancia de quién la revisó, sin cambiar el estado. */
+    @POST("cotizaciones/{id}/revisar")
+    suspend fun revisar(@Path("id") id: Long): ResponseBody
+
+    /** A quién se la puedes pasar: solo quienes pueden cotizar, sin ti. */
+    @GET("cotizaciones/companeros")
+    suspend fun companeros(): List<CotizacionCompaneroDto>
+
+    /** La cotización sigue siendo de quien la hizo (el folio no cambia); a la otra persona le llega el aviso. */
+    @POST("cotizaciones/{id}/asignar")
+    suspend fun asignar(@Path("id") id: Long, @Body body: PasarCotizacionBody): ResponseBody
+
+    /** Una perdida o vencida vuelve a borrador; el servidor guarda la versión que vio el cliente. */
+    @PUT("cotizaciones/{id}")
+    suspend fun cambiarEstado(@Path("id") id: Long, @Body body: EstadoCotizacionBody): ResponseBody
 
     // ── «Nueva cotización» ──────────────────────────────────────────────────
 
@@ -405,6 +431,20 @@ data class CotizacionPartidaBody(
 
 /** `medio` es uno de `MEDIOS_ENVIO` del servidor (`CotizacionesRules.MedioEnvio`). */
 data class MarcarEnviadaBody(val medio: String)
+
+/** `via` es uno de `MEDIOS_ACEPTACION` del servidor (`CotizacionesRules.MedioAceptacion`). */
+data class GanarCotizacionBody(val via: String? = null)
+
+/** Ya quedó ganada; [errorProyecto] dice por qué no se pudo crear su proyecto (null = se creó o ya existía). */
+data class CotizacionGanadaDto(val errorProyecto: String? = null)
+
+data class RechazarCotizacionBody(val motivo: String)
+
+data class CotizacionCompaneroDto(val id: Long = 0L, val nombre: String? = null, val puesto: String? = null)
+
+data class PasarCotizacionBody(val destinatarioId: Long, val nota: String? = null)
+
+data class EstadoCotizacionBody(val status: String)
 
 /** `POST cotizaciones/:id/destino`. Solo va la liga de su destino; las otras dos, nulas. */
 data class MandarCotizacionBody(

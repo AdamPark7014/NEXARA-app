@@ -464,7 +464,7 @@ struct CotizacionDetalleView: View {
     /// hay que hacer y al final si no.
     @ViewBuilder
     private func ficha(_ cotizacion: CotizacionDetalle) -> some View {
-        let botones = CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion)
+        let botones = CotizacionEtapasRules.botones(cotizacion)
 
         FichaCotizacionCabecera(cotizacion: cotizacion, conMonto: false)
 
@@ -556,7 +556,7 @@ struct CotizacionDetalleView: View {
         let datos = CotizacionEtapasRules.datosDeLaCotizacion(cotizacion, hoy: hoy)
 
         if botones.accion == nil,
-           let paso = CotizacionEtapasRules.siguientePaso(cotizacion, esDireccion: esDireccion, hoy: hoy) {
+           let paso = CotizacionEtapasRules.siguientePaso(cotizacion, hoy: hoy) {
             FichaSiguientePaso(paso: paso)
         }
 
@@ -690,12 +690,8 @@ struct CotizacionDetalleView: View {
 
     // MARK: Acciones
 
-    private var esDireccion: Bool {
-        CoreOrg.esDireccion(email: session.currentUser?.email, roleKey: session.currentUser?.roleKey)
-    }
-
     private func hayAccion(_ cotizacion: CotizacionDetalle) -> Bool {
-        CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).accion != nil
+        CotizacionEtapasRules.botones(cotizacion).accion != nil
     }
 
     /// El dock fijo de abajo: el total (con los centavos chicos) y su nota, y debajo LA acción de este estado, una sola llena.
@@ -795,7 +791,7 @@ struct CotizacionDetalleView: View {
                             hoja = .comoAcepto
                         }
                         .accessibilityIdentifier("cotizacion-la-ganamos")
-                        if CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).puedePerder {
+                        if CotizacionEtapasRules.botones(cotizacion).puedePerder {
                             NxSecondaryButton("La perdimos", enabled: !actuando, fullWidth: true, tint: NxColors.dangerText) {
                                 errorAccion = nil
                                 motivoElegido = nil

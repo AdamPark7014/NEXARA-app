@@ -765,7 +765,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Ficha(d: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto) {
         NxTopBar(title = "Cotización", onBack = {})
-        val accion = CotizacionesRules.accion(d, esDireccion = true)
+        val accion = CotizacionesRules.accion(d)
         // Ola 2: el mismo orden que la pantalla: de quién es y en qué etapa va, importes y partidas; el total y la acción (o el PDF) en el
         // dock fijo de abajo. La ficha no tiene barra inferior (es una pantalla hija: `ConsoleRoutes.conBarraInferior`).
         androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
