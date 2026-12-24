@@ -701,7 +701,10 @@ struct CoreActivityFormView: View {
                     text: $indicaciones, axis: .vertical
                 )
                     .lineLimit(2...6)
-                    .onChange(of: indicaciones) { _, _ in refrescarComplejidad() }
+                    .onChange(of: indicaciones) { _, _ in
+                        refrescarComplejidad()
+                        refrescarTraslado()
+                    }
                 if intentado, EvidenciaIARules.descripcionCorta(indicaciones) {
                     Text("Describe la actividad con al menos 4 palabras.")
                         .font(.footnote)
@@ -1221,10 +1224,11 @@ struct CoreActivityFormView: View {
         trasladoServicios = await CoreRepository.shared.sectorClients([.corporativo])
     }
 
-    /// Pregunta a la API ~500 ms después de la última tecla. Solo el título dispara otra consulta.
+    /// Pregunta a la API ~500 ms después de la última tecla. Solo lo escrito dispara otra consulta.
     private func refrescarTraslado() {
         trasladoTarea?.cancel()
         let texto = coreClean(titulo)
+        let notas = coreClean(indicaciones)
         guard !conProyecto, TrasladoDestinoRules.pareceTraslado(texto) else {
             trasladoRespuesta = nil
             return
@@ -1232,7 +1236,7 @@ struct CoreActivityFormView: View {
         trasladoTarea = Task { @MainActor in
             try? await Task.sleep(nanoseconds: TrasladoDestinoRules.esperaNs)
             guard !Task.isCancelled else { return }
-            let r = try? await CoreRepository.shared.propuestaDeTraslado(titulo: texto)
+            let r = try? await CoreRepository.shared.propuestaDeTraslado(titulo: texto, indicaciones: notas)
             guard !Task.isCancelled else { return }
             trasladoRespuesta = r
             if let r, !trasladoTocado, let id = TrasladoDestinoRules.preelegido(r, proyectos: activeProjects) {

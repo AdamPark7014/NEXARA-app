@@ -895,13 +895,13 @@ internal fun ActivityFormPanel(
                 }
         }
     }
-    LaunchedEffect(esTraslado, form.titulo, projects) {
+    LaunchedEffect(esTraslado, form.titulo, form.indicaciones, projects) {
         if (!esTraslado) {
             trasladoRespuesta = null
             return@LaunchedEffect
         }
         kotlinx.coroutines.delay(TrasladoDestinoRules.ESPERA_MS)
-        val r = withContext(Dispatchers.IO) { runCatching { repo.propuestaDeTraslado(form.titulo.trim()) }.getOrNull() }
+        val r = withContext(Dispatchers.IO) { runCatching { repo.propuestaDeTraslado(form.titulo.trim(), form.indicaciones) }.getOrNull() }
         trasladoRespuesta = r
         TrasladoDestinoRules.preelegido(r, trasladoTocado)
             ?.let { id -> activeProjects.firstOrNull { it.id == id } }

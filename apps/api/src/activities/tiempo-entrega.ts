@@ -148,6 +148,24 @@ export function cantidadCreible(cantidad: number | null | undefined, texto: stri
   return cantidadDelTitulo(texto) === 1 || /\b(un|una|uno)\b/.test(normalizar(texto)) ? 1 : null;
 }
 
+/** Documentos que se hacen por hojas («Excel de 10 hojas»), y lo que solo es imprimirlos o llevarlos. */
+const DOCUMENTO = /\b(excel|xlsx?|libro|matriz|master|formatos?|plantillas?|documentos?|manual|memoria|presentacion|hojas? de calculo)\b/;
+const SOLO_PAPEL = /\b(imprimir|impresion(es)?|copias?|fotocopias?|escanear|escaneo|engargolar|firmar|firmas?|entregar|recoger)\b/;
+const HOJAS = /\b(\d{1,3})\s+(?:\w+\s+)?(hojas?|pestanas?|laminas?|diapositivas?|secciones|formatos?|entregables?)\b/;
+
+/** Tipos sin una cantidad que contar: ahí el documento cae en 1 h aunque sean diez hojas. */
+function esDocumento(regla: ReglaEstandar | null, texto: string): boolean {
+  const cabe = !regla || regla.clave === 'tarea:Otro' || regla.clave === 'tarea:Reporte / documentación';
+  return cabe && DOCUMENTO.test(texto) && !SOLO_PAPEL.test(texto);
+}
+
+/** «Excel de 10 hojas» → 10; null si no es un documento o no dice cuántas. */
+export function hojasDelDocumento(regla: ReglaEstandar | null, texto: string): number | null {
+  if (!esDocumento(regla, texto)) return null;
+  const n = Number(HOJAS.exec(texto)?.[1]);
+  return n > 0 ? n : null;
+}
+
 const redondeo5 = (min: number) => Math.max(5, Math.round(min / 5) * 5);
 
 /** Palabras que dicen qué se cuenta, por clave de unidad de la tabla. */
@@ -247,6 +265,24 @@ function estandarSinTope(
       porPartidas: true,
     };
   }
+  // «Excel de 10 hojas» salía en 1 h (24-12): cada hoja cuenta como un reporte, con la tarifa ya aprobada.
+  const texto = normalizar(`${tipoGuardado.titulo ?? ''} ${tipoGuardado.indicaciones ?? ''}`);
+  const hojas = hojasDelDocumento(regla, texto);
+  if (hojas) {
+    const porHoja = POR_HOJA_MIN;
+    const minutos = redondeo5(Math.min(TOPE_ESTANDAR_MIN, hojas * porHoja));
+    return {
+      totalMin: minutos,
+      desglose: [{ concepto: `${hojas} ${hojas === 1 ? 'hoja o entregable' : 'hojas o entregables'} × ${porHoja} min`, minutos }],
+      complejidad: esComplejidad(lectura.complejidad) ? lectura.complejidad : null,
+      unidades: null,
+      supuestos: avisoTipo,
+      porPartidas: true,
+    };
+  }
+  if (!(lectura.cantidad && lectura.cantidad > 0) && esDocumento(regla, texto)) {
+    avisoTipo.push('no dice cuántas hojas: escríbelas («Excel de 10 hojas») y el tiempo se ajusta');
+  }
   // Lo que ya ha tomado este mismo título es lo que mejor predice (el «Apoyo Biblioteca» de cada día).
   const h = opciones.historial;
   if (h && h.veces >= 2 && h.minutos > 0) {
@@ -333,6 +369,9 @@ function estandarSinTope(
     supuestos,
   };
 }
+
+/** Lo de un reporte en la tabla. */
+const POR_HOJA_MIN = reglaDe({ coreKind: 'tarea', ticketTypeCustom: 'Reporte / documentación' })?.unidades[0]?.porUnidadMin ?? 20;
 
 /** Con un tope menor no alcanza ni para empezar: una actividad a las 17:55 no dice 5 minutos. */
 const MINIMO_DE_TOPE_MIN = 15;

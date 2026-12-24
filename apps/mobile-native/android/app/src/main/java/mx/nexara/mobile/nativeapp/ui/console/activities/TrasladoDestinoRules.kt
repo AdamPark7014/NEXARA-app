@@ -79,7 +79,7 @@ object TrasladoDestinoRules {
             elegido != null -> "Su pasaje y sus gastos entran a «${elegido.titulo}»."
             p != null && p.proyectoId == null -> "Parece de ${p.cliente.orEmpty()}: elige cuál de sus proyectos."
             respuesta.exigir ->
-                "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina»."
+                "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina». Si el cliente no está dado de alta, elige «De oficina» y luego se liga."
             else -> "Sin proyecto, su pasaje queda en Operativo."
         }
     }

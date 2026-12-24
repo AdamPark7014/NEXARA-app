@@ -493,8 +493,9 @@ export type PropuestaDeTraslado = {
   propuesta: { proyectoId: number | null; clienteId: number; cliente: string; porque: string; texto: string } | null;
 };
 
-export function fetchPropuestaDeTraslado(token: string, titulo: string) {
-  return apiFetch<PropuestaDeTraslado>(`activities/traslado-propuesta?titulo=${encodeURIComponent(titulo)}`, token);
+export function fetchPropuestaDeTraslado(token: string, titulo: string, indicaciones = "") {
+  const extra = indicaciones ? `&indicaciones=${encodeURIComponent(indicaciones.slice(0, 1000))}` : "";
+  return apiFetch<PropuestaDeTraslado>(`activities/traslado-propuesta?titulo=${encodeURIComponent(titulo)}${extra}`, token);
 }
 
 export function createActivity(token: string, payload: Record<string, unknown>) {

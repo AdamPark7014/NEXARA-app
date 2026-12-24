@@ -1506,7 +1506,7 @@ interface CoreActivitiesApi {
 
     /** De qué proyecto es un traslado, propuesto por su título («Traslado Tlaxcala»). API 6e03212. */
     @GET("activities/traslado-propuesta")
-    suspend fun propuestaDeTraslado(@Query("titulo") titulo: String): PropuestaDeTrasladoDto
+    suspend fun propuestaDeTraslado(@Query("titulo") titulo: String, @Query("indicaciones") indicaciones: String? = null): PropuestaDeTrasladoDto
 
     @PATCH("me/activities/order")
     suspend fun reorderMyActivities(@Body body: ReorderMyActivitiesRequest): MyActivitiesResponseDto

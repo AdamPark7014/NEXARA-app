@@ -382,3 +382,25 @@ describe('tiempo: persona, parecidos y lo que queda de jornada (02-11)', () => {
     expect(conPeriodo.cambios.tiempoEstimadoMin).toBe(480);
   });
 });
+
+describe('documentos por hojas (queja del 24-12: un Excel de 10 hojas salía en 1 h)', () => {
+  const otro = { coreKind: 'tarea', ticketTypeCustom: 'Otro: Documentación' };
+
+  it('cuenta cada hoja con la tarifa de un reporte y no se recorta a lo que queda del día', () => {
+    const r = estandarDeLectura({ ...otro, titulo: 'Excel de 10 hojas, master de control de obra' }, {}, { quedaDeJornadaMin: 60, tipicoMin: 60 });
+    expect(r.totalMin).toBe(200);
+    expect(r.desglose[0].concepto).toBe('10 hojas o entregables × 20 min');
+    expect(estandarDeLectura({ ...otro, titulo: 'Master de control de obra', indicaciones: 'excel con 10 hojas' }, {}).totalMin).toBe(200);
+  });
+
+  it('si no dice cuántas, lo pide en el desglose', () => {
+    const r = estandarDeLectura({ ...otro, titulo: 'Excel master de control de obra' }, {});
+    expect(r.totalMin).toBe(60);
+    expect(r.supuestos.join(' ')).toContain('no dice cuántas hojas');
+  });
+
+  it('imprimir o firmar hojas no es hacerlas, y una instalación no se toca', () => {
+    expect(estandarDeLectura({ ...otro, titulo: 'Imprimir 10 hojas del manual' }, {}).totalMin).toBe(60);
+    expect(estandarDeLectura({ coreKind: 'tarea', ticketTypeCustom: 'Instalación', titulo: 'Instalar 2 cámaras según manual de 10 hojas' }, { cantidad: 2 }).totalMin).toBe(120);
+  });
+});

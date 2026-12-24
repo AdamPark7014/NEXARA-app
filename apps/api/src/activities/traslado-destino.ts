@@ -74,7 +74,29 @@ function coincide(token: string, palabra: string): boolean {
   return token.length >= 4 && palabra.length >= 4 && (palabra.startsWith(token) || token.startsWith(palabra));
 }
 
-export function proponerDestinoDeTraslado(titulo: string, candidatos: CandidatoDeTraslado[]): PropuestaDeTraslado | null {
+/**
+ * El título manda. Si no alcanza («traslado para capacitación»), se busca en las indicaciones, pero solo el nombre del
+ * cliente: ahí se escribe de todo y un lugar o una palabra suelta ligaría el traslado a quien no es.
+ */
+export function proponerDestinoDeTraslado(titulo: string, candidatos: CandidatoDeTraslado[], indicaciones?: string | null): PropuestaDeTraslado | null {
+  const delTitulo = proponerDeTexto(titulo, candidatos);
+  if (delTitulo || !indicaciones?.trim()) return delTitulo;
+  const nombrados = candidatos.filter((c) => nombraAlCliente(indicaciones, c.cliente));
+  if (!nombrados.length || new Set(nombrados.map((c) => c.clienteId)).size > 1) return null;
+  const { clienteId, cliente, proyectoId, titulo: proyecto } = nombrados[0];
+  const comun = { clienteId, cliente, porque: cliente };
+  return nombrados.length > 1
+    ? { ...comun, proyectoId: null, texto: `Cliente ${cliente} (lo dicen las indicaciones): elige cuál de sus proyectos` }
+    : { ...comun, proyectoId, texto: `Proyecto «${proyecto}» de ${cliente} (lo dicen las indicaciones)` };
+}
+
+/** El nombre completo del cliente, seguido y por palabras enteras. */
+function nombraAlCliente(texto: string, cliente: string): boolean {
+  const nombre = palabras(cliente).join(' ');
+  return nombre.length >= 4 && ` ${palabras(texto).join(' ')} `.includes(` ${nombre} `);
+}
+
+function proponerDeTexto(titulo: string, candidatos: CandidatoDeTraslado[]): PropuestaDeTraslado | null {
   const originales = (titulo ?? '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const tokens = originales
     .map((original) => ({ original, token: normal(original) }))

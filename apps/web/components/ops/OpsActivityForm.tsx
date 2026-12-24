@@ -1697,6 +1697,7 @@ export default function OpsActivityForm({
                 <TrasladoDestino
                   token={token}
                   titulo={form.titulo}
+                  indicaciones={form.indicaciones}
                   proyectos={activeProjects}
                   clientesServicio={clientesServicioDeTraslado}
                   value={trasladoProyectoId}

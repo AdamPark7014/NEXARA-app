@@ -88,7 +88,7 @@ enum TrasladoDestinoRules {
         if let elegido { return "Su pasaje y sus gastos entran a «\(elegido.title)»." }
         if let p, p.proyectoId == nil { return "Parece de \(p.cliente ?? "ese cliente"): elige cuál de sus proyectos." }
         if r.exigir {
-            return "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina»."
+            return "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina». Si el cliente no está dado de alta, elige «De oficina» y luego se liga."
         }
         return "Sin proyecto, su pasaje queda en Operativo."
     }
@@ -102,8 +102,10 @@ enum TrasladoDestinoRules {
 
 extension CoreRepository {
     /// `GET activities/traslado-propuesta?titulo=`.
-    func propuestaDeTraslado(titulo: String) async throws -> PropuestaDeTrasladoApi {
-        let data = try await ApiClient.shared.get("activities/traslado-propuesta", query: ["titulo": String(titulo.prefix(300))])
+    func propuestaDeTraslado(titulo: String, indicaciones: String = "") async throws -> PropuestaDeTrasladoApi {
+        var consulta = ["titulo": String(titulo.prefix(300))]
+        if !indicaciones.isEmpty { consulta["indicaciones"] = String(indicaciones.prefix(1000)) }
+        let data = try await ApiClient.shared.get("activities/traslado-propuesta", query: consulta)
         return try JSONDecoder().decode(PropuestaDeTrasladoApi.self, from: data)
     }
 }

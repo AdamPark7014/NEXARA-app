@@ -134,8 +134,8 @@ class CoreActivitiesRepository(context: Context) {
 
     suspend fun operationalProjects(): List<OperationalProjectDto> = api.operationalProjects()
 
-    suspend fun propuestaDeTraslado(titulo: String): mx.nexara.mobile.nativeapp.data.api.PropuestaDeTrasladoDto =
-        api.propuestaDeTraslado(titulo)
+    suspend fun propuestaDeTraslado(titulo: String, indicaciones: String? = null): mx.nexara.mobile.nativeapp.data.api.PropuestaDeTrasladoDto =
+        api.propuestaDeTraslado(titulo, indicaciones?.trim()?.take(1000)?.ifBlank { null })
 
     suspend fun tiempoCalculado(body: TiempoCalculadoRequest): TiempoCalculadoDto = api.tiempoCalculado(body)
 

@@ -33,6 +33,8 @@ export function destinoDeTraslado(
 type Props = {
   token: string;
   titulo: string;
+  /** Si el título no alcanza, la API busca aquí el nombre del cliente. */
+  indicaciones?: string;
   proyectos: OperationalProjectRow[];
   /** Clientes de servicio (id del cliente de operación). */
   clientesServicio?: Array<{ id: number; nombre: string }>;
@@ -46,7 +48,7 @@ type Props = {
 const OTRO = "otro-cliente";
 const OFICINA = "oficina";
 
-export default function TrasladoDestino({ token, titulo, proyectos, clientesServicio = [], value, onChange, esperaMs = 500 }: Props) {
+export default function TrasladoDestino({ token, titulo, indicaciones = "", proyectos, clientesServicio = [], value, onChange, esperaMs = 500 }: Props) {
   const [respuesta, setRespuesta] = useState<PropuestaDeTraslado | null>(null);
   const [tocado, setTocado] = useState(false);
   const [todos, setTodos] = useState(false);
@@ -59,7 +61,7 @@ export default function TrasladoDestino({ token, titulo, proyectos, clientesServ
     }
     let vivo = true;
     const t = setTimeout(() => {
-      fetchPropuestaDeTraslado(token, titulo.trim())
+      fetchPropuestaDeTraslado(token, titulo.trim(), indicaciones.trim())
         .then((r) => {
           if (!vivo) return;
           setRespuesta(r);
@@ -73,9 +75,9 @@ export default function TrasladoDestino({ token, titulo, proyectos, clientesServ
       vivo = false;
       clearTimeout(t);
     };
-    // onChange y tocado no disparan otra consulta: solo el título.
+    // onChange y tocado no disparan otra consulta: solo lo escrito.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [traslado, titulo, token, esperaMs]);
+  }, [traslado, titulo, indicaciones, token, esperaMs]);
 
   if (!traslado || !respuesta?.esTraslado) return null;
   const p = respuesta.propuesta;
@@ -91,7 +93,7 @@ export default function TrasladoDestino({ token, titulo, proyectos, clientesServ
   else if (elegido) nota = `Su pasaje y sus gastos entran a «${elegido.title}».`;
   else if (p && p.proyectoId == null) nota = `Parece de ${p.cliente}: elige cuál de sus proyectos.`;
   else if (respuesta.exigir)
-    nota = "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina».";
+    nota = "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina». Si el cliente no está dado de alta, elige «De oficina» y luego se liga.";
   else nota = "Sin proyecto, su pasaje queda en Operativo.";
 
   return (

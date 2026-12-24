@@ -70,4 +70,11 @@ describe('proponerDestinoDeTraslado', () => {
     expect(proponerDestinoDeTraslado('Traslado', PROYECTOS)).toBeNull();
     expect(proponerDestinoDeTraslado('Traslado Tlaxcala', [])).toBeNull();
   });
+
+  it('si el título no alcanza, usa el cliente que nombran las indicaciones; un lugar suelto no liga', () => {
+    expect(proponerDestinoDeTraslado('Traslado para capacitación', PROYECTOS, 'ir con Bodegas VDM a ver el sistema')).toMatchObject({ proyectoId: 14, clienteId: 9 });
+    expect(proponerDestinoDeTraslado('Traslado para capacitación', PROYECTOS, 'curso en Tlaxcala')).toBeNull();
+    expect(proponerDestinoDeTraslado('Traslado para capacitación', PROYECTOS, 'curso en IPADE')).toMatchObject({ proyectoId: null, clienteId: 7 });
+    expect(proponerDestinoDeTraslado('Traslado Tlaxcala', PROYECTOS, 'pasar antes a IPADE')).toMatchObject({ proyectoId: 11 });
+  });
 });

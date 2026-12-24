@@ -224,8 +224,12 @@ export class ActivitiesController {
       PERMISSIONS.PEOPLE_VIEW,
     ],
   })
-  async getPropuestaDeTraslado(@CurrentCompanyId() companyId: number | null, @Query('titulo') titulo?: string) {
-    return this.activitiesService.propuestaDeTraslado(String(titulo ?? '').slice(0, 300), companyId);
+  async getPropuestaDeTraslado(
+    @CurrentCompanyId() companyId: number | null,
+    @Query('titulo') titulo?: string,
+    @Query('indicaciones') indicaciones?: string,
+  ) {
+    return this.activitiesService.propuestaDeTraslado(String(titulo ?? '').slice(0, 300), companyId, String(indicaciones ?? '').slice(0, 1000));
   }
 
   @Get('detailed')

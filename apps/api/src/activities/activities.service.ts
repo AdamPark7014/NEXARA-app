@@ -307,11 +307,11 @@ export class ActivitiesService {
    * persona lo cambia si está mal. Sin un ganador claro se pide, salvo que `traslados.exigir_destino` esté en 0.
    */
   /** Lo que el formulario enseña mientras se escribe el título: a qué proyecto se ligaría el traslado. */
-  async propuestaDeTraslado(titulo: string, companyId: number | null) {
+  async propuestaDeTraslado(titulo: string, companyId: number | null, indicaciones?: string | null) {
     const cid = await resolveRequiredCompanyId(this.prisma, companyId);
     const exigir = (this.parametros ? await this.parametros.numero('traslados.exigir_destino', cid) : 1) === 1;
     if (!esTraslado(titulo)) return { esTraslado: false, exigir, propuesta: null };
-    return { esTraslado: true, exigir, propuesta: proponerDestinoDeTraslado(titulo, await cargarCandidatosDeTraslado(this.prisma, cid)) };
+    return { esTraslado: true, exigir, propuesta: proponerDestinoDeTraslado(titulo, await cargarCandidatosDeTraslado(this.prisma, cid), indicaciones) };
   }
 
   /** El cliente final existe y es de la empresa. */
@@ -421,14 +421,14 @@ export class ActivitiesService {
   }
 
   private async ligarTraslado(dto: CreateActivityDto, companyId: number): Promise<CreateActivityDto> {
-    const propuesta = proponerDestinoDeTraslado(dto.titulo, await cargarCandidatosDeTraslado(this.prisma, companyId));
+    const propuesta = proponerDestinoDeTraslado(dto.titulo, await cargarCandidatosDeTraslado(this.prisma, companyId), dto.indicaciones);
     if (propuesta?.proyectoId) return { ...dto, projectId: propuesta.proyectoId, clientId: propuesta.clienteId };
     const exigir = this.parametros ? await this.parametros.numero('traslados.exigir_destino', companyId) : 1;
     if (exigir === 1) {
       throw new BadRequestException(
         propuesta
           ? `Este traslado parece de ${propuesta.cliente}: elige cuál de sus proyectos.`
-          : '¿De qué proyecto o servicio es este traslado? Elige el proyecto, el cliente de servicio o «De oficina» si es de la oficina, o pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala».',
+          : '¿De qué proyecto o servicio es este traslado? Elige el proyecto, el cliente de servicio o «De oficina» si es de la oficina, o pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala». Si el cliente todavía no está dado de alta, elige «De oficina» y luego se liga.',
       );
     }
     return propuesta ? { ...dto, clientId: propuesta.clienteId } : dto;
