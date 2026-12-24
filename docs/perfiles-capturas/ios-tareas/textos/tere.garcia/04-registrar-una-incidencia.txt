@@ -1,0 +1,17 @@
+Asa de la hoja
+Registrar incidencia
+Cancelar
+Persona, Elige a la persona
+Persona
+Elige a la persona
+Tipo
+Tipo: Retardo
+Retardo
+Fecha: 24 dic
+24 dic
+Fecha
+Dejarla por decidir
+Primero se lee qué pasó y luego se decide. Apagado, cuenta desde ya.
+Cuenta para la semana del 21 al 27 de diciembre. Los días y el monto, solo si aplican.
+Elige a la persona
+Registrar

@@ -1,0 +1,35 @@
+Asa de la hoja
+Asignarme una actividad
+Cancelar
+Comercial, Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
+Comercial
+Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
+Operativo, Interno, sin cliente: oficina, compras, trámites y traslados.
+Operativo
+Interno, sin cliente: oficina, compras, trámites y traslados.
+¿QUÉ TIPO?
+Oficina o administrativa, Facturas, reportes, captura y pendientes de oficina.
+Oficina o administrativa
+Facturas, reportes, captura y pendientes de oficina.
+Compra de material, Comprar o pedir material al proveedor.
+Compra de material
+Comprar o pedir material al proveedor.
+Recolección o almacén, Recoger con el proveedor, acomodar bodega o preparar equipo.
+Recolección o almacén
+Recoger con el proveedor, acomodar bodega o preparar equipo.
+Trabajo en oficina o bodega, Instalar, cablear, reparar o dar mantenimiento en nuestras instalaciones.
+Trabajo en oficina o bodega
+Instalar, cablear, reparar o dar mantenimiento en nuestras instalaciones.
+Soporte o configuración, Equipos, redes y sistemas internos, en la computadora o a distancia.
+Soporte o configuración
+Equipos, redes y sistemas internos, en la computadora o a distancia.
+Trámite, Gestión con gobierno, banco o proveedor.
+Trámite
+Gestión con gobierno, banco o proveedor.
+Capacitación o junta, Curso, capacitación o junta interna.
+Capacitación o junta
+Curso, capacitación o junta interna.
+Traslado interno, Mover gente, vehículo o material entre oficinas.
+Traslado interno
+Mover gente, vehículo o material entre oficinas.
+Elige el área y el tipo para continuar.

@@ -1,0 +1,28 @@
+Asa de la hoja
+Nuevo proyecto
+Cancelar
+Colegio Montebello, Cliente
+Colegio Montebello
+Cliente
+Tipo de proyecto
+Tipo de proyecto: Elige el tipo
+Elige el tipo
+Empieza: sin fecha
+ 
+Empieza
+Termina: sin fecha
+ 
+Termina
+Quién lo lleva
+Quién lo lleva: Diego Santillán
+Diego Santillán
+Cotización de origen (opcional)
+Cotización de origen (opcional): Sin cotización
+Sin cotización
+Elige el tipo de proyecto.
+Crear proyecto
+mayúsculas
+intro
+Emoji
+Dictar
+Dictar

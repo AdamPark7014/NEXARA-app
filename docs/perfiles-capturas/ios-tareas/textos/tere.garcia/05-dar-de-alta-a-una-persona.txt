@@ -1,0 +1,17 @@
+Asa de la hoja
+Dar de alta
+Cancelar
+Tomar foto
+Elegir foto
+Tipo de usuario
+Tipo de usuario: Elige el tipo
+Elige el tipo
+Área
+Área: La del tipo de usuario
+La del tipo de usuario
+Jefe directo
+Jefe directo: Tú
+Tú
+Generar otra
+Escribe el nombre completo
+Crear cuenta
