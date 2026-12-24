@@ -103,7 +103,32 @@ data class DesempenoFilaDto(
     val lugar: Int? = null,
     val resumen: DesempenoResumenDto = DesempenoResumenDto(),
     val soyYo: Boolean = false,
+    /** `null` con un servidor anterior al 24-12-2026. */
+    val forma: ResumenFormaDto? = null,
+    /** Puntos del índice contra el periodo anterior; `null` si alguno no tiene suficientes medidas. */
+    val cambio: Double? = null,
 )
+
+/** «En tiempo y forma» de una persona o del grupo. [estrellas] llega `null` a quien no debe verlas (un compañero). */
+data class ResumenFormaDto(
+    val total: Int = 0,
+    val hechas: Int = 0,
+    val enForma: Int = 0,
+    val enFormaPct: Int? = null,
+    val evidenciaPct: Int? = null,
+    val estrellas: Double? = null,
+    val calificadas: Int = 0,
+    val noCumplidas: Int = 0,
+)
+
+/** [forma]: cumplida | observada | no_cumplida. [motivos]: cierre | registrada | tarde | evidencia | devuelta. */
+data class FormaActividadDto(
+    val forma: String? = null,
+    val motivos: List<String>? = null,
+    val detalle: String? = null,
+)
+
+data class HerramientaTardeDto(val id: Long, val nombre: String? = null, val dias: Int = 0, val devuelta: Boolean? = null)
 
 data class DesempenoGrupoDto(val id: String, val titulo: String? = null, val quienes: String? = null)
 
@@ -117,6 +142,9 @@ data class DesempenoRankingDto(
     val holguraPct: Int? = null,
     val comoSeCalcula: List<String>? = null,
     val equipo: DesempenoResumenDto? = null,
+    val equipoForma: ResumenFormaDto? = null,
+    /** Entra a este rango por tener gente ahí: solo salen los suyos. */
+    val soloMiGente: Boolean? = null,
     val filas: List<DesempenoFilaDto>? = null,
 )
 
@@ -131,6 +159,7 @@ data class DesempenoActividadDto(
     val desviacionPct: Double? = null,
     val planMin: Double? = null,
     val realMin: Double? = null,
+    val forma: FormaActividadDto? = null,
 )
 
 data class DesempenoDetalleDto(
@@ -138,6 +167,14 @@ data class DesempenoDetalleDto(
     val hasta: String? = null,
     val persona: DesempenoPersonaDto? = null,
     val resumen: DesempenoResumenDto = DesempenoResumenDto(),
+    val forma: ResumenFormaDto? = null,
+    /** Con quién reporta. */
+    val jefe: String? = null,
+    /** Dirección, RH, sus jefes o la propia persona: ven motivos y pueden abrir la actividad. */
+    val veDetalle: Boolean? = null,
+    /** Una frase con lo que bajó el periodo. */
+    val lectura: String? = null,
+    val herramientasTarde: List<HerramientaTardeDto>? = null,
     val actividades: List<DesempenoActividadDto>? = null,
 )
 

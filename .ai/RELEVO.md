@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 04:06 México (24-12 10:06 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Desempeño en las dos apps dice lo mismo que la web.**
+  - Lista: cifras del grupo (en tiempo y forma, estrellas, evidencia, no cumplidas), «Solo tu gente» para los encargados, y en cada persona cuánto hizo, cuánto en tiempo y forma y cómo va contra el periodo anterior.
+  - Persona: con quién reporta, día por día (o semana por semana), «Qué te/le bajó la semana» con las actividades de cada motivo, herramientas devueltas tarde y la frase de lectura. Las actividades se abren desde ahí a quien puede ver el detalle (`veDetalle` de la API). Con un servidor anterior la pantalla se ve como antes.
+  - Web: prueba intermitente de Cotizaciones que tiró la CI 51558856091: esperaba el nombre del cliente, que sale también en la vista de carga y se reemplaza. Ahora espera el detalle. Solo cambió la prueba.
+  - Verificado: reglas de Android 9/9 y de iPhone 10/10 con los mismos casos, tipos de Android sin errores nuevos, Cotizaciones 30/30. Los tipos de SwiftUI los revisa la CI. Falta verlo con datos reales y capturas.
+  - Web y API: no aplica (ya lo tenían). Android: hecho. iOS: hecho, falta su compilación en CI. Sin desplegar ni publicar.
 - **24-12-2026 03:58 México (24-12 09:58 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Almacén en las dos apps: pedir lo que falta y conteo físico.**
   - «Bajo mínimo» ya dice en Android e iPhone lo mismo que la web (`GET stock/resumen`): cuánto queda, si ya se pidió, si la compra está aprobada o en camino. A quien puede pedir compras le sale «Pedir» por artículo y «Pedir los N a Compras»; abre «Pedir compra» ya llena.
   - Conteo físico completo desde el teléfono: programar, capturar, guardar por partes, cerrar y ajustar, o cancelar. Nada de esto espera en la cola sin señal; si falla el envío, lo escrito sigue en la hoja. Con un servidor anterior sin `stock/resumen` la pantalla se ve como antes.

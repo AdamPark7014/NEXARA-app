@@ -433,6 +433,8 @@ describe("la cotización elegida, al lado", () => {
     api();
     const user = userEvent.setup();
     render(<CotizacionesPage />);
+    // El nombre sale también mientras carga: se espera el detalle para no quedarse con el nodo que se reemplaza.
+    await conPanel("Cámara bala");
     expect(await conPanel("Plaza Norte · Renovación del CCTV")).toBeInTheDocument();
     const hotel = within(await tarjeta("Hotel Centro")).getByRole("link");
     await user.click(hotel);

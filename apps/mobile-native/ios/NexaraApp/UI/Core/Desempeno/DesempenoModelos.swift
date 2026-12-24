@@ -69,10 +69,14 @@ struct DesempenoFila: Decodable, Equatable, Identifiable {
     var lugar: Int?
     var resumen: DesempenoResumen
     var soyYo: Bool
+    /// `nil` con un servidor anterior al 24-12-2026.
+    var forma: ResumenForma?
+    /// Puntos del índice contra el periodo anterior; `nil` si alguno no tiene suficientes medidas.
+    var cambio: Double?
 
     var id: Int { persona.id }
 
-    private enum CodingKeys: String, CodingKey { case persona, lugar, resumen, soyYo }
+    private enum CodingKeys: String, CodingKey { case persona, lugar, resumen, soyYo, forma, cambio }
 
     init(persona: DesempenoPersona, lugar: Int?, resumen: DesempenoResumen, soyYo: Bool = false) {
         self.persona = persona
@@ -87,6 +91,8 @@ struct DesempenoFila: Decodable, Equatable, Identifiable {
         lugar = try? c.decodeIfPresent(Int.self, forKey: .lugar)
         resumen = (try? c.decodeIfPresent(DesempenoResumen.self, forKey: .resumen)) ?? DesempenoResumen()
         soyYo = (try? c.decodeIfPresent(Bool.self, forKey: .soyYo)) ?? false
+        forma = try? c.decodeIfPresent(ResumenForma.self, forKey: .forma)
+        cambio = try? c.decodeIfPresent(Double.self, forKey: .cambio)
     }
 }
 
@@ -104,10 +110,13 @@ struct DesempenoRanking: Decodable, Equatable {
     var minimoMedidas = 3
     var comoSeCalcula: [String] = []
     var filas: [DesempenoFila] = []
+    var equipoForma: ResumenForma?
+    /// Entra a este rango por tener gente ahí: solo salen los suyos.
+    var soloMiGente = false
 
     init() {}
 
-    private enum CodingKeys: String, CodingKey { case desde, hasta, grupo, grupos, minimoMedidas, comoSeCalcula, filas }
+    private enum CodingKeys: String, CodingKey { case desde, hasta, grupo, grupos, minimoMedidas, comoSeCalcula, filas, equipoForma, soloMiGente }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -118,6 +127,8 @@ struct DesempenoRanking: Decodable, Equatable {
         minimoMedidas = (try? c.decodeIfPresent(Int.self, forKey: .minimoMedidas)) ?? 3
         comoSeCalcula = (try? c.decodeIfPresent([String].self, forKey: .comoSeCalcula)) ?? []
         filas = (try? c.decodeIfPresent([DesempenoFila].self, forKey: .filas)) ?? []
+        equipoForma = try? c.decodeIfPresent(ResumenForma.self, forKey: .equipoForma)
+        soloMiGente = (try? c.decodeIfPresent(Bool.self, forKey: .soloMiGente)) ?? false
     }
 
     var conLugar: [DesempenoFila] { filas.filter { $0.lugar != nil } }
@@ -135,8 +146,9 @@ struct DesempenoActividad: Decodable, Equatable, Identifiable {
     var desviacionPct: Double?
     var planMin: Double?
     var realMin: Double?
+    var forma: FormaActividad?
 
-    private enum CodingKeys: String, CodingKey { case id, folio, titulo, dia, resultado, desviacionPct, planMin, realMin }
+    private enum CodingKeys: String, CodingKey { case id, folio, titulo, dia, resultado, desviacionPct, planMin, realMin, forma }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -148,6 +160,7 @@ struct DesempenoActividad: Decodable, Equatable, Identifiable {
         desviacionPct = try? c.decodeIfPresent(Double.self, forKey: .desviacionPct)
         planMin = try? c.decodeIfPresent(Double.self, forKey: .planMin)
         realMin = try? c.decodeIfPresent(Double.self, forKey: .realMin)
+        forma = try? c.decodeIfPresent(FormaActividad.self, forKey: .forma)
     }
 }
 
@@ -157,8 +170,18 @@ struct DesempenoDetalle: Decodable, Equatable {
     var persona: DesempenoPersona
     var resumen: DesempenoResumen
     var actividades: [DesempenoActividad]
+    var forma: ResumenForma?
+    /// Con quién reporta.
+    var jefe: String?
+    /// Dirección, RH, sus jefes o la propia persona: ven motivos y pueden abrir la actividad.
+    var veDetalle: Bool
+    /// Una frase con lo que bajó el periodo.
+    var lectura: String?
+    var herramientasTarde: [HerramientaTarde]
 
-    private enum CodingKeys: String, CodingKey { case desde, hasta, persona, resumen, actividades }
+    private enum CodingKeys: String, CodingKey {
+        case desde, hasta, persona, resumen, actividades, forma, jefe, veDetalle, lectura, herramientasTarde
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -167,6 +190,11 @@ struct DesempenoDetalle: Decodable, Equatable {
         persona = try c.decode(DesempenoPersona.self, forKey: .persona)
         resumen = (try? c.decodeIfPresent(DesempenoResumen.self, forKey: .resumen)) ?? DesempenoResumen()
         actividades = (try? c.decodeIfPresent([DesempenoActividad].self, forKey: .actividades)) ?? []
+        forma = try? c.decodeIfPresent(ResumenForma.self, forKey: .forma)
+        jefe = try? c.decodeIfPresent(String.self, forKey: .jefe)
+        veDetalle = (try? c.decodeIfPresent(Bool.self, forKey: .veDetalle)) ?? false
+        lectura = try? c.decodeIfPresent(String.self, forKey: .lectura)
+        herramientasTarde = (try? c.decodeIfPresent([HerramientaTarde].self, forKey: .herramientasTarde)) ?? []
     }
 }
 
