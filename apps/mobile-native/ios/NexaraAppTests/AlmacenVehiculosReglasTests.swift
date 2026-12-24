@@ -123,10 +123,10 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
     }
 
     func testHerramientas_laCuentaDePrestamosEsUnaSolaParaDireccionYQuienAdministra() {
-        // Quien administra ve las mismas cuatro pestañas (el «Por aprobar» vive arriba de «Préstamos»).
+        // El «Por aprobar» de quien administra vive arriba de «Préstamos»; «Kits» es solo suyo.
         XCTAssertEqual(
             HerramientasReglas.vistas(.administra),
-            [.prestamosEmpresa, .inventario, .kit, .prestamos]
+            [.prestamosEmpresa, .inventario, .kits, .kit, .prestamos]
         )
         XCTAssertEqual(HerramientasReglas.vistas(.direccion), [.prestamosEmpresa, .inventario])
         XCTAssertEqual(HerramientasReglas.vistas(.personal), [.kit, .prestamos])

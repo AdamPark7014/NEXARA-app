@@ -336,6 +336,51 @@ private struct PedirPrestamoBody: Encodable {
 /// Para las acciones del API que no llevan cuerpo.
 private struct HerramientaSinCuerpo: Encodable {}
 
+// MARK: - Kits por persona
+
+/// A quién se le puede asignar kit (`GET tool-requests/kits/personas`): el personal de campo.
+struct PersonaParaKit: Decodable, Hashable, Identifiable {
+    var id: Int
+    var nombre: String?
+    var puesto: String?
+}
+
+/// Una revisión hecha (`GET tool-requests/kits/:id/inspecciones`). `estado`: `OK` | `OBSERVADO` | `DANADO`.
+struct RevisionDeKit: Decodable, Hashable, Identifiable {
+    var id: Int
+    var fecha: String?
+    var estado: String?
+    var notas: String?
+    var inspector: HerramientaAprobador?
+}
+
+/// `assignmentType`: `KIT` (la trae siempre) | `LOAN`.
+private struct AsignarKitBody: Encodable {
+    let inventoryItemId: Int
+    let userId: Int
+    let assignmentType: String
+    let inspeccionCadaDias: Int?
+}
+
+/// `fineAmount` solo con `USER_MISUSE`.
+private struct ResolverDanioBody: Encodable {
+    let resolution: String
+    let notes: String?
+    let fineAmount: Double?
+}
+
+/// 0 = sin revisión periódica.
+private struct ProgramarRevisionBody: Encodable {
+    let inspeccionCadaDias: Int
+}
+
+private struct EditarHerramientaBody: Encodable {
+    let toolName: String
+    let model: String
+    let serialNumber: String
+    let status: String?
+}
+
 // MARK: - Repositorio
 
 final class HerramientasRepository {
@@ -359,6 +404,7 @@ final class HerramientasRepository {
         var falloEmpresa: Error?
         var falloRenovaciones: Error?
         var falloInventario: Error?
+        var falloKits: Error?
         /// Cuántas partes le tocan a quien mira. Los kits de la gente no cuentan: solo
         /// sirven para decir quién trae cada pieza.
         var pedidas = 0
@@ -417,7 +463,10 @@ final class HerramientasRepository {
         case .success(let lista): datos.inventario = lista
         case .failure(let error): datos.falloInventario = error
         }
-        if case .success(let lista) = resultadoKits { datos.kitsEmpresa = lista }
+        switch resultadoKits {
+        case .success(let lista): datos.kitsEmpresa = lista
+        case .failure(let error): datos.falloKits = error
+        }
         datos.resumen = await resumen
         return datos
     }
@@ -589,6 +638,94 @@ final class HerramientasRepository {
             files: archivos
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    // MARK: Kits por persona
+    // Nada de esto espera en la cola: mueve piezas y dinero sobre un estado que puede cambiar.
+
+    private func enLinea(_ llamada: () async throws -> Data) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await llamada()
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    func personasParaKit() async throws -> [PersonaParaKit] {
+        try ApiClient.decodeList(try await api.get("tool-requests/kits/personas"))
+    }
+
+    func revisionesDeKit(asignacionId: Int) async throws -> [RevisionDeKit] {
+        try ApiClient.decodeList(try await api.get("tool-requests/kits/\(asignacionId)/inspecciones"))
+    }
+
+    func asignarKit(piezaId: Int, personaId: Int, tipo: String, cadaDias: Int) async throws {
+        let body = AsignarKitBody(
+            inventoryItemId: piezaId, userId: personaId, assignmentType: tipo,
+            inspeccionCadaDias: cadaDias > 0 ? cadaDias : nil
+        )
+        try await enLinea { try await api.postJSON("tool-requests/kits/assign", body: body) }
+    }
+
+    /// Sale del kit de la persona y queda disponible en almacén.
+    func regresarKit(asignacionId: Int) async throws {
+        try await enLinea { try await api.postJSON("tool-requests/kits/\(asignacionId)/regresar", body: HerramientaSinCuerpo()) }
+    }
+
+    func resolverDanio(eventoId: Int, causa: String, notas: String, multa: Double?) async throws {
+        let body = ResolverDanioBody(resolution: causa, notes: notas.nilSiVacio, fineAmount: multa)
+        try await enLinea { try await api.postJSON("tool-requests/kits/events/\(eventoId)/resolve", body: body) }
+    }
+
+    func programarRevision(asignacionId: Int, cadaDias: Int) async throws {
+        let body = ProgramarRevisionBody(inspeccionCadaDias: cadaDias)
+        try await enLinea { try await api.putJSON("tool-requests/kits/\(asignacionId)/inspeccion-programada", body: body) }
+    }
+
+    /// Campo `fotos`, hasta 8. Con algo observado o dañado, las notas son obligatorias.
+    func revisarKit(asignacionId: Int, estado: String, notas: String, fotos: [CapturedGeoPhoto]) async throws {
+        var campos = ["estado": estado]
+        if let notas = notas.nilSiVacio { campos["notas"] = notas }
+        let archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = fotos.enumerated().map { indice, foto in
+            (field: "fotos", data: foto.jpeg, fileName: "revision-\(indice + 1).jpg", mimeType: "image/jpeg")
+        }
+        try await enLinea {
+            try await api.uploadMultipartFiles("tool-requests/kits/\(asignacionId)/inspeccion", fields: campos, files: archivos)
+        }
+    }
+
+    /// Una pieza reparada con `status` `AVAILABLE` vuelve al almacén, o al kit de su dueño.
+    func editarHerramienta(id: Int, nombre: String, modelo: String, serie: String, estado: String?) async throws {
+        let body = EditarHerramientaBody(
+            toolName: nombre.trimmingCharacters(in: .whitespacesAndNewlines),
+            model: modelo.trimmingCharacters(in: .whitespacesAndNewlines),
+            serialNumber: serie.trimmingCharacters(in: .whitespacesAndNewlines),
+            status: estado
+        )
+        try await enLinea { try await api.putJSON("tool-requests/inventory/\(id)", body: body) }
+    }
+
+    /// Entra otra pieza en su lugar y la anterior se da de baja. Las dos fotos son obligatorias.
+    func reemplazarHerramienta(
+        id: Int,
+        nombre: String,
+        modelo: String,
+        serie: String,
+        motivo: String,
+        panoramica: CapturedGeoPhoto,
+        fotoDeSerie: CapturedGeoPhoto
+    ) async throws {
+        var campos = [
+            "toolName": nombre.trimmingCharacters(in: .whitespacesAndNewlines),
+            "model": modelo.trimmingCharacters(in: .whitespacesAndNewlines),
+            "serialNumber": serie.trimmingCharacters(in: .whitespacesAndNewlines),
+        ]
+        if let motivo = motivo.nilSiVacio { campos["retiredReason"] = motivo }
+        let archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = [
+            (field: "panoramicPhoto", data: panoramica.jpeg, fileName: "panoramica.jpg", mimeType: "image/jpeg"),
+            (field: "serialPhoto", data: fotoDeSerie.jpeg, fileName: "serie.jpg", mimeType: "image/jpeg"),
+        ]
+        try await enLinea {
+            try await api.uploadMultipartFiles("tool-requests/inventory/\(id)/replace", fields: campos, files: archivos)
+        }
     }
 
     // MARK: Borrar para siempre

@@ -18,6 +18,13 @@ enum HojaDeHerramientas: Identifiable {
     case recibir(PrestamoHerramienta)
     case renovar(PrestamoHerramienta)
     case otraFecha(PrestamoHerramienta)
+    case asignarKit
+    /// Por id: la hoja sigue lo que cambie en la lista mientras está abierta.
+    case piezaDeKit(Int)
+    case revisarKit(KitAsignacion)
+    case resolverDanio(KitAsignacion, KitEvento)
+    case editar(PiezaDeInventario)
+    case reemplazar(PiezaDeInventario)
 
     var id: String {
         switch self {
@@ -30,6 +37,12 @@ enum HojaDeHerramientas: Identifiable {
         case .recibir(let prestamo): return "recibir-\(prestamo.id)"
         case .renovar(let prestamo): return "renovar-\(prestamo.id)"
         case .otraFecha(let prestamo): return "otra-fecha-\(prestamo.id)"
+        case .asignarKit: return "asignar-kit"
+        case .piezaDeKit(let id): return "pieza-de-kit-\(id)"
+        case .revisarKit(let asignacion): return "revisar-kit-\(asignacion.id)"
+        case .resolverDanio(let asignacion, let evento): return "resolver-\(asignacion.id)-\(evento.id ?? 0)"
+        case .editar(let pieza): return "editar-\(pieza.id)"
+        case .reemplazar(let pieza): return "reemplazar-\(pieza.id)"
         }
     }
 }
@@ -354,7 +367,7 @@ struct HojaOtraFecha: View {
 // MARK: - Pedir préstamo
 
 /// Un resultado de la búsqueda: nombre y datos, con su flecha. El nombre es lo que lee VoiceOver.
-private struct FilaDeResultado: View {
+struct FilaDeResultado: View {
     let titulo: String
     let detalle: String?
     /// Por qué no se puede elegir; con texto, la fila se ve pero no se toca.
@@ -691,8 +704,10 @@ struct PedirPrestamoView: View {
 /// «Nueva herramienta»: nombre, modelo, serie y las dos fotos que el servidor exige.
 /// El código interno y la etiqueta los calcula él.
 struct NuevaHerramientaView: View {
+    /// Con una pieza, la que entra en su lugar: mismos datos, más por qué se retira la anterior.
+    private let reemplaza: PiezaDeInventario?
     /// Recibe el nombre con que quedó.
-    let onCreada: (String) -> Void
+    private let onCreada: (String) -> Void
 
     private enum Foto: String, Identifiable {
         case panoramica, serie
@@ -706,14 +721,22 @@ struct NuevaHerramientaView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var nombre = ""
-    @State private var modelo = ""
+    @State private var nombre: String
+    @State private var modelo: String
     @State private var serie = ""
+    @State private var motivo = ""
     @State private var panoramica: CapturedGeoPhoto?
     @State private var fotoDeSerie: CapturedGeoPhoto?
     @State private var camara: Foto?
     @State private var enviando = false
     @State private var error: String?
+
+    init(reemplaza: PiezaDeInventario? = nil, onCreada: @escaping (String) -> Void) {
+        self.reemplaza = reemplaza
+        self.onCreada = onCreada
+        _nombre = State(initialValue: reemplaza?.toolName ?? "")
+        _modelo = State(initialValue: reemplaza?.model ?? "")
+    }
 
     private var falta: String? {
         HerramientasReglas.faltaParaAlta(
@@ -727,8 +750,8 @@ struct NuevaHerramientaView: View {
 
     var body: some View {
         NxSheet(
-            title: "Nueva herramienta",
-            actionLabel: enviando ? "Guardando…" : "Dar de alta",
+            title: reemplaza == nil ? "Nueva herramienta" : "Reemplazar por otra",
+            actionLabel: enviando ? "Guardando…" : (reemplaza == nil ? "Dar de alta" : "Reemplazar"),
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,
@@ -738,9 +761,23 @@ struct NuevaHerramientaView: View {
             onAction: { darDeAlta() }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let reemplaza {
+                    Text("Se da de baja \(HerramientasReglas.tituloPieza(reemplaza)), serie \(reemplaza.serialNumber ?? ""), y entra esta en su lugar.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 CampoDelineado(etiqueta: "Nombre", texto: $nombre, habilitado: !enviando, maxLargo: 200)
                 CampoDelineado(etiqueta: "Modelo", texto: $modelo, habilitado: !enviando, maxLargo: 200)
                 CampoDelineado(etiqueta: "Número de serie", texto: $serie, mayusculas: true, habilitado: !enviando, maxLargo: 200)
+                if reemplaza != nil {
+                    CampoDelineado(
+                        etiqueta: "¿Por qué se retira la anterior? (opcional)",
+                        texto: $motivo,
+                        habilitado: !enviando,
+                        maxLargo: 300
+                    )
+                }
 
                 FotoDeFormulario(
                     titulo: Foto.panoramica.titulo,
@@ -794,19 +831,33 @@ struct NuevaHerramientaView: View {
         let serieLimpia = serie
         Task { @MainActor in
             do {
-                try await HerramientasRepository.shared.nuevaHerramienta(
-                    nombre: nombreLimpio,
-                    modelo: modeloLimpio,
-                    serie: serieLimpia,
-                    panoramica: panoramica,
-                    fotoDeSerie: fotoDeSerie
-                )
+                if let anterior = reemplaza {
+                    try await HerramientasRepository.shared.reemplazarHerramienta(
+                        id: anterior.id,
+                        nombre: nombreLimpio,
+                        modelo: modeloLimpio,
+                        serie: serieLimpia,
+                        motivo: motivo,
+                        panoramica: panoramica,
+                        fotoDeSerie: fotoDeSerie
+                    )
+                } else {
+                    try await HerramientasRepository.shared.nuevaHerramienta(
+                        nombre: nombreLimpio,
+                        modelo: modeloLimpio,
+                        serie: serieLimpia,
+                        panoramica: panoramica,
+                        fotoDeSerie: fotoDeSerie
+                    )
+                }
                 enviando = false
                 onCreada(nombreLimpio)
                 dismiss()
             } catch {
                 enviando = false
-                self.error = error.toUserMessage(fallback: "No se pudo dar de alta la herramienta")
+                self.error = error.toUserMessage(
+                    fallback: reemplaza == nil ? "No se pudo dar de alta la herramienta" : "No se pudo reemplazar la herramienta"
+                )
             }
         }
     }

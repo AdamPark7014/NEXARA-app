@@ -45,6 +45,7 @@ private final class PorRolDemoEstado {
     var renovaciones: [DemoJSON] = []
     var inventario: [DemoJSON] = []
     var kits: [DemoJSON] = []
+    var revisiones: [Int: [DemoJSON]] = [:]
     var misNuevos: [DemoJSON] = []
     var partes: [Int: [DemoJSON]] = [:]
     var pagos: [DemoJSON] = []
@@ -65,6 +66,7 @@ extension DemoStore {
         estado.prestamos = porRolSembrarPrestamos()
         estado.renovaciones = porRolSembrarRenovaciones()
         estado.kits = porRolSembrarKits()
+        estado.revisiones = [:]
         estado.misNuevos = []
         estado.partes = [:]
         estado.pagos = fxPagosEmpleados()
@@ -232,19 +234,124 @@ extension DemoStore {
         ]
     }
 
+    private func porRolKit(
+        _ id: Int, pieza: Int, de persona: Int, hace dias: Int, revision: Int? = nil, cada: Int? = nil,
+        eventos: [DemoJSON] = []
+    ) -> DemoJSON {
+        dj([
+            "id": id,
+            "inventoryItemId": pieza,
+            "assignmentType": "KIT",
+            "assignedAt": porRolHace(dias: dias),
+            "isActive": true,
+            "returnedAt": NSNull(),
+            "inspeccionCadaDias": porRolNulo(cada),
+            "proximaInspeccion": porRolNulo(revision.map { porRolDia($0) }),
+            "events": eventos,
+            "user": porRolPersona(persona),
+        ])
+    }
+
     private func porRolSembrarKits() -> [DemoJSON] {
-        [
-            dj([
-                "id": 7201,
-                "inventoryItemId": 5607,
-                "assignmentType": "KIT",
-                "assignedAt": porRolHace(dias: 150),
-                "isActive": true,
-                "returnedAt": NSNull(),
-                "events": [DemoJSON](),
-                "user": porRolPersona(102),
-            ]),
+        let danio = dj([
+            "id": 7291, "description": "La pantalla se apaga al medir.", "resolution": "PENDING",
+            "reportedAt": porRolHace(dias: 1), "resolvedAt": NSNull(),
+        ])
+        return [
+            porRolKit(7201, pieza: 5607, de: 102, hace: 150, revision: -4, cada: 90),
+            porRolKit(7202, pieza: 5606, de: 103, hace: 80, revision: 24, cada: 30, eventos: [danio]),
         ]
+    }
+
+    /// `GET tool-requests/kits/users`: cada asignación con su pieza dentro, como la manda el servidor.
+    private func porRolKitsConPieza() -> [DemoJSON] {
+        let estado = PorRolDemoEstado.shared
+        return estado.kits.map { kit -> DemoJSON in
+            var fila = kit
+            fila["inventoryItem"] = porRolNulo(estado.inventario.first {
+                ($0["id"] as? Int) == (kit["inventoryItemId"] as? Int)
+            })
+            return fila
+        }
+    }
+
+    // MARK: Herramientas · kits por persona
+
+    /// Asignar, regresar, revisar, programar y dictaminar. `nil` = no es de esta lista.
+    private func porRolEscrituraDeKits(method: String, parts: [String], json: DemoJSON) -> DemoRespuesta? {
+        let estado = PorRolDemoEstado.shared
+        if method == "POST", parts.count == 3, parts[2] == "assign" { return porRolAsignarKit(json) }
+        if method == "POST", parts.count >= 5, parts[2] == "events", parts[4] == "resolve", let id = Int(parts[3]) {
+            return porRolResolverDanio(eventoId: id, json: json)
+        }
+        guard parts.count >= 4, let id = Int(parts[2]),
+              let indice = estado.kits.firstIndex(where: { ($0["id"] as? Int) == id }) else { return nil }
+        switch (method, parts[3]) {
+        case ("POST", "regresar"):
+            let kit = estado.kits.remove(at: indice)
+            porRolAjustarPieza(kit["inventoryItemId"], estado: "AVAILABLE")
+            return (201, dj(["ok": true]))
+        case ("PUT", "inspeccion-programada"):
+            let cada = json["inspeccionCadaDias"] as? Int ?? 0
+            estado.kits[indice]["inspeccionCadaDias"] = cada > 0 ? cada as Any : NSNull()
+            estado.kits[indice]["proximaInspeccion"] = cada > 0 ? porRolDia(cada) as Any : NSNull()
+            return (200, estado.kits[indice])
+        case ("POST", "inspeccion"):
+            let revision = dj([
+                "id": porRolSiguienteId(), "fecha": DemoClock.iso(DemoClock.now),
+                "estado": json["estado"] as? String ?? "OK", "notas": porRolNulo(json["notas"]),
+                "inspector": porRolPersona(DemoMode.meId),
+            ])
+            estado.revisiones[id, default: []].insert(revision, at: 0)
+            if let cada = estado.kits[indice]["inspeccionCadaDias"] as? Int {
+                estado.kits[indice]["proximaInspeccion"] = porRolDia(cada)
+            }
+            return (201, revision)
+        default:
+            return nil
+        }
+    }
+
+    private func porRolAsignarKit(_ json: DemoJSON) -> DemoRespuesta {
+        let estado = PorRolDemoEstado.shared
+        guard let pieza = json["inventoryItemId"] as? Int, let persona = json["userId"] as? Int else {
+            return porRolError(400, "Falta la herramienta o la persona")
+        }
+        let cada = json["inspeccionCadaDias"] as? Int
+        let kit = porRolKit(porRolSiguienteId(), pieza: pieza, de: persona, hace: 0, revision: cada, cada: cada)
+        estado.kits.append(kit)
+        porRolAjustarPieza(pieza, estado: "ASSIGNED")
+        return (201, kit)
+    }
+
+    private func porRolResolverDanio(eventoId: Int, json: DemoJSON) -> DemoRespuesta {
+        let estado = PorRolDemoEstado.shared
+        for indice in estado.kits.indices {
+            var eventos = estado.kits[indice]["events"] as? [DemoJSON] ?? []
+            guard let cual = eventos.firstIndex(where: { ($0["id"] as? Int) == eventoId }) else { continue }
+            eventos[cual]["resolution"] = json["resolution"] as? String ?? "EQUIPMENT_FAILURE"
+            eventos[cual]["resolvedAt"] = DemoClock.iso(DemoClock.now)
+            estado.kits[indice]["events"] = eventos
+            porRolAjustarPieza(estado.kits[indice]["inventoryItemId"], estado: "IN_REPAIR")
+            return (200, eventos[cual])
+        }
+        return porRolError(404, "Reporte no encontrado")
+    }
+
+    /// `PUT inventory/:id` y `POST inventory/:id/replace`.
+    private func porRolCambiarHerramienta(id: Int, reemplazo: Bool, campos: DemoJSON) -> DemoRespuesta {
+        let estado = PorRolDemoEstado.shared
+        guard let indice = estado.inventario.firstIndex(where: { ($0["id"] as? Int) == id }) else {
+            return porRolError(404, "Herramienta no encontrada")
+        }
+        if reemplazo {
+            estado.inventario[indice]["status"] = "RETIRED"
+            return porRolAltaHerramienta(campos.compactMapValues { $0 as? String })
+        }
+        for clave in ["toolName", "model", "serialNumber", "status"] {
+            if let valor = campos[clave] as? String { estado.inventario[indice][clave] = valor }
+        }
+        return (200, estado.inventario[indice])
     }
 
     // MARK: Herramientas · ruteo
@@ -261,6 +368,11 @@ extension DemoStore {
         let sub = parts.count > 1 ? parts[1] : ""
         if method == "GET" {
             return porRolLecturaHerramientas(parts: parts, sub: sub, query: query)
+        }
+        if sub == "kits", let respuesta = porRolEscrituraDeKits(method: method, parts: parts, json: json) { return respuesta }
+        if sub == "inventory", parts.count >= 3, let id = Int(parts[2]) {
+            if method == "PUT" { return porRolCambiarHerramienta(id: id, reemplazo: false, campos: json) }
+            if method == "POST", parts.last == "replace" { return porRolCambiarHerramienta(id: id, reemplazo: true, campos: json) }
         }
         guard method == "POST" else { return nil }
         if parts.count == 1 { return porRolPedir(json) }
@@ -291,7 +403,11 @@ extension DemoStore {
             let pendientes = estado.renovaciones.filter { ($0["status"] as? String) == "PENDING" }
             return (200, pendientes)
         case "kits" where parts.count >= 3 && parts[2] == "users":
-            return (200, estado.kits)
+            return (200, porRolKitsConPieza())
+        case "kits" where parts.count >= 3 && parts[2] == "personas":
+            return (200, [102, 103, 104].map { porRolPersona($0) })
+        case "kits" where parts.count >= 4 && parts[3] == "inspecciones":
+            return (200, estado.revisiones[Int(parts[2]) ?? 0] ?? [])
         case "mis-actividades":
             return (200, porRolMisActividades())
         default:

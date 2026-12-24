@@ -44,13 +44,14 @@ enum HerramientasReglas {
 
     /// Las pestañas de la pantalla. Cada perfil ve las suyas (`vistas(_:)`) y abre en la primera.
     enum Vista: CaseIterable, Hashable {
-        case porAprobar, prestamosEmpresa, inventario, kit, prestamos
+        case porAprobar, prestamosEmpresa, inventario, kits, kit, prestamos
 
         var etiqueta: String {
             switch self {
             case .porAprobar: return "Por aprobar"
             case .prestamosEmpresa: return "Préstamos"
             case .inventario: return "Inventario"
+            case .kits: return "Kits"
             case .kit: return "Mi kit"
             case .prestamos: return "Mis préstamos"
             }
@@ -59,12 +60,13 @@ enum HerramientasReglas {
 
     /// El único botón principal de cada pestaña.
     enum BotonPrincipal: Hashable {
-        case pedirPrestamo, nuevaHerramienta
+        case pedirPrestamo, nuevaHerramienta, asignarKit
 
         var etiqueta: String {
             switch self {
             case .pedirPrestamo: return "Pedir préstamo"
             case .nuevaHerramienta: return "Nueva herramienta"
+            case .asignarKit: return "Asignar herramienta"
             }
         }
     }
@@ -520,8 +522,8 @@ enum HerramientasReglas {
     static func vistas(_ perfil: Perfil) -> [Vista] {
         switch perfil {
         case .direccion: return [.prestamosEmpresa, .inventario]
-        // «Por aprobar» ya no es una pestaña: vive arriba de «Préstamos» (cuatro pestañas como máximo).
-        case .administra: return [.prestamosEmpresa, .inventario, .kit, .prestamos]
+        // «Por aprobar» ya no es una pestaña: vive arriba de «Préstamos».
+        case .administra: return [.prestamosEmpresa, .inventario, .kits, .kit, .prestamos]
         case .consulta: return [.inventario, .prestamosEmpresa, .kit, .prestamos]
         case .personal: return [.kit, .prestamos]
         }
@@ -539,6 +541,7 @@ enum HerramientasReglas {
         switch (perfil, vista) {
         case (.personal, _), (.consulta, _), (.administra, .prestamos): return .pedirPrestamo
         case (.administra, .inventario): return .nuevaHerramienta
+        case (.administra, .kits): return .asignarKit
         default: return nil
         }
     }
@@ -549,7 +552,7 @@ enum HerramientasReglas {
         case .direccion:
             return "Aquí solo consultas: toda la empresa. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
         case .administra:
-            return "Asignar kits, dictaminar daños y dar de baja piezas se hacen desde la computadora."
+            return "Imprimir etiquetas se hace desde la computadora."
         case .consulta:
             return "Aquí consultas quién trae cada herramienta y pides la tuya. Aprobar y entregar lo hace almacén."
         case .personal:

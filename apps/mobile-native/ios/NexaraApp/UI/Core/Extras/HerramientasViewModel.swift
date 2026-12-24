@@ -22,8 +22,9 @@ struct HerramientasEstado {
     var empresa: [PrestamoHerramienta] = []
     var renovaciones: [RenovacionHerramienta] = []
     var inventario: [PiezaDeInventario] = []
-    /// Los kits de la gente: solo sirven para decir quién trae cada pieza.
+    /// Los kits de la gente: quién trae cada pieza del inventario y, para quien administra, la vista «Kits».
     var kitsEmpresa: [KitAsignacion] = []
+    var kitsLeidos = true
     /// Lo que las listas no dicen: estorbos, para qué y a quién ya se le avisó.
     var resumen: ResumenDeHerramientas?
     var cargado = false
@@ -188,25 +189,27 @@ final class HerramientasViewModel: ObservableObject {
         estado.refrescando = false
         estado.error = nil
         estado.avisoRefresco = nil
-        estado.avisoParcial = Self.avisoParcial(datos)
+        estado.avisoParcial = Self.avisoParcial(datos, perfil: perfil)
         estado.kit = datos.kit
         estado.prestamos = datos.prestamos
         estado.empresa = datos.empresa
         estado.renovaciones = datos.renovaciones
         estado.inventario = datos.inventario
         estado.kitsEmpresa = datos.kitsEmpresa
+        estado.kitsLeidos = datos.falloKits == nil
         estado.resumen = datos.resumen
         estado.cargado = true
         ahora = NxClock.now
     }
 
     /// Qué parte no llegó, en una línea. `nil` cuando llegaron todas.
-    private static func avisoParcial(_ datos: HerramientasRepository.Datos) -> String? {
+    private static func avisoParcial(_ datos: HerramientasRepository.Datos, perfil: HerramientasReglas.Perfil) -> String? {
         if let fallo = datos.falloEmpresa { return fallo.toUserMessage(fallback: "No se pudieron leer los préstamos") }
         if let fallo = datos.falloInventario { return fallo.toUserMessage(fallback: "No se pudo leer el inventario") }
         if let fallo = datos.falloRenovaciones { return fallo.toUserMessage(fallback: "No se pudieron leer las prórrogas") }
         if let fallo = datos.falloKit { return fallo.toUserMessage(fallback: "No se pudo leer tu kit") }
         if let fallo = datos.falloPrestamos { return fallo.toUserMessage(fallback: "No se pudieron leer tus préstamos") }
+        if perfil == .administra, let fallo = datos.falloKits { return fallo.toUserMessage(fallback: "No se pudieron leer los kits") }
         return nil
     }
 
@@ -377,6 +380,67 @@ final class HerramientasViewModel: ObservableObject {
     func alCrear(_ aviso: String) {
         avisar(aviso)
         Task { await self.cargar(refresco: true) }
+    }
+
+    // MARK: Kits por persona
+
+    /// El historial adorna la hoja: si no llega, se revisa igual.
+    func revisionesDeKit(_ id: Int) async -> [RevisionDeKit] {
+        (try? await HerramientasRepository.shared.revisionesDeKit(asignacionId: id)) ?? []
+    }
+
+    func asignarKit(_ pieza: PiezaDeInventario, a persona: PersonaParaKit, tipo: String, cadaDias: Int) async -> Bool {
+        await ejecutar(
+            hecho: "\(HerramientasReglas.tituloPieza(pieza)) ya está en el kit de \(persona.nombre?.nilSiVacio ?? "la persona").",
+            fallo: "No se pudo asignar la herramienta"
+        ) {
+            try await HerramientasRepository.shared.asignarKit(
+                piezaId: pieza.id, personaId: persona.id, tipo: tipo, cadaDias: cadaDias
+            )
+        }
+    }
+
+    func regresarKit(_ asignacion: KitAsignacion) async -> Bool {
+        await ejecutar(
+            hecho: "\(HerramientasReglas.tituloPieza(asignacion)) regresó al almacén.",
+            fallo: "No se pudo regresar al almacén"
+        ) { try await HerramientasRepository.shared.regresarKit(asignacionId: asignacion.id) }
+    }
+
+    func programarRevision(_ asignacion: KitAsignacion, cadaDias: Int) async {
+        _ = await ejecutar(
+            hecho: KitsDeEmpresa.avisoCadencia(cadaDias),
+            fallo: "No se pudo programar la revisión"
+        ) { try await HerramientasRepository.shared.programarRevision(asignacionId: asignacion.id, cadaDias: cadaDias) }
+    }
+
+    func revisarKit(
+        _ asignacion: KitAsignacion, estado revision: KitsDeEmpresa.Estado, notas: String, fotos: [CapturedGeoPhoto]
+    ) async -> Bool {
+        await ejecutar(hecho: "Revisión registrada.", fallo: "No se pudo registrar la revisión") {
+            try await HerramientasRepository.shared.revisarKit(
+                asignacionId: asignacion.id, estado: revision.rawValue, notas: notas, fotos: fotos
+            )
+        }
+    }
+
+    func resolverDanio(eventoId: Int, causa: KitsDeEmpresa.Causa, notas: String, multa: Double?) async -> Bool {
+        await ejecutar(
+            hecho: "Daño resuelto: la herramienta quedó en reparación.",
+            fallo: "No se pudo resolver el daño"
+        ) {
+            try await HerramientasRepository.shared.resolverDanio(
+                eventoId: eventoId, causa: causa.rawValue, notas: notas, multa: multa
+            )
+        }
+    }
+
+    func editarHerramienta(id: Int, nombre: String, modelo: String, serie: String, estado nuevo: String?) async -> Bool {
+        await ejecutar(hecho: "Herramienta actualizada.", fallo: "No se pudo guardar el cambio") {
+            try await HerramientasRepository.shared.editarHerramienta(
+                id: id, nombre: nombre, modelo: modelo, serie: serie, estado: nuevo
+            )
+        }
     }
 
     // MARK: Prórroga

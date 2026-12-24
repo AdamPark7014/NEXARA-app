@@ -378,6 +378,9 @@ final class ApiClient {
             return path.hasSuffix("/deliver") || path.hasSuffix("/return")
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")
                 || path.hasSuffix("/mover-devolucion") || path.hasSuffix("/recordar")
+                // Los kits de la gente: asignar, regresar, revisar y dictaminar. «Reportar daño» sí espera en la cola.
+                || path.hasSuffix("/assign") || path.hasSuffix("/regresar") || path.hasSuffix("/resolve")
+                || path.hasSuffix("/inspeccion") || path.hasSuffix("/inspeccion-programada")
         }
         // Reuniones (20-12-2026): convocar, cerrar, cancelar, pasar lista y registrar acuerdos necesitan la respuesta
         // del servidor (a quién convoca, qué rol puede); encolados caerían horas después sobre una junta que ya cambió.

@@ -292,6 +292,8 @@ struct TarjetaInventario: View {
     let quien: String?
     /// «Borrar para siempre»: solo nivel alto (Christian, Getzemani, Adam).
     var onBorrar: (() -> Void)? = nil
+    /// Solo quien administra.
+    var onEditar: (() -> Void)? = nil
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPieza(pieza)
@@ -324,6 +326,13 @@ struct TarjetaInventario: View {
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(1)
                 }
+                if let onEditar {
+                    Button("Editar", action: onEditar)
+                        .font(NxType.bodySmall.weight(.semibold))
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Editar \(HerramientasReglas.tituloPieza(pieza))")
+                }
                 if let onBorrar {
                     Button("Borrar para siempre", role: .destructive, action: onBorrar)
                         .font(NxType.bodySmall.weight(.semibold))
@@ -333,6 +342,6 @@ struct TarjetaInventario: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: onBorrar == nil ? .combine : .contain)
+        .accessibilityElement(children: onBorrar == nil && onEditar == nil ? .combine : .contain)
     }
 }

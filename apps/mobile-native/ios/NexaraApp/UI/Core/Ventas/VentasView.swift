@@ -8,7 +8,11 @@ struct VentasView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                FilaDePastillasDeConsulta(pastillas: filtros, alBorde: true)
+                NxEncabezadoDeModulo(
+                    pastillas: filtros,
+                    consulta: modelo.seccion == .prospectos ? $modelo.buscar : nil,
+                    placeholder: "Nombre, empresa, correo o teléfono"
+                )
                 if modelo.cargado, let error = modelo.error {
                     MoreAvisoDesactualizado(mensaje: error, onCerrar: reintentar)
                 }
@@ -29,7 +33,6 @@ struct VentasView: View {
             .padding(.top, 4)
             .padding(.bottom, NxSpacing.xs)
         }
-        .nxBuscar($modelo.buscar, prompt: "Nombre, empresa, correo o teléfono", aplica: modelo.seccion == .prospectos)
         .nxAddButton("Nuevo prospecto") { modelo.hoja = .nuevo }
         .avisoSnackbar($modelo.aviso, abajo: NxSpacing.screenH)
         .task { await modelo.cargar() }

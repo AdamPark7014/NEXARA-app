@@ -8,8 +8,8 @@ import SwiftUI
 /// lo decide igual que el servidor:
 /// - **Dirección**: sin escáner ni kit. Préstamos de toda la empresa e inventario con
 ///   quién trae cada pieza. Solo lectura.
-/// - **Quien administra (almacén)**: escáner arriba y cuatro pestañas: «Préstamos» (con lo que espera
-///   aprobación hasta arriba, entregar y recibir), «Inventario» con «Nueva herramienta», y su propio
+/// - **Quien administra (almacén)**: escáner arriba y cinco pestañas: «Préstamos» (con lo que espera
+///   aprobación hasta arriba, entregar y recibir), «Inventario» con «Nueva herramienta», «Kits» de cada persona, y su propio
 ///   «Mi kit» y «Mis préstamos».
 /// - **Personal**: sin escáner. «Mi kit» con «Reportar daño», «Mis préstamos» y el botón
 ///   principal «Pedir préstamo».
@@ -79,6 +79,14 @@ struct HerramientasView: View {
                             seccionEmpresa
                         case .inventario:
                             seccionInventario
+                        case .kits:
+                            SeccionKits(
+                                kits: vm.estado.kitsEmpresa,
+                                leidos: vm.estado.kitsLeidos,
+                                consulta: $vm.consulta,
+                                hoy: vm.hoy,
+                                onAbrir: { abrir(.piezaDeKit($0.id)) }
+                            )
                         case .kit:
                             seccionKit
                         case .prestamos:
@@ -140,6 +148,7 @@ struct HerramientasView: View {
         switch vm.botonPrincipal {
         case .pedirPrestamo: hoja = .pedir
         case .nuevaHerramienta: hoja = .nueva
+        case .asignarKit: hoja = .asignarKit
         case nil: break
         }
     }
@@ -327,7 +336,8 @@ struct HerramientasView: View {
                         kits: vm.estado.kitsEmpresa,
                         hoy: vm.hoy
                     ),
-                    onBorrar: vm.puedeBorrar ? { piezaPorBorrar = pieza } : nil
+                    onBorrar: vm.puedeBorrar ? { piezaPorBorrar = pieza } : nil,
+                    onEditar: vm.opera ? { abrir(.editar(pieza)) } : nil
                 )
             }
         }
@@ -483,6 +493,26 @@ struct HerramientasView: View {
             )
         case .nueva:
             NuevaHerramientaView(onCreada: { nombre in vm.alCrear("Herramienta dada de alta: \(nombre).") })
+        case .asignarKit:
+            HojaAsignarKit(vm: vm, onCerrar: { hoja = nil })
+        case .piezaDeKit(let id):
+            HojaPiezaDeKit(vm: vm, asignacionId: id, onIr: { abrir($0) }, onCerrar: { hoja = nil })
+        case .revisarKit(let asignacion):
+            HojaRevisarKit(vm: vm, asignacion: asignacion, onCerrar: { hoja = nil })
+        case .resolverDanio(let asignacion, let evento):
+            HojaResolverDanio(vm: vm, asignacion: asignacion, evento: evento, onCerrar: { hoja = nil })
+        case .editar(let pieza):
+            HojaEditarHerramienta(
+                vm: vm,
+                pieza: pieza,
+                onReemplazar: { abrir(.reemplazar(pieza)) },
+                onCerrar: { hoja = nil }
+            )
+        case .reemplazar(let pieza):
+            NuevaHerramientaView(
+                reemplaza: pieza,
+                onCreada: { _ in vm.alCrear("Reemplazo registrado: la anterior quedó dada de baja.") }
+            )
         case .reportar(let asignacion):
             HojaDeHerramientaConMotivo(
                 vm: vm,
