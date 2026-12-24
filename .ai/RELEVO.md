@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 05:23 México (11:23 UTC) · Las dos apps vuelven a compilar (hilo «Igualar la app con la web»)**: main no compilaba en ninguna de las dos (corrida 51573018030). Android: `CombustibleFino` usaba una variable que ya no existía (ahora `NxColors.Slate`, como el medidor grande). iPhone: el demo de tickets por facturar estaba en la extensión equivocada (`DemoStore`). Plataformas: Web y API no aplica (solo compilación); Android e iOS hecho, falta que lo confirme GitHub.
 - **24-12-2026 05:12 México (24-12 11:12 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Personal: altas, bajas, accesos, incidencias, medidas y cargos desde el teléfono.**
   - En «Usuarios» hay cuatro pestañas: Cuentas, Incidencias, Medidas y Cargos. En la ficha de una cuenta: editar, desbloquear, cerrar sesiones, quitar dos pasos, solicitar la baja (RH), y desactivar o reactivar (dirección y RH). Si quien se va tiene cotizaciones abiertas, primero se elige a quién pasan.
   - Perfil, «Mi gente»: quien puede dar de alta a los suyos (Antonio, Luis, David) crea la cuenta y corrige nombre, teléfono y foto, como en `/erp/perfiles`. Solo sale si la API contesta `puede`.

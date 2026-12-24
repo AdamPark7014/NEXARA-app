@@ -906,7 +906,7 @@ internal fun CombustibleFino(pct: Int, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(NxFormatoCampo.porcentaje(p), style = MaterialTheme.typography.labelMedium, color = texto, maxLines = 1)
+        Text(NxFormatoCampo.porcentaje(p), style = MaterialTheme.typography.labelMedium, color = NxColors.Slate, maxLines = 1)
         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(NxColors.Border)) {
             if (p > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(p / 100f).clip(RoundedCornerShape(2.dp)).background(relleno))
         }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// La mesa de viáticos del demo: los tickets aprobados que esperan factura.
-extension DemoBackend {
+extension DemoStore {
     func fxPorFacturar() -> DemoJSON {
         let gente = DemoData.team
         func ticket(_ id: Int, _ tipo: String, _ comercio: String, _ monto: Double, dias: Int, motivo: String, persona: Int) -> DemoJSON {
