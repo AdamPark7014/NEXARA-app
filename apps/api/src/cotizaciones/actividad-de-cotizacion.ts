@@ -169,7 +169,8 @@ export class ActividadDeCotizacionService {
           activityType: 'INTERNAL',
           responsableId: userId,
           creadoPorId: userId,
-          fechaInicio: new Date().toISOString(),
+          // Sin hora de inicio: nadie la citó, y con la de este momento el semáforo la marcaba «Atrasada» al minuto.
+          // La entrega la calcula el alta desde ahora.
         },
         c.companyId,
         { sinAviso: true },

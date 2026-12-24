@@ -130,7 +130,7 @@ internal fun PrestamosDeQuienGestiona(
                 if (daMantenimiento) {
                     NxFila(
                         principal = "Mantenimiento y papeles",
-                        secundario = "Servicios, seguro, verificación y placas",
+                        secundario = "Servicios, seguro, verificación y datos de la unidad",
                         onClick = { mantenimiento = true },
                         separador = false,
                     )

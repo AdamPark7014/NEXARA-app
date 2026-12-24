@@ -64,13 +64,6 @@ enum MantenimientoReglas {
         return campos
     }
 
-    static func faltaDato(nombre: String, placas: String) -> String? {
-        guard let nombre = limpio(nombre) else { return "Escribe el nombre." }
-        if nombre.count > 100 { return "El nombre lleva hasta 100 letras." }
-        if (limpio(placas) ?? "").count > 20 { return "Las placas llevan hasta 20 letras." }
-        return nil
-    }
-
     private static func limpio(_ texto: String?) -> String? {
         let t = (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? nil : t

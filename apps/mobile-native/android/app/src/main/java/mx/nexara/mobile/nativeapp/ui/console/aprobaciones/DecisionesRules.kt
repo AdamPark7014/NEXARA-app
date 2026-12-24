@@ -192,6 +192,19 @@ object DecisionesRules {
     fun total(grupos: List<Grupo>): Int = grupos.sumOf { it.cantidad }
 
     /**
+     * El número de Aprobaciones (el módulo y el Inicio), igual al de la web. La API nueva ya trae las firmas y las evidencias, sin repetir
+     * la firma de un gasto que también espera autorización; con una anterior se suman las firmas del flujo ([firmas]). `null` = no se
+     * pudo leer nada: la cifra no se enseña, para no decir «0» de algo que no se sabe.
+     */
+    fun cuenta(dto: DecisionesDto?, firmas: Int?): Int? {
+        if (dto == null) return firmas
+        val grupos = grupos(dto)
+        return if (cubreFirmas(dto)) total(grupos) else (firmas ?: 0) + total(paraBandeja(grupos))
+    }
+
+    fun cubreFirmas(dto: DecisionesDto?): Boolean = dto?.cubre.orEmpty().any { Clave.deTexto(it) == Clave.FIRMAS }
+
+    /**
      * 403 (no decide nada) y 404 (API vieja que aún no tiene la ruta) no son un error: la bandeja sigue sin estos grupos. Cualquier
      * otro código sí se enseña, con su Reintentar.
      */

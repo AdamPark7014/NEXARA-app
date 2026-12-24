@@ -6,11 +6,13 @@ import Foundation
 /// nada se rompe por una sola. Sin estado: el modelo decide qué guardar.
 enum ModulosFuentes {
 
-    /// Cuántas aprobaciones esperan a esta persona: la misma fuente que cuenta Inicio.
+    /// Cuántas aprobaciones esperan a esta persona, igual que la bandeja y el Inicio. Las firmas solo se piden a una API que no las junta.
     static func pendientesDeAprobacion(consultar: Bool) async -> Int? {
         guard consultar else { return nil }
-        guard let lista = try? await AprobacionesRepository.shared.pendientes() else { return nil }
-        return lista.count
+        let respuesta = try? await AprobacionesRepository.shared.decisiones()
+        var firmas: Int?
+        if !DecisionesRules.cubreFirmas(respuesta) { firmas = (try? await AprobacionesRepository.shared.pendientes())?.count }
+        return DecisionesRules.cuenta(respuesta, firmas: firmas)
     }
 
     /// Quién se puede buscar como persona: la misma lista que usa «Asignar». Vacía = no aporta.

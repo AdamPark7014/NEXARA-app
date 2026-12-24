@@ -8,7 +8,6 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AltaUnidadBody
 import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
-import mx.nexara.mobile.nativeapp.data.api.CorregirUnidadBody
 import mx.nexara.mobile.nativeapp.data.api.DecidirSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.EstatusVehiculosDto
 import mx.nexara.mobile.nativeapp.data.api.FichaDireccionDto
@@ -228,8 +227,26 @@ class VehiclesRepository(context: Context) {
         return fichaApi.corregirDocumento(vehicleId, documentoId, cuerpo.toRequestBody("application/json; charset=utf-8".toMediaType()))
     }
 
-    suspend fun corregirUnidad(vehicleId: Long, nombre: String, placas: String, version: String?) {
-        fichaApi.corregirUnidad(vehicleId, CorregirUnidadBody(nombre.trim(), placas.trim(), version)).close()
+    /**
+     * [cambios]: solo lo que se corrigió; `null` borra el dato. [precio]: el de compra, en pesos. [conPrograma]: la unidad arranca con el
+     * programa de mantenimiento de la empresa. [version]: el `updatedAt` que se leyó; si alguien guardó antes, la API contesta 409.
+     */
+    suspend fun guardarFicha(
+        vehicleId: Long,
+        cambios: Map<String, Any?>,
+        precio: Double?,
+        conPrograma: Boolean,
+        version: String?,
+    ): MantenimientoDeUnidadDto {
+        val cuerpo = JSONObject()
+        cambios.forEach { (clave, valor) -> cuerpo.put(clave, valor ?: JSONObject.NULL) }
+        precio?.let { cuerpo.put("costo", JSONObject().put("valor", it)) }
+        if (conPrograma) {
+            val plan = JSONObject(fichaApi.estandar().use { it.string() }).optJSONArray("plan")
+            if (plan != null && plan.length() > 0) cuerpo.put("plan", plan)
+        }
+        version?.let { cuerpo.put("versionEsperada", it) }
+        return fichaApi.guardarFicha(vehicleId, cuerpo.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
     }
 
     suspend fun ficha(vehicleId: Long): FichaVehiculoDto = fichaApi.ficha(vehicleId)

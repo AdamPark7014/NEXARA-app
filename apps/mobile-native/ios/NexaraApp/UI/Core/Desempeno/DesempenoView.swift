@@ -376,7 +376,7 @@ struct AtencionSolicitudesCard: View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
                 cifra("A tiempo", a.dentroDeMetaPct.map { "\(Int($0.rounded())) %" } ?? "—", nil, tono)
                 cifra("Responde en", DesempenoRules.horasCortas(a.medianaHoras), nil, nil)
-                cifra("Atendidas", "\(a.atendidas)", "\(a.aprobadas) aprobadas · \(a.rechazadas) rechazadas", nil)
+                cifra("Atendidas", "\(a.atendidas)", "\(a.aprobadas) \(a.aprobadas == 1 ? "aprobada" : "aprobadas") · \(a.rechazadas) \(a.rechazadas == 1 ? "rechazada" : "rechazadas")", nil)
                 cifra("Esperando", "\(a.pendientes)", esperando, a.pendientesFueraDeMeta > 0 ? .danger : nil)
             }
         }

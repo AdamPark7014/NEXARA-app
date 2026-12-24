@@ -1,7 +1,7 @@
 import SwiftUI
 
 // «Mantenimiento y papeles» para quien lleva las unidades: el próximo servicio, registrar uno, los papeles con su vencimiento
-// y corregir el nombre o las placas. Lo mismo que la ficha de la web; borrar se queda allá. Espejo: `MantenimientoDeUnidad.kt`.
+// y los datos de la unidad, con su precio. Borrar y leer el manual se quedan en la web. Espejo: `MantenimientoDeUnidad.kt`.
 
 private func dia(_ iso: String?) -> String { iso?.nilSiVacio.map { NxFormat.fechaLegible(String($0.prefix(10))) } ?? "" }
 
@@ -31,7 +31,7 @@ struct HojaMantenimiento: View {
     }
 }
 
-private struct HojaDeLaUnidad: View {
+struct HojaDeLaUnidad: View {
     let vehiculoId: Int
     let onCambio: (String) -> Void
 
@@ -69,7 +69,7 @@ private struct HojaDeLaUnidad: View {
                     NxSecondaryButton("Registrar servicio") { hoja = .servicio }
                     papeles(ficha.documentos ?? [])
                     NxSecondaryButton("Agregar documento") { hoja = .papel }
-                    NxTextButton("Corregir nombre o placas") { hoja = .datos }
+                    NxSecondaryButton("Datos de la unidad") { hoja = .datos }
                 }
             } else if let error {
                 NxErrorState(message: error, retry: { Task { await cargar() } })
@@ -153,12 +153,7 @@ private struct HojaDeLaUnidad: View {
         case .papel:
             HojaPapel(vehiculoId: vehiculoId) { listo($0, "Documento guardado.") }
         case .datos:
-            if let ficha {
-                HojaDatos(vehiculoId: vehiculoId, ficha: ficha) {
-                    onCambio("Datos corregidos.")
-                    Task { await cargar() }
-                }
-            }
+            if let ficha { HojaDatos(vehiculoId: vehiculoId, ficha: ficha) { listo($0, "Datos guardados.") } }
         case .vencimiento(let d):
             HojaVencimiento(vehiculoId: vehiculoId, documento: d) { listo($0, "Vencimiento corregido.") }
         case .archivo(let url, let titulo):
@@ -368,54 +363,93 @@ private struct HojaVencimiento: View {
     }
 }
 
+/// Los datos de la unidad y, para quien ve costos, su precio: con eso la API saca cuánto cuesta cada kilómetro.
 private struct HojaDatos: View {
+    typealias Reglas = FichaDeUnidadReglas
+
     let vehiculoId: Int
     let ficha: MantenimientoDeUnidad
-    let onListo: () -> Void
+    let onListo: (MantenimientoDeUnidad) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var envio = EnvioPersonal()
-    @State private var nombre: String
-    @State private var placas: String
+    @State private var valores: [FichaDeUnidadReglas.Campo: String]
+    @State private var precio: String
+    @State private var conPrograma: Bool
 
-    init(vehiculoId: Int, ficha: MantenimientoDeUnidad, onListo: @escaping () -> Void) {
+    init(vehiculoId: Int, ficha: MantenimientoDeUnidad, onListo: @escaping (MantenimientoDeUnidad) -> Void) {
         self.vehiculoId = vehiculoId
         self.ficha = ficha
         self.onListo = onListo
-        _nombre = State(initialValue: ficha.vehiculo?.nombre ?? "")
-        _placas = State(initialValue: ficha.vehiculo?.placas ?? "")
+        _valores = State(initialValue: FichaDeUnidadReglas.valores(ficha))
+        _precio = State(initialValue: FichaDeUnidadReglas.numero(ficha.costos?.ficha?.valor))
+        _conPrograma = State(initialValue: ficha.programa?.isEmpty ?? true)
     }
 
-    private var falta: String? { MantenimientoReglas.faltaDato(nombre: nombre, placas: placas) }
-    private var cambio: Bool { nombre != (ficha.vehiculo?.nombre ?? "") || placas != (ficha.vehiculo?.placas ?? "") }
+    private var sinPrograma: Bool { ficha.programa?.isEmpty ?? true }
+    private var cambios: [String: FichaDeUnidadReglas.Valor] { Reglas.cambios(antes: Reglas.valores(ficha), ahora: valores) }
+    private var centavos: Int? { Dinero.parsearCentavos(precio).flatMap { $0 > 0 ? $0 : nil } }
+    private var nuevoPrecio: Double? {
+        guard precio != Reglas.numero(ficha.costos?.ficha?.valor), let centavos else { return nil }
+        return Double(centavos) / 100
+    }
+    private var falta: String? {
+        if let falta = Reglas.falta(valores) { return falta }
+        return precio.nilSiVacio != nil && centavos == nil ? "Precio de compra: revisa la cifra." : nil
+    }
+    private var hayCambios: Bool { !cambios.isEmpty || nuevoPrecio != nil || (sinPrograma && conPrograma) }
 
     var body: some View {
         NxSheet(
-            title: "Corregir nombre o placas",
+            title: "Datos de la unidad",
             actionLabel: "Guardar",
-            actionEnabled: falta == nil && cambio && !envio.ocupado,
+            actionEnabled: falta == nil && hayCambios && !envio.ocupado,
             actionLoading: envio.ocupado,
             disabledReason: falta,
-            size: .alta,
+            size: .completa,
             dismissDisabled: envio.ocupado,
             onCancel: { dismiss() },
             onAction: guardar
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 ErrorEnHoja(texto: envio.error)
-                CampoDelineado(etiqueta: "Nombre", texto: $nombre, habilitado: !envio.ocupado)
-                CampoDelineado(etiqueta: "Placas", texto: $placas, habilitado: !envio.ocupado)
+                ForEach(Reglas.identidad, id: \.self) { campo($0) }
+                ElegirEnMenu(etiqueta: "Combustible", valor: valores[.combustible] ?? "", vacio: "Elige cuál usa") {
+                    ForEach(Reglas.combustibles, id: \.self) { c in Button(c) { valores[.combustible] = c } }
+                }
+                ForEach(Reglas.uso, id: \.self) { campo($0) }
+                if ficha.acceso?.veCostos == true {
+                    CampoImporte(
+                        titulo: "Precio de compra",
+                        crudo: $precio,
+                        ayuda: "Con esto se calcula cuánto cuesta cada kilómetro.",
+                        habilitado: !envio.ocupado
+                    )
+                }
+                if sinPrograma {
+                    CasillaDeReunion(texto: "Usar el programa de mantenimiento de la empresa", marcada: conPrograma) { conPrograma = $0 }
+                        .disabled(envio.ocupado)
+                }
             }
         }
     }
 
+    private func campo(_ c: FichaDeUnidadReglas.Campo) -> some View {
+        let teclado: UIKeyboardType = c.tipo == .texto ? .default : (c.tipo == .entero ? .numberPad : .decimalPad)
+        let texto = Binding(get: { valores[c] ?? "" }, set: { valores[c] = $0 })
+        return CampoDelineado(etiqueta: c.etiqueta, texto: texto, teclado: teclado, habilitado: !envio.ocupado)
+    }
+
     private func guardar() {
         guard falta == nil else { return }
-        envio.enviar("No se pudieron corregir los datos") {
-            try await VehiculosRepository.shared.corregirUnidad(
-                vehicleId: vehiculoId, nombre: nombre, placas: placas, version: ficha.vehiculo?.updatedAt
-            )
-            onListo()
+        envio.enviar("No se pudieron guardar los datos") {
+            onListo(try await VehiculosRepository.shared.guardarFicha(
+                vehicleId: vehiculoId,
+                cambios: cambios,
+                precio: nuevoPrecio,
+                conPrograma: sinPrograma && conPrograma,
+                version: ficha.vehiculo?.updatedAt
+            ))
             dismiss()
         }
     }

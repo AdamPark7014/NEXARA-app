@@ -50,10 +50,4 @@ final class MantenimientoReglasTests: XCTestCase {
         XCTAssertEqual(R.nombreDePapel("VERIFICACION", " "), "Verificación")
         XCTAssertEqual(R.nombreDePapel("MANUAL", nil), "Manual del propietario")
     }
-
-    func testUnaUnidadSiempreLlevaNombre() {
-        XCTAssertEqual(R.faltaDato(nombre: " ", placas: "ABC"), "Escribe el nombre.")
-        XCTAssertEqual(R.faltaDato(nombre: "Ranger", placas: String(repeating: "A", count: 21)), "Las placas llevan hasta 20 letras.")
-        XCTAssertNil(R.faltaDato(nombre: "Ranger", placas: ""))
-    }
 }

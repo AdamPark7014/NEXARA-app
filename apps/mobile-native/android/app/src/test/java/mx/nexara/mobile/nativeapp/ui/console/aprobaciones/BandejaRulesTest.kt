@@ -76,16 +76,4 @@ class BandejaRulesTest {
         // Sin el parametro nuevo se comporta como antes.
         assertFalse(BandejaRules.hayAlgo(0, nada, 0, 0))
     }
-
-    @Test
-    fun `el contador suma las firmas y lo que me toca decidir, y no inventa un cero`() {
-        assertEquals(7, BandejaRules.contador(firmas = 4, decisiones = 3))
-        // A varios mandos el flujo de firmas les contesta 403 y aun asi tienen decisiones.
-        assertEquals(3, BandejaRules.contador(firmas = null, decisiones = 3))
-        // API vieja: solo las firmas, como siempre.
-        assertEquals(4, BandejaRules.contador(firmas = 4, decisiones = null))
-        assertEquals(0, BandejaRules.contador(firmas = 0, decisiones = 0))
-        // Si no se pudo leer ninguna, no hay cifra (antes tampoco).
-        assertNull(BandejaRules.contador(firmas = null, decisiones = null))
-    }
 }

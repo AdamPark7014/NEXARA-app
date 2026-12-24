@@ -342,6 +342,18 @@ enum DecisionesRules {
         grupos.filter { $0.clave != .firmas && $0.clave != .evidencias }
     }
 
+    /// El número de Aprobaciones (el módulo y el Inicio), igual al de la web. La API nueva ya trae las firmas y las evidencias, sin
+    /// repetir la firma de un gasto que también espera autorización; con una anterior se suman las del flujo. `nil` = no se pudo leer nada.
+    static func cuenta(_ respuesta: DecisionesRespuesta?, firmas: Int?) -> Int? {
+        guard let respuesta else { return firmas }
+        if cubreFirmas(respuesta) { return total(respuesta.grupos) }
+        return (firmas ?? 0) + total(paraBandeja(respuesta.grupos))
+    }
+
+    static func cubreFirmas(_ respuesta: DecisionesRespuesta?) -> Bool {
+        respuesta?.cubre.contains(ClaveDecision.firmas.rawValue) ?? false
+    }
+
     /// Los ids de las firmas del flujo que son de un gasto que ya sale en «Gastos por autorizar»: es la misma decisión.
     static func firmasRepetidas(_ firmas: [AprobacionPendiente], _ grupos: [GrupoDecision]) -> Set<Int> {
         let gastos: Set<Int> = Set(grupos.filter { $0.clave == .gastos }.flatMap { grupo in grupo.elementos.map { $0.id } })

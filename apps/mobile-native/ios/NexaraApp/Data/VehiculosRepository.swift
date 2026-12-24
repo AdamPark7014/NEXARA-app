@@ -379,6 +379,7 @@ struct AvisoFlotilla: Decodable, Hashable {
     var tono: String?
     var titulo: String?
     var texto: String?
+    var vehicleId: Int?
 }
 
 /// `GET vehicles/ficha/flotilla`. Los importes llegan en `nil` a quien no ve costos. Cada parte se

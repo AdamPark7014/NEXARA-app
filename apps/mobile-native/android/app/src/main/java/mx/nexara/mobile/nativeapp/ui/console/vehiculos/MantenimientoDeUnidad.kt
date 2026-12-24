@@ -49,7 +49,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /*
  * «Mantenimiento y papeles» para quien lleva las unidades: el próximo servicio, registrar uno, los papeles con su vencimiento
- * y corregir el nombre o las placas. Lo mismo que la ficha de la web; borrar se queda allá. Espejo: `MantenimientoDeUnidadView.swift`.
+ * y los datos de la unidad, con su precio. Borrar y leer el manual se quedan en la web. Espejo: `MantenimientoDeUnidadView.swift`.
  */
 
 private const val SERVICIOS_A_LA_VISTA = 5
@@ -87,7 +87,7 @@ private sealed interface PasoDeUnidad {
 }
 
 @Composable
-private fun HojaDeLaUnidad(id: Long, onCambio: (String) -> Unit, onCerrar: () -> Unit) {
+internal fun HojaDeLaUnidad(id: Long, onCambio: (String) -> Unit, onCerrar: () -> Unit) {
     val contexto = LocalContext.current
     val repo = remember(contexto) { VehiclesRepository(contexto.applicationContext) }
     var ficha by remember(id) { mutableStateOf<MantenimientoDeUnidadDto?>(null) }
@@ -121,11 +121,7 @@ private fun HojaDeLaUnidad(id: Long, onCambio: (String) -> Unit, onCerrar: () ->
             PasoDeUnidad.Servicio -> return HojaServicio(repo, id, f, volver) { listo(it, "Servicio registrado.") }
             PasoDeUnidad.Papel -> return HojaPapel(repo, id, volver) { listo(it, "Documento guardado.") }
             is PasoDeUnidad.VerPapel -> return HojaVencimiento(repo, id, p.d, volver) { listo(it, "Vencimiento corregido.") }
-            PasoDeUnidad.Datos -> return HojaDatos(repo, id, f, volver) {
-                paso = null
-                vuelta++
-                onCambio("Datos corregidos.")
-            }
+            PasoDeUnidad.Datos -> return HojaDatos(repo, id, f, volver) { listo(it, "Datos guardados.") }
         }
     }
 
@@ -144,7 +140,7 @@ private fun HojaDeLaUnidad(id: Long, onCambio: (String) -> Unit, onCerrar: () ->
                 NxSecondaryButton("Registrar servicio", onClick = { paso = PasoDeUnidad.Servicio })
                 GrupoDePapeles(f.documentos.orEmpty(), onAbrir = { paso = PasoDeUnidad.VerPapel(it) }, onArchivo = { url, titulo -> archivo = url to titulo })
                 NxSecondaryButton("Agregar documento", onClick = { paso = PasoDeUnidad.Papel })
-                NxTextButton("Corregir nombre o placas", onClick = { paso = PasoDeUnidad.Datos })
+                NxSecondaryButton("Datos de la unidad", onClick = { paso = PasoDeUnidad.Datos })
             }
             falla != null -> NxErrorState(message = falla, onRetry = { vuelta++ })
             else -> NxSkeletonList(itemCount = 5)
@@ -387,33 +383,84 @@ private fun HojaVencimiento(
     }
 }
 
+/** Los datos de la unidad y, para quien ve costos, su precio: con eso la API saca cuánto cuesta cada kilómetro. */
 @Composable
-private fun HojaDatos(repo: VehiclesRepository, id: Long, f: MantenimientoDeUnidadDto, onCerrar: () -> Unit, onListo: () -> Unit) {
+private fun HojaDatos(
+    repo: VehiclesRepository,
+    id: Long,
+    f: MantenimientoDeUnidadDto,
+    onCerrar: () -> Unit,
+    onListo: (MantenimientoDeUnidadDto) -> Unit,
+) {
     val envio = recordarEnvio()
-    val nombreDeAntes = remember { f.vehiculo?.nombre.orEmpty() }
-    val placasDeAntes = remember { f.vehiculo?.placas.orEmpty() }
-    var nombre by remember { mutableStateOf(nombreDeAntes) }
-    var placas by remember { mutableStateOf(placasDeAntes) }
-    val falta = MantenimientoRules.faltaDato(nombre, placas)
+    val antes = remember { FichaDeUnidadRules.valores(f) }
+    val precioDeAntes = remember { FichaDeUnidadRules.numero(f.costos?.ficha?.valor) }
+    val sinPrograma = f.programa.isNullOrEmpty()
+    var valores by remember { mutableStateOf(antes) }
+    var precio by remember { mutableStateOf(precioDeAntes) }
+    var conPrograma by remember { mutableStateOf(sinPrograma) }
+    val cambios = FichaDeUnidadRules.cambios(antes, valores)
+    val centavos = Dinero.parsearCentavos(precio)?.takeIf { it > 0 }
+    val nuevoPrecio = if (precio != precioDeAntes) centavos?.let { Dinero.aApi(it) } else null
+    val falta = FichaDeUnidadRules.falta(valores)
+        ?: if (precio.isNotBlank() && centavos == null) "Precio de compra: revisa la cifra." else null
+    @Composable
+    fun campo(c: FichaDeUnidadRules.Campo) = NxFormTextField(
+        value = valores[c].orEmpty(),
+        onValueChange = { valores = valores + (c to it) },
+        label = c.etiqueta,
+        keyboardType = when (c.tipo) {
+            FichaDeUnidadRules.Tipo.TEXTO -> KeyboardType.Text
+            FichaDeUnidadRules.Tipo.ENTERO -> KeyboardType.Number
+            FichaDeUnidadRules.Tipo.DECIMAL -> KeyboardType.Decimal
+        },
+    )
     NxSheet(
         onDismiss = { if (!envio.ocupado) onCerrar() },
-        titulo = "Corregir nombre o placas",
-        abrirCompleta = true,
+        titulo = "Datos de la unidad",
+        fraccionDeAlto = 0.92f,
         etiquetaAccion = "Guardar",
-        accionHabilitada = falta == null && (nombre != nombreDeAntes || placas != placasDeAntes),
+        accionHabilitada = falta == null && (cambios.isNotEmpty() || nuevoPrecio != null || (sinPrograma && conPrograma)),
         accionCargando = envio.ocupado,
         motivoDeshabilitada = falta,
         onAccion = {
-            envio.enviar("No se pudieron corregir los datos") {
-                repo.corregirUnidad(id, nombre, placas, f.vehiculo?.updatedAt)
-                onListo()
+            envio.enviar("No se pudieron guardar los datos") {
+                onListo(repo.guardarFicha(id, cambios, nuevoPrecio, sinPrograma && conPrograma, f.vehiculo?.updatedAt))
             }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             envio.error?.let { NxErrorBlock(it) }
-            NxFormTextField(value = nombre, onValueChange = { nombre = it }, label = "Nombre")
-            NxFormTextField(value = placas, onValueChange = { placas = it }, label = "Placas")
+            FichaDeUnidadRules.IDENTIDAD.forEach { campo(it) }
+            PickerField(
+                label = FichaDeUnidadRules.Campo.COMBUSTIBLE.etiqueta,
+                value = valores[FichaDeUnidadRules.Campo.COMBUSTIBLE].orEmpty(),
+                placeholder = "Elige cuál usa",
+                options = FichaDeUnidadRules.COMBUSTIBLES,
+                optionText = { it },
+                onPick = { valores = valores + (FichaDeUnidadRules.Campo.COMBUSTIBLE to it.orEmpty()) },
+                allowClear = true,
+            )
+            FichaDeUnidadRules.USO.forEach { campo(it) }
+            if (f.acceso?.veCostos == true) {
+                CampoImporte(
+                    valor = precio,
+                    onValorChange = { precio = it },
+                    label = "Precio de compra",
+                    ayuda = "Con esto se calcula cuánto cuesta cada kilómetro.",
+                    enabled = !envio.ocupado,
+                )
+            }
+            if (sinPrograma) {
+                NxFila(
+                    principal = "Usar el programa de mantenimiento de la empresa",
+                    secundario = "Avisa cuándo toca aceite, frenos y lo demás.",
+                    modifier = Modifier.toggleable(value = conPrograma, enabled = !envio.ocupado, role = Role.Checkbox) { conPrograma = it },
+                    fin = { Checkbox(checked = conPrograma, onCheckedChange = null, enabled = !envio.ocupado) },
+                    flecha = false,
+                    separador = false,
+                )
+            }
         }
     }
 }

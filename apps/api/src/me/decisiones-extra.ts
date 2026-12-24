@@ -9,6 +9,7 @@
  */
 import { categoriaDe, type AvisoConMotivo } from '../attendance/motivos-aviso.js';
 import { saleEnSuBandeja } from '../correcciones/correcciones-reglas.js';
+import { RUBROS_GASTO } from '../viaticos/destino-gasto.js';
 import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
 
@@ -115,6 +116,9 @@ const enPalabras = (clave: unknown) => {
   return t ? t[0]!.toUpperCase() + t.slice(1) : '';
 };
 
+/** El rubro como lo lee quien lo pidió («Comidas», «Gasolina»), no la clave de la base. */
+const rubro = (clave: unknown) => RUBROS_GASTO.find((r) => r.clave === String(clave ?? '').trim().toUpperCase())?.etiqueta ?? enPalabras(clave);
+
 type GrupoSinCuenta = Omit<GrupoDecision, 'cantidad' | 'elementos'>;
 /** `gastoId`: la firma es de un gasto que quizá ya salga en «Gastos»; no viaja en la respuesta. */
 export type ElementoExtra = ElementoDecision & { gastoId?: number };
@@ -124,9 +128,9 @@ export type GrupoExtra = [GrupoSinCuenta, ElementoExtra[]];
 export function deViaticos(filas: any[]): GrupoExtra {
   const elementos = filas.map((v): ElementoDecision => ({
     id: v.id,
-    titulo: v.motivo || enPalabras(v.categoria) || `Viático ${v.id}`,
+    titulo: v.motivo || rubro(v.categoria) || `Viático ${v.id}`,
     detalle: juntar(
-      v.motivo ? enPalabras(v.categoria) : '',
+      v.motivo ? rubro(v.categoria) : '',
       v.proyecto?.title,
       v.monto < Number(v.montoSolicitado) ? `Pidió ${pesos(Number(v.montoSolicitado))}` : '',
     ),

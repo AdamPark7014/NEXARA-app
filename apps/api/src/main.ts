@@ -482,7 +482,8 @@ async function bootstrap() {
 
   const projectRoot = resolveProjectRoot();
 
-  const uploadsPath = path.join(projectRoot, 'uploads');
+  // La misma carpeta en la que guarda `getUploadSubdir`.
+  const uploadsPath = process.env.UPLOADS_ROOT?.trim() || path.join(projectRoot, 'uploads');
   const legacyUploadsPath = path.join(projectRoot, 'apps', 'api', 'uploads');
   const clientsPath = path.join(uploadsPath, 'clients');
   const cvsPath = path.join(uploadsPath, 'cvs');

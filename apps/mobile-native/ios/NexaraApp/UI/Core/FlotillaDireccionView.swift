@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Vehículos para el CEO (Android `FlotillaDireccionScreen`): quién trae cada uno, lo que costó el
-/// mes y a dónde se fue. Editar la ficha sigue en la web. Lo único que decide aquí son las
+/// mes y a dónde se fue. Los datos de cada unidad se corrigen desde su ficha. Lo único que decide aquí son las
 /// solicitudes por aprobar; si no hay, la sección no sale.
 ///
 /// Va dentro del `NavigationStack` del shell. `encabezado` es la tarjeta de lo que él traiga, si trae algo.
@@ -151,29 +151,46 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             NxAgrupada(titulo: "Por atender · \(avisos.count)") {
                 ForEach(Array(avisos.enumerated()), id: \.offset) { indice, aviso in
                     if indice > 0 { NxAgrupadaDivisor() }
-                    HStack(alignment: .center, spacing: 12) {
-                        Circle()
-                            .fill(aviso.tono == "danger" ? NxColors.rojo : (aviso.tono == "warning" ? NxColors.naranja : NxColors.azul))
-                            .frame(width: 10, height: 10)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(aviso.titulo ?? "")
-                                .font(NxV2Type.cuerpoFuerte)
-                                .foregroundStyle(NxColors.fg)
-                            if let texto = aviso.texto, !texto.isEmpty {
-                                Text(texto)
-                                    .font(NxV2Type.secundario)
-                                    .foregroundStyle(NxColors.muted)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // Se abre la unidad: ahí se corrige lo que el aviso pide.
+                    if let vehiculo = vehiculos.first(where: { $0.id == aviso.vehicleId }) {
+                        Button { abierto = vehiculo } label: { filaDeAviso(aviso, abre: true) }.buttonStyle(.plain)
+                    } else {
+                        filaDeAviso(aviso, abre: false)
                     }
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.vertical, NxSpacing.s + 2)
-                    .accessibilityElement(children: .combine)
                 }
             }
         }
+    }
+
+    private func filaDeAviso(_ aviso: AvisoFlotilla, abre: Bool) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Circle()
+                .fill(aviso.tono == "danger" ? NxColors.rojo : (aviso.tono == "warning" ? NxColors.naranja : NxColors.azul))
+                .frame(width: 10, height: 10)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(aviso.titulo ?? "")
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                if let texto = aviso.texto, !texto.isEmpty {
+                    Text(texto)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if abre {
+                Image(systemName: "chevron.right")
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s + 2)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Solicitudes por aprobar
@@ -385,6 +402,8 @@ struct FichaDireccionView: View {
     @State private var ficha: FichaDireccion?
     @State private var cargando = true
     @State private var error: String?
+    @State private var unidad = false
+    @State private var aviso: String?
 
     var body: some View {
         ScrollView {
@@ -399,6 +418,7 @@ struct FichaDireccionView: View {
                         .foregroundStyle(NxColors.muted)
                 }
                 .padding(.horizontal, 4)
+                if vehiculo.id > 0 { NxSecondaryButton("Datos, servicios y papeles", fullWidth: true) { unidad = true } }
                 if cargando && ficha == nil {
                     NxEsqueletoAgrupada(filas: 3)
                 }
@@ -416,6 +436,13 @@ struct FichaDireccionView: View {
         .nxBrandNavBar(title: "Ficha")
         .refreshable { await cargar() }
         .task { await cargar() }
+        .avisoSnackbar($aviso)
+        .sheet(isPresented: $unidad) {
+            HojaDeLaUnidad(vehiculoId: vehiculo.id) { texto in
+                aviso = texto
+                Task { await cargar() }
+            }
+        }
     }
 
     @ViewBuilder
@@ -486,7 +513,7 @@ struct FichaDireccionView: View {
             }
         }
         if f.costos == nil {
-            Text("Falta llenar su ficha de costos: se hace en la web, en Vehículos.")
+            Text("Falta su precio de compra para calcular lo que cuesta: ponlo en «Datos, servicios y papeles».")
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.muted)
                 .padding(.horizontal, 4)

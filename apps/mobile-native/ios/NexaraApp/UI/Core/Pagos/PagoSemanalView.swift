@@ -183,7 +183,7 @@ struct PagoSemanalView: View {
     private var filaDeControl: some View {
         NxFila(
             titulo: "Control de la semana",
-            subtitulo: "Corregir días y descuentos, cerrar o reabrir",
+            subtitulo: "Días, descuentos y cierre de cada persona",
             chevron: true,
             onClick: { control = true }
         )

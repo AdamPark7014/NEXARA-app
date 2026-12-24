@@ -56,11 +56,4 @@ class MantenimientoRulesTest {
         assertEquals("Verificación", MantenimientoRules.nombreDePapel("VERIFICACION", " "))
         assertEquals("Manual del propietario", MantenimientoRules.nombreDePapel("MANUAL", null))
     }
-
-    @Test
-    fun `una unidad siempre lleva nombre`() {
-        assertEquals("Escribe el nombre.", MantenimientoRules.faltaDato(" ", "ABC"))
-        assertEquals("Las placas llevan hasta 20 letras.", MantenimientoRules.faltaDato("Ranger", "A".repeat(21)))
-        assertNull(MantenimientoRules.faltaDato("Ranger", ""))
-    }
 }

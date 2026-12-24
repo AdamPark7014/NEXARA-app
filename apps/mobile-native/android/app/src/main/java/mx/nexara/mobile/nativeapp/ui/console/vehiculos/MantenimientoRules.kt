@@ -66,11 +66,4 @@ object MantenimientoRules {
         put("nombre", if (tipo == "OTRO") nombre.trim() else nombreDePapel(tipo, null))
         if (venceEl.isNotBlank()) put("venceEl", venceEl)
     }
-
-    fun faltaDato(nombre: String, placas: String): String? = when {
-        nombre.isBlank() -> "Escribe el nombre."
-        nombre.trim().length > 100 -> "El nombre lleva hasta 100 letras."
-        placas.trim().length > 20 -> "Las placas llevan hasta 20 letras."
-        else -> null
-    }
 }

@@ -426,7 +426,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
 @Composable
 private fun FilaDeControl(separador: Boolean, onClick: () -> Unit) = NxFila(
     principal = "Control de la semana",
-    secundario = "Corregir días y descuentos, cerrar o reabrir",
+    secundario = "Días, descuentos y cierre de cada persona",
     onClick = onClick,
     separador = separador,
 )

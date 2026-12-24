@@ -43,7 +43,7 @@ struct PrestamosDeQuienGestiona: View {
                         NxAgrupadaDivisor()
                         NxFila(
                             titulo: "Mantenimiento y papeles",
-                            subtitulo: "Servicios, seguro, verificación y placas",
+                            subtitulo: "Servicios, seguro, verificación y datos de la unidad",
                             chevron: true,
                             onClick: { mantenimiento = true }
                         )

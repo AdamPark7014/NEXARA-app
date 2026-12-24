@@ -89,6 +89,8 @@ describe('ActividadDeCotizacionService', () => {
     const id = await service.crearParaCotizacion({ id: 500, quoteNumber: 'NEX-0007', clientCompany: 'IPADE', salesClientId: 12, companyId: 1 }, 4);
     expect(id).toBe(77);
     expect(crear.mock.calls[0][0]).toMatchObject({ coreKind: 'comercial', responsableId: 4, creadoPorId: 4, titulo: 'Cotización de IPADE (NEX-0007)' });
+    // Con la hora de este momento nacía «Atrasada»: nadie la había iniciado.
+    expect(crear.mock.calls[0][0].fechaInicio).toBeUndefined();
     expect(prisma.activity.update).toHaveBeenCalledWith({ where: { id: 77 }, data: { cotizacionId: 500 } });
     expect(prisma.activity.updateMany.mock.calls[0][0].data).toEqual({ clientId: 31 });
   });

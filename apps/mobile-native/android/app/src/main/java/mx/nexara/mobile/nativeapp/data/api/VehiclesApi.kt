@@ -8,6 +8,7 @@ import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.PartMap
 import retrofit2.http.Path
@@ -355,9 +356,27 @@ data class DocumentoDeVehiculoDto(
 
 data class VehiculoDeFichaDto(val id: Long = 0L, val nombre: String? = null, val placas: String? = null, val updatedAt: String? = null)
 
+data class EspecificacionDeUnidadDto(
+    val marca: String? = null,
+    val modelo: String? = null,
+    val anio: Double? = null,
+    val numeroSerie: String? = null,
+    val combustible: String? = null,
+    val rendimientoOficial: Double? = null,
+    val tanqueLitros: Double? = null,
+    val odometroAlta: Double? = null,
+)
+
+/** El precio de compra, del que sale lo que cuesta cada kilómetro. Solo llega a quien ve costos. */
+data class PrecioDeUnidadDto(val valor: Double? = null)
+
+data class CostosDeUnidadDto(val ficha: PrecioDeUnidadDto? = null)
+
 /** `GET vehicles/ficha/{id}` para quien lleva las unidades: servicios, papeles y datos. */
 data class MantenimientoDeUnidadDto(
     val vehiculo: VehiculoDeFichaDto? = null,
+    val especificacion: EspecificacionDeUnidadDto? = null,
+    val costos: CostosDeUnidadDto? = null,
     val odometro: OdometroFichaDto? = null,
     val programa: List<ConceptoDeProgramaDto>? = null,
     val proximoServicio: ProximoServicioDto? = null,
@@ -365,9 +384,6 @@ data class MantenimientoDeUnidadDto(
     val documentos: List<DocumentoDeVehiculoDto>? = null,
     val acceso: AccesoFichaDto? = null,
 )
-
-/** [versionEsperada]: el `updatedAt` que se leyó; si alguien guardó antes, la API contesta 409. */
-data class CorregirUnidadBody(val nombre: String, val placas: String, val versionEsperada: String? = null)
 
 data class DesgloseCostoDto(val clave: String? = null, val nombre: String? = null, val importe: Double? = null)
 
@@ -442,8 +458,13 @@ interface VehiculoFichaApi {
         @Body cuerpo: RequestBody,
     ): MantenimientoDeUnidadDto
 
-    @PATCH("vehicles/inventory/{id}")
-    suspend fun corregirUnidad(@Path("id") id: Long, @Body cuerpo: CorregirUnidadBody): ResponseBody
+    /** Cuerpo en crudo: solo lo que cambió, y lo borrado como `null`. */
+    @PUT("vehicles/ficha/{id}")
+    suspend fun guardarFicha(@Path("id") id: Long, @Body cuerpo: RequestBody): MantenimientoDeUnidadDto
+
+    /** El estándar de la empresa; de aquí se toma `plan`, el programa de mantenimiento con el que arranca una unidad. */
+    @GET("vehicles/ficha/omisiones")
+    suspend fun estandar(): ResponseBody
 
     @GET("vehicles/ficha/flotilla")
     suspend fun flotillaMes(@Query("mes") mes: String?): FlotillaMesDto

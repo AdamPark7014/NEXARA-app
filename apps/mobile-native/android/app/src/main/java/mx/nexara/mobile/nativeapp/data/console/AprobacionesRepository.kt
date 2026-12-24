@@ -89,9 +89,12 @@ class AprobacionesRepository internal constructor(private val api: AprobacionesA
     suspend fun reprogramarNoCumplidas(ids: List<Long>, motivo: String): ReprogramarLoteRespuestaDto =
         withContext(Dispatchers.IO) { api.reprogramarNoCumplidasEnLote(ReprogramarLoteRequest(ids, motivo.trim())) }
 
-    /** Solo el número, para las cifras del módulo y del Inicio (las firmas y las evidencias se cuentan aparte); `null` si no se pudo leer o no aplica (no se inventa un «0»). */
-    suspend fun totalDecisiones(): Int? =
-        runCatching { decisiones() }.getOrNull()?.let { DecisionesRules.total(DecisionesRules.paraBandeja(DecisionesRules.grupos(it))) }
+    /** Solo el número, para las cifras del módulo y del Inicio; `null` si no se pudo leer. Las firmas solo se piden a una API que no las junta. */
+    suspend fun cuantasEsperan(): Int? {
+        val dto = runCatching { decisiones() }.getOrNull()
+        val firmas = if (DecisionesRules.cubreFirmas(dto)) null else runCatching { pendientes().size }.getOrNull()
+        return DecisionesRules.cuenta(dto, firmas)
+    }
 
     /**
      * Aprobar o rechazar un elemento de «Lo que me toca decidir» con la ruta de siempre de su módulo (`DecisionesRules.peticion`).

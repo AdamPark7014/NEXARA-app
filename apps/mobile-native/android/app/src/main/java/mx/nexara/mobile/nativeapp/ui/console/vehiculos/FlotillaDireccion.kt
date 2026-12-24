@@ -73,6 +73,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -236,6 +237,19 @@ internal fun FlotillaDireccionScreen(
     val abierto = state.abierto
     if (abierto != null) {
         BackHandler(onBack = vm::cerrar)
+        var unidad by remember(abierto.id) { mutableStateOf(false) }
+        val idDeUnidad = abierto.id?.takeIf { it > 0L }
+        if (unidad && idDeUnidad != null) {
+            HojaDeLaUnidad(
+                id = idDeUnidad,
+                onCambio = { aviso ->
+                    onAviso(aviso)
+                    vm.cargarFicha()
+                    vm.cargar()
+                },
+                onCerrar = { unidad = false },
+            )
+        }
         FichaDireccionContenido(
             vehiculo = abierto,
             ficha = state.ficha,
@@ -246,6 +260,7 @@ internal fun FlotillaDireccionScreen(
             onAbrirHistorial = abierto.id?.takeIf { it > 0L }?.let { id ->
                 onAbrirHistorial?.let { abrir -> { abrir(id, FlotillaRules.nombre(abierto)) } }
             },
+            onUnidad = idDeUnidad?.let { { unidad = true } },
         )
         return
     }
@@ -366,6 +381,7 @@ internal fun FlotillaDireccionContenido(
                             secundario = aviso.texto,
                             inicio = { Box(Modifier.size(10.dp).background(tono.punto(), CircleShape)) },
                             sangriaSeparador = 38.dp,
+                            onClick = vehiculos.firstOrNull { it.id != null && it.id == aviso.vehicleId }?.let { v -> { onAbrir(v) } },
                             separador = i < avisos.lastIndex,
                         )
                     }
@@ -598,7 +614,7 @@ private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra
     )
 }
 
-/** La ficha de un vehículo para el CEO: solo lectura. Editarla sigue en la web. */
+/** La ficha de un vehículo para el CEO; sus datos, servicios y papeles se corrigen en la hoja de la unidad. */
 @Composable
 internal fun FichaDireccionContenido(
     vehiculo: VehiculoFlotaDto,
@@ -609,6 +625,7 @@ internal fun FichaDireccionContenido(
     onReintentar: () -> Unit,
     /** Abre el Historial del vehículo (quién cambió qué y las notas del equipo); `null` = no se ofrece. */
     onAbrirHistorial: (() -> Unit)? = null,
+    onUnidad: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -624,6 +641,7 @@ internal fun FichaDireccionContenido(
         }
         // El historial no depende de que la ficha de costos haya cargado.
         onAbrirHistorial?.let { abrir -> item(key = "historial") { HistorialEntrada(onAbrir = abrir) } }
+        onUnidad?.let { abrir -> item(key = "unidad") { NxSecondaryButton("Datos, servicios y papeles", onClick = abrir) } }
         if (cargando && ficha == null) {
             item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
         }
@@ -719,7 +737,7 @@ internal fun FichaDireccionContenido(
             if (f.costos == null) {
                 item {
                     Text(
-                        "Falta llenar su ficha de costos: se hace en la web, en Vehículos.",
+                        "Falta su precio de compra para calcular lo que cuesta: ponlo en «Datos, servicios y papeles».",
                         style = MaterialTheme.typography.bodySmall,
                         color = NxColors.Muted,
                     )

@@ -477,6 +477,15 @@ class DecisionesRulesTest {
     }
 
     @Test
+    fun `el numero del modulo y el del Inicio es el de la API y no repite las firmas`() {
+        assertEquals(35, DecisionesRules.cuenta(dto(jsonNuevo).copy(cubre = listOf("firmas", "evidencias")), firmas = 4))
+        // Una API anterior no junta las firmas: se suman aparte.
+        assertEquals(DecisionesRules.total(DecisionesRules.paraBandeja(nuevos())) + 4, DecisionesRules.cuenta(dto(jsonNuevo).copy(cubre = null), firmas = 4))
+        assertEquals(4, DecisionesRules.cuenta(null, firmas = 4))
+        assertNull(DecisionesRules.cuenta(null, firmas = null))
+    }
+
+    @Test
     fun `la bandeja no repite lo que ya tiene su seccion ni cuenta dos veces los viaticos`() {
         assertEquals(listOf(Clave.VIATICOS, Clave.RH_SOLICITUDES, Clave.BAJAS, Clave.OTRA), DecisionesRules.paraBandeja(nuevos()).map { it.clave })
         assertTrue(DecisionesRules.cubreViaticos(dto(jsonNuevo)))

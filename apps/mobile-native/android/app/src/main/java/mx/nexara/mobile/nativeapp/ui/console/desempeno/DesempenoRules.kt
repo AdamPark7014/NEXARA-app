@@ -162,7 +162,7 @@ object DesempenoRules {
         return listOf(
             Cifra("A tiempo", a.dentroDeMetaPct?.let { "${it.roundToInt()} %" } ?: "—", null, tonoAtencion(a)),
             Cifra("Responde en", horasCortas(a.medianaHoras), null, null),
-            Cifra("Atendidas", "${a.atendidas}", "${a.aprobadas} aprobadas · ${a.rechazadas} rechazadas", null),
+            Cifra("Atendidas", "${a.atendidas}", "${a.aprobadas} ${if (a.aprobadas == 1) "aprobada" else "aprobadas"} · ${a.rechazadas} ${if (a.rechazadas == 1) "rechazada" else "rechazadas"}", null),
             Cifra("Esperando", "${a.pendientes}", esperando, if (a.pendientesFueraDeMeta > 0) Tono.PELIGRO else null),
         )
     }
