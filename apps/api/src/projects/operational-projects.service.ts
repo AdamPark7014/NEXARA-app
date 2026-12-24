@@ -474,7 +474,7 @@ export class OperationalProjectsService {
       orderBy: { createdAt: 'desc' },
     });
     // Esta lista la abre todo el que asigna (también RH): el presupuesto se ve en Proyectos, con sus reglas de montos.
-    return proyectos.map((p) => ({ ...p, budgetAmount: undefined }));
+    return proyectos.map((p: (typeof proyectos)[number]) => ({ ...p, budgetAmount: undefined }));
   }
 
   async findById(id: number, companyId?: number | null) {
