@@ -41,7 +41,7 @@
 - `PerfilesUITests.swift` (del hilo «Retomar donde quedó la otra sesión») solo cambió para prestar entrar, abrir y capturar.
 - Web, API: no aplica. Android, iOS: solo pruebas.
 ## 2026-12-24 17:05 (México) · 23:05 UTC · Cuarta vuelta de tareas en Android: «Deshacer mi salida» no salía con el reloj del teléfono atrasado
-**Hilo «Igualar la app con la web».** De 50 tareas se completan 42. Lo que salió:
+**Hilo «Igualar la app con la web».** De 49 tareas se completan 41 (seis son nuevas). Lo que salió:
 - **«¿Fue un error? Deshacer» de la salida no aparecía nunca** si el reloj del teléfono va atrasado respecto al servidor, aunque sea unos segundos: la salida quedaba «en el futuro» y la regla la descartaba. Corregido en Android e iOS (`TerminarJornadaRules.minutosParaDeshacer`), con prueba en Android. El servidor sigue decidiendo si se puede.
 - **Los campos de elegir (persona, tipo, día, hora, duración) no decían su nombre al lector de pantalla** en Android: solo se anunciaba un hueco. Ya dicen campo y valor. iOS no aplica.
 - Comprobado en la app real: tras «Empezar», el trabajo de escritorio pide una sola evidencia y sus pasos ya no mencionan fotos.
