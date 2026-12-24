@@ -308,7 +308,8 @@ fun ActivityDetailScreen(
 
     Scaffold(
         snackbarHost = { NxSnackbarHost(snackbarHostState) },
-        containerColor = c.surface,
+        containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeFondo(),
+        contentColor = MaterialTheme.colorScheme.onSurface,
         bottomBar = {
             // «Iniciar» y «Reanudar» mandan también en Evidencias: sin ellos el reloj
             // no corre. La captura del paso queda a mano como secundaria.

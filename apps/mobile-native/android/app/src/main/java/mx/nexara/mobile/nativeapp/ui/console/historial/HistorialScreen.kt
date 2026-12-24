@@ -183,7 +183,7 @@ internal fun HistorialContenido(
         }
     }
 
-    Column(modifier.fillMaxSize().background(c.surface).imePadding()) {
+    Column(modifier.fillMaxSize().background(mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeFondo()).imePadding()) {
         if (hayHistorial) {
             val visibles = remember(ui.entradas, ui.filtro) { HistorialRules.filtrar(ui.entradas, ui.filtro) }
             CabeceraHistorial(

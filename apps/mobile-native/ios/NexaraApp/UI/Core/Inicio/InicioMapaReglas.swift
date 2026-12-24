@@ -16,13 +16,8 @@ enum InicioMapaReglas {
     // MARK: Medidas
 
     enum Medidas {
-        /// Alto de la franja de mapa de la tarjeta «Ahora». El mapa SUSTITUYE al renglón del lugar y a la fila de chips
-        /// de la cabecera (van encima del mapa), así que la tarjeta no crece de más. 104 y no 120: con el anillo de 104,
-        /// los 4 accesos rápidos quedan casi a la vista en 390×844 (sin Mac, la medida exacta la confirma la CI/Adam).
-        static let altoMapa: CGFloat = 104
-        /// Anillo con mapa y sin él (antes 136): para que los accesos rápidos queden a la vista en 390×844.
-        static let anilloConMapa: CGFloat = 104
-        static let anilloSinMapa: CGFloat = 112
+        /// Alto del mapa «A dónde vas» del técnico.
+        static let altoMapa: CGFloat = 170
         /// Alto del mini mapa del equipo en el Inicio de dirección.
         static let altoMapaEquipo: CGFloat = 178
         /// Con solo el lugar (sin posición propia) el mapa abarca ~700 m.

@@ -80,6 +80,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 
@@ -389,7 +390,7 @@ fun NotificationsScreen(
         snackbar.showSnackbar(msg)
     }
 
-    Box(modifier = modifier.fillMaxSize().background(NxColors.Surface)) {
+    Box(modifier = modifier.fillMaxSize().nxFondoDePantalla()) {
         Column(Modifier.fillMaxSize()) {
             // Vistas: «Avisos» y «Actividad reciente» son pestañas (no chips). Lo único fijo además de la barra.
             NxTabs(

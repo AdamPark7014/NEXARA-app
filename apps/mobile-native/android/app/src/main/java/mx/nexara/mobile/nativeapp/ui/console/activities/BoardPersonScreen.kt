@@ -70,6 +70,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 
 /**
@@ -147,7 +148,7 @@ fun BoardPersonScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+            modifier = Modifier.fillMaxSize().nxFondoDePantalla(),
             contentPadding = PaddingValues(NxMedidas.MargenLateral),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {

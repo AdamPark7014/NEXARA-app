@@ -54,6 +54,8 @@ import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.ui.semantics.Role
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
@@ -88,6 +90,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -251,7 +255,7 @@ fun InicioScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
         ) {
             item(key = "header") {
                 InicioHeader(
@@ -265,7 +269,8 @@ fun InicioScreen(
                 )
             }
 
-            if (areas.isNotEmpty()) {
+            // Maqueta v4: en dirección las áreas van arriba; los demás abren con lo suyo y las llevan al final.
+            if (areas.isNotEmpty() && state.esDireccion) {
                 item(key = "areas") {
                     InicioVertientes(
                         cuadros = areas,
@@ -290,6 +295,10 @@ fun InicioScreen(
             // Sin entrada sigue saliendo para poder registrarla. Igual que iOS.
             val direccionYaEntro = state.esDireccion &&
                 (attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) })
+            // «Tu meta de hoy»: cuántas de hoy van terminadas; solo si hoy hay algo que medir.
+            val totalHoy = state.hechasHoy + state.open.size
+            val meta = (state.hechasHoy to totalHoy).takeIf { state.tieneActividades && !state.esDireccion && !state.isLoading && totalHoy > 0 }
+            val conEntrada = attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) }
             val jornadaHero: (@Composable () -> Unit)? =
                 if (puedeChecar && attendanceVm != null && attendance != null) {
                     {
@@ -297,6 +306,7 @@ fun InicioScreen(
                             vm = attendanceVm,
                             state = attendance,
                             compacta = true,
+                            meta = meta,
                             onComida = onOpenComidas,
                             onVerJornada = onOpenAsistencia,
                             onTerminarActividad = { id ->
@@ -312,15 +322,16 @@ fun InicioScreen(
             if (festivo == FestivoRules.Estado.DESCANSA && festivos != null) {
                 item(key = "festivo") { FestivoDescansaContenido(festivos) }
             } else if (puedeChecar && attendanceVm != null && attendance != null) {
-                // Con la entrada registrada, la jornada es una línea bajo las áreas.
-                if (!direccionYaEntro) item(key = "jornada") { jornadaHero?.invoke() }
+                // Sin entrada, registrarla es lo primero; ya en jornada baja a «Tu día».
+                if (!direccionYaEntro && !conEntrada) item(key = "jornada") { jornadaHero?.invoke() }
             } else if (festivo == FestivoRules.Estado.LABORA) {
                 festivos?.festivoHoy?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
             }
 
-            // Con el tablero de dirección va dentro de él, en su lugar de siempre; para los demás, aquí. También en un día de descanso:
-            // quien pidió el dinero o el permiso espera igual.
-            if (hayQueDecidir && !conTablero) {
+            // Dirección lo lleva en su tablero y los demás bajo «Ahora»; en un día de descanso va aquí para todos: quien pidió el dinero o el
+            // permiso espera igual.
+            val decidirArriba = hayQueDecidir && !conTablero && (festivo == FestivoRules.Estado.DESCANSA || state.esDireccion || !state.tieneActividades)
+            if (decidirArriba) {
                 item(key = "te-toca-decidir") { teTocaDecidir() }
             }
 
@@ -368,25 +379,17 @@ fun InicioScreen(
                     }
                 }
             } else if (state.tieneActividades) {
-                // Los accesos rápidos van justo bajo «Ahora» (sobre el pliegue: pedir material es un toque, no
-                // un desplazamiento); solo si no hay actividad de ahora caen al final, como antes.
-                var accesosPuestos = false
-                // «Tu meta de hoy» de la maqueta de teléfono (otra cuenta, 12-12; Adam 21-12: «que apps lleguen a algo así muy premium»):
-                // cuántas de hoy van terminadas, con su barra. Solo si hoy hay algo que medir.
-                val totalHoy = state.hechasHoy + state.open.size
-                if (!state.isLoading && totalHoy > 0) {
-                    item(key = "meta-hoy") { MetaDeHoyTarjeta(hechas = state.hechasHoy, total = totalHoy) }
-                }
+                // Maqueta v4: primero lo de ahora; luego lo que decide, su lugar, el mapa, su día y lo que sigue.
+                // El mapa solo con coordenadas del lugar de ESTA actividad (el detalle trae `destino`).
+                val destinoAhora = state.destinoAhora?.takeIf { it.actividadId == actual?.id }?.punto
                 when {
                     state.isLoading -> item(key = "cargando") {
-                        mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio(filas = 3, bloqueAlto = 240.dp)
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio(filas = 3, bloqueAlto = 200.dp)
                     }
                     state.error != null && state.open.isEmpty() -> item(key = "error") {
                         NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
                     }
                     actual == null -> item(key = "vacio") {
-                        SectionTitle("Ahora")
-                        Spacer(Modifier.height(8.dp))
                         TodoAlDiaCard(hechasHoy = state.hechasHoy, onVerTodas = onOpenActividades)
                     }
                     else -> {
@@ -413,9 +416,7 @@ fun InicioScreen(
                                 onTerminar = { onOpenActivity(actual.id, ActividadesUx.TAB_EVIDENCIAS) },
                                 vehiculo = state.vehiculoFuera?.takeIf { onRegistrarRegreso != null && InicioRules.regresoDeVehiculo(actual, it) }?.let { InicioRules.unidadTexto(it) },
                                 onRegresoVehiculo = onRegistrarRegreso,
-                                // A1 «Obra»: el mapa solo con coordenadas del lugar de ESTA actividad (el detalle trae `destino`); sin ellas, la tarjeta de siempre.
-                                destino = state.destinoAhora?.takeIf { it.actividadId == actual.id }?.punto,
-                                posicion = state.posicionPropia,
+                                destino = destinoAhora,
                             )
                         }
                         if (state.error != null) {
@@ -423,46 +424,55 @@ fun InicioScreen(
                                 NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
                             }
                         }
-                        // Dirección v2: verbos que se repiten cada día, a un toque.
-                        accesosPuestos = true
-                        item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
-                        // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio).
-                        if (MiLugarRules.lectura(state.miLugar) != null) {
-                            item(key = "tu-lugar") {
-                                TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
-                            }
-                        }
-                        if (!state.esDireccion) {
-                            item(key = "mapa-equipo") {
-                                InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades, onPersona = onOpenPersona)
-                            }
-                        }
-                        if (siguientes.isNotEmpty()) {
-                            item(key = "despues-titulo") {
-                                SectionTitle("Lo que sigue hoy", action = "Ver todas", onAction = onOpenActividades)
-                            }
-                            item(key = "despues") {
-                                SiguientesCard(items = siguientes, onOpen = { onOpenActivity(it.id, null) })
-                            }
-                        } else if (state.open.size <= 1) {
-                            item(key = "ver-todas") {
-                                VerTodasRow(onClick = onOpenActividades)
-                            }
-                        }
                     }
                 }
-                if (!state.isLoading && !accesosPuestos) {
-                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                if (hayQueDecidir && !decidirArriba) {
+                    item(key = "te-toca-decidir") { teTocaDecidir() }
+                }
+                if (!state.isLoading) {
+                    // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio).
                     if (MiLugarRules.lectura(state.miLugar) != null) {
                         item(key = "tu-lugar") {
                             TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
                         }
                     }
-                    if (!state.esDireccion) {
-                        item(key = "mapa-equipo") {
-                            InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades, onPersona = onOpenPersona)
+                    if (destinoAhora != null && actual != null) {
+                        item(key = "a-donde-vas") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NxSectionTitle("A dónde vas")
+                                MapaAhora(destino = destinoAhora, posicion = state.posicionPropia, lugar = InicioRules.lugar(actual))
+                            }
                         }
                     }
+                }
+                // El mapa del equipo solo lo contesta la API a quien lleva gente: va en el mismo renglón que «Tu día» para que, sin mapa, no
+                // quede el hueco.
+                item(key = "mapa-y-dia") {
+                    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
+                        InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades, onPersona = onOpenPersona)
+                        // La meta y la jornada en la misma lista.
+                        if ((jornadaHero != null && conEntrada) || meta != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NxSectionTitle("Tu día")
+                                if (jornadaHero != null && conEntrada) {
+                                    jornadaHero()
+                                } else if (meta != null) {
+                                    NxGrupo(vidrio = true) { MetaDeHoyFila(hechas = meta.first, total = meta.second) }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!state.isLoading) {
+                    if (actual != null && siguientes.isNotEmpty()) {
+                        item(key = "despues") {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                SectionTitle("Siguen hoy", action = "Ver todas", onAction = onOpenActividades)
+                                SiguientesCard(items = siguientes, onOpen = { onOpenActivity(it.id, null) })
+                            }
+                        }
+                    }
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
                 }
                 // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
                 if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {
@@ -477,6 +487,22 @@ fun InicioScreen(
             } else if (attendanceVm == null) {
                 item(key = "sin-modulos") {
                     TodoAlDiaCard(hechasHoy = 0, onVerTodas = null)
+                }
+            } else if (jornadaHero != null && conEntrada) {
+                item(key = "tu-dia") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NxSectionTitle("Tu día")
+                        jornadaHero()
+                    }
+                }
+            }
+            if (areas.isNotEmpty() && !state.esDireccion) {
+                item(key = "areas") {
+                    InicioVertientes(
+                        cuadros = areas,
+                        cifras = { v -> InicioCifrasRules.cifrasDe(v, cifrasDeAreas.proyectos, cifrasDeAreas.servicios, cifrasDeAreas.operativo, cifrasDeAreas.resumen) },
+                        onAbrir = onAbrirVertiente,
+                    )
                 }
             }
         }
@@ -575,6 +601,8 @@ private fun JornadaHero(
     festivo: FestivoDto? = null,
     /** Con una actividad en pantalla, la jornada baja a una línea (dirección v2). */
     compacta: Boolean = false,
+    /** La meta del día (hechas, total), en la misma lista que la jornada. */
+    meta: Pair<Int, Int>? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -687,7 +715,9 @@ private fun JornadaHero(
             minutosDeshacer = minutosDeshacer,
             onDeshacer = { vm.deshacerSalida() },
             compacta = compacta,
-            lineaCompacta = if (jornada == InicioRules.Jornada.COMPLETADA) titulo else InicioV2Rules.lineaJornada(true, fmtHoraCorta(inicioIso), state.gpsActivo),
+            filaCompacta = InicioV2Rules.filaJornada(jornada == InicioRules.Jornada.EN_JORNADA, fmtHoraCorta(inicioIso), fmtHoraCorta(salidaIso), state.gpsActivo),
+            alertaCompacta = jornada == InicioRules.Jornada.EN_JORNADA && !state.gpsActivo,
+            meta = meta,
             trabajadoCompacto = InicioRules.tiempoCorrido(trabajadoMs / 1000L),
         )
         state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
@@ -727,18 +757,23 @@ internal fun JornadaTarjeta(
     /** Minutos que le quedan para deshacer su salida; null si ya no se puede. */
     minutosDeshacer: Int? = null,
     onDeshacer: () -> Unit = {},
-    /** Una línea («En jornada · entrada 08:52») con lo trabajado a la derecha y las dos acciones como texto. */
+    /** «Tu día»: la meta y la jornada como filas («En jornada desde 08:52») y sus dos acciones debajo. */
     compacta: Boolean = false,
-    lineaCompacta: String? = null,
+    filaCompacta: Pair<String, String>? = null,
     trabajadoCompacto: String? = null,
+    /** La línea de abajo en ámbar: el GPS está apagado y la jornada no cuenta bien. */
+    alertaCompacta: Boolean = false,
+    meta: Pair<Int, Int>? = null,
 ) {
     val c = NxTheme.colors
-    if (compacta && jornada != InicioRules.Jornada.SIN_ENTRADA && lineaCompacta != null) {
+    if (compacta && jornada != InicioRules.Jornada.SIN_ENTRADA && filaCompacta != null) {
         val abierta = jornada == InicioRules.Jornada.EN_JORNADA
-        // Fase 0 del Inicio premium: la jornada es una cápsula de vidrio: la línea arriba y, abajo, «Comida» y «Cerrar mi jornada» a un
-        // toque, como en iOS.
         Column(Modifier.fillMaxWidth().nxVidrio(NxShapes.Card)) {
-            JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = abierta, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            if (meta != null) {
+                MetaDeHoyFila(hechas = meta.first, total = meta.second)
+                HorizontalDivider(Modifier.padding(start = 62.dp), color = c.borderSubtle, thickness = 0.5.dp)
+            }
+            JornadaLinea(titulo = filaCompacta.first, detalle = filaCompacta.second, trabajado = trabajadoCompacto, alerta = alertaCompacta)
             if (!abierta) {
                 TextButton(onClick = onVerJornada, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Schedule, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
@@ -1163,45 +1198,19 @@ internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityI
     // Lista agrupada sin borde (dirección v2): como el resto de las listas de Inicio; ahora de vidrio (Fase 0 del Inicio premium).
     NxGrupo(vidrio = true) {
         items.forEachIndexed { i, a ->
-            NxFila(
-                principal = InicioRules.titulo(a),
-                secundario = InicioRules.detalleSiguiente(a).replace("\n", " · "),
-                inicio = {
-                    Text(
-                        InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" } ?: "—",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.SemiBold,
-                        color = c.muted,
-                        maxLines = 1,
-                        softWrap = false,
-                        // Mínimo, no fijo: con letra grande la hora crece y nunca pierde un dígito («14:1»).
-                        modifier = Modifier.defaultMinSize(minWidth = 44.dp),
-                    )
-                },
-                onClick = { onOpen(a) },
-                separador = i < items.lastIndex,
-                sangriaSeparador = 72.dp,
-                maxLineasSecundario = 1,
+            if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = c.borderSubtle, thickness = 0.5.dp)
+            NxFilaMaqueta(
+                titulo = InicioRules.titulo(a),
+                subtitulo = listOfNotNull(
+                    InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" },
+                    InicioRules.detalleSiguiente(a).replace("\n", " · "),
+                ).filter { it.isNotBlank() }.joinToString(" · "),
+                izquierda = { NxIconoTintado(mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.dibujo(a)) },
+                derecha = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
+                modifier = Modifier.clickable(role = Role.Button) { onOpen(a) },
             )
         }
     }
-}
-
-@Composable
-private fun VerTodasRow(onClick: () -> Unit) {
-    val c = NxTheme.colors
-    Text(
-        "Ver todas mis actividades",
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = c.brandText,
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp)
-            .wrapContentHeight(Alignment.CenterVertically),
-    )
 }
 
 /** Inicio de dirección general: no tiene cola propia; su día es el del equipo. */
@@ -1228,28 +1237,6 @@ private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
             }
             if (onVerEquipo != null) {
                 NxBotonMarca(text = "Ver al equipo", onClick = onVerEquipo)
-            }
-        }
-    }
-}
-
-/** «Tu meta de hoy · 2 de 5 actividades» con una barra de avance verde. */
-@Composable
-internal fun MetaDeHoyTarjeta(hechas: Int, total: Int) {
-    val c = NxTheme.colors
-    val avance = if (total > 0) (hechas.toFloat() / total).coerceIn(0f, 1f) else 0f
-    val texto = if (hechas >= total) "¡Terminaste las $total de hoy!" else "$hechas de $total actividades"
-    NxTarjetaVidrio {
-        Column(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Tu meta de hoy: $texto" },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Tu meta de hoy", style = MaterialTheme.typography.labelLarge, color = c.fg2, modifier = Modifier.weight(1f))
-                Text(texto, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg)
-            }
-            Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(c.successSoft)) {
-                Box(Modifier.fillMaxWidth(avance).height(10.dp).clip(CircleShape).background(c.success))
             }
         }
     }

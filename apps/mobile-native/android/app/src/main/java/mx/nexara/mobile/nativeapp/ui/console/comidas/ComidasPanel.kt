@@ -5,6 +5,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirRules
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -268,7 +269,7 @@ fun ComidasPanel(
         modifier = modifier.fillMaxSize(),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+            modifier = Modifier.fillMaxSize().nxFondoDePantalla(),
             contentPadding = PaddingValues(NxMedidas.MargenLateral),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {

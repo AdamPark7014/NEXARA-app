@@ -1160,7 +1160,7 @@ class CapturasV2Test {
     private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico(conUnidad: Boolean = false) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = DatosDeCaptura.DIEGO, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO), onAvatar = {})
-            JornadaLinea("En jornada · entrada 08:52 · GPS activo", "49 min", enJornada = true)
+            JornadaLinea("En jornada desde 08:52", "GPS activo", "49 min")
             AhoraTarjeta(
                 a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {},
                 // «Terminar actividad» a la vista (ya pasó la foto de inicio y faltan pasos) y, si la unidad sigue fuera, «Registrar regreso».

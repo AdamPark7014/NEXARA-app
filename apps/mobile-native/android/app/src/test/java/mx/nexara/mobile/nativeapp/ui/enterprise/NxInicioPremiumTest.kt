@@ -40,10 +40,10 @@ class NxInicioPremiumTest {
     }
 
     @Test
-    fun botonDeMarca_degradaDeMasClaroAMasOscuro_yMideEntre56y58() {
+    fun botonDeMarca_degradaDeMasClaroAMasOscuro_yMideEntre48y54() {
         val l = listOf(NxProfundidad.BotonArriba, NxProfundidad.BotonMedio, NxProfundidad.BotonAbajo).map { NxProfundidad.luminancia(it) }
         assertTrue("el degradado debe ir de más claro a más oscuro", l[0] > l[1] && l[1] > l[2])
-        assertTrue(NxProfundidad.BotonAlto.value in 56f..58f)
+        assertTrue(NxProfundidad.BotonAlto.value in 48f..54f)
         // El compacto (dentro de una fila de jornada) respeta el blanco táctil de 48.
         assertTrue(NxProfundidad.BotonAltoCompacto.value >= 48f)
     }

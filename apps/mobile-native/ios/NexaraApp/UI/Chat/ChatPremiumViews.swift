@@ -429,7 +429,7 @@ struct ChatMenuMensaje: View {
                     .foregroundStyle(NxColors.brandText)
             }
             Text(ChatFijadoRules.resumen(mensaje, maximo: 280))
-                .font(NxV2Type.cuerpo)
+                .font(NxV2Type.lectura)
                 .foregroundStyle(esPropio ? Color.white : NxColors.fg)
                 .lineLimit(6)
                 .fixedSize(horizontal: false, vertical: true)
@@ -479,7 +479,7 @@ struct ChatMenuMensaje: View {
         } label: {
             HStack(spacing: 12) {
                 Text(ChatMenuRules.titulo(accion, respuestas: mensaje.replyCount))
-                    .font(NxV2Type.cuerpo)
+                    .font(NxV2Type.lectura)
                     .foregroundStyle(destructiva ? NxColors.dangerText : NxColors.fg)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

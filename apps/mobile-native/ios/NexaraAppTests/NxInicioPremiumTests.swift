@@ -52,9 +52,9 @@ final class NxInicioPremiumTests: XCTestCase {
     func test_botonDeMarca_vaDeClaroAOscuroYMideLoPedido() {
         XCTAssertGreaterThan(P.luminancia(P.botonArriba), P.luminancia(P.botonMedio))
         XCTAssertGreaterThan(P.luminancia(P.botonMedio), P.luminancia(P.botonAbajo))
-        // 56 a 58 pt el principal; el compacto, un toque cómodo (48).
-        XCTAssertGreaterThanOrEqual(P.botonAlto, 56)
-        XCTAssertLessThanOrEqual(P.botonAlto, 58)
+        // El principal, 50 pt (maqueta v4: 44 a 52); el compacto, un toque cómodo.
+        XCTAssertGreaterThanOrEqual(P.botonAlto, 48)
+        XCTAssertLessThanOrEqual(P.botonAlto, 54)
         XCTAssertGreaterThanOrEqual(P.botonAltoCompacto, 44)
     }
 

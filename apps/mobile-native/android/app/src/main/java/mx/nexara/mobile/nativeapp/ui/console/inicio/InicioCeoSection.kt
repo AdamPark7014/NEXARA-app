@@ -251,13 +251,13 @@ internal fun InicioCeoContenido(
     }
     if (horizontal) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueAsignar(); bloqueMapa(); bloqueEquipo() }
+            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueMapa(); bloqueAsignar(); bloqueEquipo() }
             Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueEspera(); bloqueRanking() }
         }
     } else {
         // Como la maqueta y iOS: mapa de todos, lo que le toca decidir, cómo va cada puesto y el equipo de hoy. La frase del día y las
         // dos celdas de cifras salieron (Adam no quería «Hoy en NEXARA»); las cifras van como filas del equipo.
-        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueAsignar(); bloqueMapa(); bloqueEspera(); bloqueRanking(); bloqueEquipo() }
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueMapa(); bloqueEspera(); bloqueAsignar(); bloqueRanking(); bloqueEquipo() }
     }
     error?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText, modifier = Modifier.semantics { contentDescription = it })
@@ -401,8 +401,7 @@ private fun FilaEspera(
     ) {
         NxFila(
             principal = e.titulo,
-            // Dos renglones (capataz 13-12): en uno se cortaba justo el proveedor de la orden de compra.
-            maxLineasPrincipal = 2,
+            maxLineasPrincipal = 1,
             // La persona va sola en su línea (y, si cubres a alguien, «Cubres a Sofía» en la siguiente); lo que lleva esperando, a la derecha bajo el importe.
             secundario = listOfNotNull(e.solicita, e.cubresANombre?.let { "Cubres a $it" }).joinToString("\n").ifBlank { e.detalle },
             inicio = {
@@ -479,7 +478,7 @@ private fun EquipoExcepcionSeccion(
         Row(verticalAlignment = Alignment.CenterVertically) {
             NxSectionTitle(title = "Hoy en el equipo", subtitle = InicioV2Rules.encabezadoEquipo(e), modifier = Modifier.weight(1f))
             TextButton(onClick = onPizarra, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text("Ver a todos", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                Text("Ver a todos", color = c.brandText, style = MaterialTheme.typography.labelMedium)
             }
         }
         cifras?.invoke()

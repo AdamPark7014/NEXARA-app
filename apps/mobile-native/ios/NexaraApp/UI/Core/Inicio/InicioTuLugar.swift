@@ -103,8 +103,7 @@ struct InicioTuLugar: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 0.5))
+        .nxVidrio()
         .opacity(modelo.enTransicion ? 0.6 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-tu-lugar")
@@ -162,7 +161,7 @@ struct InicioTuLugar: View {
                         .accessibilityAddTraits(.isHeader)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(lectura.conLugar ? (actual.posicion.map(MiLugarReglas.ordinal) ?? lectura.principal) : lectura.principal)
-                            .font(.system(size: lectura.conLugar ? 34 : 22, weight: .bold))
+                            .font(NxFont.titulo(lectura.conLugar ? 32 : 20, relativeTo: .largeTitle))
                             .monospacedDigit()
                             .foregroundStyle(lectura.conLugar ? NxColors.fg : NxColors.fg2)
                             .lineLimit(1)

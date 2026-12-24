@@ -51,21 +51,14 @@ private struct InicioMapaChip<Contenido: View>: View {
     }
 }
 
-// MARK: - «Ahora»: la franja de mapa del técnico
+// MARK: - «A dónde vas»: el mapa del técnico
 
-/// La franja de mapa de la tarjeta «Ahora»: ancho completo, esquinas superiores del radio de la tarjeta, ~112 pt. Arriba,
-/// el estado («Ahora · En curso») y el semáforo, que siguen abriendo la actividad; abajo, el lugar y «Cómo llegar».
-/// Tocar el mapa también abre las indicaciones. El borde de 1 pt de la tarjeta queda a la vista (la franja va 1 pt hacia
-/// adentro) y el mapa se funde con la tarjeta por abajo, como en la maqueta.
+/// El lugar de la actividad de ahora y tu punto. Abajo, el nombre del lugar y «Cómo llegar»; tocar el mapa también abre las
+/// indicaciones. Hasta el 24-12-2026 era una franja dentro de la tarjeta «Ahora» y empujaba sus botones fuera de la vista.
 struct InicioMapaAhora: View {
     let destino: InicioMapaReglas.Destino
     /// El cliente o proyecto de la actividad («Clínica Santa Elena»); si falta, la dirección del destino.
     let lugar: String?
-    let estadoTexto: String
-    let estadoTono: NxTone
-    let semaforoTexto: String?
-    let semaforoColor: Color?
-    let onDetalle: () -> Void
 
     @State private var propia: InicioMapaReglas.Punto?
     @State private var camara: MapCameraPosition
@@ -73,20 +66,10 @@ struct InicioMapaAhora: View {
 
     init(
         destino: InicioMapaReglas.Destino,
-        lugar: String?,
-        estadoTexto: String,
-        estadoTono: NxTone,
-        semaforoTexto: String?,
-        semaforoColor: Color?,
-        onDetalle: @escaping () -> Void
+        lugar: String?
     ) {
         self.destino = destino
         self.lugar = lugar
-        self.estadoTexto = estadoTexto
-        self.estadoTono = estadoTono
-        self.semaforoTexto = semaforoTexto
-        self.semaforoColor = semaforoColor
-        self.onDetalle = onDetalle
         _camara = State(
             initialValue: .region(InicioMapaReglas.encuadreAhora(lugar: destino.punto, propia: nil).region)
         )
@@ -113,11 +96,6 @@ struct InicioMapaAhora: View {
                 .onTapGesture { abrirIndicaciones() }
                 .accessibilityHidden(true)
             VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    chipEstado
-                    Spacer(minLength: 8)
-                    chipSemaforo
-                }
                 Spacer(minLength: 0)
                 HStack(alignment: .bottom, spacing: 8) {
                     chipLugar
@@ -130,17 +108,8 @@ struct InicioMapaAhora: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: InicioMapaReglas.Medidas.altoMapa)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: NxRadius.l - 1,
-                bottomLeadingRadius: 0,
-                bottomTrailingRadius: 0,
-                topTrailingRadius: NxRadius.l - 1,
-                style: .continuous
-            )
-        )
-        .padding(.top, 1)
-        .padding(.horizontal, 1)
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-ahora-mapa")
         .task { await seguirPosicion() }
@@ -158,17 +127,6 @@ struct InicioMapaAhora: View {
             }
         }
         .mapStyle(.standard)
-        // El mapa se funde con la tarjeta por abajo (la maqueta); los chips de abajo van encima, sin máscara.
-        .mask(
-            LinearGradient(
-                stops: [
-                    Gradient.Stop(color: Color.black, location: 0.58),
-                    Gradient.Stop(color: Color.clear, location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -197,46 +155,6 @@ struct InicioMapaAhora: View {
     }
 
     // MARK: Chips
-
-    private var chipEstado: some View {
-        Button(action: onDetalle) {
-            InicioMapaChip {
-                HStack(spacing: 6) {
-                    Circle().fill(estadoTono.solid).frame(width: 8, height: 8)
-                    Text(estadoTexto)
-                        .font(NxV2Type.notaFuerte)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                }
-            }
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(NxPressableStyle())
-        // La cabecera de la tarjeta (título) lleva estado, semáforo y lugar para VoiceOver y abre lo mismo.
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var chipSemaforo: some View {
-        if let semaforoTexto {
-            Button(action: onDetalle) {
-                InicioMapaChip {
-                    HStack(spacing: 6) {
-                        Circle().fill(semaforoColor ?? NxColors.muted).frame(width: 8, height: 8)
-                        Text(semaforoTexto)
-                            .font(NxV2Type.notaFuerte)
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
-                    }
-                }
-                .padding(.vertical, 4)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityHidden(true)
-        }
-    }
 
     @ViewBuilder
     private var chipLugar: some View {

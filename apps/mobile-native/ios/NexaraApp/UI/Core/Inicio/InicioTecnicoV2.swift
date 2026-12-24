@@ -13,41 +13,25 @@ import SwiftUI
 
 // MARK: - Jornada en una línea
 
-/// «En jornada · entrada 08:52 · GPS activo» y a la derecha lo trabajado («49 min»). Sin tarjeta y sin segundo
-/// reloj. Los botones de la jornada (Comida, Cerrar mi jornada) los pone quien la usa, debajo.
+/// «En jornada desde 08:52 · GPS activo» y a la derecha lo trabajado: una fila de «Tu día» (maqueta v4). Los botones de la
+/// jornada (Comida, Cerrar mi jornada) los pone quien la usa, debajo.
 struct InicioJornadaLinea: View {
-    let texto: String
+    let titulo: String
+    let detalle: String
     var trabajado: String? = nil
     var tono: NxTone = .success
 
-    private var etiquetaVoz: String {
-        [texto, trabajado].compactMap { $0 }.joined(separator: ", ")
-    }
-
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Circle()
-                .fill(tono.solid)
-                .frame(width: 10, height: 10)
-                .accessibilityHidden(true)
-            Text(texto)
-                .font(NxV2Type.secundario)
-                .foregroundStyle(NxColors.fg2)
-                .lineLimit(3)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let trabajado {
-                Text(trabajado)
-                    .font(NxV2Type.secundarioFuerte)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-            }
+        NxFilaMaqueta(
+            .dibujo("asistencia"),
+            titulo: titulo,
+            subtitulo: detalle,
+            colorSubtitulo: tono == .warning ? NxColors.warningText : NxColors.muted
+        ) {
+            if let trabajado { NxValorFila(valor: trabajado, nota: "hoy") }
         }
-        .frame(minHeight: NxMetrics.minTap)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(etiquetaVoz)
+        .accessibilityLabel([titulo, detalle, trabajado].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier("inicio-jornada-linea")
     }
 }
@@ -71,8 +55,7 @@ struct InicioAhoraTarjeta: View {
     /// Una sola acción primaria llena por pantalla: si arriba hay un «Registrar entrada» pendiente, la de la tarjeta
     /// baja a contorno y la entrada manda.
     var principalDeLaPantalla: Bool = true
-    /// A1 «Obra» (20-12): dónde es la actividad (coordenadas del detalle). Con él, la tarjeta abre con una franja de mapa
-    /// real; sin él (sin coordenadas, sin red) queda como siempre, con el lugar en texto.
+    /// Dónde es la actividad (coordenadas del detalle): «Cómo llegar» va al punto exacto; sin él, al nombre del lugar.
     var destino: InicioMapaReglas.Destino? = nil
     let onPrimary: (InicioRules.Accion) -> Void
     let onPausar: () -> Void
@@ -124,30 +107,11 @@ private struct InicioAhoraContenido: View {
     private var acciones: InicioTecnicoV2Rules.AccionesAhora { InicioTecnicoV2Rules.acciones(item) }
     private var lugar: String? { InicioRules.lugar(item) }
     private var urlMapa: URL? { InicioTecnicoV2Rules.urlComoLlegar(lugar) }
-    private var avance: Double? { InicioRules.avancePlan(item, segundos: segundos) }
-
-    private var pie: String? {
-        InicioRules.pieBanda(item) ?? (segundos == nil ? "Programada para hoy" : nil)
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // A1 «Obra»: la franja de mapa va pegada a los bordes de la tarjeta; el resto lleva su relleno de 16.
-            if let destino {
-                InicioMapaAhora(
-                    destino: destino,
-                    lugar: lugar,
-                    estadoTexto: InicioTecnicoV2Rules.estadoAhora(item).texto,
-                    estadoTono: InicioTecnicoV2Rules.estadoAhora(item).tono,
-                    semaforoTexto: ActividadesSemaforo.luz(item.semaforo)?.etiqueta,
-                    semaforoColor: ActividadesSemaforo.luz(item.semaforo)?.color,
-                    onDetalle: onDetalle
-                )
-            }
             cuerpo
-                .padding(.horizontal, 16)
-                .padding(.top, destino == nil ? 16 : 12)
-                .padding(.bottom, 16)
+                .padding(14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // Vidrio de la Fase 0 del Inicio premium (20-12).
@@ -180,8 +144,6 @@ private struct InicioAhoraContenido: View {
     @ViewBuilder
     private var informacion: some View {
         encabezado
-        // Con mapa, el lugar y «Cómo llegar» ya van dentro de la franja.
-        if destino == nil, let lugar { lugarFila(lugar) }
         evidenciaBarra
         if let error {
             Text(error)
@@ -194,15 +156,15 @@ private struct InicioAhoraContenido: View {
     // MARK: Cabecera: estado, semáforo y título (toda la fila abre la actividad)
 
     private var encabezado: some View {
-        let conMapa = destino != nil
         // Maqueta v4 (21-12, igual que Actividades): icono de color, «Ahora · 37 min · en tiempo», título y cliente · folio.
         let verde = item.enPausa == true ? NxColors.warningText : NxColors.brandText
-        return Button(action: onDetalle) {
-            HStack(alignment: .top, spacing: 12) {
-                NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(item), lado: 48)
-                VStack(alignment: .leading, spacing: 3) {
+        return HStack(alignment: .top, spacing: 4) {
+        Button(action: onDetalle) {
+            HStack(alignment: .center, spacing: 12) {
+                NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(item), lado: 44)
+                VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Circle().fill(verde).frame(width: 7, height: 7)
+                        Circle().fill(verde).frame(width: 6, height: 6)
                         Text(ActividadesPremiumReglas.lineaAhora(item, segundos: segundos))
                             .font(NxV2Type.notaFuerte)
                             .monospacedDigit()
@@ -211,7 +173,7 @@ private struct InicioAhoraContenido: View {
                             .minimumScaleFactor(0.85)
                     }
                     Text(InicioRules.titulo(item))
-                        .font(NxV2Type.titulo)
+                        .font(Font.system(.callout, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -225,11 +187,6 @@ private struct InicioAhoraContenido: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .padding(.top, 4)
-                    .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -242,11 +199,10 @@ private struct InicioAhoraContenido: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: Text("Agregar nota")) { onNota() }
         .inicioAccionDeVoz("Pausar", activa: acciones.pausar) { onPausar() }
-        // Con mapa, «Cómo llegar» es el botón de la franja (con las coordenadas, no por texto).
-        .inicioAccionDeVoz("Cómo llegar", activa: !conMapa && urlMapa != nil) {
-            if let url = urlMapa { openURL(url) }
-        }
         .accessibilityIdentifier("inicio-ahora-detalle")
+        menuMas
+            .padding(.trailing, -8)
+        }
     }
 
     @ViewBuilder
@@ -260,62 +216,6 @@ private struct InicioAhoraContenido: View {
             onDetalle()
         } label: {
             Label("Abrir la actividad", systemImage: "arrow.up.right.square")
-        }
-    }
-
-    // MARK: Lugar y «Cómo llegar»
-
-    private func lugarFila(_ lugar: String) -> some View {
-        let texto = HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "mappin.and.ellipse")
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(NxColors.muted)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            Text(lugar)
-                .font(NxV2Type.cuerpo)
-                .foregroundStyle(NxColors.fg2)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-        }
-        .accessibilityHidden(true)
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 8) {
-                texto
-                Spacer(minLength: 0)
-                comoLlegar(lugar)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                texto
-                comoLlegar(lugar)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func comoLlegar(_ lugar: String) -> some View {
-        if let url = urlMapa {
-            Button {
-                NxHaptics.tick()
-                openURL(url)
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .accessibilityHidden(true)
-                    Text("Cómo llegar")
-                        .font(NxV2Type.secundarioFuerte)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(NxColors.brandText)
-                .padding(.horizontal, 8)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityLabel("Cómo llegar a \(lugar)")
-            .accessibilityHint("Abre Mapas")
-            .accessibilityIdentifier("inicio-ahora-como-llegar")
         }
     }
 
@@ -352,98 +252,22 @@ private struct InicioAhoraContenido: View {
         }
     }
 
-    // MARK: Anillo, tiempo y evidencia
-
-    /// A1 «Obra» (Adam, 20-12): el anillo grande con brillo. Exterior = el tiempo contra el plan; interior = la evidencia. La
-    /// cifra va adentro y, al lado, TIEMPO (plan y entrega) y EVIDENCIA (pasos y el que sigue). Sin porcentaje (Ola 2, 19-12:
-    /// la cifra y el plan ya lo dicen). Con letra de accesibilidad el anillo y los datos se apilan. Ya va dentro de la etiqueta de
-    /// la cabecera (`InicioTecnicoV2Rules.etiquetaAhora`): sin anunciar el cronómetro cada vez que cambia.
-    private var anilloYDatos: some View {
-        let partido = NxAnilloMedidas.partirTiempo(InicioTecnicoV2Rules.tiempoPrincipal(item, segundos: segundos))
-        let unidad = segundos == nil ? "programada" : partido.unidad
-        let evidencia = InicioRules.avance(item)
-        let apilar = tamanoLetra.isAccessibilitySize
-        // Compacto (20-12): el anillo bajó de 136 a 112 pt (104 si la tarjeta lleva mapa) para que los accesos rápidos
-        // queden a la vista sin bajar en 390×844.
-        let lado = destino == nil ? InicioMapaReglas.Medidas.anilloSinMapa : InicioMapaReglas.Medidas.anilloConMapa
-        return Group {
-            if apilar {
-                VStack(alignment: .center, spacing: 12) {
-                    anillo(cifra: partido.cifra, unidad: unidad, evidencia: evidencia, tamano: 156)
-                    datos(evidencia: evidencia)
-                }
-            } else {
-                HStack(alignment: .center, spacing: 12) {
-                    anillo(cifra: partido.cifra, unidad: unidad, evidencia: evidencia, tamano: lado)
-                    datos(evidencia: evidencia)
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func anillo(cifra: String, unidad: String, evidencia: (hechos: Int, total: Int)?, tamano: CGFloat) -> some View {
-        NxAnilloBrillo(
-            avanceTiempo: avance,
-            avanceEvidencia: evidencia.flatMap { $0.total > 0 ? Double($0.hechos) / Double($0.total) : nil },
-            excedida: item.excedida == true,
-            tamano: tamano
-        ) {
-            VStack(spacing: 0) {
-                Text(cifra)
-                    .font(NxV2Type.cifraGrande)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                if !unidad.isEmpty {
-                    HStack(spacing: 4) {
-                        Text(unidad)
-                            .font(NxV2Type.secundarioFuerte)
-                            .foregroundStyle(NxColors.fg2)
-                            .lineLimit(1)
-                        // Pasado del plan: una marca ámbar (no solo el color).
-                        if item.excedida == true {
-                            Image(systemName: "exclamationmark")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(NxColors.warningText)
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: tamano * 0.62)
-        }
-    }
-
-    private func datos(evidencia: (hechos: Int, total: Int)?) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            InicioDatoDelAnillo(
-                etiqueta: "TIEMPO",
-                valor: pie ?? "Sin plan",
-                color: NxSpectrum.teal,
-                apoyo: nil
-            )
-            if let evidencia {
-                InicioDatoDelAnillo(
-                    etiqueta: "EVIDENCIA",
-                    valor: "\(min(max(evidencia.hechos, 0), evidencia.total)) de \(evidencia.total) pasos",
-                    color: NxColors.rgb(NxAnilloMedidas.cielo),
-                    apoyo: InicioTecnicoV2Rules.siguientePaso(item).map { "Sigue: \($0)" }
-                )
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     // MARK: Acciones
 
-    /// Una sola acción principal (la de la tarjeta: «Foto», «Iniciar», «Terminar»…) a todo el ancho y debajo, en una fila
-    /// ligera, lo secundario: «Pausar» y «Terminar» (Ola 2, 19-12: antes eran dos contornos de 56 y 48 pt que pesaban
-    /// igual que la foto). Los identificadores de las pruebas no cambian.
+    /// Maqueta v4: la acción principal y «Pausar» en la misma fila, a la altura del pulgar. «Terminar», «Cómo llegar» y la nota
+    /// van en el menú de la cabecera. Con letra de accesibilidad se apilan para que ninguno se corte.
+    @ViewBuilder
     private var botones: some View {
-        VStack(spacing: 8) {
-            botonPrincipal(acciones.principal)
-            secundarias
+        if tamanoLetra.isAccessibilitySize || dosColumnas {
+            VStack(spacing: 8) {
+                botonPrincipal(acciones.principal)
+                if acciones.pausar { botonPausar }
+            }
+        } else {
+            HStack(spacing: 8) {
+                botonPrincipal(acciones.principal)
+                if acciones.pausar { botonPausar.frame(width: 116) }
+            }
         }
     }
 
@@ -462,65 +286,61 @@ private struct InicioAhoraContenido: View {
         .accessibilityAction(named: Text("Agregar nota")) { onNota() }
     }
 
-    /// «Pausar» y «Terminar»: tintados de 44 pt (el compacto del sistema de botones), lado a lado; con letra de
-    /// accesibilidad, uno bajo el otro para que ninguno se corte.
-    @ViewBuilder
-    private var secundarias: some View {
-        let hayPausar = acciones.pausar
-        let cierre = acciones.cierre
-        if hayPausar || cierre != nil {
-            if tamanoLetra.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    botonPausarSiHay(hayPausar)
-                    botonCierreSiHay(cierre)
-                }
-            } else {
-                HStack(spacing: 8) {
-                    botonPausarSiHay(hayPausar)
-                    botonCierreSiHay(cierre)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func botonPausarSiHay(_ hay: Bool) -> some View {
-        if hay {
-            botonSecundario("Pausar", systemImage: "pause.fill", identificador: "inicio-ahora-pausar") {
-                onPausar()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func botonCierreSiHay(_ cierre: InicioTecnicoV2Rules.Boton?) -> some View {
-        if let cierre {
-            botonSecundario(cierre.titulo, systemImage: cierre.systemImage, identificador: cierre.identificador) {
-                onPrimary(cierre.accion)
-            }
-        }
-    }
-
-    private func botonSecundario(
-        _ titulo: String,
-        systemImage: String,
-        identificador: String,
-        accion: @escaping () -> Void
-    ) -> some View {
+    private var botonPausar: some View {
         Button {
             NxHaptics.tick()
-            accion()
+            onPausar()
         } label: {
             HStack(alignment: .center, spacing: 6) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .semibold))
+                Image(systemName: "pause.fill")
+                    .font(.system(size: 13, weight: .semibold))
                     .accessibilityHidden(true)
-                Text(titulo)
+                Text("Pausar")
+                    .font(NxV2Type.cuerpoFuerte)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
+            .foregroundStyle(NxColors.fg)
+            .frame(maxWidth: .infinity, minHeight: NxProfundidad.botonAlto)
+            .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
         }
-        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.fg, border: NxColors.border, fullWidth: true))
-        .accessibilityIdentifier(identificador)
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier("inicio-ahora-pausar")
+    }
+
+    /// «…» de la cabecera: lo que se usa de vez en cuando.
+    private var menuMas: some View {
+        Menu {
+            if let cierre = acciones.cierre {
+                Button {
+                    onPrimary(cierre.accion)
+                } label: {
+                    Label(cierre.titulo, systemImage: cierre.systemImage)
+                }
+            }
+            if destino != nil || urlMapa != nil {
+                Button {
+                    if let destino {
+                        InicioMapaIndicaciones.abrir(punto: destino.punto, nombre: lugar ?? destino.direccion)
+                    } else if let url = urlMapa {
+                        openURL(url)
+                    }
+                } label: {
+                    Label("Cómo llegar", systemImage: "location.fill")
+                }
+            }
+            menuNota
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .frame(width: NxMetrics.minTap, height: 36)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Más acciones de la actividad")
+        .accessibilityIdentifier("inicio-ahora-mas")
     }
 
     @ViewBuilder
@@ -531,42 +351,6 @@ private struct InicioAhoraContenido: View {
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-/// Un dato junto al anillo: la etiqueta pequeña en mayúsculas, el valor en negrita y, si hay, una línea de apoyo. Lleva una barra
-/// vertical del color del trazo que le corresponde.
-private struct InicioDatoDelAnillo: View {
-    let etiqueta: String
-    let valor: String
-    let color: Color
-    let apoyo: String?
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Capsule()
-                .fill(color)
-                .frame(width: 3)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(etiqueta)
-                    .font(NxV2Type.nota)
-                    .fontWeight(.semibold)
-                    .tracking(0.8)
-                    .foregroundStyle(NxColors.fg2)
-                Text(valor)
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let apoyo {
-                    Text(apoyo)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -707,7 +491,7 @@ struct InicioSiguientesLista: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            InicioTecnicoSeccion(titulo: "Lo que sigue hoy", accion: "Ver todas", onAccion: onVerTodas)
+            InicioTecnicoSeccion(titulo: "Siguen hoy", accion: "Ver todas", onAccion: onVerTodas)
             NxAgrupadaLista(items, vidrio: true) { item in
                 fila(item)
             }
@@ -718,22 +502,14 @@ struct InicioSiguientesLista: View {
 
     private func fila(_ item: MyActivityItem) -> some View {
         let detalle = InicioTecnicoV2Rules.detalleSinRepetir(item)
-        return NxFila(
-            titulo: InicioRules.titulo(item),
-            subtitulo: detalle.isEmpty ? nil : detalle,
-            chevron: true,
-            onClick: { onAbrir(item) },
-            leading: {
-                Text(InicioRules.horaFila(item))
-                    .font(NxV2Type.notaFuerte)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(width: 48, alignment: .leading)
-            },
-            trailing: { EmptyView() }
-        )
+        return Button { onAbrir(item) } label: {
+            NxFilaMaqueta(
+                .dibujo(ActividadesPremiumReglas.dibujo(item)),
+                titulo: InicioRules.titulo(item),
+                subtitulo: [InicioRules.horaFila(item), detalle].filter { !$0.isEmpty }.joined(separator: " · ")
+            )
+        }
+        .buttonStyle(NxPressableStyle())
     }
 }
 
@@ -964,35 +740,17 @@ private struct InicioAccesosEditor: View {
 
 // MARK: - Tu meta de hoy
 
-/// «Tu meta de hoy · 2 de 5 actividades» con una barra verde (maqueta de teléfono de la otra cuenta, 12-12; Adam 21-12:
-/// «que apps lleguen a algo así muy premium»). Igual que Android (`MetaDeHoyTarjeta`).
-struct InicioMetaDeHoy: View {
+/// «Tu meta de hoy · 1 de 5 actividades hechas · 20 %»: una fila de «Tu día» (maqueta v4). Igual que Android (`MetaDeHoyFila`).
+struct InicioMetaDeHoyFila: View {
     let hechas: Int
     let total: Int
 
     var body: some View {
-        let avance = total > 0 ? min(1, max(0, Double(hechas) / Double(total))) : 0
-        let texto = hechas >= total ? "¡Terminaste las \(total) de hoy!" : "\(hechas) de \(total) actividades"
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Tu meta de hoy")
-                    .font(NxV2Type.secundarioFuerte)
-                    .foregroundStyle(NxColors.fg2)
-                Spacer(minLength: 8)
-                Text(texto)
-                    .font(NxV2Type.secundarioFuerte.monospacedDigit())
-                    .foregroundStyle(NxColors.fg)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(NxColors.success.opacity(0.18))
-                    Capsule().fill(NxColors.success).frame(width: geo.size.width * avance)
-                }
-            }
-            .frame(height: 10)
+        let porcentaje = total > 0 ? Int((min(1, max(0, Double(hechas) / Double(total))) * 100).rounded()) : 0
+        let texto = hechas >= total ? "Terminaste las \(total) de hoy" : "\(hechas) de \(total) actividades hechas"
+        NxFilaMaqueta(.dibujo("actividades"), titulo: "Tu meta de hoy", subtitulo: texto) {
+            NxValorFila(valor: "\(porcentaje) %", color: hechas >= total ? NxColors.successText : NxColors.fg)
         }
-        .padding(16)
-        .nxVidrio()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tu meta de hoy: \(texto)")
         .accessibilityIdentifier("inicio-meta-hoy")

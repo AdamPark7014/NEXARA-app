@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Lista agrupada sin borde (dirección v2, decisión 2): superficie blanca sobre el fondo de página,
@@ -38,7 +39,7 @@ import androidx.compose.ui.unit.dp
  * pantalla; todo lo demás va en grupos como estos.
  */
 object NxAgrupadaMedidas {
-    val Radio = 20.dp
+    val Radio = 22.dp
     val AltoFila = 56.dp
     val SangriaSeparador = 16.dp
 }
@@ -62,7 +63,7 @@ fun NxGrupo(
             // gris, a 32 dp del borde de la pantalla, y cada pantalla tenía dos estilos de título.
             Text(
                 titulo,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 color = NxColors.Slate,
                 modifier = Modifier
@@ -77,7 +78,8 @@ fun NxGrupo(
                     if (vidrio) {
                         Modifier.nxVidrio(NxFormaGrupo)
                     } else {
-                        Modifier.clip(NxFormaGrupo).background(color)
+                        // Dentro de una hoja (color de superficie) va plano; en la página, como tarjeta con filo y sombra baja.
+                        if (color == NxColors.Card) Modifier.nxTarjeta(NxFormaGrupo) else Modifier.clip(NxFormaGrupo).background(color)
                     },
                 ),
             content = contenido,

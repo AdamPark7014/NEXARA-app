@@ -206,8 +206,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
     private var sinBarraInferior: Bool { estilo == .core && modulo == nil && !grande }
 
     private var fondoBarra: Color {
-        if tituloGrande, let suave = tintaModulo?.suave { return suave }
-        return estilo.fondo
+        estilo.fondo
     }
 
     private var muestraTitulo: Bool { title != nil && !hayOtraDentro }
@@ -223,7 +222,8 @@ private struct NxBrandNavBarModifier: ViewModifier {
         // acciones, a la izquierda y con el cuadro de su módulo; ya no baja a un segundo renglón (`NxLargeTopBar` de Android).
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(fondoBarra, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        // La raíz de un módulo deja ver la luz del fondo y se vuelve sólida al desplazar; el detalle va siempre sólido.
+        .toolbarBackground(tituloGrande ? Visibility.automatic : Visibility.visible, for: .navigationBar)
         // Core: la barra toma el tema de la app (clara de día, oscura de noche; la hora y la batería las pone
         // `NxStatusBar`). Portal: barra «oscura» para que la flecha y los botones salgan blancos.
         .toolbarColorScheme(estilo.esquema, for: .navigationBar)
@@ -279,7 +279,9 @@ struct NxBrandNavTitle: View {
 
     private var fuente: Font {
         if estilo == .portal { return .system(size: estilo.tamanoTitulo, weight: .semibold) }
-        return NxFont.titulo(grande ? 26 : 20, relativeTo: grande ? .title : .title3)
+        // La raíz de una pestaña va en 30, como la maqueta v4; la de un módulo lleva su dibujo y va en 23.
+        guard grande else { return NxFont.titulo(20, relativeTo: .title3) }
+        return NxFont.titulo(modulo == nil ? 30 : 23, relativeTo: .title)
     }
 
     var body: some View {
@@ -311,6 +313,7 @@ struct NxBrandNavTitle: View {
             Text(text)
                 .font(fuente)
                 .foregroundStyle(estilo.tinta)
+                .tracking(grande ? -0.7 : -0.2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .truncationMode(.tail)
@@ -515,4 +518,6 @@ struct NxBottomBarItem: Identifiable {
     var badgeNoun: String = "pendientes"
     /// Insignia gris pizarra en vez de roja: pendientes que no son mensajes sin leer.
     var badgeNeutra: Bool = false
+    /// Dibujo de color (`NxIconoColor`) del destino; sin él, el símbolo.
+    var dibujo: String? = nil
 }

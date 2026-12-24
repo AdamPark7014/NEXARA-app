@@ -8,14 +8,25 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.GridView
@@ -23,29 +34,34 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -262,12 +278,20 @@ private fun nxIndicadorActivo(): androidx.compose.ui.graphics.Color =
     if (BARRA_ACTIVA_EN_VERDE) androidx.compose.ui.graphics.Color.Transparent
     else if (NxTheme.colors.isDark) NxMaqueta.Oscuro.Elegido else NxMaqueta.Claro.Elegido
 
+/** Las medidas de la barra flotante, las mismas de iPhone (`NxBarraFlotanteMedidas`). */
+object NxBarraFlotanteMedidas {
+    val Alto = 66.dp
+    val Radio = 26.dp
+    val Lado = 12.dp
+    val Abajo = 10.dp
+    /** Lo que se desvanece el contenido al llegar a la barra. */
+    val Velo = 22.dp
+}
+
 /**
- * Barra inferior de Core: superficie de tarjeta con un divisor neutro de 1 px arriba (sin sombra
- * difusa); la pestaña activa va en el verde de texto de marca con el ícono RELLENO en las 5 pestañas
- * y el indicador M3 en `brand-soft`, y una insignia roja con el conteo cuando hay algo pendiente. Lee el tema.
+ * Barra inferior flotante (maqueta v4, 24-12-2026): una pieza de vidrio con esquinas redondas, el dibujo de color de cada destino y una
+ * pastilla verde muy suave detrás del elegido. Espejo de `NxBarraFlotante.swift`.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NxBottomTabBar(
     tabs: List<NxBottomTab>,
@@ -276,64 +300,84 @@ fun NxBottomTabBar(
 ) {
     val haptic = LocalHapticFeedback.current
     val c = NxTheme.colors
-    // Vidrio (maquetas 16-12-2026): la tarjeta un poco translúcida con un filo fino arriba.
-    Column {
-        HorizontalDivider(color = c.border, thickness = 1.dp)
-        NavigationBar(
-            containerColor = c.card.copy(alpha = 0.92f),
-            contentColor = c.fg,
-            tonalElevation = 0.dp,
-        ) {
-            tabs.forEach { tab ->
-                val selected = isSelected(tab.route)
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = {
+    val forma = RoundedCornerShape(NxBarraFlotanteMedidas.Radio)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            // El contenido se desvanece al pasar por debajo: ninguna letra asoma cortada.
+            .drawBehind {
+                val velo = NxBarraFlotanteMedidas.Velo.toPx()
+                drawRect(
+                    Brush.verticalGradient(listOf(c.surface.copy(alpha = 0f), c.surface.copy(alpha = 0.94f)), startY = -velo, endY = size.height * 0.35f),
+                    topLeft = Offset(0f, -velo),
+                    size = Size(size.width, size.height + velo),
+                )
+            }
+            .navigationBarsPadding()
+            .padding(start = NxBarraFlotanteMedidas.Lado, end = NxBarraFlotanteMedidas.Lado, bottom = NxBarraFlotanteMedidas.Abajo)
+            .then(
+                if (c.isDark) Modifier else Modifier.shadow(
+                    elevation = 14.dp,
+                    shape = forma,
+                    clip = false,
+                    ambientColor = Color(0xFF0F172A).copy(alpha = 0.18f),
+                    spotColor = Color(0xFF0F172A).copy(alpha = 0.28f),
+                ),
+            )
+            .clip(forma)
+            .background(c.card)
+            .border(1.dp, c.border, forma)
+            .height(NxBarraFlotanteMedidas.Alto)
+            .padding(horizontal = 6.dp)
+            .selectableGroup(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        tabs.forEach { tab ->
+            val selected = isSelected(tab.route)
+            val fuente = remember(tab.route) { MutableInteractionSource() }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .nxPresion(fuente)
+                    .selectable(selected = selected, interactionSource = fuente, indication = null, role = Role.Tab) {
                         if (!selected) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onTabSelected(tab.route)
                         }
                     },
-                    icon = {
-                        val badge = tab.badge
-                        if (badge != null && badge > 0) {
-                            BadgedBox(
-                                badge = {
-                                    NxInsigniaPestana(badge, tab.badgeNeutro)
-                                },
-                            ) {
-                                NxIconoDePestana(tab, selected, "${tab.label}, $badge pendientes")
-                            }
-                        } else {
-                            NxIconoDePestana(tab, selected, tab.label)
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            ) {
+                Box(
+                    Modifier
+                        .size(width = 52.dp, height = 33.dp)
+                        .background(if (selected) c.brandSoft else Color.Transparent, RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val badge = tab.badge
+                    if (badge != null && badge > 0) {
+                        BadgedBox(badge = { NxInsigniaPestana(badge, tab.badgeNeutro) }) {
+                            NxIconoDePestana(tab, selected, "${tab.label}, $badge pendientes")
                         }
-                    },
-                    label = {
-                        // La etiqueta crece con la letra del teléfono solo hasta 1.1×: cinco pestañas de 78 dp no
-                        // alcanzan para «Actividades» a 1.3×, y una etiqueta cortada a media palabra es peor que una
-                        // un poco más chica (el ícono, la insignia y el nombre completo van en TalkBack).
-                        val d = LocalDensity.current
-                        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = d.fontScale.coerceAtMost(NxBarraEscalaMaxima))) {
-                            Text(
-                                tab.label,
-                                fontSize = tab.labelFontSize,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-                            )
-                        }
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        // Activa con una pastilla suave: se ve aunque el color no se distinga (verde de marca o tinta, ver BARRA_ACTIVA_EN_VERDE).
-                        selectedIconColor = nxPestanaActiva(),
-                        selectedTextColor = nxPestanaActiva(),
-                        indicatorColor = nxIndicadorActivo(),
-                        unselectedIconColor = c.fg2,
-                        unselectedTextColor = c.fg2,
-                    ),
-                )
+                    } else {
+                        NxIconoDePestana(tab, selected, tab.label)
+                    }
+                }
+                // Cinco destinos de ~70 dp: la letra no crece más que esto; el nombre completo lo lee TalkBack.
+                val d = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = d.fontScale.coerceAtMost(NxBarraEscalaMaxima))) {
+                    Text(
+                        tab.label,
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (selected) c.fg else c.muted,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+                    )
+                }
             }
         }
     }
