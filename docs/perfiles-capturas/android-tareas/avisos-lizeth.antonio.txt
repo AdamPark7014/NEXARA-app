@@ -1,14 +1,17 @@
 LISTA     lizeth.antonio · Aprobar un vehículo
-ATORADA   lizeth.antonio · Rechazar una compra con motivo · paso 3 de 6: ('toca', '^Rechazar REQ-')
-ATORADA   lizeth.antonio · Dar de alta una unidad · paso 3 de 7: ('toca', '^Dar de alta unidad$')
+LISTA     lizeth.antonio · Rechazar una compra con motivo
+LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     tere.garcia · Aprobar un permiso
-ATORADA   tere.garcia · Rechazar vacaciones con motivo · paso 3 de 6: ('toca', '^Rechazar Vacaciones')
+LISTA     tere.garcia · Rechazar vacaciones con motivo
 LISTA     tere.garcia · Convocar una reunión
+ATORADA   tere.garcia · Registrar una incidencia · paso 5 de 5: ('ve', '[Qq]uién|Persona')
 LISTA     tere.garcia · Dar de alta a una persona
 LISTA     administracion.ventas · Iniciar una cotización asignada
 LISTA     administracion.ventas · Aprobar una herramienta
 LISTA     administracion.ventas · Dar de alta un cliente final
-ATORADA   administracion.ventas · Pedir una compra · paso 7 de 7: ('ve', 'Patch cord')
+LISTA     administracion.ventas · Pedir una compra
+LISTA     administracion.ventas · Empezar una cotización
+LISTA     administracion.ventas · Guardar una factura en borrador
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -65,5 +68,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-      5 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+      7 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       4 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team

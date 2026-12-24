@@ -3,13 +3,14 @@ LISTA     operaciones · Autorizar un viático
 LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
-ATORADA   operaciones · Pedir una compra · paso 7 de 7: ('ve', 'Canaleta')
+LISTA     operaciones · Pedir una compra
+LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
 LISTA     direccion.operaciones · Iniciar una actividad
-ATORADA   direccion.operaciones · Pedir una compra · paso 7 de 7: ('ve', 'Conectores')
+LISTA     direccion.operaciones · Pedir una compra
 LISTA     direccion.operaciones · Convocar una reunión
 LISTA     qa.arquitecto · Iniciar una actividad
-ATORADA   qa.arquitecto · Pedir un viático · paso 3 de 9: ('abajo', '^Pedir viático$')
+ATORADA   qa.arquitecto · Pedir un viático · paso 9 de 9: ('ve', 'Copias de planos')
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

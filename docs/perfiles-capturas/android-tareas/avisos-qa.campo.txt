@@ -2,10 +2,11 @@ LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
-ATORADA   qa.campo · Pedir un permiso · paso 2 de 3: ('toca', '[Pp]ermiso')
-ATORADA   qa.campo · Cerrar la jornada y reabrirla · paso 2 de 6: ('toca', '^Cerrar mi jornada$')
+LISTA     qa.campo · Pedir un permiso
+ATORADA   qa.campo · Subir la evidencia de una actividad · paso 4 de 6: ('toca', '^Tomar foto')
+ATORADA   qa.campo · Cerrar la jornada y reabrirla · paso 4 de 8: ('toca', '^(Tomar foto|Capturar)')
 ATORADA   qa.soporte · Pedir un viático · paso 9 de 9: ('ve', 'Pasaje a la bodega')
-ATORADA   qa.soporte · Asignarse una actividad · paso 3 de 3: ('ve', 'Crear mi actividad|¿Qué vas a hacer|Título')
+LISTA     qa.soporte · Asignarse una actividad
 LISTA     qa.diseno · Iniciar una actividad
 LISTA     qa.diseno · Pedir un viático
 
@@ -64,8 +65,9 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-      7 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+      8 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
       3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
       3 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
       1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
+      1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

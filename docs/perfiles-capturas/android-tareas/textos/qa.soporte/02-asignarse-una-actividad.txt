@@ -10,6 +10,10 @@ Comercial
 Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
 Operativo
 Interno, sin cliente: oficina, compras, trámites y traslados.
-Elige un tipo para continuar.
+¿Qué tipo?
+Oficina o administrativa
+Facturas, reportes, captura y pendientes de oficina.
+Compra de material
+Comprar o pedir material al proveedor.
 Volver
 Nueva actividad

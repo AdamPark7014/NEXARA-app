@@ -1,0 +1,16 @@
+Cerrar hoja
+Controlador de arrastre
+Nuevo proyecto
+Cancelar
+Colegio Montebello
+Cliente
+Red del auditorio
+Nombre del proyecto
+Seleccionar fecha
+Empieza
+Seleccionar fecha
+Termina
+Descripción (opcional)
+Número de sitios (opcional)
+Elige el tipo de proyecto.
+Crear proyecto

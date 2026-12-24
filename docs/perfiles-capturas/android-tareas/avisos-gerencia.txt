@@ -1,5 +1,5 @@
 LISTA     gerencia · Autorizar un gasto
-ATORADA   gerencia · Rechazar un viático con motivo · paso 3 de 6: ('toca', '^Rechazar Comida')
+LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
 LISTA     finanzas · Iniciar una actividad
 LISTA     finanzas · Pedir un viático

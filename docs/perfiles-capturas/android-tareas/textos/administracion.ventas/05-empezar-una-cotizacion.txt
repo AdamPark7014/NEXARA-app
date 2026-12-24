@@ -1,0 +1,19 @@
+Dime qué cotizar
+Ej.: 6 cámaras bala 4 MP, NVR de 8 canales y 300 m de cable para Bodega Norte
+Dictar la cotización
+Cotizar con IA
+Toma los precios de lo que tu empresa ya cotizó. Nada se guarda hasta que tú lo decidas.
+Cliente
+Elegir cliente
+Búscalo por nombre en tu padrón
+Camaras para bodega
+Proyecto (opcional)
+Partidas
+Agregar la primera partida
+Búscala en lo que ya cotizaste o escríbela
+Textos de la propuesta
+Redactar con IA o escribirlos
+Elige el cliente
+Guardar borrador
+Volver
+Nueva cotización
