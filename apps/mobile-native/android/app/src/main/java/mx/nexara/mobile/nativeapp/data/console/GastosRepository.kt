@@ -129,6 +129,8 @@ class GastosRepository(context: Context) {
         apiSinCola.revertir(id, RevertirViaticoBody(motivo = motivo.trim())).close()
     }
 
+    suspend fun borrar(id: Long) = apiSinCola.borrar(id).close()
+
     suspend fun cancelar(id: Long, motivo: String?) {
         apiSinCola.cancelar(id, CancelarSolicitudBody(motivo = motivo?.trim()?.takeIf { it.isNotEmpty() })).close()
     }

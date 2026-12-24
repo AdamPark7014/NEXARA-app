@@ -270,6 +270,9 @@ final class ApiClient {
         if path.hasPrefix("servicios/tickets/"), ["/asignar", "/cerrar", "/reabrir", "/cancelar"].contains(where: { path.hasSuffix($0) }) {
             return true
         }
+        // Asignar viáticos a varias personas y facturar un ticket (24-12-2026): se avisa a la gente y se factura una sola vez; encolados,
+        // alguien los repetiría creyendo que no quedaron.
+        if path == "viatics/assign/lote" || (path.hasPrefix("gestion-viaticos/tickets/") && path.hasSuffix("/facturar")) { return true }
         // Portal de servicio del cliente (18-12-2026): levantar un ticket, el visto bueno, un mensaje y la caja fuerte salen
         // en el momento o se avisa que no hay señal. Con un token de 12 h que no se renueva, encolados podrían caer ya
         // sin sesión; y la contraseña de la caja jamás se queda en el teléfono (Android `NOT_QUEUEABLE`).

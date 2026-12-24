@@ -488,6 +488,9 @@ object GastosRules {
         }
     }
 
+    /** Contabilidad borra lo que no se ha pagado (`expenses.service.ts` → `remove`); lo pagado tiene póliza y se cancela allá. */
+    fun puedeBorrar(row: GastoDto, puedeDecidir: Boolean): Boolean = puedeDecidir && row.id != null && estadoDe(row) != Estado.PAGADO
+
     /**
      * Qué no hace esta pantalla, al pie y sin botón que eche al navegador. Corregir y cancelar lo propio ya se hace aquí (tanda 2 de
      * «funciones que faltan»); quedan los reportes por fechas y el borrado de contabilidad.

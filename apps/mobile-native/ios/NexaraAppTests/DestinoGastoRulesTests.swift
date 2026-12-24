@@ -28,8 +28,8 @@ final class DestinoGastoRulesTests: XCTestCase {
 
     func testAsignarPideDestino() {
         let op = DestinoElegido(destino: .operativo)
-        XCTAssertTrue(AsignarViaticoRules.completo(personaId: 1, destino: op, centavos: 100, motivo: "Gasolina"))
-        XCTAssertFalse(AsignarViaticoRules.completo(personaId: 1, destino: nil, centavos: 100, motivo: "Gasolina"))
+        XCTAssertNil(AsignarViaticoRules.falta(personas: [1], destino: op, centavos: 100))
+        XCTAssertNotNil(AsignarViaticoRules.falta(personas: [1], destino: nil, centavos: 100))
     }
 
     func testGasolinaDelPrestamoPideFotoDelTicketODeLaBomba() {

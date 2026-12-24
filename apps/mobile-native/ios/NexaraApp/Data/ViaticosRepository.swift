@@ -403,35 +403,100 @@ final class ViaticosRepository {
 
     /// `GET viatics` — sin `limit`, el API devuelve el arreglo completo (tope de
     /// 200 del lado del servidor). Trae ya los repartos y la liquidación.
-    /// Asignar a alguien, ligado a una de sus actividades. No lleva ticket: se comprueba después.
-    /// Devuelve el id del viático (para «Deshacer»); nil si no vino.
-    @discardableResult
-    func asignar(usuarioId: Int, destino: DestinoElegido, centavos: Int, categoria: String, motivo: String) async throws -> Int? {
+    ///
+    /// A una o varias personas. No lleva ticket: se comprueba después. Es todo o nada: si una persona o actividad no vale, no se crea
+    /// ninguno y el error dice cuál. Solo con señal: encolado, alguien podría asignarlo otra vez creyendo que no quedó.
+    func asignar(_ a: AsignacionDeViatico) async throws -> (ids: [Int], totalCentavos: Int?) {
         struct Cuerpo: Encodable {
-            let usuarioId: Int
-            let montoSolicitado: String
+            let usuarioIds: [Int]
+            let actividadIds: [Int]?
+            let vehicleId: Int?
             let categoria: String
-            let motivo: String
+            let montoPorPersona: Double
+            let motivo: String?
+            let desde: String?
+            let hasta: String?
             let destino: String
             let proyectoId: Int?
             let servicioClienteId: Int?
             let foraneo: Bool
         }
-        let data = try await ApiClient.shared.postJSON(
-            "viatics/assign",
+        struct Creado: Decodable { let id: Int? }
+        struct Respuesta: Decodable {
+            let montoTotal: Double?
+            let viaticos: [Creado]?
+        }
+        try await CoreRepository.requireOnline()
+        let motivo = a.motivo.trimmingCharacters(in: .whitespacesAndNewlines)
+        let data = try await api.postJSON(
+            "viatics/assign/lote",
             body: Cuerpo(
-                usuarioId: usuarioId,
-                montoSolicitado: Dinero.formatear(centavos).replacingOccurrences(of: ",", with: ""),
-                categoria: categoria,
-                motivo: motivo.trimmingCharacters(in: .whitespacesAndNewlines),
-                destino: destino.destino.rawValue,
-                proyectoId: destino.proyectoId,
-                servicioClienteId: destino.servicioClienteId,
-                foraneo: destino.foraneo
+                usuarioIds: a.personas,
+                actividadIds: a.actividades.isEmpty ? nil : a.actividades,
+                vehicleId: a.vehiculoId,
+                categoria: a.categoria,
+                montoPorPersona: Dinero.aApi(a.centavos),
+                motivo: motivo.isEmpty ? nil : motivo,
+                desde: a.desde.isEmpty ? nil : a.desde,
+                hasta: a.hasta.isEmpty ? nil : a.hasta,
+                destino: a.destino.destino.rawValue,
+                proyectoId: a.destino.proyectoId,
+                servicioClienteId: a.destino.servicioClienteId,
+                foraneo: a.destino.foraneo
             )
         )
-        let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
-        return id > 0 ? id : nil
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        // Ya se guardó: una respuesta rara solo quita el «Deshacer», no se cuenta como error.
+        let r = try? JSONDecoder().decode(Respuesta.self, from: data)
+        return ((r?.viaticos ?? []).compactMap(\.id), r?.montoTotal.map { Dinero.deApi($0) })
+    }
+
+    /// Vehículos y actividades para «Más datos». Lo que falle llega vacío: son opcionales.
+    func vehiculosParaAsignar() async -> [OpcionDestino] {
+        struct Fila: Decodable {
+            let id: Int
+            let nombre: String?
+            let placas: String?
+        }
+        guard let data = try? await api.get("vehicles/inventory"), let filas = try? JSONDecoder().decode([Fila].self, from: data) else { return [] }
+        return filas.map { f in
+            OpcionDestino(id: f.id, nombre: Self.unir(f.nombre ?? "Vehículo \(f.id)", f.placas))
+        }
+    }
+
+    func actividadesParaAsignar() async -> [OpcionDestino] {
+        struct Fila: Decodable {
+            let id: Int
+            let anNumber: String?
+            let titulo: String?
+        }
+        guard let data = try? await api.get("activities"), let filas = try? JSONDecoder().decode([Fila].self, from: data) else { return [] }
+        return filas.map { f in
+            let texto = Self.unir(f.anNumber, f.titulo)
+            return OpcionDestino(id: f.id, nombre: texto.isEmpty ? "Actividad \(f.id)" : texto)
+        }
+    }
+
+    private static func unir(_ partes: String?...) -> String {
+        partes.compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// `GET gestion-viaticos/por-facturar` — tickets aprobados sin factura. 403 a quien no lleva la mesa.
+    func porFacturar() async throws -> PorFacturar {
+        try JSONDecoder().decode(PorFacturar.self, from: try await api.get("gestion-viaticos/por-facturar"))
+    }
+
+    /// `POST gestion-viaticos/tickets/:id/facturar` — con el XML, el PDF o los dos; sin archivos, «no facturable». Solo con señal.
+    func facturar(id: Int, archivos: [ActivityAdjuntoArchivo]) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await api.uploadMultipartFiles(
+            "gestion-viaticos/tickets/\(id)/facturar",
+            fields: ["accion": archivos.isEmpty ? "no_facturable" : "facturado"],
+            files: archivos.map { a in
+                (field: FacturarTicketRules.campo(a.nombre), data: a.data, fileName: a.nombre, mimeType: FacturarTicketRules.mime(a.nombre))
+            }
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// Proyectos activos (`viatics/panel/destinos`) y clientes de servicio (`servicios/opciones`) para elegir a qué

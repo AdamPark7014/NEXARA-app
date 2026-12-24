@@ -922,6 +922,9 @@ extension DemoStore {
         switch (method, accion) {
         case ("GET", ""):
             return finRespuesta(estado.gastos[indice])
+        case ("DELETE", ""):
+            guard estatus != "Pagado" else { return finFallo(400, "Un gasto pagado no se elimina") }
+            return finRespuesta(estado.gastos.remove(at: indice))
         case ("PATCH", "approve"):
             guard estatus == "Pendiente" else { return finFallo(400, "Solo se pueden aprobar gastos pendientes") }
             let aprobar = (json["action"] as? String ?? "approve") == "approve"

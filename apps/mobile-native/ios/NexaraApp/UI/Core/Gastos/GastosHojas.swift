@@ -40,6 +40,7 @@ struct HojaDeGasto: View {
     @State private var cancelando = false
     /// Contabilidad o dirección regresan la decisión (20-12-2026), si la API dice que sí.
     @State private var regresando = false
+    @State private var confirmandoBorrar = false
     /// «Marcar pagado» puede llevar el comprobante del pago (el PDF o la imagen de la transferencia): opcional.
     @State private var comprobante: ComprobanteAdjunto?
     @State private var camaraComprobante = false
@@ -233,6 +234,17 @@ struct HojaDeGasto: View {
                     regresando = true
                 }
                 .accessibilityIdentifier("gasto-regresar")
+            }
+
+            if let id = gasto.idServidor, !modelo.puedeCorregir(gasto), GastosRules.puedeBorrar(gasto, puedeDecidir: modelo.puedeDecidir) {
+                NxTextButton("Eliminar gasto", tint: NxColors.dangerText) { confirmandoBorrar = true }
+                    .disabled(modelo.enviando)
+                    .confirmationDialog("¿Eliminar este gasto?", isPresented: $confirmandoBorrar, titleVisibility: .visible) {
+                        Button("Eliminar gasto", role: .destructive) { modelo.borrar(id) }
+                        Button("Cancelar", role: .cancel) {}
+                    } message: {
+                        Text("Sale de la lista y no se puede deshacer.")
+                    }
             }
 
             // Quien lo creó puede corregirlo o retirarlo mientras siga por aprobar.

@@ -158,6 +158,9 @@ extension DemoStore {
             return routeNotifications(method: method, parts: parts)
         case "viatics":
             return routeViatics(method: method, parts: parts, json: json, body: body, now: now)
+        case "gestion-viaticos":
+            // Los tickets aprobados que esperan factura (`DemoFixtures+PorFacturar`).
+            return isGet && parts.count == 2 && parts[1] == "por-facturar" ? reply(fxPorFacturar()) : empty()
         case "vehicles":
             return routeVehicles(method: method, parts: parts, json: json, body: body, now: now)
         case "ventas":
@@ -953,6 +956,7 @@ extension DemoStore {
                 return empty()
             }
         }
+        if parts == ["viatics", "assign", "lote"], method == "POST" { return asignarViaticosEnLote(json, now: now) }
         guard let id = Int(parts[1]) else { return empty() }
         let action = parts.count > 2 ? parts[2] : ""
         switch (method, action) {
@@ -1033,6 +1037,31 @@ extension DemoStore {
         viatico["fechaSolicitud"] = DemoClock.iso(now)
         viaticos.insert(viatico, at: 0)
         return reply(dj(["id": id]))
+    }
+
+    /// Un viático ya asignado por persona, como contesta `viatics/assign/lote`.
+    private func asignarViaticosEnLote(_ json: DemoJSON, now: Date) -> DemoReply {
+        let personas = json["usuarioIds"] as? [Int] ?? []
+        let monto = json["montoPorPersona"] as? Double ?? 0
+        let creados = personas.map { persona -> DemoJSON in
+            nextViaticoId += 1
+            var viatico = makeViatico(
+                id: nextViaticoId,
+                userId: persona,
+                estatus: "Asignado",
+                categoria: json["categoria"] as? String ?? "OTROS",
+                motivo: json["motivo"] as? String ?? "",
+                solicitado: monto,
+                aprobado: monto,
+                comprobado: nil,
+                daysAgo: 0,
+                actividadId: (json["actividadIds"] as? [Int])?.first
+            )
+            viatico["fechaSolicitud"] = DemoClock.iso(now)
+            viaticos.insert(viatico, at: 0)
+            return dj(["id": nextViaticoId])
+        }
+        return reply(dj(["montoTotal": monto * Double(personas.count), "viaticos": creados]))
     }
 
     /// Campos de texto de un `multipart/form-data` (las fotos se ignoran).

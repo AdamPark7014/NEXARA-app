@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +12,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
+import mx.nexara.mobile.nativeapp.data.api.TicketPorFacturarDto
+import mx.nexara.mobile.nativeapp.data.console.ActividadAdjuntosRepository
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.SaldoViaticosDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
@@ -61,6 +64,11 @@ data class ViaticosUiState(
     val mesaOcupada: String? = null,
     /** Al aprobar un ticket del mismo importe que otro ya aprobado: ¿es el mismo gasto o son dos? */
     val mesaPregunta: PreguntaMismoGasto? = null,
+    /** Tickets aprobados sin factura; [puedeFacturar] solo la contadora. */
+    val porFacturar: List<TicketPorFacturarDto> = emptyList(),
+    val puedeFacturar: Boolean = false,
+    /** El ticket que se está facturando. */
+    val facturando: Long? = null,
     /** «Tu saldo de viáticos» (7.3). `null` mientras no llega o si la API aún no lo manda: no se inventan ceros. */
     val saldo: SaldoViaticosDto? = null,
 ) {
@@ -146,6 +154,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
 
     /** La bandeja de la gestora. Un 403 esconde la pestaña: su rol no la lleva aunque la pista dijera que sí. */
     fun cargarMesa() {
+        cargarPorFacturar()
         _state.update { it.copy(mesaCargando = true) }
         viewModelScope.launch {
             try {
@@ -157,6 +166,41 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     _state.update { it.copy(mesaCargando = false, mesaError = e.toUserMessage("No se pudo cargar la mesa")) }
                 }
+            }
+        }
+    }
+
+    /** Si no carga (o su rol no la ve), se queda lo último leído: la pestaña solo sale cuando hay algo que facturar. */
+    private fun cargarPorFacturar() {
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { repo.porFacturar() }.getOrNull() } ?: return@launch
+            _state.update { it.copy(porFacturar = r.items.orEmpty(), puedeFacturar = r.puedeFacturarTickets == true) }
+        }
+    }
+
+    fun noFacturable(id: Long) = conTicket(id, "Marcado como no facturable.") { repo.noFacturable(id) }
+
+    /** Sube el XML, el PDF o los dos. Lo que no sea factura se dice por su nombre y no se manda nada. */
+    fun facturar(id: Long, uris: List<Uri>) = conTicket(id, "Ticket facturado.") {
+        val r = ActividadAdjuntosRepository(getApplication()).preparar(uris, FacturarTicketRules::rechazo)
+        r.rechazos.firstOrNull()?.let { throw IllegalArgumentException(it) }
+        if (r.listos.groupBy { FacturarTicketRules.extension(it.nombre) }.any { it.value.size > 1 }) {
+            throw IllegalArgumentException("Elige un solo XML y un solo PDF por ticket.")
+        }
+        repo.facturar(id, r.listos)
+    }
+
+    private fun conTicket(id: Long, hecho: String, accion: suspend () -> Unit) {
+        if (_state.value.facturando != null) return
+        _state.update { it.copy(facturando = id) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { accion() }
+                _state.update { s -> s.copy(facturando = null, mensaje = hecho, porFacturar = s.porFacturar.filterNot { it.id == id }) }
+                cargarMesa()
+            } catch (e: Throwable) {
+                val texto = if (e is IllegalArgumentException) e.message else e.toUserMessage("No se pudo guardar")
+                _state.update { it.copy(facturando = null, mensaje = texto) }
             }
         }
     }

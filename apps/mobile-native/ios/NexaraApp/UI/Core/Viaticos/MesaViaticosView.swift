@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Los tickets que revisa la gestora y los que factura la contadora, en el iPhone: aprobar y rechazar a la mano. Subir el XML y el
-/// PDF se queda en la computadora; vehículos y multas se atienden en su módulo. Espejo de Android `MesaViaticosRules`.
+/// Los tickets que revisa la gestora, en el iPhone: aprobar y rechazar a la mano. Los que factura la contadora van en
+/// `PorFacturarView`; vehículos y multas se atienden en su módulo. Espejo de Android `MesaViaticosRules`.
 enum MesaViaticosRules {
     /// Lo que se puede hacer con una fila desde el teléfono.
     enum Accion: Equatable { case autorizarViatico, revisarTicket, ninguna }
@@ -22,9 +22,6 @@ enum MesaViaticosRules {
 
     /// Los que esperan revisión: se aprueban en el paso «Tickets por revisar».
     static func porRevisar(_ items: [FilaMesa]) -> [FilaMesa] { items.filter { accion($0) == .revisarTicket } }
-
-    /// Los ya aprobados que hay que facturar hoy (pestaña «Por facturar», como en la web).
-    static func porFacturar(_ items: [FilaMesa]) -> [FilaMesa] { items.filter { $0.clave.hasPrefix("ticket_hoy") } }
 
     static func buscar(_ items: [FilaMesa], _ consulta: String) -> [FilaMesa] {
         guard !consulta.isEmpty else { return items }
@@ -72,8 +69,6 @@ enum MesaViaticosRules {
     }
 
     static func textoPapeles(_ cuantos: Int) -> String { cuantos == 1 ? "Ver ticket" : "Ver los \(cuantos) papeles" }
-
-    static let limite = "El XML y el PDF de la factura se suben desde la computadora."
 }
 
 /// Las filas de la mesa y lo que se hace con ellas. Vive en `ViaticosView`, porque de aquí salen el paso «Tickets por revisar» y

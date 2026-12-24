@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
+import mx.nexara.mobile.nativeapp.data.api.TicketPorFacturarDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
@@ -93,7 +94,7 @@ fun ViaticosScreen(
 
     val soloEquipo = !state.pideViaticos
     val hayEquipo = !soloEquipo && ((state.puedeAutorizar && state.delEquipo.isNotEmpty()) || state.veMesa)
-    val porFacturar = remember(state.mesa) { MesaViaticosRules.porFacturar(state.mesa) }
+    val porFacturar = state.porFacturar
     val pestanas = buildList {
         if (!soloEquipo) add(Pestana.MIOS)
         if (soloEquipo || hayEquipo) add(Pestana.EQUIPO)
@@ -121,6 +122,7 @@ fun ViaticosScreen(
     }
     var rechazando by remember { mutableStateOf<FilaMesaDto?>(null) }
     var viendoPapeles by remember { mutableStateOf<FilaMesaDto?>(null) }
+    var viendoTicket by remember { mutableStateOf<TicketPorFacturarDto?>(null) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true); if (state.veMesa) vm.cargarMesa() }) {
         Column(Modifier.fillMaxSize()) {
@@ -144,9 +146,13 @@ fun ViaticosScreen(
                 ReporteViaticosSeccion()
             } else if (actual == Pestana.FACTURAR) {
                 PorFacturar(
-                    filas = porFacturar,
-                    onAbrir = { fila -> MesaViaticosRules.viaticoDe(fila)?.let(onAbrirViatico) },
-                    onVerPapeles = { viendoPapeles = it },
+                    tickets = porFacturar,
+                    puede = state.puedeFacturar,
+                    ocupado = state.facturando,
+                    onAbrirViatico = onAbrirViatico,
+                    onVerPapeles = { viendoTicket = it },
+                    onNoFacturable = vm::noFacturable,
+                    onFacturar = vm::facturar,
                 )
             } else {
 
@@ -295,6 +301,10 @@ fun ViaticosScreen(
             )
         }
 
+        viendoTicket?.let { t ->
+            VisorDePapeles(archivos = FacturarTicketRules.papeles(t), titulo = FacturarTicketRules.titulo(t), onClose = { viendoTicket = null })
+        }
+
         state.mesaPregunta?.let { p ->
             AlertDialog(
                 onDismissRequest = vm::cerrarPreguntaMesa,
@@ -335,31 +345,6 @@ private enum class Pestana(val etiqueta: String) {
     EQUIPO("Solicitudes"),
     FACTURAR("Por facturar"),
     REPORTE("Reporte"),
-}
-
-/** Los tickets aprobados que vencen hoy sin factura: se ven aquí y se facturan en la computadora. */
-@Composable
-private fun PorFacturar(filas: List<FilaMesaDto>, onAbrir: (FilaMesaDto) -> Unit, onVerPapeles: (FilaMesaDto) -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "limite") {
-            Text(MesaViaticosRules.LIMITE, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-        }
-        items(filas, key = { it.clave }) { fila ->
-            TarjetaDeMesa(
-                fila = fila,
-                ocupada = false,
-                bloqueada = false,
-                onAprobar = {},
-                onRechazar = {},
-                onAbrir = if (MesaViaticosRules.abreViatico(fila)) ({ onAbrir(fila) }) else null,
-                onVerPapeles = { onVerPapeles(fila) },
-            )
-        }
-    }
 }
 
 @Composable

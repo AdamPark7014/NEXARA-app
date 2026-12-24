@@ -314,6 +314,13 @@ final class GastosRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
+    /// `DELETE expenses/:id` — contabilidad quita uno mal capturado y sin pagar (lo pagado ya tiene póliza). Solo con señal.
+    func borrar(id: Int) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await api.deleteData("expenses/\(id)")
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     /// `POST expenses/:id/cancelar` (tanda 2, 20-12-2026) — quien CREÓ el gasto lo retira mientras siga pendiente y sin
     /// tocar. El servidor hace un borrado lógico (estado «Cancelado», queda en el historial) y contesta 403 si no es suyo
     /// y 400 si ya lo revisaron. Solo con señal: encolado, llegaría cuando contabilidad ya pudo aprobarlo.

@@ -283,6 +283,8 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                 vm.limpiarErrorPropio()
                 regresando = true
             },
+            onBorrar = { vm.borrar(it) },
+            errorPropio = errorPropio.takeIf { !editando && !cancelando && !regresando },
         )
 
         if (editando) {

@@ -204,7 +204,7 @@ class OfflineHttpInterceptor(
          * Subir un ticket sí se encola: la API reconoce la misma foto y no la suma dos veces.
          */
         private val CAMBIO_DE_TICKET =
-            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar)/?$|/gestion-viaticos/viaticos/\d+/(registrar|leer)-foto/?$""")
+            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar|facturar)/?$|/gestion-viaticos/viaticos/\d+/(registrar|leer)-foto/?$""")
 
         /**
          * Servicios para quien gestiona (24-12-2026): el acceso al portal lleva una contraseña, que no debe quedar guardada en el teléfono,

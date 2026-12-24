@@ -235,25 +235,50 @@ data class ResolverViaticoBody(
  * reventaría con «Required value 'id' missing» y la persona vería un error de
  * programador en vez de «quedó en la cola». El repositorio mira el cuerpo y la
  * pantalla recarga del servidor después de cada acción.
- *
- * `POST viatics/assign` —el jefe asigna un anticipo a alguien, sin ticket
- * previo— no se declara aquí: ninguna de las cinco pantallas lo usa todavía, y
- * este módulo nació precisamente de limpiar tres métodos de viáticos que nadie
- * llamaba. Se añade el día que haya pantalla que lo pida.
  */
-/** `POST viatics/assign`. El servidor exige actividad o proyecto. */
-data class AsignarViaticoBody(
-    val usuarioId: Long,
-    val actividadId: Long? = null,
-    val montoSolicitado: String,
+/** `POST viatics/assign/lote`: el mismo viático para una o varias personas. [montoPorPersona] es lo de cada quien, no el total. */
+data class AsignarViaticoLoteBody(
+    val usuarioIds: List<Long>,
+    val actividadIds: List<Long>? = null,
+    val vehicleId: Long? = null,
     val categoria: String,
-    val motivo: String,
+    val montoPorPersona: Double,
+    val motivo: String? = null,
+    /** Periodo que cubre (`YYYY-MM-DD`): el servidor lo escribe en el concepto. */
+    val desde: String? = null,
+    val hasta: String? = null,
     /** PROYECTO · SERVICIO · OPERATIVO (reestructura 14-12): a qué se carga el gasto. */
     val destino: String? = null,
     val proyectoId: Long? = null,
     val servicioClienteId: Long? = null,
     val foraneo: Boolean? = null,
 )
+
+/** Es todo o nada: si una persona o actividad no vale, no se crea ninguno y el error dice cuál. */
+data class AsignacionLoteDto(val creados: Int? = null, val montoTotal: Double? = null, val viaticos: List<IdDeViaticoDto>? = null)
+
+data class IdDeViaticoDto(val id: Long? = null)
+
+/** `GET vehicles/inventory`: solo lo que hace falta para elegir la unidad. */
+data class VehiculoParaViaticoDto(val id: Long, val nombre: String? = null, val placas: String? = null)
+
+/** Un ticket aprobado que espera factura (`GET gestion-viaticos/por-facturar`). */
+data class TicketPorFacturarDto(
+    val id: Long,
+    val tipo: String? = null,
+    val monto: Double? = null,
+    val estacionComercio: String? = null,
+    val fechaLimiteFacturacion: String? = null,
+    val venceHoy: Boolean? = null,
+    val fotoUrl: String? = null,
+    val archivos: List<String?>? = null,
+    val viatico: ViaticoDeTicketDto? = null,
+)
+
+data class ViaticoDeTicketDto(val id: Long? = null, val motivo: String? = null, val User: SimpleUserDto? = null)
+
+/** [puedeFacturarTickets]: solo la contadora los factura; la gestora ve la lista. */
+data class PorFacturarDto(val items: List<TicketPorFacturarDto>? = null, val puedeFacturarTickets: Boolean? = null)
 
 /** `GET viatics/panel/destinos`: los proyectos activos para cargar el gasto. */
 data class DestinosGastoDto(
@@ -305,9 +330,23 @@ interface ViaticosApi {
     @GET("viatics")
     suspend fun lista(): List<ViaticoDto>
 
-    /** Asignar a alguien, ligado a una de sus actividades. No lleva ticket: se comprueba después. */
-    @POST("viatics/assign")
-    suspend fun asignar(@Body cuerpo: AsignarViaticoBody): ViaticoDto
+    /** Asignar a una o varias personas. No lleva ticket: se comprueba después. */
+    @POST("viatics/assign/lote")
+    suspend fun asignarLote(@Body cuerpo: AsignarViaticoLoteBody): AsignacionLoteDto
+
+    @GET("vehicles/inventory")
+    suspend fun vehiculos(): List<VehiculoParaViaticoDto>
+
+    @GET("activities")
+    suspend fun actividades(): List<ViaticoActividadRefDto>
+
+    @GET("gestion-viaticos/por-facturar")
+    suspend fun porFacturar(): PorFacturarDto
+
+    /** `accion`: `facturado` (con XML, PDF o los dos) · `no_facturable`. */
+    @Multipart
+    @POST("gestion-viaticos/tickets/{id}/facturar")
+    suspend fun facturarTicket(@Path("id") id: Long, @Part("accion") accion: RequestBody, @Part archivos: List<MultipartBody.Part>): ResponseBody
 
     /** `GET viatics/:id` — el detalle trae además el nombre de cada actividad del reparto. */
     @GET("viatics/{id}")

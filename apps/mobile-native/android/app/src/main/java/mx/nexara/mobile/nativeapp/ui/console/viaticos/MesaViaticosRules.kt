@@ -27,9 +27,6 @@ object MesaViaticosRules {
     /** Los que esperan revisión: se aprueban en el paso «Tickets por revisar». */
     fun porRevisar(items: List<FilaMesaDto>): List<FilaMesaDto> = items.filter { accion(it) == Accion.REVISAR_TICKET }
 
-    /** Los ya aprobados que hay que facturar hoy (pestaña «Por facturar», como en la web). */
-    fun porFacturar(items: List<FilaMesaDto>): List<FilaMesaDto> = items.filter { it.clave.startsWith("ticket_hoy") }
-
     fun buscar(items: List<FilaMesaDto>, consulta: String): List<FilaMesaDto> =
         BuscarRules.filtrar(items, consulta) { f -> listOf(f.titulo, f.resumen, f.monto?.let { "%.0f %.2f".format(java.util.Locale.US, it, it) }) }
 
@@ -74,6 +71,4 @@ object MesaViaticosRules {
     fun papeles(fila: FilaMesaDto): List<String> = fila.archivos.orEmpty().filter { it.isNotBlank() }
 
     fun textoPapeles(cuantos: Int): String = if (cuantos == 1) "Ver ticket" else "Ver los $cuantos papeles"
-
-    const val LIMITE = "El XML y el PDF de la factura se suben desde la computadora."
 }

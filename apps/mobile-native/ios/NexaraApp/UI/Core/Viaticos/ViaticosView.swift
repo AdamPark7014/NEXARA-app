@@ -32,6 +32,7 @@ struct ViaticosView: View {
     @State private var avisoAbierto = false
     /// Los tickets de la gestora y la contadora; se esconden si el servidor contesta 403.
     @StateObject private var mesa = MesaViaticosModelo()
+    @StateObject private var facturas = PorFacturarModelo()
     /// «Tu saldo de viáticos» (reestructura 7.3); nil = no se pudo leer y no se enseña.
     @State private var saldo: SaldoViaticos?
     /// El paso elegido en cada pestaña; sin elegir, el primero que espera a quien mira.
@@ -61,7 +62,7 @@ struct ViaticosView: View {
 
     private var veMesa: Bool { ViaticoSesion.veMesa && !mesa.sinAcceso }
 
-    private var porFacturar: [FilaMesa] { veMesa ? MesaViaticosRules.porFacturar(mesa.filas) : [] }
+    private var porFacturar: [TicketPorFacturar] { veMesa ? facturas.tickets : [] }
 
     /// Dirección solo ve lo del equipo; los demás mandos, sus pestañas si tienen a alguien.
     private var soloEquipo: Bool { !ViaticoSesion.pide }
@@ -173,10 +174,7 @@ struct ViaticosView: View {
                     }
 
                     if actual == .facturar {
-                        Text(MesaViaticosRules.limite)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                        ticketsDeMesa(porFacturar)
+                        PorFacturarView(modelo: facturas, onAbrirViatico: { destino = ViaticoDestino(id: $0) })
                     }
 
                     if enEquipo, let errorMesa = mesa.error {
@@ -268,6 +266,11 @@ struct ViaticosView: View {
             mensaje = texto
             mesa.mensaje = nil
         }
+        .onChange(of: facturas.mensaje) { _, texto in
+            guard let texto else { return }
+            mensaje = texto
+            facturas.mensaje = nil
+        }
         // Se deshizo un viático desde el aviso de abajo: la lista se vuelve a leer.
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in
             if nota.object as? String == DeshacerCentro.tipoViatico { Task { await cargar() } }
@@ -315,7 +318,7 @@ struct ViaticosView: View {
             modelo: mesa,
             filas: filas,
             onAbrirViatico: { destino = ViaticoDestino(id: $0) },
-            onCambio: { Task { await cargar() } }
+            onCambio: { Task { await cargar(); await facturas.cargar() } }
         )
     }
 
@@ -360,8 +363,10 @@ struct ViaticosView: View {
     private func recargarTodo() async {
         guard ViaticoSesion.veMesa else { return await cargar() }
         async let deMesa: Void = mesa.cargar()
+        async let deFacturas: Void = facturas.cargar()
         await cargar()
         await deMesa
+        await deFacturas
     }
 
     private func cargar() async {

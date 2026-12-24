@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 04:42 México (24-12 10:42 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Viáticos y gastos: asignar a varias personas, facturar tickets y quitar un gasto desde el teléfono.**
+  - Asignar viático: el mismo importe a una o varias personas (hasta 50) en una sola captura, con periodo, actividades y vehículo en «Más datos», y la cuenta total escrita antes de mandar. Usa `POST viatics/assign/lote`, como la web, y se puede deshacer.
+  - «Por facturar» lee la lista completa (`GET gestion-viaticos/por-facturar`) y ya no solo los que vencen hoy. La contadora sube el XML, el PDF o los dos, o lo marca como no facturable (con confirmación); la gestora la ve sin botones.
+  - Gastos: contabilidad puede eliminar uno mal capturado que no se ha pagado, con confirmación. La API ya lo permitía.
+  - Todo esto pide señal: no espera en la cola sin conexión.
+  - Verificado: reglas de Android 8/8 y de iPhone 6/6, tipos de Android sin errores nuevos. Los tipos de SwiftUI y las pruebas de cada app los revisa la CI. No se probó contra producción ni en un teléfono real.
+  - Plataformas: Web no aplica (ya lo tenía) · API no aplica · Android hecho · iOS hecho, falta su compilación en CI.
 - **24-12-2026 04:24 México (24-12 10:24 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Servicios: quien gestiona ya hace en el teléfono lo mismo que en la web.**
   - Dirección, Luis y quien gestiona Servicios: panel con cifras, abiertos, terminados y clientes; levantar, asignar, cerrar, reabrir y cancelar tickets; alta y corrección de clientes y sucursales, acceso al portal, viáticos, estancias, sala del cliente y caja fuerte; archivar, reactivar y borrar un alta equivocada (solo quien administra accesos). El técnico sigue viendo solo lo suyo.
   - Estas acciones piden señal: no se guardan en la cola sin conexión, para no asignar ni archivar tarde.
