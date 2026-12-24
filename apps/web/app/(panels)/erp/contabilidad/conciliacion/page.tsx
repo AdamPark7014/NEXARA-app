@@ -615,7 +615,7 @@ export default function ConciliacionPage() {
               <>
                 {puedeCuadrar && seguras.length > 0 && (
                   <Button variant="secondary" size="sm" onClick={() => void aceptarSeguras()} disabled={aplicando || loading}>
-                    {aplicando ? "Conciliando…" : `Aceptar las ${seguras.length} seguras`}
+                    {aplicando ? "Conciliando…" : seguras.length === 1 ? "Aceptar la segura" : `Aceptar las ${seguras.length} seguras`}
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={loading}>

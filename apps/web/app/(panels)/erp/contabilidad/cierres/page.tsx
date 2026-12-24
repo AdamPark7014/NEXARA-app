@@ -29,6 +29,7 @@ import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { toast } from "@/components/Toast";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import { puedeCerrarPeriodo } from "@/lib/contabilidad-hoy";
+import { canUserAccessPath } from "@/lib/user-access";
 import { DESTINOS, VacioConPrimerPaso } from "../_arranque";
 import s from "./cierres.module.css";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
@@ -453,7 +454,7 @@ export default function CierresPage() {
                       checklist.bloqueantes === 1
                         ? "punto bloquea el cierre"
                         : "puntos bloquean el cierre"
-                    }. Cada uno tiene su enlace para resolverlo${puedeCerrar ? ", o cierra dejando una justificación por escrito" : ""}.`}
+                    }. Están abajo, uno por uno${puedeCerrar ? ", o cierra dejando una justificación por escrito" : ""}.`}
                   </Alert>
                 ) : pideJustificacion ? (
                   <Alert tone="warning" role="alert" className={s.alerta}>
@@ -522,7 +523,7 @@ export default function CierresPage() {
                           )}
                         </div>
                         <p className={s.descripcion}>{i.descripcion}</p>
-                        {i.conteo > 0 && i.href && (
+                        {i.conteo > 0 && i.href && canUserAccessPath(user, i.href) && (
                           <Link href={i.href} className={s.resolver}>
                             Ir a resolverlo
                           </Link>

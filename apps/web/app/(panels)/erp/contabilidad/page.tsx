@@ -254,7 +254,9 @@ export default function ContabilidadHoyPage() {
         card={false}
         area={`Contabilidad · ${dicho}`}
         title="¿Qué hay que hacer hoy?"
-        description="Lo que no puede esperar arriba; cobrar, pagar o cuadrar el banco a un toque."
+        description={
+          data && !data.acceso.facturar ? "Lo que no puede esperar, arriba. Puedes consultarlo todo." : "Lo que no puede esperar arriba; cobrar, pagar o cuadrar el banco a un toque."
+        }
         secondaryActions={
           <>
             <Desplegable

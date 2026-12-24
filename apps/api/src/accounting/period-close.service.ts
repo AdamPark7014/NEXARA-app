@@ -198,7 +198,7 @@ export class PeriodCloseService {
           'Pólizas capturadas pero no contabilizadas. Mientras estén en borrador no mueven saldos y el periodo no cuadra.',
         conteo: polizasBorrador,
         severidad: 'bloqueante',
-        href: '/erp/accounting',
+        href: '/erp/contabilidad/polizas',
       }),
       this.item({
         id: 'prenomina-sin-cerrar',
@@ -216,7 +216,7 @@ export class PeriodCloseService {
           'Renglones de póliza del periodo sin centro de costo. El gasto entra a los libros pero no se puede repartir por área.',
         conteo: renglonesSinCentro,
         severidad: 'advertencia',
-        href: '/erp/accounting',
+        href: '/erp/contabilidad/polizas',
       }),
       this.item({
         id: 'polizas-sin-periodo',
@@ -225,7 +225,7 @@ export class PeriodCloseService {
           'Pólizas fechadas dentro del rango que nunca quedaron amarradas a este periodo fiscal. Al cerrar, el candado por fecha sí las alcanza, pero no aparecen en sus reportes.',
         conteo: polizasSinPeriodo,
         severidad: 'advertencia',
-        href: '/erp/accounting',
+        href: '/erp/contabilidad/polizas',
       }),
     ];
 

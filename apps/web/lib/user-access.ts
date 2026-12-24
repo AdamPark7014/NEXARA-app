@@ -125,6 +125,9 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
   // Liz es externa (Adam, 18-12-2026): no lleva asistencia, comidas ni actividades, tampoco abriendo la dirección a mano.
   if (esExterna(user) && resolveV2RoleKey(user) !== ROLES.RH && esRutaDeAsistenciaOComida(pathname)) return false;
 
+  // Coordinación administrativa lleva Contabilidad, pero no sueldos: la API le niega la pre-nómina (`module-policy`).
+  if (/^\/erp\/contabilidad\/pre-nomina(\/|$)/.test(pathname) && resolveV2RoleKey(user) === ROLES.COORD_ADMIN) return false;
+
   // El Inicio de cuadros es el menú de Core: lo abre cualquier persona interna; no enseña datos, solo sus módulos.
   if (esInicioDeCuadros(pathname)) return resolveV2RoleKey(user) !== ROLES.CLIENTE;
 

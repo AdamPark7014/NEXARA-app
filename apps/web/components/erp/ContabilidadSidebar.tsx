@@ -7,6 +7,7 @@ import { useUser } from "@/components/UserContext";
 import { EVENTO_RESUMEN, getResumen, type Resumen } from "@/lib/mesa-contable";
 import { PERMISSIONS, hasAnyPermission, type UserPermissions } from "@/lib/permissions";
 import { canUsarMesaContable } from "@/lib/mesa-por-correo";
+import { canUserAccessPath } from "@/lib/user-access";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import c from "@/components/mesa-contable/chips.module.scss";
 
@@ -18,7 +19,7 @@ import c from "@/components/mesa-contable/chips.module.scss";
  * contador de `GET /mesa/resumen`. Lo demás (facturas, entradas y salidas, pólizas,
  * proveedores, nómina, costos, presupuestos, informes, bitácora) vive en «Más».
  *
- * Cada chip se filtra por permiso (`hasAnyPermission`): el menú no ofrece puertas que la API
+ * Cada chip se filtra por permiso y por lo que la persona puede abrir: el menú no ofrece puertas que la API
  * cierra con 403. Las rutas no cambian.
  *
  * Dónde se pinta: cada pantalla la pone DEBAJO de su encabezado, como en la maqueta, casi
@@ -117,18 +118,16 @@ export const GRUPOS_CONTABILIDAD: NavGroup[] = [
   },
 ];
 
-/** Lo que no trae la Mesa concedida por persona (`lib/mesa-por-correo.ts`). */
-const FUERA_DE_MESA_POR_CORREO = new Set(["prenomina", "auditoria"]);
-
 export function filtrarGruposContabilidad(
-  user: (UserPermissions & { email?: string | null }) | null | undefined,
+  user: (UserPermissions & Parameters<typeof canUserAccessPath>[0]) | null | undefined,
 ): NavGroup[] {
   // Por correo y no por permiso: su sesión abierta puede traer los permisos de antes de la concesión.
   const porCorreo = canUsarMesaContable(user?.email);
   return GRUPOS_CONTABILIDAD.map((group) => ({
     ...group,
     items: group.items.filter((item) =>
-      porCorreo ? !FUERA_DE_MESA_POR_CORREO.has(item.id) : hasAnyPermission(user, item.permissions),
+      // Solo lo que además abre: un permiso amplio no basta si el guard de la página lo va a regresar.
+      canUserAccessPath(user, item.href) && (porCorreo || hasAnyPermission(user, item.permissions)),
     ),
   })).filter((group) => group.items.length > 0);
 }

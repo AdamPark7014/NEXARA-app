@@ -9,12 +9,15 @@ import { describe, expect, it } from "vitest";
 import { filtrarGruposContabilidad } from "./ContabilidadSidebar";
 import { PERMISSIONS, type UserPermissions } from "@/lib/permissions";
 
-function idsVisibles(user: UserPermissions | null): string[] {
+type Persona = UserPermissions & { roleKey?: string };
+
+function idsVisibles(user: Persona | null): string[] {
   return filtrarGruposContabilidad(user).flatMap((g) => g.items.map((i) => i.id));
 }
 
 /** Permisos reales del rol `contabilidad` (ver `AuthService.addV2RolePermissions`). */
-const CONTADORA: UserPermissions = {
+const CONTADORA: Persona = {
+  roleKey: "contabilidad",
   permissions: [
     PERMISSIONS.CONTABILIDAD_VIEW,
     PERMISSIONS.CONTABILIDAD_MANAGE,
@@ -33,12 +36,14 @@ const CONTADORA: UserPermissions = {
 };
 
 /** Permisos reales del rol `rh`. */
-const RH: UserPermissions = {
+const RH: Persona = {
+  roleKey: "rh",
   permissions: [PERMISSIONS.HR_VIEW, PERMISSIONS.HR_MANAGE, PERMISSIONS.DOCUMENTS_VIEW],
 };
 
 /** Ingeniero de campo: nada financiero. */
-const ING_CAMPO: UserPermissions = {
+const ING_CAMPO: Persona = {
+  roleKey: "ing_campo",
   permissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.EVIDENCES_CREATE, PERMISSIONS.TOOLS_REQUEST],
 };
 
@@ -67,17 +72,14 @@ describe("menú del hub contable", () => {
     expect(idsVisibles(CONTADORA)).not.toContain("auditoria");
   });
 
-  it("RH solo ve nómina, no la contabilidad", () => {
-    // "Pagos al personal" salió de esta barra: apuntaba a /erp/finance/employee-payments,
-    // que es un módulo propio y ya está en el menú izquierdo. Tener la misma entrada
-    // en los dos sitios es lo que hacía que esta barra se leyera como un duplicado
-    // del menú. No se pierde acceso, cambia de dónde se llega.
-    const ids = idsVisibles(RH);
-    expect(ids).toEqual(expect.arrayContaining(["prenomina"]));
-    expect(ids).not.toContain("pagos");
-    for (const id of ["home", "movimientos", "cxc", "cxp", "conciliacion", "facturas", "cierres"]) {
-      expect(ids).not.toContain(id);
-    }
+  it("RH no abre Contabilidad: su nómina está en su propio módulo, no en esta barra", () => {
+    expect(idsVisibles(RH)).toEqual([]);
+  });
+
+  it("coordinación administrativa lleva la contabilidad pero no los sueldos: la API le niega la pre-nómina", () => {
+    const ids = idsVisibles({ ...CONTADORA, roleKey: "coord_admin" });
+    expect(ids).toEqual(expect.arrayContaining(["home", "cxc", "cxp", "conciliacion", "cierres"]));
+    expect(ids).not.toContain("prenomina");
   });
 
   it("un ingeniero de campo no ve ninguna entrada", () => {
