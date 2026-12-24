@@ -94,12 +94,23 @@ struct PedirCompraBloque: View {
     }
 }
 
-private struct HojaPedirCompra: View {
+struct HojaPedirCompra: View {
     @ObservedObject var modelo: PedirCompraModelo
     let onCerrar: () -> Void
+    /// Ya lleno cuando se abre desde lo que está bajo el mínimo.
+    private let inicial: PedirCompraReglas.Formulario
 
-    @State private var f = PedirCompraReglas.Formulario()
+    @State private var f: PedirCompraReglas.Formulario
     @State private var preguntaSalir = false
+
+    private var porPerder: Bool { f.sucio && f != inicial }
+
+    init(modelo: PedirCompraModelo, inicial: PedirCompraReglas.Formulario = .init(), onCerrar: @escaping () -> Void) {
+        self.modelo = modelo
+        self.onCerrar = onCerrar
+        self.inicial = inicial
+        _f = State(initialValue: inicial)
+    }
 
     var body: some View {
         NxSheet(
@@ -109,8 +120,8 @@ private struct HojaPedirCompra: View {
             actionLoading: modelo.enviando,
             size: .completa,
             dismissDisabled: modelo.enviando,
-            swipeDisabled: f.sucio,
-            onCancel: { if f.sucio { preguntaSalir = true } else { onCerrar() } },
+            swipeDisabled: porPerder,
+            onCancel: { if porPerder { preguntaSalir = true } else { onCerrar() } },
             onAction: { Task { if await modelo.pedir(f) { onCerrar() } } }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {

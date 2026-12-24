@@ -20,7 +20,15 @@ import SwiftUI
 struct AlmacenView: View {
     @ObservedObject private var session = SessionStore.shared
 
+    /// «Pedir» desde lo que está bajo el mínimo: el formulario ya lleno.
+    private struct PorPedir: Identifiable {
+        let id = UUID()
+        let formulario: PedirCompraReglas.Formulario
+    }
+
     @StateObject private var compras = PedirCompraModelo()
+    @StateObject private var conteo = ConteoAlmacenModelo()
+    @State private var porPedir: PorPedir?
     @State private var estado = CoreExtrasEstado<AlmacenConsulta>()
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
     @State private var vista: AlmacenReglas.Vista = .bajoMinimo
@@ -86,10 +94,19 @@ struct AlmacenView: View {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
                     if AlmacenReglas.muestraEscaner(perfil) {
-                        EscanerDeAlmacen(onMovimiento: { Task { await cargar() } })
+                        EscanerDeAlmacen(onMovimiento: { Task { await recargarTodo() } })
                     }
 
                     if compras.puedePedir { PedirCompraBloque(modelo: compras) }
+
+                    if let aviso = conteo.aviso {
+                        MoreAvisoDesactualizado(mensaje: aviso) { conteo.aviso = nil }
+                    }
+                    if let resumen = conteo.resumen, let aviso = ResumenAlmacenReglas.avisoDeConteo(resumen) {
+                        ConteoBloque(modelo: conteo, resumen: resumen, aviso: aviso, niveles: estado.datos?.niveles ?? []) {
+                            Task { await cargar() }
+                        }
+                    }
 
                     if let aviso = avisoBorrado {
                         MoreAvisoDesactualizado(mensaje: aviso) { avisoBorrado = nil }
@@ -122,7 +139,7 @@ struct AlmacenView: View {
             // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
             .scrollDismissesKeyboard(.interactively)
             .refreshable {
-                await cargar()
+                await recargarTodo()
                 await compras.cargar()
             }
         }
@@ -133,6 +150,14 @@ struct AlmacenView: View {
         .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }
         .task { await compras.cargar() }
+        .task { await conteo.cargar() }
+        .sheet(item: $porPedir) { pedido in
+            HojaPedirCompra(modelo: compras, inicial: pedido.formulario) {
+                porPedir = nil
+                // Lo recién pedido pasa a «Ya pedido».
+                Task { await conteo.cargar() }
+            }
+        }
         .alert(
             "¿Borrar para siempre?",
             isPresented: Binding(get: { porBorrar != nil }, set: { if !$0 { porBorrar = nil } }),
@@ -143,6 +168,11 @@ struct AlmacenView: View {
         } message: { nivel in
             Text("«\(nivel.titulo)» desaparece del almacén con sus existencias y todos sus movimientos. No se puede deshacer.")
         }
+    }
+
+    private func pedir(_ faltantes: [FaltanteAlmacen]) {
+        compras.error = nil
+        porPedir = PorPedir(formulario: ResumenAlmacenReglas.formulario(faltantes))
     }
 
     private func borrar(_ nivel: StockNivel) async {
@@ -174,12 +204,16 @@ struct AlmacenView: View {
 
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
-        if vista == .todo || datos.bajoMinimo.count > 6 {
+        let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
+        if vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
         }
 
         let filas = visibles
-        if filas.isEmpty {
+        let porComprar = faltantes.map { ResumenAlmacenReglas.filtrar($0, consulta: consulta) }
+        if let porComprar, !porComprar.isEmpty {
+            FaltantesDeAlmacen(filas: porComprar, puedePedir: compras.puedePedir, onPedir: pedir)
+        } else if porComprar != nil || filas.isEmpty {
             vacio(total: datos.niveles.count)
         } else {
             // La cuenta va en el encabezado (una sola vez) y debajo, el orden.
@@ -269,6 +303,11 @@ struct AlmacenView: View {
     }
 
     // MARK: Datos
+
+    private func recargarTodo() async {
+        await cargar()
+        await conteo.cargar()
+    }
 
     private func cargar() async {
         estado.empezar()

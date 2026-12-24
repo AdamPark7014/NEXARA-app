@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 03:58 México (24-12 09:58 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Almacén en las dos apps: pedir lo que falta y conteo físico.**
+  - «Bajo mínimo» ya dice en Android e iPhone lo mismo que la web (`GET stock/resumen`): cuánto queda, si ya se pidió, si la compra está aprobada o en camino. A quien puede pedir compras le sale «Pedir» por artículo y «Pedir los N a Compras»; abre «Pedir compra» ya llena.
+  - Conteo físico completo desde el teléfono: programar, capturar, guardar por partes, cerrar y ajustar, o cancelar. Nada de esto espera en la cola sin señal; si falla el envío, lo escrito sigue en la hoja. Con un servidor anterior sin `stock/resumen` la pantalla se ve como antes.
+  - API, tres fallos del conteo: (1) la diferencia se sacaba contra la foto del día en que se programó, y lo que salió entre medio se restaba dos veces; ahora es contra lo que hay al contar. (2) La web prometía cerrar con artículos sin contar («se quedan como están») y la API lo rechazaba. (3) Si un cierre se cortaba a la mitad, el reintento ajustaba dos veces lo ya ajustado.
+  - Verificado: `jest src/warehouse` 219/219, tsc de la API limpio, reglas de Android 7/7 y de iPhone 8/8, tipos de Android sin errores nuevos. Los tipos de SwiftUI los revisa la CI.
+  - Web: no aplica (ya lo tenía). API: hecho. Android: hecho. iOS: hecho, falta su compilación en CI. Sin desplegar ni publicar.
 - **24-12-2026 03:00 México (24-12 09:00 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Proyectos completos desde el teléfono.**
   Las dos apps dan de alta un proyecto con el «+» (cliente del padrón o alta rápida con aviso de parecidos, tipo, nombre sugerido, fechas, quién lo lleva y cotización de origen) y al crearlo abren su ficha. «Editar el plan» en la ficha cambia datos, etapas, requerimientos, alcance, equipo (avisa en qué otros proyectos está la persona) y documentos; si otro lo cambió a la vez, avisa y conserva lo escrito. Solo para quien lleva el proyecto y tiene `activities.manage`; nada se encola sin señal. iPhone: en «Mi equipo» se liga la actividad de cada persona a su cliente o proyecto, como en Android.
   Web y API: no cambian. Android e iOS: hecho. Pendiente en las dos: reparto del plan, programar y ligar actividades en lote.
