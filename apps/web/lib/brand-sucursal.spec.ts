@@ -30,9 +30,10 @@ describe("La sucursal de la Ciudad de México", () => {
 });
 
 describe("La sucursal publicada", () => {
-  it("es la de Plaza Polanco que mandó Mónica, sin teléfono inventado", () => {
+  it("es la de Plaza Polanco que mandó Mónica, con el teléfono y el horario de Puebla", () => {
     const s = sucursalLista()!;
     expect(sucursalTexto(s)).toBe("Av. Jaime Balmes 11, Torre B, Piso 4 (Plaza Polanco), Los Morales, 11510 Miguel Hidalgo, Ciudad de México");
-    expect(s.telefono).toBeNull();
+    expect(s.telefono).toBe("+52 222 696 0350");
+    expect(sucursalSchema(s, "https://nexara.com.mx").openingHoursSpecification).toMatchObject({ opens: "09:00", closes: "18:00" });
   });
 });

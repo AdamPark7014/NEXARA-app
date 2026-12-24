@@ -81,7 +81,7 @@ export type Sucursal = {
   perfilMaps: string | null;
 };
 
-/** Datos que mandó Mónica el 18-12-2026 (coworking en Plaza Polanco). Sin teléfono ni horario propios todavía. */
+/** Dirección que mandó Mónica el 18-12-2026 (coworking en Plaza Polanco). Teléfono y horario, los de Puebla (Adam, 24-12). */
 export const NEXARA_SUCURSAL_CDMX: Sucursal = {
   nombre: "NEXARA · Ciudad de México",
   calle: "Av. Jaime Balmes 11, Torre B, Piso 4 (Plaza Polanco)",
@@ -89,7 +89,7 @@ export const NEXARA_SUCURSAL_CDMX: Sucursal = {
   codigoPostal: "11510",
   alcaldia: "Miguel Hidalgo",
   estado: "Ciudad de México",
-  telefono: null,
+  telefono: "+52 222 696 0350",
   geo: null,
   perfilMaps: null,
 };
@@ -124,5 +124,12 @@ export function sucursalSchema(s: SucursalLista, siteUrl: string) {
     },
     ...(s.geo ? { geo: { "@type": "GeoCoordinates", ...s.geo } } : {}),
     hasMap: sucursalMapa(s),
+    // El mismo horario que Puebla (Adam, 24-12-2026).
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "09:00",
+      closes: "18:00",
+    },
   };
 }

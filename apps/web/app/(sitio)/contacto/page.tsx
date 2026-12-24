@@ -193,13 +193,14 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
                     <a href={sucursalMapa(cdmx)} target="_blank" rel="noopener noreferrer" className={s.enlace} data-track-conversion="contacto_mapa_cdmx">
                       {cdmx.calle}, {cdmx.colonia}, {cdmx.alcaldia}
                     </a>
-                    {cdmx.telefono ? <> · <a href={`tel:${cdmx.telefono.replace(/\s/g, "")}`}>{cdmx.telefono}</a></> : null}
+                    {/* Si comparte el teléfono de Puebla ya está en los canales de arriba. */}
+                    {cdmx.telefono && cdmx.telefono !== "+52 222 696 0350" ? <> · <a href={`tel:${cdmx.telefono.replace(/\s/g, "")}`}>{cdmx.telefono}</a></> : null}
                   </dd>
                 </div>
               ) : null}
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Visitas</dt>
-                <dd className={s.datoValor}>Con cita, lunes a viernes</dd>
+                <dd className={s.datoValor}>{cdmx ? "Con cita, lunes a viernes, en las dos sedes" : "Con cita, lunes a viernes"}</dd>
               </div>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Cobertura</dt>
