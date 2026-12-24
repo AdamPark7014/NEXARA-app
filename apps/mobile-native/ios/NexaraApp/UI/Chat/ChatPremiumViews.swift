@@ -91,7 +91,11 @@ struct ChatBotonNuevo: View {
     var body: some View {
         // Estilo de listas v4 (maqueta 09 aprobada 21-12-2026): píldora de tinta «Nuevo» con lápiz.
         Button(action: accion) {
-            Label("Nuevo", systemImage: "pencil")
+            // `HStack` y no `Label`: en la barra del sistema un `Label` se queda en puro ícono.
+            HStack(spacing: 6) {
+                Image(systemName: "pencil")
+                Text("Nuevo")
+            }
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.surface)
                 .padding(.horizontal, 16)

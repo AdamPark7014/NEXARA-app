@@ -826,7 +826,6 @@ fun ConsoleNavHost(
                 ConsoleRoutes.Chat -> chatUnread
                 else -> null
             },
-            badgeNeutro = tab.route == ConsoleRoutes.Activities,
             dibujo = tab.dibujo,
         )
     }

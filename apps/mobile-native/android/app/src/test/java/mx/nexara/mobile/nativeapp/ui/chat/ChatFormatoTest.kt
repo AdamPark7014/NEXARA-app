@@ -66,11 +66,11 @@ class ChatFormatoTest {
             ChatFormato.subtituloCabecera("DIRECT", "Mensaje directo", miembros = 2, silenciado = false, soloLectura = false),
         )
         assertEquals(
-            "Canal público · Avisos importantes del equipo · 12 miembros",
+            "12 miembros",
             ChatFormato.subtituloCabecera("PUBLIC", "Avisos importantes del equipo", 12, silenciado = false, soloLectura = false),
         )
         assertEquals(
-            "Canal privado · 1 miembro · silenciado · solo lectura",
+            "1 miembro · silenciado · solo lectura",
             ChatFormato.subtituloCabecera("PRIVATE", null, 1, silenciado = true, soloLectura = true),
         )
         assertTrue(!ChatFormato.subtituloCabecera("DIRECT", "Mensaje directo", 2, false, false).contains("·"))

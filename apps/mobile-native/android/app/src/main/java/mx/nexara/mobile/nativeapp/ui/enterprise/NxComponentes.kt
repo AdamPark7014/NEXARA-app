@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -48,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
@@ -56,14 +55,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.border
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * Componentes únicos de la ronda 3 del capataz (04-12-2026), además de los de [NxDesign]:
@@ -301,7 +296,10 @@ fun NxSheet(
     /** Segunda decisión, en texto de peligro bajo la primaria («Rechazar»). */
     etiquetaDestructiva: String? = null,
     onDestructiva: (() -> Unit)? = null,
-    etiquetaCancelar: String? = if (onAccion != null) "Cancelar" else null,
+    /** La salida, arriba a la izquierda como en iPhone. */
+    etiquetaCancelar: String? = if (onAccion != null) "Cancelar" else "Cerrar",
+    /** Barra propia fija abajo, para la hoja que no cabe en una sola acción («Asignar con IA»). */
+    pie: (@Composable ColumnScope.() -> Unit)? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -324,6 +322,7 @@ fun NxSheet(
             etiquetaDestructiva = etiquetaDestructiva,
             onDestructiva = onDestructiva,
             etiquetaCancelar = etiquetaCancelar,
+            pie = pie,
             contenido = contenido,
         )
     }
@@ -346,6 +345,7 @@ internal fun NxHojaContenido(
     etiquetaDestructiva: String?,
     onDestructiva: (() -> Unit)?,
     etiquetaCancelar: String?,
+    pie: (@Composable ColumnScope.() -> Unit)? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
         Column(
@@ -355,21 +355,41 @@ internal fun NxHojaContenido(
                 .navigationBarsPadding(),
         ) {
             if (titulo != null) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                // Salida a la izquierda y título al centro, igual que la hoja de iPhone (`NxSheet.swift`).
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil).padding(horizontal = NxMedidas.MargenLateral),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         titulo,
                         style = MaterialTheme.typography.titleMedium,
                         color = NxColors.Slate,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().semantics { heading() },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 80.dp).semantics { heading() },
                     )
-                    subtitulo?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.Center)
+                    etiquetaCancelar?.let {
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterStart)
+                                .heightIn(min = NxMedidas.Tactil)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button, enabled = !accionCargando, onClick = onDismiss),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Text(it, style = MaterialTheme.typography.bodyLarge, color = NxColors.BrandDark, maxLines = 1)
+                        }
                     }
+                }
+                subtitulo?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral),
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -381,7 +401,15 @@ internal fun NxHojaContenido(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = contenido,
             )
-            if (onAccion != null && etiquetaAccion != null) {
+            if (pie != null) {
+                HorizontalDivider(color = NxColors.Border)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = pie,
+                )
+            } else if (onAccion != null && etiquetaAccion != null) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -397,13 +425,8 @@ internal fun NxHojaContenido(
                             Text(etiquetaDestructiva, color = NxColors.DangerText, style = MaterialTheme.typography.labelLarge)
                         }
                     }
-                    etiquetaCancelar?.let {
-                        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                            Text(it, color = NxColors.Fg2, style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
                 }
-            } else if (etiquetaCancelar != null) {
+            } else if (titulo == null && etiquetaCancelar != null) {
                 // Hoja de elegir (sin acción propia): siempre hay una salida a la vista, no solo el gesto de bajarla.
                 Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
                     TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {

@@ -24,8 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Forward
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.outlined.Forward
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
@@ -104,9 +104,7 @@ internal fun ChatBotonCircular(
             .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(40.dp).nxVidrio(CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icono, contentDescription = null, tint = if (enabled) tinte else NxTheme.colors.muted, modifier = Modifier.size(22.dp))
-        }
+        Icon(icono, contentDescription = null, tint = if (enabled) tinte else NxTheme.colors.muted, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -302,7 +300,7 @@ internal fun ChatCabeceraConversacion(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AvatarCanal(canal, lado = 40.dp)
+            AvatarCanal(canal, lado = 36.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     "${chatPrefijoCanal(canal.kind)}${canal.name}",
@@ -317,7 +315,7 @@ internal fun ChatCabeceraConversacion(
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = if (escribiendo) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (escribiendo) c.brandText else c.muted,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

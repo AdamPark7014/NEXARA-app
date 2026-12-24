@@ -196,7 +196,7 @@ internal fun ActividadesFiltrosHoja(
         etiquetaAccion = ActividadesPremiumRules.textoVer(visibles),
         onAccion = onCerrar,
         accionHabilitada = visibles > 0,
-        etiquetaCancelar = null,
+        etiquetaCancelar = "Cerrar",
     ) {
         FiltrosContenido(filtros, onFiltros, cola)
     }

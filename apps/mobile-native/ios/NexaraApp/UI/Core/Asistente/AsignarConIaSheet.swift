@@ -139,7 +139,8 @@ struct AsignarConIaSheet: View {
         NxSheet(
             title: modelo.paraMi ? "Asignarme con IA" : "Asignar con IA",
             cancelLabel: modelo.hayCreadas ? "Cerrar" : "Cancelar",
-            size: .alta,
+            // Completa: a media altura el campo quedaba tapado por el micrófono.
+            size: .completa,
             scrolls: false,
             swipeDisabled: modelo.grabandoOTrabajando || modelo.contestando,
             onCancel: { cerrar() }

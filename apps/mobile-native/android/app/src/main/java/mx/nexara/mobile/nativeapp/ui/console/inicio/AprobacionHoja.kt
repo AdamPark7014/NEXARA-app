@@ -85,7 +85,7 @@ internal fun AprobacionHoja(
         accionCargando = enviando,
         etiquetaDestructiva = "Rechazar",
         onDestructiva = { rechazando = true },
-        etiquetaCancelar = null,
+        etiquetaCancelar = "Cerrar",
     ) {
         AprobacionHojaContenido(espera, error)
     }

@@ -75,8 +75,8 @@ internal object ChatFormato {
     fun cuantosMiembros(n: Int): String = if (n == 1) "1 miembro" else "$n miembros"
 
     /**
-     * El renglón bajo el título dentro de la conversación: el tipo (una sola vez), el tema, cuántos
-     * miembros hay (un directo siempre son dos: no se dice) y si está silenciado o es solo lectura.
+     * El renglón bajo el título dentro de la conversación, igual que en iPhone: en un directo, el puesto de la persona
+     * (o «Mensaje directo»); en un canal, cuántos miembros hay. Después, si está silenciado o es solo lectura.
      */
     fun subtituloCabecera(
         kind: String,
@@ -85,9 +85,8 @@ internal object ChatFormato {
         silenciado: Boolean,
         soloLectura: Boolean,
     ): String = buildList {
-        add(etiquetaTipo(kind))
-        detalleCanal(kind, topic)?.let(::add)
-        if (miembros > 0 && !kind.equals("DIRECT", ignoreCase = true)) add(cuantosMiembros(miembros))
+        if (kind.equals("DIRECT", ignoreCase = true)) add(detalleCanal(kind, topic) ?: etiquetaTipo(kind))
+        else if (miembros > 0) add(cuantosMiembros(miembros))
         // Un canal silenciado tiene que decirlo: si no, se lee como que el chat no anda.
         if (silenciado) add("silenciado")
         if (soloLectura) add("solo lectura")

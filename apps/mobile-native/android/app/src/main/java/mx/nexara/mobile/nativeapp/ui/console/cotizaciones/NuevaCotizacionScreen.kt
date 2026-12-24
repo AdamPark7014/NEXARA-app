@@ -1003,7 +1003,7 @@ private fun HojaPartida(
         abrirCompleta = true,
         etiquetaAccion = "Listo",
         onAccion = onCerrar,
-        etiquetaCancelar = null,
+        etiquetaCancelar = "Cerrar",
     ) {
         PartidaBuscarContenido(
             consulta = s.consultaPartida,

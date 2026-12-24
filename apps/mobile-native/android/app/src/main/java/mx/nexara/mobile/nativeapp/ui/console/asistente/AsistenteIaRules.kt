@@ -806,13 +806,19 @@ object AsistenteIaRules {
         Falla.OTRA -> delServidor?.takeIf { it.isNotBlank() } ?: "No se pudo interpretar. Inténtalo de nuevo."
     }
 
-    /** Ejemplos que se enseñan vacío: dicen cómo hablarle sin explicar nada. */
-    val EJEMPLOS = listOf(
-        "Asigna a Diego revisar las cámaras de Santa Elena mañana a las 9",
-        "Mariana hace el levantamiento de Plaza Norte el viernes, dos horas",
-        "Que Joel instale el lector de huella en el Hotel Casa Azul el lunes",
-    )
+    /** Un caso que se enseña con el campo vacío y lo que la IA sacará de él (los mismos que la web y iPhone). */
+    data class Ejemplo(val icono: String, val texto: String, val etiquetas: List<String>)
 
-    /** Autoasignación (3.17), el mismo ejemplo que la web. */
-    const val EJEMPLO_PARA_MI = "mañana a las 9 voy a Tox a revisar las cámaras de la entrada; y el viernes entrego el reporte de Banorte"
+    fun ejemplos(paraMi: Boolean): List<Ejemplo> = if (paraMi) {
+        listOf(
+            Ejemplo("barras", "Mañana de 9 a 2 instalo las 6 cámaras del lobby de IPADE Santa Fe, con foto antes y después.", listOf("Proyecto", "6 piezas", "5 h")),
+            Ejemplo("cotizaciones", "El viernes antes de la 1 envío la cotización de Bodegas VDM con el PDF adjunto.", listOf("Administrativa", "PDF")),
+        )
+    } else {
+        listOf(
+            Ejemplo("barras", "Josué instala 6 cámaras en el lobby de IPADE Santa Fe mañana de 9 a 2, con foto antes y después de cada una.", listOf("Proyecto", "6 piezas", "5 h")),
+            Ejemplo("servicios", "Iván da mantenimiento preventivo al NVR de Hotel Casa Azul el jueves a las 10.", listOf("Servicio", "Preventivo", "2 h")),
+            Ejemplo("cotizaciones", "Daniela envía la cotización de Bodegas VDM el viernes antes de la 1, con el PDF adjunto.", listOf("Administrativa", "PDF")),
+        )
+    }
 }

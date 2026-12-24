@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -49,7 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -66,9 +65,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -93,27 +95,31 @@ import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoOpcionDto
 import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
 import mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto
-import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
+import mx.nexara.mobile.nativeapp.ui.chat.EstadoPresencia
+import mx.nexara.mobile.nativeapp.ui.chat.PresenciaAsistente
 import mx.nexara.mobile.nativeapp.ui.console.activities.Complejidad
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipCarousel
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxSangrado
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
+import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
 /**
  * «Asignar con IA y por voz» (dirección v2, punto 4): una hoja con el micrófono grande (mantener para
@@ -140,10 +146,13 @@ fun AsignarConIaSheet(
     // un formulario largo); con varias, cada tarjeta lleva el suyo y al final va el de todas.
     val conPropuestas = state.propuestas.isNotEmpty() && state.fase != FaseAsistente.VERIFICANDO && state.fase != FaseAsistente.NO_DISPONIBLE
     val unica = state.propuestas.singleOrNull()?.takeIf { conPropuestas && !it.yaCreada }
+    // Al pedir, el micrófono y «Pedir propuesta» quedan fijos abajo; arriba Nexi, el campo y los ejemplos.
+    val pidiendo = !conPropuestas && state.fase != FaseAsistente.VERIFICANDO && state.fase != FaseAsistente.NO_DISPONIBLE
+    val microfono = rememberMicrofonoDeEntrada(vm)
     NxSheet(
         onDismiss = onDismiss,
         titulo = if (state.paraMi) "Asignarme con IA" else "Asignar con IA",
-        subtitulo = if (conPropuestas) "Revisa y corrige lo que haga falta" else "Dilo o escríbelo",
+        subtitulo = if (conPropuestas) "Revisa y corrige lo que haga falta" else null,
         abrirCompleta = true,
         etiquetaAccion = unica?.let { if (it.creacion is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar" },
         onAccion = unica?.let { u -> { vm.crear(u.indice) } },
@@ -151,7 +160,8 @@ fun AsignarConIaSheet(
             state.fase == FaseAsistente.PROPUESTAS && AsistenteIaRules.bloqueos(it, vm.permitidosPara(it), state.paraMi, state.proyectos).isEmpty()
         } ?: true,
         accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando,
-        etiquetaCancelar = null,
+        etiquetaCancelar = if (state.propuestas.any { it.yaCreada }) "Cerrar" else "Cancelar",
+        pie = if (pidiendo) ({ EntradaPie(state, vm, microfono) }) else null,
     ) {
         when {
             state.fase == FaseAsistente.VERIFICANDO -> Verificando()
@@ -162,7 +172,7 @@ fun AsignarConIaSheet(
             )
             // También mientras se graba o se piensa una respuesta: las tarjetas no desaparecen.
             conPropuestas -> Propuestas(state, vm, onDismiss, onFormularioNormal)
-            else -> Entrada(state, vm, onCancelar = onDismiss)
+            else -> EntradaCampo(state, vm, microfono)
         }
     }
 }
@@ -205,20 +215,24 @@ internal fun NoDisponible(mensaje: String, onFormularioNormal: () -> Unit, onRei
 
 // ── Entrada: micrófono y texto ──────────────────────────────────────────────
 
-/** La caja del pedido. Con [AsistenteUiState.respondiendo] es la misma caja, para contestar lo que falta o corregir. */
-@Composable
-internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl, onCancelar: (() -> Unit)? = null) {
-    val respondiendo = state.respondiendo
-    val context = LocalContext.current
-    val haptics = rememberNxHaptics()
-    var permisoPedido by remember { mutableStateOf(false) }
-    var pidiendoEnContexto by remember { mutableStateOf(false) }
-    var empezarAlConceder by remember { mutableStateOf(false) }
+/** El permiso del micrófono: explica para qué se pide antes de que pregunte el sistema. Lo comparten el campo y el pie. */
+internal class MicrofonoDeEntrada(
+    val explicando: Boolean,
+    val permitir: () -> Unit,
+    val ahoraNo: () -> Unit,
+    /** `false` si aún no se puede grabar; con `true` empieza en manos libres. */
+    val grabar: (Boolean) -> Boolean,
+)
 
-    val tienePermiso = { ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED }
+@Composable
+internal fun rememberMicrofonoDeEntrada(vm: AsistenteControl): MicrofonoDeEntrada {
+    val context = LocalContext.current
+    var permisoPedido by remember { mutableStateOf(false) }
+    var explicando by remember { mutableStateOf(false) }
+    var empezarAlConceder by remember { mutableStateOf(false) }
     val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
         permisoPedido = true
-        pidiendoEnContexto = false
+        explicando = false
         if (concedido) {
             vm.microfonoPermitido()
             if (empezarAlConceder) vm.empezarAGrabar(true)
@@ -226,135 +240,212 @@ internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl, onCancelar: 
             vm.microfonoNegado()
         }
     }
+    return MicrofonoDeEntrada(
+        explicando = explicando,
+        permitir = {
+            empezarAlConceder = false
+            lanzador.launch(Manifest.permission.RECORD_AUDIO)
+        },
+        ahoraNo = { explicando = false },
+        grabar = { manosLibres ->
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                vm.empezarAGrabar(manosLibres)
+                true
+            } else {
+                // El primer toque explica para qué se pide el micrófono; el sistema pregunta después.
+                if (!permisoPedido) {
+                    explicando = true
+                } else {
+                    empezarAlConceder = true
+                    lanzador.launch(Manifest.permission.RECORD_AUDIO)
+                }
+                false
+            }
+        },
+    )
+}
 
+/** La caja del pedido entera (campo y micrófono), para contestar lo que falta o corregir dentro de las propuestas. */
+@Composable
+internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl) {
+    val microfono = rememberMicrofonoDeEntrada(vm)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        EntradaCampo(state, vm, microfono)
+        EntradaPie(state, vm, microfono)
+    }
+}
+
+/** Nexi y «¿Qué hay que hacer?», como la maqueta aprobada (21-12) y como iPhone. */
+@Composable
+private fun Presentacion(paraMi: Boolean, atento: Boolean) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PresenciaAsistente(estado = if (atento) EstadoPresencia.ATENTO else EstadoPresencia.REPOSO, talla = 56.dp)
+        Text(
+            if (paraMi) "¿Qué vas a hacer?" else "¿Qué hay que hacer?",
+            fontFamily = InterTight,
+            fontWeight = FontWeight.Bold,
+            fontSize = 25.sp,
+            color = NxColors.Slate,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(
+            if (paraMi) "Dilo como lo dirías en voz alta. Nexi arma cada actividad y tú la revisas antes de crearla."
+            else "Dilo como se lo dirías a tu equipo. Nexi arma cada actividad y tú la revisas antes de asignarla.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = NxColors.Muted,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun Ejemplos(paraMi: Boolean, onElegir: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(15.dp))
+            Text("Así se le habla", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = NxColors.Muted)
+        }
+        AsistenteIaRules.ejemplos(paraMi).forEach { ejemplo ->
+            NxCard(onClick = { onElegir(ejemplo.texto) }, contentPadding = PaddingValues(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                    NxIconoTintado(ejemplo.icono)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(ejemplo.texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            ejemplo.etiquetas.forEach { etiqueta ->
+                                Text(
+                                    etiqueta,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = NxColors.Fg2,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .background(NxTheme.colors.surface, CircleShape)
+                                        .border(1.dp, NxTheme.colors.borderSubtle, CircleShape)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Filo de color de la maqueta (teal, azul, morado). */
+private val FiloDeNexi = Brush.linearGradient(listOf(Color(0xFF2CB2A1), Color(0xB33B7DD8), Color(0xB37D61C9)))
+
+/** Lo que se dice o se escribe, y cómo va. Con [AsistenteUiState.respondiendo] es la misma caja, sin la presentación. */
+@Composable
+internal fun EntradaCampo(state: AsistenteUiState, vm: AsistenteControl, microfono: MicrofonoDeEntrada) {
+    val respondiendo = state.respondiendo
+    val context = LocalContext.current
+    val haptics = rememberNxHaptics()
     val grabando = state.fase == FaseAsistente.GRABANDO
     val ocupado = state.fase == FaseAsistente.TRANSCRIBIENDO || state.fase == FaseAsistente.PENSANDO
-
-    // El primer toque explica para qué se pide el micrófono; el sistema pregunta después.
-    val intentarGrabar: (Boolean) -> Boolean = intentar@{ manosLibres ->
-        if (tienePermiso()) {
-            vm.empezarAGrabar(manosLibres)
-            return@intentar true
-        }
-        if (!permisoPedido) {
-            pidiendoEnContexto = true
-        } else {
-            empezarAlConceder = true
-            lanzador.launch(Manifest.permission.RECORD_AUDIO)
-        }
-        false
-    }
+    var enfocado by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        if (pidiendoEnContexto) {
-            ExplicacionMicrofono(
-                onPermitir = {
-                    empezarAlConceder = false
-                    lanzador.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                onAhoraNo = { pidiendoEnContexto = false },
-            )
-        }
-
-        if (state.paraMi && !respondiendo) {
-            Text(
-                "Solo para ti: di qué vas a hacer, dónde y cuándo. Lo de otra persona lo asigna su encargado.",
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Fg2,
-            )
-        }
+        if (!respondiendo) Presentacion(state.paraMi, atento = grabando || ocupado)
+        if (microfono.explicando) ExplicacionMicrofono(onPermitir = microfono.permitir, onAhoraNo = microfono.ahoraNo)
         // Escribir: siempre disponible, también sin micrófono.
         OutlinedTextField(
             value = state.texto,
             onValueChange = { vm.escribir(it) },
             enabled = !grabando && !ocupado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = if (respondiendo) 64.dp else 112.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (respondiendo) 64.dp else 96.dp)
+                .onFocusChanged { enfocado = it.isFocused }
+                .border(if (enfocado) 2.dp else 1.2.dp, FiloDeNexi, RoundedCornerShape(20.dp)),
             placeholder = {
                 Text(
                     when {
                         respondiendo -> "Contesta o corrige aquí"
-                        state.paraMi -> "Ej.: ${AsistenteIaRules.EJEMPLO_PARA_MI}"
-                        else -> "Ej.: ${AsistenteIaRules.EJEMPLOS[0]}"
+                        state.paraMi -> "Qué vas a hacer, dónde y cuándo…"
+                        else -> "Quién, qué, dónde y cuándo…"
                     },
                     color = NxColors.Muted,
                 )
             },
             textStyle = MaterialTheme.typography.bodyLarge,
-            shape = NxShapes.Field,
+            shape = RoundedCornerShape(20.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NxColors.Brand,
-                unfocusedBorderColor = NxColors.BorderStrong,
+                focusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = Color.Transparent,
                 focusedContainerColor = NxColors.Card,
                 unfocusedContainerColor = NxColors.Card,
                 cursorColor = NxColors.Brand,
                 // Mientras se transcribe o la IA piensa el campo no se edita, pero lo dicho se sigue leyendo (no gris de «apagado»).
                 disabledTextColor = NxColors.Slate,
-                disabledBorderColor = NxColors.BorderStrong,
+                disabledBorderColor = Color.Transparent,
                 disabledContainerColor = NxColors.Card,
                 disabledPlaceholderColor = NxColors.Muted,
             ),
         )
-
-        // El micrófono y su estado. El botón queda SIEMPRE en su sitio mientras se graba con el dedo puesto: si la
-        // grabación lo cambiara por otra cosa, el gesto de mantener se cancelaría al instante y soltaría solo.
-        // Solo se va cuando ya no hace falta (manos libres, transcribiendo, pensando).
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                grabando -> Grabando(state, onTerminar = { haptics.exito(); vm.terminarDeGrabar() }, onCancelar = { vm.cancelarGrabacion() })
-                state.fase == FaseAsistente.TRANSCRIBIENDO -> Trabajando("Transcribiendo…", "Pasando tu voz a texto")
-                state.fase == FaseAsistente.PENSANDO && respondiendo -> Trabajando("Pensando…", "Corrigiendo las propuestas con lo que dijiste")
-                state.fase == FaseAsistente.PENSANDO -> Pensando()
-            }
-            if (!ocupado && !(grabando && state.bloqueado)) {
-                BotonMicrofono(
-                    grabando = grabando,
-                    bloqueado = state.bloqueado,
-                    onInicio = { intentarGrabar(false) },
-                    onSoltar = { vm.terminarDeGrabar() },
-                    onBloquear = { haptics.umbral(); vm.bloquearGrabacion() },
-                    onCancelar = { haptics.rechazo(); vm.cancelarGrabacion() },
-                    onAlternar = { intentarGrabar(true) },
-                )
-                if (!grabando) {
-                    Text(
-                        "Mantén para hablar · desliza arriba para manos libres",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Muted,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+        if (!respondiendo && state.texto.isEmpty() && !grabando && !ocupado) Ejemplos(state.paraMi) { vm.escribir(it) }
+        when {
+            grabando -> Grabando(state, onTerminar = { haptics.exito(); vm.terminarDeGrabar() }, onCancelar = { vm.cancelarGrabacion() })
+            state.fase == FaseAsistente.TRANSCRIBIENDO -> Trabajando("Transcribiendo…", "Pasando tu voz a texto")
+            state.fase == FaseAsistente.PENSANDO && respondiendo -> Trabajando("Pensando…", "Corrigiendo las propuestas con lo que dijiste")
+            state.fase == FaseAsistente.PENSANDO -> Pensando()
         }
-
         state.mensajeFalla?.let { Falla(state, onAjustes = { abrirAjustes(context) }) }
+    }
+}
 
-        if (!grabando && !ocupado) {
-            NxPrimaryButton(
-                text = when {
-                    state.falla == AsistenteIaRules.Falla.SIN_CONEXION -> "Reintentar"
-                    respondiendo -> "Enviar"
-                    else -> "Pedir propuesta"
-                },
-                onClick = { vm.interpretar() },
-                enabled = AsistenteIaRules.textoParaMandar(state.texto, respondiendo) != null && !state.hayCreacionEnCurso,
-                icon = Icons.Outlined.AutoAwesome,
+/**
+ * El micrófono y «Pedir propuesta». El botón queda SIEMPRE en su sitio mientras se graba con el dedo puesto: si la
+ * grabación lo cambiara por otra cosa, el gesto de mantener se cancelaría al instante y soltaría solo. Solo se va cuando
+ * ya no hace falta (manos libres, transcribiendo, pensando).
+ */
+@Composable
+internal fun EntradaPie(state: AsistenteUiState, vm: AsistenteControl, microfono: MicrofonoDeEntrada) {
+    val respondiendo = state.respondiendo
+    val haptics = rememberNxHaptics()
+    val grabando = state.fase == FaseAsistente.GRABANDO
+    val ocupado = state.fase == FaseAsistente.TRANSCRIBIENDO || state.fase == FaseAsistente.PENSANDO
+    if (!ocupado && !(grabando && state.bloqueado)) {
+        BotonMicrofono(
+            grabando = grabando,
+            bloqueado = state.bloqueado,
+            onInicio = { microfono.grabar(false) },
+            onSoltar = { vm.terminarDeGrabar() },
+            onBloquear = { haptics.umbral(); vm.bloquearGrabacion() },
+            onCancelar = { haptics.rechazo(); vm.cancelarGrabacion() },
+            onAlternar = { microfono.grabar(true) },
+        )
+        if (!grabando) {
+            Text(
+                "Mantén para hablar · desliza arriba para manos libres",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                textAlign = TextAlign.Center,
             )
-            if (!respondiendo) {
-                Text(
-                    "La IA solo propone: no se crea nada hasta que toques «Asignar».",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Muted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            // La hoja se cierra también con un texto «Cancelar» (como el resto de hojas), no solo arrastrándola.
-            if (onCancelar != null) {
-                TextButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil)) {
-                    Text("Cancelar", color = NxColors.Fg2, style = MaterialTheme.typography.labelLarge)
-                }
-            }
+        }
+    }
+    if (!grabando && !ocupado) {
+        NxPrimaryButton(
+            text = when {
+                state.falla == AsistenteIaRules.Falla.SIN_CONEXION -> "Reintentar"
+                respondiendo -> "Enviar"
+                else -> "Pedir propuesta"
+            },
+            onClick = { vm.interpretar() },
+            enabled = AsistenteIaRules.textoParaMandar(state.texto, respondiendo) != null && !state.hayCreacionEnCurso,
+            icon = Icons.Outlined.AutoAwesome,
+        )
+        if (!respondiendo) {
+            Text(
+                "La IA solo propone: no se crea nada hasta que toques «Asignar».",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

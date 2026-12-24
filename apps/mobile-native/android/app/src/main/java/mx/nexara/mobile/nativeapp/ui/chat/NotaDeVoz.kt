@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +67,7 @@ import mx.nexara.mobile.nativeapp.ui.console.asistente.GrabadorVoz
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 import mx.nexara.mobile.nativeapp.ui.util.downloadAuthedToCache
 
@@ -411,6 +412,8 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
     val onda = remember(url) { NotaDeVozRules.ondaDeAdorno(url) }
     val principal = if (propia) Color.White else c.brandText
     val secundario = if (propia) Color.White else c.muted
+    // En mi burbuja el botón se invierte: disco blanco con el ícono verde. Igual que en iPhone.
+    val enBoton = if (propia) c.brand else Color.White
 
     DisposableEffect(Unit) { onDispose { runCatching { reproductor[0]?.release() }; reproductor[0] = null } }
     LaunchedEffect(estado) {
@@ -484,12 +487,11 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
                 .clickable(onClickLabel = etiquetaEstado) { alternar() },
             contentAlignment = Alignment.Center,
         ) {
-            // El botón visible mide 48 (antes 40): el círculo ES el área táctil.
-            Box(Modifier.size(NxMedidas.Tactil).clip(CircleShape).background(if (propia) Color.White.copy(alpha = 0.22f) else c.brandSoft), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(if (propia) Color.White else c.brand), contentAlignment = Alignment.Center) {
                 if (estado == Repro.CARGANDO) {
-                    androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = principal)
+                    androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = enBoton)
                 } else {
-                    Icon(if (estado == Repro.REPRODUCIENDO) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null, tint = principal, modifier = Modifier.size(24.dp))
+                    Icon(if (estado == Repro.REPRODUCIENDO) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null, tint = enBoton, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -522,7 +524,15 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
                 .semantics { contentDescription = "Velocidad ${NotaDeVozRules.velocidadTexto(velocidad)}" },
             contentAlignment = Alignment.Center,
         ) {
-            Text(NotaDeVozRules.velocidadTexto(velocidad), style = MaterialTheme.typography.labelLarge, color = principal)
+            Text(
+                NotaDeVozRules.velocidadTexto(velocidad),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = principal,
+                modifier = Modifier
+                    .background(if (propia) Color.White.copy(alpha = 0.18f) else c.surface.copy(alpha = 0.7f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
         }
     }
 }

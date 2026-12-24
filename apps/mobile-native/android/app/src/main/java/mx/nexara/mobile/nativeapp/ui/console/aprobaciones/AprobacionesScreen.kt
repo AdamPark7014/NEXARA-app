@@ -683,7 +683,7 @@ private fun HojaDeAprobacion(
         accionHabilitada = !bloqueada,
         etiquetaDestructiva = "Rechazar",
         onDestructiva = onRechazar,
-        etiquetaCancelar = null,
+        etiquetaCancelar = "Cerrar",
     ) {
         NxStatusChip(fila.esperaTexto, if (fila.atrasada) NxTone.Danger else NxTone.Neutral)
         fila.cubresA?.let { MarcaCubres(it) }
