@@ -136,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew :app:assembleDebug -PDEV_API_BASE_URL=http://10.0.2.2:4000/api "-PGOOGLE_MAPS_API_KEY=$MK" --no-daemon --console=plain -q
+          ./gradlew :app:assembleDebug -PDEV_API_BASE_URL=http://localhost:4000/api "-PGOOGLE_MAPS_API_KEY=$MK" --no-daemon --console=plain -q
           umask 177
           printf '%s' "$KS" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/subida.jks"
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
@@ -159,6 +159,8 @@ jobs:
           sleep 25
           for _ in $(seq 60); do adb shell pm path android > /dev/null 2>&1 && break; sleep 3; done
           sleep 15
+          # La API rechaza un host que no conoce (10.0.2.2): el emulador llega a ella como «localhost».
+          adb reverse tcp:4000 tcp:4000
           adb install -r "$RUNNER_TEMP/perfiles.apk"
           python3 scripts/perfiles/recorrer_android.py build/perfiles $TOCAN
 
