@@ -11,12 +11,12 @@ import androidx.core.view.WindowCompat
 /**
  * Deja la ventana de un `Dialog` de orilla a orilla, también bajo la cámara de la pantalla. Sin esto, en un teléfono con perforación
  * el diálogo empieza debajo de la barra de estado con el alto de la pantalla entera: arriba se asoma lo de atrás y abajo se corta.
- * Se llama adentro del `Dialog` con `usePlatformDefaultWidth = false` y `decorFitsSystemWindows = false`.
+ * Se llama adentro del `Dialog` con `usePlatformDefaultWidth = false` y `decorFitsSystemWindows = false`, y el contenido lleva
+ * `systemBarsPadding()`. `oscuro`: la cámara y los visores de foto son oscuros en los dos temas.
  */
 @Composable
-fun NxVentanaCompleta() {
+fun NxVentanaCompleta(oscuro: Boolean = NxTheme.colors.isDark) {
     val vista = LocalView.current
-    val oscuro = NxTheme.colors.isDark
     SideEffect {
         val ventana = (vista.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         ventana.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)

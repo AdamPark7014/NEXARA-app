@@ -14,6 +14,7 @@ import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.api.EvidenceCampoDto
 import mx.nexara.mobile.nativeapp.data.api.EvidenceCampoFotoDto
 import mx.nexara.mobile.nativeapp.data.api.EvidenceCampoFotosDto
+import mx.nexara.mobile.nativeapp.data.api.EvidenceFlowDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.TeamEvidenceDto
@@ -74,6 +75,23 @@ object CoreActivityRules {
         } else {
             listOf(STEP_ENTRY, STEP_PHOTOS, STEP_DATA, STEP_EXIT)
         }
+
+    /**
+     * Lo que responde un POST es solo la fila guardada; lo que la rodea (de escritorio, campos, formulario de su tipo,
+     * avance anterior) viene en el GET. Si se perdiera, tras «Empezar» un trabajo de escritorio pediría fotos en sitio
+     * y el formulario volvería a ser el genérico.
+     */
+    fun conLoDelGet(guardado: EvidenceFlowDto, previo: EvidenceFlowDto?): EvidenceFlowDto = if (previo == null) guardado else guardado.copy(
+        activity = guardado.activity ?: previo.activity,
+        assigneeIndicaciones = guardado.assigneeIndicaciones ?: previo.assigneeIndicaciones,
+        avancesAnteriores = guardado.avancesAnteriores ?: previo.avancesAnteriores,
+        campos = guardado.campos ?: previo.campos,
+        stepsForKind = guardado.stepsForKind ?: previo.stepsForKind,
+        deEscritorio = guardado.deEscritorio ?: previo.deEscritorio,
+        archivos = guardado.archivos ?: previo.archivos,
+        formulario = guardado.formulario ?: previo.formulario,
+        tipoClave = guardado.tipoClave ?: previo.tipoClave,
+    )
 
     /** El paso que sigue. Sin señal la pantalla avanza y lo encolado llega después, en orden. */
     fun pasoSiguiente(step: String?, coreKind: String?): String {

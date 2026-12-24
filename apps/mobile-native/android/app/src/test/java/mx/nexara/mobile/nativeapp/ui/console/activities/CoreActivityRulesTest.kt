@@ -918,4 +918,15 @@ class CoreActivityRulesTest {
         assertTrue(CoreActivityRules.sePuedeQuitarFoto("/uploads/activities/a.jpg"))
         listOf(null, "", "data:image/jpeg;base64,AAAA").forEach { assertFalse(CoreActivityRules.sePuedeQuitarFoto(it)) }
     }
+
+    @Test
+    fun `lo guardado no borra lo que solo trae la consulta`() {
+        val previo = EvidenceFlowDto(status = "ENTRY_PHOTO", deEscritorio = true, archivos = 0, tipoClave = "operativo.oficina", formulario = emptyList())
+        val junto = CoreActivityRules.conLoDelGet(EvidenceFlowDto(status = "EVIDENCE_PHOTOS"), previo)
+        assertEquals("EVIDENCE_PHOTOS", junto.status)
+        assertEquals(true, junto.deEscritorio)
+        assertEquals("operativo.oficina", junto.tipoClave)
+        assertEquals(emptyList<Any>(), junto.formulario)
+        assertEquals("ENTRY_PHOTO", CoreActivityRules.conLoDelGet(EvidenceFlowDto(status = "ENTRY_PHOTO"), null).status)
+    }
 }

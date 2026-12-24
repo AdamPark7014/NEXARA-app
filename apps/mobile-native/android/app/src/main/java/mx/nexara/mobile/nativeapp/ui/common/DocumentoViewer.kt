@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
+import androidx.compose.foundation.layout.systemBarsPadding
 import android.annotation.SuppressLint
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import android.content.ActivityNotFoundException
@@ -108,9 +110,10 @@ fun DocumentoDialog(
         }
     }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        NxVentanaCompleta()
         Surface(modifier = Modifier.fillMaxSize(), color = NxColors.Card) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,

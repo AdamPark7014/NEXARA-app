@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
+import androidx.compose.foundation.layout.systemBarsPadding
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import android.Manifest
 import android.content.pm.PackageManager
@@ -278,11 +280,12 @@ fun LiveCameraCaptureDialog(
 
     Dialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
     ) {
+        NxVentanaCompleta(oscuro = true)
         Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier = Modifier.fillMaxSize().systemBarsPadding().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 NxIconText(text = title, icon = titleIcon, color = NxTokens.Dark.Fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)

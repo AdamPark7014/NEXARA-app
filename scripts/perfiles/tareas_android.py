@@ -42,10 +42,12 @@ TAREAS = {
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
         ("Subir la evidencia de una actividad", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
-        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"^Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
+        ("Mandar la actividad a revisión", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("si", r"^Siguiente paso"), ("ve", r"^Formulario"), ("escribe", r"^(Qué|Resultado|Descripción|Observaciones)", "Grabador listo con ocho canales"), ("abajo", r"^(Guardar|Enviar|Siguiente)"), ("toca", r"^Terminar$"), ("ve", r"revisión")]),
+        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],
     "qa.soporte": [
         ("Pedir un viático", VIATICO("Pasaje a la bodega")),
+        ("Llegar a comprobar un viático", MODULO("Viáticos") + [("toca", r"^Taxi con equipo"), ("toca", r"^(Comprobar|Subir ticket)"), ("ve", r"^Escanear ticket")]),
         ("Asignarse una actividad", [("toca", r"^Actividades$"), ("toca", r"^Asignarme una actividad$"), ("toca", r"^Operativo$"), ("ve", r"Crear mi actividad|¿Qué")]),
     ],
     "qa.diseno": [
@@ -61,6 +63,8 @@ TAREAS = {
         ("Pedir una compra", COMPRA("Canaleta")),
         ("Abrir un proyecto", MODULO("Proyectos") + [("toca", r"^Nuevo proyecto$|^Nuevo$"), ("toca", r"^Elige el cliente$"), ("toca", r"^Colegio Montebello"), ("escribe", r"^Nombre del proyecto$", "Red del auditorio"), ("abajo", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
         ("Convocar una reunión", REUNION("Cierre de obra")),
+        ("Dar de alta un cliente de servicio", MODULO("Servicios") + [("toca", r"^Nuevo cliente$"), ("escribe", r"^Nombre del cliente$", "Hotel Mirador"), ("abajo", r"^(Guardar|Crear|Dar de alta)"), ("ve", r"Hotel Mirador")]),
+        ("Levantar un ticket", MODULO("Servicios") + [("toca", r"^Hotel Mirador"), ("toca", r"^Tickets"), ("toca", r"^Nuevo ticket$"), ("escribe", r"^Qué pasa$", "No graba la camara 3"), ("abajo", r"^Levantar ticket$"), ("ve", r"No graba la camara 3")]),
     ],
     "direccion.operaciones": [
         ("Iniciar una actividad", iniciar("Plan de trabajo")),
@@ -80,7 +84,7 @@ TAREAS = {
         ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("no", r"^Aprobar Permiso")]),
         ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
-        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar incidencia$"), ("toca", r"^Elige a la persona$"), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("ve", r"Llego tarde al sitio")]),
+        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Elige a la persona$"), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("ve", r"Llego tarde al sitio")]),
         ("Dar de alta a una persona", MODULO("Usuarios") + [("toca", r"^Dar de alta$"), ("ve", r"^Nombre")]),
     ],
     "administracion.ventas": [
@@ -88,6 +92,7 @@ TAREAS = {
         ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^Aprobar Escalera")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("ve", r"Papeleria Sol")]),
         ("Pedir una compra", COMPRA("Patch cord")),
+        ("Registrar un prospecto", MODULO("Comercial") + [("si", r"^Prospectos"), ("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("ve", r"Laura Campos|Clinica Alba")]),
         ("Empezar una cotización", MODULO("Cotizaciones") + [("toca", r"^Nueva cotización$|^Nueva$"), ("escribe", r"^Qué y para quién$", "Camaras para bodega"), ("abajo", r"^Empezar a cotizar$"), ("ve", r"Partidas|Cliente|Concepto")]),
         ("Guardar una factura en borrador", MODULO("Facturación") + [("toca", r"^Nueva factura$|^Nueva$"), ("escribe", r"^Razón social del cliente$", "Taller Roble"), ("toca", r"^Agregar concepto$"), ("ve", r"Descripción|Concepto")]),
     ],
@@ -95,6 +100,7 @@ TAREAS = {
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
+        ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
     ],
     "finanzas": [
         ("Iniciar una actividad", iniciar("Conciliar gastos")),

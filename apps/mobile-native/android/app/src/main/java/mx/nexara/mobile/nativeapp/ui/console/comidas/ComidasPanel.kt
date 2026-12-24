@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.comidas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.BorderStroke
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
@@ -461,10 +463,11 @@ fun ComidasPanel(
     }
 
     visor?.let { (url, titulo) ->
-        Dialog(onDismissRequest = { visor = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Dialog(onDismissRequest = { visor = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            NxVentanaCompleta(oscuro = true)
             // Visor de foto: velo oscuro sobre la pantalla (no es un color de la paleta, es un scrim).
             Surface(modifier = Modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.94f)) {
-                Column(Modifier.fillMaxSize().padding(NxMedidas.MargenLateral), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxSize().systemBarsPadding().padding(NxMedidas.MargenLateral), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             titulo,

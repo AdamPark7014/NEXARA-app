@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import androidx.compose.foundation.layout.imePadding
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.Icons
@@ -185,11 +188,12 @@ fun BarcodeScannerDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false),
     ) {
+        NxVentanaCompleta(oscuro = true)
         Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(titulo, color = NxTokens.Dark.Fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)

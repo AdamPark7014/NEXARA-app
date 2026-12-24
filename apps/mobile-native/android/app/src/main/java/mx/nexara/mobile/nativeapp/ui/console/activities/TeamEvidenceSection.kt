@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.BorderStroke
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
@@ -809,9 +811,10 @@ fun EvidencePhotoViewer(fotos: List<EvidencePhoto>, startIndex: Int, onClose: ()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = startIndex.coerceIn(0, fotos.lastIndex)) { fotos.size }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        NxVentanaCompleta(oscuro = true)
         Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg.copy(alpha = 0.95f)) {
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val page = pagerState.currentPage
                 val foto = fotos.getOrNull(page)
                 Row(verticalAlignment = Alignment.CenterVertically) {

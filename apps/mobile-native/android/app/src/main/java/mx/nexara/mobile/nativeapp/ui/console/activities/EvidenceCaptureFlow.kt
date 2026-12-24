@@ -325,13 +325,7 @@ fun EvidenceCaptureFlow(
             if (!isCorrection) flow = flow?.copy(status = CoreActivityRules.pasoSiguiente(step, coreKind))
             return
         }
-        flow = saved.copy(
-            activity = saved.activity ?: flow?.activity,
-            assigneeIndicaciones = saved.assigneeIndicaciones ?: flow?.assigneeIndicaciones,
-            // Los POST no traen el avance anterior ni los campos: se conserva lo del GET.
-            avancesAnteriores = saved.avancesAnteriores ?: flow?.avancesAnteriores,
-            campos = saved.campos ?: flow?.campos,
-        )
+        flow = CoreActivityRules.conLoDelGet(saved, flow)
         error = null
         successIcon = if (saved.status == STEP_COMPLETED) NxGlyph.APPROVED.icon else NxGlyph.DONE.icon
         success = message
@@ -696,6 +690,7 @@ fun EvidenceCaptureFlow(
                 applySaved(
                     saved,
                     if (isCorrection) correctionMessage(saved)
+                    else if (sinFotoDeEscritorio) "Formulario guardado. Siguiente: termina la actividad."
                     else if (comercial) "Formulario guardado. Siguiente: conclusión de actividad."
                     else "Formulario guardado. Siguiente: toma la foto de salida.",
                 )

@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
+import androidx.compose.foundation.layout.systemBarsPadding
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.SystemClock
@@ -180,10 +182,11 @@ fun VideoVueltaDialog(
 
     Dialog(
         onDismissRequest = { if (!grabando) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, dismissOnBackPress = !grabando),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false, dismissOnBackPress = !grabando),
     ) {
+        NxVentanaCompleta(oscuro = true)
         Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg) {
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Vuelta completa", color = NxTokens.Dark.Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (grabando) "Sigue caminando alrededor de la unidad, sin detenerte." else

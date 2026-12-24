@@ -1259,7 +1259,7 @@ struct EvidenceCaptureFlowView: View {
         } else if correction {
             message = "Paso corregido. Siguiente: \(CoreEvidence.label(status, coreKind: coreKind))"
         } else {
-            message = "Listo: \(CoreEvidence.label(step, coreKind: coreKind)). Siguiente: \(CoreEvidence.label(status, coreKind: coreKind))"
+            message = "Listo: \(CoreEvidence.label(step, coreKind: coreKind, deEscritorio: deEscritorio)). Siguiente: \(CoreEvidence.label(status, coreKind: coreKind, deEscritorio: deEscritorio))"
         }
         onChanged?()
     }
