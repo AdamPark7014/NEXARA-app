@@ -1,14 +1,27 @@
-
-    168 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-     28 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
-      9 direccion	VACIO	GET	/api/chat/asistente/estado
-      5 direccion	VACIO	GET	/api/attendance/estado-jornada
-      2 tecnico	VACIO	GET	/api/attendance/motivos-aviso/mios
-      1 tecnico	VACIO	GET	/api/chat/asistente/estado
+vehiculos: ['No se pudo actualizar. Sin datos en la demostración', 'Reintentar']
+viaticos: ['Reintentar']
+no encontré «^Luis Fernando»
+vehiculos-oscuro: ['No se pudo actualizar. Sin datos en la demostración', 'Reintentar']
+    259 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+     78 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+     16 direccion	VACIO	GET	/api/chat/asistente/estado
+      9 direccion	VACIO	GET	/api/attendance/estado-jornada
+      4 tecnico	VACIO	GET	/api/chat/asistente/estado
+      4 direccion	SIN DATOS	GET	/api/vehicles/estatus
+      2 direccion	VACIO	GET	/api/activities/no-cumplidas/por-reprogramar?dias=14
+      2 direccion	SIN DATOS	GET	/api/vehicles/captura-guiada
+      1 tecnico	VACIO	GET	/api/me/perfil
+      1 tecnico	VACIO	GET	/api/attendance/motivos-aviso/mios
       1 tecnico	VACIO	GET	/api/attendance/estado-jornada
+      1 tecnico	VACIO	GET	/api/activities/5153/equipos
+      1 tecnico	SIN DATOS	GET	/api/vehicles/captura-guiada
+      1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/88
+      1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/61
+      1 tecnico	SIN DATOS	GET	/api/correcciones/actividad/5153
       1 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
-      1 direccion	VACIO	GET	/api/activities/no-cumplidas/por-reprogramar?dias=14
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
       1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
-      1 direccion	SIN DATOS	GET	/api/vehicles/captura-guiada
+      1 direccion	SIN DATOS	GET	/api/tool-requests/resumen
+      1 direccion	SIN DATOS	GET	/api/me/pedidos-compra
+      1 direccion	SIN DATOS	GET	/api/gestion-viaticos/bandeja
