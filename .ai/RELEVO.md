@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 22:52 México / 24-12 04:52 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). La base de las maquetas aprobadas en la web: colores, encabezado, cifras, barra de arriba y la franja de cada área. En main, SIN DESPLEGAR. Sin migración.**
+  - OK de Adam (04:21 UTC del 24-12): «todas las maquetas que me acabas de hacer, sí te las apruebo continúa». No cubre publicar en el servidor. Lienzo: https://claude.ai/artifact/4E82ugei6tnTrDiYBB456z.
+  - Paleta: la única de tema oscuro es la de `app/ui-firma.scss` (`body.dark`); se quitó el bloque de grafito de `ui-v2.scss` que la pisaba. El botón principal es de tinta (`--ui-accion*`), no verde: usa `variant="primary"` y no `background: var(--ui-brand)`.
+  - Encabezado (`PageHead`): renglón chico con la familia y el módulo, que sale de la ruta (`lib/rotulo-de-ruta.ts`); se cambia con `area`. Título más grande. El `eyebrow` de la página solo cuenta si es un nodo con enlace o si la ruta no es de ningún módulo.
+  - `StatRow`: desde 481 px es una sola tarjeta con divisiones, ícono sólido a la izquierda y la cifra arriba de su nombre.
+  - `FranjaVertiente` (`components/base`, propiedad `franja` de `ModulePage`): el área y sus secciones arriba de todo, en Proyectos, Cotizaciones, Servicios, Operativo y Comercial. Las secciones las arma `lib/secciones-de-area.ts`. Comercial ya no se cambia con el selector «Área» de Operativo: se entra por su cuadro del Inicio o con `?area=comercial`.
+  - Portadas centradas a 1200 px (`lib/ancho-de-ruta.ts`): si haces una portada nueva, agrega su ruta ahí.
+  - Pruebas: tipos y web en verde. Visto en claro y oscuro a 1440, 960 y 390 con datos de prueba.
+  - Plataformas: web hecho; API no aplica; Android e iOS no aplican (la franja es de escritorio; las apps ya tienen su línea de listas v4). Sigue: Ventas con embudo y Cotizaciones con detalle al lado.
 - **23-12 22:39 México / 24-12 04:39 UTC (claude-code, nube, hilo «Llevar la app Android a 10»). Android: «Qué hace cada quien» en la pizarra del equipo. En main; no está en Play.**
   - Fila en «Mi equipo» (solo con «Hoy») que abre `QueHaceCadaQuienPantalla`: `GET actividades-panel/en-curso`, filtros Todas, De campo y Administrativas, cifras y una fila por persona con su frase, cuánto lleva y «Pasada». Se relee cada minuto; sin señal deja lo último leído y lo dice. Al tocar abre la actividad.
   - La ven los puestos a los que la API contesta (super_admin, ceo, dir_operaciones, dir_admin, rh), igual que `veQueHaceCadaQuien` de la web.

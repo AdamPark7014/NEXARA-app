@@ -398,7 +398,7 @@ export function Stat({
 
   if (href) {
     return (
-      <Link href={href} className={clases} title={title} aria-label={ariaLabel} aria-busy={loading || undefined}>
+      <Link href={href} className={clases} data-icono={icon ? "" : undefined} title={title} aria-label={ariaLabel} aria-busy={loading || undefined}>
         {contenido}
       </Link>
     );
@@ -408,6 +408,7 @@ export function Stat({
       <button
         type="button"
         className={clases}
+        data-icono={icon ? "" : undefined}
         title={title}
         onClick={onClick}
         aria-label={ariaLabel}
@@ -423,6 +424,7 @@ export function Stat({
   return (
     <Tag
       className={clases}
+      data-icono={icon ? "" : undefined}
       title={title}
       onClick={onClick}
       onKeyDown={

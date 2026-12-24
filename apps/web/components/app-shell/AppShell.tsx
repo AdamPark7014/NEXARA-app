@@ -91,6 +91,10 @@ import { useRecibosPendientes } from "@/lib/use-recibos-pendientes";
 import { pestañasInferiores } from "./barra-inferior";
 import { MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
 import { INICIO_DE_CUADROS, esInicioDeCuadros, regresoDeCuadros } from "@/lib/inicio-cuadros";
+import { useAreaActiva } from "@/lib/area-activa";
+import { vaEnColumna } from "@/lib/ancho-de-ruta";
+import { moduloDeRuta, tintaDeRuta } from "@/lib/modulo-de-ruta";
+import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
 import {
   CHAT_MODULE_IDS,
   DEFAULT_FOLDED_GROUP_IDS,
@@ -1617,7 +1621,10 @@ export default function AppShell({ panel, children }: AppShellProps) {
 
       {/* ───────── MAIN ───────── */}
       <main id="nx-main" className={`${styles.main}${isFullBleed ? ` ${styles.mainFullBleed}` : ""}`} tabIndex={-1}>
-        <div className={`${styles.contentInner}${isFullBleed ? ` ${styles.contentInnerFullBleed}` : ""}`}>
+        <div
+          className={`${styles.contentInner}${isFullBleed ? ` ${styles.contentInnerFullBleed}` : ""}`}
+          data-ancho={cuadros && vaEnColumna(pathname) ? "columna" : undefined}
+        >
           {/* Core (/erp): cumpleaños y aniversarios de hoy; el chat a pantalla completa no lo lleva. */}
           {!isFullBleed && panel === "erp" ? <CelebracionesBanner token={user.token} userId={user.id} /> : null}
           {!isFullBleed && !sinAcceso && <ModuleGuideBanner />}
@@ -1800,15 +1807,36 @@ function Breadcrumbs({
   useEffect(() => {
     document.title = `${tituloPestana} · NEXARA`;
   }, [tituloPestana]);
+  const area = useAreaActiva();
 
   // Cuadros: una sola miga. En un registro («/proyectos/25») no se repite «Detalle»: la flecha dice el módulo y
   // la página enseña su propio nombre.
   if (cuadros && segments.length > 0) {
     if (dentroDeModulo && /^\d+$/.test(ultimoSegmento)) return <span className={styles.barraHueco} aria-hidden="true" />;
+    // Con el ícono a color del cuadro por el que entraste y, en las cuatro áreas, «Comercial / Clientes finales».
+    const modulo = moduloDeRuta(pathname);
+    const icono = area?.clave ?? modulo;
+    const pagina = area ? area.seccion : tituloPestana;
+    const conArea = area && !mismoTexto(area.nombre, pagina);
     return (
       <nav className={styles.breadcrumbs} aria-label="Estás en">
-        <span className={styles.crumbCurrent} aria-current="page" title={tituloPestana}>
-          {tituloPestana}
+        {icono && tieneIconoColor(icono) ? (
+          <span className={styles.crumbIcono} data-m={tintaDeRuta(pathname) ?? undefined}>
+            <IconoColor clave={icono} size={18} />
+          </span>
+        ) : icono ? (
+          <ModuloTile moduleId={modulo ?? undefined} size={24} />
+        ) : null}
+        {conArea ? (
+          <>
+            <span className={styles.crumbArea}>{area.nombre}</span>
+            <span className={styles.crumbBarra} aria-hidden="true">
+              /
+            </span>
+          </>
+        ) : null}
+        <span className={styles.crumbCurrent} data-tenue={conArea ? "" : undefined} aria-current="page" title={pagina}>
+          {pagina}
         </span>
       </nav>
     );

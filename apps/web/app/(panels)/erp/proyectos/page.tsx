@@ -23,6 +23,7 @@ import {
   DataTable,
   FilterChip,
   FilterChips,
+  FranjaVertiente,
   LinkButton,
   ModulePage,
   ModuleToolbar,
@@ -33,12 +34,12 @@ import {
   Stat,
   StatRow,
   StatusBadge,
-  Tabs,
   WhenCell,
   type Column,
   type Tone,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { seccionesDeProyectos } from "@/lib/secciones-de-area";
 import { DIRECCION_VISIBLE, ROLES_DE_OBRA } from "@/lib/direccion-api";
 import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
 import { formatApiError } from "@/lib/erp-api";
@@ -167,8 +168,6 @@ export default function ProyectosPage() {
   const [vista, setVista] = useState<Vista>("proyectos");
   /** Clientes de proyecto del padrón. `null`: aún no llegan, o este puesto no los puede listar. */
   const [clientes, setClientes] = useState<SalesClient[] | null>(null);
-  /** El padrón ya contestó (bien o mal): hasta entonces la fila de pestañas se aparta para que la página no brinque al llegar. */
-  const [clientesResuelto, setClientesResuelto] = useState(false);
   /** Quién es cliente actual y quién anterior, según la API (por id del padrón). Vacío: aún no llega o no llegó. */
   const [situaciones, setSituaciones] = useState<Map<number, SituacionCliente>>(() => new Map());
   /** La pestaña de clientes abre en los actuales; los anteriores viven en su chip (Adam, 13-12-2026). */
@@ -231,7 +230,6 @@ export default function ProyectosPage() {
     listSalesClients(token, { sector: "PROYECTO" })
       .then((filas) => {
         if (!vivo) return;
-        setClientesResuelto(true);
         setClientes(
           filas
             .filter((c) => c && typeof c.name === "string")
@@ -240,7 +238,6 @@ export default function ProyectosPage() {
       })
       .catch(() => {
         if (!vivo) return;
-        setClientesResuelto(true);
         setClientes(null);
       });
     // Actuales y anteriores los decide la API. Si no contesta, solo los inactivos del padrón quedan en anteriores.
@@ -595,30 +592,28 @@ export default function ProyectosPage() {
           },
     );
 
-  const tabs = clientes ? (
-    <Tabs
-      ariaLabel="Vista"
-      items={[
-        { id: "proyectos" as const, label: "Proyectos", icon: AccountTreeOutlinedIcon, count: items.length },
-        { id: "clientes" as const, label: "Clientes de proyecto", icon: GroupsOutlinedIcon, count: clientes.length },
-      ]}
-      value={vista}
-      onChange={cambiarVista}
-    />
-  ) : clientesResuelto ? null : (
-    <Tabs
-      ariaLabel="Vista"
-      items={[{ id: "proyectos" as const, label: "Proyectos", icon: AccountTreeOutlinedIcon, count: items.length }]}
-      value="proyectos"
-      onChange={cambiarVista}
+  const franja = (
+    <FranjaVertiente
+      clave="proyectos"
+      activa={vista}
+      onElegir={(id) => {
+        if (id !== "cotizaciones") cambiarVista(id);
+      }}
+      secciones={seccionesDeProyectos(user, {
+        aqui: "proyectos",
+        // La sección de clientes sale cuando el padrón contestó: hay puestos que no lo pueden listar.
+        conClientes: Boolean(clientes),
+        cuentas: { proyectos: primeraCarga ? null : items.length, clientes: clientes?.length },
+      })}
     />
   );
 
   const encabezado = {
     className: styles.pagina,
-    title: "Proyectos",
+    franja,
+    title: vista === "clientes" && clientes ? "Clientes de proyecto" : "Proyectos",
     description:
-      "Fechas, avance y equipo de cada obra.",
+      vista === "clientes" && clientes ? "Quién tiene obra en curso, quién está por arrancar y quién ya terminó." : "Fechas, avance y equipo de cada obra.",
     icon: <AccountTreeOutlinedIcon />,
     primaryAction:
       sinRegistros && !error ? null : (
@@ -633,7 +628,6 @@ export default function ProyectosPage() {
         <ButtonLink href="/erp/proyectos/archivo">Archivo</ButtonLink>
       </>
     ),
-    tabs,
     before: <>
     {error ? (
       <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>

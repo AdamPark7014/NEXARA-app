@@ -7,9 +7,12 @@
 
    1. Espectro del logotipo (teal → cielo → magenta → naranja) como
       firma: línea superior del panel, indicador del menú, acentos de cifra.
-   2. «Noche NEXARA»: el modo oscuro toma el marino profundo de la NAS
-      (#070B12) con bordes finos y relieve interior en tarjetas.
+   2. El modo oscuro de los paneles: es la única paleta oscura de la web
+      (`ui-tokens.scss` trae la que leen las apps y aquí se redefine).
    3. Detalles globales: selección, barras de scroll, foco y entrada suave.
+   4. Maquetas aprobadas (Adam, 24-12-2026): tinta casi negra con rejilla tenue, tarjetas de 20 px, el botón principal
+      en tinta (claro sobre oscuro, oscuro sobre claro) y estados sin neón. Es solo de la web: los valores que leen las
+      apps siguen en `ui-tokens.scss`.
    ============================================================ */
 
 :root {
@@ -17,30 +20,107 @@
   --ui-spectrum-v: linear-gradient(180deg, #1fb89a 0%, #3aa9cc 34%, #a64ca6 67%, #ee8a2a 100%);
   /* Rejilla hexagonal de la NAS, en blanco al 5 %: solo sobre fondos de noche. */
   --ui-hex-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23ffffff' stroke-opacity='0.05'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23ffffff' stroke-opacity='0.05'/%3E%3C/svg%3E");
+  /* Maquetas del 24-12-2026: fondo gris muy claro, tinta azul casi negra y líneas finas. */
+  --ui-bg: #f3f4f6;
+  --ui-surface-2: #f5f6f8;
+  --ui-hover: #f0f2f5;
+  --ui-active: #e8eaef;
+  --ui-track: #e4e7ec;
+  --ui-fg: #0b1220;
+  --ui-fg-2: #4b5568;
+  --ui-fg-3: #5a6578;
+  --ui-border-subtle: #edeff3;
+  --ui-border: #e3e6eb;
+  --ui-border-strong: #cfd4dc;
+  --ui-brand-text: #0b6e59;
+  --ui-success-text: #0b6e59;
+  --ui-success-bg: #e3f4ef;
+  --ui-warning-text: #7a4d00;
+  --ui-warning-bg: #fbf1dc;
+  --ui-danger-text: #a83a18;
+  --ui-danger-bg: #fbe9e3;
+  --ui-info-text: #0f6280;
+  --ui-info-bg: #e4f2f7;
+  --ui-neutral-text: #4b5568;
+  --ui-neutral-bg: #eceef2;
+
+  /* El botón principal va en tinta; el verde queda para «bien», enlaces y la marca. */
+  --ui-accion: #0b1220;
+  --ui-accion-hover: #1e283b;
+  --ui-accion-press: #2a364c;
+  --ui-accion-fg: #ffffff;
+  /* Lo elegido (pestaña, segmento, ficha): un velo, no un color. */
+  --ui-elegido: rgba(15, 23, 42, 0.06);
+  /* Mosaicos de ícono y barras: colores sólidos y sobrios, los mismos en los dos temas. */
+  --ui-solido-ok: #2fae92;
+  --ui-solido-aviso: #e0a321;
+  --ui-solido-mal: #e0694a;
+  --ui-solido-info: #4aa8c6;
+  --ui-solido-violeta: #8863b3;
+  --ui-solido-neutro: #8d97a8;
+  --ui-rejilla: rgba(15, 23, 42, 0.028);
+  --ui-ancho-lectura: 1200px;
+  --ui-tarjeta-radio: 20px;
+  --ui-fila-radio: 16px;
+  --ui-boton-radio: 12px;
+
   --ui-glow-brand: 0 0 0 1px color-mix(in srgb, #2dd4ac 22%, transparent), 0 8px 24px -10px color-mix(in srgb, #1fb89a 55%, transparent);
 }
 
-/* ── Noche NEXARA (modo oscuro de los paneles) ─────────────────────────── */
+/* ── Modo oscuro de los paneles ────────────────────────────────────────── */
 body.dark {
-  --ui-bg: #070b12;
-  --ui-surface: #0d1420;
-  --ui-surface-2: #0a1019;
-  --ui-surface-3: #131c2a;
-  --ui-hover: #131d2b;
-  --ui-active: #182435;
-  --ui-track: #1a2636;
+  --ui-bg: #07090c;
+  --ui-surface: #10141a;
+  --ui-surface-2: #161b23;
+  --ui-surface-3: #1a2029;
+  --ui-hover: #1a2029;
+  --ui-active: #232a35;
+  --ui-track: #242a34;
 
-  --ui-fg: #e8edf4;
-  --ui-fg-2: #a9b5c5;
-  --ui-fg-3: #8592a6;
+  --ui-fg: #eef2f7;
+  --ui-fg-2: #a3acba;
+  --ui-fg-3: #8d97a8;
+  --ui-fg-4: #566070;
 
-  --ui-border-subtle: #111a26;
-  --ui-border: #18222f;
-  --ui-border-strong: #273446;
+  --ui-border-subtle: #1c2129;
+  --ui-border: #232830;
+  --ui-border-strong: #343b46;
+  --ui-field-border: #5f6978;
 
-  --ui-brand-text: #4fe3bf;
-  --ui-brand-soft: rgba(45, 212, 172, 0.12);
-  --ui-brand-soft-2: rgba(45, 212, 172, 0.22);
+  --ui-brand-text: #4cc7ab;
+  --ui-brand-soft: rgba(76, 199, 171, 0.12);
+  --ui-brand-soft-2: rgba(76, 199, 171, 0.2);
+
+  --ui-success: #2fae92;
+  --ui-success-text: #5fd3b6;
+  --ui-success-bg: rgba(47, 174, 146, 0.14);
+  --ui-success-border: rgba(47, 174, 146, 0.34);
+  --ui-warning: #e0a321;
+  --ui-warning-text: #f2c14e;
+  --ui-warning-bg: rgba(224, 163, 33, 0.14);
+  --ui-warning-border: rgba(224, 163, 33, 0.34);
+  --ui-danger: #e0694a;
+  --ui-danger-text: #f29478;
+  --ui-danger-bg: rgba(224, 105, 74, 0.14);
+  --ui-danger-border: rgba(224, 105, 74, 0.34);
+  --ui-info: #4aa8c6;
+  --ui-info-text: #7cc4dc;
+  --ui-info-bg: rgba(74, 168, 198, 0.14);
+  --ui-info-border: rgba(74, 168, 198, 0.34);
+  --ui-neutral-text: #b8c1cf;
+  --ui-neutral-bg: rgba(141, 151, 168, 0.14);
+  --ui-neutral-border: #343b46;
+
+  --ui-sb-bg: #0a0d11;
+  --ui-sb-hover: #1a2029;
+  --ui-sb-border: #1c2129;
+
+  --ui-accion: #eef2f7;
+  --ui-accion-hover: #ffffff;
+  --ui-accion-press: #d6dce5;
+  --ui-accion-fg: #07090c;
+  --ui-elegido: rgba(255, 255, 255, 0.07);
+  --ui-rejilla: rgba(255, 255, 255, 0.022);
 
   --ui-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 40px -28px rgba(0, 0, 0, 0.85);
   --ui-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.5), 0 26px 52px -26px rgba(0, 0, 0, 0.9);

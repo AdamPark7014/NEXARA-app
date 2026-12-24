@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sesion = vi.hoisted(() => ({ user: undefined as undefined | { email: string; roleKey: string }, token: "tok-sesion" }));
 vi.mock("@/components/UserContext", () => ({ useUser: () => sesion }));
-vi.mock("@/lib/user-access", () => ({ canUserAccessPath: (u: { roleKey: string }) => u.roleKey !== "coord_admin" }));
+vi.mock("@/lib/user-access", () => ({ canUserAccessPath: (u?: { roleKey: string }) => Boolean(u) && u!.roleKey !== "coord_admin" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const api = vi.hoisted(() => ({
   resumenOperativo: vi.fn(),
@@ -41,13 +41,31 @@ describe("Operativo: pestañas de la maqueta aprobada", () => {
     expect(screen.queryByLabelText("Buscar")).toBeNull();
   });
 
-  it("el área Comercial junta clientes finales, ventas y prospectos, sin traslados", async () => {
+  it("el área Comercial junta prospectos, ventas y clientes finales, sin traslados", async () => {
+    window.history.replaceState(null, "", "/erp/operativo?area=comercial");
     render(<OperativoPage />);
-    await screen.findByText("Vista de actividades de hoy");
-    fireEvent.click(screen.getByRole("button", { name: "Comercial" }));
-    const pestañas = (await screen.findAllByRole("tab")).map((t) => t.textContent?.replace(/\d+/g, "").trim());
-    expect(pestañas).toEqual(["Clientes finales", "Ventas", "Prospectos"]);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Comercial");
+    await screen.findByRole("tab", { name: /Clientes finales/, selected: true });
+    const pestañas = screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+/g, "").trim());
+    expect(pestañas).toEqual(["Prospectos", "Ventas", "Clientes finales"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Clientes finales");
+  });
+
+  it("los prospectos de quien vende se abren en Ventas; a los demás se les enseñan aquí", async () => {
+    window.history.replaceState(null, "", "/erp/operativo?area=comercial");
+    const sinVentas = render(<OperativoPage />);
+    // Sin sesión todavía no se sabe si vende: la sección se queda en esta pantalla.
+    expect((await screen.findByRole("tab", { name: /Prospectos/ })).tagName).toBe("BUTTON");
+    sinVentas.unmount();
+    sesion.user = { email: "ventas@nexara.test", roleKey: "vendedor" };
+    render(<OperativoPage />);
+    expect((await screen.findByRole("tab", { name: /Prospectos/ })).getAttribute("href")).toBe("/erp/ventas");
+    sesion.user = undefined;
+  });
+
+  it("la dirección sigue a la sección elegida, para recargar en la misma", async () => {
+    render(<OperativoPage />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Traslados/ }));
+    expect(window.location.search).toBe("?area=interna&vista=traslados");
   });
 
   it("?area=comercial abre Clientes finales", async () => {

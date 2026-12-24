@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Avatar, Badge, Button, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented, Tabs } from "@/components/base";
+import { Alert, Avatar, Badge, Button, FranjaVertiente, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { seccionesDeComercial, type SeccionComercial } from "@/lib/secciones-de-area";
 import { canUserAccessPath } from "@/lib/user-access";
 import {
   filtrarProspectos,
@@ -44,6 +45,10 @@ const VISTAS_DE_AREA: Record<Area, readonly Vista[]> = {
   interna: ["actividades", "traslados", "tarea"],
   comercial: ["clientes", "comercial", "prospectos"],
 };
+/** En la franja de Comercial, cada sección con la vista que abre aquí. */
+const VISTA_DE_COMERCIAL: Record<SeccionComercial, Vista> = { prospectos: "prospectos", ventas: "comercial", clientes: "clientes" };
+const SECCION_DE_VISTA: Partial<Record<Vista, SeccionComercial>> = { prospectos: "prospectos", comercial: "ventas", clientes: "clientes" };
+const TITULO: Partial<Record<Vista, string>> = { comercial: "Ventas", clientes: "Clientes finales", prospectos: "Prospectos" };
 const areaDeVista = (v: Vista): Area => (VISTAS_DE_AREA.comercial.includes(v) ? "comercial" : "interna");
 
 const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAbiertas: string; vacioTerminadas: string }> = {
@@ -150,12 +155,8 @@ export default function OperativoPage() {
     if (v !== "comercial" && v !== "tarea") setFilas(null);
     if (v !== "clientes") setClientes(null);
     if (v !== "prospectos") setProspectos(null);
-  };
-
-  const cambiarArea = (a: Area) => {
-    if (a === area) return;
-    const primera = VISTAS_DE_AREA[a].find((v) => v !== "actividades" || verActividades) ?? VISTAS_DE_AREA[a][0];
-    cambiarVista(primera);
+    // La dirección sigue a la sección: recargar o volver con la flecha regresa a la misma.
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}?area=${areaDeVista(v)}&vista=${v}`);
   };
 
   const prospectosVisibles = useMemo(() => filtrarProspectos(prospectos?.filas ?? [], buscarYa), [prospectos, buscarYa]);
@@ -190,45 +191,38 @@ export default function OperativoPage() {
   return (
     <>
       <ModulePage
-        title={area === "comercial" ? "Comercial" : "Operativo"}
+        franja={
+          area === "comercial" ? (
+            <FranjaVertiente<SeccionComercial>
+              clave="comercial"
+              activa={SECCION_DE_VISTA[vista] ?? "clientes"}
+              onElegir={(id) => cambiarVista(VISTA_DE_COMERCIAL[id])}
+              secciones={seccionesDeComercial(user, {
+                aqui: "operativo",
+                cuentas: { prospectos: resumen?.prospectos, ventas: resumen?.comercialAbiertas, clientes: resumen?.clientesFinales },
+              })}
+            />
+          ) : (
+            <FranjaVertiente<Vista>
+              clave="operativo"
+              activa={vista}
+              onElegir={cambiarVista}
+              secciones={[
+                ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
+                { id: "traslados", label: "Traslados" },
+                { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
+              ]}
+            />
+          )
+        }
+        title={TITULO[vista] ?? "Operativo"}
+        area={area === "comercial" ? `Comercial · ${TITULO[vista]}` : "Operativo · Interno"}
         description={
           area === "comercial"
             ? "Clientes que solo piden suministro de equipo: sus ventas, cotizaciones y prospectos"
             : `${verActividades ? "Actividades, traslados" : "Traslados"} y tareas internas: lo que no es de ningún cliente ni proyecto`
         }
-        meta={
-          <Segmented<Area>
-            ariaLabel="Área"
-            value={area}
-            onChange={cambiarArea}
-            items={[
-              { id: "interna", label: "Operativo" },
-              { id: "comercial", label: "Comercial" },
-            ]}
-          />
-        }
         primaryAction={accionPrincipal}
-        tabs={
-          <Tabs<Vista>
-            ariaLabel={area === "comercial" ? "Secciones de Comercial" : "Secciones de Operativo"}
-            value={vista}
-            onChange={cambiarVista}
-            todasVisibles
-            items={
-              area === "comercial"
-                ? [
-                    { id: "clientes", label: "Clientes finales", count: resumen?.clientesFinales },
-                    { id: "comercial", label: "Ventas", count: resumen?.comercialAbiertas },
-                    { id: "prospectos", label: "Prospectos", count: resumen?.prospectos },
-                  ]
-                : [
-                    ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
-                    { id: "traslados", label: "Traslados" },
-                    { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
-                  ]
-            }
-          />
-        }
         before={
           error ? (
             <Alert tone="danger" role="alert" action={<LinkButton onClick={refrescar}>Reintentar</LinkButton>}>

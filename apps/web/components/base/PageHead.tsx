@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import ModuloTile from "@/components/ui/ModuloTile";
 import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
 import { moduloDeRuta } from "@/lib/modulo-de-ruta";
+import { rotuloDeRuta } from "@/lib/rotulo-de-ruta";
 import s from "./base.module.css";
 
 export type PageHeadCrumb = { label: ReactNode; href?: string };
@@ -20,7 +21,7 @@ function Chevron() {
 }
 
 /**
- * Encabezado de página: título 22 px, una línea de descripción, acciones a la derecha
+ * Encabezado de página: familia y módulo en chico, título grande, una línea de descripción, acciones a la derecha
  * y, si hay, pestañas debajo. Es el mismo en todos los módulos del panel.
  *
  * Acciones: `tertiaryActions` → `secondaryActions` → `actions` → `primaryAction`, en
@@ -34,6 +35,7 @@ export function PageHead({
   meta,
   tabs,
   eyebrow,
+  area,
   icon,
   breadcrumbs,
   primaryAction,
@@ -53,8 +55,10 @@ export function PageHead({
   meta?: ReactNode;
   /** Pestañas (<Tabs/>) pegadas al borde inferior del encabezado. */
   tabs?: ReactNode;
-  /** Texto chico sobre el título (módulo, contexto). */
+  /** Texto chico sobre el título donde la ruta no es de ningún módulo, o un nodo con enlace para volver. */
   eyebrow?: ReactNode;
+  /** El mismo renglón chico, cuando la página sabe más que la ruta («Comercial · Clientes finales», «Desempeño · semana 50»). */
+  area?: ReactNode;
   /** Icono del módulo en una pastilla de marca junto al título. */
   icon?: ReactNode;
   /** Migas sobre el título: arreglo `{ label, href }` o nodo propio. */
@@ -71,7 +75,10 @@ export function PageHead({
 }) {
   const crumbs = Array.isArray(breadcrumbs) && !isValidElement(breadcrumbs) ? (breadcrumbs as PageHeadCrumb[]) : null;
   // Cada pantalla de módulo lleva el mosaico y la tinta de su módulo (dirección v2); el hero y lo que no es de ningún módulo, no.
-  const moduloId = moduloDeRuta(usePathnameSeguro());
+  const ruta = usePathnameSeguro();
+  const moduloId = moduloDeRuta(ruta);
+  // «Recursos · Vehículos»: lo dice la ruta. El `eyebrow` de la página cuenta donde no hay módulo o cuando lleva un enlace para volver.
+  const rotulo = area ?? (isValidElement(eyebrow) ? eyebrow : (rotuloDeRuta(ruta) ?? eyebrow));
   const hayAcciones = Boolean(tertiaryActions || secondaryActions || actions || primaryAction);
   const restoDeAcciones = Boolean(secondaryActions || actions || primaryAction);
   return (
@@ -100,7 +107,7 @@ export function PageHead({
               {back.label}
             </Link>
           ) : null}
-          {eyebrow ? <div className={s.headEyebrow}>{eyebrow}</div> : null}
+          {rotulo && !back ? <div className={s.headEyebrow}>{rotulo}</div> : null}
           <div className={s.headTitleRow}>
             {moduloId && variant !== "hero" ? (
               <span className={s.headTile}>
@@ -118,7 +125,9 @@ export function PageHead({
                 {icon}
               </span>
             ) : null}
-            <h1 className={s.headTitle}>{title}</h1>
+            <h1 className={s.headTitle} data-largo={typeof title === "string" && title.length > 34 ? "" : undefined}>
+              {title}
+            </h1>
           </div>
           {description ? <p className={s.headDesc}>{description}</p> : null}
           {meta ? <div className={s.headMeta}>{meta}</div> : null}

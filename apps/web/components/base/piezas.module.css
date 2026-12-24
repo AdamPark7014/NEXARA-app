@@ -707,3 +707,200 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ============================================================
+   MAQUETAS APROBADAS (Adam, 24-12-2026) · una sola franja de cifras
+   Las cifras de un módulo van en UNA tarjeta con divisiones finas: mosaico de color a la izquierda, el número y debajo qué es.
+   El hilo de color de arriba se va; si una cifra sin ícono pide atención, lleva una raya de su tono a la izquierda.
+   En el teléfono (≤ 480 px) sigue la lista de renglones de arriba.
+   ============================================================ */
+.badge {
+  font-weight: 500;
+}
+
+.badgeSm {
+  height: 22px;
+}
+
+.toneSuccess.badgeDot::before { background: var(--ui-solido-ok); }
+.toneWarning.badgeDot::before { background: var(--ui-solido-aviso); }
+.toneDanger.badgeDot::before { background: var(--ui-solido-mal); }
+.toneInfo.badgeDot::before { background: var(--ui-solido-info); }
+
+@media (min-width: 481px) {
+  .card {
+    border-radius: var(--ui-tarjeta-radio);
+  }
+
+  .stats,
+  .statsStrip,
+  .statsStrip:not([data-cols]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 14px 0;
+    border: 1px solid var(--ui-border);
+    border-radius: 18px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-card-shadow, var(--ui-elev-1));
+    overflow: hidden;
+  }
+
+  /* Cada división mira a su izquierda y se recorre 1 px: la primera de cada renglón queda fuera de la tarjeta y no se ve. */
+  .stats > .stat {
+    flex: 1 1 var(--stat-min, 170px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 4px 12px;
+    margin-left: -1px;
+    padding: 4px 18px;
+    border: 0;
+    border-left: 1px solid var(--ui-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .stats > .stat[data-icono] {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .stats > .stat .statTop {
+    display: contents;
+  }
+
+  .stats > .stat .statIco {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    color: #fff;
+    background: var(--ui-solido-neutro);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .stats > .stat .statIco svg {
+    font-size: 20px !important;
+  }
+
+  .stats > .stat .statIco.toneBrand { background: var(--t, var(--ui-brand)); }
+  .stats > .stat .statIco.toneSuccess { background: var(--ui-solido-ok); }
+  .stats > .stat .statIco.toneWarning { background: var(--ui-solido-aviso); }
+  .stats > .stat .statIco.toneDanger { background: var(--ui-solido-mal); }
+  .stats > .stat .statIco.toneInfo { background: var(--ui-solido-info); }
+  .stats > .stat .statIco.toneViolet { background: var(--ui-solido-violeta); }
+
+  .stats > .stat .statValue {
+    grid-column: -2;
+    grid-row: 1;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  /* «Ninguna», «Sin medir»: una palabra no grita como cifra. */
+  .stats > .stat .statValue[data-texto] {
+    font-size: 18px;
+    line-height: 1.5;
+    letter-spacing: -0.02em;
+  }
+
+  .stats > .stat .statLabel {
+    grid-column: -2;
+    grid-row: 2;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--ui-fg-2);
+  }
+
+  .stats > .stat .semaf {
+    grid-column: -2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+    margin: 0 4px 0 0;
+  }
+
+  .stats > .stat .meter,
+  .stats > .stat .legend,
+  .stats > .stat .statFoot,
+  .stats > .stat .statFooter {
+    grid-column: -2;
+  }
+
+  .stats > .stat .statFoot {
+    margin-top: -2px;
+  }
+
+  .stats > .stat .statHint {
+    font-size: 12px;
+    color: var(--ui-fg-3);
+  }
+
+  .stats > .stat .spark {
+    top: 6px;
+  }
+
+  .stats > .stat .statAccent {
+    display: none;
+  }
+
+  .stats > .stat:not([data-icono]) .statAccent[data-tone="success"],
+  .stats > .stat:not([data-icono]) .statAccent[data-tone="warning"],
+  .stats > .stat:not([data-icono]) .statAccent[data-tone="danger"] {
+    display: block;
+    top: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: 3px;
+    height: auto;
+    border-radius: 3px;
+    opacity: 1;
+  }
+
+  .stats > .stat:not([data-icono]) .statAccent[data-tone="success"] { background: var(--ui-solido-ok); }
+  .stats > .stat:not([data-icono]) .statAccent[data-tone="warning"] { background: var(--ui-solido-aviso); }
+  .stats > .stat:not([data-icono]) .statAccent[data-tone="danger"] { background: var(--ui-solido-mal); }
+
+  /* Con mosaico de color, el número va en tinta: el color ya lo dice el mosaico. */
+  .stats > .stat[data-icono] .statValue {
+    color: var(--ui-fg);
+  }
+
+  .stats > .statLink:hover {
+    background: var(--ui-elegido);
+    box-shadow: none;
+  }
+
+  .stats > .stat[aria-pressed="true"],
+  .stats > .stat[data-selected="true"] {
+    background: var(--ui-elegido);
+    box-shadow: inset 0 -2px 0 var(--ui-brand-text);
+  }
+}
+
+.segmented {
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  border-radius: 12px;
+}
+
+.segment {
+  border-radius: 9px;
+}
+
+.segment[aria-pressed="true"],
+.segment[aria-selected="true"] {
+  background: var(--ui-elegido);
+  box-shadow: none;
+}
+
+.segmentCount {
+  font-family: var(--ui-font-mono);
+  font-size: 11.5px;
+}

@@ -57,6 +57,7 @@ export {
   type RowKey,
   type SelectionContext,
 } from "../ui/DataTable";
+export { FranjaVertiente, type SeccionDeVertiente } from "./FranjaVertiente";
 export { PageHead, Tabs, type PageHeadCrumb, type TabItem } from "./PageHead";
 export { Button, ButtonLink, Kbd, LinkButton, buttonClass, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
 export {

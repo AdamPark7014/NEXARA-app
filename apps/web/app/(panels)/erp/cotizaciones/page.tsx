@@ -3,7 +3,7 @@
 import { useFiltrosEnUrl } from "@/lib/regreso";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, ButtonLink, InfoPopover, LinkButton, SkeletonRows } from "@/components/base";
+import { Alert, Button, ButtonLink, FranjaVertiente, InfoPopover, LinkButton, SkeletonRows } from "@/components/base";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
@@ -41,6 +41,7 @@ import {
 import { partesDelFolio } from "@/lib/cotizacion-folio";
 import type { AccionMasiva } from "@/lib/cotizaciones-masivo";
 import ModuloTile from "@/components/ui/ModuloTile";
+import { seccionesDeProyectos } from "@/lib/secciones-de-area";
 import { triggerFileDownload } from "@/lib/file-download";
 import { formatApiError } from "@/lib/erp-api";
 import { DialogoGanada, DialogoPerdida } from "./_editor/ComoTermino";
@@ -51,7 +52,7 @@ const POR_PAGINA = 100;
 const AGRUPAR_INICIAL: Agrupacion = "semana";
 
 export default function CotizacionesPage() {
-  const { token } = useUser();
+  const { user, token } = useUser();
   const router = useRouter();
   const [items, setItems] = useState<CotizacionRow[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -208,6 +209,11 @@ export default function CotizacionesPage() {
 
   return (
     <div className={s.pagina} data-con-barra={marcadas.length ? "true" : undefined}>
+      <FranjaVertiente
+        clave="proyectos"
+        activa="cotizaciones"
+        secciones={seccionesDeProyectos(user, { aqui: "cotizaciones", cuentas: { cotizaciones: items.length || null } })}
+      />
       <header className={s.cabeza}>
         <div className={s.tituloFila}>
           <ModuloTile moduleId="erp-cotizaciones" size={28} />

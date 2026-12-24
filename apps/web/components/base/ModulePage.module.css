@@ -372,3 +372,54 @@
 .chip {
   border-radius: 999px;
 }
+
+/* ============================================================
+   MAQUETAS APROBADAS (Adam, 24-12-2026) · tarjeta de 20 px y filtros en píldora
+   El filtro elegido se rellena con la superficie y sube su borde; ya no es una mancha de tinta que pesaba más que el botón
+   principal. El conteo va en letra de máquina.
+   ============================================================ */
+@media (min-width: 481px) {
+  .list {
+    border-radius: var(--ui-tarjeta-radio);
+  }
+
+  .chip {
+    height: 36px;
+    padding: 0 13px;
+  }
+}
+
+.chip {
+  background: transparent;
+  font-weight: 400;
+}
+
+.chip[aria-pressed="true"],
+:global(body.dark) .chip[aria-pressed="true"] {
+  background: var(--ui-surface);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-fg);
+  font-weight: 600;
+}
+
+.list .chip[aria-pressed="true"] {
+  background: var(--ui-elegido);
+}
+
+.chipDot {
+  box-shadow: none;
+}
+
+.chipN,
+.chip[aria-pressed="true"] .chipN {
+  font-family: var(--ui-font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ui-fg-3);
+}
+
+.pg[aria-current="page"],
+:global(body.dark) .pg[aria-current="page"] {
+  background: var(--ui-elegido);
+  color: var(--ui-fg);
+}

@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
-import { Alert, Badge, ButtonLink, ModulePage, SearchInput, Stat, StatRow, Tabs, ModuleToolbar } from "@/components/base";
+import { Alert, Badge, ButtonLink, FranjaVertiente, ModulePage, SearchInput, Stat, StatRow, ModuleToolbar } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { mensajeError, serviciosApi, type Panel, type TicketFila } from "@/lib/servicios-api";
 import { TablaTickets } from "./_tickets";
@@ -75,18 +75,18 @@ export default function ServiciosPage() {
   const pestanas = gestion
     ? [
         { id: "clientes" as const, label: "Clientes", count: panel?.clientes.length },
-        { id: "abiertos" as const, label: "Tickets abiertos", count: totalAbiertos },
+        { id: "abiertos" as const, label: "Tickets abiertos", count: abiertos?.length },
         ...(panel?.misTickets.length ? [{ id: "mios" as const, label: "Los míos", count: panel.misTickets.length }] : []),
       ]
     : [{ id: "mios" as const, label: "Mis tickets", count: panel?.misTickets.length }];
 
   return (
     <ModulePage
+      franja={<FranjaVertiente clave="servicios" secciones={pestanas} activa={vista} onElegir={setVista} />}
       title="Servicios"
       description={gestion ? "Clientes con sucursales que levantan tickets." : "Los tickets que te tocan atender."}
       icon={<StorefrontOutlinedIcon aria-hidden />}
       primaryAction={nuevoCliente}
-      tabs={<Tabs items={pestanas} value={vista} onChange={setVista} ariaLabel="Secciones de Servicios" />}
       stats={
         gestion && (panel?.clientes.length ?? 0) > 0 ? (
           <StatRow>

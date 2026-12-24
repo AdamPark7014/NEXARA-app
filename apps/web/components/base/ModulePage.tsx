@@ -65,6 +65,10 @@ export type ModuleEmpty = {
 export type ModulePageProps = {
   title?: ReactNode;
   description?: ReactNode;
+  /** `<FranjaVertiente/>`: las secciones del área, arriba de todo. */
+  franja?: ReactNode;
+  /** Renglón chico sobre el título; por defecto lo pone la ruta («Recursos · Vehículos»). */
+  area?: ReactNode;
   /** Migas sobre el título: `{ label, href }` o nodo propio. */
   breadcrumbs?: PageHeadCrumb[] | ReactNode;
   /** Icono del módulo junto al título. */
@@ -114,6 +118,8 @@ const VACIO_POR_DEFECTO: ModuleEmpty = { title: "Sin registros", description: "N
 export function ModulePage({
   title,
   description,
+  franja,
+  area,
   breadcrumbs,
   icon,
   back,
@@ -147,6 +153,7 @@ export function ModulePage({
       <PageHead
         title={title}
         description={description}
+        area={area}
         breadcrumbs={breadcrumbs}
         icon={icon}
         back={back}
@@ -162,6 +169,7 @@ export function ModulePage({
 
   return (
     <div className={[s.page, className].filter(Boolean).join(" ")} style={style} data-loading={loading ? "true" : undefined} data-m={tinta ?? undefined}>
+      {franja}
       {encabezado}
       {lead ? <div className={s.lead}>{lead}</div> : null}
       {stats}

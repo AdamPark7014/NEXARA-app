@@ -34,12 +34,15 @@ beforeEach(() => {
   api.listarClientesFinales.mockResolvedValue([]);
   api.listarProspectos.mockResolvedValue({ puedes: { proyecto: true, servicio: true }, filas: [ANA] });
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  window.history.replaceState(null, "", "/");
+});
 
 const abrirProspectos = async () => {
-  render(<OperativoPage />);
   // Prospectos vive en el área Comercial (las cuatro áreas, 18-12-2026).
-  fireEvent.click(await screen.findByRole("button", { name: "Comercial" }));
+  window.history.replaceState(null, "", "/erp/operativo?area=comercial");
+  render(<OperativoPage />);
   fireEvent.click(await screen.findByRole("tab", { name: /Prospectos/ }));
 };
 
