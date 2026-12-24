@@ -78,6 +78,13 @@ object NuevoProyectoRules {
         else -> null
     }
 
+    /** Alta rápida desde «Nueva actividad»: solo nombre y cliente; lo demás se completa en Proyectos. */
+    fun faltaRapido(titulo: String, cliente: Cliente?): String? = when {
+        titulo.trim().length < 3 -> "Ponle nombre al proyecto."
+        cliente == null -> "Elige el cliente."
+        else -> null
+    }
+
     fun cuerpo(b: Borrador, clienteServicioId: Long): Map<String, Any?> = buildMap {
         put("title", b.titulo.trim())
         put("clientId", clienteServicioId)

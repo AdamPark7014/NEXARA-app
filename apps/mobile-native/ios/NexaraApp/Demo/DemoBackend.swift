@@ -176,6 +176,11 @@ extension DemoStore {
             return reply(fxActivityFeed())
         case "operational-projects":
             if isGet { return reply(fxOperationalProjects()) }
+            if parts.count == 2, parts[1] == "alta-rapida" {
+                return reply(dj([
+                    "id": 7101, "title": json["title"] ?? "Proyecto", "status": "ACTIVE", "client": dj(["id": 1, "name": "Cliente"]),
+                ]))
+            }
             return reply(dj(["id": 7100, "ok": true]))
         case "llamadas":
             // Llamadas (16-12-2026): el módulo prendido y el equipo por área para «Agregar» y «Pasar». La llamada de muestra

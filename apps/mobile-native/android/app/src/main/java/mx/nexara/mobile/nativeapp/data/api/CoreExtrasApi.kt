@@ -97,6 +97,10 @@ interface CoreExtrasApi {
     @POST("proyectos")
     suspend fun crearProyecto(@Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
 
+    /** Solo nombre y cliente, desde el alta de una actividad. */
+    @POST("operational-projects/alta-rapida")
+    suspend fun altaRapidaDeProyecto(@Body cuerpo: AltaRapidaProyectoRequest): OperationalProjectDto
+
     /** «¿Ya existe este cliente?» antes de darlo de alta. */
     @POST("ventas/clientes/parecidos")
     suspend fun clientesParecidos(@Body cuerpo: Map<String, String>): ClientesParecidosDto
@@ -893,3 +897,6 @@ data class OtroProyectoDto(
 )
 
 data class ClientesParecidosDto(val parecidos: List<ClienteParecidoDto>? = null)
+
+/** [salesClientId]: el del padrón; la API lo activa en operación si hacía falta. */
+data class AltaRapidaProyectoRequest(val title: String, val salesClientId: Long)

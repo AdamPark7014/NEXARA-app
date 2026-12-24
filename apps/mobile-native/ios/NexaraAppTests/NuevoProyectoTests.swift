@@ -57,4 +57,11 @@ final class NuevoProyectoTests: XCTestCase {
         XCTAssertTrue(R.esDelCliente(ipade, nil, "Grupo IPADE"))
         XCTAssertFalse(R.esDelCliente(ipade, "JOI", nil))
     }
+
+    func testElAltaRapidaPideSoloNombreYCliente() {
+        let cliente = NuevoProyectoReglas.Cliente(id: 7, nombre: "IPADE")
+        XCTAssertEqual(NuevoProyectoReglas.faltaRapido(titulo: "  AB ", cliente: cliente), "Ponle nombre al proyecto.")
+        XCTAssertEqual(NuevoProyectoReglas.faltaRapido(titulo: "Cámaras norte", cliente: nil), "Elige el cliente.")
+        XCTAssertNil(NuevoProyectoReglas.faltaRapido(titulo: "Cámaras norte", cliente: cliente))
+    }
 }

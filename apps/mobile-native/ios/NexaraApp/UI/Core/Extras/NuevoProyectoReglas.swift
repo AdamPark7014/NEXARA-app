@@ -103,6 +103,12 @@ enum NuevoProyectoReglas {
         return nil
     }
 
+    /// Alta rápida desde «Nueva actividad»: solo nombre y cliente; lo demás se completa en Proyectos.
+    static func faltaRapido(titulo: String, cliente: Cliente?) -> String? {
+        if limpio(titulo).count < 3 { return "Ponle nombre al proyecto." }
+        return cliente == nil ? "Elige el cliente." : nil
+    }
+
     static func cuerpo(_ b: Borrador, clienteServicioId: Int) -> Cuerpo {
         let descripcion = limpio(b.descripcion)
         let sitios = Int(limpio(b.sitios)).flatMap { $0 >= 0 ? $0 : nil }

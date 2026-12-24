@@ -61,6 +61,17 @@ enum NuevoProyectoRepository {
         return try JSONDecoder().decode(Creado.self, from: data).id
     }
 
+    /// Solo nombre y cliente, desde «Nueva actividad». Contesta el proyecto listo para elegirse.
+    static func altaRapida(titulo: String, cliente: Reglas.Cliente) async throws -> CoreProjectOption {
+        struct Cuerpo: Encodable { let title: String; let salesClientId: Int }
+        let cuerpo = Cuerpo(title: titulo.trimmingCharacters(in: .whitespacesAndNewlines), salesClientId: cliente.id)
+        let data = try await ApiClient.shared.postJSON("operational-projects/alta-rapida", body: cuerpo, soloEnLinea: true)
+        guard let creado = CoreRepository.proyecto(ConsoleHelpers.decodeMap(data)) else {
+            throw ApiError.http(502, "El proyecto se creó, pero no se pudo elegir. Vuelve a abrir la actividad.")
+        }
+        return creado
+    }
+
     private static func cliente(_ c: CoreSalesClient) -> Reglas.Cliente {
         let nombre = c.name.trimmingCharacters(in: .whitespacesAndNewlines)
         return Reglas.Cliente(

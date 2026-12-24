@@ -189,7 +189,7 @@ private fun Aviso(texto: String) = Text(texto, style = MaterialTheme.typography.
 
 /** Elegir al cliente o darlo de alta con solo el nombre; si se parece a otro, primero se enseña. */
 @Composable
-private fun ElegirClienteDeProyecto(
+internal fun ElegirClienteDeProyecto(
     repo: NuevoProyectoRepository,
     clientes: List<NuevoProyectoRules.Cliente>?,
     error: String?,
