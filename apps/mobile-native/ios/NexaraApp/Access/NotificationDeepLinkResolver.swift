@@ -107,6 +107,11 @@ enum NotificationDeepLinkResolver {
             return recibo(id)
         case "leaverequest", "leave_request":
             return .core(CoreLink(module: .perfil, tab: "ausencias"))
+        case "incidenciapersonal":
+            // Sin liga: la persona, su jefe y quien decide abren la misma ficha; el servidor dice qué puede hacer cada quien.
+            return .core(CoreLink(module: .perfil, tab: "mis-incidencias", entityId: id))
+        case "incidenciasdeldia":
+            return .core(CoreLink(module: .perfil, tab: "incidencias-rh"))
 
         // ── Módulos de «Más» que ya tienen pantalla ──────────────────────────
         // Antes caían en el `default` y de ahí a Actividades, que es el fallo

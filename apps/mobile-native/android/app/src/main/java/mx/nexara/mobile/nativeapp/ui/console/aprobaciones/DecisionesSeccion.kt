@@ -64,7 +64,7 @@ internal fun LazyListScope.seccionDecisiones(
     decidiendo: String?,
     hayDecisionEnCamino: Boolean,
     enLinea: Boolean,
-    puedeAbrirCotizacion: Boolean,
+    abre: Set<DecisionesRules.Destino>,
     onReintentar: () -> Unit,
     onAprobar: (DecisionesRules.Elemento) -> Unit,
     onRechazar: (DecisionesRules.Elemento) -> Unit,
@@ -85,7 +85,7 @@ internal fun LazyListScope.seccionDecisiones(
                 grupo = grupo,
                 decidiendo = decidiendo,
                 bloqueada = !DecisionesRules.puedeDecidir(enLinea, hayDecisionEnCamino),
-                puedeAbrirCotizacion = puedeAbrirCotizacion,
+                abre = abre,
                 onAprobar = onAprobar,
                 onRechazar = onRechazar,
                 onRevisar = onRevisar,
@@ -110,7 +110,7 @@ private fun GrupoDeDecisiones(
     grupo: DecisionesRules.Grupo,
     decidiendo: String?,
     bloqueada: Boolean,
-    puedeAbrirCotizacion: Boolean,
+    abre: Set<DecisionesRules.Destino>,
     onAprobar: (DecisionesRules.Elemento) -> Unit,
     onRechazar: (DecisionesRules.Elemento) -> Unit,
     onRevisar: (DecisionesRules.Elemento) -> Unit,
@@ -122,7 +122,7 @@ private fun GrupoDeDecisiones(
                 FilaDeDecision(
                     elemento = elemento,
                     separador = i < grupo.elementos.lastIndex,
-                    botones = DecisionesRules.botones(elemento, puedeAbrirCotizacion),
+                    botones = DecisionesRules.botones(elemento, abre),
                     enCamino = decidiendo == elemento.llave,
                     bloqueada = bloqueada,
                     onAprobar = { onAprobar(elemento) },
@@ -256,7 +256,7 @@ internal fun dibujoDeDecision(clave: DecisionesRules.Clave): String = when (clav
     DecisionesRules.Clave.VIATICOS -> "viaticos"
     DecisionesRules.Clave.REQUISICIONES -> "almacen"
     DecisionesRules.Clave.MULTAS -> "pagos"
-    DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS -> "usuarios"
+    DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS, DecisionesRules.Clave.INCIDENCIAS -> "usuarios"
     DecisionesRules.Clave.SOLICITUDES, DecisionesRules.Clave.EVIDENCIAS -> "actividades"
     DecisionesRules.Clave.FIRMAS, DecisionesRules.Clave.OTRA -> "aprobaciones"
 }
@@ -271,7 +271,7 @@ private fun tintaEIconoDeDecision(clave: DecisionesRules.Clave, oscuro: Boolean)
     DecisionesRules.Clave.RENOVACIONES, DecisionesRules.Clave.CARGOS ->
         ModulosRules.tintaDe(CoreExtraModule.HERRAMIENTAS.key, oscuro) to IconosModulo.Herramientas
     DecisionesRules.Clave.MULTAS -> ModulosRules.tintaDe(CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro) to IconosModulo.Nomina
-    DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS ->
+    DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS, DecisionesRules.Clave.INCIDENCIAS ->
         ModulosRules.tintaDe(CoreExtraModule.USUARIOS.key, oscuro) to IconosModulo.Usuarios
     DecisionesRules.Clave.SOLICITUDES, DecisionesRules.Clave.EVIDENCIAS ->
         ModulosRules.tintaDe(CoreExtraModule.PROYECTOS.key, oscuro) to IconosModulo.Operativo

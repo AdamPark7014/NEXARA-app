@@ -119,6 +119,8 @@ fun AprobacionesScreen(
     onOpenGastos: () -> Unit = {},
     /** Abre una cotización por revisar. `null` si el rol no tiene Cotizaciones: entonces «Revisar» no sale. */
     onOpenCotizacion: ((Long) -> Unit)? = null,
+    /** Abre una incidencia por decidir con lo que pasó y la versión de la persona. */
+    onOpenIncidencia: ((Long) -> Unit)? = null,
     vm: AprobacionesViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -325,14 +327,17 @@ fun AprobacionesScreen(
                             decidiendo = state.decidiendoElemento,
                             hayDecisionEnCamino = state.decidiendoElemento != null || state.decidiendo != null || state.aprobandoLote,
                             enLinea = enLinea,
-                            puedeAbrirCotizacion = onOpenCotizacion != null,
+                            abre = setOfNotNull(
+                                DecisionesRules.Destino.COTIZACION.takeIf { onOpenCotizacion != null },
+                                DecisionesRules.Destino.INCIDENCIA.takeIf { onOpenIncidencia != null },
+                            ),
                             onReintentar = vm::refrescar,
                             onAprobar = { vm.decidirElemento(it, aprobar = true) },
                             onRechazar = {
                                 vm.descartarAvisoDecision()
                                 rechazandoDecision = it
                             },
-                            onRevisar = { onOpenCotizacion?.invoke(it.id) },
+                            onRevisar = { if (it.clave == DecisionesRules.Clave.INCIDENCIAS) onOpenIncidencia?.invoke(it.id) else onOpenCotizacion?.invoke(it.id) },
                         )
                         seccionNoCumplidas(
                             items = state.noCumplidas,

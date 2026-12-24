@@ -15,6 +15,8 @@ object DeepLinkNavigation {
         if (link.key in ACTIVITY_KEYS) {
             boardUserId(link)?.let { return "console/board/$it" }
         }
+        if (link.key == CoreKeys.MIS_INCIDENCIAS) return "console/incidencias/mias/${link.entityId ?: 0L}"
+        if (link.key == CoreKeys.INCIDENCIAS_RH) return "console/incidencias/todas/${link.entityId ?: 0L}"
         link.entityId?.let { id ->
             return when (link.key) {
                 CoreKeys.ACTIVITIES, CoreKeys.MY_ACTIVITIES -> {

@@ -164,6 +164,13 @@ final class NominaYAusenciasTests: XCTestCase {
         XCTAssertEqual(RecibosNominaRules.periodoCorto(inicio: "2026-12-05", fin: "2026-12-05"), "5 dic 2026")
     }
 
+    func testLosAvisosDeIncidenciasAbrenSuPantalla() {
+        XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/mis-incidencias?id=9"), .core(CoreLink(module: .perfil, tab: "mis-incidencias", entityId: 9)))
+        XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/hr/incidencias?id=4"), .core(CoreLink(module: .perfil, tab: "incidencias-rh", entityId: 4)))
+        XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/hr/incidencias?ver=POR_DECIDIR"), .core(CoreLink(module: .perfil, tab: "incidencias-rh")))
+        XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/hr/orgchart"), .core(CoreLink.home))
+    }
+
     func testElAvisoDeAusenciasAbreVacacionesYPermisos() {
         let esperado = DeepLinkDestination.core(CoreLink(module: .perfil, tab: "ausencias"))
         XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/ausencias"), esperado)

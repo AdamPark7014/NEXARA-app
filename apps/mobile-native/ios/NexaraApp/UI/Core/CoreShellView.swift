@@ -24,6 +24,8 @@ private enum CoreShellOverlay: Identifiable {
     case recibosNomina
     /// Vacaciones y permisos (`/erp/ausencias`).
     case ausencias
+    /// `todas`: las que se deciden en Usuarios (`/erp/hr/incidencias`); si no, «Mis incidencias». Con id se abre ésa encima.
+    case incidencias(todas: Bool, id: Int?)
 
     var id: String {
         switch self {
@@ -40,6 +42,7 @@ private enum CoreShellOverlay: Identifiable {
         case .reciboNomina(let id): return "recibo-nomina-\(id)"
         case .recibosNomina: return "recibos-nomina"
         case .ausencias: return "ausencias"
+        case .incidencias(let todas, let id): return "incidencias-\(todas)-\(id ?? 0)"
         }
     }
 }
@@ -559,6 +562,24 @@ struct CoreShellView: View {
                     .navigationBarBackButtonHidden(true)
             }
             .environmentObject(session)
+        case .incidencias(let todas, let id):
+            NavigationStack {
+                Group {
+                    if todas, let user = session.currentUser, CoreNavigation.extraModules(for: user).contains(.usuarios) {
+                        IncidenciasPorDecidirView(
+                            puedeAplicar: CoreOrg.esDireccion(email: user.email, roleKey: user.roleKey) || user.isSuperAdmin,
+                            abrir: id
+                        )
+                    } else {
+                        MisIncidenciasView(abrir: id)
+                    }
+                }
+                .nxBrandNavBar(title: "Incidencias")
+                .toolbar { closeItem }
+                // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
+                .navigationBarBackButtonHidden(true)
+            }
+            .environmentObject(session)
         case .recibosNomina:
             NavigationStack {
                 RecibosNominaView()
@@ -706,6 +727,8 @@ struct CoreShellView: View {
                 present(.recibosNomina)
             } else if link.tab == "ausencias" {
                 present(.ausencias)
+            } else if link.tab == "mis-incidencias" || link.tab == "incidencias-rh" {
+                present(.incidencias(todas: link.tab == "incidencias-rh", id: link.entityId.map { Int($0) }))
             } else {
                 present(.perfil)
             }

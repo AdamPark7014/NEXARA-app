@@ -184,6 +184,9 @@ object NotificationDeepLinkResolver {
         // «nomina»: la comparten otros avisos de nómina que no son de un recibo.
         in RECIBO_ENTITY_TYPES -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.RECIBOS_NOMINA, entityId = entityId)
         "leaverequest", "leave_request" -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.AUSENCIAS)
+        // Sin liga: la persona, su jefe y quien decide abren la misma ficha; el servidor dice qué puede hacer cada quien.
+        "incidenciapersonal" -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.MIS_INCIDENCIAS, entityId = entityId)
+        "incidenciasdeldia" -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.INCIDENCIAS_RH)
         // Antes que la lista de descartes: lo que ya tiene pantalla, a su pantalla.
         in EXTRA_ENTITY_TYPES -> extra(EXTRA_ENTITY_TYPES.getValue(entityType), entityId)
         in NON_CORE_ENTITY_TYPES -> DeepLinkParser.CORE_HOME

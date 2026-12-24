@@ -326,6 +326,7 @@ internal fun abreAlDecidir(cotizacion: Boolean, firmas: Boolean): Set<Decisiones
     DecisionesRules.Destino.EVIDENCIA,
     DecisionesRules.Destino.COTIZACION.takeIf { cotizacion },
     DecisionesRules.Destino.FIRMAS.takeIf { firmas },
+    DecisionesRules.Destino.INCIDENCIA.takeIf { firmas },
 )
 
 internal fun revisarDecision(
@@ -337,7 +338,7 @@ internal fun revisarDecision(
     when (DecisionesRules.destino(e.clave)) {
         DecisionesRules.Destino.COTIZACION -> onOpenCotizacion?.invoke(e.id)
         DecisionesRules.Destino.EVIDENCIA -> onOpenActivity(e.id, ActividadesUx.TAB_EVIDENCIAS)
-        DecisionesRules.Destino.FIRMAS -> onOpenAprobaciones?.invoke()
+        DecisionesRules.Destino.FIRMAS, DecisionesRules.Destino.INCIDENCIA -> onOpenAprobaciones?.invoke()
         null -> Unit
     }
 }

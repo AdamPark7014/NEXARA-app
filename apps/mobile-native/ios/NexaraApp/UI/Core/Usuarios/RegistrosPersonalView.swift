@@ -308,8 +308,10 @@ private struct CantidadYMonto: View {
     }
 }
 
-private struct HojaIncidencia: View {
+struct HojaIncidencia: View {
     let semana: String
+    /// El servidor tiene el tablero: se puede dejar por decidir.
+    let conDecidir: Bool
     let onHecho: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -320,9 +322,11 @@ private struct HojaIncidencia: View {
     @State private var concepto = ""
     @State private var cantidad = ""
     @State private var monto = ""
+    @State private var porDecidir = true
 
-    init(semana: String, onHecho: @escaping () -> Void) {
+    init(semana: String, conDecidir: Bool = false, onHecho: @escaping () -> Void) {
         self.semana = semana
+        self.conDecidir = conDecidir
         self.onHecho = onHecho
         _fecha = State(initialValue: PersonalRules.diaInicial(semana: semana, hoy: NxHoraMexico.hoy()))
     }
@@ -348,6 +352,10 @@ private struct HojaIncidencia: View {
                 NxFechaCampo(label: "Fecha", value: $fecha, permitirLimpiar: false)
                 CampoDelineado(etiqueta: "Concepto", texto: $concepto, maxLargo: 200)
                 CantidadYMonto(cantidad: $cantidad, monto: $monto)
+                if conDecidir, IncidenciasRhReglas.seDecide(tipo) {
+                    Toggle("Dejarla por decidir", isOn: $porDecidir).font(NxType.bodyLarge).tint(NxColors.brand)
+                    Aviso(texto: "Primero se lee qué pasó y luego se decide. Apagado, cuenta desde ya.")
+                }
                 Aviso(texto: "Cuenta para la semana del \(HorariosReglas.tituloSemana(semana)). Los días y el monto, solo si aplican.")
             }
             .padding(.horizontal, NxSpacing.screenH)
@@ -364,7 +372,8 @@ private struct HojaIncidencia: View {
             concepto: concepto.trimmingCharacters(in: .whitespacesAndNewlines),
             cantidad: PersonalRules.numero(cantidad),
             monto: PersonalRules.numero(monto),
-            semanaNomina: semana
+            semanaNomina: semana,
+            porDecidir: conDecidir && IncidenciasRhReglas.seDecide(tipo) ? porDecidir : nil
         )
         envio.enviar("No se pudo registrar") {
             try await PersonalRepository.crearIncidencia(cuerpo)

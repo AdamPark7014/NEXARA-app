@@ -34,7 +34,7 @@ enum DecisionesRules {
     /// El texto del botón principal de cada grupo (`ACCION_DECISION` de la web). Las cotizaciones no se aprueban aquí.
     static func textoAccion(_ clave: ClaveDecision) -> String? {
         switch clave {
-        case .gastos, .viaticos: return "Autorizar"
+        case .gastos, .viaticos, .incidencias: return "Autorizar"
         case .solicitudes, .motivos: return "Aceptar"
         case .vehiculos, .herramientas, .multas, .firmas, .rhSolicitudes, .bajas, .renovaciones, .requisiciones, .otra:
             return "Aprobar"
@@ -61,6 +61,7 @@ enum DecisionesRules {
         case .requisiciones: return "Rechazar requisición"
         case .solicitudes: return "Rechazar petición"
         case .motivos: return "Rechazar motivo"
+        case .incidencias: return "Rechazar descuento"
         case .rhSolicitudes: return "Rechazar solicitud"
         case .cotizaciones, .firmas, .evidencias, .cargos, .otra: return "Rechazar"
         }
@@ -89,7 +90,7 @@ enum DecisionesRules {
     }
 
     /// A dónde lleva «Revisar» lo que no se decide en la fila.
-    enum Destino: Hashable { case cotizacion, evidencia, firmas }
+    enum Destino: Hashable { case cotizacion, evidencia, firmas, incidencia }
 
     /// `nil`: la app no tiene dónde abrirlo (un cargo por pérdida se decide en la computadora).
     static func destino(_ clave: ClaveDecision) -> Destino? {
@@ -97,6 +98,7 @@ enum DecisionesRules {
         case .cotizaciones: return .cotizacion
         case .evidencias: return .evidencia
         case .firmas: return .firmas
+        case .incidencias: return .incidencia
         default: return nil
         }
     }
@@ -116,6 +118,7 @@ enum DecisionesRules {
         var motivo = limpio(elemento.motivoNo)
         // La app no tiene pantalla de cargos por pérdida: se dice dónde, en vez de dejar una fila sin salida.
         if grupo.clave == .cargos { motivo = [motivo, "Se decide en la computadora."].compactMap { $0 }.joined(separator: " ") }
+        if grupo.clave == .incidencias, !revisar { motivo = motivo ?? "Se decide en Usuarios, en Incidencias." }
         return Botones(revisar: revisar, motivoNo: motivo)
     }
 
@@ -255,6 +258,7 @@ enum DecisionesRules {
         case .gastos: return aprobar ? "Gasto autorizado." : "Gasto rechazado."
         case .vehiculos: return aprobar ? "Préstamo de vehículo aprobado." : "Préstamo de vehículo rechazado."
         case .herramientas: return aprobar ? "Herramienta aprobada." : "Herramienta rechazada."
+        case .incidencias: return aprobar ? "Ya está en su nómina." : "No se descuenta. Quedó otra vez por decidir."
         default: return "Listo."
         }
     }
@@ -262,7 +266,7 @@ enum DecisionesRules {
     /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón.
     static func mensajeListo(grupo: GrupoDecision, elemento: ElementoDecision, aprobar: Bool) -> String {
         switch grupo.clave {
-        case .gastos, .vehiculos, .herramientas: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
+        case .gastos, .vehiculos, .herramientas, .incidencias: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
         default: break
         }
         let verbo: String

@@ -95,6 +95,8 @@ struct IncidenciaPersonalBody: Encodable {
     var cantidad: String?
     var monto: String?
     var semanaNomina: String
+    /// Espera a que alguien la decida antes de contar. Solo lo conoce el servidor con el tablero de incidencias.
+    var porDecidir: Bool?
 }
 
 /// Vacío (`""`) borra la cantidad o el monto.

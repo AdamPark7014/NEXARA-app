@@ -424,7 +424,7 @@ final class ApiClient {
         }
         // El expediente laboral también: lleva sueldo, CLABE y documentos.
         if path.hasPrefix("users/") && path.hasSuffix("/hr") { return true }
-        if ["hr/archivos", "hr/expediente", "hr/incidencias", "hr/medidas-disciplinarias", "hr/cargos-perdida"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) {
+        if ["hr/archivos", "hr/expediente", "hr/incidencias", "hr/medidas-disciplinarias", "hr/cargos-perdida", "me/incidencias"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) {
             return true
         }
         return false

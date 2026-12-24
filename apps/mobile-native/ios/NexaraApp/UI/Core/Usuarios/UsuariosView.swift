@@ -34,7 +34,7 @@ struct UsuariosView: View {
                 switch pestana {
                 case .cuentas: cuentas
                 case .organigrama: OrganigramaView(editable: direccion)
-                case .incidencias: IncidenciasPersonalView(puedeEscribir: direccion || esRh, puedeAplicar: direccion)
+                case .incidencias: TableroDeIncidenciasView(puedeEscribir: direccion || esRh, puedeAplicar: direccion)
                 case .medidas: MedidasPersonalView()
                 case .cargos: CargosPersonalView(decide: !esRh)
                 case .evaluaciones: EvaluacionesPersonalView()

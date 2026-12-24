@@ -228,6 +228,13 @@ class DeepLinkParserTest {
     }
 
     @Test
+    fun losAvisosDeIncidenciasAbrenSuPantalla() {
+        assertEquals("console/incidencias/mias/9", DeepLinkNavigation.consoleRoute(link(module("/erp/mis-incidencias?id=9"))))
+        assertEquals("console/incidencias/todas/4", DeepLinkNavigation.consoleRoute(link(module("/erp/hr/incidencias?id=4"))))
+        assertEquals("console/incidencias/todas/0", DeepLinkNavigation.consoleRoute(link(module("/erp/hr/incidencias?ver=POR_DECIDIR"))))
+    }
+
+    @Test
     fun losRecibosDeNominaAbrenSuDetalle() {
         val uno = module("/erp/recibos-nomina/12")
         assertEquals(PanelId.ERP, uno.panel)

@@ -264,6 +264,11 @@ internal object ConsoleRoutes {
     /** Vacaciones y permisos (`/erp/ausencias`): todo el personal pide lo suyo; dirección y RH los dan y autorizan. */
     const val Ausencias = "console/ausencias"
 
+    /** Incidencias: `mias` (desde Perfil) o `todas` (quien decide, desde un aviso). `id` 0 = solo la lista. */
+    const val Incidencias = "console/incidencias/{de}/{id}"
+
+    fun incidencias(de: String, id: Long = 0L): String = "console/incidencias/$de/$id"
+
     /** «Mi gente» (`/erp/perfiles`): quien tiene personal a su cargo lo da de alta y corrige sus datos. */
     const val MiGente = "console/mi-gente"
     const val Organigrama = "console/organigrama"
@@ -397,7 +402,7 @@ internal object ConsoleRoutes {
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
         FacturaDetalle, NuevaFactura, EditarFactura,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
-        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, MiGente, Organigrama,
+        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias, Incidencias, MiGente, Organigrama,
     )
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -812,6 +817,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
         ConsoleRoutes.Ausencias -> "Vacaciones y permisos"
+        ConsoleRoutes.Incidencias -> "Incidencias"
         ConsoleRoutes.MiGente -> "Mi gente"
         ConsoleRoutes.Organigrama -> "Organigrama"
         ConsoleRoutes.Recibos -> "Mis recibos de nómina"
@@ -1238,6 +1244,7 @@ fun ConsoleNavHost(
                     onOpenMiGente = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.MiGente) { launchSingleTop = true } }),
                     onOpenOrganigrama = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.Organigrama) { launchSingleTop = true } }),
                     onOpenAusencias = { navController.navigate(ConsoleRoutes.Ausencias) { launchSingleTop = true } },
+                    onOpenIncidencias = { navController.navigate(ConsoleRoutes.incidencias("mias")) { launchSingleTop = true } },
                     onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
                     onAbrirLoTuyo = { parte ->
                         val modulo = when (parte) {
@@ -1637,6 +1644,15 @@ fun ConsoleNavHost(
                     pide = !mx.nexara.mobile.nativeapp.access.PlatformAccounts.isNonEmployeeEmail(userAlDia?.email),
                 )
             }
+            nxComposable(ConsoleRoutes.Incidencias, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull()?.takeIf { it > 0L }
+                if (entry.arguments?.getString("de") == "todas" && CoreExtraModule.USUARIOS in extras) {
+                    val direccion = mx.nexara.mobile.nativeapp.ui.console.PorRol.esDireccion(userAlDia)
+                    mx.nexara.mobile.nativeapp.ui.console.incidencias.IncidenciasPorDecidirScreen(puedeEscribir = true, puedeAplicar = direccion, abrir = id)
+                } else {
+                    mx.nexara.mobile.nativeapp.ui.console.incidencias.MisIncidenciasScreen(abrir = id)
+                }
+            }
             nxComposable(ConsoleRoutes.Organigrama, style = NxNavAnimStyle.Push) { mx.nexara.mobile.nativeapp.ui.console.usuarios.OrganigramaScreen() }
             nxComposable(ConsoleRoutes.MiGente, style = NxNavAnimStyle.Push) { mx.nexara.mobile.nativeapp.ui.console.usuarios.MiGenteScreen() }
             // Mis recibos de nómina: lo propio de cada persona. El API decide qué recibos son suyos (403 si no lo es).
@@ -1668,6 +1684,7 @@ fun ConsoleNavHost(
                         } else {
                             null
                         },
+                        onOpenIncidencia = { id -> navController.navigate(ConsoleRoutes.incidencias("todas", id)) { launchSingleTop = true } },
                     )
                 }
             }

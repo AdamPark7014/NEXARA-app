@@ -78,4 +78,43 @@ extension DemoStore {
         default: return [DemoJSON]()
         }
     }
+
+    /// Incidencias y sanciones: el tablero, las propias y una por dentro (la misma forma que contesta el servidor).
+    func fxIncidenciasRh(method: String, parts: [String], now: Date) -> Any {
+        let gente = DemoData.people
+        let hoy = NxHoraMexico.hoy()
+        func persona(_ i: Int) -> DemoJSON {
+            let p = gente[i % gente.count]
+            return dj(["id": p.id, "nombre": p.nombre, "jefe": "Luis"])
+        }
+        func fila(_ id: Int, _ i: Int, _ titulo: String, _ clave: String, _ texto: String, _ tono: String) -> DemoJSON {
+            dj(["id": id, "titulo": titulo, "fecha": hoy, "persona": persona(i), "conVersion": id == 9781,
+                "situacion": dj(["clave": clave, "texto": texto, "tono": tono])])
+        }
+        let abiertas = [
+            fila(9781, 1, "Llegó 45 minutos tarde", "POR_DECIDIR", "Por decidir", "warning"),
+            fila(9782, 2, "Faltó sin avisar", "CON_DIRECCION", "Con Dirección", "info"),
+            fila(9783, 3, "Actividad sin cerrar", "CERRADA", "Solo registro", "neutral"),
+        ]
+        if method == "GET", parts.last == "tablero" {
+            return dj(["mes": String(hoy.prefix(7)), "acceso": dj(["autoriza": true, "yo": 0]), "incidencias": abiertas])
+        }
+        if method == "GET", parts.count == 2 {
+            return dj(["mes": String(hoy.prefix(7)), "tieneGente": true, "mias": [DemoJSON](), "equipo": abiertas])
+        }
+        return dj([
+            "id": 9781, "titulo": "Llegó 45 minutos tarde", "fecha": hoy, "levanto": "la levantó Asistencia", "persona": persona(1),
+            "situacion": dj(["clave": "POR_DECIDIR", "texto": "Por decidir", "tono": "warning"]),
+            "hechos": [dj(["at": DemoClock.iso(now), "titulo": "Registró su entrada", "texto": "45 minutos después de las 10:00"])],
+            "en90Dias": 2, "delMismoTipo": 1, "versionPedida": true,
+            "version": dj(["pedidaAt": DemoClock.iso(now), "texto": "Hubo un choque en la autopista y avisé por el chat."]),
+            "laVen": ["Luis", "Dirección", "tú"], "autoriza": true,
+            "puede": dj(["decidir": true, "pedirVersion": false]),
+            "opciones": [
+                dj(["clave": "SOLO_REGISTRO", "titulo": "Solo dejarla registrada", "texto": "Queda en su expediente."]),
+                dj(["clave": "LLAMADA_ATENCION", "titulo": "Llamada de atención por escrito", "texto": "Se prepara la hoja para su firma."]),
+                dj(["clave": "DESCUENTO", "titulo": "Descuento", "texto": "", "noProcede": "Un retardo no se descuenta: sí trabajó ese día."]),
+            ],
+        ])
+    }
 }

@@ -329,6 +329,8 @@ fun MyProfileScreen(
     onOpenRecibos: (() -> Unit)? = null,
     /** «Vacaciones y permisos»: pedir días y ver si ya se autorizaron (null = no se ofrece). */
     onOpenAusencias: (() -> Unit)? = null,
+    /** «Mis incidencias»: lo registrado a tu nombre y tu versión. */
+    onOpenIncidencias: (() -> Unit)? = null,
     /** «Mi gente»: dar de alta y corregir a quien le reporta. Solo sale si la API dice que puede y no tiene «Usuarios». */
     onOpenMiGente: (() -> Unit)? = null,
     /** «Organigrama»: quién reporta a quién (null = cuenta de cliente, o ya lo tiene en Usuarios). */
@@ -570,6 +572,9 @@ fun MyProfileScreen(
                     },
                     onOpenAusencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
                         PerfilTileUi("Vacaciones y permisos", "Pide días o salir antes", Icons.Outlined.CalendarMonth, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.REUNIONES.key, oscuro), onClick = it)
+                    },
+                    onOpenIncidencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
+                        PerfilTileUi("Mis incidencias", "Lo registrado a tu nombre y tu versión", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
                     },
                     onOpenMiGente?.takeIf { puedeDarDeAlta }?.let {
                         PerfilTileUi("Mi gente", "Da de alta y corrige a quien te reporta", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)

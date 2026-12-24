@@ -239,7 +239,7 @@ struct TeTocaDecidirSeccion: View {
     private func revisar(_ fila: DecisionesRules.Fila) {
         switch DecisionesRules.destino(fila.grupo.clave) {
         case .evidencia: onOpenActivity(fila.elemento.id)
-        case .firmas: onOpenAprobaciones?()
+        case .firmas, .incidencia: onOpenAprobaciones?()
         // La cotización la abre la propia fila (`NavigationLink`).
         case .cotizacion, .none: break
         }
@@ -279,7 +279,10 @@ struct TeTocaDecidirSuelta: View {
     static func abre(extras: [CoreExtraModule], firmas: Bool) -> Set<DecisionesRules.Destino> {
         var destinos: Set<DecisionesRules.Destino> = [.evidencia]
         if extras.contains(.cotizaciones) { destinos.insert(.cotizacion) }
-        if firmas { destinos.insert(.firmas) }
+        if firmas {
+            destinos.insert(.firmas)
+            destinos.insert(.incidencia)
+        }
         return destinos
     }
 }

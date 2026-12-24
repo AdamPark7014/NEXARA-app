@@ -244,6 +244,8 @@ data class IncidenciaPersonalBody(
     val cantidad: String? = null,
     val monto: String? = null,
     val semanaNomina: String,
+    /** Espera a que alguien la decida antes de contar. Solo lo conoce el servidor con el tablero de incidencias. */
+    val porDecidir: Boolean? = null,
 )
 
 /** Vacío (`""`) borra la cantidad o el monto. */

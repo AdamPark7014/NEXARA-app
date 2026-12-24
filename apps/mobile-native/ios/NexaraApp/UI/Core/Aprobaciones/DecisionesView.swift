@@ -29,8 +29,11 @@ struct SeccionDecisiones: View {
     let onDecidir: @MainActor (GrupoDecision, ElementoDecision, Bool, String?) async -> String?
     /// Un fallo de «Autorizar»/«Aprobar» (el de «Rechazar» se enseña dentro de su hoja).
     let onFallo: (String) -> Void
+    /// Una incidencia cambió en su hoja: se vuelve a leer la lista.
+    var onCambio: () -> Void = {}
 
     @State private var rechazando: RechazoPendiente?
+    @State private var incidencia: IncidenciaAbierta?
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.sectionGap - NxSpacing.listGap) {
@@ -40,11 +43,13 @@ struct SeccionDecisiones: View {
                     ocupado: ocupado,
                     decidiendo: decidiendo,
                     onAprobar: { elemento in aprobar(grupo, elemento) },
-                    onRechazar: { elemento in rechazando = RechazoPendiente(grupo: grupo, elemento: elemento) }
+                    onRechazar: { elemento in rechazando = RechazoPendiente(grupo: grupo, elemento: elemento) },
+                    onRevisar: { elemento in incidencia = IncidenciaAbierta(id: elemento.id) }
                 )
             }
         }
         .padding(.top, NxSpacing.sectionGap - NxSpacing.listGap)
+        .sheet(item: $incidencia) { cual in HojaDeIncidenciaRh(id: cual.id) { _ in onCambio() } }
         .sheet(item: $rechazando) { pendiente in
             HojaDeRechazoDecision(
                 grupo: pendiente.grupo,
@@ -80,6 +85,7 @@ private struct GrupoDeDecisiones: View {
     let decidiendo: String?
     let onAprobar: (ElementoDecision) -> Void
     let onRechazar: (ElementoDecision) -> Void
+    let onRevisar: (ElementoDecision) -> Void
 
     var body: some View {
         NxAgrupada(titulo: grupo.titulo, subtitulo: DecisionesRules.resumenGrupo(grupo)) {
@@ -90,8 +96,10 @@ private struct GrupoDeDecisiones: View {
                     elemento: elemento,
                     ocupado: ocupado,
                     enCamino: decidiendo == DecisionesRules.llave(grupo, elemento.id),
+                    abre: [.cotizacion, .incidencia],
                     onAprobar: { onAprobar(elemento) },
-                    onRechazar: { onRechazar(elemento) }
+                    onRechazar: { onRechazar(elemento) },
+                    onRevisar: { onRevisar(elemento) }
                 )
             }
             if let mas = DecisionesRules.textoMasSinVer(DecisionesRules.masSinVer(grupo)) {
@@ -128,7 +136,7 @@ struct GlifoDeDecision: View {
         case .cotizaciones: return "cotizaciones"
         case .requisiciones: return "almacen"
         case .multas: return "pagos"
-        case .rhSolicitudes, .bajas, .motivos: return "usuarios"
+        case .rhSolicitudes, .bajas, .motivos, .incidencias: return "usuarios"
         case .solicitudes, .evidencias: return "actividades"
         case .firmas, .otra: return "aprobaciones"
         }

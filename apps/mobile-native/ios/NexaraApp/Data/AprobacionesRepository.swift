@@ -330,7 +330,7 @@ struct DecisionRespuesta: Decodable, Hashable {
 enum ClaveDecision: String, Hashable, CaseIterable {
     case gastos, vehiculos, herramientas, cotizaciones
     case viaticos, multas, firmas, rhSolicitudes, bajas, solicitudes, renovaciones, requisiciones, motivos
-    case evidencias, cargos
+    case evidencias, cargos, incidencias
     /// Un tipo que esta versión no conoce.
     case otra
 
@@ -352,6 +352,7 @@ enum ClaveDecision: String, Hashable, CaseIterable {
         case .motivos: return "Motivos de asistencia"
         case .evidencias: return "Evidencias por revisar"
         case .cargos: return "Cargos por pérdida"
+        case .incidencias: return "Incidencias por decidir"
         case .otra: return "Por decidir"
         }
     }

@@ -94,7 +94,7 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
             when (state.pestana) {
                 PersonalRules.Pestana.CUENTAS -> Unit
                 PersonalRules.Pestana.ORGANIGRAMA -> item(key = "organigrama") { Organigrama(vm.personal, editable = direccion) }
-                PersonalRules.Pestana.INCIDENCIAS -> item(key = "incidencias") { IncidenciasPersonal(vm.personal, puedeEscribir = direccion || esRh, puedeAplicar = direccion) }
+                PersonalRules.Pestana.INCIDENCIAS -> item(key = "incidencias") { mx.nexara.mobile.nativeapp.ui.console.incidencias.TableroDeIncidencias(vm.personal, puedeEscribir = direccion || esRh, puedeAplicar = direccion) }
                 PersonalRules.Pestana.MEDIDAS -> item(key = "medidas") { MedidasPersonal(vm.personal) }
                 PersonalRules.Pestana.CARGOS -> item(key = "cargos") { CargosPersonal(vm.personal, decide = !esRh) }
                 PersonalRules.Pestana.EVALUACIONES -> item(key = "evaluaciones") { EvaluacionesPersonal(vm.personal) }

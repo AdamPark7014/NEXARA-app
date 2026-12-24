@@ -238,6 +238,11 @@ enum DeepLinkParser {
         case "hr":
             // Nada de RH existe en Core; el organigrama (`/erp/hr/orgchart`,
             // `/erp/organigrama`) no es un módulo: se abre desde el Perfil o Usuarios.
+            // Las incidencias por decidir viven en Usuarios: su aviso abre esa lista con la incidencia encima.
+            if second == "incidencias" {
+                let id = (parts.count >= 3 ? positiveInt64(parts[2]) : nil) ?? positiveInt64(params["id"])
+                return .core(CoreLink(module: .perfil, tab: "incidencias-rh", entityId: id))
+            }
             return .core(CoreLink.home)
         case "cotizaciones":
             // `/erp/cotizaciones/:id` conserva el id (el chat abre esa cotización).
@@ -271,6 +276,9 @@ enum DeepLinkParser {
                 return .core(CoreLink(module: .perfil, tab: "recibos", reciboNominaId: id))
             }
             return .core(CoreLink(module: .perfil, tab: "recibos"))
+        case "mis-incidencias":
+            // De la persona y de su jefe: los avisos de «Cuenta qué pasó» y de lo que se decidió.
+            return .core(CoreLink(module: .perfil, tab: "mis-incidencias", entityId: positiveInt64(second) ?? positiveInt64(params["id"])))
         case "ausencias":
             // Vacaciones y permisos: los avisos de solicitudes y respuestas.
             return .core(CoreLink(module: .perfil, tab: "ausencias"))

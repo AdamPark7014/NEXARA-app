@@ -245,6 +245,17 @@ struct MyProfileView: View {
                     identificador: "perfil-acceso-ausencias"
                 )
             )
+            lista.append(
+                PerfilAccesoDato(
+                    id: "incidencias",
+                    titulo: "Mis incidencias",
+                    subtitulo: "Lo registrado a tu nombre y tu versión",
+                    simbolo: "person.text.rectangle",
+                    tinta: PerfilTintas.datos,
+                    destino: .incidencias,
+                    identificador: "perfil-acceso-incidencias"
+                )
+            )
         }
         if personal, puedeDarDeAlta {
             lista.append(

@@ -633,7 +633,8 @@ struct AprobacionesView: View {
                     onDecidir: { grupo, elemento, aprobar, motivo in
                         await modelo.decidirElemento(grupo, elemento, aprobar: aprobar, motivo: motivo)
                     },
-                    onFallo: { texto in falloAlDecidir = texto }
+                    onFallo: { texto in falloAlDecidir = texto },
+                    onCambio: { Task { await modelo.refrescar() } }
                 )
             }
             if !modelo.noCumplidas.isEmpty {

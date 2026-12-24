@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.console.incidencias.IncidenciasRhRules
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -257,7 +259,7 @@ internal fun IncidenciasPersonal(repo: PersonalRepository, puedeEscribir: Boolea
 }
 
 @Composable
-private fun HojaIncidencia(repo: PersonalRepository, semana: LocalDate, inicial: LocalDate, onCerrar: () -> Unit, onHecho: () -> Unit) {
+internal fun HojaIncidencia(repo: PersonalRepository, semana: LocalDate, inicial: LocalDate, onCerrar: () -> Unit, conDecidir: Boolean = false, onHecho: () -> Unit) {
     val envio = recordarEnvio()
     var persona by remember { mutableStateOf<EmpleadoRefDto?>(null) }
     var fecha by rememberSaveable { mutableStateOf(inicial.toString()) }
@@ -265,6 +267,8 @@ private fun HojaIncidencia(repo: PersonalRepository, semana: LocalDate, inicial:
     var concepto by rememberSaveable { mutableStateOf("") }
     var cantidad by rememberSaveable { mutableStateOf("") }
     var monto by rememberSaveable { mutableStateOf("") }
+    var porDecidir by rememberSaveable { mutableStateOf(true) }
+    val seDecide = conDecidir && IncidenciasRhRules.seDecide(tipo)
     val falta = PersonalRules.faltaIncidencia(persona?.id, concepto, monto, cantidad)
     NxSheet(
         onDismiss = onCerrar,
@@ -285,6 +289,7 @@ private fun HojaIncidencia(repo: PersonalRepository, semana: LocalDate, inicial:
                         cantidad = PersonalRules.numero(cantidad),
                         monto = PersonalRules.numero(monto),
                         semanaNomina = semana.toString(),
+                        porDecidir = if (seDecide) porDecidir else null,
                     ),
                 ).close()
                 onHecho()
@@ -300,6 +305,11 @@ private fun HojaIncidencia(repo: PersonalRepository, semana: LocalDate, inicial:
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NxFormTextField(value = cantidad, onValueChange = { cantidad = it }, label = "Días u horas", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
                 NxFormTextField(value = monto, onValueChange = { monto = it }, label = "Monto", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(1f))
+            }
+            if (seDecide) {
+                NxGrupo(pie = "Primero se lee qué pasó y luego se decide. Apagado, cuenta desde ya.") {
+                    NxFila(principal = "Dejarla por decidir", fin = { Switch(checked = porDecidir, onCheckedChange = { porDecidir = it }) }, separador = false)
+                }
             }
             Text(
                 "Cuenta para la semana del ${PagoSemanalRules.titulo(semana)}. Los días y el monto, solo si aplican.",

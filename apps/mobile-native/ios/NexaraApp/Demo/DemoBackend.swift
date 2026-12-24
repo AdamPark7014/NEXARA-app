@@ -307,6 +307,8 @@ extension DemoStore {
             return reply(respuesta.payload, status: respuesta.status)
         case "users":
             return routeUsers(method: method, parts: parts, json: json, now: now)
+        case "hr" where parts.count > 2 && parts[1] == "incidencias" && (parts[2] == "tablero" || parts.count > 3):
+            return reply(fxIncidenciasRh(method: method, parts: parts, now: now))
         case "hr" where parts.count > 1 && ["archivos", "expediente", "incidencias", "medidas-disciplinarias", "cargos-perdida", "reviews"].contains(parts[1]):
             return reply(fxRegistrosPersonal(method: method, parts: parts, now: now))
         case "servicios":
@@ -405,6 +407,8 @@ extension DemoStore {
             return reply(fxQueSigue())
         case "pendientes":
             return reply(fxPendientes())
+        case "incidencias":
+            return reply(fxIncidenciasRh(method: method, parts: parts, now: now))
         case "pedidos-compra":
             return reply(routePedidosCompra(method: method))
         case "activity-requests":

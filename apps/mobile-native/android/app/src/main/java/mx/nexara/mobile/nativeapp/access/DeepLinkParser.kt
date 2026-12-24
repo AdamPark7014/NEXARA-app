@@ -231,6 +231,17 @@ object DeepLinkParser {
             // El aviso «espera tu aprobación» abre Aprobaciones (antes caía en la casa de Core y había que buscarlo).
             first in APPROVAL_SEGMENTS -> module(CoreKeys.APROBACIONES, params = extra)
             first in PROFILE_SEGMENTS -> module(CoreKeys.MY_PROFILE, params = extra)
+            // `/erp/mis-incidencias?id=` es de la persona (y de su jefe); `/erp/hr/incidencias?id=`, de quien decide.
+            first == CoreKeys.MIS_INCIDENCIAS -> module(
+                CoreKeys.MIS_INCIDENCIAS,
+                entityId = second?.toLongOrNull()?.takeIf { it > 0L } ?: params.longParam("id"),
+                params = extra,
+            )
+            first == "hr" && second == "incidencias" -> module(
+                CoreKeys.INCIDENCIAS_RH,
+                entityId = parts.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0L } ?: params.longParam("id"),
+                params = extra,
+            )
             first == CoreKeys.AUSENCIAS -> module(CoreKeys.AUSENCIAS, params = extra)
             // «Te mandaron un plan», «te lo devolvieron» y «cierre del día» abren Supervisión.
             first == CoreKeys.SUPERVISION -> module(CoreKeys.SUPERVISION, params = extra)
