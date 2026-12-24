@@ -92,6 +92,7 @@ fun ProyectoRapido(onCreado: (OperationalProjectDto) -> Unit, modifier: Modifier
         subtitulo = "Fechas, alcance y equipo se completan después en Proyectos.",
         etiquetaAccion = "Crear y usar",
         accionHabilitada = falta == null && !guardando,
+        motivoDeshabilitada = falta,
         accionCargando = guardando,
         onAccion = {
             val elegido = cliente
@@ -122,6 +123,5 @@ fun ProyectoRapido(onCreado: (OperationalProjectDto) -> Unit, modifier: Modifier
             )
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
-        if (error == null) falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
     }
 }

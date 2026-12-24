@@ -104,6 +104,7 @@ fun NuevoProyectoHoja(
         fraccionDeAlto = 0.92f,
         etiquetaAccion = "Crear proyecto",
         accionHabilitada = falta == null && !guardando,
+        motivoDeshabilitada = falta,
         accionCargando = guardando,
         onAccion = {
             if (!guardando) {
@@ -177,7 +178,6 @@ fun NuevoProyectoHoja(
             if (b.cotizacion != null) Aviso("Su alcance se copia al proyecto.")
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
-        if (error == null) falta?.let { Aviso(it) }
     }
 }
 
