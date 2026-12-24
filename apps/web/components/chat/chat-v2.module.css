@@ -437,6 +437,11 @@
   background: var(--ui-surface);
   box-shadow: 0 0 0 1px var(--ui-border), 0 1px 3px rgba(16, 24, 40, 0.05);
 }
+/* La fila abierta va a sangre dentro de la tarjeta: sin esquinas propias. */
+.tarjetaLista .fila .filaMain,
+.tarjetaLista.fila .filaMain {
+  border-radius: 0;
+}
 /* La tarjeta recorta lo que se sale: el foco va por dentro para que se vea completo. */
 .tarjetaLista .filaMain:focus-visible {
   outline-offset: -3px;
