@@ -178,6 +178,8 @@ struct NxEncabezadoDeModulo: View {
     var pastillas: [PastillaDeConsulta] = []
     var consulta: Binding<String>? = nil
     var placeholder = "Buscar…"
+    /// Debajo de unas pestañas: el filtro es un solo botón («Abiertos ⌄»), para que nunca haya dos filas de chips.
+    var comoMenu = false
 
     @State private var abierta = false
 
@@ -191,7 +193,10 @@ struct NxEncabezadoDeModulo: View {
                 if let consulta { NxSearchField(text: consulta, placeholder: placeholder) }
             } else {
                 HStack(spacing: 0) {
-                    if consulta == nil {
+                    if comoMenu {
+                        NxFiltroEnMenu(pastillas: pastillas)
+                        Spacer(minLength: 0)
+                    } else if consulta == nil {
                         FilaDePastillasDeConsulta(pastillas: pastillas, alBorde: true)
                     } else {
                         FilaDePastillasDeConsulta(pastillas: pastillas)
@@ -206,6 +211,45 @@ struct NxEncabezadoDeModulo: View {
             if !pastillas.isEmpty, buscando, let consulta {
                 NxSearchField(text: consulta, placeholder: placeholder, tomaFoco: true)
             }
+        }
+    }
+}
+
+/// El filtro de una lista que ya tiene pestañas arriba: un botón con lo elegido y su cuenta; al tocarlo, las opciones.
+struct NxFiltroEnMenu: View {
+    let pastillas: [PastillaDeConsulta]
+
+    private func texto(_ p: PastillaDeConsulta) -> String {
+        p.conteo.map { "\(p.etiqueta) \($0)" } ?? p.etiqueta
+    }
+
+    var body: some View {
+        if let elegida = pastillas.first(where: { $0.seleccionada }) ?? pastillas.first {
+            Menu {
+                ForEach(pastillas) { p in
+                    Button(action: p.onClick) {
+                        if p.seleccionada {
+                            Label(texto(p), systemImage: "checkmark")
+                        } else {
+                            Text(texto(p))
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(texto(elegida))
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(.caption2, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                }
+                .padding(.horizontal, 4)
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Filtro: \(texto(elegida))")
         }
     }
 }

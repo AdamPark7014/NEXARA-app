@@ -31,6 +31,7 @@ struct UsuariosView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxUnderlineTabs(tabs: PersonalRules.Pestana.allCases.map { NxUnderlineTab(id: $0, title: $0.rawValue) }, selection: $pestana)
+                    .nxSangradoHorizontal()
                 switch pestana {
                 case .cuentas: cuentas
                 case .organigrama: OrganigramaView(editable: direccion)
@@ -89,7 +90,7 @@ struct UsuariosView: View {
         let conteos = UsuariosRules.conteos(todos, ahora: ahora)
         let visibles = UsuariosRules.aplicar(todos, foco: foco, consulta: consulta, ahora: ahora)
         if let hecho { Text(hecho).font(NxType.bodySmall).foregroundStyle(NxColors.muted) }
-        FilaDePastillasDeConsulta(
+        NxEncabezadoDeModulo(
             pastillas: UsuariosRules.Foco.allCases.map { f in
                 PastillaDeConsulta(
                     etiqueta: f.etiqueta,
@@ -98,7 +99,9 @@ struct UsuariosView: View {
                     onClick: { foco = f }
                 )
             },
-            alBorde: true
+            consulta: todos.count > 6 ? $consulta : nil,
+            placeholder: "Nombre, correo, puesto o área",
+            comoMenu: true
         )
 
         if let aviso {
@@ -110,9 +113,6 @@ struct UsuariosView: View {
         } else if let error, usuarios == nil {
             NxErrorState(message: error, retry: { Task { await cargar() } })
         } else {
-            if todos.count > 6 {
-                NxSearchField(text: $consulta, placeholder: "Buscar por nombre, correo, puesto o área")
-            }
             if visibles.isEmpty {
                 vacio(todos: todos)
             } else {

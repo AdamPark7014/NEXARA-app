@@ -232,7 +232,8 @@ struct HerramientasView: View {
                 PastillaDeConsulta(etiqueta: opcion.etiqueta, seleccionada: opcion == vm.filtroEmpresa, onClick: { vm.cambiarFiltroEmpresa(opcion) })
             },
             consulta: total > 6 ? $vm.consulta : nil,
-            placeholder: "Herramienta, serie o persona"
+            placeholder: "Herramienta, serie o persona",
+            comoMenu: true
         )
 
         if prestamos.isEmpty {
@@ -420,7 +421,8 @@ struct HerramientasView: View {
                 PastillaDeConsulta(etiqueta: opcion.etiqueta, seleccionada: opcion == vm.filtro, onClick: { vm.cambiarFiltro(opcion) })
             },
             consulta: total > 6 ? $vm.consulta : nil,
-            placeholder: "Herramienta, modelo o serie"
+            placeholder: "Herramienta, modelo o serie",
+            comoMenu: true
         )
 
         if prestamos.isEmpty {

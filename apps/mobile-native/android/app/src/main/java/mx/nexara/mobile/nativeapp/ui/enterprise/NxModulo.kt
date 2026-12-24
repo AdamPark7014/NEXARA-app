@@ -14,12 +14,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -199,6 +205,8 @@ fun NxEncabezadoDeModulo(
     consulta: String? = null,
     onConsulta: (String) -> Unit = {},
     placeholderBusqueda: String = "Buscar…",
+    /** Debajo de unas pestañas: el filtro es un solo botón («Abiertos ⌄»), para que nunca haya dos filas de chips. */
+    comoMenu: Boolean = false,
 ) {
     var abierta by rememberSaveable { mutableStateOf(false) }
     val buscando = consulta != null && (abierta || consulta.isNotEmpty())
@@ -209,7 +217,9 @@ fun NxEncabezadoDeModulo(
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    if (pastillas.isNotEmpty()) {
+                    if (comoMenu) {
+                        NxFiltroEnMenu(pastillas)
+                    } else {
                         NxChipCarousel(contentPadding = PaddingValues(0.dp)) {
                             pastillas.forEach { p ->
                                 if (p.grupoNuevo) {
@@ -231,6 +241,39 @@ fun NxEncabezadoDeModulo(
         }
         if (pastillas.isNotEmpty() && buscando) {
             NxCampoBusqueda(consulta = consulta.orEmpty(), onConsulta = onConsulta, placeholder = placeholderBusqueda)
+        }
+    }
+}
+
+/** El filtro de una lista que ya tiene pestañas arriba: un botón con lo elegido y su cuenta; al tocarlo, las opciones. */
+@Composable
+fun NxFiltroEnMenu(pastillas: List<NxPastilla>, modifier: Modifier = Modifier) {
+    var abierto by remember { mutableStateOf(false) }
+    val elegida = pastillas.firstOrNull { it.seleccionada } ?: pastillas.firstOrNull() ?: return
+    fun texto(p: NxPastilla) = p.conteo?.let { "${p.etiqueta} $it" } ?: p.etiqueta
+    val c = NxTheme.colors
+    Box(modifier) {
+        Row(
+            Modifier
+                .heightIn(min = NxMedidas.Tactil)
+                .clip(NxShapes.Pill)
+                .clickable(role = Role.DropdownList) { abierto = true }
+                .semantics(mergeDescendants = true) { contentDescription = "Filtro: ${texto(elegida)}" }
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(texto(elegida), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }, containerColor = c.card) {
+            pastillas.forEach { p ->
+                DropdownMenuItem(
+                    text = { Text(texto(p), fontWeight = if (p.seleccionada) FontWeight.SemiBold else FontWeight.Normal) },
+                    trailingIcon = if (p.seleccionada) ({ Icon(Icons.Filled.Check, contentDescription = "Elegido", tint = c.fg, modifier = Modifier.size(18.dp)) }) else null,
+                    onClick = { abierto = false; p.onClick() },
+                )
+            }
         }
     }
 }

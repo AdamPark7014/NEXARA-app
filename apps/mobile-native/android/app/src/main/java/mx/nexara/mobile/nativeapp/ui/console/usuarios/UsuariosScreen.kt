@@ -34,6 +34,7 @@ import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSangrado
 import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
@@ -84,6 +85,7 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                     options = PersonalRules.Pestana.entries.map { it.etiqueta },
                     selectedIndex = state.pestana.ordinal,
                     onSelect = { vm.cambiarPestana(PersonalRules.Pestana.entries[it]) },
+                    modifier = Modifier.nxSangrado(16.dp),
                 )
             }
             when (state.pestana) {
@@ -112,6 +114,7 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                     consulta = state.consulta.takeIf { todos.size > 6 },
                     onConsulta = vm::buscar,
                     placeholderBusqueda = "Nombre, correo, puesto o área",
+                    comoMenu = true,
                 )
             }
 

@@ -228,7 +228,8 @@ struct ReunionesView: View {
                     PastillaDeConsulta(etiqueta: c.filtro.etiqueta, conteo: c.cuantas, seleccionada: c.filtro == filtroMinutas) { filtroMinutas = c.filtro }
                 },
                 consulta: $buscar,
-                placeholder: "Título, proyecto, cliente o persona"
+                placeholder: "Título, proyecto, cliente o persona",
+                comoMenu: true
             )
             if visibles.isEmpty { sinMinutas(hayPasadas: !pasadas.isEmpty) }
             ForEach(ReunionesTablero.porDia(visibles, hoy: modelo.hoy) { ReunionesTablero.claveDia($0.fecha) }) { dia in

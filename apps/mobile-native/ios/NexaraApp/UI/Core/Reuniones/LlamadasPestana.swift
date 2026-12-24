@@ -79,7 +79,8 @@ struct LlamadasPestana: View {
         NxEncabezadoDeModulo(
             pastillas: ReunionesTablero.filtrosDeLlamadas(filas, elegido: filtro).map { c in
                 PastillaDeConsulta(etiqueta: c.filtro.etiqueta, conteo: c.cuantas, seleccionada: c.filtro == filtro) { filtro = c.filtro }
-            }
+            },
+            comoMenu: true
         )
         ForEach(ReunionesTablero.porDia(filas.filter(filtro.pasa), hoy: hoy) { ReunionesTablero.diaDeLlamada($0.inicio) }) { dia in
             NxAgrupada(titulo: dia.titulo) {
