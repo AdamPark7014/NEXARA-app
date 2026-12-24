@@ -9,6 +9,7 @@ import mx.nexara.mobile.nativeapp.data.api.StockPersonaDto
 import mx.nexara.mobile.nativeapp.data.api.StockProductoDto
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenRules.Perfil
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenRules.Vista
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -71,27 +72,25 @@ class AlmacenPorRolTest {
     }
 
     @Test
-    fun `lo que entra se distingue de lo que sale`() {
-        assertEquals(true, AlmacenRules.entra("RECEIPT"))
-        assertEquals(true, AlmacenRules.entra("RETURN"))
-        assertEquals(false, AlmacenRules.entra("DISPATCH"))
-        assertEquals(false, AlmacenRules.entra("SCRAP"))
-        assertNull(AlmacenRules.entra("TRANSFER"))
-        assertNull(AlmacenRules.entra(null))
+    fun `cada tipo de movimiento tiene su color`() {
+        assertEquals(NxTone.Success, AlmacenRules.tonoMovimiento("RECEIPT"))
+        assertEquals(NxTone.Info, AlmacenRules.tonoMovimiento("dispatch"))
+        assertEquals(NxTone.Warning, AlmacenRules.tonoMovimiento("SCRAP"))
+        assertEquals(NxTone.Neutral, AlmacenRules.tonoMovimiento(null))
     }
 
     @Test
     fun `de donde a donde, con lo que traiga`() {
-        assertEquals("De Central a Obra", AlmacenRules.rutaMovimiento(movimiento(desde = central, hacia = obra)))
-        assertEquals("A Central", AlmacenRules.rutaMovimiento(movimiento(hacia = central)))
-        assertEquals("De Obra", AlmacenRules.rutaMovimiento(movimiento(desde = obra)))
-        assertEquals("A ALM-3", AlmacenRules.rutaMovimiento(movimiento(hacia = StockAlmacenDto(code = "ALM-3"))))
+        assertEquals("Central → Obra", AlmacenRules.rutaMovimiento(movimiento(desde = central, hacia = obra)))
+        assertEquals("Entra a Central", AlmacenRules.rutaMovimiento(movimiento(hacia = central)))
+        assertEquals("Sale de Obra", AlmacenRules.rutaMovimiento(movimiento(desde = obra)))
+        assertEquals("Entra a ALM-3", AlmacenRules.rutaMovimiento(movimiento(hacia = StockAlmacenDto(code = "ALM-3"))))
         assertNull(AlmacenRules.rutaMovimiento(movimiento()))
     }
 
     @Test
     fun `quien lo hizo se dice o se admite que no se sabe`() {
-        assertEquals("Lo hizo Iván Camargo", AlmacenRules.quienLoHizo(movimiento()))
+        assertEquals("Iván Camargo", AlmacenRules.quienLoHizo(movimiento()))
         assertEquals("Sin persona registrada", AlmacenRules.quienLoHizo(movimiento(quien = null)))
         assertEquals("Sin persona registrada", AlmacenRules.quienLoHizo(movimiento(quien = "  ")))
     }
@@ -118,8 +117,8 @@ class AlmacenPorRolTest {
     @Test
     fun `el vacio dice que sigue segun quien mira`() {
         assertTrue(AlmacenRules.vacioSinExistencias(Perfil.OPERA).contains("Escanea"))
-        // Sin nombres propios en los textos (sistema de apps 03-12-2026): «quien opera el almacén».
-        assertTrue(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("quien opera el almacén"))
+        // Sin nombres propios en los textos (sistema de apps 03-12-2026).
+        assertTrue(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("Cuando almacén"))
         assertFalse(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("Iván"))
         assertFalse(AlmacenRules.vacioSinExistencias(Perfil.CONSULTA).contains("Escanea"))
         assertTrue(AlmacenRules.vacioMovimientos(Perfil.OPERA).contains("escáner"))
@@ -146,6 +145,6 @@ class AlmacenPorRolTest {
         ).orEmpty()
         assertEquals("12.5", AlmacenRules.formato(AlmacenRules.numero(lista[0].quantity)))
         assertEquals("4", AlmacenRules.formato(AlmacenRules.numero(lista[1].quantity)))
-        assertEquals("Lo hizo Iván", AlmacenRules.quienLoHizo(lista[0]))
+        assertEquals("Iván", AlmacenRules.quienLoHizo(lista[0]))
     }
 }
