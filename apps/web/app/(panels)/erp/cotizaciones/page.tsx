@@ -23,6 +23,7 @@ import {
   Stat,
   StatRow,
   useConDetalle,
+  useFilaAbierta,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
@@ -228,11 +229,15 @@ export default function CotizacionesPage() {
   const sumaVista = useMemo(() => textoDeSuma(sumarImportes(visibles)), [visibles]);
   /** Solo cuentan las marcadas que siguen a la vista: un filtro nuevo no deja marcadas escondidas. */
   const marcadas = useMemo(() => (seleccion ? visibles.filter((r) => seleccion.has(r.id)) : []), [visibles, seleccion]);
+  const enOrden = useMemo(() => grupos.flatMap((g) => g.filas), [grupos]);
   /** La que se ve al lado: la elegida o, si un filtro la quitó, la primera de la lista. */
-  const abierta = useMemo(
-    () => (conDetalle && !seleccion ? (visibles.find((r) => r.id === elegida) ?? grupos[0]?.filas[0] ?? null) : null),
-    [conDetalle, seleccion, visibles, elegida, grupos],
-  );
+  const { abierta, retener } = useFilaAbierta({
+    activo: conDetalle && !seleccion,
+    todas: items,
+    visibles: elegida && visibles.some((r) => r.id === elegida) ? visibles : enOrden,
+    elegida,
+    filtro: JSON.stringify([lista, estado, filtros]),
+  });
 
   // Otra vista: se vuelve a la primera página.
   const claveDeVista = JSON.stringify([lista, filtros, estado, orden]);
@@ -442,7 +447,16 @@ export default function CotizacionesPage() {
             <MaestroDetalle
               etiqueta="La cotización elegida"
               detalle={
-                abierta ? <PanelCotizacion key={abierta.id} fila={abierta} onCambio={() => void cargar()} /> : null
+                abierta ? (
+                  <PanelCotizacion
+                    key={abierta.id}
+                    fila={abierta}
+                    onCambio={(sigue) => {
+                      if (sigue) retener(abierta);
+                      void cargar();
+                    }}
+                  />
+                ) : null
               }
             >
               <div className={s.columna}>

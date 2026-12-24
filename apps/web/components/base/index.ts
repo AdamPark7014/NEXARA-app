@@ -60,6 +60,7 @@ export {
 export { FranjaVertiente, type SeccionDeVertiente } from "./FranjaVertiente";
 export { DeQue, type QueEs } from "./DeQue";
 export { ANCHO_CON_DETALLE, ListaDeTarjetas, MaestroDetalle, TarjetaFila, useConDetalle } from "./MaestroDetalle";
+export { useFilaAbierta } from "./useFilaAbierta";
 export { PageHead, Tabs, type PageHeadCrumb, type TabItem } from "./PageHead";
 export { Button, ButtonLink, Kbd, LinkButton, buttonClass, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
 export {

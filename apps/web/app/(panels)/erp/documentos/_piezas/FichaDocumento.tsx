@@ -13,7 +13,7 @@ import { useAccionesDeDocumento } from "./useAcciones";
 import s from "./documentos.module.css";
 
 /** El elegido, al lado de la lista (maqueta del 24-12-2026). `version` cambia cuando cambia su renglón. */
-export function PanelDocumento({ token, id, version, onCambio }: { token: string; id: number; version: string; onCambio: () => void | Promise<void> }) {
+export function PanelDocumento({ token, id, version, onCambio }: { token: string; id: number; version: string; /** `sigue`: cambió; si no, se borró. */ onCambio: (sigue: boolean) => void | Promise<void> }) {
   const [d, setD] = useState<DocumentoFicha | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,7 +57,7 @@ export function PanelDocumento({ token, id, version, onCambio }: { token: string
         d={d}
         onCambio={async (que) => {
           if (que !== "eliminado") await cargar();
-          await onCambio();
+          await onCambio(que !== "eliminado");
         }}
       />
     </div>

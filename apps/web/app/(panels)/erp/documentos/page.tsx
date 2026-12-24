@@ -24,6 +24,7 @@ import {
   SkeletonRows,
   TarjetaFila,
   useConDetalle,
+  useFilaAbierta,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import {
@@ -136,7 +137,7 @@ export default function DocumentosPage() {
   const cuantos = (c: Cuales) => (resumen ? (c === "todos" ? resumen.todos : c === "mios" ? resumen.mios : resumen.destinos[c]) : undefined);
   const hayFiltro = cuales !== "todos" || estado !== "todos" || Boolean(buscarYa);
   /** El elegido o, si un filtro lo quitó, el primero. */
-  const abierto = conDetalle ? (filas?.find((f) => f.id === elegido) ?? filas?.[0] ?? null) : null;
+  const { abierta: abierto, retener } = useFilaAbierta({ activo: conDetalle, todas: filas ?? [], visibles: filas ?? [], elegida: elegido, filtro: [cuales, estado, buscarYa].join("|") });
   const nuevo = (
     <ButtonLink variant="primary" href="/erp/documentos/nuevo" iconStart={<AddRoundedIcon aria-hidden />}>
       Nuevo documento
@@ -184,7 +185,10 @@ export default function DocumentosPage() {
           className={s.maestro}
           detalle={
             abierto && token ? (
-              <PanelDocumento key={abierto.id} token={token} id={abierto.id} version={`${abierto.estado}|${abierto.updatedAt}`} onCambio={cargar} />
+              <PanelDocumento key={abierto.id} token={token} id={abierto.id} version={`${abierto.estado}|${abierto.updatedAt}`} onCambio={(sigue) => {
+                if (sigue) retener(abierto);
+                return cargar();
+              }} />
             ) : null
           }
         >
