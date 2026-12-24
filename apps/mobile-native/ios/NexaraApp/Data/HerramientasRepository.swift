@@ -242,9 +242,13 @@ struct PiezaDeInventario: Decodable, Hashable, Identifiable {
     var codigoInterno: String?
     var barcode: String?
     var status: String?
+    /// Quién la trae y hasta cuándo. Solo en `GET tool-requests/inventory`; un servidor viejo no lo manda.
+    var poseedor: PoseedorDeHerramienta? = nil
+    /// Está en almacén, pero alguien ya la pidió. Solo en `inventory/search`.
+    var yaPedida: Bool = false
 
     private enum CodingKeys: String, CodingKey {
-        case id, toolName, model, serialNumber, codigoInterno, barcode, status
+        case id, toolName, model, serialNumber, codigoInterno, barcode, status, poseedor, yaPedida
     }
 
     init(from decoder: Decoder) throws {
@@ -256,6 +260,8 @@ struct PiezaDeInventario: Decodable, Hashable, Identifiable {
         codigoInterno = try? c.decode(String.self, forKey: .codigoInterno)
         barcode = try? c.decode(String.self, forKey: .barcode)
         status = try? c.decode(String.self, forKey: .status)
+        poseedor = try? c.decode(PoseedorDeHerramienta.self, forKey: .poseedor)
+        yaPedida = (try? c.decode(Bool.self, forKey: .yaPedida)) ?? false
     }
 }
 
@@ -346,6 +352,8 @@ final class HerramientasRepository {
         var renovaciones: [RenovacionHerramienta] = []
         var inventario: [PiezaDeInventario] = []
         var kitsEmpresa: [KitAsignacion] = []
+        /// `nil` si no llegó (un servidor viejo no lo tiene): la pantalla sigue, sin esos detalles.
+        var resumen: ResumenDeHerramientas?
         var falloKit: Error?
         var falloPrestamos: Error?
         var falloEmpresa: Error?
@@ -378,6 +386,8 @@ final class HerramientasRepository {
         async let inventario: Result<[PiezaDeInventario], Error> = leer("tool-requests/inventory", si: deEmpresa)
         async let kits: Result<[KitAsignacion], Error> = leer("tool-requests/kits/users", si: deEmpresa)
 
+        async let resumen: ResumenDeHerramientas? = leerResumen(si: deEmpresa)
+
         let resultadoKit = await kit
         let resultadoPrestamos = await prestamos
         let resultadoEmpresa = await empresa
@@ -408,7 +418,13 @@ final class HerramientasRepository {
         case .failure(let error): datos.falloInventario = error
         }
         if case .success(let lista) = resultadoKits { datos.kitsEmpresa = lista }
+        datos.resumen = await resumen
         return datos
+    }
+
+    private func leerResumen(si pedir: Bool) async -> ResumenDeHerramientas? {
+        guard pedir, let data = try? await api.get("tool-requests/resumen") else { return nil }
+        return try? JSONDecoder().decode(ResumenDeHerramientas.self, from: data)
     }
 
     /// Una lista del API. Con `si: false` ni se pide: esa parte no le toca a quien mira.
@@ -511,6 +527,21 @@ final class HerramientasRepository {
             "tool-requests/\(prestamoId)/reject",
             body: Body(adminNotes: motivo.trimmingCharacters(in: .whitespacesAndNewlines))
         )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `POST tool-requests/:id/mover-devolucion`: vale para lo que se pide y para lo que ya anda fuera.
+    func moverDevolucion(prestamoId: Int, dia: HerramientasReglas.Dia) async throws {
+        struct Body: Encodable { let dia: String }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON("tool-requests/\(prestamoId)/mover-devolucion", body: Body(dia: dia.iso))
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `POST tool-requests/:id/recordar`: el servidor acepta un aviso por hora.
+    func recordarDevolucion(prestamoId: Int) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON("tool-requests/\(prestamoId)/recordar", body: HerramientaSinCuerpo())
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 

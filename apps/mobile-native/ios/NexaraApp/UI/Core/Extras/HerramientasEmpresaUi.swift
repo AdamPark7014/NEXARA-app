@@ -8,12 +8,62 @@ import SwiftUI
 
 // MARK: - Por aprobar
 
-/// Un préstamo pendiente: quién, qué, para qué y hasta cuándo. La tarjeta solo lleva «Revisar ›»:
+/// Lo que se hace con algo por aprobar. Lo propio no se decide: lo aprueba dirección.
+private struct AccionesPorAprobar: View {
+    let titulo: String
+    let esMio: Bool
+    let opera: Bool
+    let enviando: Bool
+    let onRevisar: () -> Void
+    var onOtraFecha: (() -> Void)? = nil
+
+    var body: some View {
+        if esMio {
+            Text("La pediste tú: la aprueba dirección.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+        } else if opera {
+            HStack(spacing: NxSpacing.s) {
+                NxSecondaryButton("Revisar ›", enabled: !enviando, fullWidth: true, action: onRevisar)
+                    .accessibilityLabel("Revisar \(titulo)")
+                if let onOtraFecha {
+                    BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
+                }
+            }
+        }
+    }
+}
+
+/// Acción de texto de 44 pt: «Otra fecha», «Avisarle».
+struct BotonDeSeguimiento: View {
+    let texto: String
+    var habilitado: Bool = true
+    let onClick: () -> Void
+
+    var body: some View {
+        Button(texto, action: onClick)
+            .font(NxType.labelLarge)
+            .foregroundStyle(habilitado ? NxColors.brandText : NxColors.muted)
+            .buttonStyle(.plain)
+            .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+            .padding(.horizontal, NxSpacing.xs)
+            .contentShape(Rectangle())
+            .disabled(!habilitado)
+    }
+}
+
+/// Un préstamo pendiente: quién, qué, para qué y hasta cuándo. La tarjeta solo lleva «Revisar ›» y «Otra fecha»:
 /// aprobar y rechazar viven en la hoja de revisión.
 struct TarjetaPorAprobar: View {
     let prestamo: PrestamoHerramienta
+    var para: String? = nil
+    /// Por qué no se podría entregar hoy: se dice antes de aprobar, no en la ventanilla.
+    var estorbo: String? = nil
+    var esMio: Bool = false
+    var opera: Bool = true
     let enviando: Bool
     let onRevisar: () -> Void
+    let onOtraFecha: () -> Void
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPrestamo(prestamo)
@@ -43,18 +93,33 @@ struct TarjetaPorAprobar: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
+                if let para {
+                    Text(para)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                }
                 if let motivo = prestamo.reason?.nilSiVacio {
                     Text(motivo)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
+                if let estorbo = estorbo?.nilSiVacio {
+                    Text("\(estorbo).")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            NxSecondaryButton("Revisar ›", enabled: !enviando, fullWidth: true, action: onRevisar)
-                .accessibilityLabel("Revisar \(HerramientasReglas.tituloPrestamo(prestamo))")
+            AccionesPorAprobar(
+                titulo: HerramientasReglas.tituloPrestamo(prestamo),
+                esMio: esMio, opera: opera, enviando: enviando,
+                onRevisar: onRevisar, onOtraFecha: onOtraFecha
+            )
         }
     }
 }
@@ -62,6 +127,8 @@ struct TarjetaPorAprobar: View {
 /// Una prórroga pendiente: de cuándo a cuándo se corre la fecha. Igual que el préstamo, solo «Revisar ›».
 struct TarjetaRenovacion: View {
     let renovacion: RenovacionHerramienta
+    var esMio: Bool = false
+    var opera: Bool = true
     let enviando: Bool
     let onRevisar: () -> Void
 
@@ -97,8 +164,10 @@ struct TarjetaRenovacion: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            NxSecondaryButton("Revisar ›", enabled: !enviando, fullWidth: true, action: onRevisar)
-                .accessibilityLabel("Revisar la prórroga de \(HerramientasReglas.tituloRenovacion(renovacion))")
+            AccionesPorAprobar(
+                titulo: "la prórroga de \(HerramientasReglas.tituloRenovacion(renovacion))",
+                esMio: esMio, opera: opera, enviando: enviando, onRevisar: onRevisar
+            )
         }
     }
 }
@@ -111,8 +180,13 @@ struct TarjetaPrestamoEmpresa: View {
     let prestamo: PrestamoHerramienta
     let hoy: HerramientasReglas.Dia
     let accion: HerramientasReglas.AccionDePrestamo?
+    var para: String? = nil
+    var esMio: Bool = false
+    var avisado: Bool = false
     let enviando: Bool
     let onAccion: (HerramientasReglas.AccionDePrestamo) -> Void
+    var onAvisar: (() -> Void)? = nil
+    var onOtraFecha: (() -> Void)? = nil
     var onCorregido: (() -> Void)? = nil
 
     var body: some View {
@@ -152,6 +226,12 @@ struct TarjetaPrestamoEmpresa: View {
                     }
                 }
                 .padding(.top, NxSpacing.xs)
+                if let para {
+                    Text(para)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                }
                 ForEach(Array(notas.enumerated()), id: \.offset) { _, nota in
                     Text(nota)
                         .font(NxType.bodySmall)
@@ -175,6 +255,21 @@ struct TarjetaPrestamoEmpresa: View {
             }
             if let accion {
                 NxSecondaryButton(accion.etiqueta, enabled: !enviando, fullWidth: true) { onAccion(accion) }
+            }
+            if onAvisar != nil || onOtraFecha != nil {
+                HStack(spacing: NxSpacing.s) {
+                    if let onAvisar {
+                        BotonDeSeguimiento(texto: avisado ? "Ya se le avisó" : "Avisarle", habilitado: !enviando && !avisado, onClick: onAvisar)
+                    }
+                    if let onOtraFecha {
+                        BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
+                    }
+                }
+            }
+            if esMio {
+                Text("Es tuya: la fecha te la mueve dirección.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
             }
             if let onCorregido, HerramientasReglas.esCorregible(prestamo) {
                 CorregirBoton(
@@ -222,6 +317,12 @@ struct TarjetaInventario: View {
                     Text(quien)
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg)
+                }
+                if let para = SeguimientoHerramientas.paraQue(pieza.poseedor?.para) {
+                    Text(para)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
                 }
                 if let onBorrar {
                     Button("Borrar para siempre", role: .destructive, action: onBorrar)

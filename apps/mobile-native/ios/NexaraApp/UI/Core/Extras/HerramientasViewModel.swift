@@ -24,6 +24,8 @@ struct HerramientasEstado {
     var inventario: [PiezaDeInventario] = []
     /// Los kits de la gente: solo sirven para decir quién trae cada pieza.
     var kitsEmpresa: [KitAsignacion] = []
+    /// Lo que las listas no dicen: estorbos, para qué y a quién ya se le avisó.
+    var resumen: ResumenDeHerramientas?
     var cargado = false
     /// Una acción en curso: los botones y las hojas se bloquean mientras tanto.
     var enviando = false
@@ -41,6 +43,9 @@ final class HerramientasViewModel: ObservableObject {
     let perfil: HerramientasReglas.Perfil = HerramientasReglas.perfil(de: SessionStore.shared.currentUser)
     /// Christian, Getzemani y Adam ven «Borrar para siempre». El servidor lo vuelve a revisar.
     let puedeBorrar: Bool = CoreOrg.puedeBorrarDefinitivo(SessionStore.shared.currentUser?.email)
+
+    /// Para no ofrecerle a nadie que decida lo suyo.
+    let miId: Int? = SessionStore.shared.currentUser.flatMap { Int($0.id) }
 
     @Published private(set) var estado = HerramientasEstado()
     @Published var vista: HerramientasReglas.Vista = HerramientasReglas.vistaInicial(
@@ -112,6 +117,9 @@ final class HerramientasViewModel: ObservableObject {
     var botonPrincipal: HerramientasReglas.BotonPrincipal? {
         HerramientasReglas.botonPrincipal(perfil, vista: vista)
     }
+
+    /// La cuenta técnica entra como quien administra, pero el servidor no la deja decidir: él lo dice.
+    var opera: Bool { perfil == .administra && estado.resumen?.puede?.administrar != false }
 
     /// Primera carga fallida: no hay nada que enseñar y el vacío no aplica.
     var soloError: Bool { estado.error != nil && !estado.cargado }
@@ -187,6 +195,7 @@ final class HerramientasViewModel: ObservableObject {
         estado.renovaciones = datos.renovaciones
         estado.inventario = datos.inventario
         estado.kitsEmpresa = datos.kitsEmpresa
+        estado.resumen = datos.resumen
         estado.cargado = true
         ahora = NxClock.now
     }
@@ -260,6 +269,24 @@ final class HerramientasViewModel: ObservableObject {
             fallo: "No se pudo generar otro código"
         ) { try await HerramientasRepository.shared.aprobar(prestamoId: id) }
         if !listo { contarError() }
+    }
+
+    /// «Otra fecha»: cambia el día en que vuelve, sin rechazar ni volver a pedir.
+    func moverFecha(_ prestamo: PrestamoHerramienta, dia: HerramientasReglas.Dia) async -> Bool {
+        let id = prestamo.id
+        return await ejecutar(
+            hecho: SeguimientoHerramientas.avisoDeFecha(prestamo, dia: dia, hoy: hoy),
+            fallo: "No se pudo cambiar la fecha"
+        ) { try await HerramientasRepository.shared.moverDevolucion(prestamoId: id, dia: dia) }
+    }
+
+    func avisarle(_ prestamo: PrestamoHerramienta) async {
+        let id = prestamo.id
+        _ = await ejecutar(
+            hecho: "Se le avisó a \(SeguimientoHerramientas.primerNombre(prestamo)).",
+            fallo: "No se pudo avisar"
+        ) { try await HerramientasRepository.shared.recordarDevolucion(prestamoId: id) }
+        contarError()
     }
 
     func aprobarRenovacionDesdeHoja(_ renovacion: RenovacionHerramienta) async -> Bool {

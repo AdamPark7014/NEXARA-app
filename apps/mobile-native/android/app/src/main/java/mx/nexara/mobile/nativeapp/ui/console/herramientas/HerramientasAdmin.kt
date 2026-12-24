@@ -30,6 +30,7 @@ import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
@@ -53,6 +54,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.bg
 internal fun LazyListScope.bloquePorAprobar(
     prestamos: List<PrestamoHerramientaDto>,
     renovaciones: List<RenovacionPendienteDto>,
+    resumen: ResumenHerramientasDto?,
+    miId: Long?,
+    opera: Boolean,
     enviando: Boolean,
     onRevisar: (DialogoDeAlmacen) -> Unit,
 ) {
@@ -67,14 +71,20 @@ internal fun LazyListScope.bloquePorAprobar(
     if (prestamos.isNotEmpty()) {
         item(key = "aprobar-prestamos") {
             ListaDeHerramientas(prestamos) { prestamo ->
+                val detalles = resumen?.porAprobar?.firstOrNull { it.id == prestamo.id }
                 FilaPorAprobar(
                     titulo = HerramientasRules.tituloPrestamo(prestamo),
                     chip = "Por aprobar",
                     persona = HerramientasRules.personaDe(prestamo),
-                    detalle = HerramientasRules.datosDeRevision(prestamo),
+                    detalle = HerramientasRules.datosDeRevision(prestamo) +
+                        listOfNotNull(SeguimientoHerramientas.paraQue(detalles?.para)),
                     motivo = prestamo.reason,
+                    estorbo = detalles?.estorbo,
+                    esMio = SeguimientoHerramientas.esMio(prestamo, miId),
+                    opera = opera,
                     enviando = enviando,
                     onRevisar = { onRevisar(DialogoDeAlmacen.RevisarPrestamo(prestamo)) },
+                    onOtraFecha = { onRevisar(DialogoDeAlmacen.OtraFecha(prestamo)) },
                 )
             }
         }
@@ -88,6 +98,8 @@ internal fun LazyListScope.bloquePorAprobar(
                     persona = HerramientasRules.quienPideRenovacion(renovacion),
                     detalle = HerramientasRules.datosDeRevision(renovacion),
                     motivo = renovacion.renewalReason,
+                    esMio = renovacion.toolRequest?.let { SeguimientoHerramientas.esMio(it, miId) } ?: false,
+                    opera = opera,
                     enviando = enviando,
                     onRevisar = { onRevisar(DialogoDeAlmacen.RevisarRenovacion(renovacion)) },
                 )
@@ -105,6 +117,10 @@ private fun FilaPorAprobar(
     motivo: String?,
     enviando: Boolean,
     onRevisar: () -> Unit,
+    estorbo: String? = null,
+    esMio: Boolean = false,
+    opera: Boolean = true,
+    onOtraFecha: (() -> Unit)? = null,
 ) {
     FilaDeHerramienta {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -126,12 +142,26 @@ private fun FilaPorAprobar(
             motivo?.trim()?.takeIf { it.isNotEmpty() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            // Por qué no se podría entregar hoy: se dice antes de aprobar, no en la ventanilla.
+            estorbo?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                Text("$it.", style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+            }
         }
-        MoreBotonContorno(
-            onClick = onRevisar,
-            enabled = !enviando,
-            modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-        ) { Text("Revisar ›", fontWeight = FontWeight.SemiBold) }
+        when {
+            esMio -> Text("La pediste tú: la aprueba dirección.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            opera -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MoreBotonContorno(
+                    onClick = onRevisar,
+                    enabled = !enviando,
+                    modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
+                ) { Text("Revisar ›", fontWeight = FontWeight.SemiBold) }
+                onOtraFecha?.let {
+                    TextButton(onClick = it, enabled = !enviando, modifier = Modifier.heightIn(min = AlturaToque)) {
+                        Text("Otra fecha", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -199,6 +229,9 @@ private fun HojaRevisarSolicitud(
 internal fun LazyListScope.seccionEmpresa(
     prestamos: List<PrestamoHerramientaDto>,
     perfil: HerramientasRules.Perfil,
+    opera: Boolean,
+    detalles: ResumenHerramientasDto?,
+    miId: Long?,
     filtro: HerramientasRules.FiltroEmpresa,
     total: Int,
     consulta: String,
@@ -210,6 +243,8 @@ internal fun LazyListScope.seccionEmpresa(
     onEntregar: (PrestamoHerramientaDto) -> Unit,
     onRecibir: (PrestamoHerramientaDto) -> Unit,
     onOtroCodigo: (PrestamoHerramientaDto) -> Unit,
+    onOtraFecha: (PrestamoHerramientaDto) -> Unit,
+    onAvisar: (PrestamoHerramientaDto) -> Unit,
     /** «5 abiertos · 1 vencido» y si hay alguno vencido (en rojo). */
     resumen: String?,
     hayVencidos: Boolean,
@@ -261,16 +296,22 @@ internal fun LazyListScope.seccionEmpresa(
     }
     item(key = "empresa-lista") {
       ListaDeHerramientas(prestamos) { prestamo ->
+        val tarde = detalles?.tarde?.firstOrNull { it.id == prestamo.id }
         TarjetaPrestamoEmpresa(
             prestamo = prestamo,
             hoy = hoy,
             accion = HerramientasRules.accionAlmacen(prestamo, ahora)
-                .takeIf { HerramientasRules.puedeOperar(perfil) },
+                .takeIf { opera },
             enviando = enviando,
             onEntregar = { onEntregar(prestamo) },
             onRecibir = { onRecibir(prestamo) },
             onOtroCodigo = { onOtroCodigo(prestamo) },
-            onCorregido = onCorregido.takeIf { HerramientasRules.puedeOperar(perfil) },
+            para = SeguimientoHerramientas.paraQue(tarde?.para),
+            esMio = opera && HerramientasRules.estaAbierto(prestamo) && SeguimientoHerramientas.esMio(prestamo, miId),
+            avisado = SeguimientoHerramientas.yaSeLeAviso(tarde?.avisadoEl, ahora),
+            onAvisar = { onAvisar(prestamo) }.takeIf { opera && SeguimientoHerramientas.puedeAvisar(prestamo, miId, hoy) },
+            onOtraFecha = { onOtraFecha(prestamo) }.takeIf { opera && SeguimientoHerramientas.puedeMoverFecha(prestamo, miId) },
+            onCorregido = onCorregido.takeIf { opera },
         )
       }
     }
@@ -289,6 +330,11 @@ private fun TarjetaPrestamoEmpresa(
     onEntregar: () -> Unit,
     onRecibir: () -> Unit,
     onOtroCodigo: () -> Unit,
+    para: String? = null,
+    esMio: Boolean = false,
+    avisado: Boolean = false,
+    onAvisar: (() -> Unit)? = null,
+    onOtraFecha: (() -> Unit)? = null,
     onCorregido: (() -> Unit)? = null,
 ) {
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.takeIf { HerramientasRules.estaAbierto(prestamo) }
@@ -322,6 +368,7 @@ private fun TarjetaPrestamoEmpresa(
                 )
                 plazo?.let { NxStatusChip(it, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx()) }
             }
+            para?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
             listOfNotNull(
                 prestamo.damageDescription?.trim()?.takeIf { it.isNotEmpty() },
                 prestamo.adminNotes?.trim()?.takeIf { it.isNotEmpty() },
@@ -358,6 +405,23 @@ private fun TarjetaPrestamoEmpresa(
                 Text(hecha.etiqueta, color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
         }
+        if (onAvisar != null || onOtraFecha != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                onAvisar?.let {
+                    TextButton(onClick = it, enabled = !enviando && !avisado, modifier = Modifier.heightIn(min = AlturaToque)) {
+                        Text(if (avisado) "Ya se le avisó" else "Avisarle", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                onOtraFecha?.let {
+                    TextButton(onClick = it, enabled = !enviando, modifier = Modifier.heightIn(min = AlturaToque)) {
+                        Text("Otra fecha", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        if (esMio) {
+            Text("Es tuya: la fecha te la mueve dirección.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+        }
         if (onCorregido != null && prestamo.status in ESTADOS_CORREGIBLES) {
             CorregirBoton(
                 modulo = ModuloCorreccion.HERRAMIENTA,
@@ -378,6 +442,7 @@ internal fun LazyListScope.seccionInventario(
     prestamos: List<PrestamoHerramientaDto>,
     kits: List<KitAsignacionDto>,
     consulta: String,
+    hoy: LocalDate,
     onBuscar: (String) -> Unit,
     onBorrar: ((KitPiezaDto) -> Unit)? = null,
 ) {
@@ -411,7 +476,7 @@ internal fun LazyListScope.seccionInventario(
     }
     item(key = "inventario-lista") {
         ListaDeHerramientas(piezas) { pieza ->
-            val quien = HerramientasRules.quienLaTrae(pieza, prestamos, kits)
+            val quien = HerramientasRules.quienLaTrae(pieza, prestamos, kits, hoy)
             val (chip, tono) = HerramientasRules.chipDePieza(pieza, quien)
             FilaDeHerramienta {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -436,6 +501,9 @@ internal fun LazyListScope.seccionInventario(
                         )
                     }
                     if (quien != null) Text(quien, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                    SeguimientoHerramientas.paraQue(pieza.poseedor?.para)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     if (onBorrar != null && pieza.id != null) {
                         TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onBorrar(pieza) }) {
                             Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
@@ -475,17 +543,20 @@ internal sealed interface DialogoDeAlmacen {
     data class Entregar(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
     data class Recibir(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
     data class RevisarPrestamo(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
+    data class OtraFecha(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
     data class RevisarRenovacion(val renovacion: RenovacionPendienteDto) : DialogoDeAlmacen
 }
 
 @Composable
 internal fun DialogoAlmacen(
     dialogo: DialogoDeAlmacen,
+    hoy: LocalDate,
     enviando: Boolean,
     error: String?,
     onCerrar: () -> Unit,
     onEntregar: (PrestamoHerramientaDto, String?, List<GeoPhoto>) -> Unit,
     onRecibir: (PrestamoHerramientaDto, EvidenciaPrestamoRules.Condicion, String?, List<GeoPhoto>) -> Unit,
+    onMoverFecha: (PrestamoHerramientaDto, LocalDate) -> Unit,
     onAprobarPrestamo: (PrestamoHerramientaDto) -> Unit,
     onRechazarPrestamo: (PrestamoHerramientaDto, String) -> Unit,
     onAprobarRenovacion: (RenovacionPendienteDto) -> Unit,
@@ -510,6 +581,14 @@ internal fun DialogoAlmacen(
             error = error,
             onRecibir = { condicion, descripcion, fotos -> onRecibir(dialogo.prestamo, condicion, descripcion, fotos) },
             onCerrar = onCerrar,
+        )
+        is DialogoDeAlmacen.OtraFecha -> HojaOtraFecha(
+            prestamo = dialogo.prestamo,
+            hoy = hoy,
+            enviando = enviando,
+            error = error,
+            onCerrar = onCerrar,
+            onGuardar = { dia -> onMoverFecha(dialogo.prestamo, dia) },
         )
         is DialogoDeAlmacen.RevisarPrestamo -> HojaRevisarSolicitud(
             titulo = "Revisar préstamo",

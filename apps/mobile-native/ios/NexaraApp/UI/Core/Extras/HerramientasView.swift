@@ -164,15 +164,23 @@ struct HerramientasView: View {
                 trailing: "\(pendientes.count + renovaciones.count)"
             )
             NxAgrupadaLista(pendientes) { prestamo in
+                let detalles = vm.estado.resumen?.porAprobar?.first { $0.id == prestamo.id }
                 TarjetaPorAprobar(
                     prestamo: prestamo,
+                    para: SeguimientoHerramientas.paraQue(detalles?.para),
+                    estorbo: detalles?.estorbo,
+                    esMio: SeguimientoHerramientas.esMio(prestamo, miId: vm.miId),
+                    opera: vm.opera,
                     enviando: vm.estado.enviando,
-                    onRevisar: { abrir(.revisar(prestamo)) }
+                    onRevisar: { abrir(.revisar(prestamo)) },
+                    onOtraFecha: { abrir(.otraFecha(prestamo)) }
                 )
             }
             NxAgrupadaLista(renovaciones) { renovacion in
                 TarjetaRenovacion(
                     renovacion: renovacion,
+                    esMio: renovacion.toolRequest.map { SeguimientoHerramientas.esMio($0, miId: vm.miId) } ?? false,
+                    opera: vm.opera,
                     enviando: vm.estado.enviando,
                     onRevisar: { abrir(.revisarRenovacion(renovacion)) }
                 )
@@ -243,11 +251,17 @@ struct HerramientasView: View {
             }
         } else {
             NxAgrupadaLista(prestamos) { prestamo in
+                let tarde = vm.estado.resumen?.tarde?.first { $0.id == prestamo.id }
+                let puedeAvisar = vm.opera && SeguimientoHerramientas.puedeAvisar(prestamo, miId: vm.miId, hoy: vm.hoy)
+                let puedeMover = vm.opera && SeguimientoHerramientas.puedeMoverFecha(prestamo, miId: vm.miId)
                 TarjetaPrestamoEmpresa(
                     prestamo: prestamo,
                     hoy: vm.hoy,
                     // Dirección solo consulta: entregar y recibir son de la ventanilla.
-                    accion: vm.perfil == .administra ? HerramientasReglas.accionDePrestamo(prestamo) : nil,
+                    accion: vm.opera ? HerramientasReglas.accionDePrestamo(prestamo) : nil,
+                    para: SeguimientoHerramientas.paraQue(tarde?.para),
+                    esMio: vm.opera && HerramientasReglas.estaAbierto(prestamo) && SeguimientoHerramientas.esMio(prestamo, miId: vm.miId),
+                    avisado: SeguimientoHerramientas.yaSeLeAviso(tarde?.avisadoEl, ahora: vm.ahora),
                     enviando: vm.estado.enviando,
                     onAccion: { accion in
                         switch accion {
@@ -256,7 +270,9 @@ struct HerramientasView: View {
                         case .nuevoCodigo: Task { await vm.generarOtroCodigo(prestamo) }
                         }
                     },
-                    onCorregido: vm.perfil == .administra ? { Task { await vm.refrescar() } } : nil
+                    onAvisar: puedeAvisar ? { Task { await vm.avisarle(prestamo) } } : nil,
+                    onOtraFecha: puedeMover ? { abrir(.otraFecha(prestamo)) } : nil,
+                    onCorregido: vm.opera ? { Task { await vm.refrescar() } } : nil
                 )
             }
         }
@@ -308,7 +324,8 @@ struct HerramientasView: View {
                     quien: HerramientasReglas.quienLaTrae(
                         pieza,
                         prestamos: vm.estado.empresa,
-                        kits: vm.estado.kitsEmpresa
+                        kits: vm.estado.kitsEmpresa,
+                        hoy: vm.hoy
                     ),
                     onBorrar: vm.puedeBorrar ? { piezaPorBorrar = pieza } : nil
                 )
@@ -517,6 +534,8 @@ struct HerramientasView: View {
             HojaEntregarHerramienta(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
         case .recibir(let prestamo):
             HojaRecibirHerramienta(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
+        case .otraFecha(let prestamo):
+            HojaOtraFecha(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
         case .renovar(let prestamo):
             DialogoRenovarContenedor(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
         }

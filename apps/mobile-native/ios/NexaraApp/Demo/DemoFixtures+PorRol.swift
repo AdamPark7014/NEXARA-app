@@ -282,7 +282,9 @@ extension DemoStore {
         if parts.count == 1 { return (200, estado.prestamos) }
         switch sub {
         case "inventory" where parts.count == 2:
-            return (200, porRolInventarioOrdenado())
+            return (200, porRolInventarioConPoseedor())
+        case "resumen" where parts.count == 2:
+            return (200, porRolResumenHerramientas())
         case "inventory" where parts.count >= 3 && parts[2] == "search":
             return (200, porRolBuscar(query["q"] ?? ""))
         case "renewals" where parts.count >= 3 && parts[2] == "pending":
@@ -297,6 +299,56 @@ extension DemoStore {
         }
     }
 
+    private func porRolPara(_ prestamo: DemoJSON) -> Any {
+        (prestamo["id"] as? Int) == 6304
+            ? dj(["tipo": "PROYECTO", "nombre": "Renovación de site"]) as Any
+            : dj(["tipo": "OPERATIVO", "nombre": NSNull()]) as Any
+    }
+
+    private func porRolTarde(_ prestamo: DemoJSON) -> Int {
+        guard let dia = HerramientasReglas.fecha(prestamo["expectedReturnDate"] as? String) else { return 0 }
+        return max(0, HerramientasReglas.Dia.hoy(epoch).numero - dia.numero)
+    }
+
+    /// Como `conPoseedor` del servidor: cada pieza con quién la trae.
+    private func porRolInventarioConPoseedor() -> [DemoJSON] {
+        let estado = PorRolDemoEstado.shared
+        return porRolInventarioOrdenado().map { pieza -> DemoJSON in
+            var fila = pieza
+            let id = pieza["id"] as? Int
+            let suyo = { (estatus: String) in
+                estado.prestamos.first { ($0["inventoryItemId"] as? Int) == id && ($0["status"] as? String) == estatus }
+            }
+            if let prestamo = suyo("IN_USE") ?? suyo("APPROVED") {
+                let enUso = (prestamo["status"] as? String) == "IN_USE"
+                fila["poseedor"] = dj([
+                    "persona": porRolNulo(prestamo["usuario"]), "tipo": enUso ? "PRESTAMO" : "APARTADA",
+                    "prestamoId": porRolNulo(prestamo["id"]),
+                    "vuelve": String((prestamo["expectedReturnDate"] as? String ?? "").prefix(10)),
+                    "tarde": enUso ? porRolTarde(prestamo) : 0, "para": porRolPara(prestamo),
+                ])
+            } else if let kit = estado.kits.first(where: { ($0["inventoryItemId"] as? Int) == id }) {
+                fila["poseedor"] = dj(["persona": porRolNulo(kit["user"]), "tipo": "KIT", "tarde": 0])
+            }
+            return fila
+        }
+    }
+
+    /// `GET tool-requests/resumen`.
+    private func porRolResumenHerramientas() -> DemoJSON {
+        let prestamos = PorRolDemoEstado.shared.prestamos
+        let porAprobar = prestamos.filter { ($0["status"] as? String) == "PENDING" }.map { prestamo -> DemoJSON in
+            dj(["id": porRolNulo(prestamo["id"]), "para": porRolPara(prestamo), "estorbo": NSNull()])
+        }
+        let tarde = prestamos.filter { ($0["status"] as? String) == "IN_USE" && porRolTarde($0) > 0 }.map { prestamo -> DemoJSON in
+            dj([
+                "id": porRolNulo(prestamo["id"]), "para": porRolPara(prestamo),
+                "avisadoEl": porRolNulo(prestamo["avisadoEl"]),
+            ])
+        }
+        return dj(["porAprobar": porAprobar, "tarde": tarde, "puede": dj(["administrar": true])])
+    }
+
     /// Como `searchInventoryOptions`: solo lo libre, y sin nada escrito no contesta nada.
     private func porRolBuscar(_ consulta: String) -> [DemoJSON] {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -306,6 +358,13 @@ extension DemoStore {
             let textos = ["toolName", "model", "serialNumber", "codigoInterno", "barcode"]
                 .compactMap { pieza[$0] as? String }
             return textos.contains { $0.lowercased().contains(q) }
+        }.map { pieza -> DemoJSON in
+            var fila = pieza
+            fila["yaPedida"] = PorRolDemoEstado.shared.prestamos.contains { prestamo in
+                (prestamo["inventoryItemId"] as? Int) == (pieza["id"] as? Int)
+                    && ["PENDING", "APPROVED", "IN_USE"].contains(prestamo["status"] as? String ?? "")
+            }
+            return fila
         }
     }
 
@@ -390,10 +449,20 @@ extension DemoStore {
     /// escáner los atiende `routeHerramientas`.
     private func porRolAccionDePrestamo(id: Int, accion: String, json: DemoJSON) -> DemoRespuesta? {
         let estado = PorRolDemoEstado.shared
-        guard ["approve", "reject", "deliver", "return"].contains(accion),
+        guard ["approve", "reject", "deliver", "return", "mover-devolucion", "recordar"].contains(accion),
               let indice = estado.prestamos.firstIndex(where: { ($0["id"] as? Int) == id }) else { return nil }
         let pieza = estado.prestamos[indice]["inventoryItemId"]
         switch accion {
+        case "mover-devolucion":
+            let dia = json["dia"] as? String ?? ""
+            guard let nueva = HerramientasReglas.fecha(dia), !(nueva < HerramientasReglas.Dia.hoy(epoch)) else {
+                return porRolError(400, "Elige hoy o un día que venga")
+            }
+            estado.prestamos[indice]["expectedReturnDate"] = HerramientasReglas.fechaParaApi(nueva)
+            return (200, dj(["id": id, "vuelve": nueva.iso]))
+        case "recordar":
+            estado.prestamos[indice]["avisadoEl"] = DemoClock.iso(DemoClock.now)
+            return (200, dj(["ok": true]))
         case "approve":
             estado.prestamos[indice]["status"] = "APPROVED"
             estado.prestamos[indice]["pickupCode"] = "PK\(id % 1000)"

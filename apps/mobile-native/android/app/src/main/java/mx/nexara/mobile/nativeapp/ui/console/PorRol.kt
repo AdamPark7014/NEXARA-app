@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.SessionUser
  */
 object PorRol {
     private const val TOOLS_MANAGE = "tools.manage"
+    private const val TOOLS_INVENTORY = "tools.inventory"
     private const val STOCK_MANAGE = "stock.manage"
     private const val VEHICLES_INVENTORY = "vehicles.inventory"
 
@@ -39,6 +40,10 @@ object PorRol {
     /** Iván y el nivel alto: aprueban préstamos, entregan, reciben y dan de alta herramientas. */
     fun administraHerramientas(user: SessionUser?): Boolean =
         puedeBorrarDefinitivo(user) || (!esDireccion(user) && tiene(user, TOOLS_MANAGE))
+
+    /** Los mandos: ven el inventario y los préstamos de todos, sin aprobar ni entregar. También piden lo suyo. */
+    fun consultaHerramientas(user: SessionUser?): Boolean =
+        !esDireccion(user) && !administraHerramientas(user) && tiene(user, TOOLS_INVENTORY)
 
     /** Iván y el nivel alto: escanean, dan de alta artículos y registran entradas y salidas. */
     fun operaAlmacen(user: SessionUser?): Boolean =
@@ -71,6 +76,7 @@ object PorRol {
             CoreExtraModule.HERRAMIENTAS -> when {
                 administraHerramientas(user) -> "Aprueba préstamos, entrega, recibe y da de alta."
                 direccion -> "Préstamos de toda la empresa e inventario."
+                consultaHerramientas(user) -> "Quién trae cada herramienta, pide préstamo y revisa tu kit."
                 else -> "Pide préstamo, revisa tu kit y reporta daños."
             }
             CoreExtraModule.VEHICULOS -> when {

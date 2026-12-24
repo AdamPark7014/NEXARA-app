@@ -45,13 +45,15 @@ object HerramientasRules {
 
     /**
      * Adam (04-11-2026): el CEO ve lo administrativo sin escáner, Iván da de alta y aprueba, y la gente
-     * solo pide. Lo decide `PorRol`; aquí está qué le toca a cada uno.
+     * solo pide. Los mandos (`tools.inventory`) además consultan quién trae cada pieza, como en la web.
+     * Lo decide `PorRol`; aquí está qué le toca a cada uno.
      */
-    enum class Perfil { DIRECCION, ADMINISTRA, PERSONAL }
+    enum class Perfil { DIRECCION, ADMINISTRA, CONSULTA, PERSONAL }
 
-    fun perfil(esDireccion: Boolean, administra: Boolean): Perfil = when {
+    fun perfil(esDireccion: Boolean, administra: Boolean, consulta: Boolean = false): Perfil = when {
         esDireccion -> Perfil.DIRECCION
         administra -> Perfil.ADMINISTRA
+        consulta -> Perfil.CONSULTA
         else -> Perfil.PERSONAL
     }
 
@@ -67,6 +69,7 @@ object HerramientasRules {
         Perfil.DIRECCION -> listOf(Vista.EMPRESA, Vista.INVENTARIO)
         // «Por aprobar» no es una pestaña: vive arriba de «Préstamos», como en iPhone.
         Perfil.ADMINISTRA -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS)
+        Perfil.CONSULTA -> listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS)
         Perfil.PERSONAL -> listOf(Vista.KIT, Vista.PRESTAMOS)
     }
 
@@ -81,7 +84,7 @@ object HerramientasRules {
 
     fun botonPrincipal(perfil: Perfil, vista: Vista): BotonPrincipal? = when {
         perfil == Perfil.ADMINISTRA && vista == Vista.INVENTARIO -> BotonPrincipal.NUEVA_HERRAMIENTA
-        perfil == Perfil.PERSONAL || (perfil == Perfil.ADMINISTRA && vista == Vista.PRESTAMOS) -> BotonPrincipal.PEDIR_PRESTAMO
+        perfil == Perfil.PERSONAL || perfil == Perfil.CONSULTA || (perfil == Perfil.ADMINISTRA && vista == Vista.PRESTAMOS) -> BotonPrincipal.PEDIR_PRESTAMO
         else -> null
     }
 
@@ -498,14 +501,16 @@ object HerramientasRules {
     }
 
     /**
-     * `GET inventory` no dice quién trae cada pieza: se cruza con los préstamos abiertos y los kits.
+     * El inventario ya trae `poseedor`; con un servidor viejo se cruza con los préstamos abiertos y los kits.
      * `null` = ninguna de las dos la tiene a nombre de alguien: basta con su chip.
      */
     fun quienLaTrae(
         pieza: KitPiezaDto,
         prestamos: List<PrestamoHerramientaDto>,
         kits: List<KitAsignacionDto>,
+        hoy: LocalDate = NxReloj.hoy(),
     ): String? {
+        SeguimientoHerramientas.quienLaTrae(pieza.poseedor, hoy)?.let { return it }
         val id = pieza.id
         if (id != null) {
             prestamos.firstOrNull { it.inventoryItemId == id && clave(it.status) == "IN_USE" }?.let {
@@ -523,6 +528,7 @@ object HerramientasRules {
 
     /** El chip de una pieza del inventario: en qué anda, sin repetir el nombre de quien la trae. */
     fun chipDePieza(pieza: KitPiezaDto, quien: String?): Pair<String, Tono> = when {
+        (pieza.poseedor?.tarde ?: 0) > 0 -> "No ha vuelto" to Tono.PELIGRO
         clave(pieza.status) == "ASSIGNED" -> (if (quien?.startsWith("En el kit") == true) "En kit" else "En préstamo") to Tono.MARCA
         // Libre en el inventario pero ya prometida a alguien (préstamo aprobado, todavía sin recoger).
         clave(pieza.status) == "AVAILABLE" && quien?.startsWith("Reservada") == true -> "Reservada" to Tono.INFO
@@ -626,6 +632,7 @@ object HerramientasRules {
     fun limite(perfil: Perfil): String = when (perfil) {
         Perfil.DIRECCION -> "Aquí solo consultas. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
         Perfil.ADMINISTRA -> "Asignar kits, imprimir etiquetas y dictaminar daños se hacen desde la computadora."
+        Perfil.CONSULTA -> "Aquí consultas quién trae cada herramienta y pides la tuya. Aprobar y entregar lo hace almacén."
         Perfil.PERSONAL -> "Aquí pides, renuevas y reportas daños. Aprobar y entregar lo hace almacén."
     }
 }

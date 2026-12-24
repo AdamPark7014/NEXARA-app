@@ -36,7 +36,10 @@ enum HerramientasReglas {
     /// correo; quien administra, porque trae `tools.manage` sin ser dirección; los demás
     /// son personal. Es pista para no enseñar botones de más: quien decide es el API.
     enum Perfil: Hashable {
-        case direccion, administra, personal
+        case direccion, administra
+        /// Los mandos (`tools.inventory`): ven quién trae cada pieza, sin decidir, y piden lo suyo.
+        case consulta
+        case personal
     }
 
     /// Las pestañas de la pantalla. Cada perfil ve las suyas (`vistas(_:)`) y abre en la primera.
@@ -223,6 +226,7 @@ enum HerramientasReglas {
     /// El chip de una pieza del inventario: lo que está pasando con ella, dicho en una palabra. Una
     /// pieza asignada que trae alguien por un préstamo es «En préstamo»; la que vive en un kit, «En kit».
     static func chipDePieza(_ pieza: PiezaDeInventario, quien: String?) -> (texto: String, tono: Tono) {
+        if (pieza.poseedor?.tarde ?? 0) > 0 { return ("No ha vuelto", .peligro) }
         if clave(pieza.status) == "ASSIGNED" {
             if let quien, quien.hasPrefix("En el kit") { return ("En kit", .marca) }
             return ("En préstamo", .marca)
@@ -500,7 +504,8 @@ enum HerramientasReglas {
 
     static func perfil(esDireccion: Bool, permisos: [String]) -> Perfil {
         if esDireccion { return .direccion }
-        return permisos.contains("tools.manage") ? .administra : .personal
+        if permisos.contains("tools.manage") { return .administra }
+        return permisos.contains("tools.inventory") ? .consulta : .personal
     }
 
     static func perfil(de usuario: SessionUser?) -> Perfil {
@@ -517,6 +522,7 @@ enum HerramientasReglas {
         case .direccion: return [.prestamosEmpresa, .inventario]
         // «Por aprobar» ya no es una pestaña: vive arriba de «Préstamos» (cuatro pestañas como máximo).
         case .administra: return [.prestamosEmpresa, .inventario, .kit, .prestamos]
+        case .consulta: return [.inventario, .prestamosEmpresa, .kit, .prestamos]
         case .personal: return [.kit, .prestamos]
         }
     }
@@ -531,7 +537,7 @@ enum HerramientasReglas {
     /// Dirección administra, no pide: el servidor se lo rechaza (`assertCanCreateToolLoan`).
     static func botonPrincipal(_ perfil: Perfil, vista: Vista) -> BotonPrincipal? {
         switch (perfil, vista) {
-        case (.personal, _), (.administra, .prestamos): return .pedirPrestamo
+        case (.personal, _), (.consulta, _), (.administra, .prestamos): return .pedirPrestamo
         case (.administra, .inventario): return .nuevaHerramienta
         default: return nil
         }
@@ -544,6 +550,8 @@ enum HerramientasReglas {
             return "Aquí solo consultas: toda la empresa. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
         case .administra:
             return "Asignar kits, dictaminar daños y dar de baja piezas se hacen desde la computadora."
+        case .consulta:
+            return "Aquí consultas quién trae cada herramienta y pides la tuya. Aprobar y entregar lo hace almacén."
         case .personal:
             return "Tú pides y reportas. Aprobar, entregar y recibir lo hace quien opera el almacén."
         }
@@ -646,13 +654,15 @@ enum HerramientasReglas {
         ].compactMap { $0 }
     }
 
-    /// El inventario del API no dice quién la tiene: se cruza con los préstamos y los kits.
+    /// El inventario ya trae `poseedor`; con un servidor viejo se cruza con los préstamos y los kits.
     /// `nil` = ninguna de las dos fuentes la tiene a nombre de alguien.
     static func quienLaTrae(
         _ pieza: PiezaDeInventario,
         prestamos: [PrestamoHerramienta],
-        kits: [KitAsignacion]
+        kits: [KitAsignacion],
+        hoy: Dia = Dia.hoy()
     ) -> String? {
+        if let quien = SeguimientoHerramientas.quienLaTrae(pieza.poseedor, hoy: hoy) { return quien }
         let suyos = prestamos.filter { $0.inventoryItemId == pieza.id }
         if let enUso = suyos.first(where: { clave($0.status) == "IN_USE" }) {
             return "La trae \(nombreDe(enUso))"

@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
 import mx.nexara.mobile.nativeapp.data.api.HerramientasApi
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
+import mx.nexara.mobile.nativeapp.data.api.MoverDevolucionBody
 import mx.nexara.mobile.nativeapp.data.api.PedirPrestamoBody
 import mx.nexara.mobile.nativeapp.data.api.PedirRenovacionBody
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
@@ -17,6 +18,7 @@ import mx.nexara.mobile.nativeapp.data.api.RechazarPrestamoBody
 import mx.nexara.mobile.nativeapp.data.api.RechazarRenovacionBody
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.ReportarDanioBody
+import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
 import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.data.api.textoMultipart
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
@@ -157,6 +159,8 @@ class HerramientasRepository(context: Context) {
         val renovaciones: List<RenovacionPendienteDto> = emptyList(),
         val inventario: List<KitPiezaDto> = emptyList(),
         val kits: List<KitAsignacionDto> = emptyList(),
+        /** `null` si no llegó (un servidor viejo no lo tiene): la pantalla sigue, sin esos detalles. */
+        val resumen: ResumenHerramientasDto? = null,
         val falloPrestamos: Throwable? = null,
         val falloRenovaciones: Throwable? = null,
         val falloInventario: Throwable? = null,
@@ -171,6 +175,7 @@ class HerramientasRepository(context: Context) {
         }
         val inventario = async { runCatching { api.inventario() } }
         val kits = async { runCatching { api.kitsDeLaEmpresa() } }
+        val resumen = async { runCatching { api.resumen() } }
         val leidosPrestamos = prestamos.await()
         val leidasRenovaciones = renovaciones.await()
         val leidoInventario = inventario.await()
@@ -179,6 +184,7 @@ class HerramientasRepository(context: Context) {
             renovaciones = leidasRenovaciones.getOrDefault(emptyList()),
             inventario = leidoInventario.getOrDefault(emptyList()),
             kits = kits.await().getOrDefault(emptyList()),
+            resumen = resumen.await().getOrNull(),
             falloPrestamos = leidosPrestamos.exceptionOrNull(),
             falloRenovaciones = leidasRenovaciones.exceptionOrNull(),
             falloInventario = leidoInventario.exceptionOrNull(),
@@ -191,6 +197,14 @@ class HerramientasRepository(context: Context) {
 
     suspend fun rechazarPrestamo(id: Long, motivo: String) {
         apiSinCola.rechazarPrestamo(id, RechazarPrestamoBody(motivo.trim())).close()
+    }
+
+    suspend fun moverDevolucion(id: Long, dia: LocalDate) {
+        apiSinCola.moverDevolucion(id, MoverDevolucionBody(dia.toString())).close()
+    }
+
+    suspend fun recordarDevolucion(id: Long) {
+        apiSinCola.recordarDevolucion(id).close()
     }
 
     suspend fun aprobarRenovacion(id: Long) {

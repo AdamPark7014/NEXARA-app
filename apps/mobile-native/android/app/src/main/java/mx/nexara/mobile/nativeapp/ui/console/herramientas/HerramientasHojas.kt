@@ -171,7 +171,7 @@ internal fun HojaPedirPrestamo(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { pieza = opcion }
+                                .clickable(enabled = opcion.yaPedida != true) { pieza = opcion }
                                 .padding(vertical = 10.dp),
                         ) {
                             Text(
@@ -184,6 +184,10 @@ internal fun HojaPedirPrestamo(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = NxColors.Muted,
                             )
+                            // El servidor no acepta dos solicitudes de la misma pieza: se dice antes de llenar la hoja.
+                            if (opcion.yaPedida == true) {
+                                Text("Alguien ya la pidió", style = MaterialTheme.typography.labelMedium, color = NxColors.WarningText)
+                            }
                         }
                     }
                 }

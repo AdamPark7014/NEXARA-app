@@ -71,6 +71,19 @@ class HerramientasPorRolTest {
     }
 
     @Test
+    fun `los mandos consultan el inventario y tambien piden lo suyo`() {
+        assertEquals(Perfil.CONSULTA, HerramientasRules.perfil(esDireccion = false, administra = false, consulta = true))
+        assertEquals(Perfil.ADMINISTRA, HerramientasRules.perfil(esDireccion = false, administra = true, consulta = true))
+        assertEquals(
+            listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS),
+            HerramientasRules.vistas(Perfil.CONSULTA),
+        )
+        Vista.entries.forEach { assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.CONSULTA, it)) }
+        assertFalse(HerramientasRules.puedeOperar(Perfil.CONSULTA))
+        assertFalse(HerramientasRules.muestraEscaner(Perfil.CONSULTA))
+    }
+
+    @Test
     fun `el escaner solo le sale a quien entrega y recibe`() {
         assertTrue(HerramientasRules.muestraEscaner(Perfil.ADMINISTRA))
         assertFalse(HerramientasRules.muestraEscaner(Perfil.DIRECCION))

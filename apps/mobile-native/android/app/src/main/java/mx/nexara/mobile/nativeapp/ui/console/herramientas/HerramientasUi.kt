@@ -39,8 +39,10 @@ import java.time.Instant
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -378,6 +380,59 @@ private fun CodigoDeRecoleccion(codigo: String, caduca: String) {
                 style = MaterialTheme.typography.labelSmall,
                 color = NxColors.Muted,
             )
+        }
+    }
+}
+
+/** «Otra fecha» (quien administra): cambia el día en que vuelve; un toque para lo de siempre, calendario para lo demás. */
+@Composable
+internal fun HojaOtraFecha(
+    prestamo: PrestamoHerramientaDto,
+    hoy: LocalDate,
+    enviando: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onGuardar: (LocalDate) -> Unit,
+) {
+    val atajos = remember(prestamo.id) { SeguimientoHerramientas.atajos(prestamo, hoy) }
+    var texto by remember(prestamo.id) { mutableStateOf(atajos.first().second.toString()) }
+    val dia = HerramientasRules.fecha(texto)
+    val falla = SeguimientoHerramientas.fallaDeFecha(dia, prestamo, hoy)
+
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Otra fecha",
+        etiquetaAccion = if (enviando) "Guardando…" else "Guardar fecha",
+        onAccion = { dia?.let(onGuardar) },
+        accionHabilitada = !enviando && falla == null,
+        accionCargando = enviando,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(HerramientasRules.tituloPrestamo(prestamo), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                HerramientasRules.fecha(prestamo.expectedReturnDate)?.let {
+                    Text(
+                        "${HerramientasRules.personaDe(prestamo)} la devolvería ${SeguimientoHerramientas.elDia(it, hoy)}. Le llega un aviso con el día nuevo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                    )
+                }
+            }
+            FilaDeChips {
+                atajos.forEach { (etiqueta, fecha) ->
+                    NxFilterChip(
+                        selected = fecha == dia,
+                        onClick = { texto = fecha.toString() },
+                        enabled = !enviando,
+                        label = { Text(etiqueta) },
+                        modifier = Modifier.heightIn(min = AlturaToque),
+                    )
+                }
+            }
+            DatePickerField(label = "Se devuelve el", value = texto, onValueChange = { texto = it })
+            (falla ?: error)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = if (falla != null) NxColors.WarningText else NxColors.DangerText)
+            }
         }
     }
 }

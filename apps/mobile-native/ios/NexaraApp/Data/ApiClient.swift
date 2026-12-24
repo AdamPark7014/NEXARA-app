@@ -377,6 +377,7 @@ final class ApiClient {
         if path.hasPrefix("tool-requests/") {
             return path.hasSuffix("/deliver") || path.hasSuffix("/return")
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")
+                || path.hasSuffix("/mover-devolucion") || path.hasSuffix("/recordar")
         }
         // Reuniones (20-12-2026): convocar, cerrar, cancelar, pasar lista y registrar acuerdos necesitan la respuesta
         // del servidor (a quién convoca, qué rol puede); encolados caerían horas después sobre una junta que ya cambió.

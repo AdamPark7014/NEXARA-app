@@ -17,6 +17,7 @@ enum HojaDeHerramientas: Identifiable {
     case entregar(PrestamoHerramienta)
     case recibir(PrestamoHerramienta)
     case renovar(PrestamoHerramienta)
+    case otraFecha(PrestamoHerramienta)
 
     var id: String {
         switch self {
@@ -28,6 +29,7 @@ enum HojaDeHerramientas: Identifiable {
         case .entregar(let prestamo): return "entregar-\(prestamo.id)"
         case .recibir(let prestamo): return "recibir-\(prestamo.id)"
         case .renovar(let prestamo): return "renovar-\(prestamo.id)"
+        case .otraFecha(let prestamo): return "otra-fecha-\(prestamo.id)"
         }
     }
 }
@@ -280,12 +282,83 @@ struct HojaRecibirHerramienta: View {
     }
 }
 
+// MARK: - Otra fecha
+
+/// «Otra fecha» (quien administra): un toque para lo de siempre, calendario para lo demás.
+struct HojaOtraFecha: View {
+    @ObservedObject var vm: HerramientasViewModel
+    let prestamo: PrestamoHerramienta
+    let onCerrar: () -> Void
+
+    @State private var texto: String
+
+    init(vm: HerramientasViewModel, prestamo: PrestamoHerramienta, onCerrar: @escaping () -> Void) {
+        self.vm = vm
+        self.prestamo = prestamo
+        self.onCerrar = onCerrar
+        _texto = State(initialValue: SeguimientoHerramientas.atajos(prestamo, hoy: vm.hoy).first?.fecha.iso ?? "")
+    }
+
+    var body: some View {
+        let dia = HerramientasReglas.fecha(texto)
+        let falla = SeguimientoHerramientas.fallaDeFecha(dia, prestamo: prestamo, hoy: vm.hoy)
+        let enviando = vm.estado.enviando
+        let atajos = SeguimientoHerramientas.atajos(prestamo, hoy: vm.hoy)
+
+        NxSheet(
+            title: "Otra fecha",
+            actionLabel: enviando ? "Guardando…" : "Guardar fecha",
+            actionEnabled: falla == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falla,
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { onCerrar() } },
+            onAction: {
+                guard let dia else { return }
+                Task { if await vm.moverFecha(prestamo, dia: dia) { onCerrar() } }
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(HerramientasReglas.tituloPrestamo(prestamo))
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let vigente = HerramientasReglas.fecha(prestamo.expectedReturnDate) {
+                        Text("\(HerramientasReglas.nombreDe(prestamo)) la devolvería \(SeguimientoHerramientas.elDia(vigente, hoy: vm.hoy)). Le llega un aviso con el día nuevo.")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+
+                OpcionesEnChips(
+                    opciones: atajos.map { (valor: $0.fecha.iso, texto: $0.etiqueta) },
+                    elegida: texto,
+                    onElegir: { if !enviando { texto = $0 } }
+                )
+                NxFechaCampo(label: "Se devuelve el", value: $texto, permitirLimpiar: false)
+
+                if let error = vm.estado.accionError {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Pedir préstamo
 
 /// Un resultado de la búsqueda: nombre y datos, con su flecha. El nombre es lo que lee VoiceOver.
 private struct FilaDeResultado: View {
     let titulo: String
     let detalle: String?
+    /// Por qué no se puede elegir; con texto, la fila se ve pero no se toca.
+    var impedimento: String? = nil
     let onClick: () -> Void
 
     var body: some View {
@@ -304,12 +377,19 @@ private struct FilaDeResultado: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if let impedimento {
+                        Text(impedimento)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.warningText)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
+                if impedimento == nil {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 8)
@@ -317,8 +397,9 @@ private struct FilaDeResultado: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(impedimento != nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(titulo)
+        .accessibilityLabel(impedimento.map { "\(titulo). \($0)" } ?? titulo)
         .accessibilityHint(detalle ?? "")
     }
 }
@@ -421,6 +502,8 @@ struct PedirPrestamoView: View {
                     FilaDeResultado(
                         titulo: HerramientasReglas.tituloPieza(opcion),
                         detalle: HerramientasReglas.renglonesPieza(opcion).joined(separator: " · "),
+                        // El servidor no acepta dos solicitudes de la misma pieza: se dice antes de llenar la hoja.
+                        impedimento: opcion.yaPedida ? "Alguien ya la pidió" : nil,
                         onClick: { pieza = opcion }
                     )
                 }

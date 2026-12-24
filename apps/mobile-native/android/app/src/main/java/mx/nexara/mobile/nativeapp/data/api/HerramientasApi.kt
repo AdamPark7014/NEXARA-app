@@ -49,7 +49,51 @@ data class KitPiezaDto(
     val barcode: String? = null,
     /** `AVAILABLE` | `ASSIGNED` | `IN_REPAIR` | `RETIRED`. */
     val status: String? = null,
+    /** Quién la trae y hasta cuándo. Solo en `GET tool-requests/inventory`; un servidor viejo no lo manda. */
+    val poseedor: PoseedorDto? = null,
+    /** Está en almacén, pero alguien ya la pidió. Solo en `inventory/search`. */
+    val yaPedida: Boolean? = null,
 )
+
+/** Para qué se pidió: `PROYECTO` | `SERVICIO` | `OPERATIVO` | `ACTIVIDAD`, con el nombre de lo suyo. */
+data class ParaQuePrestamoDto(val tipo: String? = null, val nombre: String? = null)
+
+/** Quién trae una pieza. [tipo]: `PRESTAMO` | `KIT` | `APARTADA`. [vuelve] es un día de México, `AAAA-MM-DD`. */
+data class PoseedorDto(
+    val persona: HerramientaPersonaDto? = null,
+    val tipo: String? = null,
+    val prestamoId: Long? = null,
+    val vuelve: String? = null,
+    val tarde: Int? = null,
+    val para: ParaQuePrestamoDto? = null,
+)
+
+/** `GET tool-requests/resumen`: lo que las listas no dicen (qué estorba para entregar, cuándo se le avisó a quien va tarde). */
+data class ResumenHerramientasDto(
+    val hoy: String? = null,
+    val porAprobar: List<SolicitudHerramientaResumenDto>? = null,
+    val tarde: List<TardeResumenDto>? = null,
+    val puede: PuedeHerramientasDto? = null,
+)
+
+data class SolicitudHerramientaResumenDto(
+    val id: Long? = null,
+    val desde: String? = null,
+    val hasta: String? = null,
+    val para: ParaQuePrestamoDto? = null,
+    val estorbo: String? = null,
+)
+
+data class TardeResumenDto(
+    val id: Long? = null,
+    val dias: Int? = null,
+    val para: ParaQuePrestamoDto? = null,
+    val avisadoEl: String? = null,
+)
+
+data class PuedeHerramientasDto(val administrar: Boolean? = null)
+
+data class MoverDevolucionBody(val dia: String)
 
 /**
  * Un parte de daño o incidencia sobre una herramienta del kit.
@@ -250,10 +294,22 @@ interface HerramientasApi {
     @GET("tool-requests")
     suspend fun prestamosDeLaEmpresa(): List<PrestamoHerramientaDto>
 
+    /** `GET tool-requests/resumen` (`tools.manage` o `tools.inventory`). */
+    @GET("tool-requests/resumen")
+    suspend fun resumen(): ResumenHerramientasDto
+
+    /** Otra fecha de devolución: vale para lo que se pide y para lo que ya anda fuera. A la persona se le avisa. */
+    @POST("tool-requests/{id}/mover-devolucion")
+    suspend fun moverDevolucion(@Path("id") id: Long, @Body body: MoverDevolucionBody): ResponseBody
+
+    /** «Avisarle» a quien no la ha devuelto; el servidor acepta uno por hora. */
+    @POST("tool-requests/{id}/recordar")
+    suspend fun recordarDevolucion(@Path("id") id: Long): ResponseBody
+
     @GET("tool-requests/renewals/pending")
     suspend fun renovacionesPendientes(): List<RenovacionPendienteDto>
 
-    /** `GET tool-requests/inventory` (`tools.manage`): no dice quién la trae. */
+    /** `GET tool-requests/inventory` (`tools.manage` o `tools.inventory`): cada pieza con su `poseedor`. */
     @GET("tool-requests/inventory")
     suspend fun inventario(): List<KitPiezaDto>
 

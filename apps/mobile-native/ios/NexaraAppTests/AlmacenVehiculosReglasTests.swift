@@ -110,7 +110,7 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
 
     func testHerramientas_sinNombresPropiosEnLosTextosDeInterfaz() {
         XCTAssertFalse(HerramientasReglas.vacioBusquedaTexto(consulta: "taladro").contains("Iván"))
-        for perfil in [HerramientasReglas.Perfil.direccion, .administra, .personal] {
+        for perfil in [HerramientasReglas.Perfil.direccion, .administra, .consulta, .personal] {
             XCTAssertFalse(HerramientasReglas.limite(perfil).contains("Iván"))
         }
         XCTAssertTrue(HerramientasReglas.limite(.direccion).hasPrefix("Aquí solo consultas"))

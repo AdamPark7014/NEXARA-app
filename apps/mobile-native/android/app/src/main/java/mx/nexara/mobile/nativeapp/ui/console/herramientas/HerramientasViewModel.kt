@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.EscaneoRepository
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
@@ -54,6 +55,8 @@ data class HerramientasUiState(
     val inventario: List<KitPiezaDto> = emptyList(),
     /** Los kits de la empresa: solo para decir quién trae cada pieza del inventario. */
     val kitsEmpresa: List<KitAsignacionDto> = emptyList(),
+    /** Lo que las listas no dicen: estorbos, para qué y a quién ya se le avisó. */
+    val resumen: ResumenHerramientasDto? = null,
     val cargado: Boolean = false,
     /** Prórroga en curso: el diálogo se bloquea mientras tanto. */
     val enviando: Boolean = false,
@@ -84,8 +87,15 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Se lee una vez: la sesión no cambia con la pantalla abierta, y el servidor decide de todos modos. */
     val perfil: HerramientasRules.Perfil = AuthRepository(app.applicationContext).loadSession().let { sesion ->
-        HerramientasRules.perfil(PorRol.direccionQueConsulta(sesion), PorRol.administraHerramientas(sesion))
+        HerramientasRules.perfil(
+            esDireccion = PorRol.direccionQueConsulta(sesion),
+            administra = PorRol.administraHerramientas(sesion),
+            consulta = PorRol.consultaHerramientas(sesion),
+        )
     }
+
+    /** Para no ofrecerle a nadie que decida lo suyo. */
+    val miId: Long? = AuthRepository(app.applicationContext).loadSession()?.id
 
     /** Christian, Getzemani y Adam: ven «Borrar para siempre». El servidor lo vuelve a revisar. */
     val puedeBorrar: Boolean = PorRol.puedeBorrarDefinitivo(AuthRepository(app.applicationContext).loadSession())
@@ -190,6 +200,7 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
                     renovaciones = empresa?.renovaciones.orEmpty(),
                     inventario = empresa?.inventario.orEmpty(),
                     kitsEmpresa = empresa?.kits.orEmpty(),
+                    resumen = empresa?.resumen,
                     cargado = true,
                 )
             }
@@ -337,6 +348,25 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         repo.rechazarPrestamo(prestamo.id, motivo)
         "Préstamo rechazado."
+    }
+
+    /** «Otra fecha»: cambia el día en que vuelve, sin rechazar ni volver a pedir. */
+    fun moverFecha(prestamo: PrestamoHerramientaDto, dia: LocalDate, onListo: () -> Unit) = accion(
+        fallo = "No se pudo cambiar la fecha",
+        enDialogo = true,
+        onListo = onListo,
+    ) {
+        repo.moverDevolucion(prestamo.id, dia)
+        SeguimientoHerramientas.avisoDeFecha(prestamo, dia, hoy)
+    }
+
+    fun avisarle(prestamo: PrestamoHerramientaDto) = accion(
+        fallo = "No se pudo avisar",
+        enDialogo = false,
+        onListo = {},
+    ) {
+        repo.recordarDevolucion(prestamo.id)
+        "Se le avisó a ${SeguimientoHerramientas.primerNombre(prestamo)}."
     }
 
     fun aprobarRenovacion(renovacion: RenovacionPendienteDto, onListo: () -> Unit) {

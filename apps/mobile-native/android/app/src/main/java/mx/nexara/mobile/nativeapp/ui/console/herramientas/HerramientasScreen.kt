@@ -120,6 +120,8 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
             hoy,
         )
     }
+    // La cuenta técnica entra como quien administra, pero el servidor no la deja decidir: él lo dice.
+    val opera = HerramientasRules.puedeOperar(perfil) && state.resumen?.puede?.administrar != false
     val inventarioVisible = remember(state.inventario, consulta) {
         HerramientasRules.buscarInventario(state.inventario, consulta)
     }
@@ -222,14 +224,25 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                             filtroEmpresa == HerramientasRules.FiltroEmpresa.ABIERTOS && consulta.isBlank() &&
                             (porAprobar.isNotEmpty() || state.renovaciones.isNotEmpty())
                         if (hayPorAprobar) {
-                            bloquePorAprobar(porAprobar, state.renovaciones, state.enviando, onRevisar = {
-                                vm.limpiarAccionError()
-                                dialogoAlmacen = it
-                            })
+                            bloquePorAprobar(
+                                prestamos = porAprobar,
+                                renovaciones = state.renovaciones,
+                                resumen = state.resumen,
+                                miId = vm.miId,
+                                opera = opera,
+                                enviando = state.enviando,
+                                onRevisar = {
+                                    vm.limpiarAccionError()
+                                    dialogoAlmacen = it
+                                },
+                            )
                         }
                         seccionEmpresa(
                         prestamos = empresaVisibles,
                         perfil = perfil,
+                        opera = opera,
+                        detalles = state.resumen,
+                        miId = vm.miId,
                         filtro = filtroEmpresa,
                         total = state.empresa.size,
                         consulta = consulta,
@@ -241,6 +254,11 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         onEntregar = { dialogoAlmacen = DialogoDeAlmacen.Entregar(it) },
                         onRecibir = { dialogoAlmacen = DialogoDeAlmacen.Recibir(it) },
                         onOtroCodigo = vm::generarOtroCodigo,
+                        onOtraFecha = {
+                            vm.limpiarAccionError()
+                            dialogoAlmacen = DialogoDeAlmacen.OtraFecha(it)
+                        },
+                        onAvisar = vm::avisarle,
                         onCorregido = { vm.refrescar() },
                         resumen = HerramientasRules.resumenPrestamos(state.empresa, hoy),
                         hayVencidos = state.empresa.any { HerramientasRules.estaVencido(it, hoy) },
@@ -255,6 +273,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         prestamos = state.empresa,
                         kits = state.kitsEmpresa,
                         consulta = consulta,
+                        hoy = hoy,
                         onBuscar = vm::buscar,
                         onBorrar = if (vm.puedeBorrar) { pieza -> porBorrar = pieza } else null,
                     )
@@ -330,9 +349,11 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
         }
         DialogoAlmacen(
             dialogo = abierto,
+            hoy = hoy,
             enviando = state.enviando,
             error = state.accionError,
             onCerrar = cerrar,
+            onMoverFecha = { p, dia -> vm.moverFecha(p, dia) { dialogoAlmacen = null } },
             onEntregar = { p, codigo, fotos -> vm.entregar(p, codigo, fotos) { dialogoAlmacen = null } },
             onRecibir = { p, condicion, descripcion, fotos ->
                 vm.recibir(p, condicion, descripcion, fotos) { dialogoAlmacen = null }
