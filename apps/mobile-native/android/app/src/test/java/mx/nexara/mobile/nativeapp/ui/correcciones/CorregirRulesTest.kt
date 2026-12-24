@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.correcciones
 
 import mx.nexara.mobile.nativeapp.data.correcciones.CampoCorreccionDto
 import mx.nexara.mobile.nativeapp.data.correcciones.CorreccionesDto
+import mx.nexara.mobile.nativeapp.data.correcciones.CorregirRequest
 import mx.nexara.mobile.nativeapp.data.correcciones.OpcionCorreccionDto
 import mx.nexara.mobile.nativeapp.data.correcciones.SolicitudCorreccionDto
 import mx.nexara.mobile.nativeapp.data.offline.OfflineHttpInterceptor
@@ -28,6 +29,22 @@ class CorregirRulesTest {
         assertEquals("salí más tarde", cuerpo.motivo)
         assertEquals("18:02", cuerpo.hora)
         assertNull(cuerpo.fecha)
+    }
+
+    @Test
+    fun `una comida que falto viaja con sus dos horas`() {
+        val poner = hora.copy(
+            clave = "poner-comida",
+            campos = listOf("hora", "regreso").map { CampoCorreccionDto(clave = it, tipo = "hora", etiqueta = it, obligatorio = true) },
+        )
+        val b = CorregirRules.Borrador("Se me pasó registrarla", mapOf("hora" to "15:10", "regreso" to ""))
+        assertEquals("Pon la hora", CorregirRules.falta(poner, b, 10))
+        val completo = b.copy(campos = mapOf("hora" to "15:10", "regreso" to "15:55"))
+        assertNull(CorregirRules.falta(poner, completo, 10))
+        assertEquals(
+            CorregirRequest(clave = "poner-comida", motivo = "Se me pasó registrarla", hora = "15:10", regreso = "15:55"),
+            CorregirRules.cuerpo(poner, completo),
+        )
     }
 
     @Test

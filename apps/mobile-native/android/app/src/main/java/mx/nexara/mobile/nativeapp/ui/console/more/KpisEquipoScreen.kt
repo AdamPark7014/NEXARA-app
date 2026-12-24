@@ -35,6 +35,8 @@ import mx.nexara.mobile.nativeapp.data.api.KpiPersonaFilaDto
 import mx.nexara.mobile.nativeapp.data.api.KpiTotalesDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.BoardRange
 import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -154,7 +156,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
                     }
                 } else {
                     items(personas, key = { it.persona?.id ?: it.hashCode().toLong() }) { fila ->
-                        TarjetaDePersona(fila)
+                        TarjetaDePersona(fila, onCorregido = vm::refrescar)
                     }
                 }
 
@@ -218,7 +220,7 @@ private fun ResumenDelEquipo(datos: mx.nexara.mobile.nativeapp.data.api.KpisEqui
  * color.
  */
 @Composable
-private fun TarjetaDePersona(fila: KpiPersonaFilaDto) {
+private fun TarjetaDePersona(fila: KpiPersonaFilaDto, onCorregido: () -> Unit) {
     var abierta by rememberSaveable(fila.persona?.id) { mutableStateOf(false) }
     // El chip sigue al índice que se ve (corte 90/75); el semáforo general se explica al abrir.
     val semaforo = KpisEquipoRules.semaforoPersona(fila)
@@ -284,6 +286,16 @@ private fun TarjetaDePersona(fila: KpiPersonaFilaDto) {
                     DetalleLinea("Uniforme", "${KpisEquipoRules.pct(totales?.uniforme?.pct)} · ${KpisEquipoRules.uniformePie(totales)}")
                 }
                 DetalleLinea("Tiempo extra", "${KpisEquipoRules.horas(totales?.minutosExtra)} · ${KpisEquipoRules.extraPie(totales)}")
+                val personaId = fila.persona?.id
+                if (personaId != null && (totales?.minutosExtra ?: 0) > 0) {
+                    CorregirBoton(
+                        modulo = ModuloCorreccion.EXTRA,
+                        registro = personaId.toString(),
+                        version = totales,
+                        etiqueta = "Corregir horas extra",
+                        onHecho = onCorregido,
+                    )
+                }
                 DetalleLinea("Inactividad", KpisEquipoRules.horas(totales?.minutosInactivos))
                 val abiertas = totales?.jornadasAbiertas ?: 0
                 val sinSalida = totales?.jornadasSinSalida ?: 0

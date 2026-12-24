@@ -234,7 +234,7 @@ export function deCorrecciones(filas: any[]): GrupoExtra {
     filas.map((c) => ({
       id: c.id,
       titulo: c.titulo,
-      detalle: juntar(c.datos?.hora ? `A las ${c.datos.hora}` : null, c.datos?.fecha ? `Para el ${dia(c.datos.fecha)}` : null, c.motivo),
+      detalle: juntar(c.datos?.hora ? (c.datos.regreso ? `De ${c.datos.hora} a ${c.datos.regreso}` : `A las ${c.datos.hora}`) : null, c.datos?.fecha ? `Para el ${dia(c.datos.fecha)}` : null, c.motivo),
       persona: c.persona ?? null,
       monto: null,
       fecha: iso(c.createdAt),

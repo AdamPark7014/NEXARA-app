@@ -44,6 +44,6 @@ import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.control
     CargosPerdidaController,
     AusenciasController,
   ],
-  exports: [HrService, IncidenciasPersonalService, ExpedienteService],
+  exports: [HrService, AusenciasService, IncidenciasPersonalService, ExpedienteService],
 })
 export class HrModule {}

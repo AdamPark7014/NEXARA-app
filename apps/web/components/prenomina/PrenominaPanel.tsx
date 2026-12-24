@@ -25,6 +25,7 @@ import {
   type Column,
   type Tone,
 } from "@/components/base";
+import Corregir from "@/components/correcciones/Corregir";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { Money } from "@/components/ui/DataTable";
 import { FinanceModuleShell } from "@/components/finance/FinanceModuleShell";
@@ -421,6 +422,14 @@ export default function PrenominaPanel({
               Rechazar
             </Button>
           </div>
+        ) : canDecideOt && token ? (
+          <Corregir
+            modulo="extra"
+            registro={`${r.userId}:${r.fecha.slice(0, 10)}`}
+            alAbrir
+            ariaLabel={`Corregir la decisión de ${r.user?.nombre || "esta persona"} del ${formatDay(r.fecha)}`}
+            onHecho={load}
+          />
         ) : null,
     },
   ];

@@ -41,6 +41,8 @@ export type CalendarioAusencias = {
   festivos: Array<{ fecha: string; nombre: string }>;
   personas: PersonaAusencias[];
   ausencias: Ausencia[];
+  /** Lo contestado hace poco que quien mira todavía puede regresar a pendiente. */
+  decididas?: Ausencia[];
   pendientes: number;
 };
 

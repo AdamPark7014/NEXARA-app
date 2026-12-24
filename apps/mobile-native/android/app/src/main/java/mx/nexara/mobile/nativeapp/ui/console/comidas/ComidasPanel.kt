@@ -369,6 +369,7 @@ fun ComidasPanel(
                                     modulo = ModuloCorreccion.COMIDA,
                                     registro = "${fecha ?: CoreActivityKinds.todayInMexico()}:${fila.userId}",
                                     alAbrir = true,
+                                    etiqueta = if (fila.registro == null) "Poner comida" else "Corregir",
                                     onHecho = { reload++ },
                                 )
                             }
@@ -734,8 +735,8 @@ private fun FilaComidaCard(
                     )
                 }
             }
-            corregir?.invoke()
         }
+        corregir?.invoke()
     }
 }
 

@@ -19,7 +19,9 @@ import {
 import { ActividadCorregible } from './modulos/actividad.js';
 import { AsistenciaCorregible } from './modulos/asistencia.js';
 import { ComidaCorregible } from './modulos/comida.js';
+import { ExtraCorregible } from './modulos/extra.js';
 import { HerramientaCorregible } from './modulos/herramienta.js';
+import { PermisoCorregible } from './modulos/permiso.js';
 import { ReunionCorregible } from './modulos/reunion.js';
 import { TicketCorregible } from './modulos/ticket.js';
 import { VehiculoCorregible } from './modulos/vehiculo.js';
@@ -32,6 +34,8 @@ const URL_DE: Record<string, (registro: string) => string> = {
   vehiculo: () => '/erp/vehiculos',
   herramienta: () => '/erp/almacen/herramientas',
   ticket: (id) => `/erp/servicios/tickets/${id}`,
+  permiso: () => '/erp/ausencias',
+  extra: (id) => `/erp/asistencias/indicadores/${id.split(':')[0]}`,
   reunion: (id) => `/erp/reuniones?reunion=${id}`,
 };
 
@@ -60,9 +64,11 @@ export class CorreccionesService {
     herramienta: HerramientaCorregible,
     ticket: TicketCorregible,
     reunion: ReunionCorregible,
+    permiso: PermisoCorregible,
+    extra: ExtraCorregible,
   ) {
     this.modulos = new Map<string, ModuloCorregible>(
-      [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion].map((m) => [m.modulo, m]),
+      [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra].map((m) => [m.modulo, m]),
     );
   }
 
@@ -95,7 +101,7 @@ export class CorreccionesService {
   private datos(opcion: OpcionInterna, body: Record<string, unknown>): DatosCorreccion {
     const motivo = limpiarMotivo(body?.motivo);
     if (opcion.pideMotivo && !motivoAlcanza(motivo)) throw new BadRequestException(`Escribe qué pasó (mínimo ${MOTIVO_MIN} letras)`);
-    const datos: DatosCorreccion = { motivo, hora: null, fecha: null };
+    const datos: DatosCorreccion = { motivo, hora: null, fecha: null, regreso: null };
     for (const c of opcion.campos) {
       const valor = c.tipo === 'hora' ? horaValida(body?.[c.clave]) : fechaValida(body?.[c.clave]);
       if (!valor && c.obligatorio) throw new BadRequestException(`Falta: ${c.etiqueta.toLowerCase()}`);
@@ -129,7 +135,7 @@ export class CorreccionesService {
           registro,
           clave: opcion.clave,
           titulo: opcion.tituloParaQuienDecide.slice(0, 200),
-          datos: { hora: datos.hora, fecha: datos.fecha },
+          datos: { hora: datos.hora, fecha: datos.fecha, regreso: datos.regreso },
           motivo: datos.motivo,
           decidenIds: opcion.decidenIds,
           venceAt: opcion.venceAt,
@@ -147,7 +153,7 @@ export class CorreccionesService {
       {
         type: 'CORRECCION_SOLICITADA',
         title: `${primer(actor.nombre) || 'Alguien de tu equipo'} pide una corrección`,
-        message: `${fila.titulo}${datos.hora ? ` · a las ${datos.hora}` : ''} · ${datos.motivo}`.slice(0, 300),
+        message: `${fila.titulo}${enPalabras(datos)} · ${datos.motivo}`.slice(0, 300),
         relatedUrl: '/erp/approvals',
         entidad: fila.id,
         quien: actor.id,
@@ -180,13 +186,13 @@ export class CorreccionesService {
     }
     // Se aparta antes de aplicarla: dos personas que la aprueban a la vez no la aplican dos veces.
     await this.cambiar(s.id, 'PENDIENTE', { estado: 'APLICADA', decididoPorId: actor.id, decididoAt: ahora, respuesta: nota || null });
-    const d = (s.datos ?? {}) as { hora?: string | null; fecha?: string | null };
+    const d = (s.datos ?? {}) as { hora?: string | null; fecha?: string | null; regreso?: string | null };
     let mensaje: string;
     try {
       mensaje = await this.modulo(s.modulo).aplicar({
         registro: s.registro,
         clave: s.clave,
-        datos: { hora: d.hora ?? null, fecha: d.fecha ?? null, motivo: s.motivo },
+        datos: { hora: d.hora ?? null, fecha: d.fecha ?? null, regreso: d.regreso ?? null, motivo: s.motivo },
         actor,
         personaId: s.personaId,
         companyId: empresa,
@@ -261,6 +267,11 @@ export class CorreccionesService {
 export function deTu(titulo: string): string {
   const [antes, ...resto] = titulo.split('«');
   return [antes!.replace(/\bsu\b/g, 'tu'), ...resto].join('«');
+}
+
+function enPalabras(d: DatosCorreccion): string {
+  if (d.hora && d.regreso) return ` · de ${d.hora} a ${d.regreso}`;
+  return d.hora ? ` · a las ${d.hora}` : '';
 }
 
 function primer(nombre: string | null | undefined): string {

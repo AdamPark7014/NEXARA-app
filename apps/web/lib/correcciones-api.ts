@@ -5,10 +5,10 @@ import { apiErrorMessage } from "@/lib/ops-activities-api";
  * «Corregir»: deshacer o pedir que se deshaga un error, igual en cada módulo.
  * Qué se puede hacer, quién y hasta cuándo lo decide la API (`apps/api/src/correcciones`); aquí solo se pinta.
  */
-export type ModuloCorreccion = "asistencia" | "comida" | "actividad" | "vehiculo" | "herramienta" | "ticket" | "reunion";
+export type ModuloCorreccion = "asistencia" | "comida" | "actividad" | "vehiculo" | "herramienta" | "ticket" | "reunion" | "permiso" | "extra";
 
 export type CampoCorreccion = {
-  clave: "hora" | "fecha";
+  clave: "hora" | "fecha" | "regreso";
   tipo: "hora" | "fecha";
   etiqueta: string;
   obligatorio: boolean;

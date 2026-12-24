@@ -1,7 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { LunchBreaksService } from '../../attendance/lunch/lunch-breaks.service.js';
 import { horaAviso } from '../../notifications/notification-push-meta.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { sinChecador } from '../../common/platform-accounts.js';
 import { workDateKey } from '../../common/time/workday.js';
 import {
   dentroDeLaVentana,
@@ -25,6 +26,8 @@ const QUE: Record<string, 'no-sali' | 'no-regrese' | 'hora-salida' | 'hora-regre
   'hora-salida': 'hora-salida',
   'hora-regreso': 'hora-regreso',
 };
+
+const PONER = 'poner-comida';
 
 /**
  * La comida de un día. `registro` = `AAAA-MM-DD` (la propia) o `AAAA-MM-DD:42` (la de la persona 42, para su jefe).
@@ -65,7 +68,11 @@ export class ComidaCorregible implements ModuloCorregible {
     const hoy = workDateKey(ahora);
     const titulo = dia === hoy ? 'Comida de hoy' : `Comida del ${diaCorto(dia)}`;
     const limite = workDateKey(new Date(ahora.getTime() - DIAS_PARA_PEDIR * 86_400_000));
-    if (!comida || dia < limite || dia > hoy) return { titulo, personaId, opciones: [] };
+    if (dia < limite || dia > hoy) return { titulo, personaId, opciones: [] };
+    if (!comida) {
+      if (!(await this.entradaDe(personaId, dia, companyId))) return { titulo: `${titulo}: sin entrada registrada`, personaId, opciones: [] };
+      return { titulo, personaId, opciones: this.faltante(dia, hoy, { propia, manda: this.personas.mandaSobre(actor, personaId, gente), personaId, gente }) };
+    }
 
     const cuando = dia === hoy ? 'de hoy' : `del ${diaCorto(dia)}`;
     const campo = (etiqueta: string, valor: Date | null): CampoCorreccion[] => [
@@ -128,6 +135,56 @@ export class ComidaCorregible implements ModuloCorregible {
     return { titulo, personaId, opciones };
   }
 
+  /** Comió y nunca lo registró: se ponen las dos horas. Solo en un día con entrada y a quien sí registra comida. */
+  private faltante(
+    dia: string,
+    hoy: string,
+    q: { propia: boolean; manda: boolean; personaId: number; gente: PersonaCorta[] },
+  ): OpcionInterna[] {
+    const persona = q.gente.find((g) => g.id === q.personaId);
+    if (!persona || persona.roleKey === 'ceo' || sinChecador(persona)) return [];
+    const cuando = dia === hoy ? 'de hoy' : `del ${diaCorto(dia)}`;
+    const campo = (clave: 'hora' | 'regreso', etiqueta: string): CampoCorreccion => ({ clave, tipo: 'hora', etiqueta, obligatorio: true, valor: null });
+    return [
+      this.opcion(
+        {
+          clave: PONER,
+          titulo: q.propia ? 'Sí comí y no lo registré' : 'Sí comió y no lo registró',
+          detalle: dia === hoy ? 'Hoy no hay comida registrada.' : `El ${diaCorto(dia)} no hay comida registrada.`,
+          boton: 'Poner comida',
+          bandeja: `Poner su comida ${cuando}, que no registró`,
+          campos: [campo('hora', 'Hora en que salió a comer'), campo('regreso', 'Hora en que regresó')],
+        },
+        q,
+      ),
+    ];
+  }
+
+  private entradaDe(personaId: number, dia: string, companyId: number) {
+    return this.prisma.attendance.findFirst({
+      where: { userId: personaId, companyId, type: 'entrada', workDate: new Date(`${dia}T00:00:00.000Z`) },
+      orderBy: { timestamp: 'asc' },
+      select: { timestamp: true },
+    });
+  }
+
+  /** Las dos horas de una comida que no se registró, ya revisadas. */
+  private async horasDeFaltante(personaId: number, dia: string, datos: DatosCorreccion, companyId: number) {
+    if (!datos.hora || !datos.regreso) throw new BadRequestException('Escribe a qué hora salió y a qué hora regresó');
+    const salida = instanteDe(dia, datos.hora);
+    const regreso = instanteDe(dia, datos.regreso);
+    if (regreso.getTime() <= salida.getTime()) throw new BadRequestException('El regreso va después de la salida a comer');
+    if (regreso.getTime() > Date.now() + 60_000) throw new BadRequestException('Esa hora todavía no llega');
+    if (regreso.getTime() - salida.getTime() > 4 * 3_600_000) throw new BadRequestException('Son más de 4 horas de comida: revisa las horas');
+    const entrada = await this.entradaDe(personaId, dia, companyId);
+    if (!entrada) throw new BadRequestException('Ese día no hay entrada registrada');
+    if (salida.getTime() < entrada.timestamp.getTime()) {
+      throw new BadRequestException(`Ese día entró a las ${horaAviso(entrada.timestamp)}: la comida va después`);
+    }
+    if (await this.buscar(personaId, dia, companyId)) throw new ConflictException('Ese día ya tiene comida registrada: actualiza la pantalla.');
+    return { salida, regreso };
+  }
+
   private opcion(
     o: { clave: string; titulo: string; detalle: string; boton: string; bandeja: string; reciente?: boolean; destructiva?: boolean; campos?: CampoCorreccion[] },
     q: { propia: boolean; manda: boolean; personaId: number; gente: PersonaCorta[] },
@@ -148,6 +205,10 @@ export class ComidaCorregible implements ModuloCorregible {
 
   async validar(p: { registro: string; clave: string; datos: DatosCorreccion; actor: ActorCorreccion; companyId: number }) {
     const { dia, personaId } = this.partes(p.registro, p.actor.id);
+    if (p.clave === PONER) {
+      await this.horasDeFaltante(personaId, dia, p.datos, p.companyId);
+      return;
+    }
     const at = this.hora(dia, p.clave, p.datos);
     if (!at) return;
     const comida = await this.buscar(personaId, dia, p.companyId);
@@ -160,6 +221,13 @@ export class ComidaCorregible implements ModuloCorregible {
 
   async aplicar(p: AplicarCorreccion): Promise<string> {
     const { dia, personaId } = this.partes(p.registro, p.personaId ?? p.actor.id);
+    if (p.clave === PONER) {
+      const gente = await this.personas.activas(p.companyId);
+      if (!this.personas.mandaSobre(p.actor, personaId, gente)) throw new ForbiddenException('Una comida que faltó la pone su jefe.');
+      const horas = await this.horasDeFaltante(personaId, dia, p.datos, p.companyId);
+      await this.comidas.poner({ userId: personaId, dia, ...horas, motivo: p.datos.motivo, porId: p.actor.id }, p.companyId);
+      return 'Se puso la comida';
+    }
     const que = QUE[p.clave];
     if (!que) throw new BadRequestException('Esa corrección no existe');
     const comida = await this.buscar(personaId, dia, p.companyId);

@@ -453,6 +453,57 @@ export class LunchBreaksService {
     ]);
   }
 
+  /**
+   * Una comida que nunca se registró (24-12-2026): la pone el jefe, o la aprueba si la pidió la persona. Va sin foto y con
+   * su motivo; si fue a destiempo queda aprobada por quien la puso, porque ya la vio.
+   */
+  async poner(
+    p: { userId: number; dia: string; salida: Date; regreso: Date; motivo: string; porId: number },
+    companyId?: number | null,
+  ): Promise<void> {
+    const tenantId = requireCompanyId(companyId);
+    const ventana = await this.ventanaDe(p.userId);
+    const salidaTarde = !salidaATiempo(ventana, minutoDelDia(p.salida));
+    const regresoTarde = p.regreso > this.aInstante(p.salida, regresoLimite(ventana, minutoDelDia(p.salida)));
+    const tarde = salidaTarde || regresoTarde;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const comida = await tx.lunchBreak.create({
+          data: {
+            userId: p.userId,
+            companyId: tenantId,
+            date: workDateColumn(parseWorkDate(p.dia)),
+            checkinTime: p.salida,
+            checkoutTime: p.regreso,
+            checkinPhotoUrl: '',
+            status: 'COMPLETED',
+            isCheckinLate: salidaTarde,
+            isCheckoutLate: regresoTarde,
+            checkinJustificacion: salidaTarde ? p.motivo : null,
+            checkoutJustificacion: regresoTarde ? p.motivo : null,
+            notes: `Puesta después, sin foto: ${p.motivo}`,
+            ...(tarde ? { revisionEstado: 'APROBADA', revisadoPorId: p.porId, revisadoAt: new Date() } : {}),
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            entityType: 'lunch_break',
+            entityId: comida.id,
+            action: 'comida_puesta',
+            changes: { motivo: p.motivo, salida: p.salida.toISOString(), regreso: p.regreso.toISOString() },
+            userId: p.porId,
+            companyId: tenantId,
+            source: 'correccion',
+          },
+        });
+      });
+    } catch (e) {
+      // La registró (o la puso alguien más) mientras tanto.
+      if ((e as { code?: string })?.code === 'P2002') throw new BadRequestException('Ese día ya tiene comida registrada: actualiza la pantalla.');
+      throw e;
+    }
+  }
+
   /** Mi comida de hoy: qué sigue (salir o regresar), si ya es a destiempo y mi registro. */
   async miDia(viewer: LunchViewer, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);

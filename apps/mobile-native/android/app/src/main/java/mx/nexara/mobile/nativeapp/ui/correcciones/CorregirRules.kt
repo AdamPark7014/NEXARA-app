@@ -73,5 +73,6 @@ object CorregirRules {
         motivo = b.motivo.trim().takeIf { o.pideMotivo == true && it.isNotEmpty() },
         hora = b.campos["hora"]?.trim()?.takeIf { it.isNotEmpty() },
         fecha = b.campos["fecha"]?.trim()?.takeIf { it.isNotEmpty() },
+        regreso = b.campos["regreso"]?.trim()?.takeIf { it.isNotEmpty() },
     )
 }

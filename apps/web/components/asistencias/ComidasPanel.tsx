@@ -773,9 +773,9 @@ function FilaPersona({
         </div>
       ) : null}
 
-      {r && (fila.puedoRevisar || corrige) ? (
+      {corrige || (r && fila.puedoRevisar) ? (
         <div className={s.acciones}>
-          {!fila.puedoRevisar ? null : r.revisionEstado === "PENDIENTE" ? (
+          {!r || !fila.puedoRevisar ? null : r.revisionEstado === "PENDIENTE" ? (
             <>
               <Button size="sm" variant="primary" iconStart={<TaskAltIcon fontSize="inherit" aria-hidden="true" />} onClick={() => onRevisar(fila, "aprobar")}>
                 Aprobar
@@ -799,7 +799,8 @@ function FilaPersona({
               modulo="comida"
               registro={`${fecha}:${fila.userId}`}
               alAbrir
-              ariaLabel={`Corregir la comida de ${fila.nombre}`}
+              etiqueta={r ? "Corregir" : "Poner comida"}
+              ariaLabel={`${r ? "Corregir" : "Poner"} la comida de ${fila.nombre}`}
               onHecho={onCorregida}
             />
           ) : null}
