@@ -89,6 +89,12 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     que: 'Pasa a la siguiente tanda las llamadas que nadie contestó, cierra las vacías y hace sonar las reuniones con videollamada a su hora.',
   },
 
+  // ── Reuniones ────────────────────────────────────────────────────────────────────────────────
+  'reuniones:repartir': {
+    cron: '* * * * *', zona: 'UTC', grupo: 'chat',
+    que: 'Reparte las minutas ya aprobadas que se quedaron sin repartir porque el servidor se reinició en los 10 segundos para deshacer.',
+  },
+
   // ── Asistencia y jornada ─────────────────────────────────────────────────────────────────────
   'asistencia:recordatorio-entrada': {
     cron: '* * * * *', zona: 'UTC', grupo: 'asistencia', critica: true,

@@ -1,328 +1,20 @@
-.metrics { margin-bottom: 16px; }
-
-.input {
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 14px;
-  box-sizing: border-box;
-}
-
-.input:focus-visible,
-.meeting:focus-visible,
-.person:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
+/* La grabación en curso: su onda, lo que se va transcribiendo y las notas por tramo. */
 
 .hint {
   font-size: 12px;
-  color: var(--text-tertiary);
+  color: var(--ui-fg-3);
   margin: 6px 0 0;
   line-height: 1.45;
 }
 
-.fieldLabel {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  margin-bottom: 5px;
-}
-
-.row2 {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: 1fr 1fr;
-}
-
-.rowKind {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: 170px 1fr;
-}
-
-.rowOwner {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: 1fr 170px;
-}
-
-.list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.meeting {
-  appearance: none;
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
-}
-
-.meeting:hover { border-color: var(--border-strong, var(--border)); background: var(--surface-2); }
-
-.meetingRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-}
-
-.meetingIcon { font-size: 18px; }
-
-.meetingTitle {
-  display: block;
-  font-weight: 600;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.meetingMeta {
-  display: block;
-  font-size: 12px;
-  color: var(--text-tertiary);
-  margin-top: 2px;
-}
-
-.meetingSide {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.count {
-  font-size: 12px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.itemLate { box-shadow: inset 3px 0 0 var(--danger); }
-
-.itemIcon { font-size: 16px; line-height: 20px; }
-
-.itemText {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.itemMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 5px;
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
-
-.itemSide {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.agenda {
-  margin: 0;
-  white-space: pre-wrap;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.55;
-  background: var(--surface-2);
-  padding: 12px;
-  border-radius: 8px;
-}
-
-.people {
-  max-height: 220px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 4px;
-  margin-top: 6px;
-}
-
-.person {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 8px;
-  font-size: 14px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.person:hover { background: var(--surface-2); }
-
-.person input { width: 18px; height: 18px; accent-color: var(--primary); }
-
-.divider {
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-  display: grid;
-  gap: 10px;
-}
-
-.skeleton {
-  height: 64px;
-  border-radius: 10px;
-  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
-  background-size: 200% 100%;
-  animation: shimmer 1.3s ease-in-out infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
-@media (max-width: 640px) {
-  .input { font-size: 16px; min-height: 44px; }
-  .row2,
-  .rowKind,
-  .rowOwner { grid-template-columns: 1fr; }
-  .meeting { grid-template-columns: minmax(0, 1fr) auto; }
-  .meetingIcon { display: none; }
-  .item { grid-template-columns: auto minmax(0, 1fr); }
-  .itemSide { grid-column: 1 / -1; justify-content: flex-start; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-  .meeting { transition: none; }
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* ── Grabación en curso ───────────────────────────────────────────── */
-
-.rec {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  max-width: none;
-  margin: 0 0 18px;
-  box-sizing: border-box;
-  padding: 18px 20px;
-  border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-left: 4px solid var(--danger);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.recHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.recStatus { display: flex; align-items: center; gap: 14px; min-width: 0; }
-
-.recDot {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--text-tertiary);
-}
-
-.recDotLive {
-  background: var(--danger);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent);
-  animation: latido 1.6s ease-out infinite;
-}
-
-@keyframes latido {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent); }
-  100% { box-shadow: 0 0 0 12px transparent; }
-}
-
-.recLabel {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--text-primary);
-}
-
-.recClock { font-variant-numeric: tabular-nums; }
-
-.recTitle {
-  margin: 2px 0 0;
-  font-size: 14px;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.recActions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.recMeta { margin: 0; font-size: 13px; color: var(--text-secondary); }
-
-.recFoot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
-}
-
-/* ── Notas por tramo ──────────────────────────────────────────────── */
-
 .notas { display: grid; gap: 8px; }
 
-.notasTitle,
-.minutaTitle {
+.notasTitle {
   margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
 }
 
 .tramos {
@@ -341,20 +33,20 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--surface-2);
+  background: var(--ui-surface-2);
 }
 
 .tramoHora {
   font-size: 12px;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--ui-fg-2);
   font-variant-numeric: tabular-nums;
   padding-top: 1px;
 }
 
 .tramoCuerpo { display: grid; gap: 6px; min-width: 0; }
 
-.tramoTema { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.tramoTema { margin: 0; font-size: 14px; font-weight: 600; color: var(--ui-fg); }
 
 .tramoPuntos {
   margin: 2px 0 0;
@@ -363,12 +55,12 @@
   gap: 3px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--ui-fg);
 }
 
-.tramoMarca { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-primary); }
+.tramoMarca { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ui-fg); }
 
-.tramoDato { display: block; font-size: 12px; color: var(--text-tertiary); }
+.tramoDato { display: block; font-size: 12px; color: var(--ui-fg-3); }
 
 .marca {
   display: inline-block;
@@ -380,187 +72,13 @@
   vertical-align: 1px;
 }
 
-.marcaAcuerdo { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-.marcaDecision { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
-.marcaPendiente { background: color-mix(in srgb, var(--warning) 22%, transparent); color: color-mix(in srgb, var(--warning) 55%, var(--text-primary)); }
-.marcaRiesgo { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--state-danger-text, var(--danger)); }
-
-/* ── Minuta ───────────────────────────────────────────────────────── */
-
-.minuta {
-  display: grid;
-  gap: 14px;
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
-}
-
-.minutaHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.minutaActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-.progreso {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.progreso span {
-  display: block;
-  height: 100%;
-  background: var(--primary);
-  transition: width 400ms ease;
-}
-
-/* Ancho explícito: algunos layouts dan reglas propias a `section`. */
-.bloque { display: grid; gap: 8px; width: 100%; max-width: none; margin: 0; justify-self: stretch; }
-
-.bloqueTitle { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-primary); }
-
-.resumen {
-  margin: 0;
-  padding: 12px 14px;
-  border-left: 3px solid var(--primary);
-  border-radius: 8px;
-  background: var(--surface-2);
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-primary);
-}
-
-.top {
-  margin: 0;
-  padding-left: 22px;
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.tema {
-  border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: var(--surface);
-}
-
-.tema summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.temaNum { color: var(--primary); font-variant-numeric: tabular-nums; margin-right: 4px; }
-
-.temaResumen { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
-
-.conclusion {
-  margin: 8px 0 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.propuesta {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.propuestaApagada { opacity: 0.55; }
-
-.propuestaCheck { display: flex; align-items: center; gap: 6px; align-self: start; padding-top: 9px; }
-
-.propuestaCheck input,
-.propuestaActividad input { width: 16px; height: 16px; accent-color: var(--primary); }
-
-.propuestaCampos { display: grid; gap: 8px; min-width: 0; }
-
-.propuestaFila {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 150px;
-  gap: 8px;
-}
-
-.propuestaActividad { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-secondary); }
-
-.seguimiento {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.seguimiento li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: start; }
-
-.estadoPrevio {
-  justify-self: start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--surface-2);
-  color: var(--text-secondary);
-}
-
-.ep_cumplido { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
-.ep_en_proceso { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-.ep_sin_avance { background: color-mix(in srgb, var(--warning) 22%, transparent); color: color-mix(in srgb, var(--warning) 55%, var(--text-primary)); }
-.ep_bloqueado { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--state-danger-text, var(--danger)); }
-
-/* Estado de cada tema de la minuta (decidido, en seguimiento, abierto, informativo). */
-.et_decidido { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
-.et_en_seguimiento { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-.et_abierto { background: color-mix(in srgb, var(--warning) 22%, transparent); color: color-mix(in srgb, var(--warning) 55%, var(--text-primary)); }
-.conclusion .estadoPrevio { margin-right: 4px; vertical-align: 1px; }
-
-.transcripcion {
-  margin: 0;
-  max-height: 360px;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.55;
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--text-secondary);
-}
+.marcaAcuerdo { background: var(--ui-brand-bg); color: var(--ui-brand-text); }
+.marcaDecision { background: var(--ui-success-bg); color: var(--ui-success-text); }
+.marcaPendiente { background: var(--ui-warning-bg); color: var(--ui-warning-text); }
+.marcaRiesgo { background: var(--ui-danger-bg); color: var(--ui-danger-text); }
 
 @media (max-width: 640px) {
-  .rec { padding: 14px; }
-  .recLabel { font-size: 19px; }
-  .recActions { width: 100%; }
-  .recActions > * { flex: 1; }
   .tramo { grid-template-columns: 1fr; gap: 4px; }
-  .propuesta { grid-template-columns: 1fr; }
-  .propuestaFila { grid-template-columns: 1fr; }
-  .seguimiento li { grid-template-columns: 1fr; gap: 4px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .recDotLive { animation: none; }
-  .progreso span { transition: none; }
 }
 
 /* ── Micrófono, onda en vivo y transcripción ─────────────────────── */
@@ -568,15 +86,7 @@
 .onda {
   flex: none;
   margin-left: 8px;
-  color: var(--primary);
-}
-
-.micro {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 360px);
-  justify-content: start;
-  align-items: center;
-  gap: 10px;
+  color: var(--ui-brand);
 }
 
 .vivo { display: grid; gap: 8px; }
@@ -586,117 +96,17 @@
   overflow-y: auto;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--surface-2);
+  background: var(--ui-surface-2);
   font-size: 15px;
   line-height: 1.6;
-  color: var(--text-primary);
+  color: var(--ui-fg);
   overflow-wrap: anywhere;
 }
 
-.vivoPrevia { color: var(--text-secondary); }
+.vivoPrevia { color: var(--ui-fg-2); }
 
-.vivoParcial { color: var(--text-tertiary); font-style: italic; }
-
-.interruptor {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.interruptor input { width: 16px; height: 16px; accent-color: var(--primary); }
+.vivoParcial { color: var(--ui-fg-3); font-style: italic; }
 
 @media (max-width: 640px) {
-  .micro { grid-template-columns: 1fr; gap: 4px; }
-  .recStatus { flex-wrap: wrap; }
   .onda { margin-left: 30px; }
-}
-
-
-/* Acciones de la cabecera. En el teléfono: «Comenzar a grabar» arriba y a lo ancho, «Programar» debajo del mismo
-   ancho (capataz 06-12: quedaban apiladas de 105 y 234 px, o pegadas a 7 px de lo que sigue). */
-.accionesCabeza {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 600px) {
-  .accionesCabeza {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    margin-bottom: 8px;
-  }
-  .accionesCabeza > :last-child {
-    order: -1;
-  }
-}
-
-/* Corregir el borrador de la minuta. */
-.campoMinuta,
-.temaEdicion {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-}
-
-.temaEdicion {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.campoMinuta textarea,
-.temaEdicion textarea {
-  resize: vertical;
-  line-height: 1.5;
-  font-family: inherit;
-}
-
-/* Asuntos de una junta que pasó de una empresa a otra (16-12-2026): cada uno con su PDF. */
-.asuntos {
-  display: grid;
-  gap: 8px;
-}
-
-.asunto {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
-  border-radius: 12px;
-}
-
-.asuntoNombre {
-  margin: 0;
-  font-weight: 600;
-}
-
-.asuntoResumen {
-  margin: 2px 0 0;
-  font-size: 0.875rem;
-  opacity: 0.8;
-}
-
-.temaAsunto {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border: 1px solid currentColor;
-  opacity: 0.7;
-}
-
-@media (max-width: 640px) {
-  .asunto {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }

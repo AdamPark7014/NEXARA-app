@@ -1,0 +1,973 @@
+/* Reuniones (maqueta del 24-12-2026). Solo tokens --ui-* y --m-*; claro y oscuro salen solos. */
+
+/* La minuta pesa un poco más que la agenda. Con la etiqueta gana a la hoja de MaestroDetalle. */
+@media (min-width: 900px) {
+  div.maestro[data-detalle] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  }
+}
+
+.columna {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.columna > *,
+.grupo > * {
+  min-width: 0;
+}
+
+.grupo {
+  display: grid;
+  gap: 8px;
+}
+
+.busca {
+  display: flex;
+}
+
+div.busca > * {
+  max-width: none;
+}
+
+/* ─── Textos que se repiten ────────────────────────────────────────────── */
+
+.rotulo {
+  margin: 0;
+  font-family: var(--ui-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+/* Con la etiqueta en el selector: el marco del panel les pone su letra a todos los h2. */
+.grupo > h2.rotulo {
+  margin-top: 6px;
+  font-family: var(--ui-font-mono);
+  letter-spacing: 0.08em;
+}
+
+.meta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.meta[data-tarde] {
+  color: var(--ui-danger-text);
+}
+
+.pista {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-3);
+}
+
+.renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.junto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nombre {
+  margin: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: normal;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.subtitulo {
+  margin: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
+}
+
+/* ─── Renglón de la agenda ─────────────────────────────────────────────── */
+
+.fila {
+  display: grid;
+  grid-template-columns: 46px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.fila[data-sin-hora] {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+}
+
+.hora {
+  font-family: var(--ui-font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg-3);
+}
+
+.fila[data-cancelada] .nombre {
+  text-decoration: line-through;
+  color: var(--ui-fg-3);
+}
+
+.sello {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--m-reuniones, #6a6dbf);
+  color: #fff;
+}
+
+.sello[data-medio="LLAMADA"] {
+  background: var(--m-chat, #238b66);
+}
+
+.sello svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sello[data-grande] {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+
+.sello[data-grande] svg {
+  width: 24px;
+  height: 24px;
+}
+
+@container lista (max-width: 430px) {
+  .fila {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .fila .hora {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .fila .sello {
+    grid-row: 1 / span 3;
+  }
+
+  .fila .texto,
+  .fila .fin {
+    grid-column: 2;
+  }
+
+  .fila .fin {
+    justify-self: start;
+  }
+}
+
+/* ─── Gente encimada ───────────────────────────────────────────────────── */
+
+.gente {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.gente > * {
+  margin-left: -9px;
+  box-shadow: 0 0 0 2px var(--ui-surface);
+  border-radius: 50%;
+}
+
+/* Con iniciales en lugar de foto, encimarlas de más las corta. */
+.gente > :not(:has(img)) + * {
+  margin-left: -5px;
+}
+
+.gente > :first-child {
+  margin-left: 0;
+}
+
+.masGente {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ui-active);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ui-fg-2);
+}
+
+/* ─── Ahora ────────────────────────────────────────────────────────────── */
+
+.ahora {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1);
+}
+
+.ahora h2 {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.quienes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dentro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.dentro .meta {
+  flex: 1 1 140px;
+}
+
+.espera,
+.liga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+}
+
+.espera {
+  border-style: dashed;
+  border-color: var(--ui-border-strong);
+}
+
+.espera .meta {
+  flex: 1 1 150px;
+}
+
+.espera strong {
+  color: var(--ui-fg);
+}
+
+.liga {
+  background: var(--ui-surface-sunken);
+}
+
+.ligaTexto {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.liga code {
+  min-width: 0;
+  font-family: var(--ui-font-mono);
+  font-size: 12.5px;
+  color: var(--ui-fg);
+  background: none;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.liga svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ui-fg-3);
+}
+
+/* ─── Panel de la reunión (container `panel`) ──────────────────────────── */
+
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 22px 22px;
+}
+
+.panel > * {
+  min-width: 0;
+}
+
+/* El aviso trae su propio margen; aquí el espacio lo pone la rejilla. */
+.panel div[data-tone] {
+  margin-bottom: 0;
+}
+
+.suelto {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1);
+  container-type: inline-size;
+  container-name: panel;
+}
+
+.que {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.encabezado h2.titulo {
+  font-family: var(--ui-font-display);
+  letter-spacing: -0.025em;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.encabezado > .texto {
+  flex: 1 1 220px;
+}
+
+.mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 -8px 0 -2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-3);
+  cursor: pointer;
+}
+
+.mas:hover,
+.mas[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible,
+.asunto:focus-visible,
+.seraActividad:focus-visible,
+.plegable > summary:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+/* ─── Asuntos ──────────────────────────────────────────────────────────── */
+
+.asuntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.asunto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 5px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.3;
+  color: var(--ui-fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.asunto:hover {
+  background: var(--ui-hover);
+}
+
+.asunto[aria-pressed="true"] {
+  border-color: var(--ui-fg);
+  box-shadow: 0 0 0 1px var(--ui-fg);
+}
+
+.asunto::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--punto, var(--ui-fg-3));
+}
+
+.asunto small {
+  flex: none;
+  font-family: var(--ui-font-mono);
+  font-size: 11.5px;
+  color: var(--ui-fg-3);
+}
+
+/* ─── Lo que se dijo ───────────────────────────────────────────────────── */
+
+.puntos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.puntos li {
+  position: relative;
+  padding-left: 17px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.puntos li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-fg-3);
+}
+
+.parrafo {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ui-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ─── Acuerdos ─────────────────────────────────────────────────────────── */
+
+.acuerdos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acuerdo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+  background: var(--ui-surface-sunken);
+}
+
+.acuerdo[data-falta] {
+  border-color: var(--ui-warning);
+}
+
+.acuerdo[data-tarde] {
+  box-shadow: inset 3px 0 0 var(--ui-danger);
+}
+
+.acuerdo[data-cerrado] .que2 {
+  color: var(--ui-fg-3);
+}
+
+.que2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.acuerdo .texto {
+  gap: 6px;
+}
+
+.quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+
+.quien a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.sinDueno {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px dashed var(--ui-warning);
+  border-radius: 50%;
+  color: var(--ui-warning-text);
+}
+
+.falta {
+  font-weight: 600;
+  color: var(--ui-warning-text);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.seraActividad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-success-bg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-success-text);
+  cursor: pointer;
+}
+
+.seraActividad:hover {
+  filter: brightness(0.96);
+}
+
+.seraActividad svg {
+  width: 15px;
+  height: 15px;
+}
+
+.edicion {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+  min-width: 0;
+}
+
+.par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+.quitados {
+  display: grid;
+  gap: 6px;
+}
+
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+}
+
+.nota svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: var(--ui-fg-3);
+}
+
+.nota strong {
+  color: var(--ui-fg);
+}
+
+/* ─── Lo que sigue ─────────────────────────────────────────────────────── */
+
+/* La minuta puede ser larga y el panel se desplaza por dentro: aprobar se queda a la mano. */
+.sigue {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -22px -22px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0 0 var(--ui-tarjeta-radio) var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+}
+
+.sigue > .pista,
+.sigue > .meta {
+  flex: 1 1 200px;
+}
+
+.sigue > button,
+.sigue > a {
+  justify-content: center;
+  min-height: 44px;
+}
+
+/* ─── Datos, plegables y registros ─────────────────────────────────────── */
+
+.plegable {
+  border-top: 1px solid var(--ui-border);
+  padding-top: 14px;
+}
+
+.plegable > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ui-fg);
+  cursor: pointer;
+  list-style: none;
+}
+
+.plegable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.plegable > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 1.8px solid var(--ui-fg-3);
+  border-bottom: 1.8px solid var(--ui-fg-3);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--ui-duration-fast) ease;
+}
+
+.plegable[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.plegable > :not(summary) {
+  margin-top: 14px;
+}
+
+.datos {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dato {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.convocados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.convocados li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--ui-fg);
+}
+
+.convocados span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.avance {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ui-active);
+}
+
+.avance span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-success);
+  transition: width 400ms ease;
+}
+
+/* ─── Diálogos ─────────────────────────────────────────────────────────── */
+
+.campos {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.campos > * {
+  min-width: 0;
+}
+
+.elegir {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.elegir legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.personas {
+  display: grid;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ui-fg);
+  cursor: pointer;
+}
+
+.persona:hover {
+  background: var(--ui-hover);
+}
+
+.persona:focus-within {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+.persona > span:nth-of-type(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.seccion {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tema {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+}
+
+.corrido {
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ui-fg);
+}
+
+.archivo {
+  position: relative;
+  display: inline-flex;
+}
+
+.archivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.archivo:focus-within {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+@container panel (max-width: 470px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .titulo {
+    font-size: 20px;
+  }
+
+  .acuerdo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .botones {
+    justify-content: flex-start;
+  }
+
+  .sigue {
+    margin: 0 -16px -16px;
+    padding: 12px 16px 16px;
+  }
+
+  .sigue > .pista {
+    flex: 1 1 100%;
+  }
+
+  .sigue > button,
+  .sigue > a {
+    flex: 1 1 40%;
+  }
+
+  .sigue > [data-principal] {
+    flex: 1 1 100%;
+  }
+}
+
+/* En el teléfono la barra de abajo taparía lo que se queda pegado al pie. */
+@media (max-width: 899px) {
+  .sigue {
+    position: static;
+  }
+}
+
+@media (pointer: coarse) {
+  .mas {
+    width: 44px;
+    height: 44px;
+  }
+
+  .asunto,
+  .seraActividad {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avance span,
+  .plegable > summary::after {
+    transition: none;
+  }
+}
+
+/* Liga dentro de un renglón de datos: del mismo tamaño que lo que la rodea. */
+.liga2 {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.liga2:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}

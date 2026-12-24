@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Button from "./Button";
+import Capa from "./Capa";
 import styles from "./overlay.module.scss";
 import { useScrollLock } from "./useScrollLock";
 
@@ -9,6 +10,8 @@ export interface ConfirmState {
   message: string;
   title?: string;
   confirmLabel?: string;
+  /** Cuando la acción misma es cancelar algo, «Cancelar» a secas confunde. */
+  cancelLabel?: string;
   /** Lo que se ve bajo el mensaje (por ejemplo, qué datos vuelven a como estaban). */
   detalle?: ReactNode;
   /** When true, confirm uses danger (red) styling. Default true. */
@@ -104,47 +107,49 @@ export default function ConfirmDialog({ state, onClose, danger = true }: Props) 
   };
 
   return (
-    <div
-      role="presentation"
-      className={styles.scrim}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !busyRef.current) onClose();
-      }}
-    >
+    <Capa>
       <div
-        ref={panelRef}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={state.title ? titleId : msgId}
-        aria-describedby={msgId}
-        aria-busy={busy || undefined}
-        className={`${styles.panel} ${styles.confirm}`}
+        role="presentation"
+        className={styles.scrim}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !busyRef.current) onClose();
+        }}
       >
-        {state.title ? (
-          <h2 id={titleId} className={styles.confirmTitle}>
-            {state.title}
-          </h2>
-        ) : null}
-        <p id={msgId} className={styles.confirmMessage}>
-          {state.message}
-        </p>
-        {state.detalle ?? null}
+        <div
+          ref={panelRef}
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby={state.title ? titleId : msgId}
+          aria-describedby={msgId}
+          aria-busy={busy || undefined}
+          className={`${styles.panel} ${styles.confirm}`}
+        >
+          {state.title ? (
+            <h2 id={titleId} className={styles.confirmTitle}>
+              {state.title}
+            </h2>
+          ) : null}
+          <p id={msgId} className={styles.confirmMessage}>
+            {state.message}
+          </p>
+          {state.detalle ?? null}
 
-        <div className={styles.confirmActions}>
-          <Button ref={cancelBtnRef} variant="ghost" onClick={onClose} disabled={busy}>
-            Cancelar
-          </Button>
-          <Button
-            ref={confirmBtnRef}
-            variant={isDanger ? "danger" : "primary"}
-            onClick={() => void handleConfirm()}
-            disabled={busy}
-            loading={busy}
-          >
-            {busy ? "Procesando…" : state.confirmLabel ?? (isDanger ? "Eliminar" : "Confirmar")}
-          </Button>
+          <div className={styles.confirmActions}>
+            <Button ref={cancelBtnRef} variant="ghost" onClick={onClose} disabled={busy}>
+              {state.cancelLabel ?? "Cancelar"}
+            </Button>
+            <Button
+              ref={confirmBtnRef}
+              variant={isDanger ? "danger" : "primary"}
+              onClick={() => void handleConfirm()}
+              disabled={busy}
+              loading={busy}
+            >
+              {busy ? "Procesando…" : state.confirmLabel ?? (isDanger ? "Eliminar" : "Confirmar")}
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
+    </Capa>
   );
 }

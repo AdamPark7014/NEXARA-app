@@ -19,6 +19,7 @@ import {
 import { ActividadCorregible } from './modulos/actividad.js';
 import { AsistenciaCorregible } from './modulos/asistencia.js';
 import { ComidaCorregible } from './modulos/comida.js';
+import { DocumentoCorregible } from './modulos/documento.js';
 import { ExtraCorregible } from './modulos/extra.js';
 import { HerramientaCorregible } from './modulos/herramienta.js';
 import { PermisoCorregible } from './modulos/permiso.js';
@@ -37,6 +38,7 @@ const URL_DE: Record<string, (registro: string) => string> = {
   permiso: () => '/erp/ausencias',
   extra: (id) => `/erp/asistencias/indicadores/${id.split(':')[0]}`,
   reunion: (id) => `/erp/reuniones?reunion=${id}`,
+  documento: (id) => `/erp/documentos/${id}`,
 };
 
 export type SolicitudDto = {
@@ -66,9 +68,10 @@ export class CorreccionesService {
     reunion: ReunionCorregible,
     permiso: PermisoCorregible,
     extra: ExtraCorregible,
+    documento: DocumentoCorregible,
   ) {
     this.modulos = new Map<string, ModuloCorregible>(
-      [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra].map((m) => [m.modulo, m]),
+      [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra, documento].map((m) => [m.modulo, m]),
     );
   }
 

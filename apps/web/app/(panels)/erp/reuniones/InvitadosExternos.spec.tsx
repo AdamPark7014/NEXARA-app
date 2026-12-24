@@ -17,7 +17,7 @@ describe("invitados de fuera en una reunión", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Agregar invitado" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Arturo Pérez");
-    await userEvent.type(screen.getByLabelText("Empresa"), "ARTA Producciones");
+    await userEvent.type(screen.getByLabelText(/^Empresa/), "ARTA Producciones");
     await userEvent.click(screen.getByRole("button", { name: /^Agregar$/ }));
 
     expect(setInvitadosExternos).toHaveBeenCalledWith("jwt", 9, guardada);

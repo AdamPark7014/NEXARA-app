@@ -31,6 +31,7 @@ import {
   Stat,
   StatRow,
   useConDetalle,
+  useFilaAbierta,
 } from "@/components/base";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
@@ -127,7 +128,13 @@ export default function ServiciosPage() {
   const fichaActiva = fichas.find((f) => f.id === ficha) ?? fichas[0]!;
   const visibles = useMemo(() => encontrados.filter(fichaActiva.pasa), [encontrados, fichaActiva]);
   /** La que se ve al lado: la elegida o, si un filtro la quitó, la primera. */
-  const abierto = conDetalle ? (visibles.find((t) => t.id === elegido) ?? visibles[0] ?? null) : null;
+  const { abierta: abierto, retener } = useFilaAbierta({
+    activo: conDetalle,
+    todas: recibidos ?? [],
+    visibles,
+    elegida: elegido,
+    filtro: [clave, fichaActiva.id, buscar].join("|"),
+  });
 
   const ver = (cual: FichaTicket, donde: Lista = "abiertos") => {
     if (seccion === "clientes") setSeccion("abiertos");
@@ -284,7 +291,14 @@ export default function ServiciosPage() {
           ) : null}
         </div>
       ) : (
-        <MaestroDetalle etiqueta="El ticket elegido" className={s.tickets} detalle={abierto ? <PanelTicket key={abierto.id} fila={abierto} onCambio={recargar} /> : null}>
+        <MaestroDetalle etiqueta="El ticket elegido" className={s.tickets} detalle={abierto ? <PanelTicket
+                key={abierto.id}
+                fila={abierto}
+                onCambio={() => {
+                  retener(abierto);
+                  recargar();
+                }}
+              /> : null}>
           <div className={s.columna}>
             {recibidos?.length ? (
               <>

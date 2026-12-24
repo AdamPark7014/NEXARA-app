@@ -1,0 +1,208 @@
+/* La hoja del documento: papel en los dos temas, por eso lleva sus colores escritos y no los --ui-*. */
+
+.hoja {
+  --papel-tinta: #1b2230;
+  --papel-suave: #5d6677;
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  /* En una ventana baja la hoja se encoge para que Editar, PDF y Emitir se vean sin desplazarse. */
+  max-width: clamp(300px, calc((100dvh - 440px) * 0.773), 380px);
+  aspect-ratio: 8.5 / 11;
+  margin: 0 auto;
+  padding: 34px 36px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--papel-tinta);
+  box-shadow:
+    0 30px 60px -30px rgb(0 0 0 / 55%),
+    0 0 0 1px rgb(0 0 0 / 8%);
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 899px) {
+  .hoja {
+    max-width: 380px;
+  }
+}
+
+.hoja[data-completa] {
+  max-width: 620px;
+  min-height: 560px;
+  aspect-ratio: auto;
+  padding: 44px 48px;
+  font-size: 13px;
+}
+
+/* El panel pinta todos los párrafos con la tinta del tema; en papel siempre es la del papel. */
+.hoja p,
+.hoja h3 {
+  margin: 0;
+  color: inherit;
+}
+
+.membrete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #0a1220;
+}
+
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #0a1220;
+}
+
+.logo img {
+  width: 60%;
+}
+
+.marca {
+  flex: 1;
+  font-family: var(--ui-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.folio,
+.sitio {
+  font-family: var(--ui-font-mono);
+  font-size: 10.5px;
+  color: var(--papel-suave);
+}
+
+.hoja > .fecha {
+  margin-top: 16px;
+  color: var(--papel-suave);
+}
+
+.hoja > .para {
+  display: grid;
+  margin-top: 10px;
+  font-size: 1.04em;
+}
+
+.hoja > .asunto {
+  margin-top: 12px;
+  font-size: 1.13em;
+  font-weight: 700;
+}
+
+.asunto i {
+  font-weight: 400;
+  color: var(--papel-suave);
+}
+
+.cuerpo {
+  display: grid;
+  flex: 1 1 0;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  margin-top: 10px;
+  overflow: hidden;
+  /* Lo que no cabe en la primera hoja se desvanece: sigue en el PDF. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.hoja[data-completa] .cuerpo {
+  flex: 1 1 auto;
+  gap: 11px;
+  overflow: visible;
+  mask-image: none;
+}
+
+h3.apartado {
+  padding-top: 4px;
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.vineta {
+  position: relative;
+  padding-left: 14px;
+}
+
+.vineta::before {
+  content: "";
+  position: absolute;
+  top: 0.65em;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #2fae92;
+}
+
+.renglones {
+  display: grid;
+  gap: 9px;
+  padding-top: 5px;
+}
+
+.renglones > span {
+  height: 7px;
+  border-radius: 4px;
+  background: #e3e7ee;
+}
+
+.pie {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.hoja[data-completa] .pie {
+  margin-top: 48px;
+}
+
+.firma {
+  display: grid;
+  min-width: 140px;
+  padding-top: 6px;
+  border-top: 1px solid var(--papel-tinta);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.firma b {
+  font-weight: 500;
+}
+
+.firma span {
+  color: var(--papel-suave);
+}
+
+.sitio {
+  font-size: 9.5px;
+}
+
+@container (max-width: 380px) {
+  .hoja,
+  .hoja[data-completa] {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hoja[data-completa] {
+    padding: 28px 24px;
+  }
+}

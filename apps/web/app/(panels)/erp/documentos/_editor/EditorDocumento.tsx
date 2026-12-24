@@ -1,29 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Button, Field, FilterChip, Input, ModulePage, Select, SkeletonRows, StatusBadge, Textarea } from "@/components/base";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Alert, Badge, Button, Field, FilterChip, Input, LinkButton, ModulePage, SavedStatus, Select, Textarea } from "@/components/base";
+import { Ico } from "@/components/cotizaciones/iconos";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
-import { formatApiError } from "@/lib/erp-api";
-import { triggerFileDownload } from "@/lib/file-download";
 import {
   DESTINOS_DOCUMENTO,
   DOCUMENTO_VACIO,
   NOMBRE_DESTINO,
   NOMBRE_TIPO,
   TIPOS_DOCUMENTO,
-  aDatos,
+  conSigno,
   crearDocumento,
-  eliminarDocumento,
-  emitirDocumento,
+  enterEnVineta,
   faltaParaGuardar,
   guardarDocumento,
   ligaDe,
-  obtenerDocumento,
   opcionesDocumento,
   opcionesServicio,
-  urlPdfDocumento,
   vistaPreviaDocumento,
   type DestinoDocumento,
   type DocumentoDatos,
@@ -32,376 +28,416 @@ import {
   type OpcionesServicio,
   type TipoDocumento,
 } from "@/lib/documentos-api";
-import s from "../documentos.module.css";
+import { formatApiError } from "@/lib/erp-api";
+import { abrirBlob } from "@/lib/file-download";
+import { useAutoguardado } from "../../cotizaciones/_editor/useAutoguardado";
+import Hoja from "../_piezas/Hoja";
+import { useAccionesDeDocumento } from "../_piezas/useAcciones";
+import s from "../_piezas/documentos.module.css";
+
+/** Lo que se llevaba escrito de uno nuevo: si se sale sin querer, al volver ahí está (solo en esta pestaña). */
+const SIN_GUARDAR = "nexara:documento-nuevo";
+const leerSinGuardar = (): DocumentoDatos | null => {
+  try {
+    const d = JSON.parse(window.sessionStorage.getItem(SIN_GUARDAR) ?? "null") as DocumentoDatos | null;
+    return d && typeof d.titulo === "string" && typeof d.cuerpo === "string" ? { ...DOCUMENTO_VACIO, ...d } : null;
+  } catch {
+    return null;
+  }
+};
+const ponerSinGuardar = (d: DocumentoDatos | null) => {
+  try {
+    if (d) window.sessionStorage.setItem(SIN_GUARDAR, JSON.stringify(d));
+    else window.sessionStorage.removeItem(SIN_GUARDAR);
+  } catch {
+    /* sin almacenamiento: se escribe igual */
+  }
+};
+
+const HORA = new Intl.DateTimeFormat("es-MX", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/Mexico_City" });
+
+/** El que ya estaba elegido se conserva en la lista aunque ya no salga (terminado, archivado o sin permiso de verlo). */
+function conElActual<T extends { id: number }>(lista: T[] | undefined, id: number | null, actual: T | null): T[] {
+  const l = lista ?? [];
+  return id && actual && !l.some((x) => x.id === id) ? [actual, ...l] : l;
+}
 
 /**
- * Alta y edición de un documento. A la izquierda lo que se escribe; a la derecha el PDF real (mismo
- * motor que el de las cotizaciones). Emitido, el documento queda de solo lectura.
+ * Escribir un documento: a la izquierda los datos y, al lado, la hoja como va quedando. Uno nuevo se guarda con el botón
+ * (ahí toma su folio); después los cambios se guardan solos hasta emitirlo.
  */
-export default function EditorDocumento({ id }: { id?: number }) {
-  const { token } = useUser();
+export default function EditorDocumento({
+  token,
+  ficha,
+  inicial,
+  deOtro = null,
+  onCambio,
+}: {
+  token: string;
+  /** Sin ella es uno nuevo. */
+  ficha: DocumentoFicha | null;
+  inicial: DocumentoDatos;
+  /** Folio del que se copió. */
+  deOtro?: string | null;
+  onCambio?: () => void | Promise<void>;
+}) {
+  const { user } = useUser();
   const router = useRouter();
-  const [ficha, setFicha] = useState<DocumentoFicha | null>(null);
-  const [datos, setDatos] = useState<DocumentoDatos>(DOCUMENTO_VACIO);
+  const [datos, setDatos] = useState<DocumentoDatos>(inicial);
+  const [retomado, setRetomado] = useState(false);
   const [opciones, setOpciones] = useState<OpcionesDocumento | null>(null);
   const [servicios, setServicios] = useState<OpcionesServicio | null>(null);
-  const [cargando, setCargando] = useState(Boolean(id));
-  const [ocupado, setOcupado] = useState<null | "guardar" | "emitir" | "borrar" | "pdf">(null);
-  const [error, setError] = useState<string | null>(null);
-  const [cambios, setCambios] = useState(false);
-  const [pdf, setPdf] = useState<string | null>(null);
+  const [sinOpciones, setSinOpciones] = useState<string | null>(null);
+  const [creando, setCreando] = useState(false);
   const [armando, setArmando] = useState(false);
-  const pdfActual = useRef<string | null>(null);
-
-  const emitido = ficha?.estado === "EMITIDO";
-
-  useEffect(() => {
-    if (!token) return;
-    opcionesDocumento(token)
-      .then(setOpciones)
-      .catch(() => setOpciones({ proyectos: [], clientesFinales: [] }));
-    void opcionesServicio(token).then(setServicios);
-  }, [token]);
-
-  useEffect(() => {
-    if (!token || !id) return;
-    setCargando(true);
-    obtenerDocumento(token, id)
-      .then((f) => {
-        setFicha(f);
-        setDatos(aDatos(f));
-      })
-      .catch((e) => setError(formatApiError(e, "No se pudo abrir el documento")))
-      .finally(() => setCargando(false));
-  }, [token, id]);
-
-  // El blob anterior se libera al poner otro y al salir.
-  const ponerPdf = (url: string | null) => {
-    if (pdfActual.current) URL.revokeObjectURL(pdfActual.current);
-    pdfActual.current = url;
-    setPdf(url);
-  };
-  useEffect(() => () => ponerPdf(null), []);
-
+  const id = ficha?.id ?? null;
   const falta = faltaParaGuardar(datos);
 
-  const armarVista = useCallback(async () => {
-    if (!token) return;
-    setArmando(true);
-    setError(null);
+  const cargarOpciones = useCallback(() => {
+    setSinOpciones(null);
+    opcionesDocumento(token)
+      .then(setOpciones)
+      .catch((e) => setSinOpciones(formatApiError(e, "No se pudieron cargar los proyectos y clientes.")));
+    void opcionesServicio(token).then(setServicios);
+  }, [token]);
+  useEffect(cargarOpciones, [cargarOpciones]);
+
+  const auto = useAutoguardado<DocumentoDatos>({
+    payload: datos,
+    base: id ? inicial : DOCUMENTO_VACIO,
+    habilitado: Boolean(id) && !falta,
+    guardar: async (cambios) => {
+      if (id) await guardarDocumento(token, id, cambios);
+    },
+  });
+
+  // Uno nuevo: se retoma lo que se quedó sin guardar, salvo que venga copiado o ya ligado.
+  const enBlanco = JSON.stringify(inicial) === JSON.stringify(DOCUMENTO_VACIO);
+  useEffect(() => {
+    if (id || !enBlanco) return;
+    const previo = leerSinGuardar();
+    if (previo) {
+      setDatos(previo);
+      setRetomado(true);
+    }
+  }, [id, enBlanco]);
+  useEffect(() => {
+    if (!id && (datos.titulo.trim() || datos.cuerpo.trim())) ponerSinGuardar(datos);
+  }, [id, datos]);
+
+  const { ocupado, emitir, eliminar, dialogo } = useAccionesDeDocumento(token, (que) => {
+    if (que === "eliminado") router.push("/erp/documentos");
+    else return onCambio?.();
+  });
+
+  const poner = <K extends keyof DocumentoDatos>(k: K, v: DocumentoDatos[K]) => setDatos((d) => ({ ...d, [k]: v }));
+  const elegirDestino = (destino: DestinoDocumento) =>
+    setDatos((d) => (d.destino === destino ? d : { ...d, destino, proyectoId: null, servicioClienteId: null, servicioTicketId: null, clienteFinalId: null }));
+  const deCero = () => {
+    ponerSinGuardar(null);
+    setDatos(DOCUMENTO_VACIO);
+    setRetomado(false);
+  };
+
+  // ── Apartado y viñeta, sin saberse los signos ───────────────────────────
+  const texto = useRef<HTMLTextAreaElement>(null);
+  const marcar = useRef<{ inicio: number; fin: number } | null>(null);
+  const signo = (cual: "## " | "- ") => {
+    const el = texto.current;
+    aplicar(conSigno(datos.cuerpo, el?.selectionStart ?? datos.cuerpo.length, el?.selectionEnd ?? datos.cuerpo.length, cual));
+  };
+  const aplicar = (r: { texto: string; inicio: number; fin: number }) => {
+    marcar.current = { inicio: r.inicio, fin: r.fin };
+    poner("cuerpo", r.texto);
+  };
+  useLayoutEffect(() => {
+    if (!marcar.current || !texto.current) return;
+    texto.current.focus();
+    texto.current.setSelectionRange(marcar.current.inicio, marcar.current.fin);
+    marcar.current = null;
+  }, [datos.cuerpo]);
+
+  const crear = async () => {
+    if (falta || creando) return;
+    setCreando(true);
     try {
-      if (emitido && id) {
-        const res = await fetch(urlPdfDocumento(id), { credentials: "include", headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error(`No se pudo abrir el PDF (HTTP ${res.status})`);
-        ponerPdf(URL.createObjectURL(await res.blob()));
-      } else {
-        ponerPdf(URL.createObjectURL(await vistaPreviaDocumento(token, datos)));
-      }
+      const r = await crearDocumento(token, datos);
+      ponerSinGuardar(null);
+      auto.fijarBase(datos);
+      toast.success(`${r.folio} guardado como borrador.`);
+      router.replace(`/erp/documentos/${r.id}`);
     } catch (e) {
-      setError(formatApiError(e, "No se pudo armar la vista previa"));
+      toast.error({ message: formatApiError(e, "No se pudo guardar.") });
+      setCreando(false);
+    }
+  };
+
+  const verPdf = async () => {
+    if (falta || armando) return;
+    setArmando(true);
+    try {
+      await abrirBlob(() => vistaPreviaDocumento(token, { ...datos, folio: ficha?.folio }), `${ficha?.folio ?? "vista-previa"}.pdf`, "application/pdf");
+    } catch (e) {
+      toast.error({ message: formatApiError(e, "No se pudo armar el PDF.") });
     } finally {
       setArmando(false);
     }
-  }, [token, emitido, id, datos]);
-
-  // Emitido: el PDF se enseña solo al abrir.
-  useEffect(() => {
-    if (emitido) void armarVista();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emitido]);
-
-  const poner = <K extends keyof DocumentoDatos>(k: K, v: DocumentoDatos[K]) => {
-    setDatos((d) => ({ ...d, [k]: v }));
-    setCambios(true);
   };
 
-  const elegirDestino = (destino: DestinoDocumento) => {
-    setDatos((d) => ({ ...d, destino, proyectoId: null, servicioClienteId: null, servicioTicketId: null, clienteFinalId: null }));
-    setCambios(true);
-  };
+  // ── Lo que se ve ────────────────────────────────────────────────────────
+  const proyectos = conElActual(
+    opciones?.proyectos,
+    datos.proyectoId,
+    ficha?.proyecto && ficha.proyecto.id === datos.proyectoId ? { id: ficha.proyecto.id, titulo: ficha.proyecto.title, cliente: null, terminado: false } : null,
+  );
+  const finales = conElActual(
+    opciones?.clientesFinales,
+    datos.clienteFinalId,
+    ficha?.clienteFinal?.id === datos.clienteFinalId ? (ficha?.clienteFinal ?? null) : null,
+  );
+  const deServicio = conElActual(
+    servicios?.clientes,
+    datos.servicioClienteId,
+    ficha && datos.servicioClienteId && ficha.servicioClienteId === datos.servicioClienteId ? { id: datos.servicioClienteId, nombre: ligaDe(ficha) } : null,
+  );
+  const tickets = (servicios?.tickets ?? []).filter((t) => t.clienteId === datos.servicioClienteId);
+  const noSeGuarda = falta ? `Falta: ${falta}.` : null;
 
-  const guardar = async () => {
-    if (!token || falta) return;
-    setOcupado("guardar");
-    setError(null);
-    try {
-      if (id) {
-        await guardarDocumento(token, id, datos);
-        setCambios(false);
-        toast.success("Documento guardado.");
-      } else {
-        const r = await crearDocumento(token, datos);
-        toast.success(`Documento ${r.folio} guardado como borrador.`);
-        router.replace(`/erp/documentos/${r.id}`);
-      }
-    } catch (e) {
-      setError(formatApiError(e, "No se pudo guardar"));
-    } finally {
-      setOcupado(null);
-    }
-  };
-
-  const emitir = async () => {
-    if (!token || !id || falta) return;
-    if (!window.confirm("Al emitirlo ya no se puede editar. ¿Emitir el documento?")) return;
-    setOcupado("emitir");
-    setError(null);
-    try {
-      if (cambios) await guardarDocumento(token, id, datos);
-      await emitirDocumento(token, id);
-      const f = await obtenerDocumento(token, id);
-      setFicha(f);
-      setDatos(aDatos(f));
-      setCambios(false);
-      toast.success("Documento emitido.");
-    } catch (e) {
-      setError(formatApiError(e, "No se pudo emitir"));
-    } finally {
-      setOcupado(null);
-    }
-  };
-
-  const borrar = async () => {
-    if (!token || !id) return;
-    if (!window.confirm("¿Eliminar este borrador?")) return;
-    setOcupado("borrar");
-    try {
-      await eliminarDocumento(token, id);
-      toast.success("Borrador eliminado.");
-      router.push("/erp/documentos");
-    } catch (e) {
-      setError(formatApiError(e, "No se pudo eliminar"));
-      setOcupado(null);
-    }
-  };
-
-  const descargar = async () => {
-    if (!id || !ficha) return;
-    setOcupado("pdf");
-    try {
-      await triggerFileDownload(urlPdfDocumento(id), `${ficha.folio}.pdf`, { authToken: token ?? undefined, mimeType: "application/pdf" });
-    } catch (e) {
-      toast.error({ message: formatApiError(e, "No se pudo descargar el PDF") });
-    } finally {
-      setOcupado(null);
-    }
-  };
-
-  const titulo = ficha ? `${ficha.folio} · ${ficha.titulo}` : id ? "Documento" : "Nuevo documento";
-  const ticketsDelCliente = (servicios?.tickets ?? []).filter((t) => t.clienteId === datos.servicioClienteId);
-
-  const acciones = emitido ? (
-    <Button variant="primary" loading={ocupado === "pdf"} onClick={() => void descargar()}>
-      Descargar PDF
+  const estado = !id ? (
+    <span className={s.guardado}>{noSeGuarda ?? "Listo para guardar."}</span>
+  ) : noSeGuarda && auto.hayPendientes() ? (
+    <span className={s.guardado} data-mal="">
+      {noSeGuarda} Así no se guarda.
+    </span>
+  ) : auto.estado === "error" ? (
+    <span className={s.guardado} data-mal="" role="alert">
+      {auto.error} <LinkButton onClick={() => void auto.guardarAhora()}>Reintentar</LinkButton>
+    </span>
+  ) : auto.estado === "guardando" || auto.estado === "pendiente" ? (
+    <span className={s.guardado}>Guardando…</span>
+  ) : (
+    <span className={s.guardado}>
+      <SavedStatus>{auto.guardadoEn ? `Guardado a las ${HORA.format(auto.guardadoEn)}` : "Todo guardado"}</SavedStatus>
+    </span>
+  );
+  const principal = id ? (
+    <Button
+      variant="primary"
+      iconStart={<Ico nombre="check" />}
+      disabled={Boolean(falta)}
+      loading={ocupado === "emitir"}
+      onClick={() => emitir(ficha!, auto.guardarAhora)}
+    >
+      Emitir
     </Button>
   ) : (
-    <Button variant="primary" loading={ocupado === "guardar"} disabled={Boolean(falta) || Boolean(ocupado) || (Boolean(id) && !cambios)} onClick={() => void guardar()}>
-      {id ? (cambios ? "Guardar cambios" : "Guardado") : "Guardar borrador"}
+    <Button variant="primary" disabled={Boolean(falta)} loading={creando} onClick={() => void crear()}>
+      Guardar borrador
     </Button>
   );
 
   return (
     <ModulePage
-      title={titulo}
+      card={false}
+      title={ficha ? ficha.folio : "Nuevo documento"}
       back={{ href: "/erp/documentos", label: "Documentos" }}
-      meta={ficha ? <StatusBadge label={emitido ? "Emitido" : "Borrador"} tone={emitido ? "success" : "neutral"} /> : null}
-      primaryAction={cargando ? null : acciones}
+      meta={
+        <>
+          {ficha ? (
+            <Badge tone="warning" dot>
+              Borrador
+            </Badge>
+          ) : null}
+          <span aria-live="polite">{estado}</span>
+        </>
+      }
       secondaryActions={
-        !emitido && id && !cargando ? (
+        <>
+          {ficha?.acceso?.eliminar ? (
+            <Button variant="danger-ghost" disabled={Boolean(ocupado)} loading={ocupado === "eliminar"} onClick={() => eliminar(ficha)}>
+              Borrar
+            </Button>
+          ) : null}
+          <Button iconStart={<Ico nombre="pdf" />} disabled={Boolean(falta)} loading={armando} onClick={() => void verPdf()}>
+            Ver el PDF
+          </Button>
+        </>
+      }
+      primaryAction={principal}
+      before={
+        deOtro || retomado || sinOpciones ? (
           <>
-            <Button variant="danger-ghost" disabled={Boolean(ocupado)} loading={ocupado === "borrar"} onClick={() => void borrar()}>
-              Eliminar
-            </Button>
-            <Button disabled={Boolean(falta) || Boolean(ocupado)} loading={ocupado === "emitir"} onClick={() => void emitir()}>
-              Emitir
-            </Button>
+            {deOtro ? <Alert tone="info">Es una copia de {deOtro}. Al guardarla toma su propio folio.</Alert> : null}
+            {retomado ? (
+              <Alert tone="info" action={<LinkButton onClick={deCero}>Empezar de cero</LinkButton>}>
+                Seguimos con lo que llevabas escrito y no se había guardado.
+              </Alert>
+            ) : null}
+            {sinOpciones ? (
+              <Alert tone="danger" role="alert" action={<LinkButton onClick={cargarOpciones}>Reintentar</LinkButton>}>
+                {sinOpciones}
+              </Alert>
+            ) : null}
           </>
         ) : null
       }
-      before={
-        error ? (
-          <Alert tone="danger" role="alert" action={<Button size="sm" onClick={() => setError(null)}>Cerrar</Button>}>
-            {error}
-          </Alert>
-        ) : null
-      }
-      card={false}
     >
-      {cargando ? (
-        <SkeletonRows rows={8} label="Cargando el documento" />
-      ) : (
-        <div className={s.editor}>
-          <div className={s.formulario}>
-            {emitido && ficha ? (
-              <>
-                <dl className={s.datos}>
-                  <div>
-                    <dt>Tipo</dt>
-                    <dd>{NOMBRE_TIPO[ficha.tipo]}</dd>
-                  </div>
-                  <div>
-                    <dt>{NOMBRE_DESTINO[ficha.destino]}</dt>
-                    <dd>{ligaDe(ficha)}</dd>
-                  </div>
-                  <div>
-                    <dt>Para</dt>
-                    <dd>{ficha.destinatario || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Atención</dt>
-                    <dd>{ficha.atencion || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Elaboró</dt>
-                    <dd>{ficha.autor?.nombre ?? "—"}</dd>
-                  </div>
-                </dl>
-                <p className={s.leido}>{ficha.cuerpo}</p>
-              </>
-            ) : (
-              <>
-                <div className={s.dosCampos}>
-                  <Field label="Tipo" required>
-                    <Select value={datos.tipo} onChange={(e) => poner("tipo", e.target.value as TipoDocumento)}>
-                      {TIPOS_DOCUMENTO.map((t) => (
-                        <option key={t} value={t}>
-                          {NOMBRE_TIPO[t]}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label="Asunto" required>
-                    <Input value={datos.titulo} maxLength={220} autoFocus={!id} onChange={(e) => poner("titulo", e.target.value)} />
-                  </Field>
-                </div>
-
-                <Field label="Va ligado a" required>
-                  <div className={s.destinos} role="group" aria-label="Va ligado a">
-                    {DESTINOS_DOCUMENTO.map((d) => (
-                      <FilterChip
-                        key={d}
-                        active={datos.destino === d}
-                        disabled={d === "SERVICIO" && !servicios}
-                        title={d === "SERVICIO" && !servicios ? "Servicios todavía no está disponible" : undefined}
-                        onClick={() => elegirDestino(d)}
-                      >
-                        {NOMBRE_DESTINO[d]}
-                      </FilterChip>
-                    ))}
-                  </div>
-                </Field>
-
-                {datos.destino === "PROYECTO" ? (
-                  <Field label="Proyecto" required>
-                    <Select value={datos.proyectoId ?? ""} onChange={(e) => poner("proyectoId", e.target.value ? Number(e.target.value) : null)}>
-                      <option value="">Elige el proyecto</option>
-                      {(opciones?.proyectos ?? []).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.titulo}
-                          {p.cliente ? ` · ${p.cliente}` : ""}
-                          {p.terminado ? " (terminado)" : ""}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                ) : null}
-                {datos.destino === "SERVICIO" ? (
-                  <div className={s.dosCampos}>
-                    <Field label="Cliente de servicio" required>
-                      <Select
-                        value={datos.servicioClienteId ?? ""}
-                        onChange={(e) => {
-                          poner("servicioClienteId", e.target.value ? Number(e.target.value) : null);
-                          poner("servicioTicketId", null);
-                        }}
-                      >
-                        <option value="">Elige el cliente</option>
-                        {(servicios?.clientes ?? []).map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Ticket" optional>
-                      <Select
-                        value={datos.servicioTicketId ?? ""}
-                        disabled={!ticketsDelCliente.length}
-                        onChange={(e) => poner("servicioTicketId", e.target.value ? Number(e.target.value) : null)}
-                      >
-                        <option value="">{ticketsDelCliente.length ? "Sin ticket" : "Sin tickets abiertos"}</option>
-                        {ticketsDelCliente.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.folio} · {t.titulo}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  </div>
-                ) : null}
-                {datos.destino === "OPERATIVO" ? (
-                  <Field label="Cliente final" required hint={opciones && !opciones.clientesFinales.length ? "Da de alta al cliente en Operativo." : undefined}>
-                    <Select value={datos.clienteFinalId ?? ""} onChange={(e) => poner("clienteFinalId", e.target.value ? Number(e.target.value) : null)}>
-                      <option value="">Elige el cliente final</option>
-                      {(opciones?.clientesFinales ?? []).map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.nombre}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                ) : null}
-
-                <div className={s.dosCampos}>
-                  <Field label="Para" optional hint="Empresa o persona a quien se dirige.">
-                    <Input value={datos.destinatario} maxLength={200} onChange={(e) => poner("destinatario", e.target.value)} />
-                  </Field>
-                  <Field label="Atención" optional>
-                    <Input value={datos.atencion} maxLength={200} onChange={(e) => poner("atencion", e.target.value)} />
-                  </Field>
-                </div>
-
-                <Field
-                  label="Contenido"
-                  required
-                  hint={
-                    <>
-                      Un renglón con <code>##</code> al inicio es un subtítulo; con <code>-</code>, una viñeta. Lo demás son párrafos.
-                    </>
-                  }
-                >
-                  <Textarea className={s.cuerpo} rows={14} value={datos.cuerpo} maxLength={40000} onChange={(e) => poner("cuerpo", e.target.value)} />
-                </Field>
-
-                <div className={s.pie}>
-                  <span className={s.pista}>{falta ? `Falta: ${falta}` : cambios || !id ? "Listo para guardar" : "Sin cambios"}</span>
-                  <Button disabled={Boolean(falta) || armando} loading={armando} onClick={() => void armarVista()}>
-                    {pdf ? "Actualizar vista previa" : "Ver vista previa"}
-                  </Button>
-                </div>
-              </>
-            )}
+      <div className={s.editor}>
+        <div className={s.formulario}>
+          <div className={s.dosCampos}>
+            <Field label="Tipo" required>
+              <Select value={datos.tipo} onChange={(e) => poner("tipo", e.target.value as TipoDocumento)}>
+                {TIPOS_DOCUMENTO.map((t) => (
+                  <option key={t} value={t}>
+                    {NOMBRE_TIPO[t]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Asunto" required>
+              <Input
+                value={datos.titulo}
+                maxLength={220}
+                autoFocus={!id}
+                placeholder="Carta de entrega de obra"
+                onChange={(e) => poner("titulo", e.target.value)}
+              />
+            </Field>
           </div>
 
-          <section className={s.previa} aria-label="Vista previa del PDF">
-            <div className={s.previaCabeza}>
-              <span>{emitido ? "PDF emitido" : "Vista previa (sin guardar)"}</span>
-              {pdf ? (
-                <a href={pdf} target="_blank" rel="noreferrer">
-                  Abrir en otra pestaña
-                </a>
-              ) : null}
+          <Field label="De qué es" required>
+            <div className={s.destinos} role="group" aria-label="De qué es">
+              {DESTINOS_DOCUMENTO.map((d) => (
+                <FilterChip
+                  key={d}
+                  active={datos.destino === d}
+                  disabled={d === "SERVICIO" && !servicios && datos.destino !== "SERVICIO"}
+                  title={d === "SERVICIO" && !servicios ? "Tu perfil no abre Servicios" : undefined}
+                  onClick={() => elegirDestino(d)}
+                >
+                  {NOMBRE_DESTINO[d]}
+                </FilterChip>
+              ))}
             </div>
-            {pdf ? (
-              <iframe title="Vista previa del documento" src={pdf} />
-            ) : (
-              <div className={s.previaVacia}>
-                {armando ? "Armando el PDF…" : falta ? `Para ver cómo queda, ${falta}.` : "Pulsa «Ver vista previa» para ver el PDF con la portada de NEXARA."}
-              </div>
-            )}
-          </section>
+          </Field>
+
+          {datos.destino === "PROYECTO" ? (
+            <Field label="Proyecto" required>
+              <Select value={datos.proyectoId ?? ""} onChange={(e) => poner("proyectoId", Number(e.target.value) || null)}>
+                <option value="">{opciones ? "Elige el proyecto" : "Cargando…"}</option>
+                {proyectos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.titulo}
+                    {p.cliente ? ` · ${p.cliente}` : ""}
+                    {p.terminado ? " (terminado)" : ""}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+          {datos.destino === "SERVICIO" ? (
+            <div className={s.dosCampos}>
+              <Field label="Cliente de servicio" required>
+                <Select
+                  value={datos.servicioClienteId ?? ""}
+                  onChange={(e) => setDatos((d) => ({ ...d, servicioClienteId: Number(e.target.value) || null, servicioTicketId: null }))}
+                >
+                  <option value="">Elige el cliente</option>
+                  {deServicio.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Ticket" optional>
+                <Select
+                  value={datos.servicioTicketId ?? ""}
+                  disabled={!tickets.length}
+                  onChange={(e) => poner("servicioTicketId", Number(e.target.value) || null)}
+                >
+                  <option value="">{tickets.length ? "Sin ticket" : "Sin tickets abiertos"}</option>
+                  {tickets.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.folio} · {t.titulo}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : null}
+          {datos.destino === "OPERATIVO" ? (
+            <Field label="Cliente final" required hint={opciones && !finales.length ? "Todavía no hay ninguno: dalo de alta en Clientes finales." : undefined}>
+              <Select value={datos.clienteFinalId ?? ""} onChange={(e) => poner("clienteFinalId", Number(e.target.value) || null)}>
+                <option value="">{opciones ? "Elige el cliente final" : "Cargando…"}</option>
+                {finales.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+
+          <div className={s.dosCampos}>
+            <Field label="Para" optional hint="Empresa o persona a quien se dirige.">
+              <Input value={datos.destinatario} maxLength={200} onChange={(e) => poner("destinatario", e.target.value)} />
+            </Field>
+            <Field label="Atención" optional>
+              <Input value={datos.atencion} maxLength={180} onChange={(e) => poner("atencion", e.target.value)} />
+            </Field>
+          </div>
+
+          <div className={s.destinos} role="group" aria-label="Formato del renglón">
+            <Button size="sm" onClick={() => signo("## ")}>
+              Apartado
+            </Button>
+            <Button size="sm" onClick={() => signo("- ")}>
+              Viñeta
+            </Button>
+          </div>
+          <Field label="Contenido" required hint="Un renglón en blanco separa los párrafos.">
+            <Textarea
+              ref={texto}
+              className={s.cuerpo}
+              rows={14}
+              value={datos.cuerpo}
+              maxLength={40000}
+              onChange={(e) => poner("cuerpo", e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                const r = enterEnVineta(datos.cuerpo, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
+                if (!r) return;
+                e.preventDefault();
+                aplicar(r);
+              }}
+            />
+          </Field>
+          <div className={s.pie}>
+            {estado}
+            {principal}
+          </div>
         </div>
-      )}
+
+        <section className={s.previa} aria-label="Cómo va quedando">
+          <div className={s.cabeza}>
+            <h2 className={s.subtitulo}>Así va quedando</h2>
+          </div>
+          <Hoja
+            folio={ficha?.folio ?? "DOC-NUEVO"}
+            borrador
+            fecha={new Date()}
+            destinatario={datos.destinatario}
+            atencion={datos.atencion}
+            titulo={datos.titulo}
+            cuerpo={datos.cuerpo}
+            firma={ficha?.autor ?? { nombre: user?.nombre ?? "NEXARA" }}
+            completa
+          />
+          <p className={s.pista}>El PDF lleva además la portada de las cotizaciones.</p>
+        </section>
+      </div>
+      {dialogo}
     </ModulePage>
   );
 }

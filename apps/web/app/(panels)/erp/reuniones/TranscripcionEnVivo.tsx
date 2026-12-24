@@ -39,10 +39,10 @@ export default function TranscripcionEnVivo({
   const vacio = !texto && !nuevas.length && !enCurso;
   return (
     <div className={s.vivo}>
-      <p className={s.notasTitle}>Transcripción en vivo</p>
+      <h3 className={s.notasTitle}>Lo que se va diciendo</h3>
       <div ref={caja} className={s.vivoTexto} aria-live="polite" aria-atomic="false">
         {vacio ? (
-          <span className={s.vivoPrevia}>{vistaPrevia ? "Habla y aquí aparece lo que se dice…" : "Transcribiendo… el texto aparece cada ~20 segundos."}</span>
+          <span className={s.vivoPrevia}>{vistaPrevia ? "Habla y aquí aparece lo que se dice…" : "El texto aparece cada 20 segundos, más o menos."}</span>
         ) : (
           <>
             {recortado ? "… " : ""}

@@ -1,86 +1,156 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Avatar, Badge, ButtonLink, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented, Tabs } from "@/components/base";
+/**
+ * Documentos (maqueta del 24-12-2026): cartas, oficios e informes con la portada de las cotizaciones. A la izquierda la
+ * lista; al lado, la hoja del elegido con Editar, PDF y Emitir. En el teléfono, tocar uno abre su pantalla.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import {
+  Alert,
+  Badge,
+  Button,
+  ButtonLink,
+  DeQue,
+  EmptyState,
+  FilterChip,
+  FilterChips,
+  LinkButton,
+  ListaDeTarjetas,
+  MaestroDetalle,
+  ModulePage,
+  SearchInput,
+  Segmented,
+  SkeletonRows,
+  TarjetaFila,
+  useConDetalle,
+  useFilaAbierta,
+} from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import {
+  DESTINOS_DOCUMENTO,
+  NOMBRE_TIPO,
+  QUE_ES,
+  ligaDe,
+  listarDocumentos,
+  resumenDocumentos,
+  type DestinoDocumento,
+  type DocumentoFila,
+  type EstadoDocumento,
+  type ResumenDocumentos,
+} from "@/lib/documentos-api";
 import { formatApiError } from "@/lib/erp-api";
-import { NOMBRE_DESTINO, NOMBRE_TIPO, ligaDe, listarDocumentos, type DestinoDocumento, type DocumentoFila, type EstadoDocumento } from "@/lib/documentos-api";
-import s from "./documentos.module.css";
+import { useFiltrosEnUrl } from "@/lib/regreso";
+import { PanelDocumento } from "./_piezas/FichaDocumento";
+import s from "./_piezas/documentos.module.css";
 
 /** «Míos»: lo que hizo esta persona, también lo que Nexi le dejó ahí (Adam, 19-12-2026). */
-type Filtro = "todos" | "MIOS" | DestinoDocumento;
+type Cuales = "todos" | "mios" | DestinoDocumento;
+type Estado = EstadoDocumento | "todos";
 
-const fecha = (iso: string) =>
-  new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(iso)).replace(/\./g, "");
+const CUALES: Array<{ id: Cuales; label: string; dot?: "info" | "success" | "warning" | "neutral" }> = [
+  { id: "todos", label: "Todos" },
+  { id: "mios", label: "Míos" },
+  { id: "PROYECTO", label: "Proyectos", dot: "info" },
+  { id: "SERVICIO", label: "Servicios", dot: "success" },
+  { id: "OPERATIVO", label: "Clientes finales", dot: "warning" },
+  { id: "INTERNO", label: "Internos", dot: "neutral" },
+];
+const ESTADOS: Array<{ id: Estado; label: string }> = [
+  { id: "todos", label: "Todos" },
+  { id: "BORRADOR", label: "Borradores" },
+  { id: "EMITIDO", label: "Emitidos" },
+];
+const DE_UN_JALON = 100;
+
+const FECHA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" });
+const FECHA_CON_ANIO = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
+function fecha(iso: string): string {
+  const d = new Date(iso);
+  return (d.getFullYear() === new Date().getFullYear() ? FECHA : FECHA_CON_ANIO).format(d).replace(/\./g, "");
+}
 
 export default function DocumentosPage() {
-  const { token } = useUser();
-  const [destino, setDestino] = useState<Filtro>("todos");
-  const [estado, setEstado] = useState<EstadoDocumento | "todos">("todos");
+  const { user, token } = useUser();
+  const conDetalle = useConDetalle();
+  const [cuales, setCuales] = useState<Cuales>("todos");
+  const [estado, setEstado] = useState<Estado>("todos");
   const [buscar, setBuscar] = useState("");
   const [buscarYa, setBuscarYa] = useState("");
+  const [limite, setLimite] = useState(DE_UN_JALON);
   const [filas, setFilas] = useState<DocumentoFila[] | null>(null);
+  const [resumen, setResumen] = useState<ResumenDocumentos | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [elegido, setElegido] = useState<number | null>(null);
+  const peticion = useRef(0);
 
   useEffect(() => {
-    const t = setTimeout(() => setBuscarYa(buscar), 250);
+    const t = setTimeout(() => setBuscarYa(buscar.trim()), 250);
     return () => clearTimeout(t);
   }, [buscar]);
 
+  useFiltrosEnUrl(
+    { de: cuales === "todos" ? null : cuales, estado: estado === "todos" ? null : estado, q: buscarYa, ver: elegido ? String(elegido) : null },
+    (leidos) => {
+      if (CUALES.some((c) => c.id === leidos.de)) setCuales(leidos.de as Cuales);
+      if (ESTADOS.some((e) => e.id === leidos.estado)) setEstado(leidos.estado as Estado);
+      if (leidos.q) {
+        setBuscar(leidos.q);
+        setBuscarYa(leidos.q);
+      }
+      if (Number(leidos.ver)) setElegido(Number(leidos.ver));
+    },
+  );
+
   const cargar = useCallback(async () => {
     if (!token) return;
+    const n = ++peticion.current;
     setCargando(true);
-    setError(null);
+    const filtros = { estado: estado === "todos" ? null : estado, buscar: buscarYa };
+    // Los contadores son un extra: si fallan, la lista se ve igual.
+    void resumenDocumentos(token, filtros)
+      .then((r) => (n === peticion.current ? setResumen(r) : undefined))
+      .catch(() => undefined);
     try {
-      setFilas(
-        await listarDocumentos(token, {
-          destino: destino === "todos" || destino === "MIOS" ? null : destino,
-          mios: destino === "MIOS",
-          estado: estado === "todos" ? null : estado,
-          buscar: buscarYa,
-        }),
-      );
+      const recibidas = await listarDocumentos(token, {
+        ...filtros,
+        destino: (DESTINOS_DOCUMENTO as readonly string[]).includes(cuales) ? (cuales as DestinoDocumento) : null,
+        mios: cuales === "mios",
+        limite,
+      });
+      if (n !== peticion.current) return;
+      setFilas(recibidas);
+      setError(null);
     } catch (e) {
-      setError(formatApiError(e, "No se pudieron cargar los documentos"));
+      if (n === peticion.current) setError(formatApiError(e, "No se pudieron cargar los documentos."));
     } finally {
-      setCargando(false);
+      if (n === peticion.current) setCargando(false);
     }
-  }, [token, destino, estado, buscarYa]);
+  }, [token, cuales, estado, buscarYa, limite]);
+  useEffect(() => void cargar(), [cargar]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
-
+  const cambiar = (fn: () => void) => {
+    setLimite(DE_UN_JALON);
+    fn();
+  };
+  const cuantos = (c: Cuales) => (resumen ? (c === "todos" ? resumen.todos : c === "mios" ? resumen.mios : resumen.destinos[c]) : undefined);
+  const hayFiltro = cuales !== "todos" || estado !== "todos" || Boolean(buscarYa);
+  /** El elegido o, si un filtro lo quitó, el primero. */
+  const { abierta: abierto, retener } = useFilaAbierta({ activo: conDetalle, todas: filas ?? [], visibles: filas ?? [], elegida: elegido, filtro: [cuales, estado, buscarYa].join("|") });
   const nuevo = (
-    <ButtonLink variant="primary" href="/erp/documentos/nuevo">
+    <ButtonLink variant="primary" href="/erp/documentos/nuevo" iconStart={<AddRoundedIcon aria-hidden />}>
       Nuevo documento
     </ButtonLink>
   );
-  const hayFiltro = destino !== "todos" || estado !== "todos" || Boolean(buscarYa.trim());
 
   return (
     <ModulePage
+      card={false}
       title="Documentos"
-      description="Cartas, oficios e informes con la portada de las cotizaciones"
+      description="Cartas, oficios e informes con la misma portada que las cotizaciones."
+      secondaryActions={<Segmented<Estado> ariaLabel="Estado" value={estado} onChange={(e) => cambiar(() => setEstado(e))} items={ESTADOS} />}
       primaryAction={nuevo}
-      tabs={
-        <Tabs<Filtro>
-          ariaLabel="A qué va ligado"
-          value={destino}
-          onChange={setDestino}
-          todasVisibles
-          items={[
-            { id: "todos", label: "Todos" },
-            { id: "MIOS", label: "Míos" },
-            { id: "PROYECTO", label: "Proyectos" },
-            { id: "SERVICIO", label: "Servicios" },
-            { id: "OPERATIVO", label: "Clientes finales" },
-            { id: "INTERNO", label: "Internos" },
-          ]}
-        />
-      }
       before={
         error ? (
           <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
@@ -88,61 +158,116 @@ export default function DocumentosPage() {
           </Alert>
         ) : null
       }
-      toolbar={
-        <ModuleToolbar
-          search={<SearchInput placeholder="Buscar folio, asunto o destinatario" aria-label="Buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />}
-          end={
-            <Segmented<EstadoDocumento | "todos">
-              ariaLabel="Estado"
-              value={estado}
-              onChange={setEstado}
-              items={[
-                { id: "todos", label: "Todos" },
-                { id: "BORRADOR", label: "Borradores" },
-                { id: "EMITIDO", label: "Emitidos" },
-              ]}
-            />
+    >
+      <div className={s.filtros}>
+        <FilterChips ariaLabel="De qué son">
+          {CUALES.map((c) => (
+            <FilterChip key={c.id} active={cuales === c.id} count={cuantos(c.id)} dot={c.dot} onClick={() => cambiar(() => setCuales(c.id))}>
+              {c.label}
+            </FilterChip>
+          ))}
+        </FilterChips>
+        <SearchInput
+          placeholder="Folio, asunto o destinatario"
+          aria-label="Buscar documentos"
+          value={buscar}
+          onChange={(e) => cambiar(() => setBuscar(e.target.value))}
+        />
+      </div>
+
+      {!filas ? (
+        error ? null : (
+          <SkeletonRows rows={6} label="Cargando documentos" />
+        )
+      ) : filas.length ? (
+        <MaestroDetalle
+          etiqueta="El documento elegido"
+          className={s.maestro}
+          detalle={
+            abierto && token ? (
+              <PanelDocumento key={abierto.id} token={token} id={abierto.id} version={`${abierto.estado}|${abierto.updatedAt}`} onCambio={(sigue) => {
+                if (sigue) retener(abierto);
+                return cargar();
+              }} />
+            ) : null
+          }
+        >
+          <div className={s.columna} aria-busy={cargando || undefined}>
+            <ListaDeTarjetas etiqueta="Documentos">
+              {filas.map((d) => (
+                <TarjetaFila
+                  key={d.id}
+                  href={`/erp/documentos/${d.id}`}
+                  activa={abierto?.id === d.id}
+                  onElegir={conDetalle ? () => setElegido(d.id) : undefined}
+                >
+                  <Fila d={d} yo={Number(user?.id)} />
+                </TarjetaFila>
+              ))}
+            </ListaDeTarjetas>
+            {filas.length >= limite ? (
+              <span className={s.mas100}>
+                <Button loading={cargando} onClick={() => setLimite((l) => l + 200)}>
+                  Ver más antiguos
+                </Button>
+              </span>
+            ) : null}
+          </div>
+        </MaestroDetalle>
+      ) : hayFiltro ? (
+        <EmptyState
+          title="Nada con estos filtros"
+          description="Prueba con otra palabra o quita los filtros."
+          tone="neutral"
+          action={
+            <Button
+              onClick={() => {
+                setCuales("todos");
+                setEstado("todos");
+                setBuscar("");
+                setBuscarYa("");
+              }}
+            >
+              Quitar filtros
+            </Button>
           }
         />
-      }
-      loading={cargando && !filas}
-      empty={!cargando && !error && (filas?.length ?? 0) === 0}
-      emptyState={
-        hayFiltro
-          ? { title: "Nada con estos filtros", description: "Prueba con otro filtro o búsqueda.", tone: "neutral" }
-          : { title: "Sin documentos", description: "Una carta, un oficio o un informe sale con la misma portada que las cotizaciones.", action: nuevo, tone: "neutral" }
-      }
-      listLabel="Documentos"
-    >
-      <ul className={s.lista} aria-busy={cargando || undefined}>
-        {(filas ?? []).map((d) => (
-          <li key={d.id}>
-            <Link href={`/erp/documentos/${d.id}`} className={s.fila}>
-              <span className={s.tipo} aria-hidden="true">
-                {NOMBRE_TIPO[d.tipo]?.slice(0, 1) ?? "D"}
-              </span>
-              <span className={s.principal}>
-                <span className={s.titulo}>{d.titulo}</span>
-                <span className={s.secundario}>
-                  {d.folio} · {NOMBRE_TIPO[d.tipo] ?? d.tipo}
-                  {d.destinatario ? ` · Para ${d.destinatario}` : ""}
-                </span>
-              </span>
-              <span className={s.liga}>
-                <span className={s.ligaDestino}>{NOMBRE_DESTINO[d.destino]}</span>
-                <span className={s.ligaNombre}>{ligaDe(d)}</span>
-              </span>
-              <span className={s.lado}>
-                <Badge size="sm" tone={d.estado === "EMITIDO" ? "success" : "neutral"}>
-                  {d.estado === "EMITIDO" ? "Emitido" : "Borrador"}
-                </Badge>
-                <span className={s.secundario}>{fecha(d.emitidoAt ?? d.updatedAt)}</span>
-              </span>
-              {d.autor ? <Avatar name={d.autor.nombre} avatarUrl={d.autor.avatarUrl} size={28} title={d.autor.nombre} /> : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      ) : (
+        <EmptyState
+          title="Todavía no hay documentos"
+          description="Una carta, un oficio o un informe sale con la misma portada que las cotizaciones."
+          tone="neutral"
+          action={nuevo}
+        />
+      )}
     </ModulePage>
+  );
+}
+
+function Fila({ d, yo }: { d: DocumentoFila; yo: number }) {
+  const emitido = d.estado === "EMITIDO";
+  return (
+    <span className={s.fila}>
+      <span className={s.folio}>
+        <span>{d.folio}</span>
+        <span>{fecha(d.emitidoAt ?? d.updatedAt)}</span>
+      </span>
+      <span className={s.texto}>
+        <b>{d.titulo}</b>
+        <span>
+          {[NOMBRE_TIPO[d.tipo] ?? d.tipo, d.destinatario ? `para ${d.destinatario}` : null, d.autor && d.autor.id !== yo ? `de ${d.autor.nombre}` : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        <span className={s.deQue}>
+          <DeQue que={QUE_ES[d.destino]} nombre={d.destino === "INTERNO" ? null : ligaDe(d)} />
+        </span>
+      </span>
+      <span className={s.estado}>
+        <Badge tone={emitido ? "success" : "warning"} dot>
+          {emitido ? "Emitido" : "Borrador"}
+        </Badge>
+      </span>
+    </span>
   );
 }

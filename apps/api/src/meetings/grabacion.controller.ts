@@ -37,6 +37,8 @@ import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
  *   POST :id/texto           transcripción o notas pegadas (mismo camino, sin audio)
  *   PUT  :id/minuta          correcciones a mano sobre el borrador de la IA (no vuelve a llamarla)
  *   POST :id/acuerdos        guarda los acuerdos confirmados (y sus actividades)
+ *   POST :id/aprobar         aprueba la minuta: reparte acuerdos, actividades y PDF 10 s después
+ *   POST :id/aprobar/deshacer  la regresa a «por aprobar» mientras no se haya repartido
  *   GET  :id/pdf · POST :id/enviar · GET :id/transcripcion · POST :id/regenerar · DELETE :id
  */
 @Controller('grabaciones-reuniones')
@@ -107,6 +109,21 @@ export class GrabacionController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.grabacion.confirmarAcuerdos(id, body?.acuerdos ?? [], Number(user?.id) || null, companyId);
+  }
+
+  @Post(':id/aprobar')
+  aprobar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { acuerdos?: unknown; correo?: unknown },
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.grabacion.aprobar(id, body ?? {}, Number(user?.id) || null, companyId);
+  }
+
+  @Post(':id/aprobar/deshacer')
+  deshacer(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+    return this.grabacion.deshacerAprobacion(id, companyId);
   }
 
   @Get(':id/pdf')

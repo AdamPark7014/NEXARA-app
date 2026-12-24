@@ -128,6 +128,7 @@ function api({
     "fetch",
     vi.fn(async (entrada: unknown, init?: RequestInit) => {
       const url = String(entrada);
+      const deHoy = (typeof lista === "function" ? lista() : lista) as unknown[];
       llamadas.push({ url, metodo: init?.method ?? "GET", cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
       for (const [fragmento, responder] of Object.entries(otras)) if (new RegExp(fragmento).test(url)) return responder();
       if (url.includes("cotizaciones/companeros")) return json([{ id: 9, nombre: "Ana Karen Ruiz", email: "ana@x.mx", puesto: "Ventas" }]);
@@ -136,8 +137,8 @@ function api({
       if (url.includes("cotizaciones/mandadas")) return json(mandadas);
       if (url.includes("costos-de-hoy")) return json([]);
       const id = Number(url.match(/cotizaciones\/core\/(\d+)/)?.[1]);
-      if (id) return json(detalleDe([...(lista as []), ...(mandadas as [])].find((f: { id: number }) => f.id === id) ?? { id }, detalle));
-      return json(lista);
+      if (id) return json(detalleDe(([...deHoy, ...(mandadas as [])] as Array<{ id: number }>).find((f) => f.id === id) ?? { id }, detalle));
+      return json(deHoy);
     }),
   );
   return { llamadas };
@@ -427,21 +428,45 @@ describe("las cifras de arriba", () => {
 });
 
 describe("la cotización elegida, al lado", () => {
-  const conPanel = async (texto: string | RegExp) => within(await screen.findByRole("complementary", { name: "La cotización elegida" })).findByText(texto);
+  // Se busca y se comprueba a la vez: el encabezado se pinta con la fila y otro igual lo reemplaza al llegar el detalle,
+  // así que un nodo guardado un instante antes ya no está en la página (la prueba fallaba a ratos por eso).
+  const conPanel = (texto: string | RegExp) => waitFor(() => expect(within(panel()).getByText(texto)).toBeInTheDocument());
 
   it("abre la primera; tocar otra tarjeta la cambia sin salir de la página", async () => {
     api();
     const user = userEvent.setup();
     render(<CotizacionesPage />);
-    // El nombre sale también mientras carga: se espera el detalle para no quedarse con el nodo que se reemplaza.
-    await conPanel("Cámara bala");
-    expect(await conPanel("Plaza Norte · Renovación del CCTV")).toBeInTheDocument();
+    await conPanel("Plaza Norte · Renovación del CCTV");
     const hotel = within(await tarjeta("Hotel Centro")).getByRole("link");
     await user.click(hotel);
-    expect(await conPanel("Hotel Centro")).toBeInTheDocument();
+    await conPanel("Hotel Centro");
     expect(hotel).toHaveAttribute("aria-current", "true");
-    expect(await conPanel("Cámara bala")).toBeInTheDocument();
+    await conPanel("Cámara bala");
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("la que se abrió sola se queda al lado después de una acción, aunque la lista se reacomode", async () => {
+    let filas = [FILAS[1]!];
+    const margen = { porcentaje: 8, meta: 20, minimo: 10, falta: 1500, sinCosto: 0, flojo: null };
+    let firma: Record<string, unknown> = { motivo: "margen", estado: "por_pedir" };
+    api({
+      lista: () => filas,
+      otras: {
+        "pedir-aprobacion": () => {
+          firma = { motivo: "margen", estado: "pendiente" };
+          filas = [{ ...FILAS[1]!, id: 40, folio: "2026-040", clienteNombre: "Torre Sur" }, FILAS[1]!];
+          return json(firma);
+        },
+        "cotizaciones/core/3": () => json(detalleDe(FILAS[1]!, { margen, autorizacion: firma })),
+      },
+    });
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await conPanel(/^Hotel Centro/);
+    await user.click(await screen.findByRole("button", { name: "Pedir aprobación" }));
+    await tarjeta("Torre Sur");
+    await conPanel(/^Hotel Centro/);
+    expect(within(panel()).queryByText(/^Torre Sur/)).not.toBeInTheDocument();
   });
 
   it("una enviada se contesta desde ahí: la ganamos o la perdimos", async () => {
@@ -501,7 +526,7 @@ describe("la cotización elegida, al lado", () => {
     expect(enLista("Plaza Norte")).toBeInTheDocument();
     falla = false;
     await user.click(within(panel()).getByRole("button", { name: "Reintentar" }));
-    expect(await conPanel("Cámara bala")).toBeInTheDocument();
+    await conPanel("Cámara bala");
   });
 });
 

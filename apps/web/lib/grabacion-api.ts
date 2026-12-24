@@ -76,6 +76,8 @@ export type AcuerdoMinuta = {
   responsableCandidatos: Referencia[];
   fechaCompromiso: string | null;
   prioridad: Prioridad;
+  /** Empresa o proyecto del que salió; ausente en minutas anteriores al 16-12-2026. */
+  asunto?: string | null;
 };
 
 export type Minuta = {
@@ -89,7 +91,7 @@ export type Minuta = {
   loMasImportante: string[];
   temas: Array<{ titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado?: EstadoTema; asunto?: string | null }>;
   /** Cada empresa o proyecto que se trató, con su resumen (desde el 16-12-2026). Con dos o más, un PDF por asunto. */
-  asuntos?: Array<{ nombre: string; resumen: string }>;
+  asuntos?: Array<{ nombre: string; resumen: string; minutos?: number | null }>;
   decisiones: string[];
   acuerdos: AcuerdoMinuta[];
   pendientes: string[];
@@ -156,9 +158,20 @@ export type EstadoGrabacion =
       error: string | null;
       usdIa: number;
       acuerdosConfirmadosAt: string | null;
+      /** Aprobada y por repartirse: a esta hora. Hasta entonces se puede deshacer. */
+      repartirAt?: string | null;
+      aprobadaPor?: Referencia | null;
+      reparto?: Reparto | null;
       /** Solo si se pidió `textoDesde`: texto de whisper de las partes nuevas. */
       textos?: Array<{ parte: number; inicioMs: number | null; duracionMs: number | null; texto: string }>;
     };
+
+/** Cómo salió «Aprobar y repartir». `incompleto`: el servidor se reinició a la mitad. */
+export type Reparto = {
+  correo: boolean;
+  resultado: { guardados: number; actividades: number; enviados: number; errores: string[] } | null;
+  incompleto: boolean;
+};
 
 export type GrabacionExistente = Extract<EstadoGrabacion, { existe: true }>;
 
@@ -218,6 +231,27 @@ export const confirmarAcuerdos = (token: string, meetingId: number, acuerdos: Ac
     body: JSON.stringify({ acuerdos }),
   });
 
+/** «Aprobar y repartir»: el servidor reparte 10 segundos después; mientras, se puede deshacer. */
+export const aprobarMinuta = (token: string, meetingId: number, cuerpo: { acuerdos: AcuerdoParaGuardar[]; correo: boolean }) =>
+  pedir<EstadoGrabacion>(token, `${base(meetingId)}/aprobar`, { method: "POST", body: JSON.stringify(cuerpo) });
+
+export const deshacerAprobacion = (token: string, meetingId: number) =>
+  pedir<EstadoGrabacion>(token, `${base(meetingId)}/aprobar/deshacer`, { method: "POST" });
+
+/** La minuta para quien ve la reunión y no la conduce: solo leer. */
+export type MinutaParaLeer =
+  | { existe: false }
+  | {
+      existe: true;
+      estado: "GRABANDO" | "CONCLUYENDO" | "LISTA" | "ERROR";
+      duracionMs: number;
+      minuta: Minuta | null;
+      minutaAt: string | null;
+      acuerdosConfirmadosAt: string | null;
+      aprobadaPor: Referencia | null;
+    };
+export const minutaParaLeer = (token: string, meetingId: number) => pedir<MinutaParaLeer>(token, `reuniones/${meetingId}/minuta`);
+
 /** Lo que va en una tarjeta de propuesta: acuerdos, lecciones y riesgos de la minuta. */
 export type Propuesta = {
   incluir: boolean;
@@ -229,6 +263,7 @@ export type Propuesta = {
   crearActividad: boolean;
   textoResponsable: string | null;
   candidatos: Referencia[];
+  asunto?: string | null;
 };
 
 /** Acuerdos marcados (y con actividad); lecciones y riesgos se ofrecen sin marcar. */
@@ -244,6 +279,7 @@ export function propuestasDe(m: Minuta): Propuesta[] {
       crearActividad: true,
       textoResponsable: a.textoResponsable,
       candidatos: a.responsableCandidatos,
+      asunto: a.asunto ?? null,
     })),
     ...m.lecciones.map((l) => ({ ...vacia, tipo: "LECCION" as const, descripcion: l })),
     ...m.riesgos.map((r) => ({ ...vacia, tipo: "RIESGO" as const, descripcion: r.mitigacion ? `${r.riesgo} (mitigación: ${r.mitigacion})` : r.riesgo })),
@@ -259,6 +295,9 @@ const vacia: Omit<Propuesta, "tipo" | "descripcion"> = {
   textoResponsable: null,
   candidatos: [],
 };
+
+/** Uno que la IA no encontró y se agrega a mano. */
+export const acuerdoAMano = (): Propuesta => ({ ...vacia, tipo: "ACUERDO", descripcion: "", incluir: true, crearActividad: true });
 
 /** Un acuerdo marcado necesita responsable (regla del API); lección y riesgo no. */
 export const faltaResponsable = (p: Propuesta) => p.incluir && p.tipo === "ACUERDO" && !p.responsableId;

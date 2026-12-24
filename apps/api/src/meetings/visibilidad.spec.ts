@@ -1,4 +1,4 @@
-import { veReunion } from './visibilidad';
+import { filtroVisibles, veReunion } from './visibilidad';
 
 // Christian (1) → David (8) → Israel (16); Christian → José Antonio (39) → Carolina (13).
 const usuarios = [
@@ -31,5 +31,21 @@ describe('quién ve una reunión (11-11)', () => {
   it('otra área no la ve', () => {
     expect(veReunion({ id: 8, roleKey: 'coord_operaciones' }, nueva, usuarios)).toBe(false);
     expect(veReunion({ id: 16, roleKey: 'ing_campo' }, nueva, usuarios)).toBe(false);
+  });
+});
+
+describe('la regla pedida a la base', () => {
+  const usuarios = [
+    { id: 1, managerId: null },
+    { id: 7, managerId: 1 },
+    { id: 8, managerId: 7 },
+  ];
+
+  it('dirección no lleva filtro; los demás, lo suyo y lo de su gente, sin las de solo dirección', () => {
+    expect(filtroVisibles({ id: 1, roleKey: 'ceo' } as any, usuarios)).toEqual({});
+    expect(filtroVisibles({ id: 7, roleKey: 'coord_operaciones' } as any, usuarios)).toEqual({
+      soloDireccion: false,
+      OR: [{ facilitadorId: { in: [7, 8] } }, { asistentes: { some: { userId: { in: [7, 8] } } } }],
+    });
   });
 });

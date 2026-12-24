@@ -9,11 +9,13 @@ import { ActaIaService } from './acta-ia.service.js';
 import { GrabacionService } from './grabacion.service.js';
 import { GrabacionController } from './grabacion.controller.js';
 import { ReunionVisibleGuard } from './visibilidad.js';
+import { TableroReunionesService } from './tablero.service.js';
+import { DevicesModule } from '../devices/devices.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AiModule, ActivitiesModule],
+  imports: [PrismaModule, AuthModule, AiModule, ActivitiesModule, DevicesModule],
   controllers: [MeetingsController, GrabacionController],
-  providers: [MeetingsService, ActaIaService, GrabacionService, ReunionVisibleGuard],
+  providers: [MeetingsService, ActaIaService, GrabacionService, TableroReunionesService, ReunionVisibleGuard],
   exports: [MeetingsService, GrabacionService],
 })
 export class MeetingsModule {}

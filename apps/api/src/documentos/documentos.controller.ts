@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { StaffOnlyGuard } from '../common/security/staff-only.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { esDireccion } from '../me/equipo-alcance.js';
 import { DocumentosService, type ActorDocumentos } from './documentos.service.js';
 
 /** Documentos (`/erp/documentos`): cartas, oficios, informes… con la portada de la cotización. */
@@ -14,6 +15,12 @@ export class DocumentosController {
   @Get()
   listar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
     return this.service.listar(companyId, q, Number(req?.user?.id) || null);
+  }
+
+  /** Los contadores de las pestañas. */
+  @Get('resumen')
+  resumen(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
+    return this.service.resumen(companyId, q, Number(req?.user?.id) || null);
   }
 
   /** Antes de `:id`. */
@@ -32,8 +39,8 @@ export class DocumentosController {
   }
 
   @Get(':id')
-  uno(@CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
-    return this.service.uno(companyId, id);
+  uno(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.uno(companyId, id, this.actor(req));
   }
 
   @Get(':id/pdf')
@@ -66,6 +73,6 @@ export class DocumentosController {
 
   private actor(req: any): ActorDocumentos {
     const u = req?.user ?? {};
-    return { id: Number(u.id), isSuperAdmin: Boolean(u.isSuperAdmin || u.superadmin) };
+    return { id: Number(u.id), isSuperAdmin: esDireccion(u) };
   }
 }

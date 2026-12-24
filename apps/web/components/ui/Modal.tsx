@@ -1,8 +1,8 @@
 "use client";
 
+import Capa from "./Capa";
 import ConfirmDialog from "./ConfirmDialog";
 import { useEffect, useId, useRef, type ReactNode, useState } from "react";
-import { createPortal } from "react-dom";
 import styles from "./overlay.module.scss";
 import { useScrollLock } from "./useScrollLock";
 
@@ -115,66 +115,66 @@ export default function Modal({
     };
   }, [open]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (!open) return null;
 
-  // Fuera del contenido: en el teléfono la barra de abajo tapaba los últimos botones de la hoja.
-  return createPortal(
-    <div
-      role="presentation"
-      className={styles.scrim}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) requestClose();
-      }}
-    >
+  return (
+    <Capa>
       <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
-        aria-describedby={description ? descId : undefined}
-        tabIndex={-1}
-        className={[styles.panel, className].filter(Boolean).join(" ")}
-        style={{ maxWidth: maxWidth ?? SIZE_WIDTH[size] }}
-        onClick={(e) => e.stopPropagation()}
+        role="presentation"
+        className={styles.scrim}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) requestClose();
+        }}
       >
-        {title ? (
-          <div className={styles.header}>
-            <div className={styles.titles}>
-              <h2 id={titleId} className={styles.title}>
-                {title}
-              </h2>
-              {description ? (
-                <p id={descId} className={styles.description}>
-                  {description}
-                </p>
-              ) : null}
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? titleId : undefined}
+          aria-describedby={description ? descId : undefined}
+          tabIndex={-1}
+          className={[styles.panel, className].filter(Boolean).join(" ")}
+          style={{ maxWidth: maxWidth ?? SIZE_WIDTH[size] }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {title ? (
+            <div className={styles.header}>
+              <div className={styles.titles}>
+                <h2 id={titleId} className={styles.title}>
+                  {title}
+                </h2>
+                {description ? (
+                  <p id={descId} className={styles.description}>
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              <button type="button" aria-label="Cerrar" title="Cerrar" onClick={requestClose} className={styles.close}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+              </button>
             </div>
-            <button type="button" aria-label="Cerrar" title="Cerrar" onClick={requestClose} className={styles.close}>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              </svg>
-            </button>
+          ) : null}
+          <div ref={bodyRef} className={styles.body}>
+            {children}
           </div>
-        ) : null}
-        <div ref={bodyRef} className={styles.body}>
-          {children}
+          {footer ? <div className={styles.footer}>{footer}</div> : null}
         </div>
-        {footer ? <div className={styles.footer}>{footer}</div> : null}
+        <ConfirmDialog
+          state={
+            avisoCierre
+              ? {
+                  title: "Cambios sin guardar",
+                  message: "Hay cambios sin guardar, ¿cerrar de todos modos?",
+                  confirmLabel: "Cerrar sin guardar",
+                  fn: () => onClose(),
+                }
+              : null
+          }
+          onClose={() => setAvisoCierre(false)}
+        />
       </div>
-      <ConfirmDialog
-        state={
-          avisoCierre
-            ? {
-                title: "Cambios sin guardar",
-                message: "Hay cambios sin guardar, ¿cerrar de todos modos?",
-                confirmLabel: "Cerrar sin guardar",
-                fn: () => onClose(),
-              }
-            : null
-        }
-        onClose={() => setAvisoCierre(false)}
-      />
-    </div>,
-    document.body,
+    </Capa>
   );
 }
