@@ -382,7 +382,7 @@ enum CotizacionEtapasRules {
         if mayusculas(d.hilo?.factura?.estado) != "FACTURADA" {
             return SiguientePaso(
                 titulo: "Falta facturar",
-                texto: "El proyecto ya terminó. La factura se hace desde la computadora.",
+                texto: "El proyecto ya terminó. La factura se hace en Facturas.",
                 urgente: false
             )
         }

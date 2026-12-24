@@ -267,6 +267,8 @@ struct TeamBoardView: View {
     /// Abre «Qué hace cada quien» (solo con «Hoy» y para quien la API le contesta).
     var onEnCurso: (() -> Void)? = nil
 
+    /// «Esperan tu revisión» enseña las primeras; con «Ver las N», todas.
+    @State private var todasPorRevisar = false
     /// Aro elegido en la barra; nil = todos.
     @State private var filtro: ActividadesAro?
     /// «Qué actividades ver» (reestructura 6.2 y 6.3).
@@ -439,7 +441,7 @@ struct TeamBoardView: View {
         if !porRevisar.isEmpty {
             NxSeccionMaqueta("Esperan tu revisión") {
                 NxAgrupada(vidrio: true) {
-                    ForEach(Array(porRevisar.prefix(EnEsperaRevision.maximo).enumerated()), id: \.element.id) { i, r in
+                    ForEach(Array(porRevisar.prefix(todasPorRevisar ? porRevisar.count : EnEsperaRevision.maximo).enumerated()), id: \.element.id) { i, r in
                         if i > 0 { NxAgrupadaDivisor() }
                         Button { onReview(r.activityId) } label: {
                             NxFilaMaqueta(
@@ -458,13 +460,10 @@ struct TeamBoardView: View {
                         }
                         .buttonStyle(NxPressableStyle())
                     }
-                    if porRevisar.count > EnEsperaRevision.maximo {
+                    if !todasPorRevisar, porRevisar.count > EnEsperaRevision.maximo {
                         NxAgrupadaDivisor()
-                        Text("Y \(porRevisar.count - EnEsperaRevision.maximo) más: revísalas en la web.")
-                            .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.muted)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
+                        NxTextButton("Ver las \(porRevisar.count)") { todasPorRevisar = true }
+                            .padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }

@@ -10,6 +10,8 @@ struct HojaEditarContactoCliente: View {
     let clienteId: Int
     let nombre: String
     let original: ContactoDatos
+    /// Lo fiscal tal como está guardado; `nil` para quien solo corrige el contacto (el vendedor).
+    let fiscalesAntes: DatosFiscales?
     /// Se guardó: la ficha vuelve a pedir el cliente y la lista se entera.
     let onGuardado: () -> Void
     let onCerrar: () -> Void
@@ -17,13 +19,16 @@ struct HojaEditarContactoCliente: View {
     @State private var telefono: String
     @State private var correo: String
     @State private var direccion: String
+    @State private var fiscales: DatosFiscales
     @State private var enviando = false
     @State private var errorDeGuardado: String?
 
-    init(clienteId: Int, nombre: String, original: ContactoDatos, onGuardado: @escaping () -> Void, onCerrar: @escaping () -> Void) {
+    init(clienteId: Int, nombre: String, original: ContactoDatos, fiscalesAntes: DatosFiscales?, onGuardado: @escaping () -> Void, onCerrar: @escaping () -> Void) {
         self.clienteId = clienteId
         self.nombre = nombre
         self.original = original
+        self.fiscalesAntes = fiscalesAntes
+        _fiscales = State(initialValue: fiscalesAntes ?? DatosFiscales())
         self.onGuardado = onGuardado
         self.onCerrar = onCerrar
         _telefono = State(initialValue: original.telefono ?? "")
@@ -31,13 +36,15 @@ struct HojaEditarContactoCliente: View {
         _direccion = State(initialValue: original.direccion ?? "")
     }
 
+    private var paraMandar: (antes: DatosFiscales, ahora: DatosFiscales)? { fiscalesAntes.map { (antes: $0, ahora: fiscales) } }
+
     private var falta: String? {
-        ClienteContactoRules.falta(original: original, telefono: telefono, correo: correo, direccion: direccion)
+        ClienteContactoRules.falta(original: original, telefono: telefono, correo: correo, direccion: direccion, fiscales: paraMandar)
     }
 
     var body: some View {
         NxSheet(
-            title: "Editar contacto",
+            title: fiscalesAntes == nil ? "Editar contacto" : "Editar datos",
             actionLabel: "Guardar",
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
@@ -53,6 +60,8 @@ struct HojaEditarContactoCliente: View {
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
+
+                if let antes = fiscalesAntes { camposFiscales(antes) }
 
                 VStack(alignment: .leading, spacing: NxSpacing.m) {
                     CampoDelineado(
@@ -85,7 +94,7 @@ struct HojaEditarContactoCliente: View {
                     NxStatusDot(text: errorDeGuardado, color: NxColors.dangerText, fontSize: 13, fontWeight: .semibold, maxLines: 4)
                 }
 
-                Text(ClienteContactoRules.pieDeLaHoja)
+                Text(fiscalesAntes == nil ? ClienteContactoRules.pieDeLaHoja : (DatosFiscalesReglas.faltaParaFacturar(fiscales) ?? "Un dato que dejes vacío se borra."))
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -93,9 +102,49 @@ struct HojaEditarContactoCliente: View {
         }
     }
 
+    private func camposFiscales(_ antes: DatosFiscales) -> some View {
+        VStack(alignment: .leading, spacing: NxSpacing.m) {
+            CampoDelineado(
+                etiqueta: "Nombre del cliente",
+                texto: $fiscales.nombre,
+                error: DatosFiscalesReglas.errorDeNombre(original: antes, fiscales),
+                habilitado: !enviando,
+                maxLargo: DatosFiscalesReglas.nombreMaximo
+            )
+            CampoDelineado(
+                etiqueta: "Razón social",
+                texto: $fiscales.razonSocial,
+                habilitado: !enviando,
+                maxLargo: DatosFiscalesReglas.nombreMaximo
+            )
+            CampoDelineado(
+                etiqueta: "RFC",
+                texto: $fiscales.rfc,
+                error: DatosFiscalesReglas.errorDeRfc(original: antes, fiscales),
+                mayusculas: true,
+                habilitado: !enviando,
+                maxLargo: DatosFiscalesReglas.rfcMaximo
+            )
+            ElegirEnMenu(etiqueta: "Régimen fiscal", valor: DatosFiscalesReglas.etiqueta(fiscales.regimen), vacio: "Elige el régimen") {
+                ForEach(DatosFiscalesReglas.regimenesPara(fiscales.rfc), id: \.self) { clave in
+                    Button(DatosFiscalesReglas.etiqueta(clave) ?? clave) { fiscales.regimen = clave }
+                }
+            }
+            .disabled(enviando)
+            CampoDelineado(
+                etiqueta: "Código postal fiscal",
+                texto: $fiscales.codigoPostal,
+                error: DatosFiscalesReglas.errorDeCodigoPostal(original: antes, fiscales),
+                teclado: .numberPad,
+                habilitado: !enviando,
+                maxLargo: 5
+            )
+        }
+    }
+
     private func guardar() {
         guard falta == nil, !enviando else { return }
-        let cambios = ClienteContactoRules.cambios(original: original, telefono: telefono, correo: correo, direccion: direccion)
+        let cambios = ClienteContactoRules.cambios(original: original, telefono: telefono, correo: correo, direccion: direccion, fiscales: paraMandar)
         guard !cambios.estaVacio else { return }
         enviando = true
         errorDeGuardado = nil

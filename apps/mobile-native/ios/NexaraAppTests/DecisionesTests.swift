@@ -473,10 +473,20 @@ final class DecisionesTests: XCTestCase {
         XCTAssertEqual(firma.motivoNo, "Se aprueba viendo sus fotos.")
         XCTAssertFalse(DecisionesRules.botones(grupo: grupos[4], elemento: grupos[4].elementos[0], abre: [.evidencia]).revisar)
         let cargo = ElementoDecision(id: 1, motivoNo: "Lee el documento.")
-        XCTAssertEqual(
-            DecisionesRules.botones(grupo: GrupoDecision(clave: .cargos), elemento: cargo, abre: []).motivoNo,
-            "Lee el documento. Se decide en la computadora."
-        )
+        let botones = DecisionesRules.botones(grupo: GrupoDecision(clave: .cargos), elemento: cargo, abre: [.incidencia])
+        XCTAssertEqual(botones.motivoNo, "Lee el documento.")
+        XCTAssertTrue(botones.revisar)
+    }
+
+    func testLaCuentaDeAprobacionesEsLaDelServidor() {
+        let gasto = GrupoDecision(clave: .gastos, cantidad: 3)
+        let firma = GrupoDecision(clave: .firmas, cantidad: 2)
+        // La API nueva ya junta las firmas: no se suman otra vez.
+        XCTAssertEqual(DecisionesRules.cuenta(DecisionesRespuesta(grupos: [gasto, firma], cubre: ["firmas"]), firmas: 2), 5)
+        // Con una anterior se suman las del flujo.
+        XCTAssertEqual(DecisionesRules.cuenta(DecisionesRespuesta(grupos: [gasto]), firmas: 2), 5)
+        XCTAssertEqual(DecisionesRules.cuenta(nil, firmas: 2), 2)
+        XCTAssertNil(DecisionesRules.cuenta(nil, firmas: nil))
     }
 
     func testEnInicioVaPrimeroLoQueSeDecideAhiYLoDeMasDinero() throws {

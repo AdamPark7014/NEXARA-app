@@ -91,6 +91,7 @@ import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.console.util.abrirContacto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -369,6 +370,8 @@ internal fun TeamBoardContent(
     }
     /** Aro elegido en la barra; null = todos. */
     var filtro by rememberSaveable { mutableStateOf<EquipoAro?>(null) }
+    // «Esperan tu revisión» enseña las primeras; con «Ver las N», todas.
+    var todasPorRevisar by rememberSaveable { mutableStateOf(false) }
     /** Tipo de trabajo o vertiente (6.2, 6.3); null = todo. */
     var ver by rememberSaveable { mutableStateOf<EquipoEstado.Ver?>(null) }
     /** Búsqueda de personas: nombre, puesto y lo que traen abierto. */
@@ -483,18 +486,13 @@ internal fun TeamBoardContent(
                     val ahoraRevision = remember(porRevisar) { NxReloj.ahora() }
                     NxSeccionMaqueta("Esperan tu revisión") {
                         NxGrupo(vidrio = true) {
-                            porRevisar.take(MAX_POR_REVISAR).forEachIndexed { i, r ->
+                            (if (todasPorRevisar) porRevisar else porRevisar.take(MAX_POR_REVISAR)).forEachIndexed { i, r ->
                                 if (i > 0) DivisorDeLista()
                                 PorRevisarRow(r = r, ahora = ahoraRevision, onClick = { onOpenActivity(r.activityId, "evidencias") })
                             }
-                            if (porRevisar.size > MAX_POR_REVISAR) {
+                            if (!todasPorRevisar && porRevisar.size > MAX_POR_REVISAR) {
                                 DivisorDeLista()
-                                Text(
-                                    "Y ${porRevisar.size - MAX_POR_REVISAR} más: revísalas en la web.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = NxColors.Muted,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                )
+                                NxTextButton("Ver las ${porRevisar.size}", onClick = { todasPorRevisar = true }, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                     }

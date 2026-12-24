@@ -88,14 +88,15 @@ class ClientContactoRulesTest {
     }
 
     @Test
-    fun alGuardarSoloSeTomaElContactoDeLaRespuesta() {
+    fun alGuardarSeTomaLoCorregidoYLoDemasSeConserva() {
         val antes = cliente().copy(serviceClientId = 55, notes = "VIP")
-        val respuesta = ClientDto(id = 3, name = "OTRO NOMBRE", billingPhone = "222 999 8888", billingEmail = null, fiscalAddress = "Calle 5 de Mayo 40")
+        val respuesta = ClientDto(id = 3, name = "Clínica Atlixco Sur", billingPhone = "222 999 8888", billingEmail = null, fiscalAddress = "Calle 5 de Mayo 40")
         val despues = ClientContactoRules.aplicar(antes, respuesta)
         assertEquals("222 999 8888", despues.billingPhone)
         assertNull(despues.billingEmail)
         assertEquals("Calle 5 de Mayo 40", despues.fiscalAddress)
-        assertEquals("el resto de la ficha no cambia", "Clínica Atlixco", despues.name)
+        assertEquals("Clínica Atlixco Sur", despues.name)
+        assertEquals("el resto de la ficha no cambia", "VIP", despues.notes)
         assertEquals(55L, despues.serviceClientId)
         assertEquals(7L, despues.owner?.id)
     }

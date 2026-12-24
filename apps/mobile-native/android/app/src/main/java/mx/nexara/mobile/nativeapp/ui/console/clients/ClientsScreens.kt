@@ -308,6 +308,7 @@ fun ClientDetailScreen(
     if (editandoContacto && client != null) {
         HojaEditarContacto(
             client = client,
+            conFiscales = state.permisos.puedeEditar,
             guardando = state.guardandoContacto,
             error = state.errorContacto,
             onCerrar = {
@@ -397,7 +398,7 @@ fun ClientDetailScreen(
                     ClientFactRow("RFC", client.taxId, copiable = true)
                     ClientFactRow("Dirección", client.fiscalAddress)
                     ClientFactRow("Código postal", client.fiscalZipCode)
-                    ClientFactRow("Régimen", client.fiscalRegime)
+                    ClientFactRow("Régimen", DatosFiscalesRules.etiqueta(client.fiscalRegime))
                     ClientFactRow("Correo", client.billingEmail)
                     ClientFactRow("Teléfono", client.billingPhone)
                     // Teléfono, correo y dirección se tocan: Llamar, WhatsApp, Correo y Mapa (solo los que hay).
@@ -410,7 +411,7 @@ fun ClientDetailScreen(
                     // Corregir teléfono, correo y dirección sin pasar por la computadora (tanda 2 de «funciones que faltan»).
                     if (state.puedeEditarContacto) {
                         NxSecondaryButton(
-                            text = ClientContactoRules.ETIQUETA,
+                            text = ClientContactoRules.etiqueta(state.permisos),
                             icon = Icons.Outlined.Edit,
                             compacto = true,
                             enabled = !state.busy,

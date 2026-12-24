@@ -237,8 +237,6 @@ object DecisionesRules {
      */
     fun motivoNoSeDecide(e: Elemento): String? = when {
         e.aprobable || e.clave == Clave.COTIZACIONES -> null
-        // La app no tiene pantalla de cargos por pérdida: se dice dónde, en vez de dejar una fila sin salida.
-        e.clave == Clave.CARGOS -> listOfNotNull(e.motivoNo, "Se decide en la computadora.").joinToString(" ")
         e.clave == Clave.INCIDENCIAS -> e.motivoNo ?: "Se decide en Usuarios, en Incidencias."
         else -> e.motivoNo ?: NO_SE_DECIDE_AQUI
     }
@@ -254,15 +252,15 @@ object DecisionesRules {
         NINGUNO,
     }
 
-    /** A dónde lleva «Revisar» lo que no se decide en la fila. */
+    /** [INCIDENCIA] es lo que se abre en una hoja dentro de Aprobaciones: una incidencia o un cargo por pérdida. */
     enum class Destino { COTIZACION, EVIDENCIA, FIRMAS, INCIDENCIA }
 
-    /** `null`: la app no tiene dónde abrirlo (un cargo por pérdida se decide en la computadora). */
+    /** A dónde lleva «Revisar» lo que no se decide en la fila; `null`: la app no tiene dónde abrirlo. */
     fun destino(clave: Clave): Destino? = when (clave) {
         Clave.COTIZACIONES -> Destino.COTIZACION
         Clave.EVIDENCIAS -> Destino.EVIDENCIA
         Clave.FIRMAS -> Destino.FIRMAS
-        Clave.INCIDENCIAS -> Destino.INCIDENCIA
+        Clave.INCIDENCIAS, Clave.CARGOS -> Destino.INCIDENCIA
         else -> null
     }
 

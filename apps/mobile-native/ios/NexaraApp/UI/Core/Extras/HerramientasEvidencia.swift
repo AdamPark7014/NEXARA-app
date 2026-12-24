@@ -232,7 +232,7 @@ struct HojaDeEntrega: View {
                 .accessibilityElement(children: .combine)
 
                 if codigoVencido {
-                    Text("El código de recolección ya venció: hay que generar otro en la web.")
+                    Text("El código de recolección ya venció: genera otro en Préstamos.")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)

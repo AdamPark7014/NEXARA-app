@@ -157,9 +157,15 @@ struct ClienteContactoCambios: Encodable, Equatable {
     var billingPhone: String? = nil
     var billingEmail: String? = nil
     var fiscalAddress: String? = nil
+    // Lo que sigue solo lo manda quien edita el padrón (`DatosFiscalesReglas`).
+    var name: String? = nil
+    var legalName: String? = nil
+    var taxId: String? = nil
+    var fiscalZipCode: String? = nil
+    var fiscalRegime: String? = nil
 
     /// Nada que mandar: el API contestaría 400 («Indica qué corregir»).
-    var estaVacio: Bool { billingPhone == nil && billingEmail == nil && fiscalAddress == nil }
+    var estaVacio: Bool { self == ClienteContactoCambios() }
 }
 
 /// Clientes de Core — mismas rutas que `apps/web/app/(panels)/erp/clientes`

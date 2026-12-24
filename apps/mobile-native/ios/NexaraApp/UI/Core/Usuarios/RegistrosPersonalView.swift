@@ -971,6 +971,45 @@ private struct HojaCargo: View {
     }
 }
 
+/// «Revisar» un cargo desde Aprobaciones: lo busca, enseña lo que pasó y la hoja firmada, y ahí mismo se decide.
+struct HojaCargoPorDecidir: View {
+    let id: Int
+    let onHecho: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var cargo: CargoPerdida?
+    @State private var error: String?
+
+    var body: some View {
+        if let cargo {
+            HojaCargoAbierto(cargo: cargo, decide: true, onHecho: onHecho)
+        } else {
+            NxSheet(title: "Cargo por pérdida", cancelLabel: "Cerrar", size: .alta, onCancel: { dismiss() }) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let error {
+                        NxErrorBlock(message: error) { Task { await cargar() } }
+                    } else {
+                        NxSkeletonList(itemCount: 3, itemHeight: 64)
+                    }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
+            }
+            .task { await cargar() }
+        }
+    }
+
+    private func cargar() async {
+        error = nil
+        do {
+            let hallado = try await PersonalRepository.cargos().first { $0.id == id }
+            if let hallado { cargo = hallado } else { error = "Este cargo ya no está. Actualiza la lista." }
+        } catch {
+            self.error = error.toUserMessage(fallback: "No se pudo abrir el cargo")
+        }
+    }
+}
+
 private struct HojaCargoAbierto: View {
     let cargo: CargoPerdida
     let decide: Bool

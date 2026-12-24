@@ -1474,7 +1474,7 @@ private struct NuevaCotizacionHojaCliente: View {
                     error: intentado && !telefono.isEmpty && R.telefonoDeCliente(telefono) == nil ? "Revisa el teléfono: faltan dígitos" : nil,
                     teclado: .phonePad, maxLargo: 24
                 )
-                Text("Se da de alta en tu padrón y queda elegido. El RFC y la dirección fiscal se completan en la computadora.")
+                Text("Se da de alta en tu padrón y queda elegido. El RFC y lo demás para facturar se completa en Clientes, con «Editar datos».")
                     .font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if let e = m.errorCrearCliente { NxErrorBlock(message: e) }

@@ -89,16 +89,17 @@ enum DecisionesRules {
         var hayAccion: Bool { principal != nil || rechazar || revisar }
     }
 
-    /// A dónde lleva «Revisar» lo que no se decide en la fila.
+    /// A dónde lleva «Revisar» lo que no se decide en la fila. `incidencia` es lo que se abre en una hoja dentro de
+    /// Aprobaciones: una incidencia o un cargo por pérdida.
     enum Destino: Hashable { case cotizacion, evidencia, firmas, incidencia }
 
-    /// `nil`: la app no tiene dónde abrirlo (un cargo por pérdida se decide en la computadora).
+    /// `nil`: la app no tiene dónde abrirlo.
     static func destino(_ clave: ClaveDecision) -> Destino? {
         switch clave {
         case .cotizaciones: return .cotizacion
         case .evidencias: return .evidencia
         case .firmas: return .firmas
-        case .incidencias: return .incidencia
+        case .incidencias, .cargos: return .incidencia
         default: return nil
         }
     }
@@ -116,8 +117,6 @@ enum DecisionesRules {
         if grupo.clave == .cotizaciones { return Botones(revisar: revisar) }
         if seDecideAqui(grupo, elemento) { return Botones(principal: textoAccion(grupo), rechazar: true) }
         var motivo = limpio(elemento.motivoNo)
-        // La app no tiene pantalla de cargos por pérdida: se dice dónde, en vez de dejar una fila sin salida.
-        if grupo.clave == .cargos { motivo = [motivo, "Se decide en la computadora."].compactMap { $0 }.joined(separator: " ") }
         if grupo.clave == .incidencias, !revisar { motivo = motivo ?? "Se decide en Usuarios, en Incidencias." }
         return Botones(revisar: revisar, motivoNo: motivo)
     }

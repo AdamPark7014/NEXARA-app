@@ -172,7 +172,7 @@ object ProyectoResumenRules {
         items += ItemParaCerrar(
             "acta",
             "Acta de entrega firmada",
-            acta?.let { a -> ProyectosRules.fechaCorta(a.createdAt, hoy)?.let { "Subida el $it" } ?: "Subida" } ?: "Súbela desde la computadora",
+            acta?.let { a -> ProyectosRules.fechaCorta(a.createdAt, hoy)?.let { "Subida el $it" } ?: "Subida" } ?: "Súbela en Documentos",
             acta != null,
             Ir.DOCUMENTOS,
         )

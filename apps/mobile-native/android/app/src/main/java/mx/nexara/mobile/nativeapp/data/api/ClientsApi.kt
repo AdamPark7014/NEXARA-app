@@ -79,6 +79,12 @@ data class UpdateClientContactBody(
     val billingPhone: String? = null,
     val billingEmail: String? = null,
     val fiscalAddress: String? = null,
+    /** Lo que sigue solo lo manda quien edita el padrón (`DatosFiscalesRules`). */
+    val name: String? = null,
+    val legalName: String? = null,
+    val taxId: String? = null,
+    val fiscalZipCode: String? = null,
+    val fiscalRegime: String? = null,
 )
 
 data class CreateClientBody(

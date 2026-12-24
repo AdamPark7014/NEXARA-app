@@ -44,7 +44,13 @@ enum ClienteContactoRules {
     /// Los campos que cambiaron respecto de lo guardado, listos para el `PATCH`. Lo que queda igual no viaja. Un campo que se
     /// deja vacío viaja como cadena vacía y borra el dato. El correo se compara y se manda en minúsculas (el teclado suele
     /// poner la primera en mayúscula y los correos no distinguen).
-    static func cambios(original: ContactoDatos, telefono: String, correo: String, direccion: String) -> ClienteContactoCambios {
+    static func cambios(
+        original: ContactoDatos,
+        telefono: String,
+        correo: String,
+        direccion: String,
+        fiscales: (antes: DatosFiscales, ahora: DatosFiscales)? = nil
+    ) -> ClienteContactoCambios {
         var resultado = ClienteContactoCambios()
         let nuevoTelefono = limpio(telefono)
         if nuevoTelefono != limpio(original.telefono) { resultado.billingPhone = nuevoTelefono }
@@ -52,17 +58,25 @@ enum ClienteContactoRules {
         if nuevoCorreo != limpio(original.correo).lowercased() { resultado.billingEmail = nuevoCorreo }
         let nuevaDireccion = limpio(direccion)
         if nuevaDireccion != limpio(original.direccion) { resultado.fiscalAddress = nuevaDireccion }
+        if let fiscales { resultado = DatosFiscalesReglas.sumar(resultado, original: fiscales.antes, fiscales.ahora) }
         return resultado
     }
 
     /// Por qué «Guardar» está apagado (lo dice la hoja en vez de quedarse gris y callada); `nil` = se puede guardar.
-    static func falta(original: ContactoDatos, telefono: String, correo: String, direccion: String) -> String? {
+    static func falta(
+        original: ContactoDatos,
+        telefono: String,
+        correo: String,
+        direccion: String,
+        fiscales: (antes: DatosFiscales, ahora: DatosFiscales)? = nil
+    ) -> String? {
+        if let fiscales, let e = DatosFiscalesReglas.primerError(original: fiscales.antes, fiscales.ahora) { return e }
         if let e = errorTelefono(telefono) { return e }
         if let e = errorCorreo(correo) { return e }
-        let cambio = cambios(original: original, telefono: telefono, correo: correo, direccion: direccion)
+        let cambio = cambios(original: original, telefono: telefono, correo: correo, direccion: direccion, fiscales: fiscales)
         return cambio.estaVacio ? "Cambia algún dato para guardar" : nil
     }
 
     /// Lo que dice la hoja bajo los campos.
-    static let pieDeLaHoja = "Solo se corrige el contacto. Un dato que dejes vacío se borra. La razón social, el RFC y lo demás se editan en la computadora."
+    static let pieDeLaHoja = "Solo se corrige el contacto. Un dato que dejes vacío se borra. La razón social y el RFC los cambia quien administra el padrón de clientes."
 }

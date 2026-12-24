@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import mx.nexara.mobile.nativeapp.ui.console.usuarios.HojaCargoPorDecidir
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -137,6 +138,8 @@ fun AprobacionesScreen(
     var porAprobar by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
     // «Lo que me toca decidir»: a cuál se le pide el motivo del rechazo (la hoja sigue abierta hasta que el servidor confirma).
     var rechazandoDecision by remember { mutableStateOf<DecisionesRules.Elemento?>(null) }
+    // El cargo por pérdida que se está leyendo: se decide en su hoja, con la evidencia y la conformidad firmada a la vista.
+    var cargoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     // «No cumplidas por reprogramar»: la hoja del motivo está abierta.
     var reprogramandoNoCumplidas by remember { mutableStateOf(false) }
     val enLinea by NetworkMonitor.isOnline.collectAsState()
@@ -337,7 +340,13 @@ fun AprobacionesScreen(
                                 vm.descartarAvisoDecision()
                                 rechazandoDecision = it
                             },
-                            onRevisar = { if (it.clave == DecisionesRules.Clave.INCIDENCIAS) onOpenIncidencia?.invoke(it.id) else onOpenCotizacion?.invoke(it.id) },
+                            onRevisar = {
+                                when (it.clave) {
+                                    DecisionesRules.Clave.INCIDENCIAS -> onOpenIncidencia?.invoke(it.id)
+                                    DecisionesRules.Clave.CARGOS -> cargoAbierto = it.id
+                                    else -> onOpenCotizacion?.invoke(it.id)
+                                }
+                            },
                         )
                         seccionNoCumplidas(
                             items = state.noCumplidas,
@@ -419,6 +428,18 @@ fun AprobacionesScreen(
             error = state.errorDecision,
             onConfirmar = { motivo -> vm.decidirElemento(elemento, aprobar = false, motivo = motivo) },
             onCerrar = { rechazandoDecision = null },
+        )
+    }
+
+    cargoAbierto?.let { id ->
+        HojaCargoPorDecidir(
+            id = id,
+            onCerrar = { cargoAbierto = null },
+            onHecho = { mensaje ->
+                cargoAbierto = null
+                vm.refrescar()
+                alcance.launch { snackbar.showSnackbar(mensaje) }
+            },
         )
     }
 

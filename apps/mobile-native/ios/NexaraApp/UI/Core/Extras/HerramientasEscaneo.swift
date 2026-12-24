@@ -94,7 +94,7 @@ struct AccionDeHerramienta: View {
             if accion == .entregar, r.prestamo?.vencido == true {
                 // Mismo texto que Android (`HerramientasEscaneo.kt`): generar otro
                 // código es de quien aprueba, y eso no se hace desde el teléfono.
-                Text("El código de recolección ya venció: hay que generar otro en la web.")
+                Text("El código de recolección ya venció: genera otro en Préstamos.")
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)

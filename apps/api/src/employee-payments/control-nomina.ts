@@ -1080,7 +1080,7 @@ export function filaControl(e: EntradaFila): FilaControl {
   const faltas = dias.filter((d) => d.falta).length;
   const injustificadas = dias.filter((d) => d.lugar === 'Falta').length;
   const avisos: string[] = [];
-  if (sueldo == null) avisos.push('Sin sueldo semanal capturado: el sueldo y los extras quedan en $0.');
+  if (sueldo == null) avisos.push('Sin sueldo semanal capturado: el sueldo y los extras quedan en $0. Captúralo en Usuarios, en la ficha laboral de la persona.');
   if (e.extrasMinutosPendientes > 0) {
     avisos.push(`${horas(e.extrasMinutosPendientes)} h de tiempo extra sin aprobar: no se pagan hasta que un jefe las apruebe.`);
   }

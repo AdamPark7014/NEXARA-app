@@ -363,8 +363,6 @@ enum ProyectosRules {
         }
     }
 
-    static let limite = "Los proyectos nuevos, las etapas y los documentos se capturan desde la computadora."
-
     static func salud(_ valor: String?) -> Salud {
         let clave = (valor ?? "").trimmingCharacters(in: .whitespaces).uppercased()
         guard !clave.isEmpty, let s = Salud(rawValue: clave) else { return .desconocida }

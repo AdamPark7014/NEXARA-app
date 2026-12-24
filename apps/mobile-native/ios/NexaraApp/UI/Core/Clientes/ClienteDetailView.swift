@@ -163,6 +163,7 @@ struct ClienteDetailView: View {
                     clienteId: client.id,
                     nombre: Self.nombre(client.name),
                     original: Self.contacto(client),
+                    fiscalesAntes: permisos.puedeEditar ? Self.fiscales(client) : nil,
                     onGuardado: {
                         editandoContacto = false
                         onChanged?()
@@ -253,14 +254,24 @@ struct ClienteDetailView: View {
             dato("RFC", client.taxId)
             dato("Dirección", client.fiscalAddress, abre: ContactoRules.urlMapa(client.fiscalAddress))
             dato("Código postal", client.fiscalZipCode)
-            dato("Régimen", Self.regimen(client.fiscalRegime))
+            dato("Régimen", DatosFiscalesReglas.etiqueta(client.fiscalRegime))
             dato("Correo", client.billingEmail, abre: ContactoRules.urlCorreo(client.billingEmail))
             dato("Teléfono", client.billingPhone, abre: ContactoRules.urlLlamar(client.billingPhone))
             if puedeEditarContacto(client) {
                 Spacer().frame(height: NxSpacing.s)
-                NxBotonContorno(title: "Editar contacto", enabled: !busy) { editandoContacto = true }
+                NxBotonContorno(title: permisos.puedeEditar ? "Editar datos" : "Editar contacto", enabled: !busy) { editandoContacto = true }
             }
         }
+    }
+
+    static func fiscales(_ client: CoreSalesClient) -> DatosFiscales {
+        DatosFiscales(
+            nombre: client.name,
+            razonSocial: client.legalName ?? "",
+            rfc: client.taxId ?? "",
+            codigoPostal: client.fiscalZipCode ?? "",
+            regimen: DatosFiscalesReglas.clave(client.fiscalRegime)
+        )
     }
 
     /// Lo que la ficha sabe para hablar con el cliente: el teléfono, el correo y la dirección de facturación.
@@ -417,22 +428,6 @@ struct ClienteDetailView: View {
     private static func nombre(_ value: String?) -> String { texto(value) ?? "Sin nombre" }
 
     private static func nombreProyecto(_ value: String?) -> String { texto(value) ?? "Proyecto sin nombre" }
-
-    /// El régimen fiscal con su nombre: «601» solo no le dice nada a quien no es contador.
-    private static func regimen(_ value: String?) -> String? {
-        guard let clave = texto(value) else { return nil }
-        let nombres: [String: String] = [
-            "601": "General de ley personas morales",
-            "603": "Personas morales sin fines de lucro",
-            "605": "Sueldos y salarios",
-            "606": "Arrendamiento",
-            "612": "Actividades empresariales y profesionales",
-            "621": "Incorporación fiscal",
-            "626": "Régimen simplificado de confianza",
-        ]
-        guard let nombre = nombres[clave] else { return clave }
-        return "\(clave) · \(nombre)"
-    }
 
     /// `projectStatusLabel`: ACTIVE → Activo, ON_HOLD → Inactivo, COMPLETED → Terminado.
     private static func estatusProyecto(_ status: String?) -> String {

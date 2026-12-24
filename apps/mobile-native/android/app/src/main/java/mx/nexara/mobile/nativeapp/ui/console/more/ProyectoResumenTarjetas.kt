@@ -139,7 +139,7 @@ internal fun ParaCerrarTarjeta(p: ProyectoResumenRules.ParaCerrar, onIr: (Proyec
     }
 }
 
-/** «Equipo y su papel»: el responsable arriba y cada quien con lo que hace. Se edita desde la computadora. */
+/** «Equipo y su papel»: el responsable arriba y cada quien con lo que hace. Se edita en la pestaña Equipo. */
 @Composable
 internal fun EquipoYSuPapel(filas: List<ProyectoResumenRules.FilaEquipo>) {
     MoreTarjeta {

@@ -13,6 +13,11 @@ import mx.nexara.mobile.nativeapp.data.api.UpdateClientContactBody
  */
 object ClientContactoRules {
     const val ETIQUETA = "Editar contacto"
+    const val ETIQUETA_COMPLETA = "Editar datos"
+
+    /** Quien edita el padrón corrige también lo fiscal; el vendedor, solo el contacto. */
+    fun etiqueta(permisos: ClientPermissionsDto): String = if (permisos.puedeEditar) ETIQUETA_COMPLETA else ETIQUETA
+
     const val TELEFONO_MAX = 40
     const val CORREO_MAX = 160
     const val DIRECCION_MAX = 300
@@ -53,20 +58,33 @@ object ClientContactoRules {
      * Lo que se manda: solo los campos que cambiaron frente al cliente tal como está, ya recortados; uno vaciado viaja como `""`.
      * `null` si no cambió nada o algún campo no es válido (el botón «Guardar» no se enciende).
      */
-    fun cambios(client: ClientDto, telefono: String, correo: String, direccion: String): UpdateClientContactBody? {
+    fun cambios(
+        client: ClientDto,
+        telefono: String,
+        correo: String,
+        direccion: String,
+        fiscales: DatosFiscales? = null,
+    ): UpdateClientContactBody? {
+        if (fiscales != null && DatosFiscalesRules.hayError(client, fiscales)) return null
         if (errorDeTelefono(telefono) != null || errorDeCorreo(correo) != null || errorDeDireccion(direccion) != null) return null
-        val cuerpo = UpdateClientContactBody(
+        val contacto = UpdateClientContactBody(
             billingPhone = telefono.trim().takeIf { it != limpio(client.billingPhone) },
             billingEmail = correo.trim().takeIf { it != limpio(client.billingEmail) },
             fiscalAddress = direccion.trim().takeIf { it != limpio(client.fiscalAddress) },
         )
-        return cuerpo.takeUnless { it.billingPhone == null && it.billingEmail == null && it.fiscalAddress == null }
+        val cuerpo = if (fiscales == null) contacto else DatosFiscalesRules.sumar(contacto, client, fiscales)
+        return cuerpo.takeUnless { it == UpdateClientContactBody() }
     }
 
-    /** El cliente como queda tras guardar: solo el contacto se toma de la respuesta; sectores, puente y encargado se conservan. */
+    /** El cliente como queda tras guardar: lo que se corrige aquí se toma de la respuesta; sectores, puente y encargado se conservan. */
     fun aplicar(client: ClientDto, actualizado: ClientDto): ClientDto = client.copy(
         billingPhone = actualizado.billingPhone,
         billingEmail = actualizado.billingEmail,
         fiscalAddress = actualizado.fiscalAddress,
+        name = actualizado.name ?: client.name,
+        legalName = actualizado.legalName,
+        taxId = actualizado.taxId,
+        fiscalZipCode = actualizado.fiscalZipCode,
+        fiscalRegime = actualizado.fiscalRegime,
     )
 }

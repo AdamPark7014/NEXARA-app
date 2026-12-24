@@ -14,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -840,6 +842,36 @@ private fun HojaCargo(repo: PersonalRepository, onCerrar: () -> Unit, onHecho: (
                 ayudaCamara = "Que se vea el daño o lo que falta.",
                 quitar = "Quitar",
             )
+        }
+    }
+}
+
+/** «Revisar» un cargo desde Aprobaciones: lo busca, enseña lo que pasó y la hoja firmada, y ahí mismo se decide. */
+@Composable
+internal fun HojaCargoPorDecidir(id: Long, onCerrar: () -> Unit, onHecho: (String) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember(context) { PersonalRepository(context) }
+    var cargo by remember(id) { mutableStateOf<CargoPerdidaDto?>(null) }
+    var error by remember(id) { mutableStateOf<String?>(null) }
+    var intento by remember(id) { mutableIntStateOf(0) }
+    LaunchedEffect(id, intento) {
+        error = null
+        try {
+            cargo = repo.api.cargos().firstOrNull { it.id == id }
+            if (cargo == null) error = "Este cargo ya no está. Actualiza la lista."
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.toUserMessage("No se pudo abrir el cargo")
+        }
+    }
+    val c = cargo
+    if (c != null) {
+        HojaCargoAbierto(repo, c, decide = true, onCerrar = onCerrar, onHecho = onHecho)
+    } else {
+        NxSheet(onDismiss = onCerrar, titulo = "Cargo por pérdida", etiquetaCancelar = "Cerrar") {
+            error?.let { NxErrorBlock(it, onRetry = { intento++ }) }
+                ?: Text("Abriendo…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
         }
     }
 }

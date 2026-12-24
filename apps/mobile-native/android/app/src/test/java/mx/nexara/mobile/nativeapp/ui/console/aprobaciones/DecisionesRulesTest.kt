@@ -458,7 +458,9 @@ class DecisionesRulesTest {
         assertEquals(Botones.REVISAR, DecisionesRules.botones(evidencia, setOf(Destino.EVIDENCIA)))
         assertEquals("Revisar", DecisionesRules.textoAccion(evidencia))
         assertEquals("Se aprueba viendo sus fotos.", DecisionesRules.motivoNoSeDecide(evidencia))
-        assertEquals("Lee el documento. Se decide en la computadora.", DecisionesRules.motivoNoSeDecide(elemento(Clave.CARGOS, aprobable = false, motivoNo = "Lee el documento.")))
+        val cargo = elemento(Clave.CARGOS, aprobable = false, motivoNo = "Lee el documento.")
+        assertEquals("Lee el documento.", DecisionesRules.motivoNoSeDecide(cargo))
+        assertEquals(Botones.REVISAR, DecisionesRules.botones(cargo, setOf(Destino.INCIDENCIA)))
     }
 
     @Test

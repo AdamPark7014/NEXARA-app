@@ -297,8 +297,4 @@ object ProyectosRules {
         // Con año solo si no es el actual (sistema de apps, 03-12-2026).
         return NxFormat.fechaCorta(fecha, hoy)
     }
-
-    /** Qué no hace esta pantalla. */
-    const val LIMITE =
-        "Los proyectos nuevos, las etapas y los documentos se capturan desde la computadora."
 }

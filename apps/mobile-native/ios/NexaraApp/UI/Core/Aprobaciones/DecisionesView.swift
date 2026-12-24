@@ -34,6 +34,7 @@ struct SeccionDecisiones: View {
 
     @State private var rechazando: RechazoPendiente?
     @State private var incidencia: IncidenciaAbierta?
+    @State private var cargo: IncidenciaAbierta?
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.sectionGap - NxSpacing.listGap) {
@@ -44,12 +45,20 @@ struct SeccionDecisiones: View {
                     decidiendo: decidiendo,
                     onAprobar: { elemento in aprobar(grupo, elemento) },
                     onRechazar: { elemento in rechazando = RechazoPendiente(grupo: grupo, elemento: elemento) },
-                    onRevisar: { elemento in incidencia = IncidenciaAbierta(id: elemento.id) }
+                    onRevisar: { elemento in
+                        if grupo.clave == .cargos { cargo = IncidenciaAbierta(id: elemento.id) } else { incidencia = IncidenciaAbierta(id: elemento.id) }
+                    }
                 )
             }
         }
         .padding(.top, NxSpacing.sectionGap - NxSpacing.listGap)
         .sheet(item: $incidencia) { cual in HojaDeIncidenciaRh(id: cual.id) { _ in onCambio() } }
+        .sheet(item: $cargo) { cual in
+            HojaCargoPorDecidir(id: cual.id) { _ in
+                cargo = nil
+                onCambio()
+            }
+        }
         .sheet(item: $rechazando) { pendiente in
             HojaDeRechazoDecision(
                 grupo: pendiente.grupo,

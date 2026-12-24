@@ -788,7 +788,7 @@ internal fun ClienteHojaContenido(
     }
 }
 
-/** El formulario corto de «Nuevo cliente»: el nombre (obligatorio) y la razón social; lo fiscal se completa en la computadora. */
+/** El formulario corto de «Nuevo cliente»: el nombre (obligatorio) y la razón social; lo fiscal se completa en la ficha del cliente. */
 @Composable
 internal fun ClienteNuevoContenido(
     nombre: String,
@@ -830,7 +830,7 @@ internal fun ClienteNuevoContenido(
             imeAction = ImeAction.Done,
         )
         Text(
-            "El RFC y la dirección fiscal se completan en la computadora.",
+            "El RFC y lo demás para facturar se completa en Clientes, con «Editar datos».",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )
