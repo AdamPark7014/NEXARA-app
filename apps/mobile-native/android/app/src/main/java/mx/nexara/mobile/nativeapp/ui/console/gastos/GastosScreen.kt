@@ -11,12 +11,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,8 +67,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRowDivider
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
@@ -66,7 +76,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
@@ -241,6 +250,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                                     onAbrir = { abiertoId = gasto.id },
                                     // Capataz 13-12: «Aprobar» aprueba aquí mismo tras una confirmación con el importe.
                                     onAprobar = { porAprobar = gasto },
+                                    conChip = filtro == GastosRules.Filtro.TODOS,
                                 )
                             }
                         }
@@ -428,6 +438,7 @@ internal fun FilaDeGasto(
     accion: String?,
     onAbrir: () -> Unit,
     onAprobar: () -> Unit = onAbrir,
+    conChip: Boolean = true,
 ) {
     val estado = GastosRules.estadoDe(gasto)
     val concepto = GastosRules.conceptoTexto(gasto)
@@ -460,49 +471,32 @@ internal fun FilaDeGasto(
         // dos veces entre dos filas ni queda una suelta al final del bloque.
         if (!primera) NxRowDivider(Modifier.padding(start = 12.dp))
 
+        // La misma fila que iPhone (24-12): concepto, contexto y la alarma; el monto con su fecha; y al final la palomita o la flecha.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil)
+                .padding(start = NxMedidas.MargenLateral, end = if (accion == "Aprobar") 6.dp else NxMedidas.MargenLateral, top = 12.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     concepto,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
-                    maxLines = 2,
+                    maxLines = if (faltaTicket) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     GastosRules.contextoTexto(gasto),
                     fontSize = 13.sp,
                     color = NxColors.Muted,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (faltaTicket) {
-                    NxStatusChip("Sin comprobante", NxTone.Warning)
-                }
-                // La acción a la vista. «Aprobar» es un botón de verdad (un toque y la confirmación);
-                // lo demás («Revisar», «Marcar pagado») abre la hoja.
-                accion?.let {
-                    if (it == "Aprobar") {
-                        // El botón principal compacto del sistema (antes una píldora propia de esta fila).
-                        NxPrimaryButton(
-                            text = "Aprobar",
-                            onClick = onAprobar,
-                            containerColor = NxTheme.acento,
-                            compacto = true,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    } else {
-                        Text(
-                            "$it ›",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = NxTheme.acentoTexto,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = NxTheme.colors.dangerText, modifier = Modifier.size(14.dp))
+                        Text("Sin comprobante", style = MaterialTheme.typography.labelMedium, color = NxTheme.colors.dangerText)
                     }
                 }
             }
@@ -510,28 +504,36 @@ internal fun FilaDeGasto(
             Column(
                 modifier = Modifier.widthIn(min = ANCHO_MONTO),
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 // Los centavos más chicos (Ola 2, punto 7).
                 NxDineroText(
                     monto,
-                    style = CIFRAS_TABULARES.copy(fontSize = 16.sp),
-                    fontWeight = FontWeight.SemiBold,
+                    style = CIFRAS_TABULARES.copy(fontSize = 15.sp),
+                    fontWeight = FontWeight.Bold,
                     color = NxColors.Slate,
                     textAlign = TextAlign.End,
                 )
-                Text(
-                    fecha,
-                    fontSize = 13.sp,
-                    color = NxColors.Muted,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                )
-                // El punto y la palabra, alineados con el monto. Ya se dijo en
-                // la descripción de la fila, así que aquí no se repite.
-                Box(Modifier.clearAndSetSemantics { }) {
-                    NxStatusChip(GastosRules.etiquetaEstado(gasto), nxTonoDeColor(GastosRules.colorEstado(estado)))
+                Text(fecha, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, textAlign = TextAlign.End, maxLines = 1)
+                // Con un solo estado a la vista el chip repite lo que ya dice el filtro elegido.
+                if (conChip) {
+                    Box(Modifier.clearAndSetSemantics { }) {
+                        NxStatusChip(GastosRules.etiquetaEstado(gasto), nxTonoDeColor(GastosRules.colorEstado(estado)))
+                    }
                 }
+            }
+
+            if (accion == "Aprobar") {
+                IconButton(onClick = onAprobar, modifier = Modifier.size(NxMedidas.Tactil)) {
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(NxTheme.colors.brand),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = "Aprobar $concepto", tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+            } else {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
             }
         }
     }

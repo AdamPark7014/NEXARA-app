@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +50,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -370,7 +370,13 @@ internal fun EvidenciaDelPrestamo(prestamo: PrestamoHerramientaDto) {
         if (firmas.isNotEmpty()) {
             Text(firmas, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
         }
-        falta?.let { NxStatusChip(it, NxTone.Warning) }
+        // Una sola señal por tarjeta: la falta de foto es un aviso en una línea, no otro chip (igual que iPhone).
+        falta?.let {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = NxColors.WarningText, modifier = Modifier.size(16.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+            }
+        }
     }
 }
 

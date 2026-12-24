@@ -74,7 +74,7 @@ fun FacturasScreen(
         }
     }
     if (puedeFacturar) NxCabeceraAcciones {
-        IconButton(onClick = onNueva) { Icon(Icons.Filled.Add, contentDescription = "Nueva factura", tint = NxTheme.acentoTexto) }
+        IconButton(onClick = onNueva) { Icon(Icons.Filled.Add, contentDescription = "Nueva factura", tint = NxTheme.colors.brandText) }
     }
 
     val todas = state.facturas

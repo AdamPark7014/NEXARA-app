@@ -745,8 +745,17 @@ private struct InicioAccesoMosaico: View {
     var lado: CGFloat = 36
 
     var body: some View {
+        if NxIconoColor.tiene(acceso.modulo.rawValue) {
+            // El mismo dibujo que en Módulos y en Android.
+            NxIconoColorCuadro(clave: acceso.modulo.rawValue, lado: lado)
+        } else {
+            glifo
+        }
+    }
+
+    private var glifo: some View {
         let tinta = ModulosRules.tintaDe(acceso.modulo.rawValue)
-        Image(systemName: acceso.systemImage)
+        return Image(systemName: acceso.systemImage)
             .font(.system(size: lado * 0.46, weight: .regular))
             .foregroundStyle(Color.white)
             .frame(width: lado, height: lado)

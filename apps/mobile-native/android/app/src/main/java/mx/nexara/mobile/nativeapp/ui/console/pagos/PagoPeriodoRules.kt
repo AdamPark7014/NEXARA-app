@@ -9,7 +9,6 @@ import mx.nexara.mobile.nativeapp.data.api.DescuentoSugeridoDto
 import mx.nexara.mobile.nativeapp.data.api.YaPagadoDto
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosNominaRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 
 /** De qué día a qué día se paga, los dos incluidos. */
 data class Periodo(val desde: LocalDate, val hasta: LocalDate) {
@@ -66,8 +65,7 @@ object PagoPeriodoRules {
     }
 
     fun titulo(p: Periodo): String =
-        if (p.desde == p.hasta) "${p.desde.dayOfMonth} ${p.desde.format(NxFormat.patron("MMM yyyy"))}"
-        else RecibosNominaRules.periodoLargo(p.desde.toString(), p.hasta.toString()).replaceFirst(Regex(" de \\d{4}$"), "")
+        RecibosNominaRules.periodoCorto(p.desde.toString(), p.hasta.toString())
 
     private fun veces(n: Int, uno: String, varios: String) = "$n ${if (n == 1) uno else varios}"
 

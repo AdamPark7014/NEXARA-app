@@ -27,7 +27,6 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.UsoDeActividadDto
 import mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -36,7 +35,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
@@ -178,7 +176,7 @@ internal fun VehiculoDeActividadContenido(
                 NxFila(
                     principal = VehiculoDeActividadRules.unidadTexto(u),
                     secundario = VehiculoDeActividadRules.placasTexto(u),
-                    inicio = { NxMosaico(tinta, Icons.Outlined.DirectionsCar, lado = 40.dp) },
+                    inicio = { NxMosaico(tinta, Icons.Outlined.DirectionsCar, lado = 40.dp, clave = "vehiculos") },
                     fin = { NxStatusChip(VehiculoDeActividadRules.estadoTexto(u), VehiculoDeActividadRules.estadoTono(u)) },
                     flecha = false,
                     separador = false,

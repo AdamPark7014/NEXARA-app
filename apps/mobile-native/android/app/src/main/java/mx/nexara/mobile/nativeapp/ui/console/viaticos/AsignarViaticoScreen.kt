@@ -1,33 +1,25 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
-import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import android.app.Application
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
-import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
-import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,12 +37,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
+import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 data class AsignarViaticoUiState(
     val personas: List<Pair<Long, String>> = emptyList(),
@@ -190,7 +190,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                         principal = nombre,
                         negrita = false,
                         flecha = false,
-                        fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.acentoTexto) }) else null,
+                        fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
                         onClick = { personas = AsignarViaticoRules.alternar(personas, id) },
                     )
                 }

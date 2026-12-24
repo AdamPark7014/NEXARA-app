@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoLiquidacionDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -33,7 +34,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
-import kotlin.math.abs
 
 /**
  * Piezas compartidas de Viáticos: el campo de importe y el vocabulario de
@@ -310,6 +310,41 @@ fun Importe(
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             color = if (tono == NxTone.Neutral) NxColors.Slate else tono.fg(),
         )
+    }
+}
+
+/**
+ * El único chip de la tarjeta, con las mismas palabras que iPhone: en la lista del equipo, el estado de la bandeja de la web
+ * («Te toca a ti», «Con dirección»…); en lo propio, en qué va su dinero.
+ */
+fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): Pair<String, NxTone> {
+    if (v.estaRechazado()) return "Rechazado" to NxTone.Danger
+    if (enEquipo) {
+        if (v.puedeDecidir?.aprobar == true) return "Te toca a ti" to NxTone.Warning
+        if (v.estatus == "Pendiente") {
+            if (v.puedeDecidir == null && puedeAutorizar) return "Te toca a ti" to NxTone.Warning
+            return (if (ViaticoCadenaRules.firmas(v.approvalTrail).isEmpty()) "Con project manager" else "Con dirección") to NxTone.Info
+        }
+        if (v.estatus == "Aprobado_Coordinador") return "Con dirección" to NxTone.Info
+        return when (ViaticosBandejaRules.comprobacion(v)) {
+            "COMPLETA" -> "Comprobado" to NxTone.Success
+            // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.
+            "EN_REVISION" -> "Por revisar" to NxTone.Warning
+            else -> if (v.estaAprobado() || v.estaPagado()) "Falta comprobar" to NxTone.Danger else (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to NxTone.Neutral
+        }
+    }
+    if (v.estatus == "Pendiente") return "Por aprobar" to NxTone.Warning
+    if (!v.estaAprobado() && !v.estaPagado()) return (v.estatus?.let { NxStatusLabels.label(it) } ?: "—") to tonoEstatus(v.estatus)
+    val base = if (v.estaPagado()) "Pagado" else "Aprobado"
+    val saldo = Dinero.pesos(abs(Dinero.deApi(v.liquidacion?.saldo)))
+    // Ya subió todo: no le falta comprobar, falta que administración lo revise (22-12-2026).
+    if (v.liquidacion?.estado != null && v.liquidacion.comprobacion == "EN_REVISION") return "$base · en revisión" to NxTone.Info
+    return when (v.liquidacion?.estado?.trim()?.uppercase()) {
+        "SIN_COMPROBAR" -> "$base · falta comprobar" to NxTone.Warning
+        "CUADRADO" -> "Comprobado" to NxTone.Success
+        "POR_DEVOLVER" -> "Falta comprobar $saldo" to NxTone.Warning
+        "POR_REEMBOLSAR" -> "Por reembolsar $saldo" to NxTone.Brand
+        else -> base to if (v.estaPagado()) NxTone.Brand else NxTone.Success
     }
 }
 

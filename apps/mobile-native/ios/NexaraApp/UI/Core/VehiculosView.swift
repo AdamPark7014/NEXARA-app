@@ -767,7 +767,7 @@ struct FilaDeVehiculo<Pie: View>: View {
 /// El mosaico de 40 pt del módulo Vehículos (su misma tinta y glifo).
 struct MosaicoDeVehiculo: View {
     var body: some View {
-        ModulosMosaico(tinta: ModulosRules.tintaDe(CoreExtraModule.vehiculos.rawValue), simbolo: "car", lado: 40)
+        ModulosMosaico(tinta: ModulosRules.tintaDe(CoreExtraModule.vehiculos.rawValue), simbolo: "car", lado: 40, clave: CoreExtraModule.vehiculos.rawValue)
             .accessibilityHidden(true)
     }
 }

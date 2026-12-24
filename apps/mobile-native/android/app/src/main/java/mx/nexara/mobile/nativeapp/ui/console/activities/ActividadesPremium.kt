@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +77,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
@@ -103,11 +105,11 @@ internal fun ActividadesBuscador(
     onRuta: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSearchField(
             value = consulta,
             onValueChange = onConsulta,
-            placeholder = "Buscar por título, folio o cliente",
+            placeholder = "Buscar por actividad, cliente o folio",
             modifier = Modifier.weight(1f),
         )
         BotonIconoConInsignia(Icons.Outlined.Tune, "Filtros", filtros.cantidad, onFiltros)
@@ -122,24 +124,25 @@ private fun BotonIconoConInsignia(icono: androidx.compose.ui.graphics.vector.Ima
         IconButton(
             onClick = onClick,
             modifier = Modifier
-                .size(NxMedidas.Tactil)
+                .size(48.dp)
+                .clip(NxShapes.Boton)
+                .background(c.card)
+                .border(1.dp, c.borderSubtle, NxShapes.Boton)
                 .semantics { contentDescription = if (insignia > 0) "$descripcion, $insignia puestos" else descripcion },
         ) {
-            Icon(icono, contentDescription = null, tint = if (insignia > 0) c.brandText else c.fg2, modifier = Modifier.size(24.dp))
+            Icon(icono, contentDescription = null, tint = if (insignia > 0) c.brandText else c.fg2, modifier = Modifier.size(20.dp))
         }
         if (insignia > 0) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 6.dp, end = 6.dp)
-                    .size(16.dp)
+                    .padding(6.dp)
+                    .size(10.dp)
                     .clip(CircleShape)
-                    .background(c.brand)
+                    .background(c.warning)
+                    .border(2.dp, c.card, CircleShape)
                     .clearAndSetSemantics { },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("$insignia", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
-            }
+            )
         }
     }
 }

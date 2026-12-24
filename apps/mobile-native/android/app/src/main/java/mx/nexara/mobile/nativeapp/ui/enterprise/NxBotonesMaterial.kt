@@ -92,7 +92,7 @@ fun TextButton(
     enabled: Boolean = true,
     shape: Shape = NxShapes.Boton,
     colors: ButtonColors = ButtonDefaults.textButtonColors(
-        contentColor = NxTheme.acentoTexto,
+        contentColor = NxTheme.colors.brandText,
         disabledContentColor = NxColors.Fg2,
     ),
     elevation: ButtonElevation? = null,

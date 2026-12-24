@@ -1,37 +1,19 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
-import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
-import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
-import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
-import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
-import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
-
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material.icons.outlined.AutoAwesome
-import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
-import mx.nexara.mobile.nativeapp.ui.console.asistente.AsignarConIaSheet
-import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosScreen
-import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Schedule
@@ -39,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,10 +31,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -65,48 +48,63 @@ import mx.nexara.mobile.nativeapp.access.DeepLinkNavigation
 import mx.nexara.mobile.nativeapp.access.PanelId
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.SessionRevision
+import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 import mx.nexara.mobile.nativeapp.data.chat.ChatRepository
+import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.notifications.NotificationsRepository
 import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.navigation.PendingModuleLink
 import mx.nexara.mobile.nativeapp.ui.chat.ChatScreen
-import mx.nexara.mobile.nativeapp.ui.console.util.AbrirChat
-import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesScreen
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.BoardPersonScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.ConsoleActivityDetailByIdScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityFormScreen
+import mx.nexara.mobile.nativeapp.ui.console.activities.EvidenciaApertura
+import mx.nexara.mobile.nativeapp.ui.console.activities.FormatosScreen
+import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesScreen
-import mx.nexara.mobile.nativeapp.ui.console.control.ControlScreen
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsignarConIaSheet
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
 import mx.nexara.mobile.nativeapp.ui.console.clients.ClientDetailScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.ClientsListScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.NewClientScreen
+import mx.nexara.mobile.nativeapp.ui.console.control.ControlScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesScreen
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionScreen
 import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturaDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturasScreen
 import mx.nexara.mobile.nativeapp.ui.console.facturas.NuevaFacturaScreen
-import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionScreen
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastosScreen
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasScreen
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_ACTIVIDAD
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_PROYECTO
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_VEHICULO
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioScreen
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioViewModel
 import mx.nexara.mobile.nativeapp.ui.console.inicio.MiniReproductor
-import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
+import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
+import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
+import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
+import mx.nexara.mobile.nativeapp.ui.console.recibos.MisRecibosScreen
+import mx.nexara.mobile.nativeapp.ui.console.recibos.ReciboDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.NuevaReunionScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionesScreen
-import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
-import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
-import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceScreen
-import mx.nexara.mobile.nativeapp.ui.console.recibos.MisRecibosScreen
-import mx.nexara.mobile.nativeapp.ui.console.recibos.ReciboDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
+import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
+import mx.nexara.mobile.nativeapp.ui.console.util.AbrirChat
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignarViaticoScreen
@@ -114,23 +112,23 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.NuevoViaticoScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.RepartoViaticoScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosScreen
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import mx.nexara.mobile.nativeapp.ui.shared.NotificationsScreen
 import mx.nexara.mobile.nativeapp.ui.shared.OfflineQueueScreen
-import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
-import mx.nexara.mobile.nativeapp.ui.console.activities.EvidenciaApertura
-import mx.nexara.mobile.nativeapp.ui.console.activities.FormatosScreen
-import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_ACTIVIDAD
-import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_PROYECTO
-import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_VEHICULO
-import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen
 
 internal object ConsoleRoutes {
     /**
@@ -973,6 +971,7 @@ fun ConsoleNavHost(
                     onBack = if (enRaizDeModulo) ({ navController.popBackStack() }) else null,
                     moduloIcono = if (enRaizDeModulo) iconoDeModulo else null,
                     moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
+                    moduloClave = claveDeModulo,
                 )
             } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
                 NxTopBar(
@@ -986,6 +985,7 @@ fun ConsoleNavHost(
                     // En escritorio la raíz del módulo lleva su cuadro; en el detalle, solo la tinta de la barra.
                     moduloIcono = if (ConsoleRoutes.esRaizDeModulo(currentRoute)) iconoDeModulo else null,
                     moduloColor = if (ConsoleRoutes.esRaizDeModulo(currentRoute)) tintaDeModulo?.relleno else null,
+                    moduloClave = claveDeModulo,
                     // Las acciones que declara la pantalla («Nueva» en Cotizaciones) también van en la barra de las pantallas hijas.
                     actions = { cabeceraDestino.contenido?.invoke(this) },
                     // Bajo la barra de la web ya no lleva el margen de la barra de estado.

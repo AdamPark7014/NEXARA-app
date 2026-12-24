@@ -116,31 +116,21 @@ struct GlifoDeDecision: View {
     @ScaledMetric(relativeTo: .body) private var lado: CGFloat = 40
 
     var body: some View {
-        let estilo = Self.estilo(clave)
-        ZStack {
-            RoundedRectangle(cornerRadius: lado * 0.28, style: .continuous)
-                .fill(ModulosRules.tintaDe(estilo.modulo.rawValue).relleno)
-            Image(systemName: estilo.simbolo)
-                .font(.system(size: lado * 0.45, weight: .semibold))
-                .foregroundStyle(Color.white)
-        }
-        .frame(width: lado, height: lado)
-        .accessibilityHidden(true)
+        NxIconoTintado(clave: Self.dibujo(clave), lado: lado)
     }
 
-    private static func estilo(_ clave: ClaveDecision) -> (modulo: CoreExtraModule, simbolo: String) {
+    private static func dibujo(_ clave: ClaveDecision) -> String {
         switch clave {
-        case .gastos: return (.gastos, "creditcard")
-        case .viaticos: return (.viaticos, "banknote")
-        case .vehiculos: return (.vehiculos, "car")
-        case .herramientas, .renovaciones, .cargos: return (.herramientas, "wrench.and.screwdriver")
-        case .cotizaciones: return (.cotizaciones, "doc.text")
-        case .requisiciones: return (.almacen, "archivebox")
-        case .multas: return (.pagosEmpleados, "dollarsign.circle")
-        case .rhSolicitudes, .bajas, .motivos: return (.usuarios, "person.2")
-        case .solicitudes: return (.proyectos, "checklist")
-        case .evidencias: return (.proyectos, "photo.on.rectangle")
-        case .firmas, .otra: return (.aprobaciones, "checkmark.seal")
+        case .gastos: return "tarjeta"
+        case .viaticos: return "maleta"
+        case .vehiculos: return "vehiculo"
+        case .herramientas, .renovaciones, .cargos: return "herramientas"
+        case .cotizaciones: return "cotizaciones"
+        case .requisiciones: return "almacen"
+        case .multas: return "pagos"
+        case .rhSolicitudes, .bajas, .motivos: return "usuarios"
+        case .solicitudes, .evidencias: return "actividades"
+        case .firmas, .otra: return "aprobaciones"
         }
     }
 }

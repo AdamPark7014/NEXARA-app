@@ -114,6 +114,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
 import mx.nexara.mobile.nativeapp.util.JornadaGps
+import mx.nexara.mobile.nativeapp.ui.console.inicio.EquipoEnCampoMapa
 
 /*
  * Asistencias — espejo de apps/web/app/(panels)/erp/asistencias/page.tsx.
@@ -1070,14 +1071,25 @@ private fun EquipoTab(
                 // A1 «Obra»: el equipo en un vistazo (anillo, cuentas y, solo para dirección, el mapa de quienes están en campo).
                 val resumenEquipo = AsistenciaPremiumRules.resumenEquipo(state.personas, yoId)
                 if (resumenEquipo.total > 0) {
-                    item(key = "equipo-hero") {
-                        val oscuro = NxTheme.colors.isDark
-                        val pines = remember(state.equipoGps, esHoy, oscuro) {
-                            if (esHoy && vm.puedeVerTrayectoria) AsistenciaPremiumRules.pinesEquipo(state.equipoGps, oscuro) else null
+                    // El mismo mapa del Inicio: la foto de cada quien y, al tocarlo, su recorrido (24-12-2026, igual que iPhone).
+                    if (esHoy && vm.puedeVerTrayectoria) {
+                        item(key = "equipo-mapa") {
+                            EquipoEnCampoMapa(
+                                ubicaciones = state.equipoGps,
+                                excepciones = emptyList(),
+                                miId = yoId,
+                                onPizarra = null,
+                                alcance = "tu equipo",
+                                onPersona = { id ->
+                                    vm.setFiltro(null)
+                                    expandida = id
+                                },
+                            )
                         }
+                    }
+                    item(key = "equipo-hero") {
                         EquipoHeroPremium(
                             resumen = resumenEquipo,
-                            pines = pines,
                             sinEntrada = state.personas.filter { it.userId != yoId && it.estado == AttendanceEstado.AUSENTE },
                             esHoy = esHoy,
                             yoId = yoId,

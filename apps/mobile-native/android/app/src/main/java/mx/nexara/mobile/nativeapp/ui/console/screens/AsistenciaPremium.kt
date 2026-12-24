@@ -1,7 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GpsFixed
@@ -24,7 +22,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,14 +47,11 @@ import java.time.Instant
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
-import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMapaCentroVacio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCentroPuebla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
@@ -258,13 +252,11 @@ internal fun HistorialSemanaCard(dias: List<AsistenciaPremiumRules.DiaSemana>, m
 // ── Equipo ──────────────────────────────────────────────────────────────────
 
 /**
- * El equipo en un vistazo (A1 «Obra»), igual que en iOS (`AsistenciaEquipoHero`): el mapa en vivo con la foto de cada quien (`pines` nulo =
- * quien mira no lo ve), el anillo de quienes ya entraron, quién sigue en jornada y quién falta, con «Escribir · Llamar · Justificar» ahí mismo.
+ * El equipo en un vistazo (A1 «Obra»), igual que en iOS (`AsistenciaEquipoHero`): el anillo de quienes ya entraron, quién sigue en jornada y quién falta, con «Escribir · Llamar · Justificar» ahí mismo.
  */
 @Composable
 internal fun EquipoHeroPremium(
     resumen: AsistenciaPremiumRules.ResumenEquipo,
-    pines: List<NxPinMapa>?,
     sinEntrada: List<AttendancePersona>,
     esHoy: Boolean,
     yoId: Long?,
@@ -275,23 +267,6 @@ internal fun EquipoHeroPremium(
     val c = NxTheme.colors
     val apilar = LocalDensity.current.fontScale >= 1.3f
     NxTarjetaVidrio(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
-        if (pines != null) {
-            Box(Modifier.fillMaxWidth().height(150.dp)) {
-                CompositionLocalProvider(LocalNxMapaCentroVacio provides NxCentroPuebla) {
-                    NxMapaInicio(pines = pines, modifier = Modifier.matchParentSize().clearAndSetSemantics { })
-                }
-                Box(Modifier.matchParentSize().semantics { contentDescription = "Mapa del equipo: ${InicioMapaRules.enCampoTexto(pines.size)}" })
-                Row(
-                    Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(c.surface.copy(alpha = 0.92f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp).clearAndSetSemantics { },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(c.success))
-                    Text("Equipo en vivo", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
-                }
-            }
-        }
         val anillo: @Composable () -> Unit = {
             NxAnilloBrillo(
                 avanceTiempo = AsistenciaPremiumRules.avanceEquipo(resumen),

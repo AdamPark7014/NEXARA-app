@@ -1,96 +1,93 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
-import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
-import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
-import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.LocalGasStation
-import androidx.compose.material3.Icon
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
-import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
-import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
@@ -615,8 +612,9 @@ internal fun AsignacionActivaCard(
             MosaicoVehiculo()
             Text(
                 nombre,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 color = NxColors.Slate,
+                maxLines = 2,
                 modifier = Modifier.weight(1f),
             )
             // El chip dice en qué está el vehículo, no de dónde salió (antes decía «Solicitud» aun en uso).
@@ -630,7 +628,7 @@ internal fun AsignacionActivaCard(
                 act.titulo?.takeIf { it.isNotBlank() },
                 act.proyecto?.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
-            if (linea.isNotBlank()) Text(linea, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2, modifier = SangriaMosaico)
+            if (linea.isNotBlank()) Text("Va a $linea", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 2, modifier = SangriaMosaico)
         }
         // Ola 2 (punto 5): las fechas y el kilometraje en UNA línea gris; el combustible, la barra fina; UN botón principal (el que toca
         // ahora) y «Cargar gasolina» de texto debajo. Antes eran hasta cuatro líneas sueltas y tres botones del mismo peso.
@@ -692,7 +690,6 @@ internal fun AsignacionActivaCard(
                     text = "Cargar gasolina",
                     // Un préstamo (no inventario) carga la gasolina a su proyecto, servicio u operativo.
                     onClick = { onGasolina(vehicleId, nombre, activa.id?.takeIf { !activa.esInventario && it > 0 }) },
-                    icon = Icons.Outlined.LocalGasStation,
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -720,31 +717,32 @@ private val SangriaMosaico = Modifier.padding(start = 52.dp)
 /** El mosaico de Vehículos (la misma tinta que en Módulos e Inicio): la tarjeta se reconoce como un vehículo sin leerla. */
 @Composable
 private fun MosaicoVehiculo() {
-    NxMosaico(ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, NxTheme.colors.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp)
+    NxMosaico(ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, NxTheme.colors.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp, clave = "vehiculos")
 }
 
 /**
- * Medidor de combustible: bomba, barra y el porcentaje. Rojo con ¼ o menos, ámbar hasta ½, verde arriba
+ * Medidor de combustible: bomba, barra y el porcentaje. Rojo con ¼ o menos, ámbar hasta ½, verde de marca arriba
  * ([FlotillaRules.nivelCombustible]); TalkBack lee una sola frase y, si está bajo, qué hacer.
  */
 @Composable
 internal fun MedidorCombustible(pct: Int, modifier: Modifier = Modifier) {
     val p = pct.coerceIn(0, 100)
-    val (relleno, texto) = when (FlotillaRules.nivelCombustible(p)) {
-        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger to NxColors.DangerText
-        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning to NxColors.WarningText
-        FlotillaRules.NivelCombustible.BIEN -> NxColors.Success to NxColors.SuccessText
+    val relleno = when (FlotillaRules.nivelCombustible(p)) {
+        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger
+        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning
+        FlotillaRules.NivelCombustible.BIEN -> NxColors.Brand
     }
     val descripcion = FlotillaRules.descripcionCombustible(p)
     Row(
         modifier
+            .widthIn(max = 312.dp)
             .fillMaxWidth()
             .padding(top = 4.dp)
             .clearAndSetSemantics { contentDescription = descripcion },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(Icons.Outlined.LocalGasStation, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.LocalGasStation, contentDescription = null, tint = relleno, modifier = Modifier.size(16.dp))
         Box(
             Modifier
                 .weight(1f)
@@ -766,7 +764,7 @@ internal fun MedidorCombustible(pct: Int, modifier: Modifier = Modifier) {
             NxFormatoCampo.porcentaje(p),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = texto,
+            color = NxColors.Slate,
             textAlign = TextAlign.End,
             modifier = Modifier.widthIn(min = 44.dp),
         )
@@ -897,10 +895,10 @@ internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicit
 @Composable
 internal fun CombustibleFino(pct: Int, modifier: Modifier = Modifier) {
     val p = pct.coerceIn(0, 100)
-    val (relleno, texto) = when (FlotillaRules.nivelCombustible(p)) {
-        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger to NxColors.DangerText
-        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning to NxColors.WarningText
-        FlotillaRules.NivelCombustible.BIEN -> NxColors.Success to NxColors.SuccessText
+    val relleno = when (FlotillaRules.nivelCombustible(p)) {
+        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger
+        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning
+        FlotillaRules.NivelCombustible.BIEN -> NxColors.Brand
     }
     val descripcion = FlotillaRules.descripcionCombustible(p)
     Column(

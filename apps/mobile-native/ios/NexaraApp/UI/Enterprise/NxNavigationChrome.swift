@@ -287,7 +287,9 @@ struct NxBrandNavTitle: View {
             contenido
         } else {
             contenido
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // El ancho ideal va más ancho que la pantalla a propósito: sin él, UIKit mide solo el texto y, cuando la barra no
+                // trae botones a la derecha, lo centra. Así ocupa siempre lo libre y el título queda a la izquierda.
+                .frame(idealWidth: 1200, maxWidth: .infinity, alignment: .leading)
                 // La barra del sistema mide 44: la letra crece hasta donde cabe y no se corta.
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
@@ -295,7 +297,10 @@ struct NxBrandNavTitle: View {
 
     private var contenido: some View {
         HStack(spacing: 10) {
-            if let modulo, let datos = ModulosRules.porClave(modulo) {
+            if let modulo, NxIconoColor.tiene(modulo) {
+                // El dibujo de color de la cuadrícula de Módulos (24-12), el mismo que pinta Android.
+                NxIconoColorCuadro(clave: modulo, lado: 34)
+            } else if let modulo, let datos = ModulosRules.porClave(modulo) {
                 Image(systemName: datos.icono)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.white)

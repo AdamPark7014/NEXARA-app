@@ -36,7 +36,7 @@ fun BoxScope.MoreFab(
 ) {
     if (LocalNxCabeceraAcciones.current != null) {
         NxCabeceraAcciones {
-            IconButton(onClick = onClick) { Icon(Icons.Default.Add, contentDescription = text, tint = NxTheme.acentoTexto) }
+            IconButton(onClick = onClick) { Icon(Icons.Default.Add, contentDescription = text, tint = NxTheme.colors.brandText) }
         }
         return
     }
@@ -44,7 +44,7 @@ fun BoxScope.MoreFab(
         onClick = onClick,
         icon = { Icon(icon, contentDescription = null) },
         text = { Text(text, style = MaterialTheme.typography.labelLarge) },
-        containerColor = NxTheme.acento,
+        containerColor = NxTheme.colors.brand,
         contentColor = Color.White,
         shape = NxShapes.Boton,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp, pressedElevation = 4.dp),

@@ -155,7 +155,11 @@ struct PagoPeriodoView: View {
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Por pagar").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
-                NxDinero.total(HorariosReglas.pesos(d.totales?.porPagar)).foregroundStyle(NxColors.fg)
+                NxDinero.texto(
+                    HorariosReglas.pesos(d.totales?.porPagar),
+                    fuente: NxFont.titulo(28, relativeTo: .title),
+                    centavos: NxFont.titulo(19, relativeTo: .title)
+                ).foregroundStyle(NxColors.fg)
                 Text("\(d.totales?.personas ?? 0) por pagar, \(d.totales?.pagadas ?? 0) con pago")
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg2)
@@ -175,7 +179,7 @@ struct PagoPeriodoView: View {
     @ViewBuilder
     private func grupo(_ titulo: String, _ filas: [FilaPeriodo]) -> some View {
         if !filas.isEmpty {
-            NxFormGroup(header: titulo) {
+            NxAgrupada(titulo: titulo) {
                 ForEach(Array(filas.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { NxInsetDivider() }
                     fila(f)

@@ -101,7 +101,7 @@ private fun GrupoDeRecibos(titulo: String, recibos: List<ReciboNominaDto>, onAbr
     NxGrupo(titulo = titulo) {
         recibos.forEachIndexed { i, r ->
             NxFila(
-                principal = RecibosNominaRules.tituloPeriodo(r),
+                principal = if (!r.semana.isNullOrBlank() && !r.fin.isNullOrBlank()) RecibosNominaRules.periodoCorto(r.semana, r.fin) else RecibosNominaRules.tituloPeriodo(r),
                 secundario = r.folio?.takeIf { it.isNotBlank() },
                 fin = {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {

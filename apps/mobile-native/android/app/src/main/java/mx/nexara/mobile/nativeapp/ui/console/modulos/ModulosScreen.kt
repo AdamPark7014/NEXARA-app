@@ -2,33 +2,33 @@ package mx.nexara.mobile.nativeapp.ui.console.modulos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,18 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -64,13 +62,10 @@ import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
 import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxCifraVacia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -78,9 +73,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxCifraVacia
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 
@@ -434,13 +431,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultados(
                                 NxAvatar(r.titulo, lado = 40.dp, semilla = r.id.toString())
                             } else if (r.tipo == ModulosRules.TipoResultado.MODULO) {
                                 ModulosRules.porClave(r.clave)?.let { m ->
-                                    NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp)
+                                    NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp, clave = m.clave)
                                 }
                             } else {
                                 // Cliente y cotización llevan el glifo y la tinta de SU módulo (los de la lanzadera), no una lupa gris.
                                 val clave = if (r.tipo == ModulosRules.TipoResultado.COTIZACION) CoreExtraModule.COTIZACIONES.key else ModulosRules.CLAVE_CLIENTES
                                 ModulosRules.porClave(clave)?.let { m ->
-                                    NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp)
+                                    NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp, clave = m.clave)
                                 } ?: Icon(Icons.Outlined.Search, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(24.dp))
                             }
                         },
@@ -518,7 +515,7 @@ private fun FavoritoCompacto(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        NxMosaico(tinta, modulo.icono(), lado = 36.dp)
+        NxMosaico(tinta, modulo.icono(), lado = 36.dp, clave = modulo.clave)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(modulo.etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -575,7 +572,7 @@ private fun CeldaMosaico(
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
             if (clave != null && mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(clave)) {
-                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(clave, lado = 52.dp)
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(clave, lado = 56.dp)
             } else {
                 NxMosaico(tinta, icono, lado = 48.dp)
             }
@@ -619,7 +616,7 @@ private fun FilaModulo(
     NxFila(
         principal = modulo.etiqueta,
         secundario = resumen,
-        inicio = { NxMosaico(tinta, modulo.icono(), lado = 40.dp) },
+        inicio = { NxMosaico(tinta, modulo.icono(), lado = 40.dp, clave = modulo.clave) },
         fin = if (editando) ({
             Icon(
                 if (esFavorito) Icons.Filled.Star else Icons.Outlined.StarBorder,
@@ -657,13 +654,13 @@ private fun TarjetaArea(
         Spacer(Modifier.height(4.dp))
         Text(cuadro.vertiente.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
         if (cifra != null) {
-            // Maqueta v4 (igual que iOS): la primera cifra que no vale cero, grande y en el color del área.
-            val tinta = when (cifra.tono) {
-                mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.Tono.PELIGRO -> c.danger
-                mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.Tono.ALERTA -> c.warning
-                else -> c.brand
+            // Maqueta v4 (igual que iOS): la primera cifra que no vale cero, grande y en el color del dibujo del área.
+            val tinta = when (cuadro.vertiente) {
+                ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.COMERCIAL -> Color(0xFF3B7DD8)
+                ModulosRules.Vertiente.SERVICIOS -> Color(0xFF7C62C9)
+                ModulosRules.Vertiente.OPERATIVO -> Color(0xFFE67828)
             }
-            Text(cifra.valor.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = tinta, maxLines = 1)
+            Text(cifra.valor.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum"), color = tinta, maxLines = 1)
             Text(cifra.etiqueta, fontSize = 13.sp, color = c.muted, maxLines = 1)
         } else {
             Text(cuadro.vertiente.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)

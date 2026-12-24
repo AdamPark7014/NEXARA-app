@@ -54,7 +54,7 @@ object NxIconoColor {
         "almacen" to "almacen", "herramientas" to "herramientas", "vehiculos" to "vehiculo",
         "reuniones" to "reuniones", "gastos" to "tarjeta", "viaticos" to "maleta", "pagos_empleados" to "pagos",
         "aprobaciones" to "aprobaciones", "usuarios" to "usuarios", "actividades" to "actividades",
-        "supervision" to "actividades", "invoicing" to "factura", "facturas" to "factura", "control" to "control",
+        "supervision" to "actividades", "invoicing" to "factura", "viatics" to "maleta", "users" to "usuarios", "facturas" to "factura", "control" to "control",
         "asistencia" to "asistencia", "chat" to "chat",
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio" to "inicio", "tab-actividades" to "actividades", "tab-chat" to "chat",
@@ -70,7 +70,11 @@ object NxIconoColor {
 
     fun tiene(clave: String?): Boolean = clave != null && dibujo(clave) != null
 
-    internal fun dibujo(clave: String): String? = DE_CLAVE[clave.lowercase()] ?: clave.lowercase().takeIf { it in NOMBRES }
+    /** Acepta el nombre del módulo («PAGOS_EMPLEADOS»), su clave («erp-pagos-empleados») o el del dibujo («pagos»). */
+    internal fun dibujo(clave: String): String? {
+        val k = clave.lowercase()
+        return DE_CLAVE[k] ?: DE_CLAVE[k.removePrefix("erp-").replace('-', '_')] ?: k.takeIf { it in NOMBRES }
+    }
 
     internal fun DrawScope.pintar(nombre: String) {
         val u = size.minDimension / 32f

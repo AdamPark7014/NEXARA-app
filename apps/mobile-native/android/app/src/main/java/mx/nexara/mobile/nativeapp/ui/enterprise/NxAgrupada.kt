@@ -198,7 +198,13 @@ fun NxMosaico(
     icono: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     lado: Dp = 56.dp,
+    /** Clave del módulo: si tiene dibujo de color, va ese sobre su cuadro tintado (24-12: el mismo ícono en Android, iPhone y web). */
+    clave: String? = null,
 ) {
+    if (clave != null && NxIconoColor.tiene(clave)) {
+        Box(modifier) { NxIconoTintado(clave, lado) }
+        return
+    }
     Box(
         modifier
             .size(lado)

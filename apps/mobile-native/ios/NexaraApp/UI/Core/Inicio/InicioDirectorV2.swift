@@ -539,7 +539,7 @@ private struct FilaEspera: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Color.white)
                         .frame(width: 36, height: 36)
-                        .background(NxColors.brandDeep, in: Circle())
+                        .background(NxColors.brand, in: Circle())
                         .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }
@@ -606,15 +606,7 @@ private struct FilaEspera: View {
     }
 
     private var glifo: some View {
-        let estilo = Self.estilo(de: espera)
-        return ZStack {
-            RoundedRectangle(cornerRadius: lado * 0.28, style: .continuous).fill(estilo.tinta)
-            Image(systemName: estilo.simbolo)
-                .font(.system(size: lado * 0.45, weight: .semibold))
-                .foregroundStyle(Color.white)
-        }
-        .frame(width: lado, height: lado)
-        .accessibilityHidden(true)
+        NxIconoTintado(clave: Self.dibujo(de: espera), lado: lado)
     }
 
     private var textos: some View {
@@ -682,25 +674,18 @@ private struct FilaEspera: View {
         return partes.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    /// La tinta de su módulo y un glifo propio por clase: un gasto no se ve como una orden de compra.
-    private static func estilo(de espera: InicioV2Rules.Espera) -> (tinta: Color, simbolo: String) {
+    /// El dibujo de color de su módulo, el mismo de Android (`dibujoDe`): un gasto no se ve como una orden de compra.
+    private static func dibujo(de espera: InicioV2Rules.Espera) -> String {
         switch espera.origen {
-        case .evidencias:
-            return (ModulosRules.tintaDe(CoreExtraModule.proyectos.rawValue).relleno, "photo.on.rectangle")
-        case .pagos:
-            return (ModulosRules.tintaDe(CoreExtraModule.pagosEmpleados.rawValue).relleno, "dollarsign.circle")
+        case .evidencias: return "actividades"
+        case .pagos: return "pagos"
         case .workflow:
             switch InicioV2Rules.claseDe(espera.tipo) {
-            case .gasto:
-                return (ModulosRules.tintaDe(CoreExtraModule.gastos.rawValue).relleno, "creditcard")
-            case .viatico:
-                return (ModulosRules.tintaDe(CoreExtraModule.viaticos.rawValue).relleno, "banknote")
-            case .compra:
-                return (ModulosRules.tintaDe(CoreExtraModule.almacen.rawValue).relleno, "archivebox")
-            case .cotizacion:
-                return (ModulosRules.tintaDe(CoreExtraModule.cotizaciones.rawValue).relleno, "doc.text")
-            case .general:
-                return (ModulosRules.tintaDe(CoreExtraModule.aprobaciones.rawValue).relleno, "checkmark.seal")
+            case .gasto: return "tarjeta"
+            case .viatico: return "maleta"
+            case .compra: return "almacen"
+            case .cotizacion: return "cotizaciones"
+            case .general: return "aprobaciones"
             }
         }
     }

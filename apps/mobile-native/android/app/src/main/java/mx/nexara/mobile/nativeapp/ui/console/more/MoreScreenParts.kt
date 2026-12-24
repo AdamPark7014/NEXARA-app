@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -41,11 +40,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.bg
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
@@ -169,8 +168,8 @@ fun MoreFilaDePastillas(
 /**
  * Vistas de una pantalla: de dos a cuatro opciones, las pestañas con subrayado ([NxTabs]); con más,
  * el carrusel de pastillas. Un solo sistema para elegir QUÉ parte del módulo se ve; las pastillas de
- * filtro van aparte, dentro de la lista, y nunca hay dos filas de chips. El recuento va pegado a la
- * etiqueta, sin paréntesis ni punto («Mi kit 3»).
+ * filtro van aparte, dentro de la lista, y nunca hay dos filas de chips. El recuento se dice en el
+ * título de la lista, nunca en la pestaña (igual que iPhone).
  */
 @Composable
 fun MoreSelectorDeVista(
@@ -180,7 +179,6 @@ fun MoreSelectorDeVista(
     if (opciones.size in 2..4) {
         NxTabs(
             options = opciones.map { it.etiqueta },
-            conteos = opciones.map { it.conteo },
             selectedIndex = opciones.indexOfFirst { it.seleccionada }.coerceAtLeast(0),
             onSelect = { i -> opciones[i].onClick() },
             modifier = modifier,
@@ -307,7 +305,7 @@ fun MoreBarra(
                 .clip(RoundedCornerShape(4.dp))
                 // El valor ya se dice con palabras en la etiqueta de abajo.
                 .clearAndSetSemantics { },
-            color = if (progreso == null) NxColors.Muted else tono.punto(),
+            color = if (progreso == null) NxColors.Muted else if (tono == NxTone.Brand) NxTheme.acento else tono.punto(),
             trackColor = tono.bg(),
         )
         Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)

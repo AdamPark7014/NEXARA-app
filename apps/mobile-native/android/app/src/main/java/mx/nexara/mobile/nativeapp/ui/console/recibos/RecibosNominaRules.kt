@@ -74,6 +74,19 @@ object RecibosNominaRules {
         }
     }
 
+    /** «14–20 dic 2026» para la fila de una lista (mismo texto que iPhone, `periodoCorto`). */
+    fun periodoCorto(inicio: String, fin: String): String {
+        val meses = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+        val (a1, m1, d1) = inicio.take(10).split('-').map { it.toInt() }
+        val (a2, m2, d2) = fin.take(10).split('-').map { it.toInt() }
+        return when {
+            inicio.take(10) == fin.take(10) -> "$d1 ${meses[m1 - 1]} $a1"
+            a1 == a2 && m1 == m2 -> "$d1–$d2 ${meses[m2 - 1]} $a2"
+            a1 == a2 -> "$d1 ${meses[m1 - 1]} – $d2 ${meses[m2 - 1]} $a2"
+            else -> "$d1 ${meses[m1 - 1]} $a1 – $d2 ${meses[m2 - 1]} $a2"
+        }
+    }
+
     /** Una línea para la fila de la lista: «RN-2026-00012 · $1,234.00». */
     fun resumenDeFila(r: ReciboNominaDto): String =
         listOfNotNull(r.folio?.takeIf { it.isNotBlank() }, r.total?.let { NxFormat.money(it, r.moneda) }).joinToString(" · ")

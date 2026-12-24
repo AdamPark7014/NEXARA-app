@@ -249,7 +249,7 @@ struct ModulosView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
             .nxVidrio()
             .contentShape(forma)
         }
@@ -268,11 +268,13 @@ struct ModulosView: View {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(vertientes) { tarjetaArea($0) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 10) {
                         ForEach(vertientes) { tarjetaArea($0).frame(width: 118) }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 2)
                 }
             }
@@ -510,7 +512,7 @@ struct ModulosView: View {
             tocar(modulo)
         } label: {
             HStack(alignment: .center, spacing: 10) {
-                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40)
+                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(modulo.etiqueta)
                         .font(NxType.titleSmall)
@@ -633,7 +635,7 @@ struct ModulosView: View {
             subtitulo: ModulosRules.resumen(modulo, rol: rol),
             chevron: !editando,
             onClick: { tocar(modulo) },
-            leading: { ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40) },
+            leading: { ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue) },
             trailing: {
                 if editando {
                     estrella(activa: esFavorito, lado: 28)
@@ -731,7 +733,7 @@ struct ModulosView: View {
         switch resultado.tipo {
         case .modulo:
             if let modulo = ModulosRules.porClave(resultado.clave) {
-                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40)
+                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue)
             }
         case .persona:
             NxAvatar(nombre: resultado.titulo, size: 40, estilo: .persona)
@@ -741,7 +743,8 @@ struct ModulosView: View {
             ModulosMosaico(
                 tinta: ModulosRules.tintaDe(CoreExtraModule.cotizaciones.rawValue),
                 simbolo: "doc.text",
-                lado: 40
+                lado: 40,
+                clave: CoreExtraModule.cotizaciones.rawValue
             )
         }
     }
@@ -913,8 +916,18 @@ struct ModulosMosaico: View {
     let tinta: NxTinta
     let simbolo: String
     var lado: CGFloat = 56
+    /// Clave del módulo: si tiene dibujo de color, va ese sobre su cuadro tintado (24-12: el mismo ícono en Android, iPhone y web).
+    var clave: String? = nil
 
     var body: some View {
+        if let clave, NxIconoColor.tiene(clave) {
+            NxIconoTintado(clave: clave, lado: lado)
+        } else {
+            glifo
+        }
+    }
+
+    private var glifo: some View {
         Image(systemName: simbolo)
             // Ola 1: glifo en `.medium` (antes `.regular`): sobre la tinta más viva se lee más firme.
             .font(.system(size: lado * 0.46, weight: .medium))

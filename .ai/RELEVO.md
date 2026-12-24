@@ -3145,6 +3145,17 @@
   - Espera de Adam: llave nueva de Anthropic (la IA de producción sigue en 401 desde el 21-11), OK para la ola 1, OK para la muestra del inicio en 3D y las 10 ideas de ChatGPT (no están en la PC).
   - Paridad: Web, API, Android e iOS no aplican (no hubo cambio de producto).
 
+## 24-12-2026 05:20 México (11:20 UTC) · Claude Code (hilo «Retomar donde quedó la otra sesión») · Android = iPhone, tanda de detalle
+
+Adam (08:08 UTC): «asegúrate que ya homologues al 100% las apps móviles». Se compararon capturas de las dos apps por perfil y se igualó:
+íconos de color en encabezados, Módulos, Vehículos, Decisiones e Inicio; barra inferior sin píldora; flecha de regreso; filas de Gastos y
+Viáticos (mismo orden, un solo chip, «Aprobar» a la vista); pestañas sin recuento (el recuento va en el título de la lista); acciones de
+texto, «+» y chips de marca siempre en verde de marca también en Android; Nómina, Recibos y Vacaciones (mismo texto de periodo, misma cifra
+grande); tarjeta de vehículo en uso; aviso «Salió sin foto»; buscador de Actividades; Asistencia del equipo con el mapa real del Inicio
+(foto de cada quien y su recorrido al tocarla) en las dos, sin el mapa dibujado de la demostración.
+Web: no aplica. API: sin cambios. Android: hecho. iOS: hecho. Las dos compilan solo en CI. Sin desplegar ni publicar.
+Sigue: revisar CI, repetir `android-capturas.yml` (sin `datos_run`) y comparar con `docs/ios-paridad/iphone-69`.
+
 ## 21-12-2026 11:45 México (17:45 UTC) · hilo nube «Retomar donde quedó la otra sesión»
 
 - Adam: «despliega main 9e7c07b» (escrito en el hilo). En curso por el brazo de la laptop: limpieza del servidor (versiones viejas de imágenes y respaldos .dump viejos; se quedan el respaldo de hoy y :prev) y despliegue de 9e7c07b con la migración 20261221173000_documento_cotizacion.
