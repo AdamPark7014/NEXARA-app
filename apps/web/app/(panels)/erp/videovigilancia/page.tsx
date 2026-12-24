@@ -24,6 +24,7 @@ import {
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { enlaceSiPuede } from "@/lib/user-access";
 import { ETIQUETA_ESTADO_DISENO, consultarAcceso, crearDiseno, listarDisenos, type DisenoFila } from "@/lib/cctv/api";
 import { listSalesClients, type SalesClient } from "@/lib/sales-api";
 import styles from "./videovigilancia.module.css";
@@ -31,7 +32,7 @@ import styles from "./videovigilancia.module.css";
 const fecha = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export default function VideovigilanciaPage() {
-  const { token } = useUser();
+  const { token, user } = useUser();
   const router = useRouter();
   const [acceso, setAcceso] = useState<boolean | null>(null);
   const [disenos, setDisenos] = useState<DisenoFila[]>([]);
@@ -80,7 +81,7 @@ export default function VideovigilanciaPage() {
       render: (d) => (
         <div>
           <div className={styles.nombre}>{d.nombre}</div>
-          {d.cotizacionId ? (
+          {d.cotizacionId && enlaceSiPuede(user, `/erp/cotizaciones/${d.cotizacionId}`) ? (
             <Link className={styles.ligaCotizacion} href={`/erp/cotizaciones/${d.cotizacionId}`} onClick={(e) => e.stopPropagation()}>
               Ver su cotización
             </Link>

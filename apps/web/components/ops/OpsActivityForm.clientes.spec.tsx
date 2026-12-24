@@ -32,6 +32,7 @@ vi.mock("@/lib/ops-activities-api", async (original) => ({
   listOperationalProjects: async () => [],
   listApprovedTicketRequests: async () => [],
   fetchNextAnNumber: async () => "AN-0001",
+  listCommercialClientsForActivity: async () => [{ clienteFinalId: 31, name: "Consultorio Norte" }],
 }));
 vi.mock("@/lib/my-activities-api", async (original) => ({ ...(await original<object>()), createMyActivity: m.createMyActivity }));
 vi.mock("@/lib/sales-api", async (original) => ({
@@ -98,5 +99,28 @@ describe("Clientes de la sección al crear una actividad", () => {
     abrir({ coreKind: "comercial", tipoClave: "comercial.seguimiento", initialClientId: 6 });
     await waitFor(() => expect(cliente().value).toBe("Hotel Centro"));
     expect(m.listSalesClients.mock.calls.map((c) => c[1].sector)).not.toContain("CORPORATIVO");
+  });
+
+  it("quien no ve el padrón (Recursos Humanos, un técnico) elige de los clientes finales y sí puede guardar", async () => {
+    m.listSalesClients.mockImplementation(async () => {
+      throw Object.assign(new Error("Tu rol no puede acceder"), { status: 403 });
+    });
+    m.createActivity.mockReset().mockResolvedValue({ id: 88 });
+    render(
+      <OpsActivityForm tone="core" forcedProjectMode="without_project" hideProjectModePicker initialResponsableId={7} hideResponsableSelect coreKind="comercial" tipoClave="comercial.entrega" />,
+    );
+    fireEvent.change(document.getElementById("oaf-titulo") as HTMLInputElement, { target: { value: "Entregar el teclado" } });
+    fireEvent.change(screen.getByLabelText(/Descripción/), { target: { value: "Entregar 2 teclados en recepción y recabar la firma de recibido" } });
+    await waitFor(() => {
+      fireEvent.focus(cliente());
+      fireEvent.change(cliente(), { target: { value: "Consul" } });
+      expect(screen.getByRole("option", { name: /Consultorio Norte/ })).toBeInTheDocument();
+    });
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Consultorio Norte/ }));
+    await waitFor(() => expect(cliente().value).toBe("Consultorio Norte"));
+    fireEvent.click(screen.getByRole("button", { name: /Crear|Asignar/ }));
+    await waitFor(() => expect(m.createActivity).toHaveBeenCalled());
+    expect(m.createActivity.mock.calls[0][1]).toMatchObject({ clienteFinalId: 31, tipoClave: "comercial.entrega" });
+    expect(m.createActivity.mock.calls[0][1].clientId ?? null).toBeNull();
   });
 });

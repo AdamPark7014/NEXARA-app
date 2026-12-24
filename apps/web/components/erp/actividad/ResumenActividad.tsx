@@ -31,7 +31,11 @@ type Props = {
   /** Si ya tienes los campos, evita otro fetch. */
   camposEvidencia?: CampoEvidencia[] | null;
   baseErp?: string;
+  /** Deja el enlace solo si quien mira puede abrirlo (`enlaceSiPuede`); si no, se queda el texto. */
+  enlace?: (href: string) => string | undefined;
 };
+
+const talCual = (href: string): string | undefined => href;
 
 function tonoClase(tono?: ResumenLinea["tono"]): string | undefined {
   if (tono === "danger") return s.tonoDanger;
@@ -47,6 +51,7 @@ export default function ResumenActividad({
   activityId,
   camposEvidencia,
   baseErp = "/erp",
+  enlace = talCual,
 }: Props) {
   const [campos, setCampos] = useState<CampoEvidencia[] | null>(camposEvidencia ?? null);
 
@@ -105,7 +110,7 @@ export default function ResumenActividad({
         {vista.bloques.map((bloque) => (
           <article key={bloque.id} className={s.bloque}>
             <h2 className={s.etiqueta}>{bloque.etiqueta}</h2>
-            {bloque.href ? (
+            {bloque.href && enlace(bloque.href) ? (
               <Link href={bloque.href} className={`${s.titulo} ${s.tituloLink} ${tonoClase(bloque.tono) ?? ""}`}>
                 {bloque.titulo}
               </Link>
@@ -116,7 +121,7 @@ export default function ResumenActividad({
               <ul className={s.lineas}>
                 {bloque.lineas.map((linea, i) => (
                   <li key={`${bloque.id}-${i}`} className={`${s.linea} ${tonoClase(linea.tono) ?? ""}`}>
-                    {linea.href ? (
+                    {linea.href && enlace(linea.href) ? (
                       <Link href={linea.href} className={s.lineaLink}>
                         {linea.texto}
                       </Link>

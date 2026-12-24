@@ -20,7 +20,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MODULES, getModuleUrl, type ModuleEntry } from '@/lib/access-matrix';
-import { buildUserSidebar, canUserAccessPath } from '@/lib/user-access';
+import { buildUserSidebar, canUserAccessPath, enlaceSiPuede } from '@/lib/user-access';
+import { veQueHaceCadaQuien } from '@/lib/actividades-panel-api';
 import { ORG_EMAILS } from '@/lib/activity-kinds';
 import { shouldShowModuleInSidebar } from '@/lib/section-views';
 import { filterModulesByNavigation, type MeNavigation } from '@/lib/me-navigation';
@@ -822,6 +823,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-videovigilancia',
     'exports',
     'kb',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -856,6 +858,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-vehiculos',
     'erp-ventas',
     'exports',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -905,6 +908,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-organigrama',
     'erp-vehiculos',
     'exports',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -970,6 +974,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'exports',
     'invoicing',
     'kb',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -1410,5 +1415,27 @@ describe('Centro de control: solo la plataforma', () => {
     const control = MODULES['erp-control'];
     expect(shouldShowModuleInSidebar({ roleKey: ROLES.CEO, isSuperAdmin: false }, control, { advanced: true })).toBe(false);
     expect(shouldShowModuleInSidebar({ roleKey: ROLES.CEO, isSuperAdmin: true }, control, { advanced: true })).toBe(true);
+  });
+});
+
+describe('a dónde llevan los enlaces', () => {
+  it('Desempeño lo abre todo el personal: «Tu lugar» del Inicio lleva ahí a todos', () => {
+    for (const rol of ALL_ROLES.filter((r) => r !== ROLES.CLIENTE)) {
+      expect([rol, canUserAccessPath(userFor(rol), '/erp/desempeno')]).toEqual([rol, true]);
+    }
+  });
+
+  it('a quien se le enseña «Qué hace cada quien», la página se le abre', () => {
+    for (const rol of ALL_ROLES) {
+      if (veQueHaceCadaQuien(userFor(rol))) expect([rol, canUserAccessPath(userFor(rol), '/erp/actividades/ahora')]).toEqual([rol, true]);
+    }
+  });
+
+  it('el enlace solo existe si la persona puede abrirlo; si no, se queda el texto', () => {
+    const tecnico = userFor(ROLES.ING_CAMPO);
+    expect(enlaceSiPuede(tecnico, '/erp/proyectos/7?regreso=%2Ferp%2Factividades%2F3')).toBeUndefined();
+    expect(enlaceSiPuede(tecnico, '/erp/servicios/tickets/4#fotos')).toBe('/erp/servicios/tickets/4#fotos');
+    expect(enlaceSiPuede(userFor(ROLES.COORD_OPERACIONES), '/erp/proyectos/7')).toBe('/erp/proyectos/7');
+    expect(enlaceSiPuede(null, '/erp/proyectos/7')).toBeUndefined();
   });
 });

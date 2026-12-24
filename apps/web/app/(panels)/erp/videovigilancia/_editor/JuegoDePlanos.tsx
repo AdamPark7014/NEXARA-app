@@ -11,6 +11,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import DriveFileMoveOutlinedIcon from "@mui/icons-material/DriveFileMoveOutlined";
 import Modal from "@/components/ui/Modal";
+import { useUser } from "@/components/UserContext";
+import { enlaceSiPuede } from "@/lib/user-access";
 import { Alert, Button, Field, Input, Select } from "@/components/base";
 import {
   actividadesParaPlano,
@@ -72,6 +74,7 @@ export default function JuegoDePlanos({
   const calculo = useCalculoDiseno(raiz, grabacion);
   const laminas = useMemo(() => laminasDelJuego(raiz), [raiz]);
   const lienzo = useRef<HTMLDivElement>(null);
+  const { user } = useUser();
   const [actual, setActual] = useState(laminas[0]?.clave ?? "");
   const [vinculo, setVinculo] = useState<VinculoProyecto>(null);
   const [mandando, setMandando] = useState(false);
@@ -118,9 +121,13 @@ export default function JuegoDePlanos({
           {vinculo ? (
             <>
               en{" "}
-              <Link href={`/erp/proyectos/${vinculo.proyecto.id}`}>
+              {enlaceSiPuede(user, `/erp/proyectos/${vinculo.proyecto.id}`) ? (
+                <Link href={`/erp/proyectos/${vinculo.proyecto.id}`}>
+                  <b>{vinculo.proyecto.nombre}</b>
+                </Link>
+              ) : (
                 <b>{vinculo.proyecto.nombre}</b>
-              </Link>{" "}
+              )}{" "}
               desde {fechaHora.format(new Date(vinculo.documento.enviadoAt))}
             </>
           ) : (

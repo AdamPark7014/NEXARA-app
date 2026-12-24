@@ -28,7 +28,7 @@ import ActivitySuperiorActions from "@/components/ops/ActivitySuperiorActions";
 import AvisoIncumplimiento from "@/components/ops/AvisoIncumplimiento";
 import { quienMira, useActivityDetail } from "@/components/ops/ActivityDetailShell";
 import { useUser } from "@/components/UserContext";
-import { resolveV2RoleKey } from "@/lib/user-access";
+import { enlaceSiPuede, resolveV2RoleKey } from "@/lib/user-access";
 import { formatosVisibles, puedeVerFormatos } from "@/lib/formatos-actividad";
 import { getMissingEvidence, parseApiErrorWithEvidence } from "@/lib/parse-missing-evidence";
 import { formatApiError } from "@/lib/erp-api";
@@ -519,6 +519,7 @@ export default function ActivityDetailPage() {
         token={token}
         activityId={activity.id}
         camposEvidencia={camposEvidenciaFicha}
+        enlace={(href) => enlaceSiPuede(user, href)}
       />
 
       <ComoSeHace
@@ -534,7 +535,7 @@ export default function ActivityDetailPage() {
               id: `cot-${cot.id}`,
               etiqueta: "Cotización",
               texto: cot.quoteNumber,
-              href: `/erp/cotizaciones/${cot.id}`,
+              href: enlaceSiPuede(user, `/erp/cotizaciones/${cot.id}`),
             });
           }
           if (activity.project?.id) {
@@ -542,7 +543,7 @@ export default function ActivityDetailPage() {
               id: `proy-${activity.project.id}`,
               etiqueta: "Proyecto",
               texto: activity.project.title,
-              href: `/erp/proyectos/${activity.project.id}`,
+              href: enlaceSiPuede(user, `/erp/proyectos/${activity.project.id}`),
             });
           }
           return items;

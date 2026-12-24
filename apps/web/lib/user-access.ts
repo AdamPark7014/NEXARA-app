@@ -152,6 +152,14 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
   return canAccessUrl(orgKey, pathname, false);
 }
 
+/**
+ * El enlace, solo si esa persona puede abrir a dónde lleva; si no, `undefined` y se queda el texto. Sin esto, un técnico
+ * tocaba el proyecto de su actividad y la plataforma lo regresaba al Inicio sin decirle por qué (24-12-2026).
+ */
+export function enlaceSiPuede(user: UserAccessInput | null | undefined, href: string): string | undefined {
+  return canUserAccessPath(user, href.split(/[?#]/)[0]) ? href : undefined;
+}
+
 function canUserAccessModule(user: UserAccessInput, module: ModuleEntry): boolean {
   if (!canUserAccessPath(user, getModuleUrl(module.id))) return false;
   if (user.isSuperAdmin) return true;

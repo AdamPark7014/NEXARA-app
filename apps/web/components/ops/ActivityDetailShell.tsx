@@ -14,7 +14,7 @@ import { conRegreso } from "@/lib/regreso";
 import { iniciarMiActividad } from "@/lib/my-activities-api";
 import { formatApiError } from "@/lib/erp-api";
 import { isCeoEmail } from "@/lib/activity-kinds";
-import { resolveV2RoleKey } from "@/lib/user-access";
+import { enlaceSiPuede, resolveV2RoleKey } from "@/lib/user-access";
 import { chargeLabel, estatusUi, kindIcon, kindLabel } from "@/lib/activity-labels";
 import { COMPLEJIDAD_UI, esComplejidad } from "@/lib/complejidad";
 import { estandarDeRegistro, resumenEstandar } from "@/lib/tiempo-estandar";
@@ -455,14 +455,14 @@ export default function ActivityDetailShell({
     meta.push({
       icon: <IcoCliente />,
       label: activity.client.name,
-      href: core && clienteDeVenta ? conRegreso(`/erp/clientes/${clienteDeVenta}`, detailHref) : undefined,
+      href: core && clienteDeVenta ? enlaceSiPuede(user, conRegreso(`/erp/clientes/${clienteDeVenta}`, detailHref)) : undefined,
     });
   }
   if (core && cotizacionOrigen) {
-    meta.push({ icon: <RequestQuoteOutlinedIcon fontSize="inherit" />, label: cotizacionOrigen.quoteNumber, href: conRegreso(`/erp/cotizaciones/${cotizacionOrigen.id}`, detailHref) });
+    meta.push({ icon: <RequestQuoteOutlinedIcon fontSize="inherit" />, label: cotizacionOrigen.quoteNumber, href: enlaceSiPuede(user, conRegreso(`/erp/cotizaciones/${cotizacionOrigen.id}`, detailHref)) });
   }
   if (core && activity.project?.id) {
-    meta.push({ icon: <AccountTreeOutlinedIcon fontSize="inherit" />, label: activity.project.title, href: conRegreso(`/erp/proyectos/${activity.project.id}`, detailHref) });
+    meta.push({ icon: <AccountTreeOutlinedIcon fontSize="inherit" />, label: activity.project.title, href: enlaceSiPuede(user, conRegreso(`/erp/proyectos/${activity.project.id}`, detailHref)) });
   }
   if (sitio) meta.push({ icon: <IcoSitio />, label: sitio });
   if (horario) meta.push({ icon: <IcoCalendario />, label: horario });
@@ -521,9 +521,13 @@ export default function ActivityDetailShell({
   push(
     "Proyecto",
     activity.project?.id && core ? (
-      <Link href={conRegreso(`/erp/proyectos/${activity.project.id}`, detailHref)} className={s.factLink}>
-        {activity.project.title} →
-      </Link>
+      enlaceSiPuede(user, `/erp/proyectos/${activity.project.id}`) ? (
+        <Link href={conRegreso(`/erp/proyectos/${activity.project.id}`, detailHref)} className={s.factLink}>
+          {activity.project.title} →
+        </Link>
+      ) : (
+        activity.project.title
+      )
     ) : activity.project?.id ? (
       <Link href={`/ops/projects/${activity.project.id}`} className={s.factLink}>
         {activity.project.title} →

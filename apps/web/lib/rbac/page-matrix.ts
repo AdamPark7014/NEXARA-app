@@ -252,6 +252,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DIR. OPERACIONES — visión global, aprobaciones operativas ────────
   [ROLES.DIR_OPERACIONES]: [
+    // Qué hace cada quien ahora: la API ya le contesta y el botón está en Actividades (24-12-2026).
+    '/erp/actividades/ahora',
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...REPORTES_PAGE_PATHS,
@@ -592,6 +594,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── COORD VENTAS — gerente comercial ─────────────────────────────────
   [ROLES.COORD_VENTAS]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...VENTAS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...REPORTES_PAGE_PATHS,
@@ -628,6 +633,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── VENDEDOR — su pipeline ──────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...SUPERVISION_PAGE_PATHS,
     ...REPORTES_PAGE_PATHS,
     ...VENTAS_CORE_PATHS,
@@ -673,6 +681,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DISEÑADOR — Studio + apoyo en cotizaciones ───────────────────────
   [ROLES.DISENADOR]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...SUPERVISION_PAGE_PATHS,
     ...REPORTES_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
@@ -727,6 +738,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── CONTABILIDAD ─────────────────────────────────────────────────────
   [ROLES.CONTABILIDAD]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...SUPERVISION_PAGE_PATHS,
     ...REPORTES_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,

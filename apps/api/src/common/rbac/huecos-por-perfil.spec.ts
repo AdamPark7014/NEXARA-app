@@ -128,4 +128,9 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
       expect([rol, checkUrlAccess(rol, '/api/costos/tarifas', 'GET').allowed]).toEqual([rol, false]);
     }
   });
+
+  it.each([ROLES.COORD_VENTAS, ROLES.VENDEDOR, ROLES.DISENADOR, ROLES.CONTABILIDAD])('%s ve Desempeño, como todo el personal', (rol) => {
+    expect(checkUrlAccess(rol, '/api/desempeno', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(rol, '/api/desempeno/mi-lugar', 'GET').allowed).toBe(true);
+  });
 });

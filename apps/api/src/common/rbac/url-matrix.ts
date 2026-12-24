@@ -1399,6 +1399,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // COORD VENTAS — gerente comercial
   // ─────────────────────────────────────────────────────────────────
   [ROLES.COORD_VENTAS]: [
+    ...KPIS_EQUIPO_URL_RULES,
     ...VENTAS_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...REPORTES_URL_RULES,
@@ -1444,6 +1445,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // VENDEDOR — CRM (sus leads, clientes, cotizaciones)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    ...KPIS_EQUIPO_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...REPORTES_URL_RULES,
     ...VENTAS_URL_RULES,
@@ -1528,6 +1530,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // DISEÑADOR — solo sus tareas en Studio
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DISENADOR]: [
+    ...KPIS_EQUIPO_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...REPORTES_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
