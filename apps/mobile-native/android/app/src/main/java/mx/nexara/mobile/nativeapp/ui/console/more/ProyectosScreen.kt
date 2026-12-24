@@ -71,6 +71,7 @@ fun ProyectosScreen(
     onArchivo: (() -> Unit)? = null,
 ) {
     var nuevo by rememberSaveable { mutableStateOf(false) }
+    var verObra by rememberSaveable { mutableStateOf(false) }
     if (onArchivo != null || vm.puedeCrear) mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones {
         onArchivo?.let { mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonArchivo(it) }
         if (vm.puedeCrear) {
@@ -114,14 +115,23 @@ fun ProyectosScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Como la web: la lista de proyectos o los clientes de proyecto con lo que tienen abierto.
-            if (clientes.isNotEmpty()) {
+            // «Obra» (tiempos de obra) solo para quien la abre en la web.
+            if (clientes.isNotEmpty() || vm.veObra) {
                 item(key = "vista") {
                     NxSegmented(
-                        options = listOf("Proyectos", "Clientes · ${clientes.size}"),
-                        selectedIndex = if (verClientes) 1 else 0,
-                        onSelect = { vm.verClientes(it == 1) },
+                        options = listOfNotNull("Proyectos", "Clientes · ${clientes.size}", "Obra".takeIf { vm.veObra }),
+                        selectedIndex = if (verObra) 2 else if (verClientes) 1 else 0,
+                        onSelect = {
+                            verObra = it == 2
+                            vm.verClientes(it == 1)
+                        },
                     )
                 }
+            }
+
+            if (verObra) {
+                item(key = "obra") { TiemposDeObra(proyectos = todos, refrescando = state.refrescando) }
+                return@LazyColumn
             }
 
             if (verClientes) {

@@ -393,6 +393,8 @@ extension DemoStore {
         case "activity-requests":
             let r = routeSolicitudesCompaneros(method: method, parts: parts, json: json)
             return reply(r.payload, status: r.status)
+        case "obra":
+            return reply(routeObra(method: method, json: json))
         case "kpis":
             if method == "POST" { return empty() }
             if parts.count >= 3, parts[2] == "horarios" { return reply([DemoJSON]()) }

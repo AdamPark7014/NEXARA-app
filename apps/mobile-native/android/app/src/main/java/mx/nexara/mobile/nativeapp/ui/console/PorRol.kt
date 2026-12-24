@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.data.SessionUser
+import mx.nexara.mobile.nativeapp.ui.console.more.ObraRules
 
 /**
  * Quién es quién en la app: dirección, quien administra (Iván) y el personal.
@@ -52,6 +53,10 @@ object PorRol {
     /** Crea órdenes de compra y da de alta proveedores: lo mismo que pide `POST procurement/purchase-orders`. */
     fun creaOrdenesDeCompra(user: SessionUser?): Boolean =
         user != null && (user.isSuperAdmin || tiene(user, "procurement.manage"))
+
+    /** «Obra» en Proyectos: tiempos de obra. */
+    fun veTiemposDeObra(user: SessionUser?): Boolean =
+        user != null && ObraRules.laVe(esDireccion(user), rol(user))
 
     /** Dirección que solo consulta (el rol CEO de prueba, Claudia): el nivel alto ya opera. */
     fun direccionQueConsulta(user: SessionUser?): Boolean = esDireccion(user) && !puedeBorrarDefinitivo(user)

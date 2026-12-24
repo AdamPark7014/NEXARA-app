@@ -207,6 +207,9 @@ class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumen
         AuthRepository(getApplication()).loadSession()?.let { u -> u.isSuperAdmin || "activities.manage" in u.permissions } ?: false
     }
 
+    /** «Obra»: dirección, quien coordina operaciones y el arquitecto. */
+    val veObra: Boolean by lazy { PorRol.veTiemposDeObra(AuthRepository(getApplication()).loadSession()) }
+
     override suspend fun cargar(): List<ProyectoResumenDto> {
         // Actuales y anteriores (2.3, 2.7) se leen aparte: si fallan, la lista de siempre se ve igual.
         runCatching { repo.situacionClientes() }.onSuccess { _situaciones.value = ProyectosRules.situaciones(it) }
