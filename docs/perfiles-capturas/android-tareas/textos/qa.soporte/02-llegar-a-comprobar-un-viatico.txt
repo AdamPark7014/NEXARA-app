@@ -1,0 +1,11 @@
+Cerrar hoja
+Controlador de arrastre
+Comprobar con tickets
+$0.00
+de $260.00
+Te faltan $260.00 por comprobar. Sube la foto de cada ticket.
+Escanear ticket
+Elegir de la galería
+Subir PDF (factura o banco)
+Puedes escanear varios seguidos. Si un gasto trae voucher y nota, sube los dos: cuentan una sola vez.
+La lectura automática no está disponible: te pediremos el total.

@@ -9,7 +9,7 @@ Ocultar el aviso
 Pedir compra
 Dirección la aprueba y te avisamos
 Mis pedidos
-1 por aprobar
+2 por aprobar
 Sin existencias
 Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
 Volver

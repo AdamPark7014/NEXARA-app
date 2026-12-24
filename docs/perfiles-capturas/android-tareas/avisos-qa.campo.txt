@@ -4,8 +4,10 @@ LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 ATORADA   qa.campo · Subir la evidencia de una actividad · paso 8 de 8: ('ve', '^Siguiente paso|Ya está tu evidencia')
-ATORADA   qa.campo · Cerrar la jornada y reabrirla · paso 7 de 9: ('toca', '^Deshacer')
+ATORADA   qa.campo · Mandar la actividad a revisión · paso 6 de 9: ('escribe', '^(Qué|Resultado|Descripción|Observaciones)', 'Grabador listo con ocho canales')
+ATORADA   qa.campo · Cerrar la jornada y reabrirla · paso 7 de 9: ('toca', 'Deshacer')
 LISTA     qa.soporte · Pedir un viático
+LISTA     qa.soporte · Llegar a comprobar un viático
 LISTA     qa.soporte · Asignarse una actividad
 
 Un día de trabajo por la API:
@@ -63,7 +65,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-      8 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
-      3 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+      9 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+      4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
       1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
