@@ -35,16 +35,23 @@ final class PerfilesUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-nexara.onboarding.completado", "1"]
         app.launchEnvironment["TZ"] = "America/Mexico_City"
         abrir()
+        capturar("00-acceso")
         guard entrar(cuenta, clave: clave) else {
             capturar("00-sin-entrar")
             avisos.append("\(cuenta): no pudo entrar")
             return
         }
         capturar("00-inicio")
+        guardarArbol("arbol-inicio")
         for n in 1...2 { app.swipeUp(); capturar("00-inicio-\(n)") }
 
         abrir()
-        guard irAModulos() else { avisos.append("\(cuenta): no llegó a Módulos"); return }
+        capturar("00-reabierta")
+        guard irAModulos() else {
+            guardarArbol("arbol-reabierta")
+            avisos.append("\(cuenta): no llegó a Módulos")
+            return
+        }
         capturar("01-modulos")
         var claves = cuadros()
         for n in 1...3 {
@@ -162,6 +169,11 @@ final class PerfilesUITests: XCTestCase {
     }
 
     // MARK: - Captura
+
+    /// Vistas con su marco y su ventana: dice por qué una pantalla sale vacía aunque sus textos existan.
+    private func guardarArbol(_ nombre: String) {
+        try? app.debugDescription.write(to: carpeta.appendingPathComponent("\(nombre).txt"), atomically: true, encoding: .utf8)
+    }
 
     private func capturar(_ nombre: String) {
         Thread.sleep(forTimeInterval: 1)

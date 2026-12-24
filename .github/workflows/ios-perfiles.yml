@@ -69,8 +69,9 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
+          # Firma local («-»): sin ella el llavero no guarda la sesión y al reabrir la app vuelve al acceso.
           xcodebuild build-for-testing -project NexaraApp.xcodeproj -scheme NexaraApp -destination "id=$UDID" \
-            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             | grep -E "error:|BUILD|\*\*" || true
           test -n "$(find "$RUNNER_TEMP/dd/Build/Products" -name '*.xctestrun')"
 
