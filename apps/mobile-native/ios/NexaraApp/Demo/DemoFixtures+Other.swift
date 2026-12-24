@@ -975,6 +975,9 @@ extension DemoStore {
     /// 450 km desde el tanque anterior, 8.6 km por litro, y 21 km en el regreso (salió 08:56 con 48,210; tablero 48,231).
     func fxFichaVehiculo() -> DemoJSON {
         dj([
+            "vehiculo": dj(["id": 11, "nombre": "Ford Ranger", "placas": "DEM-123-A"]),
+            "programa": [dj(["id": 1, "concepto": "Aceite y filtro"]), dj(["id": 2, "concepto": "Frenos"])],
+            "documentos": fxPapelesDeVehiculo(),
             "odometro": dj(["km": 48210, "fecha": iso(-45)]),
             "rendimiento": dj(["usado": 8.6]),
             "cargas": [
@@ -1002,6 +1005,34 @@ extension DemoStore {
             ]),
             "acceso": dj(["veCostos": true]),
         ])
+    }
+
+    private func fxPapelesDeVehiculo() -> [DemoJSON] {
+        [
+            dj(["id": 1, "tipo": "POLIZA", "nombre": "Póliza de seguro", "url": "/uploads/demo/poliza.pdf",
+                "venceEl": String(iso(12 * 1440).prefix(10)), "estado": "PRONTO"]),
+            dj(["id": 2, "tipo": "TARJETA", "nombre": "Tarjeta de circulación", "url": "/uploads/demo/tarjeta.pdf",
+                "venceEl": String(iso(400 * 1440).prefix(10)), "estado": "VIGENTE"]),
+        ]
+    }
+
+    /// La ficha después de registrar un servicio, subir un papel o corregir su vencimiento.
+    func fxMantenimiento(parts: [String], json: DemoJSON, campos: [String: String]) -> DemoJSON {
+        var ficha = fxFichaVehiculo()
+        var papeles = fxPapelesDeVehiculo()
+        if parts.count > 3, parts[3] == "servicios" {
+            let nuevo = dj(["id": 2, "fecha": campos["fecha"] ?? iso(0), "concepto": campos["concepto"] ?? "Servicio",
+                            "proveedor": campos["proveedor"] ?? ""])
+            ficha["servicios"] = [nuevo] + (ficha["servicios"] as? [DemoJSON] ?? [])
+        } else if parts.count > 4, let i = papeles.firstIndex(where: { ($0["id"] as? Int) == Int(parts[4]) }) {
+            papeles[i]["venceEl"] = json["venceEl"] ?? NSNull()
+            papeles[i]["estado"] = json["venceEl"] is String ? "VIGENTE" : "SIN_FECHA"
+        } else {
+            papeles.append(dj(["id": 3, "tipo": campos["tipo"] ?? "OTRO", "nombre": campos["nombre"] ?? "Documento",
+                               "venceEl": campos["venceEl"] ?? "", "estado": campos["venceEl"] == nil ? "SIN_FECHA" : "VIGENTE"]))
+        }
+        ficha["documentos"] = papeles
+        return ficha
     }
 
     /// Vista de dirección: toda la flota, con quién trae cada uno.

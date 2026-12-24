@@ -9,6 +9,7 @@ import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -335,7 +336,38 @@ data class ServicioFichaDto(
     val concepto: String? = null,
     val costo: Double? = null,
     val proveedor: String? = null,
+    val odometro: Double? = null,
+    val comprobanteUrl: String? = null,
 )
+
+/** Un renglón del programa de mantenimiento: «Cambio de aceite». */
+data class ConceptoDeProgramaDto(val id: Long = 0L, val concepto: String? = null)
+
+/** [tipo]: `MANUAL` | `TARJETA` | `POLIZA` | `VERIFICACION` | `OTRO`. [estado]: `VENCIDO` | `PRONTO` | `VIGENTE` | `SIN_FECHA`. */
+data class DocumentoDeVehiculoDto(
+    val id: Long = 0L,
+    val tipo: String? = null,
+    val nombre: String? = null,
+    val url: String? = null,
+    val venceEl: String? = null,
+    val estado: String? = null,
+)
+
+data class VehiculoDeFichaDto(val id: Long = 0L, val nombre: String? = null, val placas: String? = null, val updatedAt: String? = null)
+
+/** `GET vehicles/ficha/{id}` para quien lleva las unidades: servicios, papeles y datos. */
+data class MantenimientoDeUnidadDto(
+    val vehiculo: VehiculoDeFichaDto? = null,
+    val odometro: OdometroFichaDto? = null,
+    val programa: List<ConceptoDeProgramaDto>? = null,
+    val proximoServicio: ProximoServicioDto? = null,
+    val servicios: List<ServicioFichaDto>? = null,
+    val documentos: List<DocumentoDeVehiculoDto>? = null,
+    val acceso: AccesoFichaDto? = null,
+)
+
+/** [versionEsperada]: el `updatedAt` que se leyó; si alguien guardó antes, la API contesta 409. */
+data class CorregirUnidadBody(val nombre: String, val placas: String, val versionEsperada: String? = null)
 
 data class DesgloseCostoDto(val clave: String? = null, val nombre: String? = null, val importe: Double? = null)
 
@@ -381,6 +413,37 @@ interface VehiculoFichaApi {
 
     @GET("vehicles/ficha/{id}")
     suspend fun fichaDireccion(@Path("id") id: Long): FichaDireccionDto
+
+    @GET("vehicles/ficha/{id}")
+    suspend fun mantenimiento(@Path("id") id: Long): MantenimientoDeUnidadDto
+
+    /** `fecha`, `concepto`, `odometro`, `costo`, `proveedor` y `planIds` (separados por coma). Devuelve la ficha ya al día. */
+    @Multipart
+    @POST("vehicles/ficha/{id}/servicios")
+    suspend fun registrarServicio(
+        @Path("id") id: Long,
+        @PartMap campos: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part comprobante: MultipartBody.Part?,
+    ): MantenimientoDeUnidadDto
+
+    @Multipart
+    @POST("vehicles/ficha/{id}/documentos")
+    suspend fun agregarDocumento(
+        @Path("id") id: Long,
+        @PartMap campos: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part archivo: MultipartBody.Part,
+    ): MantenimientoDeUnidadDto
+
+    /** Cuerpo en crudo: quitar el vencimiento viaja como `null`, y Moshi omite los nulos. */
+    @PATCH("vehicles/ficha/{id}/documentos/{documentoId}")
+    suspend fun corregirDocumento(
+        @Path("id") id: Long,
+        @Path("documentoId") documentoId: Long,
+        @Body cuerpo: RequestBody,
+    ): MantenimientoDeUnidadDto
+
+    @PATCH("vehicles/inventory/{id}")
+    suspend fun corregirUnidad(@Path("id") id: Long, @Body cuerpo: CorregirUnidadBody): ResponseBody
 
     @GET("vehicles/ficha/flotilla")
     suspend fun flotillaMes(@Query("mes") mes: String?): FlotillaMesDto

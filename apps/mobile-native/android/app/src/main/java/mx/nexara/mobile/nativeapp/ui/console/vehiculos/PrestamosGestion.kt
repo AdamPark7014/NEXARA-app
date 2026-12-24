@@ -43,6 +43,8 @@ data class PrestamosUi(
     val cargado: Boolean = false,
     val filas: List<FilaVehiculoDto> = emptyList(),
     val gestiona: Boolean = true,
+    /** Registrar servicios, papeles y corregir unidades. */
+    val inventario: Boolean = false,
     val error: String? = null,
 )
 
@@ -56,7 +58,7 @@ class PrestamosViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val d = withContext(Dispatchers.IO) { repo.estatus() }
                 // Una API vieja no manda `acceso`: esta sección ya solo se pinta a quien tiene `vehicles.review`.
-                _state.value = PrestamosUi(true, d.vehiculos.orEmpty(), d.acceso?.gestiona ?: true)
+                _state.value = PrestamosUi(true, d.vehiculos.orEmpty(), d.acceso?.gestiona ?: true, d.acceso?.inventario == true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -85,6 +87,7 @@ internal fun PrestamosDeQuienGestiona(
     val yoId = remember(contexto) { AuthRepository(contexto).loadSession()?.id }
     var abierto by remember { mutableStateOf<Long?>(null) }
     var hoja by remember { mutableStateOf<HojaDeGestion?>(null) }
+    var mantenimiento by remember { mutableStateOf(false) }
 
     LaunchedEffect(vuelta) { vm.cargar() }
     if (!state.gestiona) return
@@ -102,7 +105,8 @@ internal fun PrestamosDeQuienGestiona(
     val sePuedePrestar = PrestamosRules.prestables(state.filas).isNotEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.error?.let { NxRefreshErrorBanner(it, onRetry = vm::cargar) }
-        if (state.cargado && (prestados.isNotEmpty() || sePuedePrestar)) {
+        val daMantenimiento = state.inventario && state.filas.isNotEmpty()
+        if (state.cargado && (daMantenimiento || prestados.isNotEmpty() || sePuedePrestar)) {
             NxSectionHeader(
                 title = "Prestados",
                 trailing = if (sePuedePrestar) {
@@ -112,7 +116,7 @@ internal fun PrestamosDeQuienGestiona(
                 },
             )
             NxGrupo {
-                if (prestados.isEmpty()) NxFila(principal = "Nadie trae vehículo", separador = false, negrita = false)
+                if (prestados.isEmpty()) NxFila(principal = "Nadie trae vehículo", separador = daMantenimiento, negrita = false)
                 prestados.forEachIndexed { i, v ->
                     val (texto, tono) = PrestamosRules.estadoDeFila(v)
                     NxFila(
@@ -120,11 +124,30 @@ internal fun PrestamosDeQuienGestiona(
                         secundario = PrestamosRules.resumenDeFila(v, ahora),
                         fin = { NxStatusChip(texto, tono) },
                         onClick = { abierto = v.id },
-                        separador = i < prestados.lastIndex,
+                        separador = i < prestados.lastIndex || daMantenimiento,
+                    )
+                }
+                if (daMantenimiento) {
+                    NxFila(
+                        principal = "Mantenimiento y papeles",
+                        secundario = "Servicios, seguro, verificación y placas",
+                        onClick = { mantenimiento = true },
+                        separador = false,
                     )
                 }
             }
         }
+    }
+
+    if (mantenimiento) {
+        HojaMantenimiento(
+            filas = state.filas,
+            onCambio = { aviso ->
+                onAviso(aviso)
+                vm.cargar()
+            },
+            onCerrar = { mantenimiento = false },
+        )
     }
 
     val fila = state.filas.firstOrNull { it.id == abierto }

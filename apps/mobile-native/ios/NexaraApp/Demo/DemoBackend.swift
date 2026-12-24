@@ -1136,6 +1136,9 @@ extension DemoStore {
             if parts.count > 2, parts[2] == "leer-foto" {
                 return reply(multipartFields(body)["tipo"] == "TICKET" ? fxTicketLeido() : fxTableroLeido())
             }
+            if parts.count > 3, parts[3] == "servicios" || parts[3] == "documentos" {
+                return reply(fxMantenimiento(parts: parts, json: json, campos: multipartFields(body)))
+            }
             // La carga guardada: el demo no lleva historial de cargas.
             return empty()
         }

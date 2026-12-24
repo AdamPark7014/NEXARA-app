@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 08:42 México (14:42 UTC) · Vehículos en las apps: mantenimiento, papeles y corregir una unidad.** En «Prestados», quien lleva las unidades (dirección, Luis, David y Liz; lo decide `acceso.inventario` de la API) abre «Mantenimiento y papeles»: próximo servicio, kilometraje, servicios con su comprobante, «Registrar servicio», papeles con su vencimiento, «Agregar documento», corregir o quitar un vencimiento y corregir nombre o placas (avisa si alguien guardó antes). Solo en línea. Borrar y el manual se quedan en la web.
+  - Arreglo: `NxColors.slate` no existe en iPhone; rompía la compilación de 6a8281d5 (cotización abierta y orden de compra). Android, web, tipos y pruebas de esa corrida pasaron.
+  - Comprobado: API local con la cuenta de Liz (servicio, documento, vencimiento, quitarlo y corregir la unidad); reglas 6/6 en Kotlin y 6/6 en Swift; tipos de Android sin errores nuevos. Falta: compilar en GitHub y un teléfono real.
+  - Pendiente en el servidor (congelado): Iván puede corregir una unidad pero la API le niega (403) registrar servicios y documentos.
+  - Web: ya lo tenía · API: sin cambios · Android: hecho · iOS: hecho.
 - **24-12-2026 08:29 (México) / 14:29 UTC · claude-code (nube, hilo «Igualar la app con la web») · Evaluaciones de desempeño, desde el teléfono.** Personal tiene la pestaña «Evaluaciones» (dirección y RH): nueva, corregir el borrador, enviar, confirmar recibido y regresar a borrador una ya enviada. Reglas 3/3 en Kotlin y 3/3 en Swift; flujo completo contra la API local con RH y dirección. Falta compilar en GitHub y verlo en un teléfono real.
   Hallazgos: la persona evaluada no tiene dónde ver su evaluación ni recibe aviso (ni en web ni en apps), así que «Recibida» lo marca RH, no ella; la web no deja corregir un borrador ni regresar una enviada, aunque la API lo permite. Para después de publicar.
   Web y API: sin cambios. Android e iOS: hecho.
