@@ -199,7 +199,7 @@ struct CoreShellView: View {
                 if esEscritorio {
                     NxBarraSuperiorEscritorio(
                         // Una pantalla apilada ya trae su propia flecha: aquí no se repite (el logo sigue llevando a Inicio).
-                        enInicio: selected == .inicio || chrome.barraInferiorOculta,
+                        enInicio: selected == .inicio || chrome.traeSuFlecha,
                         chatSinLeer: chatUnread,
                         conChat: tabs.contains(.chat),
                         onInicio: { selected = .inicio },

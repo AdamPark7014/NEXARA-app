@@ -173,10 +173,10 @@ enum SupervisionReglas {
 
     /// (clave del servidor, etiqueta) en el orden de la web.
     static let cifras: [(clave: String, etiqueta: String)] = [
-        (clave: "programadas", etiqueta: "programadas"), (clave: "terminadas", etiqueta: "cumplidas"),
-        (clave: "en_revision", etiqueta: "en revisión"), (clave: "no_cumplidas", etiqueta: "no cumplidas"),
-        (clave: "sin_empezar", etiqueta: "sin empezar"), (clave: "en_curso", etiqueta: "en curso"),
-        (clave: "checadas", etiqueta: "checaron"), (clave: "retardos", etiqueta: "con retardo"), (clave: "faltas", etiqueta: "faltaron"),
+        (clave: "programadas", etiqueta: "Programadas"), (clave: "terminadas", etiqueta: "Cumplidas"),
+        (clave: "en_revision", etiqueta: "En revisión"), (clave: "no_cumplidas", etiqueta: "No cumplidas"),
+        (clave: "sin_empezar", etiqueta: "Sin empezar"), (clave: "en_curso", etiqueta: "En curso"),
+        (clave: "checadas", etiqueta: "Checaron"), (clave: "retardos", etiqueta: "Retardos"), (clave: "faltas", etiqueta: "Faltas"),
     ]
 
     /// «3 programadas · 2 cumplidas · 1 sin empezar»; sin ceros.

@@ -60,7 +60,7 @@
 - **24-12 01:15 México / 07:15 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). Capturas de iPad 13" para App Store y suite de iOS en verde. Nada publicado.**
   - `ios-screenshots.yml` acepta la clase `13` (iPad Pro 13", 2064x2752): 8 láminas en `docs/store/ios-screenshots/ipad-13`, vistas a ojo. `asc_publicar.py` las sube con `accion=capturas` si existen; esa subida NO se ha probado contra Apple.
   - El recorrido reconoce la barra superior del iPad (`escritorio-logo`, `escritorio-chat`, `escritorio-buscar`): en 13" no hay pestañas.
-  - Por pulir: la fecha de la barra de estado sale 24 dic y la app dice 4 dic (simctl acepta la fecha pero el iPad no la cambia); en Módulos, Cotizaciones y Vehículos se ven dos flechas de volver, una sobre otra.
+  - Corregido después: la fecha de arriba y la de la app coinciden (el demo usa el día de la corrida si es hábil), y la barra del iPad no repite la flecha de volver (`NxShellChrome.traeSuFlecha`).
   - «Qué hace cada quien» (f4f2c50): compilación y pruebas en verde en el run 51529400577 (748fcd8). No se ha visto en pantalla (no sale en demo).
   - Publicar con iPad: quitar `soloIphone` en `ios-testflight.yml`. Apple no deja retirar el iPad después, así que pide el OK de Adam.
 - **24-12 01:06 México / 24-12 07:06 UTC (claude-code, nube, hilo «Igualar la app con la web»). Huecos por perfil y las tres decisiones de Adam: Tere mueve actividades, Luis y David ven en el mapa a su gente, Iván, Luis y David piden compras. En main, SIN DESPLEGAR. Sin migración.**
