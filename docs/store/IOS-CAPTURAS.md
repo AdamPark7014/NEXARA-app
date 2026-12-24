@@ -1,12 +1,14 @@
 # Capturas de App Store (iOS) con el simulador
 
-Apple rechazó 1.0 por la regla 2.3.10 (capturas de Android). Estas salen del simulador de iPhone, en modo demo (`-NEXARA_DEMO 1`: sin login ni red, datos ficticios), sin marcos ni titulares (evita 2.3.3).
+Apple rechazó 1.0 por la regla 2.3.10 (capturas de Android). Estas salen del simulador de iPhone, en modo demo (`-NEXARA_DEMO 1`: sin login ni red, datos ficticios); el titular y el marco se ponen después, sin tapar la app (2.3.3 permite texto alrededor).
 
 **Lanzar:** pestaña *Actions* > "iOS capturas de App Store (simulador)" > *Run workflow* (input `dispositivos`: `6.9,6.5`, o solo `6.9`), o empujar un tag `ios-screenshots-N`. Tarda del orden de 30-45 min (estimado, sin ejecución real todavía: compila Firebase y arranca simuladores). No necesita secretos.
 
 **Dónde quedan:** artefactos `ios-capturas-iphone-69` / `ios-capturas-iphone-65` del run (más `ios-capturas-logs`: `.xcresult`, logs y `debug/` con la jerarquía de accesibilidad), y commit del bot `chore(ios): capturas de tienda [skip ci]` en `docs/store/ios-screenshots/<iphone-69|iphone-65>/NN-nombre.png` (más `LEEME.txt` con dispositivo, runtime y medidas). Solo se commitea un dispositivo si todas sus medidas y el alfa son válidos.
 
-**Orden (9 capturas):** 01 actividades, 02 detalle-actividad, 03 asistencias, 04 chat-canales, 05 chat-canal, 06 clientes, 07 mas-modulos, 08 notificaciones, 09 mi-perfil. Un hueco en la numeración = paso omitido (mira `resumen` en el `.xcresult`).
+**Orden (8, las mismas que en Google Play):** 01 inicio-direccion, 02 asignar-con-ia, 03 inicio-tecnico, 04 actividades-equipo, 05 chat, 06 cotizaciones, 07 modulos, 08 inicio-direccion-oscuro. Un hueco = paso omitido (mira `resumen` en el `.xcresult`).
+
+**Láminas de la tienda:** `python scripts/store-demo/enmarcar-capturas.py --aparato <iphone-69|iphone-65|ipad-13> --entrada docs/store/ios-screenshots/<aparato> --salida docs/store/app-store/<aparato>` les pone el titular y el marco. `ios-revision.yml` sube las de `docs/store/app-store`; los textos salen de `docs/store/ficha`.
 
 **Medidas que acepta App Store Connect hoy (vertical, PNG/JPEG, sin alfa, 1-10 por tamaño):**
 - iPhone 6.9": 1320x2868, 1290x2796 o 1260x2736. Obligatorio; con él Apple escala el resto de iPhone.

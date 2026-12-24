@@ -166,7 +166,7 @@ def main():
         capturar("asignar-ia-entrada")
         if tocar(r"^Quién, qué", 2):
             # Sin acentos ni eñes: `input text` no los escribe.
-            sh("input text 'Asigna%sa%sDiego%sel%scableado%sdel%ssite%sde%sHotel%sCasa%sAzul%spara%sel%slunes%sa%slas%s10'")
+            sh("input text 'Diego%sy%sJavier%svan%sa%sinstalar%s24%sequipos%sen%sel%sPlantel%sNorte%sdel%sColegio%sMontebello%sel%slunes%sa%slas%s10'")
             time.sleep(1)
             sh("input keyevent 111")
             time.sleep(2)
