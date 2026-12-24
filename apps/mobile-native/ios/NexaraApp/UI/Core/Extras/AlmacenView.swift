@@ -38,6 +38,7 @@ struct AlmacenView: View {
     /// «Borrar para siempre» (solo nivel alto): la existencia por confirmar y el resultado.
     @State private var porBorrar: StockNivel?
     @State private var porMinimo: StockNivel?
+    @State private var nuevoArticulo = false
     @State private var avisoBorrado: String?
     @State private var borrando = false
 
@@ -84,6 +85,8 @@ struct AlmacenView: View {
 
     /// Christian, Getzemani y Adam. El servidor lo vuelve a revisar.
     private var puedeBorrar: Bool { CoreOrg.puedeBorrarDefinitivo(session.currentUser?.email) }
+
+    private var corrigeArticulos: Bool { AlmacenReglas.corrigeArticulos(session.currentUser) }
 
     private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
         AlmacenReglas.vistas(perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
@@ -174,6 +177,7 @@ struct AlmacenView: View {
         .sheet(item: $porMinimo) { nivel in
             HojaMinimo(
                 nivel: nivel,
+                corrige: corrigeArticulos,
                 onGuardado: { aviso in
                     porMinimo = nil
                     avisoBorrado = aviso
@@ -181,6 +185,12 @@ struct AlmacenView: View {
                 },
                 onCerrar: { porMinimo = nil }
             )
+        }
+        .sheet(isPresented: $nuevoArticulo) {
+            HojaArticulo(productId: nil) { aviso in
+                avisoBorrado = aviso
+                Task { await recargarTodo() }
+            }
         }
         .alert(
             "¿Borrar para siempre?",
@@ -229,6 +239,9 @@ struct AlmacenView: View {
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
         let faltantes = vista == .bajoMinimo ? conteo.resumen?.bajoMinimo : nil
+        if corrigeArticulos && vista == .todo {
+            NxSecondaryButton("Nuevo artículo", fullWidth: true) { nuevoArticulo = true }
+        }
         if vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
         }
@@ -246,7 +259,7 @@ struct AlmacenView: View {
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: conMinimo && vista == .todo
-                    ? "Toca un producto para cambiar su mínimo."
+                    ? "Toca un producto para cambiar su mínimo\(corrigeArticulos ? " o corregirlo" : "")."
                     : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.

@@ -32,11 +32,18 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import retrofit2.HttpException
 
 /** «Mínimo de stock», como en la web. Si el servidor dice que no, se lee aquí y lo escrito se queda. */
 @Composable
-internal fun HojaMinimo(nivel: StockLevelDto, guardar: suspend (Double) -> Unit, onCerrar: () -> Unit) {
+internal fun HojaMinimo(
+    nivel: StockLevelDto,
+    guardar: suspend (Double) -> Unit,
+    /** Null: esa persona no corrige artículos. */
+    onCorregir: (() -> Unit)? = null,
+    onCerrar: () -> Unit,
+) {
     val alcance = rememberCoroutineScope()
     var texto by rememberSaveable(nivel.id) { mutableStateOf(MinimoRules.inicial(AlmacenRules.numero(nivel.reorderPoint))) }
     var guardando by remember { mutableStateOf(false) }
@@ -86,6 +93,7 @@ internal fun HojaMinimo(nivel: StockLevelDto, guardar: suspend (Double) -> Unit,
                 color = NxColors.Muted,
             )
             error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            onCorregir?.let { NxTextButton("Corregir nombre, tipo o empaque", onClick = it, enabled = !guardando) }
         }
     }
 }

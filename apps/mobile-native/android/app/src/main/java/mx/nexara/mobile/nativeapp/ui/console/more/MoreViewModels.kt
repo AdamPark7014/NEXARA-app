@@ -271,6 +271,14 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     /** Christian, Getzemani y Adam: ven «Borrar para siempre». El servidor lo vuelve a revisar. */
     val puedeBorrar: Boolean = PorRol.puedeBorrarDefinitivo(AuthRepository(app.applicationContext).loadSession())
 
+    /** «Nuevo artículo» y «Corregir el artículo». */
+    val corrigeArticulos: Boolean = PorRol.corrigeArticulos(AuthRepository(app.applicationContext).loadSession())
+
+    fun articuloGuardado(aviso: String) {
+        _aviso.value = aviso
+        refrescar()
+    }
+
     /** El resultado de borrar (o su error), para la cinta de arriba. */
     private val _aviso = MutableStateFlow<String?>(null)
     val aviso: StateFlow<String?> = _aviso

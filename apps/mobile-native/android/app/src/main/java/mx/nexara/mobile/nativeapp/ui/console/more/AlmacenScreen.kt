@@ -38,6 +38,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
@@ -83,6 +84,7 @@ fun AlmacenScreen(
     val avisoBorrado by vm.aviso.collectAsState()
     var porBorrar by remember { mutableStateOf<StockLevelDto?>(null) }
     var porMinimo by remember { mutableStateOf<StockLevelDto?>(null) }
+    var articulo by remember { mutableStateOf<ArticuloAbierto?>(null) }
     porMinimo?.let { nivel ->
         HojaMinimo(
             nivel,
@@ -90,7 +92,23 @@ fun AlmacenScreen(
                 vm.cambiarMinimo(nivel, minimo)
                 conteoVm.cargar()
             },
+            onCorregir = nivel.product?.id?.takeIf { vm.corrigeArticulos }?.let { id ->
+                {
+                    porMinimo = null
+                    articulo = ArticuloAbierto(id)
+                }
+            },
             onCerrar = { porMinimo = null },
+        )
+    }
+    articulo?.let { abierto ->
+        HojaArticulo(
+            productId = abierto.id,
+            onGuardado = { aviso ->
+                articulo = null
+                vm.articuloGuardado(aviso)
+            },
+            onCerrar = { articulo = null },
         )
     }
 
@@ -278,6 +296,11 @@ fun AlmacenScreen(
                     }
                 }
             } else if (datos != null) {
+                if (vm.corrigeArticulos && vista == AlmacenRules.Vista.TODO) {
+                    item(key = "nuevo-articulo") {
+                        NxSecondaryButton("Nuevo artículo", onClick = { articulo = ArticuloAbierto(null) }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
                 if (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6) {
                     item(key = "buscar") {
@@ -301,7 +324,7 @@ fun AlmacenScreen(
                         MoreCabecera(
                             titulo = AlmacenRules.tituloLista(vista, visibles.size),
                             subtitulo = if (conMinimo && vista == AlmacenRules.Vista.TODO) {
-                                "Toca un producto para cambiar su mínimo."
+                                "Toca un producto para cambiar su mínimo${if (vm.corrigeArticulos) " o corregirlo" else ""}."
                             } else {
                                 AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) })
                             },
@@ -324,6 +347,9 @@ fun AlmacenScreen(
         }
     }
 }
+
+/** La hoja de artículo abierta: sin [id] es un alta. */
+private data class ArticuloAbierto(val id: Long?)
 
 @Composable
 private fun VacioDeAlmacen(

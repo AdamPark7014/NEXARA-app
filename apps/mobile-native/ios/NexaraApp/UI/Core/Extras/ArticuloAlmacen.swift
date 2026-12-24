@@ -3,15 +3,19 @@ import SwiftUI
 /// «Mínimo de stock», como en la web. Si el servidor dice que no, se lee aquí y lo escrito se queda.
 struct HojaMinimo: View {
     let nivel: StockNivel
+    /// Nombre, tipo y empaque: solo para quien corrige artículos.
+    let corrige: Bool
     let onGuardado: (String) -> Void
     let onCerrar: () -> Void
 
+    @State private var corrigiendo = false
     @State private var texto: String
     @State private var guardando = false
     @State private var error: String?
 
-    init(nivel: StockNivel, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
+    init(nivel: StockNivel, corrige: Bool = false, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
         self.nivel = nivel
+        self.corrige = corrige
         self.onGuardado = onGuardado
         self.onCerrar = onCerrar
         _texto = State(initialValue: MinimoReglas.inicial(nivel.puntoDeReorden))
@@ -46,8 +50,13 @@ struct HojaMinimo: View {
                     maxLargo: 9
                 )
                 if let error { ErrorEnHoja(texto: error) }
+                if corrige, (nivel.product?.id ?? 0) > 0 {
+                    NxTextButton("Corregir nombre, tipo o empaque") { corrigiendo = true }
+                        .disabled(guardando)
+                }
             }
         }
+        .sheet(isPresented: $corrigiendo) { HojaArticulo(productId: nivel.product?.id, onGuardado: onGuardado) }
     }
 
     @MainActor

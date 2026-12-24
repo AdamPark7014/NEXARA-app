@@ -51,6 +51,11 @@ enum AlmacenReglas {
         usuario.map { $0.isSuperAdmin || $0.permissions.contains("procurement.manage") } ?? false
     }
 
+    /// Da de alta y corrige artículos: lo mismo que pide `POST catalog/products`.
+    static func corrigeArticulos(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("catalog.manage") } ?? false
+    }
+
     /// Solo quien opera escanea: registrar entradas y salidas es suyo.
     static func muestraEscaner(_ perfil: Perfil) -> Bool { perfil == .opera }
 

@@ -54,6 +54,10 @@ object PorRol {
     fun creaOrdenesDeCompra(user: SessionUser?): Boolean =
         user != null && (user.isSuperAdmin || tiene(user, "procurement.manage"))
 
+    /** Da de alta y corrige artículos: lo mismo que pide `POST catalog/products`. */
+    fun corrigeArticulos(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "catalog.manage"))
+
     /** «Obra» en Proyectos: tiempos de obra. */
     fun veTiemposDeObra(user: SessionUser?): Boolean =
         user != null && ObraRules.laVe(esDireccion(user), rol(user))

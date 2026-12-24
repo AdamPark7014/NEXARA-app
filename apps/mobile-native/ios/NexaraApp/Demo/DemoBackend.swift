@@ -269,6 +269,8 @@ extension DemoStore {
             return reply(routeOrdenesCompra(method: method, parts: parts))
         case "catalog" where isGet && parts.count == 2 && parts[1] == "products":
             return reply(fxBuscarProductos(query["q"] ?? ""))
+        case "catalog":
+            return reply(routeArticulos(method: method, parts: parts, json: json))
         case "warehouse":
             return isGet ? reply(fxAlmacenes()) : empty()
         case "tool-requests":
