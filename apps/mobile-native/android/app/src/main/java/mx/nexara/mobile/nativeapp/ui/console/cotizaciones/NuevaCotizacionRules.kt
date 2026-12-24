@@ -16,7 +16,7 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
  * «Nueva cotización» desde el teléfono: un flujo corto (cliente → partidas → guardar, con revisión opcional) que deja un BORRADOR con folio.
- * El objetivo, el alcance, los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla:
+ * Los textos y las plantillas van en `TextosCotizacionRules`; los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla:
  * el folio, los totales, la vigencia y quién puede enviarla los decide el servidor (`POST cotizaciones`).
  *
  * **Valores por omisión.** Se leen de la API (`GET cotizaciones/valores-por-omision`, API v2) para que un borrador hecho en el teléfono y otro hecho
@@ -128,6 +128,9 @@ object NuevaCotizacionRules {
         val retencionPct: Int? = null,
         val horasManoDeObra: Double? = null,
         val tarifaManoDeObra: Double? = null,
+        /** Solo de una plantilla: en qué grupo de la propuesta va y su foto. */
+        val grupo: String? = null,
+        val imagenUrl: String? = null,
     ) {
         val manoDeObraCentavos: Long get() = Math.round((horasManoDeObra ?: 0.0) * (tarifaManoDeObra ?: 0.0) * 100)
         val importeCentavos: Long get() = precioCentavos * cantidad + manoDeObraCentavos
@@ -148,6 +151,11 @@ object NuevaCotizacionRules {
         val anticipoPct: Int? = null,
         val vigenciaDias: Long? = null,
         val conIva: Boolean? = null,
+        /** Los textos de la propuesta; vacíos, el PDF lleva los generales. */
+        val textos: TextosCotizacionRules.Textos = TextosCotizacionRules.Textos(),
+        /** Personalización del PDF, tal como la manda el servidor; null = la de siempre. */
+        val opciones: Map<String, Any?>? = null,
+        val plantilla: TextosCotizacionRules.Plantilla? = null,
     )
 
     /** El título de la actividad que se crea para cotizar: «Cotización …» (como la web). */
@@ -357,6 +365,8 @@ object NuevaCotizacionRules {
             laborRate = p.tarifaManoDeObra,
             ieps = p.iepsPct,
             retention = p.retencionPct,
+            grupo = p.grupo,
+            imagenUrl = p.imagenUrl,
         )
     }
 
@@ -365,7 +375,7 @@ object NuevaCotizacionRules {
         val c = requireNotNull(b.cliente) { "Falta el cliente" }
         val valores = condiciones(b, empresa)
         return CrearCotizacionBody(
-            segmento = SEGMENTO,
+            segmento = b.plantilla?.segmento ?: SEGMENTO,
             salesClientId = c.id,
             clientName = c.nombre,
             clientCompany = c.razonSocial,
@@ -384,6 +394,11 @@ object NuevaCotizacionRules {
             marginMode = modoParaApi(b, valores),
             items = partidasDeApi(b.partidas, valores),
             activityId = b.activityId,
+            objetivo = TextosCotizacionRules.escribirObjetivo(b.textos).takeIf { it.isNotEmpty() },
+            alcanceBloques = TextosCotizacionRules.bloquesParaApi(b.textos.bloques).takeIf { it.isNotEmpty() },
+            scope = b.plantilla?.entrada,
+            note = b.plantilla?.nota,
+            opciones = b.opciones,
         )
     }
 

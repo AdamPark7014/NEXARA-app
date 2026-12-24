@@ -504,7 +504,7 @@ extension DemoStore {
                 "cerrada": false, "motivoMinimo": 10,
             ]))
         case "herramientas":
-            return reply(checklistHerramientas(method: method, parts: parts, activityId: id, json: json, now: now))
+            return reply(checklistHerramientas(method: method, parts: parts, activityId: id, json: json, now: DemoClock.now))
         case "team", "evidencia-campos":
             // Lo que «Asignar con IA» guarda al crear (`DemoFixtures+Asistente`): equipo, herramientas y puntos de foto.
             if parts.count == 3, let guardado = routeCompletarAsistente(method: method, accion: action, activityId: id, json: json) {

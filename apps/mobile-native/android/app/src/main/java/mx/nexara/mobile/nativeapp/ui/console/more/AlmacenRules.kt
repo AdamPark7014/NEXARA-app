@@ -226,7 +226,7 @@ object AlmacenRules {
     }
 
     fun vacioMovimientos(perfil: Perfil): String = when (perfil) {
-        Perfil.OPERA -> "Cada movimiento que registres queda aquí, con quién la hizo."
+        Perfil.OPERA -> "Cada movimiento que registres queda aquí, con quién lo hizo."
         else -> "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 

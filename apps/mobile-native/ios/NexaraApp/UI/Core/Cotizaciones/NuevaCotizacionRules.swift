@@ -2,8 +2,8 @@ import Foundation
 
 // MARK: - «Nueva cotización» desde el iPhone (espejo de `NuevaCotizacionRules.kt` de Android)
 //
-// Un flujo corto (cliente → partidas → guardar, con revisión opcional) que deja un BORRADOR con folio. El objetivo, el
-// alcance, los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla: el folio, los
+// Un flujo corto (cliente → partidas → guardar, con revisión opcional) que deja un BORRADOR con folio. Los textos y
+// las plantillas van en `TextosCotizacionRules`; los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla: el folio, los
 // totales, la vigencia y quién puede enviarla los decide el servidor (`POST cotizaciones`).
 //
 // Valores por omisión: se leen de `GET cotizaciones/valores-por-omision` para que un borrador hecho en el teléfono y otro
@@ -108,6 +108,9 @@ enum NuevaCotizacionRules {
         var retencionPct: Int? = nil
         var horasManoDeObra: Double? = nil
         var tarifaManoDeObra: Double? = nil
+        /// Solo de una plantilla: en qué grupo de la propuesta va y su foto.
+        var grupo: String? = nil
+        var imagenUrl: String? = nil
 
         var id: Int { clave }
         var manoDeObraCentavos: Int { Int(((horasManoDeObra ?? 0) * (tarifaManoDeObra ?? 0) * 100).rounded()) }
@@ -129,6 +132,11 @@ enum NuevaCotizacionRules {
         var anticipoPct: Int? = nil
         var vigenciaDias: Int? = nil
         var conIva: Bool? = nil
+        /// Los textos de la propuesta; vacíos, el PDF lleva los generales.
+        var textos = TextosCotizacionRules.Textos()
+        /// Personalización del PDF, tal como la manda el servidor; `nil` = la de siempre.
+        var opciones: AsistenteJson? = nil
+        var plantilla: TextosCotizacionRules.Plantilla? = nil
     }
 
     // MARK: Condiciones de esta cotización
@@ -434,7 +442,8 @@ enum NuevaCotizacionRules {
                 name: p.nombre, description: p.descripcion, brand: p.marca, model: p.modelo, unit: p.unidad,
                 qty: p.cantidad, unitPrice: Dinero.aApi(p.precioCentavos), unitCost: p.costoCentavos.map { Dinero.aApi($0) },
                 discount: p.descuentoPct, tax: p.ivaPct ?? v.ivaPct, id: p.idGuardada,
-                laborHours: p.horasManoDeObra, laborRate: p.tarifaManoDeObra, ieps: p.iepsPct, retention: p.retencionPct
+                laborHours: p.horasManoDeObra, laborRate: p.tarifaManoDeObra, ieps: p.iepsPct, retention: p.retencionPct,
+                grupo: p.grupo, imagenUrl: p.imagenUrl
             )
         }
     }
@@ -455,8 +464,10 @@ enum NuevaCotizacionRules {
         guard let c = b.cliente else { return nil }
         let valores = condiciones(b, empresa)
         let proyecto = b.proyecto.trimmingCharacters(in: .whitespacesAndNewlines)
+        let objetivo = TextosCotizacionRules.escribirObjetivo(b.textos)
+        let bloques = TextosCotizacionRules.bloquesParaApi(b.textos.bloques)
         return CrearCotizacionCuerpo(
-            segmento: segmento,
+            segmento: b.plantilla?.segmento ?? segmento,
             salesClientId: c.id,
             clientName: c.nombre,
             clientCompany: c.razonSocial,
@@ -473,7 +484,12 @@ enum NuevaCotizacionRules {
             currency: valores.moneda,
             marginMode: modoParaApi(b, valores),
             items: partidasDeApi(b.partidas, valores),
-            activityId: b.activityId
+            activityId: b.activityId,
+            objetivo: objetivo.isEmpty ? nil : objetivo,
+            alcanceBloques: bloques.isEmpty ? nil : bloques,
+            scope: b.plantilla?.entrada,
+            note: b.plantilla?.nota,
+            opciones: b.opciones
         )
     }
 

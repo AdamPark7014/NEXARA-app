@@ -93,7 +93,7 @@ enum AlmacenReglas {
 
     static func vacioMovimientos(_ perfil: Perfil) -> String {
         perfil == .opera
-            ? "Cada movimiento que registres queda aquí, con quién la hizo."
+            ? "Cada movimiento que registres queda aquí, con quién lo hizo."
             : "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 

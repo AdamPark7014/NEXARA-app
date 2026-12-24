@@ -1,8 +1,8 @@
 import Foundation
 
 /// Editar una cotización que ya existe y mandarla por correo, como el editor de la web (espejo de `EditarCotizacionRules.kt`
-/// de Android). Se edita con la misma pantalla de «Nueva cotización»; al guardar solo viaja lo que cambió, y el objetivo, el
-/// alcance, los planos y los términos quedan como estaban.
+/// de Android). Se edita con la misma pantalla de «Nueva cotización»; al guardar solo viaja lo que cambió, y los
+/// planos y los términos quedan como estaban.
 ///
 /// Sin Mac: `EditarCotizacionRulesTests`.
 enum EditarCotizacionRules {
@@ -80,6 +80,8 @@ enum EditarCotizacionRules {
                 tarifaManoDeObra: sinCero(numero(p.laborRate))
             )
         }
+        b.textos = TextosCotizacionRules.leer(d.objetivo, d.alcanceBloques)
+        b.opciones = d.opcionesCrudas
         return b
     }
 
@@ -130,6 +132,10 @@ enum EditarCotizacionRules {
         c.marginPercent = b.margenPct
         c.conIva = b.conIva
         c.marginMode = b.modoMargen?.rawValue
+        let objetivo = TextosCotizacionRules.escribirObjetivo(b.textos)
+        if objetivo != TextosCotizacionRules.escribirObjetivo(original.textos) { c.objetivo = objetivo }
+        if b.textos.bloques != original.textos.bloques { c.alcanceBloques = TextosCotizacionRules.bloquesParaApi(b.textos.bloques) }
+        if b.opciones != original.opciones { c.opciones = b.opciones }
         if b.partidas != original.partidas { c.items = R.partidasDeApi(b.partidas, R.condiciones(b, valores(d))) }
         return c
     }

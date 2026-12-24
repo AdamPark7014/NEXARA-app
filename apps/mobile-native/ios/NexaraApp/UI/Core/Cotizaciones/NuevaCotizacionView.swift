@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - «Nueva cotización» (espejo de `NuevaCotizacionScreen.kt` / `NuevaCotizacionViewModel.kt` de Android)
 //
 // Cliente → partidas (con búsqueda en lo que la empresa ya cotizó) → guardar el borrador, con la revisión opcional. Un flujo
-// corto para el teléfono: el objetivo, el alcance, los términos y los planos se afinan en la computadora. El folio, los totales
+// corto para el teléfono: los términos y los planos se afinan en la computadora. El folio, los totales
 // y la vigencia los pone el servidor; los totales en vivo salen de `cotizaciones/vista-previa` (la app no suma nada).
 //
 // Se presenta como hoja a toda altura desde «Cotizaciones» (botón «Nueva» de la barra). Con algo capturado, cerrar pide
@@ -60,6 +60,9 @@ final class NuevaCotizacionModelo: ObservableObject {
     @Published var transcribiendo = false
     @Published var msGrabados = 0
 
+    /// Las plantillas de la empresa; vacía mientras no llegan o si no hay (entonces no se ofrecen).
+    @Published var plantillas: [PlantillaCotizacionDto] = []
+
     private let grabador = GrabadorVoz()
     private var reloj: Task<Void, Never>?
     private var busqueda: Task<Void, Never>?
@@ -80,7 +83,7 @@ final class NuevaCotizacionModelo: ObservableObject {
     var hayCambios: Bool {
         if !textoIa.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         if editando { return original.map { E.hayCambios($0, borrador) } ?? false }
-        return borrador.cliente != nil || !borrador.partidas.isEmpty
+        return borrador.cliente != nil || !borrador.partidas.isEmpty || borrador.plantilla != nil || !TextosCotizacionRules.sinTextos(borrador.textos)
     }
     /// Al editar sin haber cambiado nada (ni pedido revisión), guardar no tiene qué hacer.
     var nadaQueGuardar: Bool {
@@ -109,6 +112,46 @@ final class NuevaCotizacionModelo: ObservableObject {
     }
 
     var hayResultadoIa: Bool { resumenIa != nil || !clientesParecidosIa.isEmpty || clienteNuevoIa != nil || !complementosIa.isEmpty || parecidaIa != nil || !avisosIa.isEmpty }
+
+    // MARK: Plantillas y textos de la propuesta
+
+    /// Sin respuesta no se ofrecen, igual que en la web: son un atajo y no detienen la cotización.
+    func cargarPlantillas() async {
+        if let l = try? await repo.plantillas() { plantillas = l }
+    }
+
+    private var abierta: Bool { !guardando && creadaId == nil }
+
+    /// Llena el borrador con la plantilla; si no se puede usar, lo dice quien la pidió.
+    func usarPlantilla(_ id: Int) async throws {
+        let p = try await repo.plantilla(id)
+        if let problema = TextosCotizacionRules.problemaDePlantilla(p) { throw PlantillaErrorLegible(mensaje: problema) }
+        guard abierta else { return }
+        borrador = TextosCotizacionRules.conPlantilla(borrador, p)
+        error = nil
+        recalcular()
+    }
+
+    func quitarPlantilla(_ id: Int) async throws {
+        try await repo.archivarPlantilla(id)
+        plantillas.removeAll { $0.id == id }
+    }
+
+    /// «Redactar con IA»; devuelve cómo salió (`ia` · `general`). No guarda nada.
+    func redactar(_ indicacion: String) async throws -> String? {
+        let pista = String(indicacion.trimmingCharacters(in: .whitespacesAndNewlines).prefix(TextosCotizacionRules.maxIndicacion))
+        let r = try await repo.redactar(RedactarCotizacionCuerpo(
+            partidas: TextosCotizacionRules.partidasParaRedactar(borrador.partidas),
+            segmento: borrador.plantilla?.segmento ?? detalle?.segmento ?? R.segmento,
+            indicacion: pista.isEmpty ? nil : pista
+        ))
+        if abierta { borrador = TextosCotizacionRules.conRedaccion(borrador, r) }
+        return r.via
+    }
+
+    func deshacerRedaccion(_ antes: R.Borrador) {
+        if abierta { borrador = TextosCotizacionRules.deshacer(borrador, antes: antes) }
+    }
 
     func cargarActividades() async {
         errorActividades = nil
@@ -163,6 +206,7 @@ final class NuevaCotizacionModelo: ObservableObject {
             return
         }
         await cargarActividades()
+        await cargarPlantillas()
         guard let dto = try? await repo.valoresPorOmision() else { return }
         valores = R.valoresDe(dto)
         if !borrador.partidas.isEmpty { recalcular() }
@@ -614,7 +658,7 @@ struct NuevaCotizacionView: View {
     }
 
     private enum Hoja: String, Identifiable {
-        case cliente, partida, revisor
+        case cliente, partida, revisor, plantilla, textos
         var id: String { rawValue }
     }
 
@@ -659,10 +703,14 @@ struct NuevaCotizacionView: View {
                             .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if !m.editando && !m.plantillas.isEmpty {
+                        SeccionPlantilla(borrador: m.borrador) { hoja = .plantilla }.disabled(m.guardando || m.creadaId != nil)
+                    }
                     seccionCotizarConIa
                     seccionCliente
                     NxOutlinedCampo(label: "Proyecto (opcional)", text: proyecto, fondoEtiqueta: NxColors.surface)
                     seccionPartidas
+                    SeccionTextos(borrador: m.borrador) { hoja = .textos }.disabled(m.guardando || m.creadaId != nil)
                     seccionCondiciones
                     seccionRevision
                     if let error = m.error { NxErrorBlock(message: error) }
@@ -738,6 +786,10 @@ struct NuevaCotizacionView: View {
                 NuevaCotizacionHojaPartida(m: m, onCerrar: { hoja = nil })
             case .revisor:
                 NuevaCotizacionHojaRevisor(m: m, onCerrar: { hoja = nil })
+            case .plantilla:
+                HojaPlantillas(m: m, onCerrar: { hoja = nil })
+            case .textos:
+                HojaTextos(m: m, onCerrar: { hoja = nil })
             }
         }
     }

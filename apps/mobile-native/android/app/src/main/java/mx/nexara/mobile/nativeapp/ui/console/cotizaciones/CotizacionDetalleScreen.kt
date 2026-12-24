@@ -220,6 +220,9 @@ fun CotizacionDetalleScreen(
                         }
                     }
                 }
+                item(key = "plantilla-versiones") {
+                    PlantillaYVersiones(cotizacionId, cotizacion.updatedAt) { aviso -> alcance.launch { snackbar.showSnackbar(aviso) } }
+                }
             }
 
         }

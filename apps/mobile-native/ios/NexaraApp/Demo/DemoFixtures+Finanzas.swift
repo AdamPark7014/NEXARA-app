@@ -315,10 +315,45 @@ extension DemoStore {
             })
         case ("POST", "vista-previa"):
             return finRespuesta(finVistaPrevia(json))
+        case ("GET", "plantillas-guardadas"):
+            return finRespuesta([dj(["id": 1, "nombre": "CCTV para nave industrial", "segmento": "COMERCIAL", "conPartidas": true, "partidas": 2, "projectName": "Videovigilancia de la nave"])])
+        case ("GET", "plantillas-guardadas/1"):
+            return finRespuesta(dj([
+                "id": 1, "nombre": "CCTV para nave industrial", "conPartidas": true,
+                "contenido": dj([
+                    "segmento": "COMERCIAL", "projectName": "Videovigilancia de la nave", "scope": "", "note": "", "depositPercent": 50, "currency": "MXN",
+                    "objetivo": "La nave contará con videovigilancia en accesos y andenes.\n\nBeneficios:\n1. Registro de cada entrada y salida.\n2. Consulta desde el celular.\n\nCierre:\nEl cliente tendrá evidencia clara de lo que pasa en su operación.",
+                    "alcanceBloques": [dj(["clave": "libre-1", "titulo": "Instalación", "texto": "Montaje, cableado y puesta en marcha.", "vinetas": ["Pruebas con el cliente", "Capacitación de uso"]])],
+                    "items": [
+                        dj(["name": "Cámara bala 4 MP", "unit": "Pieza", "qty": 8, "unitPrice": 2450, "discount": 0, "tax": 16, "grupo": "EQUIPOS"]),
+                        dj(["name": "Instalación y configuración", "unit": "Servicio", "qty": 1, "unitPrice": 9800, "discount": 0, "tax": 16, "grupo": "MANO_DE_OBRA"]),
+                    ],
+                ]),
+            ]))
+        case ("POST", "plantillas-guardadas"):
+            return finRespuesta(dj(["id": 2, "nombre": json["nombre"] ?? "Plantilla"]), status: 201)
+        case ("POST", "plantillas-guardadas/1/archivar"):
+            return finRespuesta(dj(["id": 1, "archivada": true]))
+        case ("POST", "redactar"):
+            return finRespuesta(dj([
+                "via": "ia", "proyecto": "Sistema de videovigilancia",
+                "objetivo": dj([
+                    "intro": "Este proyecto dará visibilidad de los accesos y las áreas de operación con equipo nuevo.",
+                    "beneficios": ["Cobertura: cada acceso queda grabado.", "Consulta: el video se revisa desde el celular."],
+                    "cierre": "El cliente podrá revisar lo ocurrido en minutos.",
+                ]),
+                "bloques": [dj(["clave": "ia:justificacion", "titulo": "Justificación tecnológica", "texto": "Los equipos son compatibles entre sí y los respalda el fabricante.", "vinetas": ["El sistema puede crecer sin reemplazar lo instalado."]])],
+            ]))
         case ("POST", ""):
             return finCrearCotizacion(json)
         default:
             break
+        }
+        if method == "GET", parts.count == 3, parts[2] == "versiones", let id = Int(parts[1]) {
+            let revision = finCotizaciones.first { $0.id == id }?.revision ?? 1
+            return finRespuesta(revision > 1
+                ? [dj(["version": 1, "note": "Edición sobre Enviada", "at": "2026-12-18T17:20:00.000Z", "por": dj(["id": 1, "nombre": finGente(1).nombre]), "total": 84_500])]
+                : [DemoJSON]())
         }
         if method == "POST", parts.count == 3, parts[2] == "pedir-revision", let id = Int(parts[1]) {
             guard finCotizaciones.contains(where: { $0.id == id }) else { return finFallo(404, "Cotización no encontrada") }

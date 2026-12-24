@@ -674,6 +674,8 @@ struct CotizacionDetalleView: View {
         ParticipantesDeCotizacion(cotizacion: cotizacion)
 
         otrasAcciones(cotizacion)
+
+        PlantillaYVersiones(cotizacionId: cotizacionId, cambio: cotizacion.updatedAt) { aviso = $0 }
     }
 
     /// Lo que la web ofrece en el seguimiento y el teléfono no tenía: pasarla a un compañero, marcarla como revisada,

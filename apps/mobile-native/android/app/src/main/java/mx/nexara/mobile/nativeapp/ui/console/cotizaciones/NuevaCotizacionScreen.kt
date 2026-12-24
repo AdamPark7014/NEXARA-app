@@ -89,13 +89,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 
-private enum class Hoja { NINGUNA, CLIENTE, PARTIDA, REVISOR, EDITAR, CONDICION }
+private enum class Hoja { NINGUNA, CLIENTE, PARTIDA, REVISOR, EDITAR, CONDICION, PLANTILLA, TEXTOS }
 
 /**
  * «Nueva cotización» (dirección v2, punto 7: «Nueva» en la barra). Lo más rápido primero: dictar o escribir lo que pide el cliente y que la IA arme las
  * partidas con los precios que la empresa ya usó (`cotizaciones/interpretar`); después cliente, partidas (buscar, a mano o tocar una para cambiarla),
- * condiciones (margen, anticipo, vigencia, IVA) y guardar el borrador con la revisión opcional. El objetivo, el alcance y los planos se afinan en la
- * computadora. Los totales, el folio y la vigencia los calcula el servidor; la app no suma nada.
+ * condiciones (margen, anticipo, vigencia, IVA) y guardar el borrador con la revisión opcional. Se puede empezar desde una plantilla y los textos los
+ * redacta la IA o se escriben (`TextosCotizacion.kt`); los planos y los términos se afinan en la computadora. Los totales, el folio y la vigencia los calcula el servidor; la app no suma nada.
  */
 @Composable
 fun NuevaCotizacionScreen(
@@ -179,9 +179,13 @@ fun NuevaCotizacionScreen(
         onIva = { haptics.tick(); vm.cambiarIva(it) },
         onRestablecerCondiciones = vm::restablecerCondiciones,
         onRevisada = { haptics.tick(); vm.marcarRevisada(it) },
+        onPlantillas = { hoja = Hoja.PLANTILLA },
+        onTextos = { hoja = Hoja.TEXTOS },
     )
 
     when (hoja) {
+        Hoja.PLANTILLA -> HojaPlantillas(s.plantillas, b, vm::usarPlantilla, vm::quitarPlantilla, onCerrar = { hoja = Hoja.NINGUNA })
+        Hoja.TEXTOS -> HojaTextos(b, vm::cambiarTextos, vm::redactar, vm::deshacerRedaccion, onCerrar = { hoja = Hoja.NINGUNA })
         Hoja.CLIENTE -> {
             var consulta by remember { mutableStateOf("") }
             var nuevo by remember { mutableStateOf(altaInicial != null) }
@@ -353,6 +357,8 @@ internal fun NuevaCotizacionContenido(
     onIva: (Boolean) -> Unit = {},
     onRestablecerCondiciones: () -> Unit = {},
     onRevisada: (Long) -> Unit = {},
+    onPlantillas: () -> Unit = {},
+    onTextos: () -> Unit = {},
 ) {
     val b = s.borrador
     NxScreenScaffold(modifier = modifier) {
@@ -367,6 +373,9 @@ internal fun NuevaCotizacionContenido(
                     item(key = "version") {
                         Text(aviso, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText, modifier = Modifier.padding(horizontal = 4.dp))
                     }
+                }
+                if (!s.editando && s.plantillas.isNotEmpty()) {
+                    item(key = "plantilla") { SeccionPlantilla(b, habilitada = abierta, onElegir = onPlantillas) }
                 }
                 item(key = "ia") {
                     SeccionCotizarIa(
@@ -394,6 +403,7 @@ internal fun NuevaCotizacionContenido(
                     NxFormTextField(value = b.proyecto, onValueChange = onProyecto, label = "Proyecto (opcional)", singleLine = false, minLines = 1, imeAction = ImeAction.Done)
                 }
                 item(key = "partidas") { SeccionPartidas(s = s, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar, onEditar = onEditarPartida, onRevisada = onRevisada) }
+                item(key = "textos") { SeccionTextos(b, habilitada = abierta, onAbrir = onTextos) }
                 item(key = "condiciones") {
                     SeccionCondiciones(s = s, onEditar = onCondicion, onIva = onIva, onModo = onModoMargen, onRestablecer = onRestablecerCondiciones)
                 }

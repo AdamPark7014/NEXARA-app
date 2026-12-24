@@ -66,6 +66,8 @@ data class NuevaCotizacionUiState(
     val iniciando: Long? = null,
     /** «Cotizar con IA»: lo que se dicta o escribe, y en qué va. */
     val ia: CotizarIaState = CotizarIaState(),
+    /** Las plantillas de la empresa; vacía mientras no llegan o si no hay (entonces no se ofrecen). */
+    val plantillas: List<mx.nexara.mobile.nativeapp.data.api.PlantillaCotizacionDto> = emptyList(),
     /** Editar una que ya existe: su detalle y cómo estaba al abrirla. null = es una cotización nueva. */
     val editandoId: Long? = null,
     val detalle: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto? = null,
@@ -76,7 +78,7 @@ data class NuevaCotizacionUiState(
     /** Hay algo escrito que se perdería al salir. */
     val hayCambios: Boolean
         get() = ia.texto.isNotBlank() || if (editando) original?.let { EditarCotizacionRules.hayCambios(it, borrador) } == true
-        else borrador.cliente != null || borrador.partidas.isNotEmpty()
+        else borrador.cliente != null || borrador.partidas.isNotEmpty() || borrador.plantilla != null || !TextosCotizacionRules.sinTextos(borrador.textos)
     /** Al editar sin haber cambiado nada (ni pedido revisión), guardar no tiene qué hacer. */
     val nadaQueGuardar: Boolean
         get() = editando && borrador.revisorId == null && original?.let { !EditarCotizacionRules.hayCambios(it, borrador) } != false
@@ -127,6 +129,60 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         empezada = true
         cargarValores()
         cargarActividades()
+        cargarPlantillas()
+    }
+
+    // ── Plantillas y textos de la propuesta ─────────────────────────────────
+
+    /** Sin respuesta no se ofrecen, igual que en la web: son un atajo y no detienen la cotización. */
+    private fun cargarPlantillas() {
+        viewModelScope.launch {
+            try {
+                val l = repo.plantillas()
+                _state.update { it.copy(plantillas = l) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private val abierta: Boolean get() = _state.value.let { !it.guardando && it.creadaId == null }
+
+    /** Llena el borrador con la plantilla; si no se puede usar, lo dice quien la pidió. */
+    suspend fun usarPlantilla(id: Long) {
+        val p = repo.plantilla(id)
+        TextosCotizacionRules.problemaDePlantilla(p)?.let { throw IllegalStateException(it) }
+        if (!abierta) return
+        _state.update { it.copy(borrador = TextosCotizacionRules.conPlantilla(it.borrador, p), error = null) }
+        recalcular()
+    }
+
+    suspend fun quitarPlantilla(id: Long) {
+        repo.archivarPlantilla(id)
+        _state.update { s -> s.copy(plantillas = s.plantillas.filter { it.id != id }) }
+    }
+
+    fun cambiarTextos(t: TextosCotizacionRules.Textos) {
+        if (abierta) _state.update { it.copy(borrador = it.borrador.copy(textos = t)) }
+    }
+
+    /** «Redactar con IA»; devuelve cómo salió (`ia` · `general`). No guarda nada. */
+    suspend fun redactar(indicacion: String): String? {
+        val b = _state.value.borrador
+        val r = repo.redactar(
+            mx.nexara.mobile.nativeapp.data.api.RedactarCotizacionBody(
+                partidas = TextosCotizacionRules.partidasParaRedactar(b.partidas),
+                segmento = b.plantilla?.segmento ?: _state.value.detalle?.segmento ?: NuevaCotizacionRules.SEGMENTO,
+                indicacion = indicacion.trim().take(TextosCotizacionRules.MAX_INDICACION).takeIf { it.isNotEmpty() },
+            ),
+        )
+        if (abierta) _state.update { it.copy(borrador = TextosCotizacionRules.conRedaccion(it.borrador, r)) }
+        return r.via
+    }
+
+    fun deshacerRedaccion(antes: Borrador) {
+        if (abierta) _state.update { it.copy(borrador = TextosCotizacionRules.deshacer(it.borrador, antes)) }
     }
 
     private var empezada = false

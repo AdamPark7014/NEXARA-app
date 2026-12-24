@@ -14,6 +14,12 @@ import mx.nexara.mobile.nativeapp.data.api.RechazarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCreadaDto
+import mx.nexara.mobile.nativeapp.data.api.CotizacionRedactadaDto
+import mx.nexara.mobile.nativeapp.data.api.CotizacionVersionDto
+import mx.nexara.mobile.nativeapp.data.api.GuardarPlantillaBody
+import mx.nexara.mobile.nativeapp.data.api.PlantillaCompletaDto
+import mx.nexara.mobile.nativeapp.data.api.PlantillaCotizacionDto
+import mx.nexara.mobile.nativeapp.data.api.RedactarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.EditarCotizacionBody
@@ -210,6 +216,20 @@ class CotizacionesRepository internal constructor(
     /** «Cotizar con IA»: propuesta para revisar, sin guardar (`POST cotizaciones/interpretar`). Sin cola: sin red no hay qué proponer. */
     suspend fun interpretar(texto: String, moneda: String? = null): PropuestaCotizacionDto =
         withContext(Dispatchers.IO) { apiIa.interpretar(InterpretarCotizacionBody(texto.trim(), moneda)) }
+
+    /** «Redactar con IA» tarda unos segundos: espera lo mismo que «Cotizar con IA». */
+    suspend fun redactar(cuerpo: RedactarCotizacionBody): CotizacionRedactadaDto = withContext(Dispatchers.IO) { apiIa.redactar(cuerpo) }
+
+    suspend fun plantillas(): List<PlantillaCotizacionDto> = withContext(Dispatchers.IO) { apiSinCola.plantillas() }
+
+    suspend fun plantilla(id: Long): PlantillaCompletaDto = withContext(Dispatchers.IO) { apiSinCola.plantilla(id) }
+
+    suspend fun guardarPlantilla(nombre: String, cotizacionId: Long, conPartidas: Boolean) =
+        withContext(Dispatchers.IO) { apiSinCola.guardarPlantilla(GuardarPlantillaBody(nombre, cotizacionId, conPartidas)).close() }
+
+    suspend fun archivarPlantilla(id: Long) = withContext(Dispatchers.IO) { apiSinCola.archivarPlantilla(id).close() }
+
+    suspend fun versiones(id: Long): List<CotizacionVersionDto> = withContext(Dispatchers.IO) { apiSinCola.versiones(id) }
 
     suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {
         apiSinCola.pedirRevision(id, PedirRevisionBody(userId, nota?.trim()?.takeIf { it.isNotEmpty() })).close()

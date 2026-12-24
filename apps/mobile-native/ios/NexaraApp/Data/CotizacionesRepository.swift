@@ -562,9 +562,13 @@ struct CotizacionDetalle: Decodable, Hashable {
     /// Si necesita la firma de dirección antes de enviarse, y el margen mínimo de la empresa.
     var autorizacion: CotizacionAutorizacion? = nil
     var margen: CotizacionMargenMinimo? = nil
+    /// Los textos de la propuesta, que se editan en el teléfono, y la personalización del PDF como llegó.
+    var objetivo: String? = nil
+    var alcanceBloques: [AsistenteJson]? = nil
+    var opcionesCrudas: AsistenteJson? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case autorizacion, margen
+        case autorizacion, margen, objetivo, alcanceBloques
         case salesClientId
         case marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
         case marginMode, iepsTotal, retentionTotal, marginSubtotalAmount
@@ -636,6 +640,9 @@ struct CotizacionDetalle: Decodable, Hashable {
         updatedAt = CotizacionLectura.texto(c, .updatedAt)
         hilo = CotizacionLectura.objeto(c, .hilo, CotizacionHilo.self)
         opciones = CotizacionLectura.objeto(c, .opciones, CotizacionOpciones.self)
+        opcionesCrudas = CotizacionLectura.objeto(c, .opciones, AsistenteJson.self)
+        objetivo = CotizacionLectura.texto(c, .objetivo)
+        alcanceBloques = CotizacionLectura.lista(c, .alcanceBloques, AsistenteJson.self)
         items = CotizacionLectura.lista(c, .items, CotizacionPartida.self)
         autorizacion = CotizacionLectura.objeto(c, .autorizacion, CotizacionAutorizacion.self)
         margen = CotizacionLectura.objeto(c, .margen, CotizacionMargenMinimo.self)

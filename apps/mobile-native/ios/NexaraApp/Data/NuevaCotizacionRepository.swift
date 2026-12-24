@@ -279,6 +279,9 @@ struct CotizacionPartidaCuerpo: Encodable, Equatable {
     var laborRate: Double? = nil
     var ieps: Int? = nil
     var retention: Int? = nil
+    /// Solo de una plantilla: en qué grupo va y su foto.
+    var grupo: String? = nil
+    var imagenUrl: String? = nil
 }
 
 /// Cuerpo de `PUT cotizaciones/:id`: lo nulo no viaja y el servidor lo deja como estaba.
@@ -299,6 +302,9 @@ struct EditarCotizacionCuerpo: Encodable, Equatable {
     var conIva: Bool? = nil
     var marginMode: String? = nil
     var items: [CotizacionPartidaCuerpo]? = nil
+    var objetivo: String? = nil
+    var alcanceBloques: [AsistenteJson]? = nil
+    var opciones: AsistenteJson? = nil
 }
 
 /// `POST cotizaciones/:id/send`.
@@ -331,6 +337,12 @@ struct CrearCotizacionCuerpo: Encodable, Equatable {
     var items: [CotizacionPartidaCuerpo]
     /// La actividad (iniciada) de la que sale; la API no deja cotizar desde una sin iniciar (Adam, 18-12-2026).
     var activityId: Int? = nil
+    /// Los textos de la propuesta (`TextosCotizacionRules`) y lo que trae una plantilla.
+    var objetivo: String? = nil
+    var alcanceBloques: [AsistenteJson]? = nil
+    var scope: String? = nil
+    var note: String? = nil
+    var opciones: AsistenteJson? = nil
 }
 
 /// Una de mis actividades de cotización (`GET cotizaciones/para-cotizar`).

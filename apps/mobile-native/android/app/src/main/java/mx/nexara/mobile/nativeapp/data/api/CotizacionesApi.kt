@@ -120,6 +120,30 @@ interface CotizacionesApi {
     @PUT("cotizaciones/{id}")
     suspend fun cambiarEstado(@Path("id") id: Long, @Body body: EstadoCotizacionBody): ResponseBody
 
+    // ── Textos de la propuesta, plantillas y versiones ──────────────────────
+
+    /** «Redactar con IA»: propone los textos con las partidas del borrador; no guarda nada. */
+    @POST("cotizaciones/redactar")
+    suspend fun redactar(@Body body: RedactarCotizacionBody): CotizacionRedactadaDto
+
+    @GET("cotizaciones/plantillas-guardadas")
+    suspend fun plantillas(): List<PlantillaCotizacionDto>
+
+    @GET("cotizaciones/plantillas-guardadas/{id}")
+    suspend fun plantilla(@Path("id") id: Long): PlantillaCompletaDto
+
+    /** De una cotización ya guardada, sin su cliente ni su folio. */
+    @POST("cotizaciones/plantillas-guardadas")
+    suspend fun guardarPlantilla(@Body body: GuardarPlantillaBody): ResponseBody
+
+    /** La quita de la lista de toda la empresa; las cotizaciones hechas con ella no cambian. */
+    @POST("cotizaciones/plantillas-guardadas/{id}/archivar")
+    suspend fun archivarPlantilla(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): ResponseBody
+
+    /** Cada edición sobre una enviada deja una. */
+    @GET("cotizaciones/{id}/versiones")
+    suspend fun versiones(@Path("id") id: Long): List<CotizacionVersionDto>
+
     // ── «Nueva cotización» ──────────────────────────────────────────────────
 
     /** Crea el borrador (folio, totales y vigencia los pone el servidor). Pide `cotizaciones.access`. */
@@ -387,6 +411,12 @@ data class CrearCotizacionBody(
     val items: List<CotizacionPartidaBody>,
     /** La actividad (iniciada) de la que sale la cotización; la API no deja cotizar desde una sin iniciar. */
     val activityId: Long? = null,
+    /** Los textos de la propuesta (`TextosCotizacionRules`) y lo que trae una plantilla. */
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    val scope: String? = null,
+    val note: String? = null,
+    val opciones: Map<String, Any?>? = null,
 )
 
 /** Cuerpo de `PUT cotizaciones/:id`: lo nulo no viaja y el servidor lo deja como estaba. */
@@ -407,6 +437,9 @@ data class EditarCotizacionBody(
     val conIva: Boolean? = null,
     val marginMode: String? = null,
     val items: List<CotizacionPartidaBody>? = null,
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    val opciones: Map<String, Any?>? = null,
 )
 
 /** `POST cotizaciones/:id/send`. */
@@ -439,6 +472,85 @@ data class CotizacionPartidaBody(
     val laborRate: Double? = null,
     val ieps: Int? = null,
     val retention: Int? = null,
+    /** Solo de una plantilla: en qué grupo va y su foto. */
+    val grupo: String? = null,
+    val imagenUrl: String? = null,
+)
+
+/** Una partida para «Redactar con IA» (`PartidaParaRedactarDto`). */
+data class PartidaRedactarBody(
+    val name: String,
+    val description: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val unit: String? = null,
+    val grupo: String? = null,
+    val qty: Int,
+    val unitPrice: Double,
+    val laborHours: Double? = null,
+    val laborRate: Double? = null,
+)
+
+data class RedactarCotizacionBody(val partidas: List<PartidaRedactarBody>, val segmento: String? = null, val indicacion: String? = null)
+
+/** `via`: `ia` · `general` (la IA no respondió y son los textos de siempre). */
+data class CotizacionRedactadaDto(
+    val via: String? = null,
+    val proyecto: String? = null,
+    val objetivo: ObjetivoRedactadoDto? = null,
+    val bloques: List<Map<String, Any?>>? = null,
+)
+
+data class ObjetivoRedactadoDto(val intro: String? = null, val beneficios: List<String>? = null, val cierre: String? = null)
+
+/** Una fila de `GET cotizaciones/plantillas-guardadas`. */
+data class PlantillaCotizacionDto(
+    val id: Long = 0,
+    val nombre: String? = null,
+    val conPartidas: Boolean? = null,
+    val partidas: Int? = null,
+    val projectName: String? = null,
+)
+
+data class PlantillaCompletaDto(val id: Long = 0, val nombre: String? = null, val contenido: PlantillaContenidoDto? = null)
+
+data class PlantillaContenidoDto(
+    val segmento: String? = null,
+    val projectName: String? = null,
+    val scope: String? = null,
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    val note: String? = null,
+    val depositPercent: Double? = null,
+    val currency: String? = null,
+    val opciones: Map<String, Any?>? = null,
+    val items: List<PlantillaPartidaDto>? = null,
+)
+
+data class PlantillaPartidaDto(
+    val name: String? = null,
+    val description: String? = null,
+    val unit: String? = null,
+    val qty: Double? = null,
+    val unitPrice: Double? = null,
+    val discount: Double? = null,
+    val tax: Double? = null,
+    val grupo: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val imagenUrl: String? = null,
+)
+
+data class GuardarPlantillaBody(val nombre: String, val cotizacionId: Long, val conPartidas: Boolean)
+
+/** Lo que vio el cliente antes de un cambio (`GET cotizaciones/:id/versiones`). */
+data class CotizacionVersionDto(
+    val version: Int? = null,
+    val note: String? = null,
+    val at: String? = null,
+    val por: CotizacionPersonaDto? = null,
+    val folio: String? = null,
+    val total: String? = null,
 )
 
 /** `medio` es uno de `MEDIOS_ENVIO` del servidor (`CotizacionesRules.MedioEnvio`). */
@@ -656,6 +768,11 @@ data class CotizacionDetalleDto(
     val projectName: String? = null,
     /** Párrafo de entrada de «02 Alcance». */
     val scope: String? = null,
+    /** Los textos de la propuesta: se editan en el teléfono desde el 24-12-2026. */
+    val objetivo: String? = null,
+    val alcanceBloques: List<Map<String, Any?>>? = null,
+    /** Personalización del PDF, como llegó: solo se regresa si «Redactar con IA» enciende sus secciones. */
+    val opciones: Map<String, Any?>? = null,
     val issueDate: String? = null,
     val validUntil: String? = null,
     val sentAt: String? = null,
