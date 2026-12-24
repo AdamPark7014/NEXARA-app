@@ -62,6 +62,24 @@ export class CrmController {
     return this.service.cambiarOportunidad(this.actor(req), companyId, id, cuerpo);
   }
 
+  /** Lo que toca hoy (y lo atrasado): a quién llamar, escribir o visitar. */
+  @Get('seguimientos')
+  seguimientos(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
+    return this.service.seguimientos(this.actor(req), companyId, q ?? {});
+  }
+
+  /** Programa el siguiente contacto con un prospecto o una oportunidad; reemplaza al que estaba pendiente. */
+  @Post('seguimientos')
+  programar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Body() cuerpo: unknown) {
+    return this.service.programarSeguimiento(this.actor(req), companyId, cuerpo);
+  }
+
+  /** Se hizo: qué dijo y, si va, cuándo sigue. */
+  @Post('seguimientos/:id/hecho')
+  hecho(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() cuerpo: unknown) {
+    return this.service.seguimientoHecho(this.actor(req), companyId, id, cuerpo);
+  }
+
   private actor(req: any): ActorCrm {
     const u = req?.user ?? {};
     return {

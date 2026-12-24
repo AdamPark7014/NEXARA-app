@@ -6,12 +6,15 @@ import Cajon from "@/components/ui/Cajon";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
-import { quienEs, tituloSugerido } from "@/lib/operativo-api";
-import { convertirProspecto, type ProspectoVenta } from "@/lib/ventas-api";
+import { tituloSugerido } from "@/lib/operativo-api";
+import { DESTINOS_DE_ETAPA, cambiarOportunidad, convertirProspecto } from "@/lib/ventas-api";
 import s from "../ventas.module.css";
 
-/** El prospecto ya va en serio: nace su oportunidad en «Primer contacto». */
-export function Convertir({ prospecto, onCerrar, onConvertido }: { prospecto: ProspectoVenta; onCerrar: () => void; onConvertido: () => void }) {
+/** Lo que hace falta de un prospecto para convertirlo, venga de la lista o de una tarjeta del embudo. */
+export type PorConvertir = { id: number; quien: string; mensaje: string | null; etapa?: string };
+
+/** El prospecto ya va en serio: nace su oportunidad en «Primer contacto» o en la columna donde se soltó. */
+export function Convertir({ prospecto, onCerrar, onConvertido }: { prospecto: PorConvertir; onCerrar: () => void; onConvertido: () => void }) {
   const { token } = useUser();
   const [titulo, setTitulo] = useState(() => tituloSugerido(prospecto.mensaje));
   const [valor, setValor] = useState("");
@@ -26,8 +29,16 @@ export function Convertir({ prospecto, onCerrar, onConvertido }: { prospecto: Pr
     setGuardando(true);
     setError(null);
     try {
-      await convertirProspecto(token, prospecto.id, { titulo: titulo.trim(), valor: monto, cierre });
-      toast.success("Oportunidad creada en «Primer contacto».");
+      const { id } = await convertirProspecto(token, prospecto.id, { titulo: titulo.trim(), valor: monto, cierre });
+      let etapa = "DISCOVERY";
+      if (prospecto.etapa && prospecto.etapa !== etapa) {
+        // La oportunidad ya nació: si moverla falla, se queda en «Primer contacto» y se dice, sin crear otra.
+        await cambiarOportunidad(token, id, { etapa: prospecto.etapa }).then(
+          () => (etapa = prospecto.etapa!),
+          () => undefined,
+        );
+      }
+      toast.success(`Oportunidad creada en «${DESTINOS_DE_ETAPA.find((d) => d.id === etapa)?.etiqueta}».`);
       onConvertido();
     } catch (e) {
       setError(formatApiError(e, "No se pudo crear la oportunidad"));
@@ -38,7 +49,7 @@ export function Convertir({ prospecto, onCerrar, onConvertido }: { prospecto: Pr
   return (
     <Cajon
       titulo="Convertir en oportunidad"
-      subtitulo={`${quienEs(prospecto)} pasa al embudo`}
+      subtitulo={`${prospecto.quien} pasa al embudo`}
       onCerrar={onCerrar}
       pie={
         <>

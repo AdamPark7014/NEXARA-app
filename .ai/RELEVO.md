@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 23:05 México / 24-12 05:05 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). Ventas como la maqueta: embudo de tarjetas que se arrastran y los seguimientos que tocan hoy. En main, SIN DESPLEGAR. Sin migración.**
+  - Web (`/erp/ventas`): abre en el embudo con cinco columnas, Nuevo (prospectos y «Primer contacto»), Levantamiento, Cotizado, Negociación (incluye «Por cerrar» con su etiqueta) y Ganado del mes. La tarjeta se arrastra o se mueve desde su «···»; un prospecto soltado en otra columna se vuelve oportunidad ahí mismo. `?vista=prospectos` abre la lista. Al ganar, a quien puede abrir proyectos se le ofrece hacerlo.
+  - «Hoy toca dar seguimiento»: llamar, WhatsApp o correo, y «Hecho» para anotar qué dijo y agendar el siguiente.
+  - API: `GET crm/seguimientos` (los de hoy y los vencidos), `POST crm/seguimientos` (`tipo`, `cuando`, `nota`, `prospectoId` u `oportunidadId`; hay uno pendiente por asunto, el nuevo reemplaza al anterior) y `POST crm/seguimientos/:id/hecho` (`resultado`, `siguiente` opcional; repetirlo no duplica). Usan `CrmActivity`, que ya existía.
+  - Campos nuevos, nada se quitó: `crm/resumen` trae `seguimientosHoy` y `equipo`; `crm/embudo` trae `nuevos`, `ganadas` y `seguimiento` por tarjeta, y respeta `vista`; `crm/prospectos` trae `seguimiento` por fila.
+  - Pruebas: tipos en verde; CRM 59 en la API; Ventas 20 y textos 5 en la web. Arrastrar, agendar, cerrar un seguimiento y ganar, probados en navegador contra la API local. Claro y oscuro a 1440, 960 y 390.
+  - Plataformas: API y web hecho; Android e iOS PENDIENTE (lo lleva «Igualar la app con la web»): lista de «Hoy toca dar seguimiento» con Llamar, WhatsApp y Hecho, y agendar desde la oportunidad.
 - **23-12 22:52 México / 24-12 04:52 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). La base de las maquetas aprobadas en la web: colores, encabezado, cifras, barra de arriba y la franja de cada área. En main, SIN DESPLEGAR. Sin migración.**
   - OK de Adam (04:21 UTC del 24-12): «todas las maquetas que me acabas de hacer, sí te las apruebo continúa». No cubre publicar en el servidor. Lienzo: https://claude.ai/artifact/4E82ugei6tnTrDiYBB456z.
   - Paleta: la única de tema oscuro es la de `app/ui-firma.scss` (`body.dark`); se quitó el bloque de grafito de `ui-v2.scss` que la pisaba. El botón principal es de tinta (`--ui-accion*`), no verde: usa `variant="primary"` y no `background: var(--ui-brand)`.

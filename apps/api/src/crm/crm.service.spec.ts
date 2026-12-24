@@ -35,7 +35,29 @@ const OPORTUNIDAD = {
   lead: { id: 5, name: 'Ana Ruiz', company: 'Bodegas del Sur', email: 'ana@bodegas.mx', phone: '2221234567' },
 };
 
-function armar(o: { prospecto?: Record<string, unknown> | null; repetido?: Record<string, unknown> | null; oportunidad?: Record<string, unknown> | null; tomados?: number } = {}) {
+const SEGUIMIENTO = {
+  id: 300,
+  activityType: 'CALL',
+  dueDate: new Date('2026-12-15T18:00:00Z'),
+  description: 'Pidió precio de cableado',
+  ownerId: 40 as number | null,
+  owner: { id: 40, nombre: 'Vale Soto' },
+  leadId: 5 as number | null,
+  opportunityId: null as number | null,
+  lead: PROSPECTO as Record<string, unknown> | null,
+  opportunity: null as Record<string, unknown> | null,
+};
+
+function armar(
+  o: {
+    prospecto?: Record<string, unknown> | null;
+    repetido?: Record<string, unknown> | null;
+    oportunidad?: Record<string, unknown> | null;
+    seguimiento?: Record<string, unknown> | null;
+    tomados?: number;
+    cerrados?: number;
+  } = {},
+) {
   const prospecto = o.prospecto === undefined ? PROSPECTO : o.prospecto;
   const oportunidad = o.oportunidad === undefined ? OPORTUNIDAD : o.oportunidad;
   const prisma = {
@@ -55,6 +77,14 @@ function armar(o: { prospecto?: Record<string, unknown> | null; repetido?: Recor
       aggregate: jest.fn().mockResolvedValue({ _sum: { value: 350000 }, _count: 3 }),
     },
     salesOpportunityNote: { create: jest.fn().mockResolvedValue({}) },
+    crmActivity: {
+      findMany: jest.fn().mockResolvedValue([o.seguimiento ?? SEGUIMIENTO]),
+      findFirst: jest.fn().mockResolvedValue(o.seguimiento === undefined ? SEGUIMIENTO : o.seguimiento),
+      count: jest.fn().mockResolvedValue(3),
+      create: jest.fn().mockResolvedValue({ id: 301 }),
+      updateMany: jest.fn().mockResolvedValue({ count: o.cerrados ?? 1 }),
+    },
+    $transaction: jest.fn().mockImplementation((pasos: Promise<unknown>[]) => Promise.all(pasos)),
   };
   const prospectosSvc = {
     clientesConocidos: jest.fn().mockResolvedValue([{ vertiente: 'proyecto', id: 1, nombres: ['Bodegas del Sur'], correo: null, telefono: null }]),
@@ -170,8 +200,28 @@ describe('CrmService', () => {
       expect(r.columnas[2]).toMatchObject({ etapa: 'PROPOSAL', etiqueta: 'Cotización enviada', cuantas: 1, total: 200000, esperado: 100000 });
       expect(r.columnas[2].oportunidades[0]).toMatchObject({ id: 70, titulo: 'CCTV bodega norte', valor: 200000, quien: 'Ana Ruiz · Bodegas del Sur', lleva: { id: 40, nombre: 'Vale Soto' } });
 
+      prisma.salesOpportunity.findMany.mockClear();
       await servicio.embudo(COORD, EMPRESA, { vista: 'equipo' });
-      expect(prisma.salesOpportunity.findMany.mock.calls[1][0].where.ownerId).toBeUndefined();
+      expect(prisma.salesOpportunity.findMany.mock.calls[0][0].where.ownerId).toBeUndefined();
+    });
+
+    it('empieza en los prospectos nuevos: los míos y los que nadie ha tomado, con lo que sigue con cada uno', async () => {
+      const { prisma, servicio } = armar({ prospecto: { ...PROSPECTO, crmActivities: [SEGUIMIENTO] } });
+      const r = await servicio.embudo(VENDEDORA, EMPRESA, {});
+      expect(prisma.salesLead.findMany.mock.calls[0][0].where).toEqual({ companyId: EMPRESA, status: { in: ['NEW', 'NURTURING', 'QUALIFIED'] }, OR: [{ ownerId: 40 }, { ownerId: null }] });
+      expect(r.nuevos).toMatchObject({ cuantos: 2, prospectos: [{ id: 5, quien: 'Ana Ruiz · Bodegas del Sur', mensaje: 'Quiere 12 cámaras', mio: true, seguimiento: { id: 300, tipo: 'llamada' } }] });
+      prisma.salesLead.findMany.mockClear();
+      await servicio.embudo(VENDEDORA, EMPRESA, { vista: 'sin_dueno' });
+      expect(prisma.salesLead.findMany.mock.calls[0][0].where).toEqual({ companyId: EMPRESA, status: { in: ['NEW', 'NURTURING', 'QUALIFIED'] }, ownerId: null });
+    });
+
+    it('las ganadas son las de este mes, con su total', async () => {
+      const { prisma, servicio } = armar();
+      const r = await servicio.embudo(VENDEDORA, EMPRESA, {});
+      const donde = prisma.salesOpportunity.findMany.mock.calls[1][0].where;
+      expect(donde).toMatchObject({ stage: 'WON', ownerId: 40 });
+      expect(donde.closedAt.gte).toBeInstanceOf(Date);
+      expect(r.ganadas).toMatchObject({ cuantas: 1, total: 200000 });
     });
 
     it('mover de etapa pone su probabilidad', async () => {
@@ -198,9 +248,70 @@ describe('CrmService', () => {
     it('cuenta lo mío, lo que nadie ha tomado y lo que hay en el embudo', async () => {
       const { prisma, servicio } = armar();
       const r = await servicio.resumen(VENDEDORA, EMPRESA);
-      expect(r).toEqual({ prospectosMios: 2, prospectosSinDueno: 2, oportunidades: 3, valorAbierto: 350000, veEquipo: false });
+      expect(r).toEqual({ prospectosMios: 2, prospectosSinDueno: 2, oportunidades: 3, valorAbierto: 350000, seguimientosHoy: 3, veEquipo: false, equipo: null });
       expect(prisma.salesLead.count.mock.calls[0][0].where).toMatchObject({ ownerId: 40 });
       expect(prisma.salesLead.count.mock.calls[1][0].where).toMatchObject({ ownerId: null });
+    });
+  });
+
+  it('el resumen del equipo solo llega a quien ve al equipo', async () => {
+    const { servicio } = armar();
+    expect((await servicio.resumen(COORD, EMPRESA)).equipo).toEqual({ prospectos: 2, oportunidades: 3, valorAbierto: 350000, seguimientosHoy: 3 });
+  });
+
+  describe('seguimientos', () => {
+    const MANANA = () => new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+
+    it('trae lo de hoy y lo atrasado de lo que sigue abierto, con a quién buscar', async () => {
+      const { prisma, servicio } = armar();
+      const r = await servicio.seguimientos(VENDEDORA, EMPRESA, { vista: 'equipo' });
+      const donde = prisma.crmActivity.findMany.mock.calls[0][0].where;
+      // No ve al equipo: aunque lo pida, se le contesta con lo suyo.
+      expect(donde).toMatchObject({ companyId: EMPRESA, ownerId: 40, status: { in: ['PENDING', 'OVERDUE'] } });
+      expect(donde.OR).toHaveLength(2);
+      expect(r.filas[0]).toMatchObject({ id: 300, tipo: 'llamada', quien: 'Ana Ruiz · Bodegas del Sur', telefono: '2221234567', prospectoId: 5, oportunidadId: null, mio: true });
+    });
+
+    it('programar reemplaza al que estaba pendiente y queda a nombre de quien lleva el prospecto', async () => {
+      const { prisma, servicio } = armar();
+      const cuando = MANANA();
+      await servicio.programarSeguimiento(COORD, EMPRESA, { prospectoId: 5, tipo: 'visita', cuando, nota: 'Ver el lector' });
+      expect(prisma.crmActivity.updateMany).toHaveBeenCalledWith({ where: { companyId: EMPRESA, leadId: 5, opportunityId: null, status: { in: ['PENDING', 'OVERDUE'] } }, data: { status: 'CANCELLED' } });
+      expect(prisma.crmActivity.create.mock.calls[0][0].data).toMatchObject({ activityType: 'VISIT', description: 'Ver el lector', dueDate: new Date(cuando), leadId: 5, opportunityId: null, ownerId: 40, createdById: 50, companyId: EMPRESA });
+    });
+
+    it('no se programa sobre lo de otra persona, lo que nadie lleva, lo cerrado ni sin decir de qué', async () => {
+      const datos = { tipo: 'llamada', cuando: MANANA() };
+      await expect(armar().servicio.programarSeguimiento(DE_CAMPO, EMPRESA, { ...datos, prospectoId: 5 })).rejects.toThrow('Ese prospecto lo lleva otra persona.');
+      await expect(armar({ prospecto: { ...PROSPECTO, ownerId: null } }).servicio.programarSeguimiento(VENDEDORA, EMPRESA, { ...datos, prospectoId: 5 })).rejects.toThrow('tómalo primero');
+      await expect(armar({ oportunidad: { ...OPORTUNIDAD, stage: 'WON' } }).servicio.programarSeguimiento(VENDEDORA, EMPRESA, { ...datos, oportunidadId: 70 })).rejects.toThrow('ya se cerró');
+      await expect(armar().servicio.programarSeguimiento(VENDEDORA, EMPRESA, datos)).rejects.toThrow('de qué prospecto');
+      await expect(armar().servicio.programarSeguimiento(VENDEDORA, EMPRESA, { ...datos, prospectoId: 5, oportunidadId: 70 })).rejects.toThrow('de qué prospecto');
+    });
+
+    it('hecho: guarda qué dijo, el prospecto deja de ser nuevo y agenda el que sigue', async () => {
+      const { prisma, servicio } = armar();
+      const r = await servicio.seguimientoHecho(VENDEDORA, EMPRESA, 300, { resultado: 'Quiere visita', siguiente: { tipo: 'visita', cuando: MANANA() } });
+      expect(prisma.crmActivity.updateMany.mock.calls[0][0]).toMatchObject({ where: { id: 300 }, data: { status: 'COMPLETED', outcome: 'Quiere visita' } });
+      expect(prisma.salesLead.updateMany).toHaveBeenCalledWith({ where: { id: 5, status: 'NEW' }, data: { status: 'NURTURING' } });
+      expect(r).toEqual({ id: 300, siguiente: 301 });
+    });
+
+    it('doble toque: no se cierra dos veces ni se agenda doble', async () => {
+      const { prisma, servicio } = armar({ cerrados: 0 });
+      await expect(servicio.seguimientoHecho(VENDEDORA, EMPRESA, 300, { resultado: 'x', siguiente: { tipo: 'llamada', cuando: MANANA() } })).rejects.toThrow('ya estaba hecho');
+      expect(prisma.crmActivity.create).not.toHaveBeenCalled();
+    });
+
+    it('sin anotar qué dijo no se cierra; el de otra persona tampoco', async () => {
+      await expect(armar().servicio.seguimientoHecho(VENDEDORA, EMPRESA, 300, { resultado: '  ' })).rejects.toThrow('qué te dijo');
+      await expect(armar().servicio.seguimientoHecho(DE_CAMPO, EMPRESA, 300, { resultado: 'ok' })).rejects.toThrow('lo lleva otra persona');
+    });
+
+    it('al convertir el prospecto, lo agendado pasa a su oportunidad', async () => {
+      const { prisma, servicio } = armar();
+      await servicio.convertir(VENDEDORA, EMPRESA, 5, { titulo: 'CCTV' });
+      expect(prisma.crmActivity.updateMany).toHaveBeenCalledWith({ where: { leadId: 5, companyId: EMPRESA, opportunityId: null, status: { in: ['PENDING', 'OVERDUE'] } }, data: { opportunityId: 71 } });
     });
   });
 

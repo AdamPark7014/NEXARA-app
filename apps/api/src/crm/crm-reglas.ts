@@ -237,3 +237,61 @@ export function embudoDe<T extends OportunidadEnEmbudo>(oportunidades: T[]) {
     },
   };
 }
+
+// ── Seguimientos ──────────────────────────────────────────────────────────────
+
+/** Qué toca hacer con la persona. La llave viaja en español; en la base es `CrmActivityType`. */
+export const TIPOS_SEGUIMIENTO = {
+  llamada: { tipo: 'CALL', verbo: 'Llamar' },
+  whatsapp: { tipo: 'WHATSAPP', verbo: 'Escribir por WhatsApp' },
+  correo: { tipo: 'EMAIL', verbo: 'Mandar correo' },
+  visita: { tipo: 'VISIT', verbo: 'Visitar' },
+  reunion: { tipo: 'MEETING', verbo: 'Reunirse' },
+  otro: { tipo: 'TASK', verbo: 'Dar seguimiento' },
+} as const;
+export type TipoSeguimiento = keyof typeof TIPOS_SEGUIMIENTO;
+
+const esTipoSeguimiento = (v: unknown): v is TipoSeguimiento => Object.prototype.hasOwnProperty.call(TIPOS_SEGUIMIENTO, String(v));
+
+/** De la base a la llave que ven las pantallas. Un tipo que no es de ventas (nota) cae en «otro». */
+export const claveDeTipo = (tipo: string): TipoSeguimiento =>
+  (Object.keys(TIPOS_SEGUIMIENTO) as TipoSeguimiento[]).find((k) => TIPOS_SEGUIMIENTO[k].tipo === tipo) ?? 'otro';
+
+/** México no cambia de horario desde 2022: UTC-6 todo el año. */
+const DESFASE_MX_MS = 6 * 60 * 60 * 1000;
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/** El instante en que termina el día de hoy en México: hasta ahí «toca hoy». */
+export function finDeHoyMx(ahora = new Date()): Date {
+  const local = Math.floor((ahora.getTime() - DESFASE_MX_MS) / DIA_MS) * DIA_MS;
+  return new Date(local + DIA_MS + DESFASE_MX_MS);
+}
+
+/** El primer instante del mes en curso en México (las ganadas «de diciembre»). */
+export function inicioDeMesMx(ahora = new Date()): Date {
+  const local = new Date(ahora.getTime() - DESFASE_MX_MS);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) + DESFASE_MX_MS);
+}
+
+export type DatosSeguimiento = { tipo: TipoSeguimiento; cuando: Date; nota: string | null };
+
+/** Cuándo y cómo se vuelve a hablar con la persona. */
+export function limpiarSeguimiento(cuerpo: Record<string, unknown> | null | undefined, ahora = new Date()): { datos: DatosSeguimiento } | { error: string } {
+  const c = cuerpo ?? {};
+  if (!esTipoSeguimiento(c.tipo)) return { error: 'Di cómo le vas a dar seguimiento.' };
+  const cuando = typeof c.cuando === 'string' ? new Date(c.cuando) : new Date(NaN);
+  if (Number.isNaN(cuando.getTime())) return { error: 'Pon el día del seguimiento.' };
+  if (cuando.getTime() < finDeHoyMx(ahora).getTime() - DIA_MS) return { error: 'Ese día ya pasó.' };
+  if (cuando.getTime() > ahora.getTime() + 366 * DIA_MS) return { error: 'Pon una fecha dentro del próximo año.' };
+  return { datos: { tipo: c.tipo, cuando, nota: parrafo(c.nota, 1000) || null } };
+}
+
+/** Al terminarlo se anota qué dijo: la siguiente persona que abra el prospecto lo lee. */
+export function limpiarResultado(cuerpo: Record<string, unknown> | null | undefined, ahora = new Date()): { resultado: string; siguiente: DatosSeguimiento | null } | { error: string } {
+  const c = cuerpo ?? {};
+  const resultado = parrafo(c.resultado, 1000);
+  if (!resultado) return { error: 'Anota en una línea qué te dijo.' };
+  if (c.siguiente === undefined || c.siguiente === null) return { resultado, siguiente: null };
+  const s = limpiarSeguimiento(c.siguiente as Record<string, unknown>, ahora);
+  return 'error' in s ? s : { resultado, siguiente: s.datos };
+}

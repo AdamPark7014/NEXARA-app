@@ -1,10 +1,15 @@
 import {
   ETAPAS_ABIERTAS,
+  claveDeTipo,
   embudoDe,
   etiquetaEtapa,
+  finDeHoyMx,
+  inicioDeMesMx,
   limpiarCambioOportunidad,
   limpiarOportunidad,
   limpiarProspecto,
+  limpiarResultado,
+  limpiarSeguimiento,
   probabilidadDeEtapa,
   puedeVender,
   siguienteEstadoProspecto,
@@ -142,6 +147,36 @@ describe('crm-reglas', () => {
       ]);
       expect(r.columnas[2].oportunidades.map((o) => o.id)).toEqual([2, 3]);
       expect(r.abierto).toEqual({ cuantas: 3, total: 350000, esperado: 135000 });
+    });
+  });
+
+  describe('seguimientos', () => {
+    // 23-12 a las 22:30 en México = 24-12 04:30 UTC.
+    const NOCHE = new Date('2026-12-24T04:30:00Z');
+
+    it('«hoy» es el día de México, también de noche', () => {
+      expect(finDeHoyMx(NOCHE).toISOString()).toBe('2026-12-24T06:00:00.000Z');
+      expect(finDeHoyMx(new Date('2026-12-24T06:00:00Z')).toISOString()).toBe('2026-12-25T06:00:00.000Z');
+      expect(inicioDeMesMx(new Date('2027-01-01T03:00:00Z')).toISOString()).toBe('2026-12-01T06:00:00.000Z');
+    });
+
+    it('pide cómo y cuándo; el mismo día se vale, ayer no', () => {
+      expect(limpiarSeguimiento({ tipo: 'llamada', cuando: '2026-12-23T18:00:00Z', nota: '  Precio ' }, NOCHE)).toEqual({ datos: { tipo: 'llamada', cuando: new Date('2026-12-23T18:00:00Z'), nota: 'Precio' } });
+      expect(limpiarSeguimiento({ tipo: 'llamada', cuando: '2026-12-22T18:00:00Z' }, NOCHE)).toEqual({ error: 'Ese día ya pasó.' });
+      expect(limpiarSeguimiento({ tipo: 'llamada', cuando: '2029-01-01T18:00:00Z' }, NOCHE)).toHaveProperty('error');
+      expect(limpiarSeguimiento({ tipo: 'llamada' }, NOCHE)).toEqual({ error: 'Pon el día del seguimiento.' });
+      expect(limpiarSeguimiento({ tipo: 'constructor', cuando: '2026-12-24T18:00:00Z' }, NOCHE)).toHaveProperty('error');
+    });
+
+    it('al cerrarlo se anota qué dijo; el siguiente es opcional pero, si va, completo', () => {
+      expect(limpiarResultado({ resultado: 'Quiere visita' }, NOCHE)).toEqual({ resultado: 'Quiere visita', siguiente: null });
+      expect(limpiarResultado({ resultado: '' }, NOCHE)).toHaveProperty('error');
+      expect(limpiarResultado({ resultado: 'ok', siguiente: { tipo: 'visita' } }, NOCHE)).toEqual({ error: 'Pon el día del seguimiento.' });
+    });
+
+    it('un tipo viejo que no es de ventas se lee como «otro»', () => {
+      expect(claveDeTipo('VISIT')).toBe('visita');
+      expect(claveDeTipo('NOTE')).toBe('otro');
     });
   });
 });

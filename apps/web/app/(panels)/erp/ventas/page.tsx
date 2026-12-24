@@ -1,16 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented, Tabs } from "@/components/base";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import GroupOutlinedIcon from "@mui/icons-material/GroupOutlined";
+import OutlinedFlagRoundedIcon from "@mui/icons-material/OutlinedFlagRounded";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import { Alert, Button, ButtonLink, FilterChip, FilterChips, FranjaVertiente, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented, Stat, StatRow } from "@/components/base";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { montoCorto } from "@/lib/direccion-api";
 import { sinActividades } from "@/lib/platform-accounts";
+import { seccionesDeComercial } from "@/lib/secciones-de-area";
+import { canUserAccessPath } from "@/lib/user-access";
 import { quienEs } from "@/lib/operativo-api";
 import {
   cambiarOportunidad,
   cambiarProspecto,
   listarProspectosVenta,
+  listarSeguimientos,
   mandarProspectoVenta,
   resumenVentas,
   tomarProspecto,
@@ -21,13 +30,16 @@ import {
   type ProspectoVenta,
   type ProspectosVenta,
   type ResumenVentas,
+  type SeguimientoPendiente,
   type VistaVentas,
 } from "@/lib/ventas-api";
 import { MandarProspecto, type Envio } from "../operativo/_componentes/Prospectos";
-import { Convertir, Motivo } from "./_componentes/Dialogos";
-import EmbudoVentas from "./_componentes/EmbudoVentas";
+import { Convertir, Motivo, type PorConvertir } from "./_componentes/Dialogos";
+import { CerrarSeguimiento, ProgramarSeguimiento } from "./_componentes/DialogosSeguimiento";
+import EmbudoVentas, { type DeSeguimiento } from "./_componentes/EmbudoVentas";
 import ListaProspectosVenta from "./_componentes/ListaProspectosVenta";
 import NuevoProspecto from "./_componentes/NuevoProspecto";
+import SeguimientosDeHoy from "./_componentes/SeguimientosDeHoy";
 import s from "./ventas.module.css";
 
 type Seccion = "prospectos" | "embudo";
@@ -50,12 +62,16 @@ const VACIO: Record<EstadoProspectos, Record<VistaVentas, { title: string; descr
   },
 };
 
-/** Ventas (9.1 y 9.2): los prospectos de quien vende y su embudo. Cada quien ve lo suyo; coordinación y dirección, al equipo. */
+/**
+ * Comercial › Prospectos (9.1 y 9.2, con la maqueta aprobada el 24-12-2026): abre en el embudo, que empieza en los prospectos
+ * nuevos y termina en lo ganado del mes, con lo que hoy toca dar seguimiento. Cada quien ve lo suyo; coordinación y dirección,
+ * al equipo. `?vista=prospectos` abre la lista, con perdidos y convertidos.
+ */
 export default function VentasPage() {
   const { user, token } = useUser();
   // Dirección no prospecta: abre viendo al equipo.
   const soloSupervisa = sinActividades(user);
-  const [seccion, setSeccion] = useState<Seccion>("prospectos");
+  const [seccion, setSeccion] = useState<Seccion>("embudo");
   const [vista, setVista] = useState<VistaVentas>(soloSupervisa ? "equipo" : "mios");
   const [estado, setEstado] = useState<EstadoProspectos>("abiertos");
   const [buscar, setBuscar] = useState("");
@@ -63,14 +79,24 @@ export default function VentasPage() {
   const [resumen, setResumen] = useState<ResumenVentas | null>(null);
   const [prospectos, setProspectos] = useState<ProspectosVenta | null>(null);
   const [embudo, setEmbudo] = useState<Embudo | null>(null);
+  const [seguimientos, setSeguimientos] = useState<SeguimientoPendiente[] | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nuevo, setNuevo] = useState(false);
-  const [convertir, setConvertir] = useState<ProspectoVenta | null>(null);
+  const [convertir, setConvertir] = useState<PorConvertir | null>(null);
   const [perder, setPerder] = useState<ProspectoVenta | null>(null);
   const [envio, setEnvio] = useState<Envio | null>(null);
   const [perderOportunidad, setPerderOportunidad] = useState<OportunidadTarjeta | null>(null);
-  const [ocupado, setOcupado] = useState<number | null>(null);
+  const [agendar, setAgendar] = useState<DeSeguimiento | null>(null);
+  const [cerrarSeguimiento, setCerrarSeguimiento] = useState<SeguimientoPendiente | null>(null);
+  /** La última que se ganó: se ofrece abrir su proyecto. */
+  const [ganada, setGanada] = useState<OportunidadTarjeta | null>(null);
+  /** Lo que está guardando un cambio: `p5` (prospecto) u `o70` (oportunidad). */
+  const [ocupado, setOcupado] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("vista") === "prospectos") setSeccion("prospectos");
+  }, []);
 
   // La búsqueda espera a que dejes de teclear: no un viaje al servidor por letra.
   useEffect(() => {
@@ -79,8 +105,6 @@ export default function VentasPage() {
   }, [buscar]);
 
   const veEquipo = Boolean(resumen?.veEquipo);
-  // El embudo no tiene «sin dueño»: toda oportunidad nace con quien la lleva.
-  const vistaEmbudo: VistaVentas = vista === "equipo" ? "equipo" : "mios";
 
   const cargarResumen = useCallback(async () => {
     if (!token) return;
@@ -96,14 +120,21 @@ export default function VentasPage() {
     setCargando(true);
     setError(null);
     try {
-      if (seccion === "embudo") setEmbudo(await verEmbudo(token, { vista: vistaEmbudo }));
-      else setProspectos(await listarProspectosVenta(token, { vista, estado, buscar: buscarYa }));
+      if (seccion === "embudo") {
+        const [e, hoy] = await Promise.all([
+          verEmbudo(token, { vista }),
+          // Lo de hoy es un extra: si falla, el embudo se ve igual.
+          listarSeguimientos(token, { vista }).catch(() => null),
+        ]);
+        setEmbudo(e);
+        setSeguimientos(hoy?.filas ?? null);
+      } else setProspectos(await listarProspectosVenta(token, { vista, estado, buscar: buscarYa }));
     } catch (e) {
       setError(formatApiError(e, "No se pudo cargar Ventas"));
     } finally {
       setCargando(false);
     }
-  }, [token, seccion, vista, vistaEmbudo, estado, buscarYa]);
+  }, [token, seccion, vista, estado, buscarYa]);
 
   useEffect(() => {
     void cargar();
@@ -123,12 +154,13 @@ export default function VentasPage() {
     setError(null);
     if (v === "embudo") setProspectos(null);
     else setEmbudo(null);
+    window.history.replaceState(window.history.state, "", v === "embudo" ? window.location.pathname : `${window.location.pathname}?vista=prospectos`);
   };
 
   /** Un cambio de un toque sobre un prospecto: mientras guarda, sus botones esperan. */
-  const conProspecto = async (p: ProspectoVenta, hacer: (t: string) => Promise<unknown>, listo: string): Promise<boolean> => {
+  const conProspecto = async (p: { id: number }, hacer: (t: string) => Promise<unknown>, listo: string): Promise<boolean> => {
     if (!token || ocupado != null) return false;
-    setOcupado(p.id);
+    setOcupado(`p${p.id}`);
     try {
       await hacer(token);
       toast.success(listo);
@@ -145,8 +177,8 @@ export default function VentasPage() {
   };
 
   // Lo tomado pasa a «Míos»: ahí es donde sigue el trabajo.
-  const tomar = (p: ProspectoVenta) => {
-    void conProspecto(p, (t) => tomarProspecto(t, p.id), `${quienEs(p)} queda a tu nombre.`).then((ok) => {
+  const tomar = (p: { id: number }, quien: string) => {
+    void conProspecto(p, (t) => tomarProspecto(t, p.id), `${quien} queda a tu nombre.`).then((ok) => {
       if (ok) setVista("mios");
     });
   };
@@ -158,10 +190,14 @@ export default function VentasPage() {
       return;
     }
     if (!token || ocupado != null) return;
-    setOcupado(o.id);
+    setOcupado(`o${o.id}`);
+    setGanada(null);
     try {
       await cambiarOportunidad(token, o.id, { etapa });
-      if (etapa === "WON") toast.success(`Ganada: ${o.titulo}.`);
+      if (etapa === "WON") {
+        toast.success(`Ganada: ${o.titulo}.`);
+        setGanada(o);
+      }
       refrescar();
     } catch (e) {
       toast.error(formatApiError(e, "No se pudo mover la oportunidad"));
@@ -172,83 +208,150 @@ export default function VentasPage() {
 
   const filas = prospectos?.filas ?? null;
   const tieneBusqueda = Boolean(buscarYa.trim());
-  const sinOportunidades = seccion === "embudo" && embudo != null && embudo.abierto.cuantas === 0;
+  const sinOportunidades = embudo != null && embudo.abierto.cuantas === 0 && !embudo.nuevos?.cuantos && !embudo.ganadas?.cuantas;
   const vacio = !cargando && !error && (seccion === "embudo" ? sinOportunidades : (filas?.length ?? 0) === 0);
 
   const accionPrincipal = (
-    <Button variant="primary" onClick={() => setNuevo(true)}>
+    <Button variant="primary" iconStart={<AddRoundedIcon />} onClick={() => setNuevo(true)}>
       Nuevo prospecto
     </Button>
   );
 
   const vacioTexto =
     seccion === "embudo"
-      ? { title: "Sin oportunidades abiertas", description: "Cuando un prospecto vaya en serio, conviértelo en oportunidad y aparecerá aquí con su etapa." }
+      ? { title: vista === "sin_dueno" ? "Nada sin dueño" : "Tu embudo está vacío", description: vista === "sin_dueno" ? VACIO.abiertos.sin_dueno.description : "Da de alta a quien puede comprarnos: aparece en «Nuevo» y avanza por etapas hasta ganarse." }
       : tieneBusqueda
         ? { title: "Nada con esa búsqueda", description: "Prueba con otro nombre, empresa, correo o teléfono." }
         : VACIO[estado][vista];
 
-  const vistas = [
-    { id: "mios" as const, label: "Míos" },
-    ...(seccion === "prospectos" ? [{ id: "sin_dueno" as const, label: "Sin dueño", count: resumen?.prospectosSinDueno || undefined }] : []),
-    ...(veEquipo ? [{ id: "equipo" as const, label: "Equipo" }] : []),
-  ];
+  // Las cifras siguen a lo que se está viendo: lo de todo el equipo o lo propio.
+  const deEquipo = vista === "equipo" && Boolean(resumen?.equipo);
+  const cifras = resumen
+    ? deEquipo
+      ? resumen.equipo!
+      : { prospectos: resumen.prospectosMios, oportunidades: resumen.oportunidades, valorAbierto: resumen.valorAbierto, seguimientosHoy: resumen.seguimientosHoy ?? null }
+    : null;
+  const cuenta = (prospectos: number, oportunidades: number) => (seccion === "embudo" ? prospectos + oportunidades : prospectos);
+  const chips = (
+    <FilterChips ariaLabel="De quién">
+      <FilterChip active={vista === "mios"} dot="info" count={resumen ? cuenta(resumen.prospectosMios, resumen.oportunidades) || undefined : undefined} onClick={() => setVista("mios")}>
+        Míos
+      </FilterChip>
+      <FilterChip active={vista === "sin_dueno"} dot="warning" count={resumen?.prospectosSinDueno} onClick={() => setVista("sin_dueno")}>
+        Sin dueño
+      </FilterChip>
+      {veEquipo ? (
+        <FilterChip active={vista === "equipo"} dot="neutral" count={resumen?.equipo ? cuenta(resumen.equipo.prospectos, resumen.equipo.oportunidades) || undefined : undefined} onClick={() => setVista("equipo")}>
+          Equipo
+        </FilterChip>
+      ) : null}
+    </FilterChips>
+  );
+  const abreProyectos = canUserAccessPath(user, "/erp/proyectos/nuevo");
 
   return (
     <>
       <ModulePage
-        title="Ventas"
+        franja={
+          <FranjaVertiente
+            clave="comercial"
+            activa="prospectos"
+            secciones={seccionesDeComercial(user, { aqui: "prospectos", cuentas: { prospectos: resumen ? (resumen.equipo?.prospectos ?? resumen.prospectosMios) : null } })}
+          />
+        }
+        title={seccion === "embudo" ? "Embudo de ventas" : "Prospectos"}
+        area="Comercial · Prospectos"
         description={soloSupervisa ? "Los prospectos del equipo y lo que está por cerrar" : "Tus prospectos y lo que estás por cerrar"}
-        primaryAction={accionPrincipal}
-        tabs={
-          <Tabs<Seccion>
-            ariaLabel="Secciones de Ventas"
+        secondaryActions={
+          <Segmented<Seccion>
+            ariaLabel="Cómo verlos"
             value={seccion}
             onChange={cambiarSeccion}
-            todasVisibles
             items={[
-              { id: "prospectos", label: "Prospectos", count: resumen?.prospectosMios },
-              { id: "embudo", label: "Embudo", count: resumen?.oportunidades },
+              { id: "prospectos", label: "Prospectos" },
+              { id: "embudo", label: "Embudo" },
             ]}
           />
         }
+        primaryAction={accionPrincipal}
+        stats={
+          <StatRow cols={4} ariaLabel={deEquipo ? "Cifras del equipo" : "Tus cifras"}>
+            <Stat label="prospectos abiertos" value={cifras?.prospectos ?? 0} loading={!cifras} icon={<GroupOutlinedIcon />} iconTone="info" />
+            <Stat
+              label="en juego"
+              value={montoCorto(cifras?.valorAbierto ?? 0)}
+              title={cifras?.oportunidades === 1 ? "1 oportunidad abierta" : `${cifras?.oportunidades ?? 0} oportunidades abiertas`}
+              loading={!cifras}
+              icon={<PaymentsOutlinedIcon />}
+              iconTone="violet"
+            />
+            <Stat
+              label="sin dueño"
+              value={resumen?.prospectosSinDueno ?? 0}
+              loading={!resumen}
+              icon={<OutlinedFlagRoundedIcon />}
+              iconTone="warning"
+              onClick={() => setVista("sin_dueno")}
+              ariaLabel={`Ver los ${resumen?.prospectosSinDueno ?? 0} prospectos sin dueño`}
+            />
+            <Stat label="seguimientos vencen hoy" value={cifras?.seguimientosHoy ?? "—"} loading={!cifras} icon={<AccessTimeRoundedIcon />} iconTone="danger" />
+          </StatRow>
+        }
         before={
-          error ? (
-            <Alert tone="danger" role="alert" action={<LinkButton onClick={refrescar}>Reintentar</LinkButton>}>
-              {error}
-            </Alert>
+          error || ganada ? (
+            <>
+              {error ? (
+                <Alert tone="danger" role="alert" action={<LinkButton onClick={refrescar}>Reintentar</LinkButton>}>
+                  {error}
+                </Alert>
+              ) : null}
+              {ganada && !error ? (
+                <Alert
+                  tone="success"
+                  role="status"
+                  action={
+                    <>
+                      {abreProyectos ? (
+                        <ButtonLink size="sm" href="/erp/proyectos/nuevo">
+                          Abrir su proyecto
+                        </ButtonLink>
+                      ) : null}
+                      <LinkButton onClick={() => setGanada(null)}>Listo</LinkButton>
+                    </>
+                  }
+                >
+                  Ganaste «{ganada.titulo}» de {ganada.quien}. {abreProyectos ? "Abre su proyecto para arrancar la obra." : "Avisa a quien abre los proyectos."}
+                </Alert>
+              ) : null}
+            </>
           ) : null
         }
         toolbar={
-          seccion === "prospectos" || vistas.length > 1 ? (
+          seccion === "prospectos" ? (
             <ModuleToolbar
-              search={
-                seccion === "prospectos" ? (
-                  <SearchInput placeholder="Buscar por nombre, empresa, correo o teléfono" aria-label="Buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-                ) : undefined
-              }
+              search={<SearchInput placeholder="Buscar por nombre, empresa, correo o teléfono" aria-label="Buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />}
+              chips={chips}
               end={
-                <span className={s.filtros}>
-                  {vistas.length > 1 ? (
-                    <Segmented<VistaVentas> ariaLabel="De quién" value={seccion === "embudo" ? vistaEmbudo : vista} onChange={setVista} items={vistas} />
-                  ) : null}
-                  {seccion === "prospectos" ? (
-                    <Segmented<EstadoProspectos>
-                      ariaLabel="Estado de los prospectos"
-                      value={estado}
-                      onChange={setEstado}
-                      items={[
-                        { id: "abiertos", label: "Abiertos" },
-                        { id: "perdidos", label: "Perdidos" },
-                        { id: "convertidos", label: "Convertidos" },
-                      ]}
-                    />
-                  ) : null}
-                </span>
+                <Segmented<EstadoProspectos>
+                  ariaLabel="Estado de los prospectos"
+                  value={estado}
+                  onChange={setEstado}
+                  items={[
+                    { id: "abiertos", label: "Abiertos" },
+                    { id: "perdidos", label: "Perdidos" },
+                    { id: "convertidos", label: "Convertidos" },
+                  ]}
+                />
               }
             />
-          ) : undefined
+          ) : (
+            <div className={s.barra}>
+              {chips}
+              <span className={s.pistaArrastre}>Arrastra una tarjeta para moverla de etapa.</span>
+            </div>
+          )
         }
+        card={seccion === "prospectos" || (!embudo && cargando) || vacio}
         loading={cargando && (seccion === "embudo" ? !embudo : !filas)}
         empty={vacio}
         emptyState={{ ...vacioTexto, tone: "neutral", action: tieneBusqueda && seccion === "prospectos" ? undefined : accionPrincipal }}
@@ -256,16 +359,28 @@ export default function VentasPage() {
       >
         {seccion === "embudo" ? (
           embudo ? (
-            <EmbudoVentas embudo={embudo} ocupada={ocupado} onMover={(o, etapa) => void mover(o, etapa)} />
+            <>
+              <EmbudoVentas
+                embudo={embudo}
+                ocupada={ocupado}
+                soloLectura={soloSupervisa}
+                onMover={(o, etapa) => void mover(o, etapa)}
+                onTomar={(p) => tomar(p, p.quien)}
+                onConvertir={(p, etapa) => setConvertir({ id: p.id, quien: p.quien, mensaje: p.mensaje, etapa })}
+                onSeguimiento={setAgendar}
+                onVerProspectos={() => cambiarSeccion("prospectos")}
+              />
+              {seguimientos ? <SeguimientosDeHoy filas={seguimientos} deEquipo={vista === "equipo" && veEquipo} onHecho={setCerrarSeguimiento} /> : null}
+            </>
           ) : null
         ) : (
           <ListaProspectosVenta
             filas={filas ?? []}
             puedes={prospectos?.puedes ?? { proyecto: false, servicio: false }}
             veEquipo={veEquipo}
-            ocupado={ocupado}
-            onTomar={tomar}
-            onConvertir={setConvertir}
+            ocupado={ocupado?.startsWith("p") ? Number(ocupado.slice(1)) : null}
+            onTomar={(p) => tomar(p, quienEs(p))}
+            onConvertir={(p) => setConvertir({ id: p.id, quien: quienEs(p), mensaje: p.mensaje })}
             onPerder={setPerder}
             onReabrir={reabrir}
             onMandar={(p, c) => setEnvio({ prospecto: p, cliente: c })}
@@ -278,7 +393,6 @@ export default function VentasPage() {
           onCerrar={() => setNuevo(false)}
           onCreado={() => {
             setNuevo(false);
-            setSeccion("prospectos");
             setVista("mios");
             setEstado("abiertos");
             refrescar();
@@ -291,8 +405,31 @@ export default function VentasPage() {
           onCerrar={() => setConvertir(null)}
           onConvertido={() => {
             setConvertir(null);
-            void cargarResumen();
-            cambiarSeccion("embudo");
+            if (seccion === "embudo") refrescar();
+            else {
+              void cargarResumen();
+              cambiarSeccion("embudo");
+            }
+          }}
+        />
+      ) : null}
+      {agendar ? (
+        <ProgramarSeguimiento
+          de={agendar}
+          onCerrar={() => setAgendar(null)}
+          onGuardado={() => {
+            setAgendar(null);
+            refrescar();
+          }}
+        />
+      ) : null}
+      {cerrarSeguimiento ? (
+        <CerrarSeguimiento
+          seguimiento={cerrarSeguimiento}
+          onCerrar={() => setCerrarSeguimiento(null)}
+          onGuardado={() => {
+            setCerrarSeguimiento(null);
+            refrescar();
           }}
         />
       ) : null}
