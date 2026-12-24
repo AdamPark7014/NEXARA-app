@@ -145,7 +145,7 @@ private struct HojaNuevaOrden: View {
                 NxFechaCampo(label: "¿Cuándo llega? (opcional)", value: $f.llega, fondoEtiqueta: NxColors.elevada)
                 Text("Total \(NxFormat.mxn(OrdenCompraReglas.total(f)))")
                     .font(.headline)
-                    .foregroundStyle(NxColors.slate)
+                    .foregroundStyle(NxColors.fg)
             }
         }
         .onChange(of: f) { _, _ in modelo.error = nil }
@@ -254,13 +254,13 @@ private struct FichaDeOrden: View {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(orden.supplier?.name ?? "Proveedor")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(NxColors.slate)
+                    .foregroundStyle(NxColors.fg)
                 Text([orden.poNumber ?? "", total].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(NxColors.muted)
                 Text(partidas)
                     .font(.subheadline)
-                    .foregroundStyle(NxColors.slate)
+                    .foregroundStyle(NxColors.fg)
                 if let llega = orden.expectedDate {
                     Text("Llega el \(NxFormat.fechaLegible(String(llega.prefix(10))))")
                         .font(.footnote)
