@@ -19,6 +19,7 @@ import { esNoCumplida } from '../activities/incumplimiento.js';
 import { evidenceProgressPct } from '../activities/evidence/evidence-flow.helpers.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import type { Prisma } from '@prisma/client';
+import { esActividadDeCotizacion } from '../cotizaciones/actividad-de-cotizacion.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { isCeoEquivalentEmail, sinChecador } from '../common/platform-accounts.js';
@@ -1392,7 +1393,8 @@ export class MyActivitiesService {
    * Dirección general no usa esta cola.
    */
   async selfCreate(viewer: MyActivitiesViewer, companyId: number | null, dto: CreateActivityDto, opciones: { tiempoFijoMin?: number } = {}) {
-    this.assertNotCeo(viewer);
+    // Dirección no lleva cola de actividades, pero sí cotiza, y toda cotización sale de su actividad.
+    if (!esActividadDeCotizacion(dto)) this.assertNotCeo(viewer);
     const propia = {
       ...dto,
       responsableId: viewer.id,

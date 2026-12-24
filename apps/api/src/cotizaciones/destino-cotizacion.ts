@@ -59,3 +59,15 @@ export const SOLO_SIN_DESTINO = {
   destino: null,
   proyectos: { none: { deletedAt: null } },
 } as const;
+
+/** Lo que se necesita saber del cliente de la cotización para decidir su destino sin preguntar. */
+export type ClienteDeLaCotizacion = { id: number; nombre: string; soloComercial: boolean };
+
+/**
+ * Un cliente nuevo, que solo es comercial (sin Servicios ni proyectos), no tiene a dónde elegir: su destino es él mismo
+ * como cliente final. Antes la pantalla mandaba a darlo de alta en otro módulo y la cotización no podía salir (24-12-2026).
+ * Con Servicios o proyectos de por medio sí hay que decir para qué es.
+ */
+export function vaASuClienteFinal(c: ClienteDeLaCotizacion | null | undefined): boolean {
+  return c?.soloComercial === true;
+}

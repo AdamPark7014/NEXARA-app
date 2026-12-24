@@ -78,7 +78,7 @@ import {
 import { clientesParecidos } from './clientes-parecidos.js';
 import { padronParaComparar } from './clientes-parecidos.service.js';
 import { checkUrlAccess } from '../common/rbac/url-matrix.js';
-import type { RoleKey } from '../common/rbac/roles.v2.js';
+import { puedeCotizar, type RoleKey } from '../common/rbac/roles.v2.js';
 import { workClock, workDayStart, workMonthStart, workYearStart } from '../common/time/workday.js';
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { pdfFecha } from '../common/pdf/nexara-pdf-theme.js';
@@ -566,7 +566,9 @@ export class VentasService {
       await this.assertCanManageClients(user);
       // Dar de alta un cliente ya inactivo equivale a desactivarlo.
       if (isInactiveClientStatus(dto.status)) this.assertCanDeactivateClient(user);
-      this.assertCanUseSectors(user, sectores);
+      // Quien cotiza da de alta al cliente de su cotización aunque el padrón lo tenga en otra sección (Luis: servicios).
+      const deSuCotizacion = puedeCotizar(user?.roleKey) && sectores.length === 1 && sectores[0] === 'COMERCIAL';
+      if (!deSuCotizacion) this.assertCanUseSectors(user, sectores);
     }
     const ownerId = this.resolveOwnerForWrite(minima ? undefined : dto.ownerId, user);
     const resolvedCompanyId = await resolveRequiredCompanyId(this.prisma, companyId);

@@ -33,6 +33,11 @@ export function tituloActividadDeCotizacion(c: { quoteNumber: string; clientComp
   return partes.join(' ').slice(0, 200);
 }
 
+/** ¿Es la actividad que crea «Nueva cotización» (web y apps la titulan «Cotización …»)? */
+export function esActividadDeCotizacion(a: { titulo?: string | null; coreKind?: string | null }): boolean {
+  return a.coreKind === 'comercial' && /^\s*cotizaci/i.test(a.titulo ?? '');
+}
+
 /** Estados de una actividad que ya se inició (foto de entrada tomada) o ya se terminó. */
 const INICIADAS = ['En Proceso', 'Por Validar', 'Finalizada'];
 

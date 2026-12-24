@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
-import { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
+import { CreateMyActivityDto } from './dto/create-my-activity.dto.js';
 import { TiemposActividadService } from '../activities/tiempos-actividad.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -231,7 +231,7 @@ export class MeController {
   createMyActivity(
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
-    @Body() body: CreateActivityDto,
+    @Body() body: CreateMyActivityDto,
   ) {
     if (!user?.id || user?.isClient || user?.isBranchUser) {
       throw new UnauthorizedException('Token de usuario inválido');

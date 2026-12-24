@@ -1,5 +1,6 @@
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
-import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino } from './destino-cotizacion.js';
+import { seccionesDelCliente } from '../activities/seccion-del-cliente.js';
+import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino, vaASuClienteFinal, type ClienteDeLaCotizacion } from './destino-cotizacion.js';
 import {
   BadRequestException,
   ConflictException,
@@ -197,12 +198,68 @@ export class CotizacionesService {
    * dio origen a un proyecto ya lo tiene aunque no lo lleve escrito (el alta de proyecto desde la cotización no lo
    * escribe). El borrador sigue libre en Cotizaciones.
    */
-  private async exigirDestinoParaSalir(quote: { id: number; destino?: unknown; companyId?: number | null }) {
+  private async exigirDestinoParaSalir(quote: { id: number; destino?: unknown; companyId?: number | null; salesClientId?: number | null }) {
     if (tieneDestino(quote)) return;
     if (!(await this.exigeDestino(quote.companyId ?? null))) return;
     const nacidos = await this.db.operationalProject.count({ where: { cotizacionId: quote.id, deletedAt: null } });
     if (nacidos > 0) return;
+    // Solo comercial: sale, y al quedar enviada o aprobada se le pone su cliente final (`ponerSuDestino`).
+    if (vaASuClienteFinal(await this.clienteDeLaCotizacion(quote))) return;
     throw new BadRequestException(MENSAJE_FALTA_DESTINO);
+  }
+
+  /** Ya salió (o se aprobó) sin destino escrito: si su cliente solo es comercial, queda en su propio cliente final. */
+  private async ponerSuDestino(quote: { id: number; destino?: unknown; companyId?: number | null; salesClientId?: number | null }, actorId?: number | null) {
+    try {
+      if (tieneDestino(quote) || !quote.companyId) return;
+      const cliente = await this.clienteDeLaCotizacion(quote);
+      if (!cliente || !vaASuClienteFinal(cliente)) return;
+      if ((await this.db.operationalProject.count({ where: { cotizacionId: quote.id, deletedAt: null } })) > 0) return;
+      await this.mandarASuClienteFinal(quote.id, Number(quote.companyId), cliente, actorId ?? null);
+    } catch (error) {
+      // Ya salió al cliente: que falle su liga no la regresa; se puede mandar a mano con «Mandar a…».
+      console.error('La cotización quedó sin su cliente final:', error);
+    }
+  }
+
+  /** El cliente del padrón de la cotización y si solo es comercial. null: sin cliente, o no se pudo saber (se pregunta). */
+  private async clienteDeLaCotizacion(quote: { companyId?: number | null; salesClientId?: number | null }): Promise<ClienteDeLaCotizacion | null> {
+    const companyId = Number(quote.companyId) || 0;
+    if (!quote.salesClientId || !companyId) return null;
+    try {
+      const c = await this.db.salesClient.findFirst({
+        where: { id: quote.salesClientId, companyId },
+        select: { id: true, name: true, tipo: true, serviceClientId: true, sectors: { select: { sector: true } } },
+      });
+      if (!c) return null;
+      const tipos = [String(c.tipo), ...(c.sectors ?? []).map((x) => String(x.sector))];
+      const secciones = c.serviceClientId ? await seccionesDelCliente(this.db, c.serviceClientId, companyId) : null;
+      const soloComercial = tipos.every((t) => t === 'COMERCIAL') && !secciones?.servicios && !secciones?.proyectos;
+      return { id: c.id, nombre: c.name, soloComercial };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Lo mismo que «Mandar a… cliente final», con el cliente de la propia cotización (el suyo si ya existe; si no, se crea). */
+  private async mandarASuClienteFinal(id: number, companyId: number, cliente: ClienteDeLaCotizacion, actorId: number | null) {
+    const suyo = await this.db.clienteFinal.findFirst({
+      where: { companyId, origenSalesClientId: cliente.id },
+      orderBy: { id: 'asc' },
+      select: { id: true, archivadoAt: true },
+    });
+    const final =
+      suyo ??
+      (await this.db.clienteFinal.create({
+        data: { companyId, nombre: cliente.nombre.trim().slice(0, 200) || 'Cliente', origenSalesClientId: cliente.id, createdById: actorId },
+        select: { id: true, archivadoAt: true },
+      }));
+    if (final.archivadoAt) await this.db.clienteFinal.update({ where: { id: final.id }, data: { archivadoAt: null } });
+    await this.db.cotizacion.update({
+      where: { id },
+      data: { destino: 'OPERATIVO', clienteFinalId: final.id, proyectoId: null, servicioClienteId: null, destinoAt: new Date(), destinoPorId: actorId },
+    });
+    await this.actividadDeCotizacion?.moverConSuCotizacion(id).catch(() => 0);
   }
 
   private get db() {
@@ -700,7 +757,8 @@ export class CotizacionesService {
       cadenaParticipantes: cadena,
       hilo,
       /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. La web lo pone entre «lo que falta». */
-      faltaDestino: faltaDestinoPara(quote, exigeDestino, !!hilo?.proyecto),
+      // Un cliente solo comercial no tiene a dónde elegir: al salir queda en su propio cliente final.
+      faltaDestino: faltaDestinoPara(quote, exigeDestino, !!hilo?.proyecto) && !vaASuClienteFinal(await this.clienteDeLaCotizacion(quote)),
       // Envío interno: a quién le toca ahora, quién se la pasó y con qué nota. No va en el PDF.
       asignadoA: quote.asignadoA
         ? {
@@ -912,7 +970,7 @@ export class CotizacionesService {
     // Salir al cliente o quedar aprobada pide destino también por esta puerta (punto 8.2), y antes de escribir nada.
     const estadoPedido = normalizeStatus(dto.status);
     if ((estadoPedido === CotizacionStatus.SENT || estadoPedido === CotizacionStatus.APPROVED) && estadoPedido !== existing.status) {
-      await this.exigirDestinoParaSalir({ id, destino: (existing as { destino?: unknown }).destino, companyId: existing.companyId });
+      await this.exigirDestinoParaSalir({ id, destino: (existing as { destino?: unknown }).destino, companyId: existing.companyId, salesClientId: existing.salesClientId });
     }
 
     // Edición simultánea: antes de escribir nada (ni la versión enviada ni el alta del cliente). `versionEsperada`
@@ -1202,6 +1260,7 @@ export class CotizacionesService {
         });
     }
 
+    if (status !== existing.status && (status === CotizacionStatus.SENT || status === CotizacionStatus.APPROVED)) await this.ponerSuDestino(result, updatedById);
     if (status === CotizacionStatus.APPROVED) {
       void this.applyQuoteApprovedSideEffects({
         id,
@@ -1617,6 +1676,7 @@ export class CotizacionesService {
       include: { items: true },
     });
 
+    await this.ponerSuDestino(updated, senderId);
     this.alQuedarEnviada(updated, updated.clientName || email, senderId);
     return updated;
   }
@@ -1653,6 +1713,7 @@ export class CotizacionesService {
       include: { items: true },
     });
 
+    await this.ponerSuDestino(updated, senderId);
     this.alQuedarEnviada(updated, updated.clientCompany || updated.clientName || 'el cliente', senderId);
     return updated;
   }
@@ -1669,7 +1730,7 @@ export class CotizacionesService {
     if (!quote.salesClientId) {
       throw new BadRequestException('Elige o crea el cliente antes de enviar la cotización.');
     }
-    await this.exigirDestinoParaSalir({ id, destino: quote.destino, companyId: quote.companyId });
+    await this.exigirDestinoParaSalir({ id, destino: quote.destino, companyId: quote.companyId, salesClientId: quote.salesClientId });
     // Margen (decisión 2, 18-12-2026; Adam fijó 10 % por partida o general): sin margen capturado no sale y debajo del
     // mínimo pide la firma de dirección, igual que el tope por monto.
     const margen = margenDeCotizacion(quote.items ?? [], quote.marginPercent);
@@ -2268,7 +2329,7 @@ export class CotizacionesService {
     if (!transicionPermitida(quote.status, ESTADO.APROBADA)) {
       throw new BadRequestException(motivoTransicionInvalida(quote.status, ESTADO.APROBADA));
     }
-    await this.exigirDestinoParaSalir({ id, destino: (quote as { destino?: unknown }).destino, companyId: quote.companyId });
+    await this.exigirDestinoParaSalir({ id, destino: (quote as { destino?: unknown }).destino, companyId: quote.companyId, salesClientId: quote.salesClientId });
     // Aprobar también pasa por el margen (auditoría 19-12): antes solo se medía el monto y una cotización con margen
     // bajo quedaba aprobada sin la firma que sí se pide al enviarla.
     await this.aprobacionPorMonto?.exigir({
@@ -2285,6 +2346,7 @@ export class CotizacionesService {
       data: { status: CotizacionStatus.APPROVED },
       include: { items: true },
     });
+    await this.ponerSuDestino(updated, userId);
     void this.applyQuoteApprovedSideEffects(updated);
     void this.sincronizarActividad(updated.id, updated.status).catch(() => undefined);
     void this.core

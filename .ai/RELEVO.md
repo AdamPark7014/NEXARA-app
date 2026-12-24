@@ -11,6 +11,15 @@
   - Portadas centradas a 1200 px (`lib/ancho-de-ruta.ts`): si haces una portada nueva, agrega su ruta ahí.
   - Pruebas: tipos y web en verde. Visto en claro y oscuro a 1440, 960 y 390 con datos de prueba.
   - Plataformas: web hecho; API no aplica; Android e iOS no aplican (la franja es de escritorio; las apps ya tienen su línea de listas v4). Sigue: Ventas con embudo y Cotizaciones con detalle al lado.
+- **23-12 23:05 México / 24-12 05:05 UTC (claude-code, nube, hilo «Igualar la app con la web»). Cotizaciones: ya se pueden empezar y terminar desde el teléfono. En main, SIN DESPLEGAR. Sin migración.**
+  - Pedido de Adam (24-12): «debe de poderse crear muy bien hecho el tema de cotizaciones».
+  - Las dos apps mandaban la actividad de la cotización sin creador ni responsable y la API contestaba 400: nadie podía empezar una desde el teléfono. `POST me/activities` ya no los pide (los pone la sesión); sirve también para las versiones publicadas.
+  - Dirección general no podía empezar una cotización en ningún lado («Mis actividades no aplica»): ya puede, solo para cotizar.
+  - Quien cotiza puede dar de alta al cliente comercial aunque su correo no tenga ese sector (Luis).
+  - Un cliente nuevo no tenía a dónde «mandarse» y la cotización no podía salir. Si el cliente solo es comercial, al quedar enviada o aprobada queda en su propio cliente final (se crea si falta). Se escribe al final, después de margen, tope y correo. Un cliente también de servicio o de proyecto sigue eligiendo.
+  - Pruebas: tipos en verde; API 12,654. De punta a punta en local con dirección, Luis, David, ventas, finanzas y arquitecto: actividad, inicio, alta, cliente, revisión, enviada y aprobada. No visto: producción ni un teléfono real.
+  - Pendiente: el puesto «vendedor» recibe 403 en clientes. Editar y enviar por correo desde las apps, en camino.
+  - Plataformas: API hecho; web no aplica (misma API); Android e iOS se benefician sin cambio de código.
 - **23-12 22:39 México / 24-12 04:39 UTC (claude-code, nube, hilo «Llevar la app Android a 10»). Android: «Qué hace cada quien» en la pizarra del equipo. En main; no está en Play.**
   - Fila en «Mi equipo» (solo con «Hoy») que abre `QueHaceCadaQuienPantalla`: `GET actividades-panel/en-curso`, filtros Todas, De campo y Administrativas, cifras y una fila por persona con su frase, cuánto lleva y «Pasada». Se relee cada minuto; sin señal deja lo último leído y lo dice. Al tocar abre la actividad.
   - La ven los puestos a los que la API contesta (super_admin, ceo, dir_operaciones, dir_admin, rh), igual que `veQueHaceCadaQuien` de la web.

@@ -8,12 +8,14 @@ import { CATALOGO_PARAMETROS } from '../parametros/catalogo.js';
  * o un cliente final» (Adam, 13-12-2026; lista del 14-12, punto 8.2). El borrador sigue libre en Cotizaciones
  * («solo es como para cotizaciones de borrador»); lo que no puede es salir al cliente ni aprobarse sin destino.
  */
-function armar(quote: Record<string, unknown>, opciones: { parametros?: unknown; proyectosNacidos?: number } = {}) {
+function armar(quote: Record<string, unknown>, opciones: { parametros?: unknown; proyectosNacidos?: number; cliente?: unknown; final?: unknown } = {}) {
   const update = jest.fn(async ({ data }: any) => ({ id: 4, ...quote, ...data, items: quote.items }));
   const prisma: any = {
     cotizacion: { findFirst: jest.fn(async () => quote), update },
     salesOpportunityQuote: { findMany: jest.fn(async () => []) },
     activity: { findMany: jest.fn(async () => []), updateMany: jest.fn(async () => ({ count: 0 })) },
+    salesClient: { findFirst: jest.fn(async () => opciones.cliente ?? null) },
+    clienteFinal: { findFirst: jest.fn(async () => opciones.final ?? null), create: jest.fn(async () => ({ id: 31, archivadoAt: null })), update: jest.fn() },
     operationalProject: { count: jest.fn(async () => opciones.proyectosNacidos ?? 0) },
   };
   const core = {
@@ -78,6 +80,29 @@ describe('no sale al cliente sin decir para qué es', () => {
     await service.marcarEnviada(4, { medio: 'WHATSAPP' }, 15, 1);
     expect(prisma.operationalProject.count).toHaveBeenCalledWith({ where: { cotizacionId: 4, deletedAt: null } });
     expect(update).toHaveBeenCalled();
+  });
+
+  it('un cliente nuevo, solo comercial, sale sin pedir nada y queda en su propio cliente final', async () => {
+    const cliente = { id: 8, name: 'Hotel Sol', tipo: 'COMERCIAL', serviceClientId: null, sectors: [{ sector: 'COMERCIAL' }] };
+    const { service, update, prisma } = armar(borrador(), { cliente });
+    await service.marcarEnviada(4, { medio: 'WHATSAPP' }, 15, 1);
+    expect(prisma.clienteFinal.create.mock.calls[0][0].data).toMatchObject({ nombre: 'Hotel Sol', origenSalesClientId: 8 });
+    expect((update.mock.calls as any[]).map((c) => c[0].data)).toContainEqual(expect.objectContaining({ destino: 'OPERATIVO', clienteFinalId: 31 }));
+  });
+
+  it('si ya tenía su cliente final usa ese, no crea otro', async () => {
+    const cliente = { id: 8, name: 'Hotel Sol', tipo: 'COMERCIAL', serviceClientId: null, sectors: [] };
+    const { service, update, prisma } = armar(borrador(), { cliente, final: { id: 12, archivadoAt: null } });
+    await service.marcarEnviada(4, { medio: 'WHATSAPP' }, 15, 1);
+    expect(prisma.clienteFinal.create).not.toHaveBeenCalled();
+    expect((update.mock.calls as any[]).map((c) => c[0].data)).toContainEqual(expect.objectContaining({ clienteFinalId: 12 }));
+  });
+
+  it('un cliente que también es de proyecto sigue teniendo que decir para qué es', async () => {
+    const cliente = { id: 8, name: 'Hotel Sol', tipo: 'COMERCIAL', serviceClientId: null, sectors: [{ sector: 'PROYECTO' }] };
+    const { service, update } = armar(borrador(), { cliente });
+    await expect(service.marcarEnviada(4, { medio: 'WHATSAPP' }, 15, 1)).rejects.toThrow(/para qué es/);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('la regla se puede apagar en Parámetros › Cotizaciones', async () => {
