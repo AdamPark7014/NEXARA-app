@@ -34,8 +34,11 @@ import mx.nexara.mobile.nativeapp.data.api.AlmacenDestinoDto
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.OrdenPorRecibirDto
 import mx.nexara.mobile.nativeapp.data.api.PorRecibirApi
+import mx.nexara.mobile.nativeapp.data.api.RecepcionRecienteDto
 import mx.nexara.mobile.nativeapp.data.api.RecibirOrdenRequest
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -50,11 +53,12 @@ data class PorRecibirEstado(
     val puedeRecibir: Boolean = false,
     val ordenes: List<OrdenPorRecibirDto> = emptyList(),
     val almacenes: List<AlmacenDestinoDto> = emptyList(),
+    val recibidas: List<RecepcionRecienteDto> = emptyList(),
     val enviando: Boolean = false,
     val error: String? = null,
     val aviso: String? = null,
 ) {
-    val visible: Boolean get() = puedeRecibir && (ordenes.isNotEmpty() || aviso != null)
+    val visible: Boolean get() = puedeRecibir && (ordenes.isNotEmpty() || recibidas.isNotEmpty() || aviso != null)
 }
 
 class PorRecibirViewModel(app: Application) : AndroidViewModel(app) {
@@ -73,7 +77,12 @@ class PorRecibirViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val r = withContext(Dispatchers.IO) { api.listar() }
                 _estado.update {
-                    it.copy(puedeRecibir = r.puedeRecibir == true, ordenes = r.ordenes.orEmpty(), almacenes = r.almacenes.orEmpty())
+                    it.copy(
+                        puedeRecibir = r.puedeRecibir == true,
+                        ordenes = r.ordenes.orEmpty(),
+                        almacenes = r.almacenes.orEmpty(),
+                        recibidas = r.recibidas.orEmpty(),
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -108,15 +117,16 @@ class PorRecibirViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** El bloque de Almacén: lo que viene en camino. Solo se pinta a quien puede recibir y si algo se espera. */
+/** El bloque de Almacén: lo que viene en camino y lo recibido hace poco. Solo se pinta a quien puede recibir. */
 @Composable
 fun PorRecibirBloque(estado: PorRecibirEstado, vm: PorRecibirViewModel, onRecibido: () -> Unit) {
     var viendo by remember { mutableStateOf(false) }
     var recibiendo by remember { mutableStateOf<OrdenPorRecibirDto?>(null) }
+    var recibida by remember { mutableStateOf<RecepcionRecienteDto?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         estado.aviso?.let { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) }
-        if (estado.ordenes.isNotEmpty()) {
+        if (estado.ordenes.isNotEmpty() || estado.recibidas.isNotEmpty()) {
             NxGrupo {
                 NxFila(
                     principal = "Por recibir",
@@ -133,7 +143,7 @@ fun PorRecibirBloque(estado: PorRecibirEstado, vm: PorRecibirViewModel, onRecibi
 
     if (viendo) {
         NxSheet(onDismiss = { viendo = false }, titulo = "Por recibir", abrirCompleta = true) {
-            NxGrupo {
+            if (estado.ordenes.isNotEmpty()) NxGrupo {
                 estado.ordenes.forEachIndexed { i, o ->
                     NxFila(
                         principal = o.folio ?: "Orden",
@@ -148,7 +158,34 @@ fun PorRecibirBloque(estado: PorRecibirEstado, vm: PorRecibirViewModel, onRecibi
                     )
                 }
             }
+            if (estado.recibidas.isNotEmpty()) {
+                NxGrupo(titulo = "Recibido hace poco") {
+                    estado.recibidas.forEachIndexed { i, r ->
+                        NxFila(
+                            principal = r.folio ?: "Recepción",
+                            secundario = PorRecibirRules.resumen(r),
+                            fin = { Dia(r.dia) },
+                            onClick = {
+                                viendo = false
+                                recibida = r
+                            },
+                            separador = i < estado.recibidas.lastIndex,
+                        )
+                    }
+                }
+            }
         }
+    }
+    recibida?.let { r ->
+        HojaRecibida(
+            r,
+            onDeshecha = {
+                recibida = null
+                vm.cargar()
+                onRecibido()
+            },
+            onCerrar = { recibida = null },
+        )
     }
     recibiendo?.let { o ->
         HojaRecibir(
@@ -165,13 +202,30 @@ fun PorRecibirBloque(estado: PorRecibirEstado, vm: PorRecibirViewModel, onRecibi
 }
 
 @Composable
+private fun Dia(iso: String?) {
+    val dia = PedirCompraRules.dia(iso)?.let { NxFormat.fechaCorta(it) } ?: return
+    Text(dia, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+}
+
+/** Lo que entró con esa recepción y, si se registró mal, «Corregir». */
+@Composable
+private fun HojaRecibida(r: RecepcionRecienteDto, onDeshecha: () -> Unit, onCerrar: () -> Unit) {
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = r.folio ?: "Recepción",
+        subtitulo = listOfNotNull(r.orden, r.proveedor, r.quien?.let { "la recibió $it" }).joinToString(" · "),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PorRecibirRules.articulos(r).forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate) }
+            CorregirBoton(modulo = ModuloCorreccion.RECEPCION, registro = r.id.toString(), alAbrir = true, onHecho = onDeshecha)
+        }
+    }
+}
+
+@Composable
 private fun Esperada(o: OrdenPorRecibirDto) {
     val dia = PedirCompraRules.dia(o.esperada)?.let { NxFormat.fechaCorta(it) } ?: return
-    if (o.atrasada == true) {
-        NxStatusChip("Atrasada, $dia", NxTone.Warning)
-    } else {
-        Text(dia, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-    }
+    if (o.atrasada == true) NxStatusChip("Atrasada, $dia", NxTone.Warning) else Dia(o.esperada)
 }
 
 @Composable
@@ -193,7 +247,7 @@ private fun HojaRecibir(
         AlertDialog(
             onDismissRequest = { confirmando = false },
             title = { Text("¿Registrar lo que llegó?") },
-            text = { Text("${PorRecibirRules.loQueFaltara(o, captura)} Revisa las cantidades: no se deshace desde aquí.") },
+            text = { Text("${PorRecibirRules.loQueFaltara(o, captura)} Si te equivocas, la deshaces en «Recibido hace poco».") },
             confirmButton = {
                 TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     confirmando = false

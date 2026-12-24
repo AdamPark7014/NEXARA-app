@@ -5,6 +5,7 @@ import java.math.RoundingMode
 import mx.nexara.mobile.nativeapp.data.api.OrdenPorRecibirDto
 import mx.nexara.mobile.nativeapp.data.api.PartidaPorRecibirDto
 import mx.nexara.mobile.nativeapp.data.api.PartidaRecibidaRequest
+import mx.nexara.mobile.nativeapp.data.api.RecepcionRecienteDto
 import mx.nexara.mobile.nativeapp.data.api.RecibirOrdenRequest
 
 /** «Por recibir» en Almacén, sin Android. Gemela de `PorRecibirReglas.swift` y de `lib/por-recibir-api.ts` en la web. */
@@ -71,8 +72,20 @@ object PorRecibirRules {
         ).joinToString(" · ")
     }
 
+    /** «4 × Cámara domo», un renglón por artículo. */
+    fun articulos(r: RecepcionRecienteDto): List<String> =
+        r.articulos.orEmpty().map { "${texto(it.cantidad ?: 0.0)} × ${it.descripcion?.trim()?.ifEmpty { null } ?: "Artículo"}" }
+
+    /** «PO-000021 · 4 × Cámara domo y 1 más». */
+    fun resumen(r: RecepcionRecienteDto): String {
+        val lineas = articulos(r)
+        val llego = lineas.firstOrNull()?.let { if (lineas.size > 1) "$it y ${lineas.size - 1} más" else it }
+        return listOfNotNull(r.orden?.trim()?.ifEmpty { null }, llego).joinToString(" · ")
+    }
+
     /** Lo que dice la fila de Almacén. */
     fun cuenta(ordenes: List<OrdenPorRecibirDto>): String {
+        if (ordenes.isEmpty()) return "Nada en camino. Ve lo recibido hace poco"
         val atrasadas = ordenes.count { it.atrasada == true }
         val total = if (ordenes.size == 1) "1 orden espera mercancía" else "${ordenes.size} órdenes esperan mercancía"
         return when (atrasadas) {

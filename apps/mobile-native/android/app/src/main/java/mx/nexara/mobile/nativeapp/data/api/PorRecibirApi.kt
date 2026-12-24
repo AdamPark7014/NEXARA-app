@@ -18,6 +18,7 @@ data class PorRecibirDto(
     val puedeRecibir: Boolean? = null,
     val ordenes: List<OrdenPorRecibirDto>? = null,
     val almacenes: List<AlmacenDestinoDto>? = null,
+    val recibidas: List<RecepcionRecienteDto>? = null,
 )
 
 data class OrdenPorRecibirDto(
@@ -42,6 +43,20 @@ data class PartidaPorRecibirDto(
     val recibido: Double? = null,
     val falta: Double? = null,
 )
+
+/** Lo que se recibió hace poco: de aquí se deshace una recepción equivocada. */
+data class RecepcionRecienteDto(
+    val id: Long = 0,
+    val folio: String? = null,
+    val orden: String? = null,
+    val proveedor: String? = null,
+    /** `AAAA-MM-DD`. */
+    val dia: String? = null,
+    val quien: String? = null,
+    val articulos: List<ArticuloRecibidoDto>? = null,
+)
+
+data class ArticuloRecibidoDto(val descripcion: String? = null, val cantidad: Double? = null)
 
 data class AlmacenDestinoDto(val id: Long = 0, val nombre: String? = null)
 

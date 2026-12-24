@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { workDateColumn, parseWorkDate } from '../common/time/workday.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
@@ -6,6 +6,7 @@ import { TeamBoardService } from './team-board.service.js';
 import { KpisEquipoService } from './kpis-equipo.service.js';
 import { horaValida, type EstadoExtra } from './kpis-equipo.js';
 import { esDireccion } from './equipo-alcance.js';
+import { extraYaCerrada } from './extra-cerrada.js';
 
 type Viewer = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
 
@@ -116,6 +117,14 @@ export class HorasExtraService {
     await this.exigirAlcance(viewer, companyId, userId);
     const tenantId = await this.resolverEmpresa(companyId, userId);
     const nota = (body?.nota ?? '').trim().slice(0, 500) || null;
+
+    // Lo ya decidido que se pagó, o que entró en una semana cerrada, no se reescribe: la nómina diría otra cosa.
+    const previa = await this.prisma.overtimeApproval.findFirst({
+      where: { userId, companyId: tenantId, fecha: workDateColumn(parseWorkDate(fecha)), estado: { not: 'PENDIENTE' } },
+      select: { id: true },
+    });
+    const cerrada = previa ? await extraYaCerrada(this.prisma, userId, fecha, tenantId) : null;
+    if (cerrada) throw new ConflictException(`Ese día ya no se cambia: ${cerrada}.`);
 
     const fila = await this.prisma.overtimeApproval.upsert({
       where: { userId_fecha: { userId, fecha: workDateColumn(parseWorkDate(fecha)) } },

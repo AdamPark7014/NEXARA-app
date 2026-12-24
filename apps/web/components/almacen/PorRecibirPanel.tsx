@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import { Alert, Button, Card, CardHead, DataTable, EmptyState, Field, Input, Select, StatusBadge, Textarea, type Column } from "@/components/base";
+import Corregir from "@/components/correcciones/Corregir";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/Toast";
@@ -16,6 +17,7 @@ import {
   recibirOrden,
   type OrdenPorRecibir,
   type PorRecibir,
+  type RecepcionReciente,
 } from "@/lib/por-recibir-api";
 import s from "./PorRecibirPanel.module.css";
 
@@ -74,8 +76,52 @@ export default function PorRecibirPanel({ token, datos, onCambio }: { token: str
     },
   ];
 
+  const columnasRecibidas: Column<RecepcionReciente>[] = [
+    {
+      key: "folio",
+      label: "Recepción",
+      width: 220,
+      render: (r) => (
+        <div className={s.doble}>
+          <strong>{r.folio}</strong>
+          <span className={s.tenue}>{[r.orden, r.proveedor].filter(Boolean).join(" · ")}</span>
+        </div>
+      ),
+    },
+    {
+      key: "articulos",
+      label: "Qué llegó",
+      render: (r) => (
+        <div className={s.doble}>
+          {r.articulos.map((a, i) => (
+            <span key={i}>
+              {cantidadLegible(a.cantidad)} × {a.descripcion}
+            </span>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: "dia",
+      label: "Se recibió",
+      width: 170,
+      render: (r) => (
+        <div className={s.doble}>
+          <span>{dia(r.dia)}</span>
+          {r.quien ? <span className={s.tenue}>{r.quien}</span> : null}
+        </div>
+      ),
+    },
+    {
+      key: "acciones",
+      label: "",
+      width: 120,
+      render: (r) => <Corregir modulo="recepcion" registro={r.id} alAbrir ariaLabel={`Corregir ${r.folio}`} onHecho={() => onCambio()} />,
+    },
+  ];
+
   return (
-    <>
+    <div className={s.bloques}>
       <Card>
         <CardHead title="Por recibir" subtitle="Órdenes de compra aprobadas que esperan mercancía." />
         {datos.ordenes.length ? (
@@ -84,6 +130,12 @@ export default function PorRecibirPanel({ token, datos, onCambio }: { token: str
           <EmptyState icon={<LocalShippingOutlinedIcon />} title="Nada por recibir" description="Cuando dirección apruebe una orden de compra, aparece aquí hasta que llegue completa." />
         )}
       </Card>
+      {datos.recibidas?.length ? (
+        <Card>
+          <CardHead title="Recibido hace poco" subtitle="¿Se registró mal? Se deshace desde aquí." />
+          <DataTable columns={columnasRecibidas} rows={datos.recibidas} rowKey={(r) => r.id} />
+        </Card>
+      ) : null}
       {orden ? (
         <RecibirDialog
           token={token}
@@ -96,7 +148,7 @@ export default function PorRecibirPanel({ token, datos, onCambio }: { token: str
           }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -143,7 +195,7 @@ function RecibirDialog({
     const problema = problemaAlRecibir(orden, captura);
     if (problema) return setError(problema);
     setConfirmar({
-      message: `${loQueFaltara(orden, captura)} Revisa las cantidades: no se deshace desde aquí.`,
+      message: `${loQueFaltara(orden, captura)} Si te equivocas, la deshaces en «Recibido hace poco».`,
       title: "¿Registrar lo que llegó?",
       confirmLabel: "Registrar",
       danger: false,

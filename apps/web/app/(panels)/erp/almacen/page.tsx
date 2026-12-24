@@ -232,7 +232,7 @@ export default function AlmacenPage() {
     return PESTANAS.filter((p) => {
       if (p.key === "herramientas") return Boolean(resumen?.herramientas);
       if (p.key === "pedidos") return puedePedir;
-      if (p.key === "por-recibir") return porRecibir?.puedeRecibir === true && (Boolean(llegando) || tab === "por-recibir");
+      if (p.key === "por-recibir") return porRecibir?.puedeRecibir === true && (Boolean(llegando) || Boolean(porRecibir.recibidas?.length) || tab === "por-recibir");
       // La valuación es puro dinero: quien no ve precios la tendría vacía.
       if (p.key === "valuacion") return !resumen || resumen.valor !== null || tab === "valuacion";
       return true;

@@ -7,6 +7,7 @@ struct PorRecibirRespuesta: Decodable {
     var puedeRecibir: Bool?
     var ordenes: [OrdenPorRecibir]?
     var almacenes: [AlmacenDestino]?
+    var recibidas: [RecepcionReciente]?
 }
 
 struct OrdenPorRecibir: Decodable, Hashable, Identifiable {
@@ -30,6 +31,23 @@ struct PartidaPorRecibir: Decodable, Hashable, Identifiable {
     var pedido: Double?
     var recibido: Double?
     var falta: Double?
+}
+
+/// Lo que se recibió hace poco: de aquí se deshace una recepción equivocada.
+struct RecepcionReciente: Decodable, Hashable, Identifiable {
+    struct Articulo: Decodable, Hashable {
+        var descripcion: String?
+        var cantidad: Double?
+    }
+
+    var id: Int
+    var folio: String?
+    var orden: String?
+    var proveedor: String?
+    /// `AAAA-MM-DD`.
+    var dia: String?
+    var quien: String?
+    var articulos: [Articulo]?
 }
 
 struct AlmacenDestino: Decodable, Hashable, Identifiable {

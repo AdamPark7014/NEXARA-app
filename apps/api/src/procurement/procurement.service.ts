@@ -16,7 +16,7 @@ import { EmpaqueInvalidoError, convertirCaptura, type Empaque } from '../warehou
 import { generatePurchaseOrderPdf, type PurchaseOrderPdfPayload } from './purchase-order-pdf.js';
 import { generateGoodsReceiptPdf, type GoodsReceiptPdfPayload } from './goods-receipt-pdf.js';
 import { pedidoPropio } from './pedido-compra.js';
-import { ESTADOS_POR_RECIBIR, leerRecepcion, ordenPorRecibir, revisarPartidas } from './por-recibir.js';
+import { ESTADOS_POR_RECIBIR, leerRecepcion, ordenPorRecibir, recepcionReciente, DIAS_DE_RECIBIDAS, revisarPartidas } from './por-recibir.js';
 import { workDateColumn, workDateKey } from '../common/time/workday.js';
 
 @Injectable()
@@ -815,7 +815,7 @@ export class ProcurementService {
   /** Órdenes aprobadas que esperan mercancía, para quien mueve el almacén. Sin precios. */
   async ordenesPorRecibir(companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
-    const [ordenes, almacenes] = await Promise.all([
+    const [ordenes, almacenes, recibidas] = await Promise.all([
       this.prisma.purchaseOrder.findMany({
         where: { ...companyWhere(tenantId), deletedAt: null, status: { in: [...ESTADOS_POR_RECIBIR] } },
         select: {
@@ -837,11 +837,25 @@ export class ProcurementService {
         select: { id: true, name: true },
         orderBy: { id: 'asc' },
       }),
+      this.prisma.goodsReceipt.findMany({
+        where: { ...companyWhere(tenantId), createdAt: { gte: new Date(Date.now() - DIAS_DE_RECIBIDAS * 86_400_000) } },
+        select: {
+          id: true,
+          receiptNumber: true,
+          createdAt: true,
+          receivedBy: { select: { nombre: true } },
+          purchaseOrder: { select: { poNumber: true, supplier: { select: { name: true } } } },
+          items: { select: { quantityReceived: true, purchaseOrderItem: { select: { description: true } } }, orderBy: { id: 'asc' } },
+        },
+        orderBy: { id: 'desc' },
+        take: 20,
+      }),
     ]);
     const hoy = workDateKey(new Date());
     return {
       ordenes: ordenes.map((o) => ordenPorRecibir(o, hoy)).filter((o) => o.partidas.length > 0),
       almacenes: almacenes.map((a) => ({ id: a.id, nombre: a.name })),
+      recibidas: recibidas.map(recepcionReciente),
     };
   }
 

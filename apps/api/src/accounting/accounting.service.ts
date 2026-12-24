@@ -606,6 +606,11 @@ export class AccountingService {
     return covering.id;
   }
 
+  /** Para revisar antes de deshacer algo cuya póliza habrá que revertir. */
+  async exigirPeriodoAbierto(fecha: Date, companyId: number) {
+    await this.assertDateNotInClosedPeriod(fecha, companyId);
+  }
+
   private async assertDateNotInClosedPeriod(date: Date, companyId?: number | null) {
     await this.resolveOpenFiscalPeriodId(date, null, companyId);
   }

@@ -4,6 +4,7 @@ import PorRecibirPanel from "./PorRecibirPanel";
 import { cuerpoDeRecepcion, loQueFaltara, problemaAlRecibir, type OrdenPorRecibir } from "@/lib/por-recibir-api";
 
 const erpFetch = vi.hoisted(() => vi.fn());
+vi.mock("@/components/UserContext", () => ({ useUser: () => ({ user: { token: "t" } }) }));
 vi.mock("@/lib/erp-api", async (original) => ({ ...(await original<object>()), erpFetch }));
 
 const partida = { sku: null, recibido: 0, enCatalogo: true };
@@ -46,5 +47,13 @@ describe("por recibir en Almacén", () => {
     expect(erpFetch).toHaveBeenCalledTimes(1);
     expect(erpFetch.mock.calls[0][0]).toBe("stock/por-recibir/5");
     expect(JSON.parse(erpFetch.mock.calls[0][2].body)).toEqual({ partidas: [{ id: 1, cantidad: 10 }], almacenId: 3 });
+  });
+
+  it("lo recibido hace poco se ve y se puede corregir, aunque no venga nada en camino", () => {
+    const recibida = { id: 9, folio: "GR-000009", orden: "PO-000005", proveedor: "Syscom", dia: "2026-12-24", quien: "Iván", articulos: [{ descripcion: "Cámara domo", cantidad: 4 }] };
+    render(<PorRecibirPanel token="t" datos={{ puedeRecibir: true, ordenes: [], almacenes: [], recibidas: [recibida] }} onCambio={vi.fn()} />);
+    expect(screen.getByText("4 × Cámara domo")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Corregir GR-000009" })).toBeTruthy();
+    expect(erpFetch).not.toHaveBeenCalled();
   });
 });

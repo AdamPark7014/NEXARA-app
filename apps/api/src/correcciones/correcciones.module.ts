@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountingModule } from '../accounting/accounting.module.js';
 import { ActivitiesModule } from '../activities/activities.module.js';
 import { ActivityEvidenceModule } from '../activities/evidence/activity-evidence.module.js';
 import { AttendanceModule } from '../attendance/attendance.module.js';
@@ -23,6 +24,7 @@ import { ExtraCorregible } from './modulos/extra.js';
 import { HerramientaCorregible } from './modulos/herramienta.js';
 import { KitCorregible } from './modulos/kit.js';
 import { PermisoCorregible } from './modulos/permiso.js';
+import { RecepcionCorregible } from './modulos/recepcion.js';
 import { ReunionCorregible } from './modulos/reunion.js';
 import { TicketCorregible } from './modulos/ticket.js';
 import { VehiculoCorregible } from './modulos/vehiculo.js';
@@ -32,6 +34,7 @@ import { PersonasCorreccionService } from './personas.service.js';
 @Module({
   imports: [
     PrismaModule,
+    AccountingModule,
     AuthModule,
     NotificationsModule,
     AttendanceModule,
@@ -61,6 +64,7 @@ import { PersonasCorreccionService } from './personas.service.js';
     PermisoCorregible,
     ExtraCorregible,
     DocumentoCorregible,
+    RecepcionCorregible,
   ],
 })
 export class CorreccionesModule {}

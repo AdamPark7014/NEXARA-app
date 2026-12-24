@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 07:10 México (13:10 UTC) · «Corregir» una recepción de mercancía; las horas extra pagadas no se reescriben** (hilo «Corregir errores desde cada módulo»).
+  - **Recepción equivocada:** módulo `recepcion` de «Corregir». Saca las piezas con un ajuste (regresa el costo promedio), la orden vuelve a esperarlas, quita la cuenta por pagar sin pago ni factura, revierte la póliza y guarda la recepción completa en `audit_logs` (`recepcion_deshecha`). No se deshace si ya salieron piezas, ya se pagó, ya llegó la factura o el mes contable está cerrado, y dice por qué. Propia: sola en 10 minutos; después la pide. 30 días.
+  - `GET stock/por-recibir` agrega `recibidas` (30 días, sin precios); «Recibido hace poco» en web, Android e iPhone.
+  - **Horas extra:** `POST me/kpis/horas-extra` contesta 409 si el día ya decidido se pagó o su semana está cerrada (`me/extra-cerrada.ts`, la misma regla de «Corregir»).
+  - Sin migración. Pruebas: 27 contra API y base reales; jest correcciones, procurement, me y accounting 1282; tipos limpios. Web, API → hecho. Android, iOS → hecho, falta que GitHub los compile.
 - **2026-12-24 06:58 México (12:58 UTC) · «Por recibir» en Almacén, en web, Android e iPhone; y el iPhone vuelve a compilar** (hilo «Igualar la app con la web»).
   - Quien mueve existencias registra lo que llegó de una orden de compra aprobada: empieza en lo que falta, se corrige lo que no llegó, se elige almacén si hay varios y se deja nota. Sin precios. Hueco de perfil cerrado: Iván maneja el almacén y recibir le contestaba 403. Quien solo consulta no lo ve.
   - API nueva sin migración: `GET stock/por-recibir` y `POST stock/por-recibir/:id` (`procurement/por-recibir*.ts`), la misma recepción de Compras.

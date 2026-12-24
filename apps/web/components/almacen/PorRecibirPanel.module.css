@@ -2,3 +2,4 @@
 .doble { display: grid; gap: 2px; min-width: 0; }
 .tenue { color: var(--text-secondary); font-size: 0.8125rem; }
 .renglon { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 12px; align-items: center; }
+.bloques { display: grid; gap: 20px; }
