@@ -17,7 +17,7 @@ CLAVE = os.environ["PERFILES_CLAVE"]
 APP = "mx.nexara.mobile.nativeapp"
 ACTIVIDAD = f"{APP}/.MainActivity"
 MALO = re.compile(r"HTTP \d{3}|Sin permiso|No tienes permiso|no puede acceder|Sesi[oó]n expirada|Error del servidor|Sin conexi[oó]n|No se pud|Reintentar"
-                  r"|isn't responding|keeps stopping|se detuvo|\bnull\b|undefined|NaN|Parámetros de la petici[oó]n", re.I)
+                  r"|isn't responding|keeps stopping|se detuvo|\bnull\b|undefined|\bNaN\b|Parámetros de la petici[oó]n", re.I)
 PRINCIPAL = re.compile(r"^(Nuev[oa]|Solicitar|Pedir|Registrar|Asignar|Crear|Agregar|Cotizar|Programar|Subir|Alta)\b", re.I)
 avisos = []
 
