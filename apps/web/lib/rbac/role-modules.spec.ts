@@ -354,11 +354,11 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'ops-support-inbox',
     'ops-support-sla',
     'ops-tools',
-    'ops-viatics',
     'orgchart',
     'pizarra',
     'reuniones',
     'supervision',
+    'viatics-admin',
   ],
   dir_operaciones: [
     'approvals',
@@ -433,12 +433,12 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'ops-support-sla',
     'ops-tools',
     'ops-vehicles',
-    'ops-viatics',
     'orgchart',
     'pizarra',
     'procurement',
     'reuniones',
     'supervision',
+    'viatics-admin',
     'warehouse',
   ],
   dir_admin: [
@@ -655,11 +655,11 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'ops-support-sla',
     'ops-tools',
     'ops-vehicles',
-    'ops-viatics',
     'orgchart',
     'pizarra',
     'reuniones',
     'supervision',
+    'viatics-admin',
   ],
   ing_campo: [
     'asistencias',
@@ -680,10 +680,10 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'ops-dispatch',
     'ops-my-activities',
     'ops-my-vehicles',
-    'ops-my-viatics',
     'ops-tools',
     'pizarra',
     'reuniones',
+    'viatics-admin',
   ],
   ing_soporte: [
     'asistencias',
@@ -722,13 +722,13 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'ops-chat',
     'ops-dashboard',
     'ops-my-activities',
-    'ops-my-viatics',
     'ops-noc',
     'ops-support-inbox',
     'ops-support-sla',
     'ops-tools',
     'pizarra',
     'reuniones',
+    'viatics-admin',
   ],
   // Encargado de Soporte: lo del ingeniero de soporte sin cotizaciones del CRM (paridad enc-soporte).
   enc_soporte: [
@@ -772,7 +772,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'ops-chat',
     'ops-dashboard',
     'ops-my-activities',
-    'ops-my-viatics',
     'ops-noc',
     'ops-support-inbox',
     'ops-support-sla',
@@ -780,6 +779,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'pizarra',
     'reuniones',
     'supervision',
+    'viatics-admin',
   ],
   coord_ventas: [
     'approvals',
@@ -822,6 +822,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'studio-contacts',
     'studio-leads',
     'supervision',
+    'viatics-admin',
   ],
   vendedor: [
     'attendance',
@@ -850,6 +851,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'notifications-center',
     'pizarra',
     'reuniones',
+    'viatics-admin',
   ],
   lider_diseno: [
     'asistencias',
@@ -879,7 +881,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'studio-pages',
     'studio-social',
     'supervision',
-
+    'viatics-admin',
   ],
   disenador: [
     'attendance',
@@ -905,6 +907,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'studio-newsletter',
     'studio-pages',
     'studio-social',
+    'viatics-admin',
   ],
   rh: [
     'approvals',

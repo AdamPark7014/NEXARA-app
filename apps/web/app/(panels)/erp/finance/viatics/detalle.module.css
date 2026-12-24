@@ -217,6 +217,7 @@
   min-height: 60px;
   padding: 10px 16px;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;

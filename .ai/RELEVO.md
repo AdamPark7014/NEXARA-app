@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 23:40 México / 24-12 05:40 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos es un solo módulo con cinco pasos en orden, y lo abre todo el personal. En main, SIN DESPLEGAR. Sin migración.**
+  - Pedido de Adam (04:21 UTC del 24-12): «tiene 1000 módulos y no deja claro el esquema y la secuencia». Publicar va aparte.
+  - Web: `/erp/finance/viatics` es la única pantalla: Por autorizar → Por depositar → Por comprobar → Tickets por revisar → Cerrados (`lib/viaticos-pasos.ts`), más «Por facturar» y «Reportes». `/erp/gestion-viaticos` redirige y sus ligas viejas siguen sirviendo.
+  - Acceso: técnicos, soporte y project managers tenían el módulo apuntando al panel OPS, que ya no existe, y la web los regresaba al Inicio. Ahora entra todo el personal (el cliente no) y las ligas `/ops/*viatics` llevan ahí. Quién ve y firma qué lo sigue diciendo la API.
+  - API: pedir ya no exige ticket (se sube al comprobar); al asignar en grupo se guarda a qué se carga; la primera póliza de una empresa nueva ya no contesta 409; las reglas de aprobación guardadas antes del 21-12 ignoran su monto, así que los viáticos chicos también pasan por dirección.
+  - Pruebas: API completa (12,679) y web (lib, componentes y pantallas) en verde; flujo completo y capturas por perfil en una copia local. NO visto: datos de producción.
+  - Plataformas: API y web hecho; Android e iOS PENDIENTE, en curso en este mismo hilo.
 - **23-12 23:05 México / 24-12 05:05 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). Ventas como la maqueta: embudo de tarjetas que se arrastran y los seguimientos que tocan hoy. En main, SIN DESPLEGAR. Sin migración.**
   - Web (`/erp/ventas`): abre en el embudo con cinco columnas, Nuevo (prospectos y «Primer contacto»), Levantamiento, Cotizado, Negociación (incluye «Por cerrar» con su etiqueta) y Ganado del mes. La tarjeta se arrastra o se mueve desde su «···»; un prospecto soltado en otra columna se vuelve oportunidad ahí mismo. `?vista=prospectos` abre la lista. Al ganar, a quien puede abrir proyectos se le ofrece hacerlo.
   - «Hoy toca dar seguimiento»: llamar, WhatsApp o correo, y «Hecho» para anotar qué dijo y agendar el siguiente.

@@ -171,33 +171,15 @@ export function resolveOpsPairNav(
   }
 }
 
-/** Dónde debe vivir Viáticos en el menú (un solo lugar por rol, sin duplicar ERP/OPS). */
-export type ViaticsSidebarHome = 'erp-finance' | 'ops-team' | 'ops-self' | null;
-
-export function resolveViaticsSidebarHome(
-  user: UserAccessInput | null | undefined,
-): ViaticsSidebarHome {
+/**
+ * Quién tiene Viáticos en el menú. Es una sola pantalla para todos (24-12-2026): el panel OPS ya no existe, y técnicos y
+ * project managers —la primera firma— tenían su cuadro apuntando ahí, así que en la web nunca la podían abrir.
+ */
+export function veViaticos(user: UserAccessInput | null | undefined): boolean {
+  if (user?.isSuperAdmin) return true;
+  // Todo el personal puede pedir (Adam, 04-11-2026; `recursos-personal.spec.ts` de la API); el cliente no entra.
   const v2 = resolveV2RoleKey(user);
-  if (!v2) return null;
-  if (user?.isSuperAdmin) return 'erp-finance';
-
-  const opsNav = resolveOpsPairNav(user, 'viatics');
-  if (opsNav === 'self') return 'ops-self';
-
-  if (
-    EXECUTIVE.has(v2) ||
-    v2 === ROLES.DIR_ADMIN ||
-    v2 === ROLES.COORD_ADMIN ||
-    v2 === ROLES.CONTABILIDAD ||
-    v2 === ROLES.RH ||
-    v2 === ROLES.ADMINISTRATIVO
-  ) {
-    return 'erp-finance';
-  }
-
-  if (opsNav === 'team') return 'ops-team';
-
-  return null;
+  return Boolean(v2) && v2 !== ROLES.CLIENTE;
 }
 
 function opsPairFromModuleId(id: ModuleId): OpsNavPair | null {
@@ -292,10 +274,9 @@ export function shouldShowModuleInSidebar(
       // Evidencias integradas en Actividades (pestaña) — no duplicar menú.
       return false;
     case 'ops-viatics':
-      return resolveViaticsSidebarHome(user) === 'ops-team';
     case 'ops-my-viatics':
-      if (EXECUTIVE.has(v2)) return false;
-      return resolveViaticsSidebarHome(user) === 'ops-self';
+      // Rutas del panel OPS, que ya no existe: lo de todos es `viatics-admin`.
+      return false;
     case 'ops-vehicles': {
       if (v2 === ROLES.ADMINISTRATIVO || v2 === ROLES.CONTABILIDAD) return false;
       const ov = user?.moduleAccess?.['ops-vehicles'];
@@ -339,7 +320,7 @@ export function shouldShowModuleInSidebar(
       // Alineado con PAGE_MATRIX / SELF_ATTENDANCE_PATHS (no solo ing. de campo).
       return canOpenPage(v2, '/erp/hr/lunch-breaks');
     case 'viatics-admin':
-      return resolveViaticsSidebarHome(user) === 'erp-finance';
+      return veViaticos(user);
     case 'gestion-viaticos':
       // Se unió a Viáticos (24-12-2026): la dirección sigue abriendo y lleva allá, pero no sale dos veces en el menú.
       return false;
@@ -577,10 +558,9 @@ export function adaptModulePresentation(
     'ops-maintenance': canAccessMaintenanceContracts(user)
       ? { label: 'Mantenimiento', description: 'Órdenes de trabajo y contratos de servicio (SLA).' }
       : { label: 'Mantenimiento', description: 'Visitas preventivas, correctivas y OT de activos.' },
-    'viatics-admin': {
-      label: 'Viáticos',
-      description: 'Pedir, firmar, depositar y comprobar, en orden.',
-    },
+    'viatics-admin': getErpViaticsAdminSectionConfig(user).viewMode === 'execute'
+      ? { label: 'Mis viáticos', description: 'Pide, recibe el depósito y comprueba con tus tickets.' }
+      : { label: 'Viáticos', description: 'Pedir, firmar, depositar y comprobar, en orden.' },
     'gestion-viaticos': {
       label: 'Viáticos',
       description: 'Pedir, firmar, depositar y comprobar, en orden.',
@@ -881,47 +861,6 @@ export function getEvidencesSectionConfig(user: UserAccessInput | null | undefin
   };
 }
 
-export function getViaticsSectionConfig(user: UserAccessInput | null | undefined): SectionConfig {
-  const v2 = resolveV2RoleKey(user);
-  if (!v2 || user?.isSuperAdmin || v2 === ROLES.CEO || v2 === ROLES.SUPER_ADMIN) {
-    return {
-      viewMode: 'manage',
-      defaultScope: 'team',
-      canCreate: false,
-      canEdit: true,
-      canDelete: false,
-      canAssign: true,
-      canApprove: true,
-      title: 'Viáticos · Aprobación',
-      subtitle: 'Asigna y autoriza viáticos del equipo para actividades o proyectos.',
-    };
-  }
-  if (isOpsManager(v2)) {
-    return {
-      viewMode: 'manage',
-      defaultScope: 'team',
-      canCreate: false,
-      canEdit: true,
-      canDelete: false,
-      canAssign: true,
-      canApprove: true,
-      title: 'Viáticos · Gestión',
-      subtitle: 'Asigna viáticos a ingenieros y autoriza solicitudes del equipo.',
-    };
-  }
-  return {
-    viewMode: 'execute',
-    defaultScope: 'self',
-    canCreate: true,
-    canEdit: true,
-    canDelete: false,
-    canAssign: false,
-    canApprove: false,
-    title: 'Mis viáticos',
-    subtitle: 'Solicita y comprueba tus viáticos de campo.',
-  };
-}
-
 export function getAttendanceViewMode(
   user: UserAccessInput | null | undefined,
 ): 'manage' | 'register' | 'manage_register' {
@@ -997,12 +936,6 @@ export function getActivitiesCanonicalPath(user: UserAccessInput | null | undefi
 
 export function getEvidencesCanonicalPath(user: UserAccessInput | null | undefined): string {
   return `/ops${opsCanonicalRelativePath(user, 'evidences')}`;
-}
-
-export function getViaticsCanonicalPath(user: UserAccessInput | null | undefined): string {
-  const home = resolveViaticsSidebarHome(user);
-  if (home === 'erp-finance') return '/erp/finance/viatics';
-  return `/ops${opsCanonicalRelativePath(user, 'viatics')}`;
 }
 
 export function getVehiclesCanonicalPath(user: UserAccessInput | null | undefined): string {
@@ -1402,6 +1335,9 @@ const ERP_VIATICS_APPROVERS = new Set<RoleKey>([
 
 /** Roles que pueden solicitar (CEO / dueño nunca pide; solo aprueba). */
 const ERP_VIATICS_REQUESTERS = new Set<RoleKey>([
+  // El project manager y la contadora ya pedían desde las apps; en la web no podían (24-12-2026).
+  ROLES.COORD_OPERACIONES,
+  ROLES.CONTABILIDAD,
   ROLES.ADMINISTRATIVO,
   ROLES.COORD_ADMIN,
   ROLES.DIR_ADMIN,

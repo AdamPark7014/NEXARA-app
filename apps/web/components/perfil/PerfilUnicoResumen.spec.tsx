@@ -77,7 +77,7 @@ describe("PerfilUnicoResumen", () => {
     expect(urls[0]).toMatch(/\/me\/perfil$/);
   });
 
-  it("la cifra de un módulo que la persona no puede abrir se enseña sin enlace (un técnico no tiene Viáticos en la web)", async () => {
+  it("un técnico abre todo lo suyo desde aquí, también Viáticos (24-12-2026)", async () => {
     servidor(perfil());
     render(<PerfilUnicoResumen token="jwt" usuario={{ role: "Ingeniero de campo", roleKey: "ing_campo", email: "tecnico@demo.invalid" }} />);
 
@@ -85,13 +85,21 @@ describe("PerfilUnicoResumen", () => {
     const enlaces = within(tarjeta).getAllByRole("link");
     expect(enlaces.map((a) => a.getAttribute("href"))).toEqual([
       "/erp/mis-actividades",
+      "/erp/finance/viatics",
       "/erp/vehiculos",
       "/erp/almacen/herramientas",
       "/erp/almacen/herramientas",
       "/erp/desempeno",
     ]);
-    // La cifra sigue a la vista: solo deja de ser una puerta a una página que lo regresa al Inicio.
-    expect(within(tarjeta).getByText("Viáticos")).toBeInTheDocument();
+  });
+
+  it("la cifra de un módulo que la persona no puede abrir se enseña sin enlace", async () => {
+    servidor(perfil());
+    render(<PerfilUnicoResumen token="jwt" usuario={{ role: "Cliente", roleKey: "cliente", email: "cliente@demo.invalid" }} />);
+
+    const tarjeta = await screen.findByRole("region", { name: "Lo tuyo hoy" });
+    const destinos = within(tarjeta).queryAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(destinos).not.toContain("/erp/finance/viatics");
     expect(within(tarjeta).getByText("$750.50")).toBeInTheDocument();
   });
 

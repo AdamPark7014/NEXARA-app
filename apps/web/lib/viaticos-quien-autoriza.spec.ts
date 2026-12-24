@@ -8,8 +8,8 @@ describe("quién autoriza viáticos en la bandeja", () => {
     expect(getErpViaticsAdminSectionConfig({ id: 8, roleKey: "coord_operaciones" } as never).canApprove).toBe(true);
   });
 
-  it("el project manager autoriza pero no solicita desde la bandeja de administración", () => {
-    expect(getErpViaticsAdminSectionConfig({ id: 8, roleKey: "coord_operaciones" } as never).canCreate).toBe(false);
+  it("el project manager autoriza y también pide los suyos, como en las apps (24-12-2026)", () => {
+    expect(getErpViaticsAdminSectionConfig({ id: 8, roleKey: "coord_operaciones" } as never).canCreate).toBe(true);
   });
 
   it("un ingeniero de campo no autoriza", () => {

@@ -64,14 +64,8 @@ export const appUrls = {
    * @deprecated Usa `erpFinanceViatics`.
    */
   opsViatic: (id: number): string => appUrls.erpFinanceViatics(id),
-  /**
-   * Viáticos propios del ingeniero. **Core no tiene todavía esta pantalla**:
-   * `/erp/finance/viatics` es la vista de administración (módulo `viatics-admin`) y el
-   * ingeniero no la abre. Se deja la ruta vieja a propósito (ver {@link APP_URLS_SIN_CORE})
-   * hasta que exista «Mis viáticos» en Core; mandarlo a la vista de administración sería
-   * cambiar un rebote a la pizarra por un 403.
-   */
-  opsMyViatics: (id?: number) => (id ? `/ops/my-viatics?highlight=${id}` : `/ops/my-viatics`),
+  /** Viáticos propios: la misma pantalla de todos, que a cada quien le enseña lo suyo (24-12-2026). */
+  opsMyViatics: (id?: number): string => appUrls.erpFinanceViatics(id),
 
   /**
    * Herramientas, vehículos, almacén y organigrama viven en Core (`/erp`): las rutas de OPS
@@ -172,7 +166,6 @@ export const APP_URLS_SIN_CORE = [
   "crmOpportunity",
   "crmLead",
   "crmTender",
-  "opsMyViatics",
   "opsMaintenance",
   "opsMaintenanceContracts",
   "opsSupport",

@@ -156,6 +156,9 @@ export const CORE_RECURSOS_PATHS: PageRule[] = [
   '/erp/vehiculos',
   '/erp/vehiculos/**',
   '/erp/organigrama',
+  // Viáticos es una sola pantalla: el técnico ve los suyos y el project manager firma (24-12-2026). La API filtra.
+  '/erp/finance/viatics',
+  '/erp/gestion-viaticos',
 ];
 
 /**
@@ -671,8 +674,6 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/finance/employee-payments',
     '/erp/finance/prenomina',
     '/erp/hr/prenomina',
-    // Viáticos: `resolveViaticsSidebarHome` manda a RH al home de finanzas ERP,
-    // así que el módulo se le pintaba y la ruta se le negaba.
     '/erp/finance/viatics',
     // Autoriza permisos, vacaciones e incidencias del personal.
     '/erp/approvals',

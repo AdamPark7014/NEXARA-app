@@ -390,12 +390,6 @@ export default function ViaticosPage() {
                     </FilterChips>
                   ) : undefined
                 }
-                end={
-                  <>
-                    {actualizar}
-                    <ListExportActions onExcel={exportar} excelDisabled={filas.length === 0} />
-                  </>
-                }
               />
             ) : undefined
           }
@@ -409,7 +403,11 @@ export default function ViaticosPage() {
           ) : filas.length > 0 ? (
             <>
               <ListaBandeja filas={filas} elegido={enPanel?.id ?? null} quien={quien} onElegir={(v) => setElegidoId(v.id)} />
-              {pie.length > 0 ? <p className={s.pieDeLista}>{pie.join(" · ")}</p> : null}
+              <div className={s.pieDeLista}>
+                <p>{pie.join(" · ")}</p>
+                {actualizar}
+                <ListExportActions onExcel={exportar} excelDisabled={filas.length === 0} />
+              </div>
             </>
           ) : null}
         </ListCard>

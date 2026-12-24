@@ -1,3 +1,4 @@
+import { coreMovedModulePath } from '@/lib/core-surface';
 import { describe, expect, it } from 'vitest';
 import { allowedPrefixes, canOpenPage, normalizePathToCanonical } from './page-matrix';
 import { ALL_ROLES, ROLES } from './roles';
@@ -143,6 +144,17 @@ describe('canOpenPage · guardas de ruta por rol', () => {
     for (const role of ALL_ROLES) {
       expect(allowedPrefixes(role).length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('Viáticos (24-12-2026)', () => {
+  it('lo abre todo el personal: el técnico pide y el project manager firma; el cliente no', () => {
+    for (const role of ALL_ROLES) expect([role, canOpenPage(role, '/erp/finance/viatics')]).toEqual([role, role !== ROLES.CLIENTE]);
+  });
+
+  it('un aviso con la ruta vieja lleva a Viáticos y no al Inicio', () => {
+    expect(coreMovedModulePath('/ops/my-viatics')).toBe('/erp/finance/viatics');
+    expect(coreMovedModulePath('/ops/viatics')).toBe('/erp/finance/viatics');
   });
 });
 

@@ -687,7 +687,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   "viatics-admin": {
     id: "viatics-admin", panel: PANELS.FINANCE, routePanel: PANELS.ERP, path: "/finance/viatics",
     label: "Viáticos", description: "Comprobación y autorización de viáticos",
-    icon: "💸", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.ACCOUNTANT, R.PROJECT_MANAGER, R.ADMIN_STAFF],
+    icon: "💸", allowedRoles: ANY_INTERNAL,
     group: "Finanzas", visible: true,
   },
   "gestion-viaticos": {

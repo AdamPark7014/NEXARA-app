@@ -517,11 +517,20 @@
 }
 
 .pieDeLista {
-  margin: 0;
-  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--ui-s2);
+  justify-content: flex-end;
+  padding: 8px 8px 8px 16px;
   border-top: 1px solid var(--ui-border-subtle);
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
+}
+
+.pieDeLista p {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 /* Cuánto va aprobado de lo entregado: baja de renglón, nunca se corta. */

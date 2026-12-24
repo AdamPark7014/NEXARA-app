@@ -79,6 +79,8 @@ const MOVED_TO_CORE: ReadonlyArray<[RegExp, (m: RegExpMatchArray) => string]> = 
   [/^\/ops\/(?:vehicles|vehiculos)$/, () => '/erp/vehiculos'],
   [/^\/ops\/(?:my-vehicles|mis-vehiculos)(?:\/.*)?$/, () => '/erp/vehiculos/mis-vehiculos'],
   [/^\/ops\/(?:tools|herramientas)(?:\/.*)?$/, () => '/erp/almacen/herramientas'],
+  // Los avisos ya enviados traen esta ruta: antes regresaban al Inicio (24-12-2026).
+  [/^\/ops\/(?:my-viatics|mis-viaticos|viatics|viaticos)(?:\/.*)?$/, () => '/erp/finance/viatics'],
   [/^\/erp\/warehouse(?:\/.*)?$/, () => '/erp/almacen'],
   [/^\/erp\/hr\/orgchart(?:\/.*)?$/, () => '/erp/organigrama'],
   // Ventas (9.1): prospectos y embudo viven en /erp/ventas; la ruta corta y las del CRM anterior la abren.
