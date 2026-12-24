@@ -349,7 +349,7 @@ internal fun AhoraTarjeta(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    NxMosaico(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, c.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp)
+                    NxMosaico(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, c.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp, clave = "vehiculos")
                     Column(Modifier.weight(1f)) {
                         Text("Registrar regreso", style = MaterialTheme.typography.titleSmall, color = c.brandText)
                         Text("$vehiculo sigue en uso", style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

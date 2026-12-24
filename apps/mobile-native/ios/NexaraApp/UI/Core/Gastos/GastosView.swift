@@ -627,7 +627,7 @@ private struct FilaDeGasto: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Color.white)
                         .frame(width: 36, height: 36)
-                        .background(NxColors.brandDeep, in: Circle())
+                        .background(NxColors.brand, in: Circle())
                         .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }

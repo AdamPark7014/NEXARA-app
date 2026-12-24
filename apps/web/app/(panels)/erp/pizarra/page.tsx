@@ -9,6 +9,7 @@ import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import OutboxOutlinedIcon from "@mui/icons-material/OutboxOutlined";
 import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
+import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import MonitorOutlinedIcon from "@mui/icons-material/MonitorOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import CloseIcon from "@mui/icons-material/Close";
@@ -27,6 +28,7 @@ import {
   type TabItem,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { DIRECCION_VISIBLE } from "@/lib/direccion-api";
 import { formatosVisibles, puedeVerFormatos } from "@/lib/formatos-actividad";
 import { formatApiError } from "@/lib/erp-api";
@@ -126,6 +128,7 @@ const PRINCIPALES: ReadonlySet<Vista> = new Set<Vista>(["mias", "equipo", "revis
 
 export default function PizarraPage() {
   const { token, user } = useUser();
+  const { hidden, listo: ocultosListos } = useHiddenModuleIds();
   const [data, setData] = useState<TeamBoardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -442,6 +445,14 @@ export default function PizarraPage() {
   // componente no pinta nada si no es el CEO o si la IA no está disponible).
   const asistente = <AsistenteIA onCreada={() => void load()} />;
 
+  // Supervisión no tiene cuadro en Inicio (11-12-2026): se entra desde aquí. A quién le toca lo dice el servidor.
+  const planDeManana =
+    ocultosListos && !hidden.has("supervision") ? (
+      <ButtonLink className={c.tap} href="/erp/supervision" iconStart={<EventAvailableOutlinedIcon />}>
+        Plan de mañana
+      </ButtonLink>
+    ) : null;
+
   if (cargandoEquipo) {
     return (
       <div className={p.pagina}>
@@ -458,6 +469,7 @@ export default function PizarraPage() {
         <ModulePage
           title="Actividades"
           description={DESCRIPCION[vistaActiva]}
+          secondaryActions={planDeManana}
           tabs={pestanasNodo(pestanas)}
           lead={asistente}
           card={false}
@@ -691,7 +703,7 @@ export default function PizarraPage() {
         title="Actividades"
         description={DESCRIPCION[vistaActiva]}
         tertiaryActions={actualizar}
-        secondaryActions={verEquipo || verTerminadas ? null : centroOperativo}
+        secondaryActions={planDeManana ?? (verEquipo || verTerminadas ? null : centroOperativo)}
         tabs={conPestanas ? pestanasNodo(pestanas) : null}
         // Maqueta 11-12: la lista de «Hoy» va sola, sin tablero ni resúmenes encima.
         lead={asistente}

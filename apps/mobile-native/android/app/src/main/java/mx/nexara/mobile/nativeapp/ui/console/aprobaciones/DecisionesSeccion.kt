@@ -173,7 +173,7 @@ internal fun FilaDeDecision(
     NxFila(
         principal = elemento.titulo,
         secundario = secundario,
-        inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
+        inicio = { NxMosaico(tinta, icono, lado = 40.dp, clave = dibujoDeDecision(elemento.clave)) },
         onClick = onSubir,
         flecha = false,
         separador = separador,
@@ -241,6 +241,19 @@ internal fun FilaDeDecision(
 }
 
 /** La misma tinta de módulo que el resto de la app (una cosa, un color). */
+internal fun dibujoDeDecision(clave: DecisionesRules.Clave): String = when (clave) {
+    DecisionesRules.Clave.GASTOS -> "gastos"
+    DecisionesRules.Clave.VEHICULOS -> "vehiculos"
+    DecisionesRules.Clave.HERRAMIENTAS, DecisionesRules.Clave.RENOVACIONES, DecisionesRules.Clave.CARGOS -> "herramientas"
+    DecisionesRules.Clave.COTIZACIONES -> "cotizaciones"
+    DecisionesRules.Clave.VIATICOS -> "viaticos"
+    DecisionesRules.Clave.REQUISICIONES -> "almacen"
+    DecisionesRules.Clave.MULTAS -> "pagos"
+    DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS -> "usuarios"
+    DecisionesRules.Clave.SOLICITUDES, DecisionesRules.Clave.EVIDENCIAS -> "actividades"
+    DecisionesRules.Clave.FIRMAS, DecisionesRules.Clave.OTRA -> "aprobaciones"
+}
+
 private fun tintaEIconoDeDecision(clave: DecisionesRules.Clave, oscuro: Boolean): Pair<NxTinta, ImageVector> = when (clave) {
     DecisionesRules.Clave.GASTOS -> tintaEIconoDe(InicioV2Rules.Clase.GASTO, oscuro)
     DecisionesRules.Clave.VEHICULOS -> ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, oscuro) to IconosModulo.Vehiculos

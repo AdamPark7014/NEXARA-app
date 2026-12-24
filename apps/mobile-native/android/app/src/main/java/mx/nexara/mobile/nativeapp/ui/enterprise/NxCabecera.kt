@@ -118,7 +118,7 @@ fun NxCabeceraAcciones(contenido: @Composable RowScope.() -> Unit) {
 /** «Archivo» en la barra de un módulo: lo vencido, que se ve y se reactiva. El mismo ícono que en iOS. */
 @Composable
 fun NxBotonArchivo(onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(Icons.Outlined.Archive, contentDescription = "Archivo", tint = NxTheme.acentoTexto) }
+    IconButton(onClick = onClick) { Icon(Icons.Outlined.Archive, contentDescription = "Archivo", tint = NxTheme.colors.brandText) }
 }
 
 /**
@@ -143,6 +143,7 @@ fun NxLargeTopBar(
     onBack: (() -> Unit)? = null,
     moduloIcono: androidx.compose.ui.graphics.vector.ImageVector? = null,
     moduloColor: androidx.compose.ui.graphics.Color? = null,
+    moduloClave: String? = null,
 ) {
     val f = estado.fraccion
     val alto = with(LocalDensity.current) { estado.alturaPx.toDp() }
@@ -155,6 +156,7 @@ fun NxLargeTopBar(
         onBack = onBack,
         moduloIcono = moduloIcono,
         moduloColor = moduloColor,
+        moduloClave = moduloClave,
         // El divisor solo aparece cuando la lista ya se movió: colapsada.
         divisor = f < 0.05f,
         acciones = {

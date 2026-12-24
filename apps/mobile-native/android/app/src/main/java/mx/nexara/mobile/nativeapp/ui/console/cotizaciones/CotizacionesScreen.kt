@@ -180,7 +180,7 @@ fun CotizacionesScreen(
 /** «+» de la barra, con el acento del módulo. */
 @Composable
 internal fun BotonNueva(onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(Icons.Filled.Add, contentDescription = "Nueva cotización", tint = NxTheme.acentoTexto) }
+    IconButton(onClick = onClick) { Icon(Icons.Filled.Add, contentDescription = "Nueva cotización", tint = NxTheme.colors.brandText) }
 }
 
 @Composable

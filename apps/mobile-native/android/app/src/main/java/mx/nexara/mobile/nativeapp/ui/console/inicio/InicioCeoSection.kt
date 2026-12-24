@@ -1,53 +1,40 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.layout.fillMaxSize
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
-import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMapaCentroVacio
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCentroPuebla
-import androidx.compose.material3.IconButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
-import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,17 +42,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.Instant
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
@@ -73,30 +57,36 @@ import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
-import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
-import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
-import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.tintaEIconoDe
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.dibujoDe
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.tintaEIconoDe
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMapaCentroVacio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCentroPuebla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDeslizable
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Inicio de dirección general en el teléfono (dirección v2, decisión 3). De arriba abajo:
@@ -414,7 +404,18 @@ private fun FilaEspera(
             maxLineasPrincipal = 2,
             // La persona va sola en su línea (y, si cubres a alguien, «Cubres a Sofía» en la siguiente); lo que lleva esperando, a la derecha bajo el importe.
             secundario = listOfNotNull(e.solicita, e.cubresANombre?.let { "Cubres a $it" }).joinToString("\n").ifBlank { e.detalle },
-            inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
+            inicio = {
+                NxMosaico(
+                    tinta,
+                    icono,
+                    lado = 40.dp,
+                    clave = when (e.origen) {
+                        InicioV2Rules.Origen.EVIDENCIAS -> "actividades"
+                        InicioV2Rules.Origen.PAGOS -> "pagos"
+                        InicioV2Rules.Origen.WORKFLOW -> dibujoDe(clase)
+                    },
+                )
+            },
             fin = if (e.importeCentavos != null || e.espera != null || e.origen == InicioV2Rules.Origen.WORKFLOW || e.sePuedeDeslizar) {
                 {
                   Row(verticalAlignment = Alignment.CenterVertically) {
@@ -621,7 +622,8 @@ internal fun EquipoEnCampoMapa(
     ubicaciones: List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?,
     excepciones: List<InicioV2Rules.Excepcion>,
     miId: Long?,
-    onPizarra: () -> Unit,
+    /** «Ver a todos»; `null` = solo el mapa, sin título de sección (Asistencia del equipo). */
+    onPizarra: (() -> Unit)?,
     alcance: String = "todos",
     onPersona: (Long) -> Unit = {},
 ) {
@@ -647,7 +649,7 @@ internal fun EquipoEnCampoMapa(
     }
     val leyenda = remember(personas, atencion) { InicioMapaRules.leyenda(personas, atencion) }
     // Como la maqueta: título de sección con «Ver a todos», el mapa de borde a borde con su chip arriba y la leyenda abajo.
-    NxSeccionMaqueta(titulo = "Tu equipo en el mapa", accion = "Ver a todos", onAccion = onPizarra) {
+    val mapa: @Composable () -> Unit = {
         NxTarjetaVidrio(onClick = { mapaAbierto = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Box(
                 Modifier.fillMaxWidth().height(178.dp).semantics(mergeDescendants = true) {
@@ -689,6 +691,8 @@ internal fun EquipoEnCampoMapa(
             }
         }
     }
+    if (onPizarra == null) mapa()
+    else NxSeccionMaqueta(titulo = "Tu equipo en el mapa", accion = "Ver a todos", onAccion = onPizarra) { mapa() }
 }
 
 /**

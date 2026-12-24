@@ -10,6 +10,16 @@
   - iPhone: corregido el nombre `HerramientasReglas` en «Por facturar» y en Documentos, que rompía la compilación de main (647a576).
   - Verificado: tipos de API y web, jest de hr y users 239/239, pruebas web de RH 34/34, reglas de Android 10/10 y de iPhone 10/10. Los tipos de SwiftUI los revisa la CI. No se probó contra producción ni en un teléfono real.
   - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho, falta su compilación en CI. El alta masiva por Excel se queda en la computadora.
+- **24-12-2026 05:05 México (24-12 11:05 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Supervisión nueva: plan de mañana y cierre del día.**
+  - Quien coordina arma su plan por renglones, lo pega de un chat o lo dicta (`POST supervision/separar` lo separa; sin IA también funciona). Se guarda en el aparato mientras lo escribe; si se lo devuelven, vuelve con la nota y lo corrige sin escribirlo otra vez.
+  - Quien programa ve quién ya mandó y quién falta (`coordinadores`), le recuerda (`POST supervision/recordar`; si el aviso no se pudo entregar lo dice), corrige, agrega o quita un renglón (`plan/:id/renglon`, `plan/:id/renglon/:renglonId/quitar`), programa uno o todos, devuelve y retoma (`plan/:id/retomar`).
+  - Si la persona ya está en otro proyecto ese día, el renglón trae `choque` y solo los responsables de los dos proyectos contestan (`plan/:id/renglon/:renglonId/mover`, lista en `porDecidir`). «Programar todo» respeta lo que falte por decidir.
+  - `GET supervision/planes` trae `acceso {programar, devolver, retomar, editar, reenviar}` por plan: los botones salen de ahí, nunca del nombre del rol. `GET supervision/equipo?fecha=` trae la gente, los proyectos, los clientes de servicio y lo que cada quien ya tiene ese día. El renglón trae `horarioFin`.
+  - Fallas que se quitaron: toda actividad salida de un plan nacía a las 9:00 (ahora toma la hora del renglón); un plan con un solo renglón programado se marcaba completo; «Faltó» salía antes de la hora de entrada; lo no cumplido se reprogramaba en día festivo (proponía el 25 de diciembre).
+  - Huecos de rol: no había ningún botón para llegar a la pantalla. Ahora la abre quien tiene gente a cargo o lleva un proyecto activo, Recursos Humanos y Dirección (`abreSupervision`), y se entra desde Actividades con «Plan de mañana». No se le puso cuadro en Inicio porque Adam la sacó del menú el 11-12. Para el hilo «Retomar donde quedó la otra sesión»: el único cambio en `erp/pizarra/page.tsx` es ese botón.
+  - Elección de este hilo, no palabras de Adam: Dirección y Recursos Humanos ven y programan todos los planes; Dirección también puede decidir un choque; el supervisor general arma el plan de su gente directa.
+  Pruebas: web y API completas en verde. Revisado de principio a fin en local con 13 perfiles, a 1440, 960 y 390, en claro y oscuro. Sin migración.
+  Web: hecho. API: hecho, SIN desplegar. Android e iOS: pendiente en las dos: renglones con hora de fin, choque y quién decide, recordar, retomar lo devuelto, separar texto y los botones según `acceso`.
 - **24-12-2026 04:47 México (24-12 10:47 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Documentos en las dos apps como la pantalla nueva de la web.**
   - Al tocar un documento se lee su hoja y de ahí salen Editar, PDF, Emitir, «Otro igual», borrar y «Corregir». Los botones vienen de `acceso` (`GET documentos/:id`); con un servidor anterior se usa la regla de antes.
   - Lista: «Míos» y cada destino con cuántos hay (`GET documentos/resumen`), y «Ver más antiguos» en vez de cortarse a 100 sin decirlo.
@@ -3142,6 +3152,17 @@
   - Documento: https://claude.ai/artifact/2gDqVGYRTvdu2PsNyyDQqE · copia en `C:\dev\datos\proyectos-claude\nexara\propuesta-autocorreccion-2026-11-27\PROPUESTA.md`.
   - Espera de Adam: llave nueva de Anthropic (la IA de producción sigue en 401 desde el 21-11), OK para la ola 1, OK para la muestra del inicio en 3D y las 10 ideas de ChatGPT (no están en la PC).
   - Paridad: Web, API, Android e iOS no aplican (no hubo cambio de producto).
+
+## 24-12-2026 05:20 México (11:20 UTC) · Claude Code (hilo «Retomar donde quedó la otra sesión») · Android = iPhone, tanda de detalle
+
+Adam (08:08 UTC): «asegúrate que ya homologues al 100% las apps móviles». Se compararon capturas de las dos apps por perfil y se igualó:
+íconos de color en encabezados, Módulos, Vehículos, Decisiones e Inicio; barra inferior sin píldora; flecha de regreso; filas de Gastos y
+Viáticos (mismo orden, un solo chip, «Aprobar» a la vista); pestañas sin recuento (el recuento va en el título de la lista); acciones de
+texto, «+» y chips de marca siempre en verde de marca también en Android; Nómina, Recibos y Vacaciones (mismo texto de periodo, misma cifra
+grande); tarjeta de vehículo en uso; aviso «Salió sin foto»; buscador de Actividades; Asistencia del equipo con el mapa real del Inicio
+(foto de cada quien y su recorrido al tocarla) en las dos, sin el mapa dibujado de la demostración.
+Web: no aplica. API: sin cambios. Android: hecho. iOS: hecho. Las dos compilan solo en CI. Sin desplegar ni publicar.
+Sigue: revisar CI, repetir `android-capturas.yml` (sin `datos_run`) y comparar con `docs/ios-paridad/iphone-69`.
 
 ## 21-12-2026 11:45 México (17:45 UTC) · hilo nube «Retomar donde quedó la otra sesión»
 

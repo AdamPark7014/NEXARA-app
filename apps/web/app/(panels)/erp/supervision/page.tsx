@@ -1,702 +1,498 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AssignmentTurnedInOutlinedIcon from "@mui/icons-material/AssignmentTurnedInOutlined";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
+import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
+import {
+  Alert,
+  ButtonLink,
+  DateInput,
+  EmptyState,
+  LinkButton,
+  MaestroDetalle,
+  ModulePage,
+  Segmented,
+  SkeletonRows,
+  Stat,
+  StatRow,
+  useConDetalle,
+} from "@/components/base";
+import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
+import NoCumplidasPorReprogramar from "@/components/ops/NoCumplidasPorReprogramar";
+import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
-import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
-import BuscadorCliente from "@/components/supervision/BuscadorCliente";
-import BuscadorProyecto from "@/components/supervision/BuscadorProyecto";
+import { useFiltrosEnUrl } from "@/lib/regreso";
 import {
-  devolverPlan,
-  entregarCierre,
   enviarPlan,
   fetchCierre,
   fetchEquipoSupervision,
   fetchPlanes,
+  guardarRenglon,
   hoyLocal,
-  mananaLocal,
-  marcarProgramado,
   nuevoRenglonLocal,
-  programarRenglon,
-  programarTodo,
-  renglonesDesdeTextoLibreLocal,
   type CierreResponse,
-  type PlanRenglon,
+  type EquipoSupervision,
+  type PersonaEquipo,
   type PlanesResponse,
-  type PersonaCierre,
 } from "@/lib/supervision-api";
-import styles from "./supervision.module.css";
-import PageChrome from "@/components/ui/PageChrome";
-import PanelTabs from "@/components/ui/PanelTabs";
-import EmptyState from "@/components/ui/EmptyState";
-import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
-import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
-import NoCumplidasPorReprogramar from "@/components/ops/NoCumplidasPorReprogramar";
+import { borradorDe, diaDe, enDoce, guardarBorrador, leerBorrador, paraMandar, type Borrador } from "@/lib/supervision-plan";
+import { CierreDelDia, CierresRecibidos, Personas } from "./_piezas/Cierre";
+import Coordinadores from "./_piezas/Coordinadores";
+import Decidir from "./_piezas/Decidir";
+import FormRenglon from "./_piezas/FormRenglon";
+import MiPlan from "./_piezas/MiPlan";
+import PegarPlan from "./_piezas/PegarPlan";
+import PlanRecibido from "./_piezas/PlanRecibido";
+import PorMandar from "./_piezas/PorMandar";
+import TuGente from "./_piezas/TuGente";
+import s from "./_piezas/supervision.module.css";
 
-type Tab = "plan" | "cierre";
+type Vista = "plan" | "cierre";
+const VISTAS: Array<{ id: Vista; label: string }> = [
+  { id: "plan", label: "Plan de mañana" },
+  { id: "cierre", label: "Cierre del día" },
+];
+const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-// Los botones de la página salen de los tokens del sistema: mismo borde, radio y color que el resto.
-const btn: CSSProperties = {
-  minHeight: 40,
-  padding: "0 14px",
-  borderRadius: "var(--ui-radius-md)",
-  border: "1px solid var(--ui-border-strong)",
-  background: "var(--ui-surface)",
-  color: "var(--ui-fg)",
-  cursor: "pointer",
-  font: "inherit",
-  fontSize: 14,
-  fontWeight: 600,
-};
-
-/** Campo de captura con los tokens del sistema (fecha, textos del plan). */
-const campo: CSSProperties = {
-  minHeight: 40,
-  width: "100%",
-  padding: "0 12px",
-  boxSizing: "border-box",
-  border: "1px solid var(--ui-border-strong)",
-  borderRadius: "var(--ui-radius-md)",
-  background: "var(--ui-surface)",
-  color: "var(--ui-fg)",
-  font: "inherit",
-  fontSize: 15,
-};
-
-const btnPrimary: CSSProperties = {
-  ...btn,
-  background: "var(--ui-brand)",
-  color: "var(--ui-fg-on-brand, #fff)",
-  border: "1px solid transparent",
-};
-
+/**
+ * Supervisión (maqueta del 24-12-2026): cada coordinador manda su plan, el supervisor general lo programa y en la noche
+ * entrega el cierre a dirección. Qué se ve y qué se puede hacer lo dice el servidor.
+ */
 export default function SupervisionPage() {
   const { token, user } = useUser();
-  const roleKey = String((user as { roleKey?: string } | null)?.roleKey ?? "");
-  const esDireccion = roleKey === "ceo";
-  const [tab, setTab] = useState<Tab>(esDireccion ? "cierre" : "plan");
-  const [fechaPlan, setFechaPlan] = useState(mananaLocal);
-  const [renglones, setRenglones] = useState<PlanRenglon[]>([nuevoRenglonLocal()]);
-  const [pegar, setPegar] = useState("");
-  const [equipo, setEquipo] = useState<Array<{ id: number; nombre: string }>>([]);
+  const yo = Number(user?.id ?? 0);
+  const conDetalle = useConDetalle();
+  const hoy = hoyLocal();
+  const [vista, setVista] = useState<Vista>("plan");
+  /** Vacía: el siguiente día de trabajo, que lo sabe el servidor (fines de semana y festivos). */
+  const [fechaPlan, setFechaPlan] = useState("");
+  const [fechaCierre, setFechaCierre] = useState(hoy);
   const [planes, setPlanes] = useState<PlanesResponse | null>(null);
-  const [fechaCierre, setFechaCierre] = useState(hoyLocal);
+  const [equipo, setEquipo] = useState<EquipoSupervision | null>(null);
   const [cierre, setCierre] = useState<CierreResponse | null>(null);
-  const [comentario, setComentario] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const requestId = useRef(0);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-  const [expandido, setExpandido] = useState<Record<number, boolean>>({});
+  const [errorPlan, setErrorPlan] = useState<string | null>(null);
+  const [errorCierre, setErrorCierre] = useState<string | null>(null);
+  const [elegido, setElegido] = useState<number | null>(null);
+  /** Lo escrito para dirección, por día: cambiar de pestaña o de fecha no lo pierde ni lo mezcla. */
+  const [comentarios, setComentarios] = useState<Record<string, string>>({});
+  /** Mi plan a medias; se guarda en este equipo por día. */
+  const [mias, setMias] = useState<Borrador[]>([]);
+  /** El plan que alguien me dictó, a nombre de su coordinador. */
+  const [ajenas, setAjenas] = useState<Borrador[]>([]);
+  const [autorId, setAutorId] = useState<number | null>(null);
+  const [planear, setPlanear] = useState<PersonaEquipo | null>(null);
+  const [escribir, setEscribir] = useState(false);
+  const pedidoPlan = useRef(0);
+  const pedidoCierre = useRef(0);
 
-  useEffect(() => {
-    if (esDireccion) setTab("cierre");
-  }, [esDireccion]);
+  useFiltrosEnUrl(
+    { vista: vista === "plan" ? null : vista, fecha: vista === "plan" ? fechaPlan : fechaCierre === hoy ? null : fechaCierre },
+    (leidos) => {
+      const esCierre = leidos.vista === "cierre";
+      if (esCierre) setVista("cierre");
+      if (leidos.fecha && ES_FECHA.test(leidos.fecha)) (esCierre ? setFechaCierre : setFechaPlan)(leidos.fecha);
+    },
+  );
 
-  const cargarPlan = useCallback(async () => {
+  const cargarPlanes = useCallback(async () => {
     if (!token) return;
-    const request = ++requestId.current;
-    setLoading(true);
-    setError(null);
+    const n = ++pedidoPlan.current;
     try {
-      const [data, eq] = await Promise.all([
-        fetchPlanes(token, fechaPlan),
-        fetchEquipoSupervision(token),
-      ]);
-      if (request === requestId.current) {
-        setPlanes(data);
-        setEquipo(eq.equipo ?? []);
-      }
+      const r = await fetchPlanes(token, fechaPlan || undefined);
+      const e = await fetchEquipoSupervision(token, r.fecha);
+      if (n !== pedidoPlan.current) return;
+      setPlanes(r);
+      setEquipo(e);
+      setErrorPlan(null);
     } catch (e) {
-      if (request === requestId.current) setError(formatApiError(e, "No se pudieron cargar los planes."));
-    } finally {
-      if (request === requestId.current) setLoading(false);
+      if (n === pedidoPlan.current) setErrorPlan(formatApiError(e, "No se pudieron cargar los planes."));
     }
   }, [token, fechaPlan]);
+  useEffect(() => void cargarPlanes(), [cargarPlanes]);
 
+  const veCierre = planes?.rol === "supervisor";
+  const alLado = Boolean(planes?.puedeCerrar && conDetalle);
+  /** Al lado del plan siempre va el de hoy; en su pestaña, el del día que se elija. */
+  const fechaDelCierre = vista === "cierre" ? fechaCierre : hoy;
   const cargarCierre = useCallback(async () => {
-    if (!token) return;
-    const request = ++requestId.current;
-    setLoading(true);
-    setError(null);
+    if (!token || !veCierre || (vista === "plan" && !alLado)) return;
+    const n = ++pedidoCierre.current;
     try {
-      const data = await fetchCierre(token, fechaCierre);
-      if (request === requestId.current) setCierre(data);
+      const r = await fetchCierre(token, fechaDelCierre);
+      if (n !== pedidoCierre.current) return;
+      setCierre(r);
+      setErrorCierre(null);
     } catch (e) {
-      if (request === requestId.current) setError(formatApiError(e, "No se pudo cargar el cierre."));
-    } finally {
-      if (request === requestId.current) setLoading(false);
+      if (n === pedidoCierre.current) setErrorCierre(formatApiError(e, "No se pudo cargar el cierre."));
     }
-  }, [token, fechaCierre]);
+  }, [token, veCierre, vista, alLado, fechaDelCierre]);
+  useEffect(() => void cargarCierre(), [cargarCierre]);
 
+  // Programar o corregir el plan cambia lo que se está viendo del día: se vuelven a leer los dos.
+  const recargar = useCallback(async () => {
+    await Promise.all([cargarPlanes(), cargarCierre()]);
+  }, [cargarPlanes, cargarCierre]);
+
+  const fecha = planes?.fecha ?? "";
+  const delDia = planes && (!fechaPlan || planes.fecha === fechaPlan) ? planes : null;
+  const cierreDelDia = cierre?.fecha === fechaDelCierre ? cierre : null;
+
+  // El plan a medias de cada día se lee al abrirlo y se guarda con cada cambio.
+  const diaDelBorrador = useRef("");
   useEffect(() => {
-    if (tab === "plan") void cargarPlan();
-    else void cargarCierre();
-  }, [tab, cargarPlan, cargarCierre]);
+    if (!yo || !fecha || diaDelBorrador.current === fecha) return;
+    diaDelBorrador.current = fecha;
+    setMias(leerBorrador(yo, fecha));
+    setAjenas([]);
+    setAutorId(null);
+    setElegido(null);
+  }, [yo, fecha]);
+  const cambiarMias = useCallback(
+    (filas: Borrador[]) => {
+      setMias(filas);
+      if (yo && fecha) guardarBorrador(yo, fecha, filas);
+    },
+    [yo, fecha],
+  );
 
-  const actualizarRenglon = (id: string, patch: Partial<PlanRenglon>) => {
-    setRenglones((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  };
+  // Quien solo manda el suyo lo recibe en `planes` y en `propios`: aquí van los que se programan.
+  const recibidos = useMemo(() => (delDia?.rol === "supervisor" ? delDia.planes : []), [delDia]);
+  const propio = delDia?.propios[0] ?? null;
+  const abierto = recibidos.find((p) => p.id === elegido) ?? recibidos.find((p) => p.estado === "ENVIADO") ?? recibidos[0] ?? null;
+  const recibePlanes = Boolean(delDia?.rol === "supervisor" && (delDia.puedeCerrar || delDia.coordinadores.length || recibidos.length));
+  const coordinadores = delDia?.coordinadores.filter((c) => c.id !== yo) ?? [];
+  const faltan = coordinadores.filter((c) => c.estado === "FALTA").length;
+  const llegaron = recibidos.filter((p) => p.autorId !== yo).length;
+  /** El supervisor general también planea a su gente directa: lo programa él mismo. */
+  const autores = [...(delDia?.puedeCerrar && delDia.puedeEnviar ? [{ id: yo, nombre: "Mi gente directa" }] : []), ...coordinadores];
+  const autorElegido = autores.find((c) => c.id === autorId) ?? null;
+  const suPlan = recibidos.find((p) => p.autorId === autorId && p.acceso.editar) ?? null;
 
-  const onEnviar = async () => {
-    if (!token || busy) return;
-    setError(null);
-    setOk(null);
-    setBusy(true);
-    try {
-      await enviarPlan(token, { fecha: fechaPlan, renglones });
-      setOk("Plan estructurado enviado.");
-      setRenglones([nuevoRenglonLocal()]);
-      await cargarPlan();
-    } catch (e) {
-      setError(formatApiError(e, "No se pudo enviar el plan."));
-    } finally {
-      setBusy(false);
+  const mandarAjenas = async (filas: Borrador[]) => {
+    if (!token || !autorId) return;
+    if (suPlan) {
+      const quedan = [...filas];
+      try {
+        while (quedan.length) {
+          await guardarRenglon(token, suPlan.id, paraMandar(quedan[0]!));
+          quedan.shift();
+        }
+        toast.success("Ya están en el plan");
+      } finally {
+        setAjenas(quedan);
+        setElegido(suPlan.id);
+        await recargar();
+      }
+      return;
     }
+    const plan = await enviarPlan(token, { fecha, renglones: filas.map(paraMandar), ...(autorId === yo ? {} : { autorId }) });
+    setAjenas([]);
+    setAutorId(null);
+    setElegido(plan.id);
+    toast.success("Plan anotado. Ya lo puedes programar.");
+    await recargar();
   };
 
-  const vacioPlan = !loading && !error && planes && planes.planes.length === 0;
-  const ind = planes?.indicadores;
-  const [pedir, setPedir] = useState<PedirTextoEstado | null>(null);
-  const actuar = async (fn: () => Promise<unknown>, mensaje: string) => {
-    if (busy) return;
-    setBusy(true); setError(null); setOk(null);
-    try { await fn(); setOk(mensaje); await (tab === 'plan' ? cargarPlan() : cargarCierre()); }
-    catch (e) { setError(formatApiError(e)); }
-    finally { setBusy(false); }
-  };
-  const filasCierreExcel = useMemo(() => {
-    if (!cierre) return [];
-    const grupos = cierre.rol === 'supervisor'
-      ? [{ nombre: user?.nombre ?? 'Supervisor', personas: cierre.personas }]
-      : cierre.cierres.map(c => ({nombre: c.supervisor?.nombre ?? 'Supervisor', personas: c.resumenJson?.personas ?? []}));
-    return grupos.flatMap(g => g.personas.map(p => ({fecha: cierre.fecha, supervisor: g.nombre, persona: p.nombre,
-      programadas: p.programadas, cumplidas: p.terminadas, revision: p.en_revision, incumplidas: p.no_cumplidas,
-      asistencia: p.checo, retardo: p.retardo, falta: p.falta})));
-  }, [cierre, user?.nombre]);
-
-  const filasExcel = useMemo(() => {
-    if (!planes) return [];
-    return planes.planes.flatMap((p) =>
-      (p.renglones?.length ? p.renglones : [{ id: "t", actividad: p.texto, personaNombre: p.autor?.nombre ?? "", como: "", porque: "", clienteNombre: "", proyectoNombre: "", horarioEstimado: "", prioridad: "media", actividadCreadaId: null, personaId: null, clienteId: null, proyectoId: null, actividadId: null }]).map((r) => ({
-        fecha: planes.fecha,
-        coordinador: p.autor?.nombre ?? "",
-        estado: p.estado,
-        persona: r.personaNombre,
-        actividad: r.actividad,
-        como: r.como,
-        porque: r.porque,
-        cliente: r.clienteNombre,
-        proyecto: r.proyectoNombre,
-        horario: r.horarioEstimado,
-        prioridad: r.prioridad,
+  const filasExcelPlan = useMemo(
+    () =>
+      [...recibidos, ...(propio ? [propio] : [])].flatMap((p) =>
+        p.renglones.map((r) => ({
+          fecha,
+          coordinador: p.autor?.nombre ?? "",
+          estado: r.actividadCreadaId ? "Programado" : p.estado === "DEVUELTO" ? "Devuelto" : "Por programar",
+          persona: r.personaNombre,
+          actividad: r.actividad,
+          deque: r.proyectoNombre || r.clienteNombre || "Interna",
+          horario: [r.horarioEstimado, r.horarioFin].filter(Boolean).join(" a "),
+          prioridad: r.prioridad,
+          como: r.como,
+          porque: r.porque,
+        })),
+      ),
+    [recibidos, propio, fecha],
+  );
+  const filasExcelCierre = useMemo(() => {
+    if (!cierreDelDia) return [];
+    const grupos =
+      cierreDelDia.rol === "supervisor"
+        ? [{ nombre: user?.nombre ?? "Supervisor", personas: cierreDelDia.personas }]
+        : [
+            ...cierreDelDia.cierres.map((c) => ({ nombre: c.supervisor?.nombre ?? "Supervisor", personas: c.resumenJson?.personas ?? [] })),
+            ...cierreDelDia.pendientes.map((p) => ({ nombre: p.supervisor.nombre, personas: p.personas })),
+          ];
+    return grupos.flatMap((g) =>
+      g.personas.map((p) => ({
+        fecha: cierreDelDia.fecha,
+        supervisor: g.nombre,
+        persona: p.nombre,
+        programadas: p.programadas,
+        cumplidas: p.terminadas,
+        revision: p.en_revision,
+        incumplidas: p.no_cumplidas,
+        fuera: p.fuera_de_plan ?? 0,
+        asistencia: p.checo,
+        retardo: p.retardo,
+        falta: p.falta && !p.justificado,
       })),
     );
-  }, [planes]);
+  }, [cierreDelDia, user?.nombre]);
 
-  if (!token) return <div><h1>Supervisión</h1><p>Inicia sesión para consultar los planes y cierres.</p></div>;
-  return (
-    <div style={{ minWidth: 0, overflowWrap: "anywhere", color: "var(--ui-fg)" }}>
-      <PageChrome
-        title="Supervisión"
-        subtitle="Organiza las actividades del equipo y compara lo planeado con lo realizado."
-        secondaryActions={
-          <>
-            {tab === 'plan' && !loading && !error && filasExcel.length ? (
-              <ExcelExportadorDinamico
-                preferenciaKey="nx-excel-cols-supervision"
-                titulo="Supervisión — planes"
-                filename={`supervision-planes-${fechaPlan}`}
-                rows={filasExcel}
-                getFecha={(r) => r.fecha}
-                generadoPor={(user as { nombre?: string } | null)?.nombre}
-                columns={[
-                  { key: "fecha", label: "Fecha" },
-                  { key: "coordinador", label: "Coordinador" },
-                  { key: "persona", label: "Persona" },
-                  { key: "actividad", label: "Actividad" },
-                  { key: "cliente", label: "Cliente" },
-                  { key: "proyecto", label: "Proyecto" },
-                  { key: "horario", label: "Horario" },
-                  { key: "prioridad", label: "Prioridad" },
-                  { key: "estado", label: "Estado" },
-                ]}
-              />
-            ) : null}
-            {tab === 'cierre' && !loading && !error && filasCierreExcel.length ? (
-              <ExcelExportadorDinamico preferenciaKey="nx-excel-cols-supervision-cierres" titulo="Supervisión — cierre diario"
-                filename={`supervision-cierre-${fechaCierre}`} rows={filasCierreExcel} getFecha={r => r.fecha}
-                getPersonaArea={r => `${r.persona} ${r.supervisor}`} generadoPor={user?.nombre}
-                columns={[
-                  {key:'fecha',label:'Fecha'}, {key:'supervisor',label:'Supervisor'}, {key:'persona',label:'Persona'},
-                  {key:'programadas',label:'Programadas',tipo:'entero',total:'suma'}, {key:'cumplidas',label:'Cumplidas',tipo:'entero',total:'suma'},
-                  {key:'revision',label:'En revisión',tipo:'entero',total:'suma'}, {key:'incumplidas',label:'No cumplidas',tipo:'entero',total:'suma'},
-                  {key:'asistencia',label:'Registró asistencia',tipo:'booleano'}, {key:'retardo',label:'Retardo',tipo:'booleano'}, {key:'falta',label:'Falta',tipo:'booleano'},
-                ]}/>
-            ) : null}
-          </>
+  if (!token) return null;
+
+  const esPlan = vista === "plan";
+  const errorAqui = esPlan ? errorPlan : (errorCierre ?? (planes ? null : errorPlan));
+  const cambiarVista = (v: Vista) => {
+    setVista(v);
+    window.scrollTo?.({ top: 0 });
+  };
+
+  const verCierreCompleto = esPlan
+    ? () => {
+        setFechaCierre(hoy);
+        cambiarVista("cierre");
+      }
+    : undefined;
+
+  const cierrePanel = cierreDelDia ? (
+    cierreDelDia.rol === "direccion" ? (
+      <CierresRecibidos datos={cierreDelDia} esHoy={cierreDelDia.fecha === hoy} onVerTodas={verCierreCompleto} />
+    ) : (
+      <CierreDelDia
+        token={token}
+        cierre={cierreDelDia}
+        esHoy={cierreDelDia.fecha === hoy}
+        horaPlan={planes?.horaPlan ?? ""}
+        conPersonas={esPlan || !conDetalle}
+        comentario={comentarios[cierreDelDia.fecha] ?? ""}
+        onComentario={(t) =>
+          setComentarios((prev) => ({ ...prev, [cierreDelDia.fecha]: typeof t === "function" ? t(prev[cierreDelDia.fecha] ?? "") : t }))
         }
-        context={
-          <PanelTabs
-            ariaLabel="Plan y cierre"
-            value={tab}
-            onChange={(id) => { requestId.current++; setError(null); setOk(null); setTab(id); }}
-            tabs={[
-              { key: "plan", label: "Plan de mañana" },
-              { key: "cierre", label: esDireccion ? "Cierres recibidos" : "Cierre del día" },
-            ]}
-          />
-        }
+        onVerTodas={verCierreCompleto}
+        onCambio={recargar}
       />
-
-      {error ? <p role="alert" style={{ color: "var(--ui-danger-text, #b42318)" }}>{error} <button type="button" onClick={() => void (tab === 'plan' ? cargarPlan() : cargarCierre())} style={{ marginLeft: 8, padding: "0 4px", border: 0, background: "none", color: "inherit", font: "inherit", fontWeight: 650, textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>Reintentar</button></p> : null}
-      {ok ? <p style={{ color: "var(--ui-success-text, #067647)" }}>{ok}</p> : null}
-
-      <label style={{ display: "grid", gap: 6, marginBottom: 16, maxWidth: 220, fontSize: 13, fontWeight: 600, color: "var(--ui-fg-2)" }}>
-        Fecha
-        <input
-          type="date"
-          value={tab === "plan" ? fechaPlan : fechaCierre}
-          style={campo}
-          onChange={(e) => {
-            if (tab === "plan") setFechaPlan(e.target.value);
-            else setFechaCierre(e.target.value);
-          }}
-        />
-      </label>
-
-      {loading ? <p role="status">Cargando…</p> : null}
-
-      {/* Lo que no se cumplió, para reabrirlo en lote antes de armar el plan o el cierre (plan a 10, ola 2). */}
-      <NoCumplidasPorReprogramar token={token} />
-
-      {tab === "plan" && !loading && !error ? (
-        <section>
-          {planes?.puedeEnviar !== false ? (
-            <div style={{ display: "grid", gap: 12, marginBottom: 24 }}>
-              <label style={{ display: "grid", gap: 4 }}>
-                Pegar texto libre (se parte en renglones)
-                <textarea
-                  value={pegar}
-                  onChange={(e) => setPegar(e.target.value)}
-                  rows={3}
-                  placeholder={"Ana: Instalar 4 cámaras en IPADE\nLuis - Revisar NVR cliente X"}
-                  style={{ fontSize: 16, padding: 10 }}
-                />
-              </label>
-              <button
-                type="button"
-                style={btn}
-                onClick={() => {
-                  const rows = renglonesDesdeTextoLibreLocal(pegar);
-                  if (rows.length) setRenglones(rows);
-                }}
-              >
-                Separar en renglones
-              </button>
-
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-                  <thead>
-                    <tr style={{ textAlign: "left", borderBottom: "1px solid var(--ui-border)" }}>
-                      {["Persona", "Qué (actividad)", "Cómo / alcance", "Por qué", "Horario", "Cliente", "Proyecto", "Prioridad", ""].map((h) => (
-                        <th key={h} style={{ padding: "8px 6px", position: "sticky", top: 0, background: "var(--ui-bg)" }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {renglones.map((r) => (
-                      <tr key={r.id} style={{ borderBottom: "1px solid var(--ui-border)" }}>
-                        <td style={{ padding: 6 }}>
-                          <select
-                            value={r.personaId ?? ""}
-                            onChange={(e) => {
-                              const id = e.target.value ? Number(e.target.value) : null;
-                              const nom = equipo.find((x) => x.id === id)?.nombre ?? "";
-                              actualizarRenglon(r.id, { personaId: id, personaNombre: nom });
-                            }}
-                            style={{ minHeight: 40, fontSize: 16, width: "100%" }}
-                          >
-                            <option value="">—</option>
-                            {equipo.map((p) => (
-                              <option key={p.id} value={p.id}>{p.nombre}</option>
-                            ))}
-                          </select>
-                        </td>
-                        {([
-                          ["actividad", "actividad"],
-                          ["como", "cómo"],
-                          ["porque", "por qué"],
-                          ["horarioEstimado", "09:00"],
-                        ] as const).map(([key, ph]) => (
-                          <td key={key} style={{ padding: 6 }}>
-                            <input
-                              value={String(r[key] ?? "")}
-                              placeholder={ph}
-                              onChange={(e) => actualizarRenglon(r.id, { [key]: e.target.value } as Partial<PlanRenglon>)}
-                              style={{ minHeight: 40, fontSize: 16, width: "100%", boxSizing: "border-box" }}
-                            />
-                          </td>
-                        ))}
-                        <td style={{ padding: 6 }}>
-                          {token ? (
-                            <BuscadorCliente
-                              token={token}
-                              valueId={r.clienteId}
-                              valueNombre={r.clienteNombre}
-                              onPick={(id, nombre) => actualizarRenglon(r.id, { clienteId: id, clienteNombre: nombre })}
-                            />
-                          ) : null}
-                        </td>
-                        <td style={{ padding: 6 }}>
-                          {token ? (
-                            <BuscadorProyecto
-                              token={token}
-                              valueId={r.proyectoId}
-                              valueNombre={r.proyectoNombre}
-                              onPick={(id, nombre) => actualizarRenglon(r.id, { proyectoId: id, proyectoNombre: nombre })}
-                            />
-                          ) : null}
-                        </td>
-                        <td style={{ padding: 6 }}>
-                          <select
-                            value={r.prioridad}
-                            onChange={(e) => actualizarRenglon(r.id, { prioridad: e.target.value as PlanRenglon["prioridad"] })}
-                            style={{ minHeight: 40, fontSize: 16 }}
-                          >
-                            <option value="alta">Alta</option>
-                            <option value="media">Media</option>
-                            <option value="baja">Baja</option>
-                          </select>
-                        </td>
-                        <td style={{ padding: 6 }}>
-                          <button type="button" style={btn} aria-label="Quitar renglón" onClick={() => setRenglones((prev) => prev.filter((x) => x.id !== r.id))}>
-                            Quitar
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" style={btn} onClick={() => setRenglones((prev) => [...prev, nuevoRenglonLocal()])}>
-                  Agregar renglón
-                </button>
-                <button
-                  type="button"
-                  style={btnPrimary}
-                  disabled={busy || !renglones.some((r) => r.actividad.trim().length >= 3)}
-                  onClick={() => void onEnviar()}
-                >
-                  Enviar plan
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p style={{ margin: "0 0 16px", color: "var(--ui-fg-2)", fontSize: 14 }}>Aquí ves los planes que te mandan. El cierre del día está en la otra pestaña.</p>
-          )}
-
-          {planes?.rol === "supervisor" ? (
-            <>
-              {/* Cinco ceros no dicen nada: sin cifras mientras no haya un solo plan, conflicto o falta; el aviso de abajo lo dice una vez. */}
-              {ind && (ind.planesRecibidos || planes.faltantes.length || ind.actividadesProgramadas || ind.personasSinAsignacion || ind.conflictosHorario.length) ? (
-                <dl className={styles.totales} style={{ marginBottom: 16 }}>
-                  {[
-                    ["Planes recibidos", ind.planesRecibidos],
-                    ["Faltantes", planes.faltantes.length],
-                    ["Actividades en plan", ind.actividadesProgramadas],
-                    ["Personas sin asignación", ind.personasSinAsignacion],
-                    ["Conflictos de horario", ind.conflictosHorario.length],
-                  ].map(([label, val]) => (
-                    <div key={String(label)}>
-                      <dt>{label}</dt>
-                      <dd>{val}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
-
-              {vacioPlan ? (
-                <div style={{ border: "1px dashed var(--ui-border)", borderRadius: 12, padding: 16, marginBottom: 16 }}>
-                  <h2 style={{ fontSize: 18, marginTop: 0 }}>Aún no hay planes para esta fecha</h2>
-                  <p style={{ color: "var(--ui-fg-2)" }}>
-                    Quienes deben mandar el plan hoy (o para la fecha elegida) aparecen abajo. Pídeles un plan por renglones: persona, qué, cómo, por qué, cliente/proyecto y horario.
-                  </p>
-                  {planes.faltantes.length ? (
-                    <ul>
-                      {planes.faltantes.map((f) => (
-                        <li key={f.id}>{f.nombre} · {f.email}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>Tu árbol aún no tiene coordinadores esperados.</p>
-                  )}
-                </div>
-              ) : null}
-
-              {planes.faltantes.length && !vacioPlan ? (
-                <div style={{ marginBottom: 16 }}>
-                  <h2 style={{ fontSize: 18 }}>Faltan por mandar</h2>
-                  <ul>{planes.faltantes.map((f) => <li key={f.id}>{f.nombre}</li>)}</ul>
-                </div>
-              ) : null}
-
-              <div style={{ display: "grid", gap: 12 }}>
-                {planes.planes.map((p) => (
-                  <article key={p.id} style={{ border: "1px solid var(--ui-border)", borderRadius: 12, padding: 14, background: "var(--ui-elev-1)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                      {p.autor?.nombre ? <PersonaEnLinea nombre={p.autor.nombre} avatarUrl={p.autor.avatarUrl} size={28} fuerte /> : <strong>Coordinador</strong>}
-                      <span style={{ fontSize: 13, opacity: 0.75 }}>{p.estado}</span>
-                    </div>
-                    {(p.renglones?.length ? p.renglones : []).length === 0 ? (
-                      <p style={{ whiteSpace: "pre-wrap" }}>{p.texto}</p>
-                    ) : (
-                      <div style={{ overflowX: "auto", marginTop: 8 }}>
-                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                          <thead>
-                            <tr style={{ textAlign: "left" }}>
-                              {["Persona", "Qué", "Cómo", "Por qué", "Cliente", "Proyecto", "Horario", ""].map((h) => (
-                                <th key={h} style={{ padding: "4px 6px" }}>{h}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {p.renglones!.map((r) => (
-                              <tr key={r.id} style={{ borderTop: "1px solid var(--ui-border)" }}>
-                                <td style={{ padding: 6 }}>{r.personaNombre || "—"}</td>
-                                <td style={{ padding: 6 }}>{r.actividad}</td>
-                                <td style={{ padding: 6 }}>{r.como || "—"}</td>
-                                <td style={{ padding: 6 }}>{r.porque || "—"}</td>
-                                <td style={{ padding: 6 }}>{r.clienteNombre || "—"}</td>
-                                <td style={{ padding: 6 }}>{r.proyectoNombre || "—"}</td>
-                                <td style={{ padding: 6 }}>{r.horarioEstimado || "—"}</td>
-                                <td style={{ padding: 6 }}>
-                                  {r.actividadCreadaId ? (
-                                    <Link href={`/erp/actividades/${r.actividadCreadaId}`}>Actividad #{r.actividadCreadaId}</Link>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      style={btnPrimary}
-                                      disabled={busy}
-                                      onClick={() =>
-                                        void actuar(() => programarRenglon(token!, p.id, r.id), 'Actividad programada.')
-                                      }
-                                    >
-                                      Programar
-                                    </button>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-                      <button type="button" style={btn} disabled={busy} onClick={() => void actuar(async () => {
-                        const resultado = await programarTodo(token!, p.id);
-                        const errores = resultado.resultados.filter(r => r.error);
-                        if (errores.length) throw new Error(`${errores.length} renglones no se programaron: ${errores.map(r => r.error).join('; ')}. Actualiza para revisar los que sí se programaron.`);
-                      }, 'Se programaron todos los renglones.')}>
-                        Programar todo
-                      </button>
-                      <button type="button" style={btn} disabled={busy} onClick={() => void actuar(() => marcarProgramado(token!, p.id), 'Plan marcado como programado.')}>
-                        Marcar plan programado
-                      </button>
-                      <button
-                        type="button"
-                        style={btn}
-                        disabled={busy}
-                        onClick={() =>
-                          setPedir({
-                            titulo: "Devolver el plan",
-                            etiqueta: "Nota para quien lo mandó",
-                            descripcion: "Dile qué cambiar. Puedes devolverlo sin nota.",
-                            confirmar: "Devolver",
-                            fn: async (nota) => {
-                              await devolverPlan(token!, p.id, nota || undefined);
-                              setOk("Plan devuelto al autor.");
-                              await cargarPlan();
-                            },
-                          })
-                        }
-                      >
-                        Devolver
-                      </button>
-                      <Link href="/erp/pizarra" style={{ ...btn, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
-                        Ir a pizarra
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </>
-          ) : null}
-
-          {planes?.rol === "autor" ? (
-            <div>
-              <h2 style={{ fontSize: 18 }}>{planes.puedeEnviar !== false ? "Tu historial" : "Planes de esta fecha"}</h2>
-              {planes.planes.length === 0 ? (
-                <EmptyState
-                  title={planes.puedeEnviar !== false ? "Todavía no has mandado plan para esta fecha" : "No hay planes para esta fecha"}
-                  description={planes.puedeEnviar !== false ? "Llena los renglones de arriba y envíalo." : "Cambia la fecha para ver otro día."}
-                />
-              ) : (
-                <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 10 }}>
-                  {planes.planes.map((p) => (
-                    <li key={p.id} style={{ border: "1px solid var(--ui-border)", borderRadius: 12, padding: 12 }}>
-                      <div style={{ fontSize: 13, opacity: 0.7 }}>{p.estado}</div>
-                      <p style={{ whiteSpace: "pre-wrap" }}>{p.texto}</p>
-                      {p.notaSupervisor ? <p style={{ fontSize: 13 }}>Nota del supervisor: {p.notaSupervisor}</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      {tab === "cierre" && !loading && !error && cierre ? (
-        <section>
-          {cierre.rol === "direccion" ? (
-            cierre.cierres.length === 0 ? (
-              <EmptyState
-                title="Sin cierres recibidos"
-                description="Cuando el supervisor general entregue el cierre del día, aparecerá aquí con sus indicadores y el detalle por persona."
-              />
-            ) : (
-              <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 10 }}>
-                {cierre.cierres.map((c) => (
-                  <li key={c.id} style={{ border: "1px solid var(--ui-border)", borderRadius: 12, padding: 12 }}>
-                    {c.supervisor?.nombre ? <PersonaEnLinea nombre={c.supervisor.nombre} avatarUrl={c.supervisor.avatarUrl} size={28} fuerte /> : <strong>Supervisor</strong>}
-                    <p>{c.comentario || "Sin comentario"}</p>
-                    {c.resumenJson ? <Resumen personas={c.resumenJson.personas} totales={c.resumenJson.totales} expandido={expandido} setExpandido={setExpandido} /> : <p>Este cierre no tiene resumen guardado.</p>}
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : (
-            <>
-              {cierre.planVsReal ? (
-                <p style={{ fontSize: 14 }}>
-                  Plan vs real: {cierre.planVsReal.cumplidos}/{cierre.planVsReal.planificados} cumplidos ·{" "}
-                  {cierre.planVsReal.sinProgramar} sin programar · {cierre.planVsReal.conActividad} con actividad creada
-                </p>
-              ) : null}
-              <Resumen personas={cierre.personas} totales={cierre.totales} expandido={expandido} setExpandido={setExpandido} />
-              {cierre.puedeEntregar ? (
-                <div style={{ display: "grid", gap: 10, maxWidth: 640 }}>
-                  <label style={{ display: "grid", gap: 4 }}>
-                    Comentario para dirección
-                    <textarea value={comentario} onChange={(e) => setComentario(e.target.value)} rows={3} style={{ fontSize: 16, padding: 10 }} />
-                  </label>
-                  <button
-                    type="button"
-                    style={btnPrimary}
-                    disabled={busy}
-                    onClick={() =>
-                      void actuar(() => entregarCierre(token!, { fecha: fechaCierre, comentario }), 'Cierre entregado a dirección.')
-                    }
-                  >
-                    Entregar a dirección
-                  </button>
-                </div>
-              ) : (
-                <p>Ya entregaste el cierre de este día{cierre.cierre?.comentario ? `: ${cierre.cierre.comentario}` : "."}</p>
-              )}
-            </>
-          )}
-        </section>
-      ) : null}
-      <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
+    )
+  ) : errorCierre ? (
+    <div className={s.panel}>
+      <p className={s.pista}>{errorCierre}</p>
+      <LinkButton onClick={() => void cargarCierre()}>Reintentar</LinkButton>
+    </div>
+  ) : (
+    <div className={s.panel}>
+      <SkeletonRows rows={5} label="Cargando el cierre" />
     </div>
   );
-}
 
-const columnas = [
-  ["programadas", "Programadas"],
-  ["terminadas", "Cumplidas"],
-  ["en_revision", "En revisión"],
-  ["no_cumplidas", "No cumplidas"],
-  ["sin_empezar", "Sin empezar"],
-  ["en_curso", "En curso"],
-] as const;
+  const filasDeMiPlan = [...(propio && propio.estado !== "DEVUELTO" ? propio.renglones.map((r) => borradorDe(r, true)) : []), ...mias];
+  const panelPlan = delDia?.puedeCerrar ? (
+    cierrePanel
+  ) : delDia?.puedeEnviar && equipo ? (
+    <TuGente datos={equipo} filas={filasDeMiPlan} fecha={fecha} yo={yo} onPlanear={setPlanear} />
+  ) : null;
 
-function Resumen({
-  personas,
-  totales,
-  expandido,
-  setExpandido,
-}: {
-  personas: PersonaCierre[];
-  totales: Record<string, number>;
-  expandido: Record<number, boolean>;
-  setExpandido: Dispatch<SetStateAction<Record<number, boolean>>>;
-}) {
-  const hayCifras = [...columnas, ["checadas", "Asistencia"], ["retardos", "Retardos"], ["faltas", "Faltas"]].some(([key]) => Number(totales[key]) > 0);
   return (
-    <>
-      {/* Nueve ceros no dicen nada: sin cifras mientras nadie tenga actividades, checadas ni faltas (capataz 19-12). */}
-      {hayCifras ? <dl className={styles.totales}>
-        {[...columnas, ["checadas", "Asistencia"], ["retardos", "Retardos"], ["faltas", "Faltas"]].map(([key, label]) => (
-          <div key={key}>
-            <dt>{label}</dt>
-            <dd>{totales[key] ?? 0}</dd>
-          </div>
-        ))}
-      </dl> : null}
-      {!personas.length ? (
-        <p>No hay personas en este equipo para la fecha elegida.</p>
-      ) : (
-        <div className={styles.personas}>
-          {personas.map((p) => (
-            <article key={p.userId}>
-              <button
-                type="button"
-                onClick={() => setExpandido((prev) => ({ ...prev, [p.userId]: !prev[p.userId] }))}
-                style={{ all: "unset", cursor: "pointer", display: "block", width: "100%" }}
-              >
-                <h3 style={{ margin: "0 0 6px" }}>{p.nombre}</h3>
-              </button>
-              <dl>
-                {columnas.map(([key, label]) => (
-                  <div key={key}>
-                    <dt>{label}</dt>
-                    <dd>{p[key]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p>
-                Checó: {p.checo ? "Sí" : "No"} · Retardo: {p.retardo ? `${p.minutosTarde} min` : "—"} · Falta: {p.falta ? "Sí" : "—"}
-              </p>
-              {expandido[p.userId] ? (
-                <div style={{ fontSize: 13, color: "var(--ui-fg-2)" }}>
-                  <p style={{ margin: "0 0 6px" }}>
-                    Detalle expandido · <Link href={`/erp/hr/${p.userId}`}>Ver ficha</Link>
-                    {" · "}
-                    <Link href="/erp/pizarra">Pizarra</Link>
-                  </p>
-                  {(p.actividades ?? []).length ? (
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {p.actividades!.map((a) => (
-                        <li key={a.id}>
-                          <Link href={`/erp/actividades/${a.id}`}>{a.titulo}</Link> · {a.estatus}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p style={{ margin: 0 }}>Sin actividades del día.</p>
-                  )}
-                </div>
+    <ModulePage
+      card={false}
+      area={`Supervisión · ${diaDe(esPlan ? fecha || hoy : fechaCierre, true)}`}
+      title={esPlan ? "Plan de mañana" : "Cierre del día"}
+      description={
+        esPlan
+          ? recibePlanes
+            ? "Cada coordinador manda su plan; se programa aquí y en la noche se compara con lo hecho."
+            : "Di quién hace qué mañana. Quien programa lo recibe y cada quien ve su actividad."
+          : "Lo planeado contra lo hecho, persona por persona."
+      }
+      secondaryActions={
+        <>
+          {veCierre ? <Segmented items={VISTAS} value={vista} onChange={cambiarVista} ariaLabel="Plan o cierre" /> : null}
+          <ButtonLink href="/erp/pizarra" iconStart={<ViewKanbanOutlinedIcon aria-hidden />}>
+            Ir a la pizarra
+          </ButtonLink>
+          {esPlan && filasExcelPlan.length ? (
+            <ExcelExportadorDinamico
+              preferenciaKey="nx-excel-cols-supervision"
+              titulo="Supervisión: planes"
+              filename={`supervision-planes-${fecha}`}
+              rows={filasExcelPlan}
+              getFecha={(r) => r.fecha}
+              generadoPor={user?.nombre}
+              columns={[
+                { key: "fecha", label: "Fecha" },
+                { key: "coordinador", label: "Coordinador" },
+                { key: "persona", label: "Persona" },
+                { key: "actividad", label: "Actividad" },
+                { key: "deque", label: "De qué es" },
+                { key: "horario", label: "Horario" },
+                { key: "prioridad", label: "Prioridad" },
+                { key: "estado", label: "Estado" },
+                { key: "como", label: "Cómo" },
+                { key: "porque", label: "Para qué" },
+              ]}
+            />
+          ) : null}
+          {!esPlan && filasExcelCierre.length ? (
+            <ExcelExportadorDinamico
+              preferenciaKey="nx-excel-cols-supervision-cierres"
+              titulo="Supervisión: cierre diario"
+              filename={`supervision-cierre-${fechaCierre}`}
+              rows={filasExcelCierre}
+              getFecha={(r) => r.fecha}
+              getPersonaArea={(r) => `${r.persona} ${r.supervisor}`}
+              generadoPor={user?.nombre}
+              columns={[
+                { key: "fecha", label: "Fecha" },
+                { key: "supervisor", label: "Supervisor" },
+                { key: "persona", label: "Persona" },
+                { key: "programadas", label: "Programadas", tipo: "entero", total: "suma" },
+                { key: "cumplidas", label: "Cumplidas", tipo: "entero", total: "suma" },
+                { key: "revision", label: "En revisión", tipo: "entero", total: "suma" },
+                { key: "incumplidas", label: "No cumplidas", tipo: "entero", total: "suma" },
+                { key: "fuera", label: "Fuera de plan", tipo: "entero", total: "suma" },
+                { key: "asistencia", label: "Registró asistencia", tipo: "booleano" },
+                { key: "retardo", label: "Retardo", tipo: "booleano" },
+                { key: "falta", label: "Falta", tipo: "booleano" },
+              ]}
+            />
+          ) : null}
+        </>
+      }
+      stats={
+        esPlan && (recibePlanes || !delDia) && !(errorPlan && !delDia) ? (
+          <StatRow cols={4} ariaLabel="Los planes de ese día">
+            <Stat label={coordinadores.length === 1 ? "coordinador" : "coordinadores"} value={coordinadores.length} loading={!delDia} icon={<GroupsOutlinedIcon />} iconTone="info" />
+            <Stat label={llegaron === 1 ? "plan recibido" : "planes recibidos"} value={llegaron} loading={!delDia} icon={<AssignmentTurnedInOutlinedIcon />} iconTone="success" />
+            <Stat label={faltan === 1 ? "falta por mandar" : "faltan por mandar"} value={faltan} loading={!delDia} icon={<ScheduleOutlinedIcon />} iconTone="warning" />
+            {delDia && !delDia.puedeCerrar ? (
+              <Stat label="hora para mandarlo" value={enDoce(delDia.horaPlan)} icon={<SendOutlinedIcon />} iconTone="violet" />
+            ) : (
+              <Stat label="cierre a dirección" value={enDoce(delDia?.horaCierre)} loading={!delDia} icon={<SendOutlinedIcon />} iconTone="violet" onClick={() => cambiarVista("cierre")} ariaLabel="Ver el cierre del día" />
+            )}
+          </StatRow>
+        ) : null
+      }
+      before={
+        errorAqui ? (
+          <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void recargar()}>Reintentar</LinkButton>}>
+            {errorAqui}
+          </Alert>
+        ) : null
+      }
+    >
+      <div className={s.fecha}>
+        <label>
+          <span>{esPlan ? "Plan para el" : "Cierre del"}</span>
+          <DateInput
+            value={esPlan ? fechaPlan || fecha : fechaCierre}
+            max={esPlan ? undefined : hoy}
+            onChange={(e) => {
+              if (!ES_FECHA.test(e.target.value)) return;
+              if (esPlan) setFechaPlan(e.target.value);
+              else setFechaCierre(e.target.value);
+            }}
+          />
+        </label>
+        {esPlan && fechaPlan ? <LinkButton onClick={() => setFechaPlan("")}>Volver al siguiente día de trabajo</LinkButton> : null}
+        {!esPlan && fechaCierre !== hoy ? <LinkButton onClick={() => setFechaCierre(hoy)}>Volver a hoy</LinkButton> : null}
+      </div>
+
+      {esPlan ? (
+        !delDia ? (
+          errorPlan ? null : (
+            <SkeletonRows rows={6} label="Cargando los planes" />
+          )
+        ) : (
+          <MaestroDetalle etiqueta={delDia.puedeCerrar ? "Cierre de hoy" : "Tu gente"} className={s.maestro} detalle={conDetalle ? panelPlan : null}>
+            <div className={s.columna}>
+              <Decidir token={token} fecha={fecha} pendientes={delDia.porDecidir.filter((x) => x.planId !== abierto?.id)} onCambio={recargar} />
+              {delDia.puedeEnviar && !delDia.puedeCerrar ? (
+                <MiPlan token={token} plan={propio} fecha={fecha} horaPlan={delDia.horaPlan} datos={equipo} filas={mias} onFilas={cambiarMias} onCambio={recargar} />
               ) : null}
-            </article>
-          ))}
-        </div>
+              {!conDetalle && !delDia.puedeCerrar ? panelPlan : null}
+              {abierto ? <PlanRecibido mio={abierto.autorId === yo} key={abierto.id} token={token} plan={abierto} fecha={fecha} datos={equipo} onCambio={() => (setElegido(abierto.id), recargar())} /> : null}
+              {recibePlanes && !abierto && (delDia.puedeCerrar || !delDia.puedeEnviar) ? (
+                <EmptyState
+                  title={`Todavía no llega ningún plan para el ${diaDe(fecha)}`}
+                  description={`A las ${enDoce(delDia.horaPlan)} se avisa a quien no lo ha mandado. También les puedes recordar aquí.`}
+                  tone="neutral"
+                />
+              ) : null}
+              {recibePlanes ? (
+                <>
+                  <Coordinadores
+                    token={token}
+                    fecha={fecha}
+                    titulo={abierto ? "Los demás coordinadores" : "Coordinadores"}
+                    lista={delDia.coordinadores.filter((c) => !abierto || c.planId !== abierto.id).map((c) => (c.id === yo ? { ...c, nombre: "Tu gente directa", puesto: null } : c))}
+                    onAbrir={(id) => {
+                      setElegido(id);
+                      window.scrollTo?.({ top: 0, behavior: "smooth" });
+                    }}
+                    onCambio={recargar}
+                  />
+                  {delDia.puedeCerrar ? (
+                    <>
+                      {ajenas.length ? (
+                        <PorMandar
+                          titulo={autorId === yo ? "Para tu gente directa, por revisar" : autorElegido ? `Lo de ${autorElegido.nombre}, por revisar` : "Por revisar"}
+                          pista={autorId === yo ? "Revisa cada renglón antes de programarlo." : "Revisa cada renglón. Queda a nombre de su coordinador, y se le avisa."}
+                          filas={ajenas}
+                          onFilas={setAjenas}
+                          datos={equipo}
+                          boton={suPlan ? "Agregar al plan" : "Anotar el plan"}
+                          onMandar={mandarAjenas}
+                        />
+                      ) : null}
+                      <PegarPlan
+                        token={token}
+                        autores={autores}
+                        autorId={autorId}
+                        onAutor={setAutorId}
+                        onRenglones={(nuevas) => setAjenas((prev) => [...prev, ...nuevas])}
+                        onEscribir={() => setEscribir(true)}
+                      />
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+              {!recibePlanes && !delDia.puedeEnviar && !delDia.porDecidir.length ? (
+                <EmptyState title="Nada para ti en este plan" description="Aquí planea quien tiene gente a cargo. Lo tuyo de mañana sale en Actividades." tone="neutral" />
+              ) : null}
+            </div>
+          </MaestroDetalle>
+        )
+      ) : (
+        <MaestroDetalle etiqueta="El cierre" className={s.maestro} detalle={conDetalle && cierreDelDia?.rol === "supervisor" ? cierrePanel : null}>
+          <div className={s.columna}>
+            {!conDetalle || cierreDelDia?.rol !== "supervisor" ? (
+              cierrePanel
+            ) : (
+              <section className={s.tarjeta} aria-label="Persona por persona">
+                <h2 className={s.titulo}>Persona por persona</h2>
+                <Personas personas={cierreDelDia.personas} abiertas />
+              </section>
+            )}
+            {/* Lo que no se cumplió se reabre en lote antes de cerrar (plan a 10, ola 2). */}
+            <NoCumplidasPorReprogramar token={token} />
+          </div>
+        </MaestroDetalle>
       )}
-    </>
+
+      {planear ? (
+        <FormRenglon
+          key={planear.id}
+          renglon={nuevoRenglonLocal({ personaId: planear.id, personaNombre: planear.nombre })}
+          nuevo
+          datos={equipo}
+          onCerrar={() => setPlanear(null)}
+          onGuardar={(r) => cambiarMias([...mias, r])}
+        />
+      ) : null}
+      {escribir ? (
+        <FormRenglon renglon={nuevoRenglonLocal()} nuevo datos={equipo} onCerrar={() => setEscribir(false)} onGuardar={(r) => setAjenas((prev) => [...prev, r])} />
+      ) : null}
+    </ModulePage>
   );
 }

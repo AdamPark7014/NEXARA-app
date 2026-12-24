@@ -44,6 +44,8 @@ struct AsistenciaEquipoHero: View {
     let conMapa: Bool
     /// «Justificar falta» de una persona (`nil` = no se ofrece).
     let onJustificar: (AttendanceDayRow) -> (() -> Void)?
+    /// «Ver su día», desde el mapa grande: abre a esa persona en la lista.
+    let onPersona: (Int) -> Void
 
     @StateObject private var gps = AsistenciaGpsEquipoStore()
     @Environment(\.dynamicTypeSize) private var tamano
@@ -60,23 +62,27 @@ struct AsistenciaEquipoHero: View {
         AsistenciaPremiumReglas.resumenEquipo(equipo.map { $0.estado })
     }
 
+    private var miId: Int? { rows.first { $0.isMe }?.member.userId }
+
     /// Quien no ha entrado, en el orden de la lista.
     private var sinEntrada: [AttendanceDayRow] {
         equipo.filter { $0.estado == .ausente }
     }
 
-    private var senal: AsistenciaPremiumReglas.SenalGps {
-        AsistenciaPremiumReglas.senalGps(
-            enJornada: equipo.filter { $0.estado == .presente }.map { $0.member.userId },
-            conPunto: Set(gps.personas.map { $0.id })
-        )
-    }
-
     var body: some View {
         // Sin gente a cargo (solo yo en la lista) no hay equipo que resumir.
         if !equipo.isEmpty {
-            VStack(spacing: 0) {
-                if conMapa && esHoy { mapa }
+            VStack(spacing: NxSpacing.m) {
+                // El mismo mapa del Inicio: la foto de cada quien y, al tocarlo, su recorrido (24-12-2026).
+                if conMapa && esHoy && gps.cargado {
+                    InicioMapaEquipo(
+                        personas: gps.personas.filter { $0.id != miId },
+                        atencion: [:],
+                        alcance: "tu equipo",
+                        miUsuarioId: miId,
+                        onPersona: onPersona
+                    )
+                }
                 VStack(alignment: .leading, spacing: 16) {
                     resumenConAnillo
                     if !sinEntrada.isEmpty {
@@ -85,35 +91,10 @@ struct AsistenciaEquipoHero: View {
                     }
                 }
                 .padding(NxSpacing.screenH)
+                .nxVidrio()
             }
-            .nxVidrio()
             .task(id: conMapa && esHoy) {
                 if conMapa && esHoy { await gps.seguir() }
-            }
-        }
-    }
-
-    // MARK: Mapa
-
-    private var mapa: some View {
-        AsistenciaFranjaMapa {
-            ZStack {
-                AsistenciaMapaEquipoPortada(personas: gps.personas, alto: 150)
-                AsistenciaCapaDeChips {
-                    AsistenciaFilaChips {
-                        AsistenciaChipTexto(texto: "Equipo en vivo", tono: .success)
-                    }
-                } abajo: {
-                    AsistenciaFilaChips {
-                        if gps.cargado && resumen.enJornada > 0 {
-                            AsistenciaChipTexto(
-                                texto: AsistenciaPremiumReglas.senalTexto(senal),
-                                systemImage: AsisIcono.gps
-                            )
-                        }
-                    }
-                }
-                .allowsHitTesting(false)
             }
         }
     }

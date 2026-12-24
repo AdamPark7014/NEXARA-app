@@ -113,7 +113,11 @@ struct AsistenciasEquipoTab: View {
             rows: rows,
             esHoy: vm.isToday,
             conMapa: vm.canSeeTrajectory,
-            onJustificar: { justificar($0) }
+            onJustificar: { justificar($0) },
+            onPersona: { id in
+                vm.filter = nil
+                expandida = rows.first { $0.member.userId == id }?.id
+            }
         )
         // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde. Las
         // cuentas salen de las MISMAS filas que la lista, así que siempre cuadran con ella.

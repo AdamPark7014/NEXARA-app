@@ -100,7 +100,7 @@ internal fun ClienteServicioScreen(
                         SeccionCliente.SUCURSALES -> "Nueva sucursal"
                         else -> "Pedir viático"
                     },
-                    tint = NxTheme.acentoTexto,
+                    tint = NxTheme.colors.brandText,
                 )
             }
         }

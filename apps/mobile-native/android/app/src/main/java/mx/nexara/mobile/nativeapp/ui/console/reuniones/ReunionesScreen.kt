@@ -29,8 +29,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
-import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
@@ -80,7 +80,6 @@ fun ReunionesScreen(
                 options = ReunionesRules.Pestana.entries.map { it.etiqueta },
                 selectedIndex = pestana,
                 onSelect = { pestana = it },
-                conteos = listOf(partes.proximas.size.takeIf { it > 0 }, abiertos.takeIf { it > 0 }),
             )
         },
     ) {

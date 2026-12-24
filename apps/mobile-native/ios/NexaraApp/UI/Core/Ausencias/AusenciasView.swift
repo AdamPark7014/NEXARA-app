@@ -27,7 +27,7 @@ struct AusenciasView: View {
         .nxScreenBackground()
         .nxEncabezadoFijo {
             if pide && !modelo.sinEquipo {
-                NxSegmented(options: [tituloEquipo, "Lo mío"], selection: $pestana)
+                NxSegmented(options: ["Equipo", "Lo mío"], selection: $pestana)
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.top, 4)
                     .padding(.bottom, NxSpacing.xs)
@@ -37,11 +37,6 @@ struct AusenciasView: View {
         .avisoSnackbar($modelo.aviso, abajo: NxSpacing.screenH)
         .task(id: verEquipo) { await cargar() }
         .sheet(item: $modelo.hoja) { hoja in contenido(de: hoja) }
-    }
-
-    private var tituloEquipo: String {
-        guard let n = modelo.equipo?.pendientes, n > 0 else { return "Equipo" }
-        return "Equipo · \(n)"
     }
 
     private func cargar() async {
@@ -101,7 +96,7 @@ struct AusenciasView: View {
             let personas = datos.personas ?? []
             let porDecidir = (datos.ausencias ?? []).filter { $0.puedeDecidir == true }
             if !porDecidir.isEmpty {
-                NxFormGroup(header: "Por autorizar") {
+                NxAgrupada(titulo: "Por autorizar") {
                     ForEach(Array(porDecidir.enumerated()), id: \.element.id) { i, a in
                         if i > 0 { NxInsetDivider() }
                         let nombre = personas.first { $0.id == a.userId }?.nombre ?? ""
@@ -115,7 +110,7 @@ struct AusenciasView: View {
                 }
             }
             if let decididas = datos.decididas, !decididas.isEmpty {
-                NxFormGroup(header: "Contestadas hace poco") {
+                NxAgrupada(titulo: "Contestadas hace poco") {
                     ForEach(Array(decididas.enumerated()), id: \.element.id) { i, a in
                         if i > 0 { NxInsetDivider() }
                         let nombre = personas.first { $0.id == a.userId }?.nombre ?? ""
@@ -192,7 +187,7 @@ struct AusenciasView: View {
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Vacaciones de este año").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
-                    Text(AusenciasReglas.cuantos(datos.vacacionesDelAnio ?? 0)).font(NxType.headlineSmall).foregroundStyle(NxColors.fg)
+                    Text(AusenciasReglas.cuantos(datos.vacacionesDelAnio ?? 0)).font(NxFont.titulo(28, relativeTo: .title)).foregroundStyle(NxColors.fg)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .nxCard()
@@ -210,7 +205,7 @@ struct AusenciasView: View {
     @ViewBuilder
     private func grupoMio(_ titulo: String, _ lista: [Ausencia]) -> some View {
         if !lista.isEmpty {
-            NxFormGroup(header: titulo) {
+            NxAgrupada(titulo: titulo) {
                 ForEach(Array(lista.enumerated()), id: \.element.id) { i, a in
                     if i > 0 { NxInsetDivider() }
                     let estado = AusenciasReglas.estado(a.estado)

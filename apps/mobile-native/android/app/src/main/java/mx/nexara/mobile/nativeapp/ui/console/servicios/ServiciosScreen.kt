@@ -56,24 +56,24 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
 
 /**
@@ -112,7 +112,7 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
             val deCliente = state.vista == ServiciosRules.Vista.CLIENTES
             NxCabeceraAcciones {
                 IconButton(onClick = { vm.limpiarAlta(); alta = if (deCliente) "cliente" else "ticket" }) {
-                    Icon(Icons.Default.Add, contentDescription = if (deCliente) "Nuevo cliente" else "Nuevo ticket", tint = NxTheme.acentoTexto)
+                    Icon(Icons.Default.Add, contentDescription = if (deCliente) "Nuevo cliente" else "Nuevo ticket", tint = NxTheme.colors.brandText)
                 }
             }
         }

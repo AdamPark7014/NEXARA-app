@@ -527,10 +527,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
     id: "supervision", panel: PANELS.ERP, path: "/supervision",
     label: "Supervisión", description: "Plan de mañana y cierre diario del equipo",
     icon: "assignment",
-    allowedRoles: [
-      R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.ARQUITECTO, R.ADMIN_STAFF,
-      R.COORD_OPERACIONES, R.SUPPORT_AGENT, R.SALES_MANAGER, R.DESIGNER, R.HR_SPECIALIST,
-    ],
+    allowedRoles: ANY_INTERNAL,
     group: "Hoy", visible: true,
   },
   "erp-videovigilancia": {

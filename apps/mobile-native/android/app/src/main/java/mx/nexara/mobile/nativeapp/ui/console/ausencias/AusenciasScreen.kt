@@ -107,7 +107,6 @@ fun AusenciasScreen(pide: Boolean, vm: AusenciasViewModel = viewModel()) {
                     options = listOf("Equipo", "Lo mío"),
                     selectedIndex = if (verEquipo) 0 else 1,
                     onSelect = { enEquipo = it == 0 },
-                    conteos = listOf(equipo.datos?.pendientes?.takeIf { it > 0 }, null),
                 )
             }
             NxPullToRefreshBox(

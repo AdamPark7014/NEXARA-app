@@ -27,7 +27,7 @@ extension DemoStore {
             revision["detalle"] = "Se quita para que la registres otra vez."
             revision["modo"] = "directo"
             revision["campos"] = [DemoJSON]()
-            return fxCorrecciones(titulo: "Multímetro", opciones: [revision])
+            return fxCorrecciones(titulo: "Herramienta del kit", opciones: [revision])
         default:
             return fxCorrecciones(titulo: "Corregir", opciones: [])
         }

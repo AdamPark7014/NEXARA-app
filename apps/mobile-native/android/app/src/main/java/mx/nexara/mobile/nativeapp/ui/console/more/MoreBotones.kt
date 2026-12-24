@@ -3,17 +3,17 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 
 /**
  * Botones de contenido libre con el estilo único de las apps: el primario en tinta y el secundario con contorno
@@ -95,9 +95,9 @@ fun MoreBotonSuave(
         modifier = modifier.heightIn(min = NxDimens.BotonCompactoAlto),
         shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
-            // El acento del módulo (verde de marca fuera de un módulo): el tonal de las filas lleva la identidad de su pantalla.
-            containerColor = NxTheme.acentoSuave,
-            contentColor = NxTheme.acentoTexto,
+            // El verde de marca, igual que en iPhone.
+            containerColor = NxTheme.colors.brandSoft,
+            contentColor = NxTheme.colors.brandText,
         ),
         elevation = null,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

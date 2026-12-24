@@ -1,9 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
@@ -33,21 +31,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -57,6 +55,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.temporal.ChronoField
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /** Espaciado en múltiplos de 4 dp; los márgenes de pantalla son [ScreenH]. */
 object NxSpacing {
@@ -206,7 +205,7 @@ fun NxTextButton(
     icon: ImageVector? = null,
     contentColor: Color = Color.Unspecified,
 ) {
-    val color = if (contentColor == Color.Unspecified) NxTheme.acentoTexto else contentColor
+    val color = if (contentColor == Color.Unspecified) NxTheme.colors.brandText else contentColor
     TextButton(
         onClick = onClick,
         enabled = enabled,
@@ -235,7 +234,7 @@ fun NxBotonDeBarra(
         text = text,
         onClick = onClick,
         icon = icon,
-        containerColor = NxTheme.acento,
+        containerColor = NxTheme.colors.brand,
         compacto = true,
         // 8 de margen a la derecha: no se pega al borde ni al avatar.
         modifier = modifier

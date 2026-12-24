@@ -1946,6 +1946,57 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
+    // MARK: - «Corregir» (capturas 370 en adelante)
+
+    /// La hoja de «Corregir» en la jornada, la comida y una pieza de kit. Es tolerante: lo que no aparece se apunta como omitido.
+    func testCorregir() throws {
+        numero = 369
+        if irAAsistencias(rol: "personal") {
+            capturarCorregir("asistencia", archivo: "corregir-jornada")
+        }
+        guard abrirModulo("erp-herramientas", "Herramientas", rol: "ivan") else { return }
+        guard tocarSiExiste(pastilla("Kits"), timeout: 5) else {
+            omitir("corregir-kit: no está la pastilla «Kits»")
+            cerrarRecorrido()
+            return
+        }
+        capturar("kits-por-persona")
+        if tocarSiExiste(textoTocable("Pinza amperimétrica") + textoTocable("Multímetro"), timeout: 4, pausa: 1.5) {
+            capturar("kit-pieza")
+            capturarCorregir("kit", archivo: "corregir-kit")
+        } else {
+            omitir("corregir-kit: no se encontró una pieza")
+        }
+        cerrarRecorrido()
+    }
+
+    private func irAAsistencias(rol: String) -> Bool {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_ROL"] = rol
+        app.launch()
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-asistencias", "Asistencia") else {
+            omitir("corregir-jornada: no se llegó a «Asistencia»")
+            return false
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        return true
+    }
+
+    private func capturarCorregir(_ modulo: String, archivo: String) {
+        let boton = identificador("corregir-\(modulo)")
+        var subidas = 0
+        while !(boton.exists && boton.isHittable), subidas < 4 {
+            app.swipeUp()
+            subidas += 1
+        }
+        guard tocarSiExiste([boton], timeout: 4, pausa: 1.5) else {
+            omitir("\(archivo): no está el botón")
+            return
+        }
+        capturar(archivo)
+    }
+
     // MARK: - Perfil premium (capturas 300 en adelante)
 
     /// El Perfil premium (20-12): la tarjeta con la foto y sus chips, «Mis números» del mes, «Mis accesos», y cada pantalla de

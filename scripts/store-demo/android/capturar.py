@@ -184,6 +184,13 @@ def main():
         capturar(nombre)
         if nombre != "chat":
             bajar(nombre)
+        # «Corregir»: el permiso ya contestado, su ficha y la hoja.
+        if nombre == "vacaciones-equipo":
+            ir(liga, 5)
+            if tocar(r"^No autorizado", 4):
+                capturar("permiso-contestado")
+                if tocar(r"^Corregir$", 4):
+                    capturar("corregir-permiso")
     canales = json.loads(next(r for r in [(DATOS / "direccion" / x["archivo"]).read_text(encoding="utf-8")
                                           for x in json.loads((DATOS / "direccion/indice.json").read_text(encoding="utf-8"))["respuestas"]
                                           if x["ruta"] == "chat/channels"]))

@@ -46,7 +46,7 @@ struct ProyectosView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if !clientes.isEmpty {
-                    NxSegmented(options: ["Proyectos", "Clientes · \(clientes.count)"], selection: $vista)
+                    NxSegmented(options: ["Proyectos", "Clientes"], selection: $vista)
                 }
                 if vista == 1 {
                     MoreCabecera(titulo: "Clientes de proyecto")

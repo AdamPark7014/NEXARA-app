@@ -1,12 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -14,26 +14,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,8 +41,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -273,6 +270,7 @@ fun NxTopBar(
     /** Identidad del módulo (capataz 13-12): su ícono en un cuadro de su color, junto al título. */
     moduloIcono: androidx.compose.ui.graphics.vector.ImageVector? = null,
     moduloColor: Color? = null,
+    moduloClave: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     NxFilaDeCabecera(
@@ -283,6 +281,7 @@ fun NxTopBar(
         onBack = onBack,
         moduloIcono = moduloIcono,
         moduloColor = moduloColor,
+        moduloClave = moduloClave,
         divisor = true,
         acciones = {
             actions()
@@ -304,6 +303,8 @@ internal fun NxFilaDeCabecera(
     onBack: (() -> Unit)? = null,
     moduloIcono: androidx.compose.ui.graphics.vector.ImageVector? = null,
     moduloColor: Color? = null,
+    /** Clave del módulo: su dibujo de color va junto al título, el mismo de la cuadrícula de Módulos. */
+    moduloClave: String? = null,
     divisor: Boolean = true,
     acciones: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -320,10 +321,13 @@ internal fun NxFilaDeCabecera(
         ) {
             if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.size(NxMedidas.Tactil)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = NxColors.Slate)
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, contentDescription = "Volver", tint = NxTheme.colors.brandText, modifier = Modifier.padding(start = 6.dp).size(20.dp))
                 }
             }
-            if (moduloIcono != null && moduloColor != null) {
+            if (moduloIcono != null && NxIconoColor.tiene(moduloClave)) {
+                NxIconoColorCuadro(moduloClave.orEmpty(), lado = 34.dp)
+                Spacer(Modifier.width(10.dp))
+            } else if (moduloIcono != null && moduloColor != null) {
                 Box(
                     modifier = Modifier.size(32.dp).background(moduloColor, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
@@ -571,8 +575,8 @@ fun NxTone.texto(): Color = when (this) {
     NxTone.Warning -> NxColors.WarningText
     NxTone.Danger -> NxColors.DangerText
     NxTone.Info -> NxColors.InfoText
-    // El tono «marca» es la identidad de la pantalla: dentro de un módulo, su tinta (Ola 1, punto 1).
-    NxTone.Brand -> NxTheme.acentoTexto
+    // El verde de marca siempre, también dentro de un módulo: igual que iPhone (24-12-2026).
+    NxTone.Brand -> NxTheme.colors.brandText
 }
 
 /** Relleno fuerte del tono: solo para puntos y fondos, nunca para texto chico. */
@@ -583,7 +587,7 @@ fun NxTone.punto(): Color = when (this) {
     NxTone.Warning -> NxColors.Warning
     NxTone.Danger -> NxColors.Danger
     NxTone.Info -> NxColors.Info
-    NxTone.Brand -> NxTheme.acento
+    NxTone.Brand -> NxTheme.colors.brand
 }
 
 /** Fondo suave del tono (`*-bg`). */
@@ -594,7 +598,7 @@ fun NxTone.fondo(): Color = when (this) {
     NxTone.Warning -> NxColors.WarningSoft
     NxTone.Danger -> NxColors.DangerSoft
     NxTone.Info -> NxColors.InfoSoft
-    NxTone.Brand -> NxTheme.acentoSuave
+    NxTone.Brand -> NxTheme.colors.brandSoft
 }
 
 /** Espaciador vertical con las medidas del sistema. */

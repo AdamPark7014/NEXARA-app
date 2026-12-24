@@ -1,6 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,52 +13,59 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.TicketPorFacturarDto
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
@@ -127,16 +137,9 @@ fun ViaticosScreen(
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true); if (state.veMesa) vm.cargarMesa() }) {
         Column(Modifier.fillMaxSize()) {
             if (pestanas.size > 1) {
-                // Vistas del módulo: las pestañas de subrayado de toda la app, con el recuento pegado.
+                // Vistas del módulo: las pestañas de subrayado de toda la app, sin recuento (va en los pasos).
                 NxTabs(
                     options = pestanas.map { it.etiqueta },
-                    conteos = pestanas.map {
-                        when (it) {
-                            Pestana.MIOS, Pestana.REPORTE -> null
-                            Pestana.EQUIPO -> state.teTocan.takeIf { n -> n > 0 }
-                            Pestana.FACTURAR -> porFacturar.size
-                        }
-                    },
                     selectedIndex = pestanas.indexOf(actual),
                     onSelect = { elegida = pestanas[it] },
                 )
@@ -238,6 +241,8 @@ fun ViaticosScreen(
                         viatico = viatico,
                         mostrarPersona = enEquipo,
                         mostrarPaso = paso == null,
+                        puedeAutorizar = state.quien.puedeAutorizar,
+                        conAccion = enEquipo && PasosViaticosRules.teTocaEn(viatico, PasosViaticosRules.Paso.AUTORIZAR, state.quien),
                         onClick = { onAbrirViatico(viatico.id) },
                     )
                 }
@@ -451,6 +456,10 @@ internal fun TarjetaViatico(
     mostrarPersona: Boolean,
     /** «Paso 3 de 5 · Por comprobar»; sobra cuando la lista ya es de un solo paso. */
     mostrarPaso: Boolean = true,
+    /** Con una API vieja (sin `puedeDecidir`), si quien mira autoriza viáticos. */
+    puedeAutorizar: Boolean = false,
+    /** Espera tu aprobación: lleva «Aprobar» a la vista, que abre el viático en su decisión. */
+    conAccion: Boolean = false,
     onClick: () -> Unit,
 ) {
     val solicitado = Dinero.deApi(viatico.montoSolicitado)
@@ -462,6 +471,7 @@ internal fun TarjetaViatico(
     val fecha = viatico.fechaSolicitud?.takeIf { it.isNotBlank() }?.let(NxFormat::date).orEmpty()
     val cargo = PasosViaticosRules.cargo(viatico)
     val enQueVa = PasosViaticosRules.enQueVa(viatico).takeIf { mostrarPaso }
+    val (textoEstado, tonoEstado) = estadoDeTarjeta(viatico, enEquipo = mostrarPersona, puedeAutorizar = puedeAutorizar)
 
     val descripcion = buildString {
         if (mostrarPersona && persona.isNotEmpty()) append("$persona. ")
@@ -469,8 +479,7 @@ internal fun TarjetaViatico(
         append("${Dinero.pesos(vigente)}. ")
         append("$cargo. ")
         enQueVa?.let { append("$it. ") }
-        append("${NxStatusLabels.label(viatico.estatus)}. ")
-        resumenLiquidacion(viatico.liquidacion)?.let { append("${it.first}. ") }
+        append("$textoEstado. ")
         viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { append("$it. ") }
     }
 
@@ -480,61 +489,58 @@ internal fun TarjetaViatico(
             contentDescription = descripcion
         },
     ) {
+        // Mismo orden que en iPhone: motivo y monto, una línea con quién, a qué se carga, tipo y fecha, y el estado abajo.
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (mostrarPersona && persona.isNotEmpty()) {
-                        Text(
-                            persona,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = NxColors.BrandDark,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        titulo,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = NxColors.Slate,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        listOf(cargo, etiquetaCategoria(viatico.categoria), fecha)
-                            .filter { it.isNotBlank() }
-                            .joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NxColors.Muted,
-                        // A qué se carga, categoría y fecha bajan a un segundo renglón antes de cortarse (web 16afc6c).
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NxColors.Slate,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     NxDineroText(
                         Dinero.pesos(vigente),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = NxColors.Slate,
                     )
                     if (recortado) {
                         // El jefe recortó la cifra: se dice, no se esconde.
-                        Text(
-                            "pediste ${Dinero.pesos(solicitado)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = NxColors.Muted,
-                        )
+                        Text("Solicitado ${Dinero.pesos(solicitado)}", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
                     }
                 }
             }
-            enQueVa?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark) }
-            ChipsDeViatico(viatico)
+            Text(
+                listOf(persona.takeIf { mostrarPersona }.orEmpty(), cargo, etiquetaCategoria(viatico.categoria), fecha)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            enQueVa?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = NxTheme.colors.brandText) }
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
             viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {
                 Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                NxStatusChip(textoEstado, tonoEstado)
+                Spacer(Modifier.weight(1f))
+                if (conAccion) {
+                    Box(
+                        Modifier.heightIn(min = 36.dp).clip(NxShapes.Boton).background(NxTheme.colors.brand).padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Aprobar", style = MaterialTheme.typography.labelLarge, color = Color.White) }
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }

@@ -36,8 +36,8 @@
   height: 24px;
   padding: 0 var(--ui-s2);
   border-radius: var(--ui-radius-pill);
-  background: var(--ui-warning-border);
-  color: var(--ui-warning-fg);
+  background: var(--ui-warning-bg);
+  color: var(--ui-warning-text);
   font-size: var(--ui-fs-meta);
   font-variant-numeric: tabular-nums;
 }
@@ -117,7 +117,7 @@
   padding: 2px var(--ui-s2);
   border-radius: var(--ui-radius-pill);
   background: var(--ui-warning-bg);
-  color: var(--ui-warning-fg);
+  color: var(--ui-warning-text);
   font-weight: 550;
 }
 

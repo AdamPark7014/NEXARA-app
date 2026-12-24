@@ -1,4 +1,5 @@
 import {
+  abreSupervision,
   actividadCubreFecha,
   clasificarEstatusActividad,
   esCuentaRealParaAviso,
@@ -83,5 +84,21 @@ describe('mananaIso · festivos (PAR arreglo 5)', () => {
     expect(siguiente('2026-12-24', ['2026-12-25'])).toBe('2026-12-28');
     expect(siguiente('2026-12-31', ['2027-01-01'])).toBe('2027-01-04');
     expect(siguiente('2026-12-23', ['2026-12-24', '2026-12-25'])).toBe('2026-12-28');
+  });
+});
+
+describe('a quién le sale Supervisión', () => {
+  const nada = { tieneGente: false, llevaProyecto: false };
+  const abre = (roleKey: string, extra: Partial<typeof nada> = {}) => abreSupervision({ id: 1, roleKey }, { ...nada, ...extra });
+
+  it('dirección, RH, el supervisor general y los encargados de área, siempre', () => {
+    for (const rol of ['ceo', 'rh', 'dir_operaciones', 'coord_operaciones', 'arquitecto', 'administrativo', 'coord_admin', 'coord_ventas', 'enc_soporte']) expect([rol, abre(rol)]).toEqual([rol, true]);
+  });
+
+  it('un técnico solo si tiene gente a cargo o lleva un proyecto', () => {
+    expect(abre('ing_campo')).toBe(false);
+    expect(abre('ing_campo', { tieneGente: true })).toBe(true);
+    expect(abre('ing_soporte', { llevaProyecto: true })).toBe(true);
+    expect(abre('lider_diseno')).toBe(false);
   });
 });

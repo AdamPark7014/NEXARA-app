@@ -1,5 +1,5 @@
 import { fechaClave, fechaColumna, esSabadoODomingo } from '../guardias/guardias-reglas.js';
-import { workDateKey } from '../common/time/workday.js';
+import { addDaysToKey, workDateKey } from '../common/time/workday.js';
 import { comoLeToca, festivosDelRango, type ComoLeToca, type Festivo, type FilaFestivo } from './festivos-reglas.js';
 
 /** Lo mínimo de Prisma que usa (así lo llama quien solo tiene `prisma`). */
@@ -42,6 +42,12 @@ export async function leerFestivos(db: Db, companyId: number | null | undefined,
     }
   }
   return festivosDelRango(desde, hasta, filas);
+}
+
+/** Los días que no se trabajan después de `desde`. Tres semanas alcanzan para cualquier puente, fin de año incluido. */
+export async function diasSinLaborar(db: Db, companyId: number | null | undefined, desde: string): Promise<string[]> {
+  const proximos = await leerFestivos(db, companyId, addDaysToKey(desde, 1), addDaysToKey(desde, 21)).catch(() => [] as Festivo[]);
+  return proximos.filter((f) => f.modo === 'NO_SE_LABORA').map((f) => f.fecha);
 }
 
 /** El festivo de ese día para una persona, o null si no es festivo. */

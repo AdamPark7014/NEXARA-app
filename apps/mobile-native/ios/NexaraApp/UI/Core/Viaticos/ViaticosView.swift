@@ -75,10 +75,9 @@ struct ViaticosView: View {
         if !soloEquipo { out.append(NxUnderlineTab(id: .mios, title: "Míos")) }
         if soloEquipo || hayEquipo {
             // Cuántos esperan a quien mira, en cualquier paso: va dentro del nombre de la pestaña.
-            let teTocan = PasosViaticosRules.resumen(delEquipo, quien).reduce(0) { $0 + $1.teTocan }
-            out.append(NxUnderlineTab(id: .equipo, title: teTocan > 0 ? "Solicitudes · \(NxFormat.integer(teTocan))" : "Solicitudes"))
+            out.append(NxUnderlineTab(id: .equipo, title: "Solicitudes"))
         }
-        if !porFacturar.isEmpty { out.append(NxUnderlineTab(id: .facturar, title: "Por facturar · \(porFacturar.count)")) }
+        if !porFacturar.isEmpty { out.append(NxUnderlineTab(id: .facturar, title: "Por facturar")) }
         if veMesa { out.append(NxUnderlineTab(id: .reporte, title: "Reporte")) }
         return out
     }
@@ -339,7 +338,7 @@ struct ViaticosView: View {
                     .padding(.horizontal, 16)
                     .frame(minHeight: 36)
                     // Ola 1: el mismo radio que todos los botones (antes una píldora suelta).
-                    .background(NxColors.brandDeep, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+                    .background(NxColors.brand, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
                     .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
                     .buttonStyle(NxPressableStyle())

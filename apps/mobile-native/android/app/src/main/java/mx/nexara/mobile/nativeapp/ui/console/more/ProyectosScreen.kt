@@ -74,7 +74,7 @@ fun ProyectosScreen(
     if (onArchivo != null || vm.puedeCrear) mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones {
         onArchivo?.let { mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonArchivo(it) }
         if (vm.puedeCrear) {
-            IconButton(onClick = { nuevo = true }) { Icon(Icons.Default.Add, contentDescription = "Nuevo proyecto", tint = NxTheme.acentoTexto) }
+            IconButton(onClick = { nuevo = true }) { Icon(Icons.Default.Add, contentDescription = "Nuevo proyecto", tint = NxTheme.colors.brandText) }
         }
     }
     val state by vm.state.collectAsState()

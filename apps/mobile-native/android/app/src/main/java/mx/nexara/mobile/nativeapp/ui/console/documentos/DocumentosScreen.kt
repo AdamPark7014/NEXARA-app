@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,6 +80,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
 /** Id de «Nuevo documento» (los reales son > 0). */
 private const val NUEVO = -1L
@@ -179,7 +179,6 @@ fun DocumentosScreen() {
                     pestana = it
                     limite = DocumentosRules.DE_UN_JALON
                 },
-                conteos = Cuales.entries.map { DocumentosRules.conteo(it, resumen) },
             )
             Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar folio, asunto o destinatario")
