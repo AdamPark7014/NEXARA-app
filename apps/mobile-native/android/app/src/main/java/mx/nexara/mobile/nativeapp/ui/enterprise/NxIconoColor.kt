@@ -54,7 +54,7 @@ object NxIconoColor {
         "almacen" to "almacen", "herramientas" to "herramientas", "vehiculos" to "vehiculo",
         "reuniones" to "reuniones", "gastos" to "tarjeta", "viaticos" to "maleta", "pagos_empleados" to "pagos",
         "aprobaciones" to "aprobaciones", "usuarios" to "usuarios", "actividades" to "actividades",
-        "supervision" to "actividades", "invoicing" to "factura",
+        "supervision" to "actividades", "invoicing" to "factura", "facturas" to "factura", "control" to "control",
         "asistencia" to "asistencia", "chat" to "chat",
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio" to "inicio", "tab-actividades" to "actividades", "tab-chat" to "chat",
@@ -65,7 +65,7 @@ object NxIconoColor {
     val NOMBRES: Set<String> = setOf(
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial",
+        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial", "control",
     )
 
     fun tiene(clave: String?): Boolean = clave != null && dibujo(clave) != null
@@ -117,6 +117,7 @@ object NxIconoColor {
             "chat" -> { r(5f, 3f, 22f, 18f, azul, 4f); p(azul, 9f to 19f, 15f to 19f, 9f to 26f); c(11f, 12f, 1.8f, Color.White); c(16f, 12f, 1.8f, Color.White); c(21f, 12f, 1.8f, Color.White) }
             "servicios" -> { l(morado, 3f, 6f to 18f, 6f to 15f, 6.6f to 11.58f, 8.34f to 8.57f, 11f to 6.34f, 14.26f to 5.15f, 17.74f to 5.15f, 21f to 6.34f, 23.66f to 8.57f, 25.4f to 11.58f, 26f to 15f, 26f to 18f); r(3.5f, 15f, 6.5f, 10f, morado, 3f); r(22f, 15f, 6.5f, 10f, morado, 3f); l(teal, 2.2f, 25f to 25f, 25f to 26f, 24.1f to 28.1f, 22f to 29f, 19f to 29f); c(18f, 29f, 2f, teal) }
             "operativo" -> { c(5.5f, 26f, 2.2f, teal); c(10.5f, 27f, 1.5f, teal); c(15f, 26f, 1.5f, teal); c(20f, 15f, 8f, naranja); p(naranja, 13f to 18.5f, 27f to 18.5f, 20f to 29f); c(20f, 15f, 3.2f, Color.White) }
+            "control" -> { r(3f, 4f, 26f, 24f, tinta, 4.5f); r(8f, 10f, 16f, 2.4f, gris, 1.2f); c(13f, 11.2f, 3.2f, teal); r(8f, 19.6f, 16f, 2.4f, gris, 1.2f); c(20f, 20.8f, 3.2f, amarillo) }
             "comercial" -> { l(azul, 3f, 3f to 5f, 7f to 5f, 10f to 19f, 25f to 19f, 28f to 9f, 9f to 9f); p(azulCl, 10.5f to 9f, 27f to 9f, 24.6f to 17f, 12.2f to 17f); c(12f, 25f, 2.6f, naranja); c(23f, 25f, 2.6f, naranja) }
         }
     }

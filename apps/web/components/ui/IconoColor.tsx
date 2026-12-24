@@ -256,6 +256,15 @@ const DIBUJOS: Record<string, ReactNode> = {
       <circle cx="20" cy="15" r="3.2" fill="#fff" />
     </>
   ),
+  control: (
+    <>
+      <rect x="3" y="4" width="26" height="24" rx="4.5" fill={C.tinta} />
+      <rect x="8" y="10" width="16" height="2.4" rx="1.2" fill={C.gris} />
+      <circle cx="13" cy="11.2" r="3.2" fill={C.teal} />
+      <rect x="8" y="19.6" width="16" height="2.4" rx="1.2" fill={C.gris} />
+      <circle cx="20" cy="20.8" r="3.2" fill={C.amarillo} />
+    </>
+  ),
   comercial: (
     <>
       <path d="M3 5h4l3 14h15l3-10H9" stroke={C.azul} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -296,6 +305,7 @@ const DE_MODULO: Record<string, string> = {
   "erp-organigrama": "organigrama",
   orgchart: "organigrama",
   settings: "ajustes",
+  "erp-control": "control",
   approvals: "aprobaciones",
   chat: "chat",
   servicios: "servicios",
