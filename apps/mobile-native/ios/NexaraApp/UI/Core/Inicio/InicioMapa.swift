@@ -228,9 +228,6 @@ struct InicioMapaAhora: View {
                             .font(NxV2Type.notaFuerte)
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(NxColors.muted)
                     }
                 }
                 .padding(.vertical, 4)

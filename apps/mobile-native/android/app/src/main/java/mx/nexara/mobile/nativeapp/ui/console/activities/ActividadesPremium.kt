@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,10 +24,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
@@ -62,13 +61,11 @@ import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.comoLlegar
-import mx.nexara.mobile.nativeapp.ui.console.inicio.estadoAhora as estadoAhoraInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
@@ -78,9 +75,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -558,9 +554,7 @@ private fun FranjaMapaActividad(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.clip(NxShapes.Pill).background(c.card.copy(alpha = 0.96f)).clickable(role = Role.Button, onClick = onAbrir)) {
-                NxStatusChip(estado, tono)
-            }
+            NxChipMapa(estado, Modifier.clickable(role = Role.Button, onClick = onAbrir), punto = tono.punto())
             Spacer(Modifier.weight(1f))
             if (cerca != null) NxChipMapa(cerca, Modifier.clearAndSetSemantics { })
         }
@@ -573,19 +567,7 @@ private fun FranjaMapaActividad(
                 NxChipMapa(lugar, Modifier.weight(1f, fill = false).clearAndSetSemantics { }, icono = mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoLugarMapa)
             }
             Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.clip(NxShapes.Pill).background(c.brand).padding(horizontal = 10.dp, vertical = 5.dp).clearAndSetSemantics { },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(Icons.Outlined.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                Text(
-                    InicioMapaRules.TITULO_COMO_LLEGAR,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
-                    maxLines = 1,
-                )
-            }
+            NxChipMapa(InicioMapaRules.TITULO_COMO_LLEGAR, Modifier.clearAndSetSemantics { }, icono = Icons.Outlined.Navigation, color = c.brandText)
         }
     }
 }

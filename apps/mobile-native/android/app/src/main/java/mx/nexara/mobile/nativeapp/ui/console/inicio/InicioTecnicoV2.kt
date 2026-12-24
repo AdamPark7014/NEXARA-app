@@ -19,23 +19,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material3.Checkbox
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,19 +59,14 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo
 import mx.nexara.mobile.nativeapp.ui.console.activities.SesionActividadRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.sesion
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -81,21 +74,18 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
-import mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo
-import mx.nexara.mobile.nativeapp.ui.enterprise.punto
-import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 
 /*
  * Inicio del técnico (dirección v2, punto 2): UN protagonista, la tarjeta «Ahora», con la acción principal
@@ -431,7 +421,7 @@ internal fun comoLlegar(context: Context, punto: NxPuntoMapa, lugar: String?) {
 // ── La franja de mapa de «Ahora» (A1 «Obra») ────────────────────────────────
 
 /** Alto de la franja de mapa de la tarjeta «Ahora». */
-private val AltoFranjaMapa = 96.dp
+private val AltoFranjaMapa = 104.dp
 
 /**
  * Lo que va encima del mapa: estado (arriba a la izquierda, abre la actividad), semáforo (arriba a la derecha), el lugar (abajo a la
@@ -449,7 +439,6 @@ private fun FranjaMapaAhora(
     onDetalle: () -> Unit,
     onComoLlegar: () -> Unit,
 ) {
-    val c = NxTheme.colors
     // El lugar y, si hay y no está encima (ya en el sitio), la posición propia.
     val pines = remember(destino, posicion) {
         InicioMapaRules.puntosAhora(destino, posicion).map { p ->
@@ -482,69 +471,20 @@ private fun FranjaMapaAhora(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                Modifier
-                    .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
-                    .background(c.card.copy(alpha = 0.96f))
-                    .clickable(role = Role.Button, onClick = onDetalle),
-            ) { NxStatusChip(estado, tono) }
+            NxChipMapa(estado, Modifier.clickable(role = Role.Button, onClick = onDetalle), punto = tono.punto())
             Spacer(Modifier.weight(1f))
-            if (luz != null) {
-                Row(
-                    Modifier
-                        .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
-                        .background(c.card.copy(alpha = 0.96f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                        .clearAndSetSemantics { contentDescription = "Semáforo: $luz" },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(tonoLuz.punto()))
-                    Text(luz, style = MaterialTheme.typography.labelMedium, color = tonoLuz.texto(), maxLines = 1)
-                }
-            }
+            if (luz != null) NxChipMapa(luz, Modifier.clearAndSetSemantics { contentDescription = "Semáforo: $luz" }, punto = tonoLuz.punto())
         }
         Row(
             Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).align(Alignment.BottomStart),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!lugar.isNullOrBlank()) {
-                // El lugar toma lo que sobra junto a «Cómo llegar» (sin Spacer con peso: se repartía el ancho a la mitad y cortaba el nombre).
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .wrapContentWidth(Alignment.Start)
-                        .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
-                        .background(c.card.copy(alpha = 0.96f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                        .clearAndSetSemantics { },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
-                    Text(lugar, style = MaterialTheme.typography.labelMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            } else {
-                Spacer(Modifier.weight(1f))
+            // El lugar toma lo que sobra junto a «Cómo llegar» (sin Spacer con peso: se repartía el ancho a la mitad y cortaba el nombre).
+            Box(Modifier.weight(1f)) {
+                if (!lugar.isNullOrBlank()) NxChipMapa(lugar, Modifier.clearAndSetSemantics { }, icono = Icons.Outlined.Place)
             }
-            Row(
-                Modifier
-                    .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
-                    .background(c.brand)
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
-                    .clearAndSetSemantics { },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(Icons.Outlined.Navigation, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(14.dp))
-                Text(
-                    InicioMapaRules.TITULO_COMO_LLEGAR,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = androidx.compose.ui.graphics.Color.White,
-                    maxLines = 1,
-                )
-            }
+            NxChipMapa(InicioMapaRules.TITULO_COMO_LLEGAR, Modifier.clearAndSetSemantics { }, icono = Icons.Outlined.Navigation, color = NxTheme.colors.brandText)
         }
     }
 }
