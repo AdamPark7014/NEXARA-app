@@ -113,8 +113,8 @@ button.todas {
   border-radius: 12px;
   font-weight: 600;
   text-decoration: none;
-  color: var(--ui-on-brand, #fff);
-  background: var(--ui-fg, #0d1320);
+  color: var(--ui-accion-fg);
+  background: var(--ui-accion);
 }
 
 .renglones {
