@@ -1,5 +1,5 @@
 Hola, Sofía
-Notificaciones, 2 sin leer
+Notificaciones, 1 sin leer
 Por empezar · en tiempo
 Lámina de accesos para el cliente
 AN-0007
@@ -15,13 +15,13 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 12:54, GPS activo, llevas 19 min
-En jornada desde 12:54
+En jornada desde 14:26, GPS activo, llevas 20 min
+En jornada desde 14:26
 GPS activo
-19 min
+20 min
 hoy
 Comida
-Cerrar mi jornada
+Terminar jornada
 Accesos rápidos
 Editar
 Pedir herramienta

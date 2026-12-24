@@ -1,16 +1,9 @@
 Pagar
 Semana
 Lista de pagos
-Semana
-Quincena
-Mes
-Fechas
 Periodo anterior
-21–27 dic 2026
+Semana · 21–27 dic 2026
 Periodo siguiente
-Por pagar
-$0.00
-0 por pagar, 0 con pago
 Sin monto
 Ana Solís
 Sin sueldo capturado
@@ -31,6 +24,12 @@ Jorge Luna
 Sin sueldo capturado
 $0.00
 Marco Ruiz
+Sin sueldo capturado
+$0.00
+Pablo Nieto
+Sin sueldo capturado
+$0.00
+Sofía Vega
 Sin sueldo capturado
 $0.00
 Volver

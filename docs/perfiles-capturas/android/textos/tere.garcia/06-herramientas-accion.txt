@@ -1,9 +1,10 @@
 Cerrar hoja
 Controlador de arrastre
 Pedir préstamo
+Cancelar
 ¿Qué herramienta?
 Escribe el nombre, el modelo o la serie.
-Buscar
+Buscar herramienta
 Buscar herramienta
 Seleccionar fecha
 ¿Cuándo la regresas?
@@ -12,6 +13,5 @@ Proyecto
 Servicio
 Operativo
 ¿Por qué la necesitas?
-Pedir préstamo
 Elige la herramienta.
-Cancelar
+Pedir préstamo

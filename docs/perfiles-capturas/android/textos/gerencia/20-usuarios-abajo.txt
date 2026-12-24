@@ -1,5 +1,3 @@
-Coordinador Administrativo · Operaciones
-Entró hoy
 Diego Santillán
 Coordinador de Operaciones · Operaciones
 Entró hoy
@@ -18,8 +16,18 @@ Entró hoy
 Marco Ruiz
 Ingeniero de Campo · Operaciones
 Entró hoy
+Pablo Nieto
+Ingeniero de Campo · Operaciones
+Entró hoy
+Rosa Méndez
+Administrativo · Operaciones
+Entró hoy
+Sofía Vega
+Líder de Diseño · Operaciones
+Entró hoy
 Volver
 Usuarios
+Dar de alta
 Inicio
 Inicio
 Actividades

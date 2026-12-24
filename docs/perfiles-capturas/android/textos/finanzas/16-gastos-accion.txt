@@ -1,5 +1,7 @@
+Cerrar hoja
 Controlador de arrastre
 Registrar un gasto
+Cancelar
 $
 ¿Cuánto?
 Pesos, con IVA incluido.
@@ -15,15 +17,13 @@ Nómina
 Impuestos
 Otro
 ¿Cuándo?
-Un gasto de más atrás se captura en la computadora.
 Hoy
 Ayer
 22 dic
 21 dic
+Seleccionar fecha
+Otra fecha
 Se repite cada mes
 Foto del ticket
-Obligatoria: sin ella el gasto no se puede deducir.
-Tomar foto del ticket
-Registrar gasto
 Captura cuánto se gastó
-Cancelar
+Registrar gasto

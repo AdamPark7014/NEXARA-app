@@ -1,21 +1,23 @@
-Salida · Fotos
-Nissan NP300 blanca · TRB-41-08 · Paso 1 de 4
-Por qué
-Frente
-Trasera
-Lateral izq.
-Lateral der.
+Cerrar hoja
+Controlador de arrastre
+Pedir vehículo
 Cancelar
-Siguiente
-Volver
-Vehículos
-Inicio
-Inicio
-Actividades
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto
+Elegir
+24 dic, 15:00
+Sale
+Limpiar
+Seleccionar fecha
+Sale
+24 dic, 18:00
+Regresa
+Limpiar
+Seleccionar fecha
+Regresa
+Nota (opcional)
+Elige el vehículo.
+Enviar solicitud

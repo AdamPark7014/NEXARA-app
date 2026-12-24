@@ -1,4 +1,4 @@
-Buscar
+Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Proyectos, 1 en obra
 Proyectos
@@ -15,8 +15,6 @@ Documentos
 Documentos
 Aprobaciones, favorito
 Aprobaciones
-Supervisión
-Supervisión
 Desempeño
 Desempeño
 Almacén
@@ -36,8 +34,8 @@ Aprobaciones
 2
 por aprobar
 Módulos
-Notificaciones, 4 sin leer
-4
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Inicio
 Inicio
@@ -45,7 +43,5 @@ Actividades
 Actividades
 Chat
 Chat
-Asistencia
-Asistencia
 Módulos
 Módulos

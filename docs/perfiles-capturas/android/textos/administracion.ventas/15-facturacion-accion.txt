@@ -7,15 +7,12 @@ RFC
 Código postal fiscal
 Conceptos
 Agregar concepto
-Emisión: jue 24 dic 2026. Toca para cambiar
-Vence: sáb 23 ene 2027. Toca para cambiar
+Emisión: 24 dic 2026. Toca para cambiar
+Vence: 23 ene 2027. Toca para cambiar
 Cómo se paga
 Pago en una sola exhibición
 Pago en parcialidades
 Forma de pago
-Transferencia
-Efectivo
-Cheque
 Total con IVA
 $0.00
 Elige el cliente o escribe su razón social

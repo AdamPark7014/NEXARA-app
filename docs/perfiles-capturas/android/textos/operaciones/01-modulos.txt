@@ -1,4 +1,4 @@
-Buscar
+Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Proyectos, 1 en obra
 Proyectos
@@ -33,16 +33,16 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 3 por aprobar, favorito
+Aprobaciones, 4 por aprobar, favorito
 Aprobaciones
-3
+4
 por aprobar
 Cotizaciones, favorito
 Cotizaciones
 Folio, PDF y envío
 Módulos
-Notificaciones, 15 sin leer
-15
+Notificaciones, 14 sin leer
+14
 Mi perfil
 Inicio
 Inicio

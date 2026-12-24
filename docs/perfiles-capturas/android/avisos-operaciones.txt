@@ -1,10 +1,4 @@
-operaciones/10-desempeno: ['Fernando Lara · 0']
-operaciones/10-desempeno-abajo: ['Fernando Lara · 0']
-direccion.operaciones/00-inicio: ['Hola, Fernando']
-direccion.operaciones/11-desempeno: ['Fernando Lara · 0']
-direccion.operaciones/11-desempeno-abajo: ['Fernando Lara · 0']
-qa.arquitecto/10-desempeno: ['Fernando Lara · 0']
-qa.arquitecto/10-desempeno-abajo: ['Fernando Lara · 0']
+
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -61,16 +55,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     58 404 GET /uploads/attendance/1798138480216-i6semke92.jpg · usuario - · Cannot GET /uploads/attendance/1798138480216-i6semke92.jpg
-     56 404 GET /uploads/attendance/1798138480348-ck7w1ent8.jpg · usuario - · Cannot GET /uploads/attendance/1798138480348-ck7w1ent8.jpg
-     55 404 GET /uploads/attendance/1798138480716-96nt9eu9u.jpg · usuario - · Cannot GET /uploads/attendance/1798138480716-96nt9eu9u.jpg
-     55 404 GET /uploads/attendance/1798138480587-iqxz9rsth.jpg · usuario - · Cannot GET /uploads/attendance/1798138480587-iqxz9rsth.jpg
-     54 404 GET /uploads/attendance/1798138480460-lmz6se8ki.jpg · usuario - · Cannot GET /uploads/attendance/1798138480460-lmz6se8ki.jpg
-     38 404 GET /uploads/attendance/1798138481147-rxvm107m0.jpg · usuario - · Cannot GET /uploads/attendance/1798138481147-rxvm107m0.jpg
-     22 404 GET /uploads/attendance/1798138480937-6l6t5uqua.jpg · usuario - · Cannot GET /uploads/attendance/1798138480937-6l6t5uqua.jpg
      17 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-      3 404 GET /uploads/attendance/1798138481046-6islen5tk.jpg · usuario - · Cannot GET /uploads/attendance/1798138481046-6islen5tk.jpg
-      3 404 GET /uploads/attendance/1798138480838-djuu4wfq7.jpg · usuario - · Cannot GET /uploads/attendance/1798138480838-djuu4wfq7.jpg
       1 403 GET /api/tool-requests/kits/users · usuario 24 · Tu rol (arquitecto) no puede acceder a GET /api/tool-requests/kits/users
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
       1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción

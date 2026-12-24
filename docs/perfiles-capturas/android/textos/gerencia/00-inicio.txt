@@ -17,10 +17,8 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo. Toca para abrir el mapa.
 9 en campo · todos
-7
+8
 en sitio
-1
-atrasado
 1
 sin actividad
 Te toca decidir
@@ -37,7 +35,6 @@ Chevrolet Tornado · TSK-77-20
 Pablo Nieto · Préstamos de vehículo
 Aprobar Chevrolet Tornado · TSK-77-20
 Aprobar
-También te esperan
 Inicio
 Inicio
 Actividades

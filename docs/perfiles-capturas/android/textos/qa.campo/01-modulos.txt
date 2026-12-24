@@ -1,4 +1,4 @@
-Buscar
+Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Servicios, Clientes de servicio y sus sucursales
 Servicios

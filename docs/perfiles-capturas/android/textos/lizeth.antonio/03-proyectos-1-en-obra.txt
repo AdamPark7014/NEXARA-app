@@ -1,5 +1,3 @@
-Proyectos
-Clientes · 1
 Vigentes
 1
 En riesgo
@@ -8,8 +6,7 @@ Atrasados
 0
 Datos por llenar
 Cámaras Plantel Norte
-Faltan datos
-Colegio Montebello · Diego Santillán
+Faltan datos · Colegio Montebello · Diego Santillán
 0 de 1 actividad
 Faltan 3 datos
 Volver
@@ -22,7 +19,5 @@ Actividades
 Actividades
 Chat
 Chat
-Asistencia
-Asistencia
 Módulos
 Módulos

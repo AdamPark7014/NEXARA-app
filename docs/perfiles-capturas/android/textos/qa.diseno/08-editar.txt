@@ -1,4 +1,4 @@
-Buscar
+Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Todos
 Desempeño
@@ -20,8 +20,8 @@ Viáticos, favorito
 Viáticos
 Pide y comprueba tus viáticos
 Módulos
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Mi perfil
 Inicio
 Inicio

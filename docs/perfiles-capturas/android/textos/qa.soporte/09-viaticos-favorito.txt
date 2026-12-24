@@ -1,7 +1,8 @@
 Tienes para gastar: $260.00, 1 viático por comprobar con ticket
 $260.00
 Tienes para gastar
-Buscar
+Motivo, proyecto o monto
+Motivo, proyecto o monto
 Paso 1, Por autorizar: 0. Project manager y luego Dirección
 1
 Por autorizar
@@ -28,6 +29,7 @@ Paso 5, Cerrados: 0. Comprobados o rechazados
 Cerrados
 Comprobados o rechazados
 0
+Por comprobar
 Taxi con equipo. $260.00. Cámaras Plantel Norte. Pagado · falta comprobar. Aprobado $0.00 de $260.00 · Falta $260.00.
 Volver
 Viáticos

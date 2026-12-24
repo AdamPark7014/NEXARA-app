@@ -1,6 +1,7 @@
 $
 ¿Cuánto?
 Lo que necesitas, con centavos.
+¿Para qué es?
 ¿De qué es?
 Proyecto
 Servicio
@@ -13,9 +14,10 @@ Gasolina
 Herramienta y material
 Transporte
 Otros
-¿Para qué es?
 Foto del ticket (opcional)
 Solo si ya gastaste. Si no, súbelo cuando compruebes.
 Tomar foto del ticket
+Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.
+Pedir viático
 Volver
 Pedir viático

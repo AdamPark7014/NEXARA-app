@@ -1,15 +1,13 @@
-Operativo
-Comercial
 Clientes
 Ventas
 Prospectos
-Nuevo cliente final
 Vigentes
-Archivados
+Ver archivados
 Sin clientes finales
 Quien te compra algo suelto, sin proyecto ni póliza de servicio.
 Volver
-Operativo
+Comercial
+Nuevo cliente final
 Inicio
 Inicio
 Actividades, 2 pendientes

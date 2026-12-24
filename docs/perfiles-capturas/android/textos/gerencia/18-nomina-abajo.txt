@@ -1,8 +1,9 @@
 Pagar
 Semana
 Lista de pagos
-$0.00
-0 por pagar, 0 con pago
+Periodo anterior
+Semana · 21–27 dic 2026
+Periodo siguiente
 Sin monto
 Ana Solís
 Sin sueldo capturado

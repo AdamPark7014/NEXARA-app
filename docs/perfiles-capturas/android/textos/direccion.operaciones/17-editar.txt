@@ -1,4 +1,4 @@
-Buscar
+Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Todos
 Cotizaciones, favorito
@@ -38,8 +38,8 @@ Cotizaciones, favorito
 Cotizaciones
 Folio, PDF y envío
 Módulos
-Notificaciones, 18 sin leer
-18
+Notificaciones, 17 sin leer
+17
 Mi perfil
 Inicio
 Inicio

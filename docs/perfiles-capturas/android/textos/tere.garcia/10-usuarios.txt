@@ -2,13 +2,12 @@ Cuentas
 Organigrama
 Incidencias
 Medidas
-Dar de alta
 Todas
 11
 Nunca han entrado
 Sin entrar en 30 días
 Buscar
-Todas · 11
+Cuentas
 Ana Solís
 Ingeniero de Soporte · Operaciones
 Entró hoy
@@ -23,8 +22,16 @@ Administrativo · Operaciones
 Entró hoy
 Fernando Lara
 Administrativo · Operaciones
+Entró hoy
+Hugo Paredes
+Administrativo · Operaciones
+Entró hoy
+Jorge Luna
+Arquitecto · Operaciones
+Entró hoy
 Volver
 Usuarios
+Dar de alta
 Inicio
 Inicio
 Actividades

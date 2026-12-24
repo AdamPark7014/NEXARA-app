@@ -2,7 +2,7 @@ Periodo anterior
 14 al 20 dic
 Periodo siguiente
 Control de la semana
-Corregir días y descuentos, cerrar o reabrir
+Días, descuentos y cierre de cada persona
 Montos ocultos
 Los montos los ven dirección y contabilidad.
 Volver

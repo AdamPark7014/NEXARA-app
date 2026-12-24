@@ -1,0 +1,57 @@
+Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
+Proyectos, 1 en obra
+Proyectos
+1
+en obra
+Servicios, Clientes de servicio y sus sucursales
+Servicios
+Clientes de servicio y sus sucursales
+Comercial, Clientes que solo piden suministro de equipo
+Comercial
+Clientes que solo piden suministro de equipo
+Todos
+Cotizaciones, favorito
+Cotizaciones
+Documentos
+Documentos
+Aprobaciones, favorito
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Viáticos
+Viáticos
+Favoritos
+Editar
+Aprobaciones, 4 por aprobar, favorito
+Aprobaciones
+4
+por aprobar
+Cotizaciones, favorito
+Cotizaciones
+Folio, PDF y envío
+Módulos
+Notificaciones, 14 sin leer
+14
+Mi perfil
+Inicio
+Inicio
+Actividades, 1 pendientes
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

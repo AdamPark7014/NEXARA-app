@@ -1,11 +1,40 @@
 Míos
 Solicitudes
-Todavía no pides viáticos
-Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
-Pedir viático
+Persona, motivo o monto
+Persona, motivo o monto
+Paso 1, Por autorizar: 2. $830.00. Te toca 1
+1
+Por autorizar
+Te toca 1
+2
+$830.00
+Paso 2, Por depositar: 0. Administración
+2
+Por depositar
+Administración
+0
+Paso 3, Por comprobar: 1. $260.00. Quien gastó sube sus tickets
+3
+Por comprobar
+Quien gastó sube sus tickets
+1
+$260.00
+Paso 4, Tickets por revisar: 0. Administración
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5
+Cerrados
+Comprobados o rechazados
+0
+Por autorizar
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Te toca a ti.
+Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección.
 Volver
 Viáticos
-Pedir viático
+Asignar viático
 Inicio
 Inicio
 Actividades, 1 pendientes

@@ -1,0 +1,23 @@
+Tipo de reunión
+Reunión diaria
+Todos los días · 10:00
+Elegido
+Planeación semanal
+Lunes
+Revisión de avances
+Miércoles
+Junta de cierre
+Viernes
+Extraordinaria
+Cuando haga falta
+Título (opcional)
+Día: 24 dic 2026. Toca para cambiar
+Hora: 15:00. Toca para cambiar
+¿De qué es?
+Interna
+Elegido
+De un proyecto
+De un cliente de servicio
+Convocar
+Volver
+Nueva reunión

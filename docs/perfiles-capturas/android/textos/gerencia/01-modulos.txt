@@ -1,4 +1,4 @@
-Buscar
+Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
 Proyectos, 1 en obra
 Proyectos
@@ -45,10 +45,6 @@ Centro de control
 Control
 Favoritos
 Editar
-Aprobaciones, 5 por aprobar, favorito
-Aprobaciones
-Cotizaciones, favorito
-Cotizaciones
 Módulos
 Notificaciones, 20 sin leer
 20

@@ -1,5 +1,4 @@
-qa.diseno/03-desempeno: ['Fernando Lara · 0']
-qa.diseno/03-desempeno-abajo: ['Fernando Lara · 0']
+
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -56,19 +55,10 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     23 404 GET /uploads/attendance/1798138482953-1g0elt85g.jpg · usuario - · Cannot GET /uploads/attendance/1798138482953-1g0elt85g.jpg
-     23 404 GET /uploads/attendance/1798138482689-8bh2yx3ot.jpg · usuario - · Cannot GET /uploads/attendance/1798138482689-8bh2yx3ot.jpg
-     18 404 GET /uploads/attendance/1798138483074-f0nn399ok.jpg · usuario - · Cannot GET /uploads/attendance/1798138483074-f0nn399ok.jpg
      11 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
      11 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
       9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-      2 404 GET /uploads/attendance/1798138482828-59urs1fad.jpg · usuario - · Cannot GET /uploads/attendance/1798138482828-59urs1fad.jpg
       2 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
-      1 404 GET /uploads/attendance/1798138483407-m4r7xmtr4.jpg · usuario - · Cannot GET /uploads/attendance/1798138483407-m4r7xmtr4.jpg
-      1 404 GET /uploads/attendance/1798138483306-xi67q0id5.jpg · usuario - · Cannot GET /uploads/attendance/1798138483306-xi67q0id5.jpg
-      1 404 GET /uploads/attendance/1798138483176-y6a98f2tc.jpg · usuario - · Cannot GET /uploads/attendance/1798138483176-y6a98f2tc.jpg
-      1 404 GET /uploads/attendance/1798138482575-oas76a79q.jpg · usuario - · Cannot GET /uploads/attendance/1798138482575-oas76a79q.jpg
-      1 404 GET /uploads/attendance/1798138482442-kn64jn826.jpg · usuario - · Cannot GET /uploads/attendance/1798138482442-kn64jn826.jpg
       1 403 GET /api/users/assignable · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/users/assignable
       1 403 GET /api/users/assignable · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/users/assignable
       1 403 GET /api/users/assignable · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/users/assignable
