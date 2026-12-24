@@ -282,7 +282,7 @@ extension DemoStore {
             // Tickets de servicio (`DemoFixtures+Servicios`); las fotos llegan en multipart con su `momento`.
             var cuerpo = json
             if cuerpo.isEmpty { for (clave, valor) in multipartFields(body) { cuerpo[clave] = valor } }
-            let r = routeServicios(method: method, parts: parts, json: cuerpo)
+            let r = routeServicios(method: method, parts: parts, query: query, json: cuerpo)
             return reply(r.payload, status: r.status)
         case "correcciones":
             // «Corregir» de cada módulo (`DemoFixtures+Correcciones`).

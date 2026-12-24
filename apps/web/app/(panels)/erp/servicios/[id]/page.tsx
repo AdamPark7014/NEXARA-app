@@ -14,6 +14,7 @@ import {
   Button,
   Card,
   CardHead,
+  Checkbox,
   EmptyState,
   Field,
   FieldGrid,
@@ -33,6 +34,7 @@ import {
   type ClienteFicha,
   type Estancia,
   type Persona,
+  type SucursalFila,
   type TicketFila,
   type ViaticoFila,
 } from "@/lib/servicios-api";
@@ -45,7 +47,7 @@ import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { ordenarTickets } from "@/lib/servicios-tickets";
 
 type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
-type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}`;
+type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}` | `sucursal-${number}`;
 
 const CATEGORIAS_VIATICO = [
   ["COMBUSTIBLE", "Gasolina"],
@@ -252,6 +254,11 @@ export default function FichaClienteServicio() {
                         <span className={s.tenue}>
                           {su.abiertos} abiertos · {su.tickets} tickets
                         </span>
+                        {!archivado ? (
+                          <Button variant="ghost" size="sm" onClick={() => setForma(forma === `sucursal-${su.id}` ? null : `sucursal-${su.id}`)}>
+                            Corregir
+                          </Button>
+                        ) : null}
                         {c.administraAccesos ? (
                           <Button variant="ghost" size="sm" onClick={() => setForma(forma === `acceso-${su.id}` ? null : `acceso-${su.id}`)}>
                             Acceso
@@ -260,6 +267,9 @@ export default function FichaClienteServicio() {
                       </div>
                     </div>
                     <EstadoAcceso acceso={su.acceso} />
+                    {forma === `sucursal-${su.id}` ? (
+                      <FormSucursal token={token!} clienteId={c.id} sucursal={su} alCancelar={() => setForma(null)} alTerminar={terminar} />
+                    ) : null}
                     {forma === `acceso-${su.id}` ? (
                       <FormAcceso acceso={su.acceso} guardar={(b) => serviciosApi.accesoSucursal(token!, su.id, b)} alTerminar={terminar} />
                     ) : null}
@@ -373,18 +383,47 @@ function Botones({ ocupado, alCancelar, texto }: { ocupado: boolean; alCancelar:
   );
 }
 
-function FormSucursal({ token, clienteId, alCancelar, alTerminar }: { token: string; clienteId: number; alCancelar: () => void; alTerminar: (m: string) => void }) {
-  const [f, setF] = useState({ clave: "", nombre: "", direccion: "", ciudad: "", estado: "", contactoNombre: "", contactoTelefono: "" });
+/** Sucursal nueva, o corregir una y marcarla sin servicio. */
+function FormSucursal({
+  token,
+  clienteId,
+  sucursal,
+  alCancelar,
+  alTerminar,
+}: {
+  token: string;
+  clienteId: number;
+  sucursal?: SucursalFila;
+  alCancelar: () => void;
+  alTerminar: (m: string) => void;
+}) {
+  const [f, setF] = useState({
+    clave: sucursal?.clave ?? "",
+    nombre: sucursal?.nombre ?? "",
+    direccion: sucursal?.direccion ?? "",
+    ciudad: sucursal?.ciudad ?? "",
+    estado: sucursal?.estado ?? "",
+    contactoNombre: sucursal?.contactoNombre ?? "",
+    contactoTelefono: sucursal?.contactoTelefono ?? "",
+  });
+  const [activa, setActiva] = useState(sucursal?.activa ?? true);
   const { error, ocupado, enviar } = useEnvio();
   const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    const r = await enviar(() => serviciosApi.crearSucursal(token, clienteId, f), "No se pudo agregar la sucursal");
-    if (r) alTerminar(`Sucursal ${f.nombre} agregada.`);
+    const r = await enviar(
+      async () => {
+        if (sucursal) await serviciosApi.editarSucursal(token, sucursal.id, { ...f, activa });
+        else await serviciosApi.crearSucursal(token, clienteId, f);
+        return true;
+      },
+      "No se pudo guardar la sucursal",
+    );
+    if (r) alTerminar(`Sucursal ${f.nombre} ${sucursal ? "guardada" : "agregada"}.`);
   }
   return (
     <form className={s.formulario} onSubmit={guardar}>
-      <CardHead title="Nueva sucursal" />
+      <CardHead title={sucursal ? "Corregir sucursal" : "Nueva sucursal"} />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <FieldGrid columns={3}>
         <Field label="Clave" optional hint="Como la llama el cliente">
@@ -409,7 +448,15 @@ function FormSucursal({ token, clienteId, alCancelar, alTerminar }: { token: str
           <Input type="tel" {...campo("contactoTelefono")} maxLength={40} />
         </Field>
       </FieldGrid>
-      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Agregar sucursal" />
+      {sucursal ? (
+        <Checkbox
+          checked={activa}
+          onChange={(e) => setActiva(e.target.checked)}
+          label="Con servicio"
+        />
+      ) : null}
+      {!activa ? <p className={s.tenue}>Ya no se puede elegir al levantar un ticket y su acceso al portal se cierra. Lo anterior se conserva.</p> : null}
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto={sucursal ? "Guardar" : "Agregar sucursal"} />
     </form>
   );
 }

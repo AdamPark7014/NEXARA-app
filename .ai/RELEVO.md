@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 04:24 México (24-12 10:24 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Servicios: quien gestiona ya hace en el teléfono lo mismo que en la web.**
+  - Dirección, Luis y quien gestiona Servicios: panel con cifras, abiertos, terminados y clientes; levantar, asignar, cerrar, reabrir y cancelar tickets; alta y corrección de clientes y sucursales, acceso al portal, viáticos, estancias, sala del cliente y caja fuerte; archivar, reactivar y borrar un alta equivocada (solo quien administra accesos). El técnico sigue viendo solo lo suyo.
+  - Estas acciones piden señal: no se guardan en la cola sin conexión, para no asignar ni archivar tarde.
+  - Web: una sucursal ya se puede corregir o dejar sin servicio desde la ficha del cliente («Corregir»); la API lo permitía y ninguna pantalla lo ofrecía.
+  - La prueba de iPhone de Módulos esperaba tres módulos en «dinero» y ya son cuatro con Facturas; corregida.
+  - Plataformas: Web hecho (corregir sucursal, con prueba) · API no aplica (ya existía) · Android hecho · iOS hecho. Los tipos de las pantallas de iPhone los confirma la CI. No se probó contra producción ni en un teléfono real.
 - **24-12-2026 04:06 México (24-12 10:06 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Desempeño en las dos apps dice lo mismo que la web.**
   - Lista: cifras del grupo (en tiempo y forma, estrellas, evidencia, no cumplidas), «Solo tu gente» para los encargados, y en cada persona cuánto hizo, cuánto en tiempo y forma y cómo va contra el periodo anterior.
   - Persona: con quién reporta, día por día (o semana por semana), «Qué te/le bajó la semana» con las actividades de cada motivo, herramientas devueltas tarde y la frase de lectura. Las actividades se abren desde ahí a quien puede ver el detalle (`veDetalle` de la API). Con un servidor anterior la pantalla se ve como antes.

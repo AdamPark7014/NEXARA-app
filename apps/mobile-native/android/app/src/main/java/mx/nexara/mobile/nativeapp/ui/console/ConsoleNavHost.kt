@@ -750,7 +750,13 @@ fun ConsoleNavHost(
      */
     val abrirChat = remember(tieneChat) {
         if (tieneChat) {
-            AbrirChat { userId, borrador ->
+            AbrirChat(
+                abrirCanal = { canalId ->
+                    chatChannelId = canalId
+                    chatMessageId = null
+                    selectTab(ConsoleRoutes.Chat)
+                },
+            ) { userId, borrador ->
                 chatDmUserId = userId
                 chatBorrador = borrador
                 selectTab(ConsoleRoutes.Chat)

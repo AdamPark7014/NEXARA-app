@@ -1,0 +1,90 @@
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import FichaClienteServicio from "./page";
+
+/** Corregir una sucursal (24-12-2026): la API ya lo permitía y ninguna pantalla lo ofrecía. */
+
+vi.mock("next/navigation", () => ({
+  useParams: () => ({ id: "9" }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/erp/servicios/9",
+  useSearchParams: () => new URLSearchParams(""),
+}));
+vi.mock("@/components/UserContext", () => ({ useUser: () => ({ user: { id: 7, nombre: "Luis Joel Aguilar" }, token: "jwt" }) }));
+
+const api = vi.hoisted(() => ({ cliente: vi.fn(), tickets: vi.fn(), viaticos: vi.fn(), personas: vi.fn(), editarSucursal: vi.fn(), crearSucursal: vi.fn() }));
+vi.mock("@/lib/servicios-api", async (original) => ({ ...(await original<typeof import("@/lib/servicios-api")>()), serviciosApi: api }));
+
+const sucursal = {
+  id: 31,
+  clave: "CEN",
+  nombre: "Centro",
+  direccion: "Reforma 1",
+  ciudad: "Puebla",
+  estado: null,
+  contactoNombre: null,
+  contactoTelefono: null,
+  activa: true,
+  acceso: { correo: null, activo: false, ultimoAcceso: null },
+  abiertos: 0,
+  tickets: 2,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.cliente.mockResolvedValue({
+    id: 9,
+    nombre: "Task US",
+    prefijo: "TUS",
+    ultimoFolio: 2,
+    encargado: null,
+    razonSocial: null,
+    rfc: null,
+    contactoNombre: null,
+    contactoCorreo: null,
+    contactoTelefono: null,
+    archivadoEn: null,
+    acceso: { correo: null, activo: false, ultimoAcceso: null },
+    administraAccesos: false,
+    tickets: { CERRADO: 2 },
+    viaticos: { cuantos: 0, solicitado: 0, aprobado: 0 },
+    sucursales: [sucursal],
+  });
+  api.tickets.mockResolvedValue([]);
+  api.personas.mockResolvedValue([]);
+  api.editarSucursal.mockResolvedValue({ ok: true });
+});
+
+const abrir = async () => {
+  render(<FichaClienteServicio />);
+  await userEvent.click(await screen.findByRole("tab", { name: /Sucursales/ }));
+  await userEvent.click(await screen.findByRole("button", { name: "Corregir" }));
+};
+
+describe("Corregir una sucursal", () => {
+  it("abre con sus datos y guarda lo cambiado", async () => {
+    await abrir();
+    const nombre = screen.getByLabelText(/^Nombre/);
+    expect(nombre).toHaveValue("Centro");
+    await userEvent.clear(nombre);
+    await userEvent.type(nombre, "Centro Histórico");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(api.editarSucursal).toHaveBeenCalledWith("jwt", 31, expect.objectContaining({ nombre: "Centro Histórico", clave: "CEN", activa: true })));
+    expect(api.crearSucursal).not.toHaveBeenCalled();
+    expect(await screen.findByText("Sucursal Centro Histórico guardada.")).toBeInTheDocument();
+  });
+
+  it("al quitarle el servicio avisa qué pasa, y un error no cierra lo escrito", async () => {
+    api.editarSucursal.mockRejectedValue(new Error("La clave CEN ya es de Norte."));
+    await abrir();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Con servicio" }));
+    expect(screen.getByText(/su acceso al portal se cierra/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(await screen.findByText(/ya es de Norte|No se pudo guardar/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue("Centro");
+    expect(api.editarSucursal).toHaveBeenCalledWith("jwt", 31, expect.objectContaining({ activa: false }));
+  });
+});

@@ -3,10 +3,12 @@ import Foundation
 /// Servicios en el iPhone (reestructura 14-12) — Android `ServiciosRules`. Espejo de `servicios-reglas.ts` solo en lo
 /// que se pinta (etiquetas, qué botón toca); quién puede y qué falta lo sigue diciendo la API con su mensaje.
 enum ServiciosRules {
-    /// El técnico solo ve los suyos; gestión además todos los abiertos.
+    /// Pestañas de quien gestiona; el técnico solo ve los suyos.
     enum Vista: String, CaseIterable, Identifiable {
         case mios = "Míos"
-        case abiertos = "Todos los abiertos"
+        case abiertos = "Abiertos"
+        case terminados = "Terminados"
+        case clientes = "Clientes"
         var id: String { rawValue }
     }
 

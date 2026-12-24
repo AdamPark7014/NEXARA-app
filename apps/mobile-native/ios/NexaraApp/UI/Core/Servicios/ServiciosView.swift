@@ -3,29 +3,58 @@ import SwiftUI
 /// Servicios en el iPhone (reestructura 14-12) — Android `ServiciosScreen`. Los tickets de los clientes de servicio
 /// para quien va al sitio: lo urgente arriba; un toque abre el ticket con un solo botón grande (entrar o salir), las
 /// fotos de antes y después con la cámara, y «dejar resuelto» cuando ya están las dos.
+///
+/// Quien gestiona hace además lo mismo que en la web (24-12): levanta y asigna tickets, da el visto bueno, reabre o cancela, y lleva los
+/// clientes con sus sucursales, accesos y viáticos (`ClienteServicioView`).
 struct ServiciosView: View {
     @State private var mios: [ServicioTicketFila]?
     @State private var abiertos: [ServicioTicketFila]?
+    @State private var terminados: [ServicioTicketFila]?
+    @State private var clientes: [ServiciosPanel.ClienteDelPanel] = []
+    @State private var cuantosArchivados = 0
+    @State private var archivados: [ServicioArchivado]?
+    @State private var resumen: ServiciosResumen?
+    @State private var personas: [ServicioPersona] = []
     @State private var gestion = false
     @State private var vista: ServiciosRules.Vista = .mios
+    @State private var cifra: ServiciosGestionRules.Cifra?
+    @State private var consulta = ""
     @State private var cargando = true
     @State private var error: String?
     @State private var aviso: String?
+    @State private var alta: Alta?
+    @State private var destino: Destino?
+
+    private enum Alta: String, Identifiable {
+        case ticket, cliente
+        var id: String { rawValue }
+    }
+
+    /// A dónde lleva lo que se acaba de crear.
+    private enum Destino: Hashable, Identifiable {
+        case ticket(Int), cliente(Int)
+        var id: Self { self }
+    }
+
+    private var lista: [ServicioTicketFila]? {
+        switch vista {
+        case .mios: return mios
+        case .abiertos: return abiertos
+        case .terminados: return terminados
+        case .clientes: return nil
+        }
+    }
+
+    private var visibles: [ServicioTicketFila] {
+        let filtrados = (lista ?? []).filter { t in cifra.map { ServiciosGestionRules.cumple($0, t, ahora: NxClock.now) } ?? true }
+        let encontrados = ServiciosGestionRules.buscar(filtrados, consulta)
+        return vista == .terminados ? ServiciosGestionRules.ordenarTerminados(encontrados) : ServiciosRules.ordenar(encontrados)
+    }
 
     var body: some View {
-        let lista = vista == .mios ? mios : abiertos
-        let visibles = ServiciosRules.ordenar(lista ?? [])
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if gestion {
-                    FilaDePastillasDeConsulta(
-                        pastillas: ServiciosRules.Vista.allCases.map { v in
-                            let n = (v == .mios ? mios : abiertos)?.count ?? 0
-                            return PastillaDeConsulta(etiqueta: v.rawValue, conteo: n > 0 ? n : nil, seleccionada: v == vista, onClick: { vista = v })
-                        },
-                        alBorde: true
-                    )
-                }
+                if gestion { encabezado }
                 if let aviso {
                     MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil }
                 }
@@ -33,24 +62,12 @@ struct ServiciosView: View {
                     NxSkeletonList(itemCount: 5, itemHeight: 84)
                 } else if let error, mios == nil {
                     NxErrorState(message: error, retry: { Task { await cargar() } })
-                } else if visibles.isEmpty {
-                    NxEmptyState(
-                        title: vista == .mios ? "No tienes tickets abiertos" : "Sin tickets abiertos",
-                        subtitle: vista == .mios ? "Cuando te asignen uno, aparece aquí." : "",
-                        systemImage: CoreExtraModule.servicios.systemImage
-                    )
+                } else if vista == .clientes {
+                    seccionClientes
+                } else if lista == nil {
+                    NxSkeletonList(itemCount: 5, itemHeight: 84)
                 } else {
-                    MoreCabecera(titulo: "Abiertos", trailing: "\(visibles.count)")
-                    ForEach(visibles) { t in
-                        NavigationLink {
-                            ServicioTicketView(ticketId: t.id, alCambiar: { Task { await cargar() } })
-                                .nxBrandNavBar(title: t.folio ?? "Ticket", modulo: CoreExtraModule.servicios.rawValue)
-                        } label: {
-                            TarjetaDeTicket(ticket: t)
-                        }
-                        .buttonStyle(NxPressableStyle())
-                        .accessibilityIdentifier("servicio-ticket")
-                    }
+                    seccionTickets(visibles)
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)
@@ -59,7 +76,162 @@ struct ServiciosView: View {
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task { if mios == nil { await cargar() } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if gestion {
+                    Button { alta = vista == .clientes ? .cliente : .ticket } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(vista == .clientes ? "Nuevo cliente" : "Nuevo ticket")
+                        .accessibilityIdentifier("servicio-nuevo")
+                }
+            }
+        }
+        .sheet(item: $alta) { a in
+            switch a {
+            case .ticket:
+                NuevoTicketDeServicioView(clientes: clientes, personas: personas) { id in
+                    destino = id.map(Destino.ticket)
+                    recargar()
+                }
+            case .cliente:
+                ClienteDeServicioForm(existente: nil, personas: personas) { id in
+                    destino = id.map(Destino.cliente)
+                    recargar()
+                }
+            }
+        }
+        .navigationDestination(item: $destino) { d in
+            switch d {
+            case .ticket(let id):
+                ServicioTicketView(ticketId: id, alCambiar: recargar).nxBrandNavBar(title: "Ticket", modulo: CoreExtraModule.servicios.rawValue)
+            case .cliente(let id): fichaDeCliente(id)
+            }
+        }
     }
+
+    private func fichaDeCliente(_ id: Int) -> some View {
+        ClienteServicioView(clienteId: id, personas: personas, alCambiar: recargar)
+            .nxBrandNavBar(title: "Cliente", modulo: CoreExtraModule.servicios.rawValue)
+    }
+
+    private var encabezado: some View {
+        NxEncabezadoDeModulo(
+            cifras: resumen.map { r in
+                ServiciosGestionRules.Cifra.allCases.map { c in
+                    NxCifraCompacta(
+                        id: c.rawValue, valor: "\(ServiciosGestionRules.valor(c, r))", etiqueta: c.rawValue.lowercased(),
+                        color: c == .vencidos ? NxColors.dangerText : c == cifra ? NxColors.brandText : nil, onTap: { elegir(c) }
+                    )
+                }
+            } ?? [],
+            pastillas: ServiciosRules.Vista.allCases.map { v in
+                PastillaDeConsulta(etiqueta: v.rawValue, conteo: conteo(v), seleccionada: v == vista, onClick: { cambiar(a: v) })
+            },
+            consulta: $consulta,
+            placeholder: vista == .clientes ? "Buscar cliente" : "Folio, cliente, sucursal o persona"
+        )
+    }
+
+    private func conteo(_ v: ServiciosRules.Vista) -> Int? {
+        let n: Int
+        switch v {
+        case .mios: n = mios?.count ?? 0
+        case .abiertos: n = abiertos?.count ?? 0
+        case .terminados: n = 0
+        case .clientes: n = clientes.count
+        }
+        return n > 0 ? n : nil
+    }
+
+    private func cambiar(a v: ServiciosRules.Vista) {
+        vista = v
+        cifra = nil
+        if v == .terminados, terminados == nil { Task { await cargarTerminados() } }
+    }
+
+    /// Tocar una cifra lleva a la lista que cuenta; tocarla otra vez quita el filtro.
+    private func elegir(_ c: ServiciosGestionRules.Cifra) {
+        guard cifra != c else {
+            cifra = nil
+            return
+        }
+        cambiar(a: c == .porCerrar ? .terminados : .abiertos)
+        cifra = c
+    }
+
+    @ViewBuilder
+    private func seccionTickets(_ visibles: [ServicioTicketFila]) -> some View {
+        if visibles.isEmpty, cifra != nil || consulta.nilSiVacio != nil {
+            NxEmptyState(title: "Nada con ese filtro", subtitle: "", systemImage: CoreExtraModule.servicios.systemImage)
+        } else if visibles.isEmpty {
+            NxEmptyState(
+                title: vista == .mios ? "No tienes tickets abiertos" : vista == .terminados ? "Sin tickets terminados" : "Sin tickets abiertos",
+                subtitle: vista == .mios ? "Cuando te asignen uno, aparece aquí." : "",
+                systemImage: CoreExtraModule.servicios.systemImage
+            )
+        } else {
+            MoreCabecera(titulo: cifra?.rawValue ?? vista.rawValue, trailing: "\(visibles.count)")
+            ForEach(visibles) { t in
+                NavigationLink {
+                    ServicioTicketView(ticketId: t.id, alCambiar: recargar)
+                        .nxBrandNavBar(title: t.folio ?? "Ticket", modulo: CoreExtraModule.servicios.rawValue)
+                } label: {
+                    TarjetaDeTicket(ticket: t)
+                }
+                .buttonStyle(NxPressableStyle())
+                .accessibilityIdentifier("servicio-ticket")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var seccionClientes: some View {
+        let encontrados = ServiciosGestionRules.buscarClientes(clientes, consulta)
+        if encontrados.isEmpty {
+            NxEmptyState(
+                title: consulta.nilSiVacio == nil ? "Sin clientes de servicio" : "Ningún cliente con ese nombre",
+                subtitle: consulta.nilSiVacio == nil ? "Da de alta el primero con el «+» de arriba." : "",
+                systemImage: CoreExtraModule.servicios.systemImage
+            )
+        } else {
+            NxAgrupada {
+                ForEach(Array(encontrados.enumerated()), id: \.offset) { i, c in
+                    if i > 0 { NxAgrupadaDivisor() }
+                    NavigationLink { fichaDeCliente(c.id ?? 0) } label: {
+                        NxFila(titulo: c.nombre ?? "Sin nombre", subtitulo: ServiciosGestionRules.resumen(c), chevron: true, trailing: {
+                            if let n = c.urgentes, n > 0 { NxStatusChip(text: n == 1 ? "1 urgente" : "\(n) urgentes", tone: .danger).fixedSize() }
+                        })
+                    }
+                    .buttonStyle(NxPressableStyle())
+                    .accessibilityIdentifier("servicio-cliente")
+                }
+            }
+        }
+        if cuantosArchivados > 0 {
+            NxAgrupada {
+                NxFila(
+                    titulo: "Archivados", subtitulo: cuantosArchivados == 1 ? "1 cliente" : "\(cuantosArchivados) clientes", chevron: archivados == nil,
+                    onClick: alternarArchivados
+                )
+                ForEach(archivados ?? []) { c in
+                    NxAgrupadaDivisor()
+                    NavigationLink { fichaDeCliente(c.id) } label: {
+                        NxFila(titulo: c.nombre ?? "Sin nombre", subtitulo: c.tickets == 1 ? "1 ticket" : "\(c.tickets ?? 0) tickets", chevron: true)
+                    }
+                    .buttonStyle(NxPressableStyle())
+                }
+            }
+        }
+    }
+
+    private func alternarArchivados() {
+        guard archivados == nil else {
+            archivados = nil
+            return
+        }
+        Task { await cargarArchivados() }
+    }
+
+    private func recargar() { Task { await cargar() } }
 
     private func cargar() async {
         cargando = true
@@ -67,17 +239,51 @@ struct ServiciosView: View {
             let panel = try await ServiciosRepository.shared.panel()
             gestion = panel.nivel == "gestion"
             mios = panel.misTickets ?? []
-            if gestion { abiertos = try? await ServiciosRepository.shared.abiertos() }
+            clientes = (panel.clientes ?? []).filter { $0.id != nil }
+            cuantosArchivados = panel.archivados ?? 0
             error = nil
+            if gestion { await cargarGestion() }
         } catch {
             let mensaje = error.toUserMessage(fallback: "No se pudieron cargar los tickets")
             if mios == nil { self.error = mensaje } else { aviso = mensaje }
         }
         cargando = false
     }
+
+    /// Los abiertos avisan si fallan; sin cifras ni personas la lista se sigue viendo.
+    private func cargarGestion() async {
+        async let cifras = try? await ServiciosRepository.shared.resumen()
+        async let gente = try? await ServiciosRepository.shared.personas()
+        do {
+            abiertos = try await ServiciosRepository.shared.abiertos()
+        } catch {
+            aviso = error.toUserMessage(fallback: "No se pudieron cargar los tickets abiertos")
+            if abiertos == nil { abiertos = [] }
+        }
+        if let r = await cifras { resumen = r }
+        if let p = await gente { personas = p }
+        if terminados != nil || vista == .terminados { await cargarTerminados() }
+    }
+
+    private func cargarTerminados() async {
+        do {
+            terminados = try await ServiciosRepository.shared.terminados()
+        } catch {
+            aviso = error.toUserMessage(fallback: "No se pudieron cargar los tickets terminados")
+            if terminados == nil { terminados = [] }
+        }
+    }
+
+    private func cargarArchivados() async {
+        do {
+            archivados = try await ServiciosRepository.shared.archivados()
+        } catch {
+            aviso = error.toUserMessage(fallback: "No se pudieron cargar los clientes archivados")
+        }
+    }
 }
 
-private struct TarjetaDeTicket: View {
+struct TarjetaDeTicket: View {
     let ticket: ServicioTicketFila
 
     var body: some View {
@@ -101,6 +307,16 @@ private struct TarjetaDeTicket: View {
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
+            // Quién lo atiende y cuándo vence, como en la web; lo que ya dice el estado no se repite.
+            let plazo = ["ASIGNADO", "EN_SITIO", "RESUELTO"].contains(ticket.estado ?? "")
+                ? ServiciosGestionRules.plazo(estado: ticket.estado, limite: ticket.limite, vencido: ticket.vencido, ahora: NxClock.now) : nil
+            let quien = [ticket.atiende?.nombre?.nilSiVacio, plazo?.texto].compactMap { $0 }.joined(separator: " · ")
+            if !quien.isEmpty {
+                Text(quien)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(plazo?.tono == .danger ? NxColors.dangerText : NxColors.muted)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCard(padding: NxSpacing.screenH)
@@ -201,6 +417,10 @@ struct ServicioTicketView: View {
             EmptyView()
         }
 
+        PasosDeGestionView(ticket: t, ocupado: ocupado) { clave, porDefecto, accion, alTerminar in
+            correr(clave, porDefecto: porDefecto, accion, alTerminar: alTerminar)
+        }
+
         if ServiciosRules.puedeSubirFotos(t) {
             NxAgrupada(titulo: "Fotos") {
                 filaDeFotos(t, momento: "ANTES", etiqueta: "Antes", cuantas: fotos.antes)
@@ -247,6 +467,7 @@ struct ServicioTicketView: View {
                 })
             }
         }
+        ComoQuedoView(ticket: t)
         if let clienteId = t.cliente?.id {
             CajaDelTicketView(clienteId: clienteId, sucursalId: t.sucursal?.id)
         }
@@ -263,6 +484,7 @@ struct ServicioTicketView: View {
                 }
             }
         }
+        DineroEHistoriaView(ticket: t)
     }
 
     private func filaDeFotos(_ t: ServicioTicket, momento: String, etiqueta: String, cuantas: Int) -> some View {
@@ -358,7 +580,7 @@ struct ServicioTicketView: View {
     }
 
     /// Una acción a la vez: se apagan los botones para no repetirla con un doble toque.
-    private func correr(_ clave: String, porDefecto: String, _ accion: @escaping () async throws -> Void) {
+    private func correr(_ clave: String, porDefecto: String, _ accion: @escaping () async throws -> Void, alTerminar: @escaping () -> Void = {}) {
         guard ocupado == nil else { return }
         ocupado = clave
         errorAccion = nil
@@ -366,6 +588,7 @@ struct ServicioTicketView: View {
             do {
                 try await accion()
                 NxHaptics.tick()
+                alTerminar()
                 if clave == "salida" || clave == "resolver" { nota = "" }
                 await cargar()
                 alCambiar()

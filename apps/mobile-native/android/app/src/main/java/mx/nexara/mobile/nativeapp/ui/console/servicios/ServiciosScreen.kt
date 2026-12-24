@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.servicios
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +43,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Instant
+import mx.nexara.mobile.nativeapp.data.api.ServicioClienteDePanelDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketFilaDto
 import mx.nexara.mobile.nativeapp.data.api.resolveProtectedUploadUrl
@@ -51,6 +58,7 @@ import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -58,29 +66,101 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
 
 /**
  * Servicios en el teléfono (reestructura 14-12): los tickets de los clientes de servicio para quien va al sitio.
  * Lista con lo suyo arriba; un toque abre el ticket con un solo botón grande (entrar o salir), las fotos de antes
  * y después con la cámara, y «dejar resuelto» cuando ya están las dos fotos.
+ *
+ * Quien gestiona hace además lo mismo que en la web (24-12): levanta y asigna tickets, da el visto bueno, reabre o cancela, y lleva los
+ * clientes con sus sucursales, accesos y viáticos ([ClienteServicioScreen]).
  */
 @Composable
 fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
 
+    var clienteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    /** Alta abierta: «ticket» o «cliente». */
+    var alta by rememberSaveable { mutableStateOf<String?>(null) }
+
+    clienteId?.let { id ->
+        BackHandler { clienteId = null; vm.refrescar() }
+        LaunchedEffect(id, state.abiertoId) { if (state.abiertoId == null) vm.cajaDeCliente(id) }
+        ClienteServicioScreen(
+            clienteId = id,
+            caja = { CajaDelTicket(state, vm) },
+            personas = state.personas,
+            onVolver = { clienteId = null; vm.refrescar() },
+            onAbrirTicket = vm::abrir,
+            onNuevoTicket = { vm.limpiarAlta(); alta = "ticket" },
+            version = state.ticket?.estado.orEmpty() + state.guardando,
+        )
+    }
+
+    if (clienteId == null) {
+        if (state.gestion) {
+            val deCliente = state.vista == ServiciosRules.Vista.CLIENTES
+            NxCabeceraAcciones {
+                IconButton(onClick = { vm.limpiarAlta(); alta = if (deCliente) "cliente" else "ticket" }) {
+                    Icon(Icons.Default.Add, contentDescription = if (deCliente) "Nuevo cliente" else "Nuevo ticket", tint = NxTheme.acentoTexto)
+                }
+            }
+        }
+        ListaDeServicios(state = state, vm = vm, onCliente = { clienteId = it })
+    }
+
+    when (alta) {
+        "ticket" -> HojaTicketNuevo(
+            clientes = state.clientes,
+            clienteFijo = clienteId,
+            personas = state.personas,
+            sucursalesDe = vm::sucursalesDe,
+            ocupado = state.guardando,
+            error = state.errorAlta,
+            onCerrar = { alta = null },
+            onEnviar = { body -> vm.crearTicket(body) { id -> alta = null; vm.abrir(id) } },
+        )
+        "cliente" -> HojaCliente(
+            inicial = null,
+            personas = state.personas,
+            ocupado = state.guardando,
+            error = state.errorAlta,
+            onCerrar = { alta = null },
+            onEnviar = { body -> vm.crearCliente(body) { id -> alta = null; clienteId = id } },
+        )
+    }
+
+    if (state.abiertoId != null) {
+        FichaDeTicket(state = state, miId = vm.miId, vm = vm, onCerrar = { vm.abrir(null) })
+    }
+}
+
+@Composable
+private fun ListaDeServicios(state: ServiciosUiState, vm: ServiciosViewModel, onCliente: (Long) -> Unit) {
+    val ahora = remember(state.mios, state.abiertos, state.terminados) { Instant.now() }
+    val deClientes = state.vista == ServiciosRules.Vista.CLIENTES
     val lista = when (state.vista) {
         ServiciosRules.Vista.MIOS -> state.mios
         ServiciosRules.Vista.ABIERTOS -> state.abiertos
+        ServiciosRules.Vista.TERMINADOS -> state.terminados
+        ServiciosRules.Vista.CLIENTES -> null
     }
-    val visibles = remember(lista) { ServiciosRules.ordenar(lista.orEmpty()) }
+    val visibles = remember(lista, state.consulta, state.cifra) {
+        val filtrados = lista.orEmpty().filter { t -> state.cifra?.let { ServiciosGestionRules.cumple(it, t, ahora) } ?: true }
+        val encontrados = ServiciosGestionRules.buscar(filtrados, state.consulta)
+        if (state.vista == ServiciosRules.Vista.TERMINADOS) ServiciosGestionRules.ordenarTerminados(encontrados) else ServiciosRules.ordenar(encontrados)
+    }
+    val clientes = remember(state.clientes, state.consulta) { ServiciosGestionRules.buscarClientes(state.clientes, state.consulta) }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
@@ -89,13 +169,34 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.gestion) {
-                // Ola 2 (punto 6): «Mis tickets / Abiertos» en la fila compacta de filtros, con su conteo.
+                // Ola 2 (punto 6): las vistas en la fila compacta de filtros, con su conteo.
                 item(key = "vistas") {
                     NxEncabezadoDeModulo(
+                        cifras = state.resumen?.let { r ->
+                            ServiciosGestionRules.Cifra.entries.map { c ->
+                                val n = ServiciosGestionRules.valor(c, r)
+                                NxMetric(
+                                    clave = c.name,
+                                    etiqueta = c.etiqueta.lowercase(),
+                                    valor = n.toString(),
+                                    color = if (c == ServiciosGestionRules.Cifra.VENCIDOS && n > 0) 0xFFDC2626 else null,
+                                )
+                            }
+                        }.orEmpty(),
+                        seleccion = state.cifra?.name,
+                        onCifra = { clave -> vm.elegirCifra(ServiciosGestionRules.Cifra.valueOf(clave)) },
                         pastillas = ServiciosRules.Vista.entries.map { v ->
-                            val n = if (v == ServiciosRules.Vista.MIOS) state.mios?.size else state.abiertos?.size
+                            val n = when (v) {
+                                ServiciosRules.Vista.MIOS -> state.mios?.size
+                                ServiciosRules.Vista.ABIERTOS -> state.abiertos?.size
+                                ServiciosRules.Vista.TERMINADOS -> null
+                                ServiciosRules.Vista.CLIENTES -> state.clientes.size
+                            }
                             NxPastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista, onClick = { vm.cambiarVista(v) })
                         },
+                        consulta = state.consulta,
+                        onConsulta = vm::buscar,
+                        placeholderBusqueda = if (deClientes) "Buscar cliente" else "Folio, cliente, sucursal o persona",
                     )
                 }
             }
@@ -112,28 +213,86 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
                         icon = IconosModulo.Servicios,
                     )
                 }
+                deClientes -> clientesDeServicio(state, clientes, vm, onCliente)
+                lista == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 84.dp) }
+                visibles.isEmpty() && (state.consulta.isNotBlank() || state.cifra != null) -> item(key = "sin-resultados") {
+                    NxEmptyState(title = "Nada con ese filtro", subtitle = "", icon = IconosModulo.Servicios)
+                }
                 visibles.isEmpty() -> item(key = "vacio") {
                     NxEmptyState(
-                        title = if (state.vista == ServiciosRules.Vista.MIOS) "No tienes tickets abiertos" else "Sin tickets abiertos",
+                        title = when (state.vista) {
+                            ServiciosRules.Vista.MIOS -> "No tienes tickets abiertos"
+                            ServiciosRules.Vista.TERMINADOS -> "Sin tickets terminados"
+                            else -> "Sin tickets abiertos"
+                        },
                         subtitle = if (state.vista == ServiciosRules.Vista.MIOS) "Cuando te asignen uno, aparece aquí." else "",
                         icon = IconosModulo.Servicios,
                     )
                 }
                 else -> {
-                    item(key = "cabecera") { MoreCabecera(titulo = "Abiertos", trailing = "${visibles.size}") }
-                    items(visibles, key = { it.id }) { t -> TarjetaDeTicket(t, onOpen = { vm.abrir(t.id) }) }
+                    item(key = "cabecera") { MoreCabecera(titulo = state.cifra?.etiqueta ?: state.vista.etiqueta, trailing = "${visibles.size}") }
+                    items(visibles, key = { it.id }) { t -> TarjetaDeTicket(t, ahora, onOpen = { vm.abrir(t.id) }) }
                 }
             }
         }
     }
+}
 
-    if (state.abiertoId != null) {
-        FichaDeTicket(state = state, miId = vm.miId, vm = vm, onCerrar = { vm.abrir(null) })
+private fun LazyListScope.clientesDeServicio(
+    state: ServiciosUiState,
+    clientes: List<ServicioClienteDePanelDto>,
+    vm: ServiciosViewModel,
+    onCliente: (Long) -> Unit,
+) {
+    if (clientes.isEmpty()) {
+        item(key = "sin-clientes") {
+            NxEmptyState(
+                title = if (state.consulta.isBlank()) "Sin clientes de servicio" else "Ningún cliente con ese nombre",
+                subtitle = if (state.consulta.isBlank()) "Da de alta el primero con el «+» de arriba." else "",
+                icon = IconosModulo.Servicios,
+            )
+        }
+    } else {
+        item(key = "clientes") {
+            NxGrupo {
+                clientes.forEachIndexed { i, c ->
+                    NxFila(
+                        principal = c.nombre.orEmpty(),
+                        secundario = ServiciosGestionRules.resumen(c),
+                        fin = c.urgentes?.takeIf { it > 0 }?.let { n -> { NxStatusChip(if (n == 1) "1 urgente" else "$n urgentes", NxTone.Danger) } },
+                        separador = i < clientes.lastIndex,
+                        onClick = { c.id?.let(onCliente) },
+                    )
+                }
+            }
+        }
+    }
+    if (state.archivadosConteo > 0) {
+        item(key = "archivados") {
+            val archivados = state.archivados
+            NxGrupo {
+                NxFila(
+                    principal = "Archivados",
+                    secundario = if (state.archivadosConteo == 1) "1 cliente" else "${state.archivadosConteo} clientes",
+                    separador = !archivados.isNullOrEmpty(),
+                    onClick = { if (archivados == null) vm.cargarArchivados() else vm.cerrarArchivados() },
+                )
+                archivados.orEmpty().forEachIndexed { i, c ->
+                    NxFila(
+                        principal = c.nombre.orEmpty(),
+                        secundario = if (c.tickets == 1) "1 ticket" else "${c.tickets} tickets",
+                        negrita = false,
+                        separador = i < archivados.orEmpty().lastIndex,
+                        onClick = { onCliente(c.id) },
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun TarjetaDeTicket(t: ServicioTicketFilaDto, onOpen: () -> Unit) {
+internal fun TarjetaDeTicket(t: ServicioTicketFilaDto, ahora: Instant, onOpen: () -> Unit) {
     MoreTarjeta(onClick = onOpen) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             Text(
@@ -149,6 +308,9 @@ private fun TarjetaDeTicket(t: ServicioTicketFilaDto, onOpen: () -> Unit) {
             else ServiciosRules.marcaPrioridad(t.prioridad)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
             NxStatusChip(ServiciosRules.etiquetaEstado(t.estado), ServiciosRules.tonoEstado(t.estado))
         }
+        // Cuándo vence, como en la web; lo que ya dice el estado no se repite.
+        val plazo = ServiciosGestionRules.plazo(t.estado, t.limite, t.vencido, ahora)
+            ?.takeIf { t.estado == "ASIGNADO" || t.estado == "EN_SITIO" || t.estado == "RESUELTO" }
         val lugar = ServiciosRules.lugar(t)
         Text(
             listOfNotNull(t.folio, lugar.ifEmpty { null }).joinToString(" · "),
@@ -157,6 +319,16 @@ private fun TarjetaDeTicket(t: ServicioTicketFilaDto, onOpen: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        val quien = listOfNotNull(t.atiende?.nombre?.ifBlank { null }, plazo?.first).joinToString(" · ")
+        if (quien.isNotEmpty()) {
+            Text(
+                quien,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (plazo?.second == NxTone.Danger) NxColors.DangerText else NxColors.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -211,6 +383,8 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                         },
                     )
 
+                    PasosDeGestion(t, state, vm)
+
                     val fotos = ServiciosRules.fotos(t)
                     if (ServiciosRules.puedeSubirFotos(t)) {
                         NxGrupo(titulo = "Fotos") {
@@ -260,6 +434,7 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                             )
                         }
                     }
+                    ComoQuedo(t)
                     CajaDelTicket(state, vm)
                     val visitas = t.visitas.orEmpty()
                     if (visitas.isNotEmpty()) {
@@ -277,6 +452,7 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                             }
                         }
                     }
+                    DineroEHistoria(t)
                 }
             }
         }
