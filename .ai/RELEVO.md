@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **DESPLEGADO 24-12 02:07–02:19 México / 08:07–08:19 UTC (claude-code, nube y laptop, hilo «Revisar todo lo que hizo Claude Duet»). Producción en `303301d1` (API y web), sin corte y con 4 migraciones.** Adam (08:06 UTC): «Publica 303301d1 en producción de Nexara, servidor y web con sus 4 migraciones, aunque no tenga el 10/10 del capataz».
+  - Lleva todo lo que abajo dice «SIN DESPLEGAR» con fecha 23-12 y 24-12 en API y web. Las apps NO se publicaron.
+  - Migraciones: `20261224044500`, `20261224050437`, `20261224050500` (9 horarios de 08:00–17:00 pasan a 10:00–18:00, 5 de personas activas; lo anterior en `audit_logs`) y `20261224054600`.
+  - Comprobado: API y web contestan 303301d1, 0 errores en los primeros minutos, login, portada y Contacto 200, la web trae la clave web nueva de Maps. NO comprobado: mapas en pantalla y pantallas con sesión en producción.
+  - GitHub (51537623796): todo en verde menos una prueba de iPhone mal escrita (`ExternasTests.swift:60`), corregida en 9c0a520c.
+  - Regreso: imágenes `:prev`, respaldo `/root/respaldos-predeploy/nexara-20261224-080730-antes-303301d1.dump`. Antes de regresar, cambiar los avisos `SERVICIO_ASIGNADO` y `PURCHASE_ORDER_REJECTED` a un tipo que la versión anterior conozca: si no, falla al leer notificaciones.
+  - Ojo: los días de semanas de nómina abiertas se miden ahora con las 10:00; revisar a esos cinco antes de pagar. Disco al 89 % (8.6 GB libres): liberar antes de la próxima.
+  - Plataformas: Web y API desplegadas; Android e iOS pendientes de publicar (piden OK de Adam).
 - **24-12 01:15 México / 07:15 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). Capturas de iPad 13" para App Store y suite de iOS en verde. Nada publicado.**
   - `ios-screenshots.yml` acepta la clase `13` (iPad Pro 13", 2064x2752): 8 láminas en `docs/store/ios-screenshots/ipad-13`, vistas a ojo. `asc_publicar.py` las sube con `accion=capturas` si existen; esa subida NO se ha probado contra Apple.
   - El recorrido reconoce la barra superior del iPad (`escritorio-logo`, `escritorio-chat`, `escritorio-buscar`): en 13" no hay pestañas.
