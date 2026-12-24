@@ -5,6 +5,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
@@ -254,6 +256,7 @@ fun VehiculosScreen(
             onMasTiempo = { masTiempo = activa },
             onReportar = { reportando = activa },
             onSoltar = { soltando = (activa.id ?: 0L) to activa.rotulo() },
+            onCorregido = { vm.load(refresh = true) },
         )
     }
     val prestamos: (@Composable () -> Unit)? = if (puedeRevisar) {
@@ -351,6 +354,8 @@ fun VehiculosScreen(
                         s,
                         onCancelar = { aCancelar = it },
                         onSoltar = { soltando = (it.id ?: 0L) to SolicitudVehiculoRules.resumen(it) },
+                        // La que está en uso ya trae su botón arriba.
+                        onCorregido = if (state.activa?.esInventario == false && state.activa?.id == s.id) null else ({ vm.load(refresh = true) }),
                     )
                 }
             }
@@ -592,6 +597,7 @@ internal fun AsignacionActivaCard(
     onMasTiempo: (() -> Unit)? = null,
     onReportar: (() -> Unit)? = null,
     onSoltar: (() -> Unit)? = null,
+    onCorregido: (() -> Unit)? = null,
 ) {
     val ahora = NxReloj.ahora()
     val tarde = PrestamosRules.vaTarde(activa, ahora)
@@ -696,6 +702,15 @@ internal fun AsignacionActivaCard(
                 if (onReportar != null) NxTextButton(text = "Reportar problema", onClick = onReportar)
             }
         }
+        val solicitudId = activa.id?.takeIf { it > 0 && !activa.esInventario }
+        if (onCorregido != null && solicitudId != null && !activa.pideSalida) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.VEHICULO,
+                registro = solicitudId.toString(),
+                onHecho = onCorregido,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
     }
 }
 
@@ -763,8 +778,11 @@ internal fun SolicitudRow(
     solicitud: SolicitudResumenDto,
     onCancelar: ((SolicitudResumenDto) -> Unit)? = null,
     onSoltar: ((SolicitudResumenDto) -> Unit)? = null,
+    onCorregido: (() -> Unit)? = null,
 ) {
     val estado = PrestamosRules.estadoDeSolicitud(solicitud)
+    val estatus = solicitud.estatusAprobacion.orEmpty()
+    val cancelada = SolicitudVehiculoRules.estaCancelada(solicitud)
     Column {
         NxListRow(
             title = listOfNotNull(
@@ -789,6 +807,16 @@ internal fun SolicitudRow(
         }
         if (onSoltar != null && PrestamosRules.seSuelta(solicitud)) {
             NxTextButton(text = "Ya no lo ocupo", onClick = { onSoltar(solicitud) }, modifier = Modifier.align(Alignment.End))
+        }
+        val id = solicitud.id?.takeIf { it > 0 }
+        if (onCorregido != null && id != null && !cancelada) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.VEHICULO,
+                registro = id.toString(),
+                version = "$estatus-${solicitud.entregaEstatus}",
+                onHecho = onCorregido,
+                modifier = Modifier.align(Alignment.End),
+            )
         }
     }
 }

@@ -1,0 +1,54 @@
+import { Module } from '@nestjs/common';
+import { ActivitiesModule } from '../activities/activities.module.js';
+import { ActivityEvidenceModule } from '../activities/evidence/activity-evidence.module.js';
+import { AttendanceModule } from '../attendance/attendance.module.js';
+import { LunchBreaksModule } from '../attendance/lunch/lunch-breaks.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { MeModule } from '../me/me.module.js';
+import { MeetingsModule } from '../meetings/meetings.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
+import { ServiciosModule } from '../servicios/servicios.module.js';
+import { ToolRequestsModule } from '../tool-requests/tool-requests.module.js';
+import { VehiclesModule } from '../vehicles/vehicles.module.js';
+import { CorreccionesController } from './correcciones.controller.js';
+import { CorreccionesService } from './correcciones.service.js';
+import { ActividadCorregible } from './modulos/actividad.js';
+import { AsistenciaCorregible } from './modulos/asistencia.js';
+import { ComidaCorregible } from './modulos/comida.js';
+import { HerramientaCorregible } from './modulos/herramienta.js';
+import { ReunionCorregible } from './modulos/reunion.js';
+import { TicketCorregible } from './modulos/ticket.js';
+import { VehiculoCorregible } from './modulos/vehiculo.js';
+import { PersonasCorreccionService } from './personas.service.js';
+
+/** «Corregir» (24-12-2026): arreglar o pedir arreglar un error desde su propio módulo. */
+@Module({
+  imports: [
+    PrismaModule,
+    AuthModule,
+    NotificationsModule,
+    AttendanceModule,
+    LunchBreaksModule,
+    ActivitiesModule,
+    ActivityEvidenceModule,
+    MeModule,
+    VehiclesModule,
+    ToolRequestsModule,
+    ServiciosModule,
+    MeetingsModule,
+  ],
+  controllers: [CorreccionesController],
+  providers: [
+    CorreccionesService,
+    PersonasCorreccionService,
+    AsistenciaCorregible,
+    ComidaCorregible,
+    ActividadCorregible,
+    VehiculoCorregible,
+    HerramientaCorregible,
+    TicketCorregible,
+    ReunionCorregible,
+  ],
+})
+export class CorreccionesModule {}

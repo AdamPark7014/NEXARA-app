@@ -14,6 +14,7 @@
  * El resto del personal abre en **Mis acuerdos**: lo que le toca, no el archivo de juntas.
  */
 
+import Corregir from "@/components/correcciones/Corregir";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
@@ -981,6 +982,17 @@ export default function ReunionesPage() {
         footer={
           <>
             <Button variant="secondary" onClick={cerrarDetalle}>Cerrar</Button>
+            {detalle && (
+              <Corregir
+                modulo="reunion"
+                registro={detalle.id}
+                version={detalle.estado}
+                tamano="md"
+                onHecho={async () => {
+                  await Promise.all([abrirDetalle(detalle.id), cargar()]);
+                }}
+              />
+            )}
             {detalle && (
               <Button variant="secondary" loading={bajandoPdf === detalle.id} onClick={() => void bajarPdf(detalle.id)}>
                 Descargar acta (PDF)

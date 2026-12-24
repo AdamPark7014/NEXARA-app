@@ -301,6 +301,31 @@ export class MeetingsService {
     return this.get(id, tenantId);
   }
 
+  /**
+   * Reabrir una junta cerrada por error (24-12-2026): vuelve a «Programada» con su minuta y sus acuerdos intactos. Quién
+   * puede lo decide `correcciones/modulos/reunion.ts`; queda en `audit_logs` con el motivo.
+   */
+  async reabrir(id: number, p: { motivo: string; porId: number }, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const actual = await this.loadMeeting(id, tenantId);
+    if (actual.estado !== 'REALIZADA') throw new BadRequestException('La reunión ya no está cerrada');
+    await this.prisma.$transaction([
+      this.prisma.operationalMeeting.update({ where: { id }, data: { estado: 'PROGRAMADA', realizadaAt: null } }),
+      this.prisma.auditLog.create({
+        data: {
+          entityType: 'operational_meeting',
+          entityId: id,
+          action: 'cierre_deshecho',
+          previousData: { estado: actual.estado, realizadaAt: actual.realizadaAt?.toISOString() ?? null },
+          changes: { motivo: p.motivo },
+          userId: p.porId,
+          companyId: tenantId,
+          source: 'correccion',
+        },
+      }),
+    ]);
+  }
+
   /** Pasa lista. Reemplaza la lista completa: es lo que hace quien convoca. */
   async setAttendance(
     id: number,

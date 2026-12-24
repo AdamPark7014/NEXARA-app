@@ -72,6 +72,7 @@ const EVENTO_CLIENTE: Record<string, string> = {
   RESUELTO: "Resuelto",
   CERRADO_CLIENTE: "Diste el visto bueno",
   REABIERTO_CLIENTE: "Lo regresaste",
+  CORRECCION: "Corregido",
   CERRAR: "Cerrado",
   REABRIR: "Reabierto",
   CANCELAR: "Cancelado",

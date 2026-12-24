@@ -281,6 +281,8 @@ final class ApiClient {
         }
         // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió (24-12-2026).
         if path.hasPrefix("proyectos/") { return true }
+        // «Corregir» de cada módulo: la API decide en el momento si todavía se puede (Android `SOLO_EN_LINEA`).
+        if path.hasPrefix("correcciones/") { return true }
         // Mover el paso atrás con fotos encoladas las dejaría en el paso equivocado.
         if path.hasSuffix("/volver-paso") { return true }
         // Aplicar un formato necesita la respuesta: dice cuáles actividades quedaron.

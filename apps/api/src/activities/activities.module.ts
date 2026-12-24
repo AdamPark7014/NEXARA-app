@@ -68,6 +68,6 @@ import {
     ActivityLifecycleService,
     TiemposActividadService,
   ],
-  exports: [ActivitiesService, ActivityLifecycleService, ActivityTeamService, TiemposActividadService],
+  exports: [ActivitiesService, ActivityLifecycleService, ActivityTeamService, ActivityNonComplianceService, TiemposActividadService],
 })
 export class ActivitiesModule {}

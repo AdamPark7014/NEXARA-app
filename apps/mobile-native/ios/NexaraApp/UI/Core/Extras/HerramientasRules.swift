@@ -598,6 +598,11 @@ enum HerramientasReglas {
         prestamos.filter { clave($0.status) != "PENDING" }
     }
 
+    /// Entregada, devuelta, dañada o rechazada: lo que alguien pudo registrar por error.
+    static func esCorregible(_ prestamo: PrestamoHerramienta) -> Bool {
+        ["IN_USE", "RETURNED", "DAMAGED", "REJECTED"].contains(prestamo.status ?? "")
+    }
+
     /// `APPROVED` se entrega y `IN_USE` se recibe. Lo demás ya no es de la ventanilla.
     /// Con el código de recolección vencido el servidor no deja entregar: se genera otro (volver a aprobar), como en Android.
     static func accionDePrestamo(_ prestamo: PrestamoHerramienta, ahora: Date = Date()) -> AccionDePrestamo? {

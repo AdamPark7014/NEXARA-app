@@ -416,6 +416,7 @@ struct TarjetaPrestamo: View {
     let hoy: HerramientasReglas.Dia
     let ahora: Date
     let onRenovar: () -> Void
+    var onCorregido: (() -> Void)? = nil
 
     var body: some View {
         let titulo = HerramientasReglas.tituloPrestamo(prestamo)
@@ -499,6 +500,15 @@ struct TarjetaPrestamo: View {
             if HerramientasReglas.sePuedeRenovar(prestamo) {
                 Button("Pedir más plazo", action: onRenovar)
                     .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+            }
+            if let onCorregido, HerramientasReglas.esCorregible(prestamo) {
+                CorregirBoton(
+                    modulo: .herramienta,
+                    registro: String(prestamo.id),
+                    version: prestamo.status ?? "",
+                    alAbrir: true,
+                    onHecho: onCorregido
+                )
             }
         }
     }

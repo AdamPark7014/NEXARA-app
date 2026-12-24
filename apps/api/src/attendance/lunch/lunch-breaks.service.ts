@@ -387,6 +387,72 @@ export class LunchBreaksService {
     return lunchBreak;
   }
 
+  /**
+   * Corregir una comida mal registrada (24-12-2026). Quién puede lo decide `correcciones/modulos/comida.ts`; aquí van los
+   * datos: la fila de antes queda en `audit_logs` y a destiempo se vuelve a medir contra su ventana.
+   * - `no-sali`: se quita el registro. - `no-regrese`: vuelve a estar en comida. - `hora-salida` / `hora-regreso`: cambia la
+   *   hora (el regreso también se pone si faltó).
+   */
+  async corregir(
+    p: { lunchId: number; que: 'no-sali' | 'no-regrese' | 'hora-salida' | 'hora-regreso'; at?: Date; motivo: string; porId: number },
+    companyId?: number | null,
+  ): Promise<void> {
+    const tenantId = requireCompanyId(companyId);
+    const comida = await this.prisma.lunchBreak.findFirst({ where: { id: p.lunchId, ...companyWhere(tenantId) } });
+    if (!comida) throw new NotFoundException('Esa comida ya no está registrada');
+    const bitacora = {
+      entityType: 'lunch_break',
+      entityId: comida.id,
+      previousData: JSON.parse(JSON.stringify(comida)),
+      userId: p.porId,
+      companyId: tenantId,
+      source: 'correccion',
+    };
+    if (p.que === 'no-sali') {
+      if (comida.checkoutTime) throw new BadRequestException('Ya está registrado su regreso: primero quita el regreso.');
+      await this.prisma.$transaction([
+        this.prisma.auditLog.create({ data: { ...bitacora, action: 'comida_quitada', changes: { motivo: p.motivo } } }),
+        this.prisma.lunchBreak.delete({ where: { id: comida.id } }),
+      ]);
+      return;
+    }
+
+    const salida = p.que === 'hora-salida' ? p.at! : comida.checkinTime;
+    const regreso = p.que === 'no-regrese' ? null : p.que === 'hora-regreso' ? p.at! : comida.checkoutTime;
+    if (p.que === 'no-regrese' && !comida.checkoutTime) throw new BadRequestException('Todavía no hay regreso registrado');
+    if (regreso && regreso.getTime() <= salida.getTime()) {
+      throw new BadRequestException('El regreso va después de la salida a comer');
+    }
+    // El límite se mide en el día de esa comida, no en el de hoy.
+    const ventana = await this.ventanaDe(comida.userId);
+    const salidaTarde = !salidaATiempo(ventana, minutoDelDia(salida));
+    const regresoTarde = Boolean(regreso && regreso > this.aInstante(salida, regresoLimite(ventana, minutoDelDia(salida))));
+    const data = {
+      checkinTime: salida,
+      isCheckinLate: salidaTarde,
+      checkoutTime: regreso,
+      isCheckoutLate: regresoTarde,
+      status: regreso ? 'COMPLETED' : 'IN_PROGRESS',
+      ...(p.que === 'no-regrese'
+        ? { checkoutPhotoUrl: null, checkoutJustificacion: null, checkoutFotoTipo: null, checkoutMotivoFuera: null }
+        : {}),
+      // Ya nada va a destiempo: no hay qué revisar. Si algo quedó a destiempo por esta corrección, quien la hizo ya lo vio.
+      ...(!salidaTarde && !regresoTarde
+        ? { revisionEstado: null, revisionNotas: null, revisadoPorId: null, revisadoAt: null }
+        : {}),
+    };
+    await this.prisma.$transaction([
+      this.prisma.auditLog.create({
+        data: {
+          ...bitacora,
+          action: p.que === 'no-regrese' ? 'regreso_deshecho' : 'hora_corregida',
+          changes: { motivo: p.motivo, que: p.que, salida: salida.toISOString(), regreso: regreso?.toISOString() ?? null },
+        },
+      }),
+      this.prisma.lunchBreak.update({ where: { id: comida.id }, data }),
+    ]);
+  }
+
   /** Mi comida de hoy: qué sigue (salir o regresar), si ya es a destiempo y mi registro. */
   async miDia(viewer: LunchViewer, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);

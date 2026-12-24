@@ -1,5 +1,8 @@
 "use client";
 
+import Corregir from "@/components/correcciones/Corregir";
+import { diasParaCorregir } from "@/lib/correcciones-api";
+import { diaEnMexico } from "@/lib/dia-pactado";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import FilterToolbar from "@/components/FilterToolbar";
 import { exportToExcel } from "@/lib/export-excel";
@@ -257,7 +260,15 @@ function MyHistoryList({ items }: { items: LunchBreak[] }) {
 
 // ─── Manager: Team break card ─────────────────────────────────────────────────
 
-function TeamBreakCard({ member, highlighted }: { member: LunchBreak; highlighted?: boolean }) {
+function TeamBreakCard({
+  member,
+  highlighted,
+  onCorregida,
+}: {
+  member: LunchBreak;
+  highlighted?: boolean;
+  onCorregida?: () => void | Promise<void>;
+}) {
   const dur = durationMinutes(member.checkinTime, member.checkoutTime);
   const isInProgress = member.status === "IN_PROGRESS";
   const isLate = member.isCheckinLate || member.isCheckoutLate;
@@ -314,6 +325,17 @@ function TeamBreakCard({ member, highlighted }: { member: LunchBreak; highlighte
           </div>
         )}
       </dl>
+      {onCorregida && member.user?.id ? (
+        <div>
+          <Corregir
+            modulo="comida"
+            registro={`${diaEnMexico(new Date(member.checkinTime))}:${member.user.id}`}
+            alAbrir
+            ariaLabel={`Corregir la comida de ${member.user.nombre ?? "esta persona"}`}
+            onHecho={onCorregida}
+          />
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -590,7 +612,7 @@ function TeamLunchView({
             }}
           >
             {visibleItems.map((m) => (
-              <TeamBreakCard key={m.id} member={m} highlighted={m.user?.id === highlightNum} />
+              <TeamBreakCard key={m.id} member={m} highlighted={m.user?.id === highlightNum} onCorregida={load} />
             ))}
           </div>
         )}
@@ -744,6 +766,15 @@ export default function LunchBreaksPage() {
               />
             </Section>
           )}
+          <div style={{ marginTop: 16 }}>
+            <Corregir
+              modulo="comida"
+              registro={diaEnMexico(new Date())}
+              dias={diasParaCorregir(diaEnMexico(new Date()))}
+              etiqueta="Corregir mi comida"
+              onHecho={loadMyBreaks}
+            />
+          </div>
           <MyHistoryList items={myBreaks} />
         </>
       )}

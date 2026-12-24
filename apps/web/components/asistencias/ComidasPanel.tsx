@@ -1,5 +1,7 @@
 "use client";
 
+import Corregir from "@/components/correcciones/Corregir";
+import { diasParaCorregir } from "@/lib/correcciones-api";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -691,10 +693,17 @@ function MiComida({
 
 function FilaPersona({
   fila,
+  fecha,
+  corrige,
+  onCorregida,
   onRevisar,
   onVerFoto,
 }: {
   fila: FilaEquipo;
+  fecha: string;
+  /** RH mira todas, pero solo corrige quien decide. */
+  corrige: boolean;
+  onCorregida: () => void | Promise<void>;
   onRevisar: (fila: FilaEquipo, decision: "aprobar" | "rechazar") => void;
   onVerFoto: (url: string, titulo: string) => void;
 }) {
@@ -764,9 +773,9 @@ function FilaPersona({
         </div>
       ) : null}
 
-      {fila.puedoRevisar && r ? (
+      {r && (fila.puedoRevisar || corrige) ? (
         <div className={s.acciones}>
-          {r.revisionEstado === "PENDIENTE" ? (
+          {!fila.puedoRevisar ? null : r.revisionEstado === "PENDIENTE" ? (
             <>
               <Button size="sm" variant="primary" iconStart={<TaskAltIcon fontSize="inherit" aria-hidden="true" />} onClick={() => onRevisar(fila, "aprobar")}>
                 Aprobar
@@ -785,6 +794,15 @@ function FilaPersona({
               Cambiar decisión
             </Button>
           )}
+          {corrige ? (
+            <Corregir
+              modulo="comida"
+              registro={`${fecha}:${fila.userId}`}
+              alAbrir
+              ariaLabel={`Corregir la comida de ${fila.nombre}`}
+              onHecho={onCorregida}
+            />
+          ) : null}
         </div>
       ) : null}
     </li>
@@ -898,6 +916,11 @@ export default function ComidasPanel({ fecha }: { fecha: string }) {
       {esHoy && mi?.debeRegistrar ? (
         <MiComida mi={mi} offsetMs={offsetMs} onRegistrar={(momento, aDestiempo) => setRegistrando({ momento, aDestiempo })} onVerFoto={verFoto} />
       ) : null}
+      {esHoy && mi?.debeRegistrar ? (
+        <div>
+          <Corregir modulo="comida" registro={fecha} dias={diasParaCorregir(fecha)} etiqueta="Corregir mi comida" onHecho={cargar} />
+        </div>
+      ) : null}
 
       {tieneEquipo && equipo ? (
         <Card aria-label="Comidas de tu equipo">
@@ -947,7 +970,7 @@ export default function ComidasPanel({ fecha }: { fecha: string }) {
             ) : (
               <ul className={s.filas}>
                 {filas.map((fila) => (
-                  <FilaPersona key={fila.userId} fila={fila} onRevisar={(f, decision) => setRevisando({ fila: f, decision })} onVerFoto={verFoto} />
+                  <FilaPersona key={fila.userId} fila={fila} fecha={fecha} corrige={equipo.decide !== false} onCorregida={cargar} onRevisar={(f, decision) => setRevisando({ fila: f, decision })} onVerFoto={verFoto} />
                 ))}
               </ul>
             )}

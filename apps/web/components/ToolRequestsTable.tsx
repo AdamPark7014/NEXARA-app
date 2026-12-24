@@ -1,5 +1,6 @@
 "use client";
 
+import Corregir from "@/components/correcciones/Corregir";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
@@ -277,6 +278,9 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
             Recibir
           </Button>
         )}
+        {r.status === "IN_USE" || r.status === "RETURNED" || r.status === "REJECTED" ? (
+          <Corregir modulo="herramienta" registro={r.id} alAbrir ariaLabel={`Corregir ${r.toolName}`} onHecho={load} />
+        ) : null}
       </>
     );
   };

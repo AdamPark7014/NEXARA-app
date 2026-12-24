@@ -4,6 +4,7 @@
 // ahora vive aquí, que es la única superficie alcanzable. La cabecera (folio, estado,
 // pasos, pestañas y datos clave) la pinta `ActivityDetailShell`; aquí va el contenido.
 
+import Corregir from "@/components/correcciones/Corregir";
 import PreguntaProyecto from "@/components/costos/PreguntaProyecto";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -431,10 +432,15 @@ export default function ActivityDetailPage() {
         actionsTarget={actionsSlot}
         menuItems={menu}
         extra={
-          canEdit && !editing ? (
-            <Button variant="secondary" onClick={openEdit} iconStart={<EditOutlinedIcon fontSize="inherit" />}>
-              Editar
-            </Button>
+          !editing ? (
+            <>
+              <Corregir modulo="actividad" registro={activity.id} version={activity.estatus} tamano="md" onHecho={reload} />
+              {canEdit ? (
+                <Button variant="secondary" onClick={openEdit} iconStart={<EditOutlinedIcon fontSize="inherit" />}>
+                  Editar
+                </Button>
+              ) : null}
+            </>
           ) : null
         }
       />

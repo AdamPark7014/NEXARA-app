@@ -14,6 +14,7 @@ import ReportProblemOutlinedIcon from "@mui/icons-material/ReportProblemOutlined
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import { Alert, Badge, Button, EmptyState, LinkButton, ModulePage, SkeletonRows } from "@/components/base";
 import { toast } from "@/components/Toast";
+import Corregir from "@/components/correcciones/Corregir";
 import { useUser } from "@/components/UserContext";
 import VehicleCheckoutForm, { type ChecklistFormPayload } from "@/components/VehicleCheckoutForm";
 import Modal from "@/components/ui/Modal";
@@ -166,13 +167,20 @@ export default function MisVehiculosPage() {
         <div className={s.dos}>
           <div className={s.columna}>
             {activa ? (
-              <LoQueTraigo
-                a={activa}
-                onCapturar={(modo) => capturar(activa, modo)}
-                onMasTiempo={() => setDialogo("tiempo")}
-                onReportar={() => setDialogo("reportar")}
-                onSoltar={() => soltar(activa.id, activa.vehiculo.nombre, true)}
-              />
+              <>
+                <LoQueTraigo
+                  a={activa}
+                  onCapturar={(modo) => capturar(activa, modo)}
+                  onMasTiempo={() => setDialogo("tiempo")}
+                  onReportar={() => setDialogo("reportar")}
+                  onSoltar={() => soltar(activa.id, activa.vehiculo.nombre, true)}
+                />
+                {activa.origen === "solicitud" && !activa.requiereSalida ? (
+                  <div>
+                    <Corregir modulo="vehiculo" registro={activa.id} tamano="sm" onHecho={cargar} />
+                  </div>
+                ) : null}
+              </>
             ) : disponibles.length ? (
               <section className={s.columna} aria-label="Los puedes tomar ahora">
                 <h2 className={s.subtitulo}>Los puedes tomar ahora</h2>
@@ -198,8 +206,8 @@ export default function MisVehiculosPage() {
           </div>
           {vivas.length || anteriores.length ? (
             <div className={s.columna}>
-              {vivas.length ? <Pedidas titulo="Lo que pediste" filas={vivas} resaltada={resaltada} onSoltar={soltar} /> : null}
-              {anteriores.length ? <Pedidas titulo="Anteriores" filas={todas ? anteriores : anteriores.slice(0, ANTERIORES)} resaltada={resaltada} onSoltar={soltar} /> : null}
+              {vivas.length ? <Pedidas titulo="Lo que pediste" filas={vivas} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
+              {anteriores.length ? <Pedidas titulo="Anteriores" filas={todas ? anteriores : anteriores.slice(0, ANTERIORES)} resaltada={resaltada} onSoltar={soltar} onCorregido={cargar} /> : null}
               {anteriores.length > ANTERIORES ? <LinkButton onClick={() => setTodas((x) => !x)}>{todas ? "Ver menos" : `Ver ${anteriores.length - ANTERIORES} más`}</LinkButton> : null}
             </div>
           ) : null}
@@ -342,11 +350,13 @@ function Pedidas({
   filas,
   resaltada,
   onSoltar,
+  onCorregido,
 }: {
   titulo: string;
   filas: SolicitudResumen[];
   resaltada: number | null;
   onSoltar: (id: number, nombre: string, aprobada: boolean) => void;
+  onCorregido: () => Promise<void>;
 }) {
   return (
     <section className={s.columna} aria-label={titulo}>
@@ -367,6 +377,13 @@ function Pedidas({
                     {sinSalir ? "Ya no lo ocupo" : "Cancelar"}
                   </LinkButton>
                 ) : null}
+                <Corregir
+                  modulo="vehiculo"
+                  registro={x.id}
+                  version={`${x.estatusAprobacion}-${x.entregaEstatus ?? ""}`}
+                  ariaLabel={`Corregir ${nombre}`}
+                  onHecho={onCorregido}
+                />
               </div>
               <Badge tone={estado.tono} dot>
                 {estado.texto}

@@ -1,5 +1,8 @@
 "use client";
 
+import Corregir from "@/components/correcciones/Corregir";
+import { diasParaCorregir } from "@/lib/correcciones-api";
+import { diaEnMexico } from "@/lib/dia-pactado";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -297,6 +300,7 @@ export default function ErpAsistenciasPage() {
   const attCfg = useMemo(() => getAttendanceSectionConfig(user), [user]);
   const isManager = attCfg.canManageTeam;
   const canRegister = attCfg.canRegisterSelf;
+  const [corregidas, setCorregidas] = useState(0);
   // Mapa del equipo y recorridos: dirección y RH, a todos; Luis y David, a su gente (Adam, 24-12-2026). Los demás jefes ven
   // las checadas de su gente, con su punto y su distancia al sitio, no el rastro del día.
   const canLiveGps = puedeVerUbicacionDeOtros(user);
@@ -988,9 +992,18 @@ export default function ErpAsistenciasPage() {
         {/* Solo con la excepción temporal que abre dirección aparece el formulario; si no, «usa la app». */}
         <ChecarEnWeb token={token} />
         {/* «Hoy» y «Esta semana» en lista, como «Mi día» de las apps (maqueta v4). */}
-        <MiSemanaAsistencia token={token} />
+        <MiSemanaAsistencia key={`semana-${corregidas}`} token={token} />
         {/* Los avisos insistentes solo paran al checar, al iniciar una actividad o con un motivo válido. */}
         <MotivoDelDia token={token} />
+        <div style={{ marginTop: 14 }}>
+          <Corregir
+            modulo="asistencia"
+            registro={diaEnMexico(new Date())}
+            dias={diasParaCorregir(diaEnMexico(new Date()))}
+            etiqueta="Corregir mi jornada"
+            onHecho={() => setCorregidas((n) => n + 1)}
+          />
+        </div>
       </div>
     </Card>
   ) : null;

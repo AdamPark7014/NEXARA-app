@@ -587,6 +587,19 @@ struct ActivityCoreDetailView: View {
                 .padding(.vertical, 4)
             }
 
+            CorregirBoton(
+                modulo: .actividad,
+                registro: String(activityId),
+                version: "\(estatus)-\(recarga)",
+                onHecho: {
+                    teamRefresh += 1
+                    recarga += 1
+                    if tab == .historial { Task { await loadTimeline() } }
+                }
+            )
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, 4)
+
             NxUnderlineTabs(
                 tabs: CoreDetailTab.allCases.map { NxUnderlineTab(id: $0, title: $0.title) },
                 selection: $tab

@@ -116,6 +116,7 @@ enum ServicioPortalRules {
         "CERRAR": "Cerrado",
         "REABRIR": "Reabierto",
         "CANCELAR": "Cancelado",
+        "CORRECCION": "Corregido",
     ]
 
     static func evento(_ tipo: String?) -> String {

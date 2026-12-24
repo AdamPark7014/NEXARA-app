@@ -2,6 +2,7 @@
 
 import ConfirmDialog from "./ConfirmDialog";
 import { useEffect, useId, useRef, type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
 import styles from "./overlay.module.scss";
 import { useScrollLock } from "./useScrollLock";
 
@@ -114,9 +115,10 @@ export default function Modal({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // Fuera del contenido: en el teléfono la barra de abajo tapaba los últimos botones de la hoja.
+  return createPortal(
     <div
       role="presentation"
       className={styles.scrim}
@@ -172,6 +174,7 @@ export default function Modal({
         }
         onClose={() => setAvisoCierre(false)}
       />
-    </div>
+    </div>,
+    document.body,
   );
 }

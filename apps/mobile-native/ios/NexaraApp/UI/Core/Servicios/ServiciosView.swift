@@ -215,6 +215,19 @@ struct ServicioTicketView: View {
             NxSecondaryButton("Dejar resuelto", enabled: ocupado == nil, fullWidth: true) { formulario = "resolver" }
         }
 
+        CorregirBoton(
+            modulo: .ticket,
+            registro: String(ticketId),
+            version: "\(t.estado ?? "")-\((t.visitas ?? []).count)-\((t.visitas ?? []).filter { $0.salida == nil }.count)",
+            onHecho: {
+                formulario = nil
+                Task {
+                    await cargar()
+                    alCambiar()
+                }
+            }
+        )
+
         if let descripcion = t.descripcion?.nilSiVacio {
             NxAgrupada(titulo: "Qué reportaron") {
                 Text(descripcion)

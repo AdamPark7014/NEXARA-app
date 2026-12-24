@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -187,6 +189,19 @@ fun ReunionDetalleScreen(reunionId: Long, vm: ReunionDetalleViewModel = viewMode
                     )
                     Text("De qué es: ${ReunionesRules.deQueEsDetalle(r.deQueEs)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     r.facilitador?.nombre?.let { Text("Conduce: $it", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+                }
+            }
+            r.id?.let { rid ->
+                item(key = "corregir") {
+                    CorregirBoton(
+                        modulo = ModuloCorreccion.REUNION,
+                        registro = rid.toString(),
+                        version = r.estado,
+                        onHecho = {
+                            vm.reintentar()
+                            onCambio()
+                        },
+                    )
                 }
             }
             s.avisoError?.let { aviso ->

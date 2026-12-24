@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -213,6 +215,7 @@ internal fun LazyListScope.seccionEmpresa(
     hayVencidos: Boolean,
     /** Arriba ya sale «Por aprobar»: con la lista de abajo vacía no hace falta decir que no hay nada. */
     hayPorAprobar: Boolean,
+    onCorregido: (() -> Unit)? = null,
 ) {
     if (resumen != null) {
         item(key = "empresa-resumen") {
@@ -267,6 +270,7 @@ internal fun LazyListScope.seccionEmpresa(
             onEntregar = { onEntregar(prestamo) },
             onRecibir = { onRecibir(prestamo) },
             onOtroCodigo = { onOtroCodigo(prestamo) },
+            onCorregido = onCorregido.takeIf { HerramientasRules.puedeOperar(perfil) },
         )
       }
     }
@@ -285,6 +289,7 @@ private fun TarjetaPrestamoEmpresa(
     onEntregar: () -> Unit,
     onRecibir: () -> Unit,
     onOtroCodigo: () -> Unit,
+    onCorregido: (() -> Unit)? = null,
 ) {
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.takeIf { HerramientasRules.estaAbierto(prestamo) }
     FilaDeHerramienta {
@@ -352,6 +357,15 @@ private fun TarjetaPrestamoEmpresa(
             ) {
                 Text(hecha.etiqueta, color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
+        }
+        if (onCorregido != null && prestamo.status in ESTADOS_CORREGIBLES) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.HERRAMIENTA,
+                registro = prestamo.id.toString(),
+                version = prestamo.status,
+                alAbrir = true,
+                onHecho = onCorregido,
+            )
         }
     }
 }

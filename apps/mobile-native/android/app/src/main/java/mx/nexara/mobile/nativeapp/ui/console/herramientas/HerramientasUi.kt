@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.HorizontalDivider
@@ -216,6 +218,9 @@ internal fun TarjetaKit(
     }
 }
 
+/** Entregada, devuelta, dañada o rechazada: lo que alguien pudo registrar por error. */
+internal val ESTADOS_CORREGIBLES = setOf("IN_USE", "RETURNED", "DAMAGED", "REJECTED")
+
 /**
  * Un préstamo.
  *
@@ -229,6 +234,7 @@ internal fun TarjetaPrestamo(
     hoy: LocalDate,
     ahora: Instant,
     onRenovar: () -> Unit,
+    onCorregido: (() -> Unit)? = null,
 ) {
     val titulo = HerramientasRules.tituloPrestamo(prestamo)
     val identificacion = HerramientasRules.identificacionPrestamo(prestamo)
@@ -327,6 +333,15 @@ internal fun TarjetaPrestamo(
             ) {
                 Text("Pedir más plazo", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
+        }
+        if (onCorregido != null && prestamo.status in ESTADOS_CORREGIBLES) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.HERRAMIENTA,
+                registro = prestamo.id.toString(),
+                version = prestamo.status,
+                alAbrir = true,
+                onHecho = onCorregido,
+            )
         }
     }
 }
