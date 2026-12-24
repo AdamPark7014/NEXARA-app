@@ -63,6 +63,8 @@ final class DocumentosRulesTests: XCTestCase {
         let r = ResumenDocumentos(todos: 5, mios: 2, destinos: ["PROYECTO": 3])
         XCTAssertEqual([.todos, .mios, .proyecto, .interno].map { DocumentosRules.conteo($0, r) }, [5, 2, 3, nil])
         XCTAssertNil(DocumentosRules.conteo(.todos, nil))
+        XCTAssertEqual(DocumentosRules.encabezado(.todos, r), "5 documentos")
+        XCTAssertNil(DocumentosRules.encabezado(.interno, r))
     }
 
     func testOtroIgualConservaASuLiga() throws {

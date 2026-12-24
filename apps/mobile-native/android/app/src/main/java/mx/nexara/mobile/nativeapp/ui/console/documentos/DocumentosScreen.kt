@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.documentos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +23,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,6 @@ import mx.nexara.mobile.nativeapp.data.api.ResumenDocumentosDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.DocumentosRepository
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
-import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionRules
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.OpcionesMandarA
@@ -62,12 +62,14 @@ import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Destino
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Estado
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Tipo
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaDeEleccion
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
@@ -79,6 +81,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
@@ -168,6 +171,10 @@ fun DocumentosScreen() {
     }
 
     val hayFiltro = cuales != Cuales.TODOS || estado != Estado.TODOS || buscarYa.isNotBlank()
+    // «+» en la barra, igual que en iPhone: nada empuja la lista hacia abajo.
+    NxCabeceraAcciones {
+        IconButton(onClick = { abierto = NUEVO }) { Icon(Icons.Outlined.Add, contentDescription = "Nuevo documento", tint = NxTheme.colors.brandText) }
+    }
     NxScreenScaffold(
         isRefreshing = cargando && filas != null,
         onRefresh = { recarga++ },
@@ -181,7 +188,7 @@ fun DocumentosScreen() {
                 },
             )
             Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar folio, asunto o destinatario")
+                NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar por folio, asunto o destinatario")
                 NxSegmented(
                     options = Estado.entries.map { it.etiqueta },
                     selectedIndex = Estado.entries.indexOf(estado),
@@ -195,9 +202,6 @@ fun DocumentosScreen() {
             contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
-            item(key = "nuevo") {
-                NxPrimaryButton(text = "Nuevo documento", onClick = { abierto = NUEVO }, icon = Icons.Outlined.Add)
-            }
             val lista = filas
             when {
                 error != null && lista == null -> item(key = "error") { NxErrorBlock(error!!, onRetry = { recarga++ }) }
@@ -206,12 +210,24 @@ fun DocumentosScreen() {
                     NxEmptyState(
                         title = DocumentosRules.vacioTitulo(hayFiltro),
                         subtitle = DocumentosRules.vacioDetalle(hayFiltro),
+                        actionLabel = "Nuevo documento".takeIf { !hayFiltro },
+                        onAction = { abierto = NUEVO }.takeIf { !hayFiltro },
                         icon = Icons.Outlined.Description,
                     )
                 }
                 else -> {
                     if (error != null) item(key = "error") { NxErrorBlock(error!!, onRetry = { recarga++ }) }
-                    items(lista, key = { it.id }) { f -> FilaDocumento(f, onClick = { abierto = f.id }) }
+                    DocumentosRules.encabezado(cuales, resumen)?.let { titulo ->
+                        item(key = "cuantos") { NxSectionTitle(titulo) }
+                    }
+                    item(key = "lista") {
+                        NxGrupo {
+                            lista.forEachIndexed { i, f ->
+                                if (i > 0) HorizontalDivider(Modifier.padding(start = 64.dp), color = NxTheme.colors.borderSubtle)
+                                FilaDocumento(f, onClick = { abierto = f.id })
+                            }
+                        }
+                    }
                     if (lista.size >= limite) {
                         item(key = "mas") { NxSecondaryButton(text = "Ver más antiguos", loading = cargando, onClick = { limite += DocumentosRules.OTROS }) }
                     }
@@ -221,43 +237,32 @@ fun DocumentosScreen() {
     }
 }
 
+/** Una fila de la lista, igual que en iPhone: dibujo, asunto, «folio · tipo · de qué es» y su estado. */
 @Composable
 private fun FilaDocumento(f: DocumentoFilaDto, onClick: () -> Unit) {
-    NxCard(onClick = onClick, contentPadding = PaddingValues(14.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).background(NxColors.BrandSoft, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    Tipo.de(f.tipo).nombre.take(1),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = NxColors.BrandDark,
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    f.titulo?.trim()?.ifEmpty { null } ?: "Sin asunto",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(DocumentosRules.secundario(f), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "${Destino.de(f.destino).nombre} · ${DocumentosRules.ligaDe(f)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Slate,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                NxStatusChip(DocumentosRules.estadoTexto(f), if (DocumentosRules.emitido(f)) NxTone.Success else NxTone.Neutral)
-                Text(DocumentosRules.fechaDe(f), style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
-                f.autor?.nombre?.let { PersonAvatar(it, f.autor.avatarUrl, size = 24.dp) }
-            }
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        NxIconoTintado("documentos")
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                f.titulo?.trim()?.ifEmpty { null } ?: "Sin asunto",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = NxColors.Slate,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(f.folio?.trim()?.ifEmpty { null }, Tipo.de(f.tipo).nombre, DocumentosRules.ligaDe(f)).filter { it.isNotBlank() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Fg2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+        NxStatusChip(DocumentosRules.estadoTexto(f), if (DocumentosRules.emitido(f)) NxTone.Success else NxTone.Neutral)
     }
 }
 

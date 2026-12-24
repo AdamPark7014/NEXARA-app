@@ -1,27 +1,25 @@
 package mx.nexara.mobile.nativeapp.ui.console.perfil
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
@@ -44,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -59,7 +58,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
@@ -149,12 +147,12 @@ fun PerfilChipVista(chip: PerfilChipUi) {
         Modifier
             .clip(NxShapes.Pill)
             .background(chip.tono.fondo())
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (chip.punto) Box(Modifier.size(8.dp).clip(CircleShape).background(chip.tono.punto()))
-        Text(chip.texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = chip.tono.texto(), maxLines = 1)
+        if (chip.punto) Box(Modifier.size(7.dp).clip(CircleShape).background(chip.tono.punto()))
+        Text(chip.texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = chip.tono.texto(), maxLines = 1)
     }
 }
 
@@ -175,22 +173,40 @@ private fun PerfilFotoConAnillo(
         append("Foto de perfil de ").append(nombre)
         if (fraccionPerfil != null) append(". Perfil completo al ").append(Math.round(fraccionPerfil * 100)).append(" por ciento")
     }
-    Box(Modifier.size(112.dp).semantics { contentDescription = descripcion }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(100.dp).semantics { contentDescription = descripcion }, contentAlignment = Alignment.Center) {
         PerfilAnillo(
             fraccion = fraccionPerfil ?: 0f,
-            tamano = 112.dp,
-            grosor = 6.dp,
+            tamano = 100.dp,
+            grosor = 5.dp,
             desde = NxAnilloMedidas.Teal,
             hasta = c.brand,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                NxAvatar(nombre, fotoUrl = fotoUrl, lado = 90.dp)
+                NxAvatar(nombre, fotoUrl = fotoUrl, lado = 82.dp)
                 if (subiendo) {
-                    Box(Modifier.size(90.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.38f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(82.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.38f)), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp, color = Color.White)
                     }
                 }
             }
+        }
+        if (fraccionPerfil != null) {
+            // Cuánto lleva su expediente, sobre el filo del anillo (igual que iPhone).
+            Text(
+                "${Math.round(fraccionPerfil * 100)} %",
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = 9.dp)
+                    .clip(CircleShape)
+                    .background(c.card)
+                    .border(1.dp, c.border, CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 1.dp)
+                    .clearAndSetSemantics { },
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = c.fg,
+                maxLines = 1,
+            )
         }
         if (onCambiarFoto != null) {
             Box(
@@ -205,13 +221,13 @@ private fun PerfilFotoConAnillo(
             ) {
                 Box(
                     Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(Brush.verticalGradient(listOf(NxAnilloMedidas.Teal, c.brand)))
-                        .border(3.dp, c.card, CircleShape),
+                        .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Outlined.PhotoCamera, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -245,9 +261,9 @@ fun PerfilHeroPremium(
                 nombre,
                 modifier = Modifier.semantics { heading() },
                 fontFamily = InterTight,
-                fontSize = 26.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = c.fg,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -257,8 +273,7 @@ fun PerfilHeroPremium(
                 puesto,
                 fontSize = 17.sp,
                 lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = c.fg,
+                color = c.fg2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = if (alineacion == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start,
@@ -266,33 +281,33 @@ fun PerfilHeroPremium(
             if (!equipo.isNullOrBlank()) {
                 Text(
                     equipo,
-                    fontSize = 14.sp,
-                    color = c.fg2,
+                    fontSize = 15.sp,
+                    color = c.muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = if (alineacion == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start,
                 )
             }
+            if (chips.isNotEmpty()) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, alineacion),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) { chips.forEach { PerfilChipVista(it) } }
+            }
         }
     }
-    NxTarjetaVidrio(modifier, contentPadding = PaddingValues(20.dp)) {
+    NxTarjetaVidrio(modifier, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
         if (apilado) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 PerfilFotoConAnillo(nombre, fotoUrl, fraccionPerfil, subiendoFoto, onCambiarFoto)
                 datos(Alignment.CenterHorizontally)
             }
         } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 PerfilFotoConAnillo(nombre, fotoUrl, fraccionPerfil, subiendoFoto, onCambiarFoto)
                 Box(Modifier.weight(1f)) { datos(Alignment.Start) }
             }
-        }
-        if (chips.isNotEmpty()) {
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, if (apilado) Alignment.CenterHorizontally else Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) { chips.forEach { PerfilChipVista(it) } }
         }
         if (errorFoto != null) {
             Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.End) {
@@ -438,6 +453,7 @@ internal fun dibujoDeAcceso(titulo: String): String {
     return when {
         "asistencia" in t -> "asistencia"
         "viático" in t || "viatico" in t -> "maleta"
+        "vacaciones" in t -> "reuniones"
         "nómina" in t || "nomina" in t || "recibo" in t -> "pagos"
         else -> "usuarios"
     }

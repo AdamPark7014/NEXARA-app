@@ -1,12 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
 import androidx.compose.foundation.background
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +15,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,12 +113,15 @@ fun NxSeccionMaqueta(
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 titulo,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 19.sp),
                 color = c.fg,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (accion != null && onAccion != null) {
-                TextButton(onClick = onAccion) { Text(accion, color = c.brandText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+                // Alto de 32 como en iPhone; Compose extiende solo el área de toque a 48.
+                Box(Modifier.heightIn(min = 32.dp).clickable(role = Role.Button, onClick = onAccion), contentAlignment = Alignment.Center) {
+                    Text(accion, color = c.brandText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                }
             }
         }
         contenido()
