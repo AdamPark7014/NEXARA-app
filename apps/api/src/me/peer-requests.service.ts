@@ -1,6 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ActivitiesService } from '../activities/activities.service.js';
 import { isNonEmployeeEmail } from '../common/platform-accounts.js';
+import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
+import { nombreCorto } from '../notifications/notification-push-meta.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /**
@@ -40,6 +42,7 @@ export class PeerRequestsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activities: ActivitiesService,
+    @Optional() private readonly avisos?: NotificationHierarchyService,
   ) {}
 
   private requireCompany(companyId: number | null): number {
@@ -132,6 +135,19 @@ export class PeerRequestsService {
       },
       include: DETAIL_INCLUDE,
     });
+    // La petición solo se veía si el compañero abría la app por su cuenta.
+    void this.avisos
+      ?.pedirDecision([toUserId], {
+        title: `${nombreCorto(created.fromUser?.nombre) || 'Un compañero'} te pide algo`,
+        message: title,
+        category: 'activities',
+        entityType: 'ActivityPeerRequest',
+        relatedEntityId: created.id,
+        relatedUrl: '/erp/pizarra?vista=solicitudes',
+        companyId: cid,
+        triggerUserId: viewer.id,
+      })
+      .catch(() => undefined);
     return sinActividadBorrada(created);
   }
 
@@ -161,6 +177,7 @@ export class PeerRequestsService {
       data: { status: 'ACCEPTED', activityId: activity.id },
       include: DETAIL_INCLUDE,
     });
+    void this.avisos?.decisionTomada('ActivityPeerRequest', request.id, cid);
     return sinActividadBorrada(updated);
   }
 
@@ -181,6 +198,7 @@ export class PeerRequestsService {
       data: { status: 'REJECTED', rejectReason },
       include: DETAIL_INCLUDE,
     });
+    void this.avisos?.decisionTomada('ActivityPeerRequest', request.id, cid);
     return sinActividadBorrada(updated);
   }
 }

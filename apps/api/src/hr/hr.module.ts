@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AprobacionesModule } from '../common/aprobaciones/aprobaciones.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { HrService } from './hr.service.js';
 import { HrController } from './hr.controller.js';
 import { IncidenciasPersonalService } from './incidencias/incidencias-personal.service.js';
@@ -19,7 +20,7 @@ import { CargosPerdidaService } from './cargos-perdida/cargos-perdida.service.js
 import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.controller.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AprobacionesModule],
+  imports: [PrismaModule, AuthModule, AprobacionesModule, NotificationsModule],
   providers: [
     HrService,
     IncidenciasPersonalService,

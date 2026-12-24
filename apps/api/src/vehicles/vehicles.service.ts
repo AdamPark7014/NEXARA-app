@@ -244,9 +244,12 @@ export class VehiclesService {
     if (rest.vehicleId != null) {
       const asset = await this.prisma['vehicleAsset'].findFirst({
         where: { id: Number(rest.vehicleId), ...companyWhere(cid) },
-        select: { id: true, companyId: true },
+        select: { id: true, companyId: true, nombre: true, placas: true },
       });
       assertCompanyAccess(asset, cid, 'Vehículo');
+      // Las apps mandan solo la unidad: sin su nombre, a quien autoriza le llegaba «Vehículo» y en el Inicio «Solicitud 12».
+      rest.nombreVehiculo = rest.nombreVehiculo || asset?.nombre || null;
+      rest.placasVehiculo = rest.placasVehiculo || asset?.placas || null;
     }
 
     const vehicleControl = await this.prisma['vehicleControl'].create({
@@ -268,7 +271,7 @@ export class VehiclesService {
         vehicleControl.solicitanteId,
         vehicleControl.id,
         vehicleControl.solicitante.nombre || 'Usuario',
-        createVehicleDto.nombreVehiculo || 'Vehículo',
+        vehicleControl.nombreVehiculo || 'Vehículo',
         this.reglasAprobacion
           ? ((await this.reglasAprobacion
               .cadena('vehicles', 0, (vehicleControl as any).companyId ?? null, (vehicleControl as any).fechaSolicitud ?? null)
@@ -600,7 +603,7 @@ export class VehiclesService {
       await this.notificationHierarchy.notifyVehicleNextStep(
         id,
         siguienteRol,
-        actor?.nombre || 'Quien autorizó',
+        actor?.nombre || 'Quien revisó antes',
         record.nombreVehiculo || 'Vehículo',
         body?.note,
       );

@@ -127,8 +127,8 @@ export class ExpensesService {
   }
 
   /** OT interna para gastos administrativos (renta, SaaS, servicios). */
-  private async ensureAdministrativeActivity(usuarioId: number): Promise<number> {
-    const companyId = await resolveRequiredCompanyId(this.prisma);
+  private async ensureAdministrativeActivity(usuarioId: number, empresa?: number | null): Promise<number> {
+    const companyId = await resolveRequiredCompanyId(this.prisma, empresa);
     const existing = await this.prisma.activity.findFirst({
       where: { anNumber: ADMIN_EXPENSE_ACTIVITY_AN, deletedAt: null, ...companyWhere(companyId) },
       select: { id: true },
@@ -218,7 +218,7 @@ export class ExpensesService {
       throw new BadRequestException('Debes adjuntar el comprobante del gasto');
     }
 
-    const actividadId = dto.actividadId ?? (await this.ensureAdministrativeActivity(dto.usuarioId));
+    const actividadId = dto.actividadId ?? (await this.ensureAdministrativeActivity(dto.usuarioId, dto.companyId));
     const categoria = this.normalizeCategory(dto.categoria);
     const fechaGasto = dto.fecha ? new Date(`${dto.fecha}T12:00:00`) : new Date();
     if (Number.isNaN(fechaGasto.getTime())) throw new BadRequestException('Fecha inválida');
@@ -278,6 +278,7 @@ export class ExpensesService {
       },
     });
 
+    void this.avisos?.notifyExpenseRequested?.(expense, expense.createdBy?.nombre ?? expense.usuario?.nombre).catch(() => undefined);
     return expense;
   }
 
@@ -588,6 +589,7 @@ export class ExpensesService {
       })
       .catch((e) => this.logger.error(`Bitácora de la corrección del gasto ${id} sin guardar: ${String(e)}`));
     this.avisar(updated, 'reopened', actorId, texto);
+    if (updated && nuevo === STATUS.PENDIENTE) void this.avisos?.notifyExpenseRequested?.(updated as any, updated.usuario?.nombre).catch(() => undefined);
     return updated;
   }
 

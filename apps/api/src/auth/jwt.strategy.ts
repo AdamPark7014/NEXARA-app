@@ -93,6 +93,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     return {
       id: payload.sub,
+      // Los avisos dicen quién solicitó, aprobó o rechazó: sin esto salía «undefined solicitó la baja».
+      nombre: user.nombre,
       roleId: payload.roleId,
       departmentId: payload.departmentId ?? user.departmentId,
       permissions,

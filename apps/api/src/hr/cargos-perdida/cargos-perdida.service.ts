@@ -1,6 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { domingoDe, lunesDe } from '../../employee-payments/control-nomina.js';
+import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { assertRhActor } from '../rh-actor.js';
 import { workDateKey } from '../../common/time/workday.js';
@@ -11,7 +12,10 @@ type Actor = { id: number; roleKey?: string | null; isSuperAdmin?: boolean };
 
 @Injectable()
 export class CargosPerdidaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly avisos?: NotificationHierarchyService,
+  ) {}
 
 
 
@@ -101,10 +105,21 @@ export class CargosPerdidaService {
       throw new BadRequestException('Sube el PDF de conformidad firmada del trabajador antes de mandarlo a dirección.');
     }
     if (row.estado !== 'BORRADOR') throw new BadRequestException('Solo un borrador se envía a dirección.');
-    return this.prisma.cargoPorPerdida.update({
+    const enviado = await this.prisma.cargoPorPerdida.update({
       where: { id, companyId: tenantId, estado: 'BORRADOR' },
       data: { estado: 'PENDIENTE_DIRECCION' },
     });
+    void this.avisos
+      ?.pedirDecisionADireccion(tenantId, Number(actor.id) || null, {
+        title: 'Cargo por pérdida por autorizar',
+        message: String(row.hechos ?? '').slice(0, 200),
+        category: 'hr',
+        entityType: 'CargoPorPerdida',
+        relatedEntityId: id,
+        relatedUrl: '/erp/hr/cargos-perdida',
+      })
+      .catch(() => undefined);
+    return enviado;
   }
 
   async decidir(
@@ -121,20 +136,15 @@ export class CargosPerdidaService {
     if (row.userId === actor.id) throw new ForbiddenException('Un cargo a tu nombre lo decide otra persona de dirección.');
     if (body?.accion === 'aprobar' && !row.conformidadPdfUrl) throw new BadRequestException('Falta la conformidad firmada.');
     if (body?.accion === 'rechazar' && !String(body.motivo ?? '').trim()) throw new BadRequestException('Escribe el motivo del rechazo.');
-    if (body?.accion === 'rechazar') {
-      return this.prisma.cargoPorPerdida.update({
-        where: { id, companyId: tenantId, estado: 'PENDIENTE_DIRECCION' },
-        data: { estado: 'RECHAZADO',
-          aprobadoPorId: actor.id,
-          motivoRechazo: String(body?.motivo ?? '').trim() || 'Rechazado por dirección',
-        },
-      });
-    }
-    if (body?.accion !== 'aprobar') throw new BadRequestException('Elige aprobar o rechazar.');
-    return this.prisma.cargoPorPerdida.update({
+    if (body?.accion !== 'aprobar' && body?.accion !== 'rechazar') throw new BadRequestException('Elige aprobar o rechazar.');
+    const decidido = await this.prisma.cargoPorPerdida.update({
       where: { id, companyId: tenantId, estado: 'PENDIENTE_DIRECCION' },
-      data: { estado: 'APROBADO', aprobadoPorId: actor.id, motivoRechazo: null },
+      data: body.accion === 'aprobar'
+        ? { estado: 'APROBADO', aprobadoPorId: actor.id, motivoRechazo: null }
+        : { estado: 'RECHAZADO', aprobadoPorId: actor.id, motivoRechazo: String(body.motivo ?? '').trim() },
     });
+    void this.avisos?.decisionTomada('CargoPorPerdida', id, tenantId);
+    return decidido;
   }
 
   async adjuntarConformidad(actor: Actor, companyId: number | null, id: number, pdfUrl: string) {

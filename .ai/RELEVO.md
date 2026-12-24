@@ -23,6 +23,17 @@
     su portal (Tickets). Los mensajes del cliente no se encolan sin señal.
   - Sin desplegar. La nube no compila Android: se compila en la laptop con este commit. iOS lo compila `ios-screenshots.yml`.
   - Android compilado en la laptop sobre 50043862: 35 pruebas pasaron, 0 fallaron (ChatSala, ServicioPortalRules, OfflineQueueRules, CapturasPortalServicio).
+- **23-12 22:39 México / 24-12 04:39 UTC (claude-code, nube, hilo «Igualar la app con la web»). Lo que se solicita ya avisa a quien lo aprueba, a cualquier hora, y sale en su Inicio. En main, SIN DESPLEGAR. Sin migración.**
+  - Pedido de Adam (24-12): «cuando alguien solicita algo, no aparece en el inicio… o no te llega la notificación. Lo mismo con vehículos».
+  - Causa 1: «Te toca decidir» del Inicio entró en 05eac47 y las apps publicadas (1.5.7) salieron de 10dd0c13, anterior. Hace falta otra versión de las apps.
+  - Causa 2: solicitudes de vehículo, herramienta, permisos, bajas y tickets eran avisos normales: fuera de lunes a sábado 7:00 a 20:00, o después de 15 al día, se iban al resumen sin sonar. Ahora son `TIPOS_SIEMPRE`.
+  - Causa 3: a quien aprobaba no se le avisaba. developer@ quedaba fuera de viáticos y vehículos; herramientas avisaba a administración y no a quien aprueba (Christian e Iván); gastos, peticiones entre compañeros y cargos por pérdida no avisaban a nadie.
+  - Requisiciones: nacían DRAFT, nadie podía enviarlas y la web buscaba PENDING, que no existe: nunca se podían aprobar en pantalla. Nacen SUBMITTED, salen en el Inicio y tienen botón. Las viejas en DRAFT también cuentan. Orden de compra: avisa a quien la aprueba.
+  - La sesión no traía `nombre`: varios avisos decían «undefined solicitó…» o «Quien autorizó aprobó» (`jwt.strategy.ts`). La solicitud de vehículo desde la app guarda nombre y placas de la unidad.
+  - Regresar un viático a Pendiente vuelve a avisar al primer firmante. Al decidir, el aviso se quita a los demás.
+  - Probado contra la API local con Postgres, entrando con cada cuenta: vehículo (Liz y luego dirección), herramienta, gasto y requisición. NO probado: que suene un teléfono real. Tipos en verde; API 12,648 y web 4,508 pruebas en verde (261 de la API piden base de datos y se saltan).
+  - Pendiente: la orden de compra por aprobar avisa pero todavía no es un grupo del Inicio.
+  - Plataformas: API hecho; web hecho (Compras); Android e iOS no cambian de código (leen `me/decisiones`), pero necesitan versión nueva para enseñar «Te toca decidir».
 - **23-12 22:05 México / 24-12 04:05 UTC (claude-code, nube, hilo «Llevar la app Android a 10»). Android: main no compilaba desde 163eb45; corregido el error que marcó la CI.**
   - `ChatPremium.kt`: `ChatBotonNuevo` había quedado entre el comentario con `@Composable` de `ChatBotonMarca` y su función, así que una llevaba la anotación dos veces («This annotation is not repeatable»). Cada una vuelve a tener la suya. No cambia nada en pantalla.
   - Falta: ver en verde el trabajo «Android · assembleDebug» de la CI (la nube no tiene SDK de Android).

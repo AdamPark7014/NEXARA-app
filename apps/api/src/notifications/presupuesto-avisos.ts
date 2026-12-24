@@ -70,6 +70,31 @@ const TIPOS_SIEMPRE: ReadonlySet<string> = new Set([
   'WORKFLOW_APPROVED',
   'WORKFLOW_REJECTED',
   'CHAT_MENTION',
+  // Alguien espera una respuesta (Adam, 24-12-2026: «solicita un viático… o no te llega la notificación. Lo mismo con
+  // vehículos»). Como avisos normales, los de la noche, el domingo o después del tope del día no sonaban ni salían en
+  // la bandeja: quien aprueba no se enteraba.
+  'VEHICLE_DELIVERY_REQUESTED',
+  'VEHICLE_REQUEST_NEXT_STEP',
+  'VEHICLE_RENEWAL_REQUESTED',
+  'TOOL_REQUESTED',
+  'TOOL_RENEWAL_REQUESTED',
+  'VIATICO_TICKET_NUEVO',
+  'VIATICO_TICKET_VENCE_HOY',
+  'BAJA_PENDIENTE',
+  'BAJA_APLICADA_VOBO',
+  'RH_CAMBIO_PUESTO_PENDIENTE',
+  'RH_CAMBIO_JEFE_PENDIENTE',
+  'RH_AJUSTE_SUELDO_PENDIENTE',
+  'RH_VACACIONES_PENDIENTE',
+  'RH_PERMISO_PENDIENTE',
+  'RH_SOLICITUD_ESCALADA',
+  // La respuesta a quien pidió.
+  'RH_SOLICITUD_APROBADA',
+  'RH_SOLICITUD_RECHAZADA',
+  'BAJA_APROBADA',
+  'BAJA_RECHAZADA',
+  'VIATICO_TICKET_APROBADO',
+  'VIATICO_TICKET_RECHAZADO',
 ]);
 
 const CATEGORIAS_SIEMPRE: ReadonlySet<string> = new Set([

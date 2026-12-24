@@ -132,7 +132,8 @@ export function puedeDecidirExtra(actor: any) {
     multas: !externo && alguno(PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.ACTIVITIES_MANAGE),
     firmas: !externo && alguno(...PERMISOS_DECIDIR_FLUJO),
     renovaciones: !externo && alguno(PERMISSIONS.TOOLS_MANAGE) && canManageTools(actor?.email),
-    requisiciones: !externo && alguno(PERMISSIONS.PROCUREMENT_APPROVE),
+    // La matriz de rutas le niega compras a dirección de operaciones: no se le ofrece lo que daría error.
+    requisiciones: !externo && alguno(PERMISSIONS.PROCUREMENT_APPROVE) && (sa || rol !== 'dir_operaciones'),
     bajas: !externo && esDireccionDeBajas(actor, PLATFORM_OWNER_EMAIL),
     // `assertRhActor(..., true)` mira el rol guardado, no `isSuperAdmin`.
     cargos: !externo && ['ceo', 'dir_admin', 'super_admin'].includes(String(rol)),
@@ -272,7 +273,8 @@ export class DecisionesService {
       si(puede.firmas && Boolean(this.workflow), 'firmas de flujo', () => this.workflow!.listMyPending(yo, companyId) as Promise<any[]>),
       si(puede.requisiciones, 'requisiciones', () =>
         db.purchaseRequisition.findMany({
-          where: { ...empresa, status: 'SUBMITTED', NOT: { requestedById: yo } },
+          // Las anteriores al 24-12 quedaron en DRAFT sin que nadie pudiera enviarlas: también esperan respuesta.
+          where: { ...empresa, status: { in: ['DRAFT', 'SUBMITTED'] }, NOT: { requestedById: yo } },
           orderBy: { createdAt: 'asc' },
           take: 100,
           select: { id: true, reqNumber: true, title: true, description: true, createdAt: true, requestedBy: usuario, _count: { select: { items: true } } },

@@ -42,6 +42,7 @@ import {
   tabValida,
   unwrapList,
   variantePo,
+  requisicionPorAprobar,
   varianteReq,
   varianteRfq,
   type GoodsReceipt,
@@ -345,9 +346,9 @@ export default function ProcurementPage() {
           (r.requestedBy?.nombre ?? "").toLowerCase().includes(q),
       );
     }
-    if (filterReqStatus) rows = rows.filter((r) => r.status === filterReqStatus);
-    if (kpiActivo === "pendientes") rows = rows.filter((r) => r.status === "PENDING");
-    else if (kpiActivo === "urgentes") rows = rows.filter((r) => r.status === "PENDING" && (r.priority === "URGENT" || r.priority === "CRITICAL" || r.priority === "HIGH"));
+    if (filterReqStatus) rows = rows.filter((r) => (requisicionPorAprobar(filterReqStatus) ? requisicionPorAprobar(r.status) : r.status === filterReqStatus));
+    if (kpiActivo === "pendientes") rows = rows.filter((r) => requisicionPorAprobar(r.status));
+    else if (kpiActivo === "urgentes") rows = rows.filter((r) => requisicionPorAprobar(r.status) && (r.priority === "URGENT" || r.priority === "CRITICAL" || r.priority === "HIGH"));
     else if (kpiActivo === "aprobadas") rows = rows.filter((r) => r.status === "APPROVED");
     return sortHighlight(rows, highlightId);
   }, [requisitions, highlightId, busqueda, filterReqStatus, kpiActivo]);
@@ -422,7 +423,7 @@ export default function ProcurementPage() {
     let urgentes = 0;
     let aprobadas = 0;
     for (const r of requisitions) {
-      if (r.status === "PENDING") {
+      if (requisicionPorAprobar(r.status)) {
         pendientes += 1;
         if (r.priority === "URGENT" || r.priority === "CRITICAL" || r.priority === "HIGH") urgentes += 1;
       }
@@ -1172,7 +1173,7 @@ export default function ProcurementPage() {
       label: <span className={s.srOnly}>Acciones</span>,
       width: 190,
       render: (r) =>
-        r.status === "PENDING" && cfg.canApprove ? (
+        requisicionPorAprobar(r.status) && cfg.canApprove ? (
           <div className={s.accionesFila}>
             <Button
               size="sm"
@@ -1507,7 +1508,7 @@ export default function ProcurementPage() {
                       label: "Estado",
                       value: filterReqStatus,
                       onChange: setFilterReqStatus,
-                      options: Object.entries(REQ_STATUS).map(([value, label]) => ({ value, label })),
+                      options: Object.entries(REQ_STATUS).filter(([value]) => value !== "DRAFT").map(([value, label]) => ({ value, label })),
                       allowAll: true,
                     }]
                   : []
@@ -1674,7 +1675,7 @@ export default function ProcurementPage() {
                   ) : (
                     <EmptyState variant="compact" title="Sin artículos" description="Esta requisición no tiene artículos." />
                   )}
-                  {reqDetail.status === "PENDING" && cfg.canApprove && (
+                  {requisicionPorAprobar(reqDetail.status) && cfg.canApprove && (
                     <div className={s.accionesFila} style={{ marginTop: 12 }}>
                       <Button
                         variant="primary"

@@ -1335,6 +1335,18 @@ export class ViaticosService implements OnModuleInit {
         },
       })
       .catch((e) => this.bitacora.error(`Bitácora de la corrección del viático ${id} sin guardar: ${String(e)}`));
+    // Vuelve a esperar firma: al decidirse se quitó el aviso de quien autoriza y nadie se enteraba de que regresó.
+    if (updated?.estatus === 'Pendiente') {
+      void this.notificationHierarchy
+        .notifyViaticNextApprover({
+          viaticId: id,
+          requesterName: updated.User?.nombre ?? 'Un compañero',
+          amount: this.amountOf(updated),
+          role: await this.rolPrimerPaso({ ...updated, User: undefined }),
+          companyId: tenantId,
+        })
+        ?.catch(() => undefined);
+    }
     return updated;
   }
 

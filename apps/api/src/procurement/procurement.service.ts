@@ -99,6 +99,8 @@ export class ProcurementService {
         title: dto.title.trim(),
         description: dto.description?.trim() || null,
         priority: dto.priority || 'NORMAL',
+        // Nace pedida: nadie la «envía» después. Como borrador no salía en el Inicio ni tenía botón de aprobar.
+        status: 'SUBMITTED',
         requiredDate: dto.requiredDate ? new Date(dto.requiredDate) : null,
         departmentId: dto.departmentId ?? null,
         requestedById: userId,

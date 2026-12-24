@@ -23,6 +23,15 @@ describe('claseDeAviso', () => {
     expect(claseDeAviso({ type: 'LUNCH_CHECKIN', category: 'lunch_break' })).toBe('siempre');
   });
 
+  it('quien espera una respuesta no espera al resumen, ni de noche ni pasado el tope (24-12-2026)', () => {
+    for (const type of [
+      'VEHICLE_DELIVERY_REQUESTED', 'VEHICLE_REQUEST_NEXT_STEP', 'TOOL_REQUESTED', 'TOOL_RENEWAL_REQUESTED', 'VIATICO_TICKET_NUEVO',
+      'VIATICO_ASSIGNED', 'BAJA_PENDIENTE', 'RH_VACACIONES_PENDIENTE', 'RH_PERMISO_PENDIENTE', 'WORKFLOW_PENDING',
+    ]) {
+      expect(claseDeAviso({ type, category: 'x' })).toBe('siempre');
+    }
+  });
+
   it('«Fulano hizo tal cosa» va al resumen, salvo lo que pide algo al jefe', () => {
     expect(claseDeAviso({ type: 'ATTENDANCE_CHECKIN', category: 'attendance' })).toBe('resumen');
     expect(claseDeAviso({ type: 'ACTIVITY_STARTED', category: 'activities' })).toBe('resumen');

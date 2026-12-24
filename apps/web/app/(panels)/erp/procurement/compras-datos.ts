@@ -168,17 +168,23 @@ export const PO_STATUS_COLOR: Record<string, string> = {
 };
 
 export const REQ_STATUS: Record<string, string> = {
-  DRAFT: "Borrador",
-  PENDING: "Por aprobar",
+  DRAFT: "Por aprobar",
+  SUBMITTED: "Por aprobar",
   APPROVED: "Aprobada",
   REJECTED: "Rechazada",
+  ORDERED: "Pedida al proveedor",
   CANCELLED: "Cancelada",
 };
+
+/** El servidor la guarda SUBMITTED (DRAFT en las viejas). La pantalla buscaba PENDING y nunca ofrecía aprobar. */
+export function requisicionPorAprobar(status: string): boolean {
+  return status === "SUBMITTED" || status === "DRAFT";
+}
 
 export function varianteReq(status: string): Variante {
   if (status === "APPROVED") return "positive";
   if (status === "REJECTED") return "danger";
-  if (status === "PENDING") return "warning";
+  if (requisicionPorAprobar(status)) return "warning";
   return "neutral";
 }
 

@@ -14,10 +14,12 @@ import {
   type PortalTicketClientAction,
 } from './portal-ticket-notify.js';
 import { fechaAviso, horaAviso, nombreCorto } from './notification-push-meta.js';
-import { CEO_EQUIVALENT_EMAILS, PLATFORM_OWNER_EMAIL, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
+import { CEO_EQUIVALENT_EMAILS, DIRECCION_GENERAL_EMAIL, isDeveloperSuperAdminEmail, PLATFORM_DEVELOPER_EMAIL, PLATFORM_OWNER_EMAIL, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { RADIO_ACTIVIDAD_M } from '../activities/geofence/geocerca.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
 import { destinatariosAvisoGasto, textoAvisoGasto, TIPO_AVISO_GASTO, type DecisionGasto, type GastoParaAviso } from './aviso-gasto.js';
+import { TOPE_GASTO_SIN_DIRECCION } from '../expenses/autorizacion-gasto.js';
+import { canManageTools, TOOLS_MANAGE_EMAILS } from '../tool-requests/tools-access.js';
 import { mensajeAsignacionParaAsignado, tituloAsignacion } from './avisos-inteligentes.js';
 
 /**
@@ -1870,6 +1872,21 @@ export class NotificationHierarchyService {
     return rows.filter(esDestinatarioFinanzas);
   }
 
+  /**
+   * A quién se le pide una decisión: los puestos que la firman, y si es de dirección, a quienes la tienen (Christian,
+   * Getzemani y Adam: «los perfiles más altos», 24-12-2026). Son los mismos a los que les sale en «Te toca decidir».
+   * A la cuenta de Adam no le llegaba ninguna porque el filtro de cuentas reales la quitaba. Nunca a quien lo pidió.
+   */
+  private async quienesDeciden(companyId: number | null | undefined, roles: readonly string[], sinId?: number | null): Promise<Array<{ id: number }>> {
+    if (!Number.isSafeInteger(companyId) || !companyId || companyId <= 0) return [];
+    const direccion = roles.includes('ceo') ? [{ email: { in: [PLATFORM_OWNER_EMAIL, DIRECCION_GENERAL_EMAIL, PLATFORM_DEVELOPER_EMAIL] } }] : [];
+    const rows = await this.prisma.user.findMany({
+      where: { OR: [{ roleKey: { in: [...roles] } }, ...direccion], isActive: true, companyMemberships: { some: { companyId } } },
+      select: { id: true, email: true, puesto: true },
+    });
+    return rows.filter((u) => u.id !== sinId && (esDestinatarioFinanzas(u) || (roles.includes('ceo') && isDeveloperSuperAdminEmail(u.email))));
+  }
+
   async notifyViaticRequested(
     userId: number,
     viaticId: number,
@@ -1880,7 +1897,7 @@ export class NotificationHierarchyService {
   ) {
     try {
       const viatico = await this.prisma.viatico.findFirst({ where: { id: viaticId }, select: { companyId: true } });
-      const supervisors = await this.destinatariosFinanzas(viatico?.companyId, { roleKey });
+      const supervisors = await this.quienesDeciden(viatico?.companyId, [roleKey], userId);
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({
@@ -1904,8 +1921,7 @@ export class NotificationHierarchyService {
   /**
    * Avisa a quien le toca el SIGUIENTE paso de un viático (p. ej. el CEO, paso final). Antes solo se
    * avisaba a los supervisores al pedirlo y, al terminar, al solicitante: quien firmaba al final no se
-   * enteraba de que ya le tocaba. Se busca por rol dentro de la empresa; el CEO se reconoce además por
-   * ser el dueño de la plataforma.
+   * enteraba de que ya le tocaba. Se busca por rol dentro de la empresa (`quienesDeciden`).
    */
   async notifyViaticNextApprover(p: {
     viaticId: number;
@@ -1916,10 +1932,9 @@ export class NotificationHierarchyService {
     companyId?: number | null;
   }): Promise<number> {
     try {
-      const porCorreo = p.role === 'ceo' ? [{ email: PLATFORM_OWNER_EMAIL }] : [];
-      const viatico = await this.prisma.viatico.findFirst({ where: { id: p.viaticId }, select: { companyId: true } });
+      const viatico = await this.prisma.viatico.findFirst({ where: { id: p.viaticId }, select: { companyId: true, usuarioId: true } });
       if (p.companyId != null && p.companyId !== viatico?.companyId) return 0;
-      const destinatarios = await this.destinatariosFinanzas(viatico?.companyId, { OR: [{ roleKey: p.role }, ...porCorreo] });
+      const destinatarios = await this.quienesDeciden(viatico?.companyId, [p.role], viatico?.usuarioId);
       for (const u of destinatarios) {
         await this.notificationsService.createNotification({
           userId: u.id,
@@ -2067,6 +2082,60 @@ export class NotificationHierarchyService {
   }
 
   /**
+   * Un gasto recién registrado espera autorización: antes no se enteraba nadie. Hasta el tope lo autoriza contabilidad
+   * o administración; arriba de él, dirección (`motivoParaNoAutorizar`) y ese ya lo avisa el flujo de firmas.
+   */
+  async notifyExpenseRequested(gasto: { id: number; companyId?: number | null; usuarioId?: number | null; createdById?: number | null; concepto?: string | null; montoSolicitado: unknown }, quien?: string | null) {
+    const monto = Number(gasto.montoSolicitado ?? 0);
+    if (monto > TOPE_GASTO_SIN_DIRECCION) return;
+    const personas = await this.quienesDeciden(gasto.companyId, ['ceo', 'dir_admin', 'coord_admin', 'contabilidad'], gasto.usuarioId).catch(() => []);
+    await this.pedirDecision(personas.map((p) => p.id).filter((id) => id !== gasto.createdById), {
+      title: 'Gasto por autorizar',
+      message: unir(`${persona(quien)} registró un gasto de $${monto.toFixed(2)}`, gasto.concepto),
+      category: 'expenses',
+      entityType: 'Expense',
+      relatedEntityId: gasto.id,
+      relatedUrl: appUrls.erpExpenses(gasto.id),
+      companyId: gasto.companyId ?? undefined,
+    });
+  }
+
+  /** Alguien espera una respuesta y ese trámite no tiene un tipo de aviso propio: suena siempre y abre lo que se decide. */
+  async pedirDecision(
+    ids: readonly number[],
+    aviso: { title: string; message: string; category: string; entityType: string; relatedEntityId: number; relatedUrl: string; companyId?: number; triggerUserId?: number },
+  ) {
+    for (const userId of new Set(ids)) {
+      await this.notificationsService
+        .createNotification({ ...aviso, userId, type: 'WORKFLOW_PENDING', channel: 'approvals', priority: 'high' })
+        .catch((error) => this.logger.error(`pedirDecision ${aviso.entityType}`, error));
+    }
+  }
+
+  /** Ya se contestó: el «por decidir» de `pedirDecision` se quita de la bandeja. */
+  async decisionTomada(entityType: string, relatedEntityId: number, companyId: number) {
+    await this.prisma.notification.deleteMany({ where: { type: 'WORKFLOW_PENDING', entityType, relatedEntityId, companyId } }).catch(() => undefined);
+  }
+
+  /** Lo que solo decide dirección (p. ej. un cargo por pérdida). */
+  async pedirDecisionADireccion(companyId: number, sinId: number | null, aviso: Parameters<NotificationHierarchyService['pedirDecision']>[1]) {
+    const personas = await this.quienesDeciden(companyId, ['ceo'], sinId).catch(() => []);
+    await this.pedirDecision(personas.map((p) => p.id), { ...aviso, companyId });
+  }
+
+  /**
+   * Quien aprueba herramienta es por correo (`tools-access.ts`). Antes se avisaba a los administradores del
+   * departamento de quien pedía, que no pueden aprobarla, y a quien sí puede no le llegaba.
+   */
+  private async quienesApruebanHerramienta(userId: number): Promise<Array<{ id: number }>> {
+    const rows = await this.prisma.user.findMany({
+      where: { email: { in: [...TOOLS_MANAGE_EMAILS] }, isActive: true, NOT: { id: userId }, ...this.companyScope() },
+      select: { id: true, email: true },
+    });
+    return rows.filter((u) => canManageTools(u.email));
+  }
+
+  /**
    * Notificar solicitud de herramienta
    */
   async notifyToolRequested(
@@ -2076,7 +2145,7 @@ export class NotificationHierarchyService {
     toolName: string,
   ) {
     try {
-      const supervisors = await this.getSupervisors(userId);
+      const supervisors = await this.quienesApruebanHerramienta(userId);
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({
@@ -2335,7 +2404,7 @@ export class NotificationHierarchyService {
     toolName: string,
   ) {
     try {
-      const supervisors = await this.getSupervisors(userId);
+      const supervisors = await this.quienesApruebanHerramienta(userId);
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({
@@ -2415,7 +2484,8 @@ export class NotificationHierarchyService {
   ) {
     try {
       const solicitud = await this.prisma.vehicleControl.findFirst({ where: { id: vehicleRequestId }, select: { companyId: true } });
-      const supervisors = await this.destinatariosFinanzas(solicitud?.companyId, { roleKey });
+      // Dirección también puede autorizarla desde ese momento (`VehiclesService.approveOrReject`) y le sale en su Inicio.
+      const supervisors = await this.quienesDeciden(solicitud?.companyId, [roleKey, 'ceo'], userId);
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({
@@ -2450,9 +2520,9 @@ export class NotificationHierarchyService {
     try {
       const solicitud = await this.prisma.vehicleControl.findFirst({
         where: { id: vehicleRequestId },
-        select: { companyId: true, solicitante: { select: { nombre: true } } },
+        select: { companyId: true, solicitanteId: true, solicitante: { select: { nombre: true } } },
       });
-      const aprobadores = await this.destinatariosFinanzas(solicitud?.companyId, { roleKey: siguienteRol });
+      const aprobadores = await this.quienesDeciden(solicitud?.companyId, [siguienteRol], solicitud?.solicitanteId);
       const quien = solicitud?.solicitante?.nombre ? ` de ${solicitud.solicitante.nombre}` : '';
       const textoNota = nota?.trim() ? ` · ${nota.trim()}` : '';
       for (const aprobador of aprobadores) {
@@ -2798,15 +2868,20 @@ export class NotificationHierarchyService {
   async notifyPurchaseRequisitionCreated(actorId: number, requisitionId: number, reqNumber: string, title: string) {
     const actorName = await this.resolveActorName(actorId);
     try {
-      const recipients = await this.getOperationalOversightRecipientIds(actorId);
-      const msg = `${actorName} creó la requisición ${reqNumber}: «${title}».`;
+      const requisicion = await this.prisma.purchaseRequisition.findFirst({ where: { id: requisitionId }, select: { companyId: true } });
+      // Quienes la aprueban (`PROCUREMENT_APPROVE`). El aviso era «informativo» y nunca se generaba.
+      const recipients = (await this.quienesDeciden(requisicion?.companyId, ['ceo', 'dir_admin', 'coord_admin'], actorId)).map((u) => u.id);
+      const msg = `${actorName} pidió la requisición ${reqNumber}: «${title}».`;
       for (const uid of recipients) {
         await this.notificationsService.createNotification({
           userId: uid,
           type: 'PURCHASE_REQUISITION_CREATED',
           category: 'erp',
-          title: 'Nueva requisición de compra',
+          title: 'Requisición de compra por aprobar',
           message: msg,
+          priority: 'high',
+          entrega: 'siempre',
+          companyId: requisicion?.companyId ?? undefined,
           triggerUserId: actorId,
           relatedEntityId: requisitionId,
           entityType: 'PurchaseRequisition',
@@ -2918,15 +2993,20 @@ export class NotificationHierarchyService {
   async notifyPurchaseOrderCreated(actorId: number, purchaseOrderId: number, poNumber: string, supplierName: string) {
     const actorName = await this.resolveActorName(actorId);
     try {
-      const recipients = await this.getOperationalOversightRecipientIds(actorId);
+      const orden = await this.prisma.purchaseOrder.findFirst({ where: { id: purchaseOrderId }, select: { companyId: true } });
+      // Nace «Por aprobar»: va a quienes la aprueban, y ellos sí se enteran.
+      const recipients = (await this.quienesDeciden(orden?.companyId, ['ceo', 'dir_admin', 'coord_admin'], actorId)).map((u) => u.id);
       const msg = `${actorName} generó la orden ${poNumber} (proveedor: ${supplierName}).`;
       for (const uid of recipients) {
         await this.notificationsService.createNotification({
           userId: uid,
           type: 'PURCHASE_ORDER_CREATED',
           category: 'erp',
-          title: 'Nueva orden de compra',
+          title: 'Orden de compra por aprobar',
           message: msg,
+          priority: 'high',
+          entrega: 'siempre',
+          companyId: orden?.companyId ?? undefined,
           triggerUserId: actorId,
           relatedEntityId: purchaseOrderId,
           entityType: 'PurchaseOrder',
