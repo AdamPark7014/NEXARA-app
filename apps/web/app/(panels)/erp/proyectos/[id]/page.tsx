@@ -73,6 +73,7 @@ import SeccionCostos from "../_componentes/SeccionCostos";
 import SeccionExpediente from "../_componentes/SeccionExpediente";
 import SeccionPlaneacion from "../_componentes/SeccionPlaneacion";
 import ReunionesDelProyecto from "../_componentes/ReunionesDelProyecto";
+import { abrirSalaProyecto } from "@/lib/servicios-api";
 import { useAccesoCostos } from "@/components/costos/piezas";
 import styles from "../ficha.module.css";
 import { contar } from "@/lib/plural";
@@ -288,6 +289,7 @@ export default function ProyectoDetallePage() {
   const [confirmacion, setConfirmacion] = useState<ConfirmState | null>(null);
   const [cambio, setCambio] = useState<{ accion: AccionDeEstado; motivo: string; fecha: string } | null>(null);
   const [errorCambio, setErrorCambio] = useState<string | null>(null);
+  const [abriendoSala, setAbriendoSala] = useState(false);
   const [nuevaActividad, setNuevaActividad] = useState(false);
   /** Paso del proyecto que se asigna como actividad (levantamiento, planos…), o null para una actividad suelta. */
   const [pasoNueva, setPasoNueva] = useState<PasoConActividad | null>(null);
@@ -701,6 +703,21 @@ export default function ProyectoDetallePage() {
               ))}
             </div>
           ) : null
+        }
+        secondaryActions={
+          <Button
+            variant="secondary"
+            disabled={abriendoSala || !token}
+            onClick={() => {
+              setAbriendoSala(true);
+              setError(null);
+              abrirSalaProyecto(token!, id)
+                .then((r) => router.push(`/erp/chat?channel=${r.channelId}`))
+                .catch((e: Error) => (setAbriendoSala(false), setError(e.message)));
+            }}
+          >
+            {abriendoSala ? "Abriendo sala…" : "Sala del proyecto"}
+          </Button>
         }
         steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
         tabs={

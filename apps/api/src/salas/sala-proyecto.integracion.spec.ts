@@ -25,7 +25,7 @@ d('Sala del proyecto de punta a punta (base desechable)', () => {
     const notificaciones = { pushOnly: async () => undefined, createNotification: async () => undefined };
     chat = new ChatService(prisma as any, realtime as any, notificaciones as any);
     sala = new SalaProyectoService(prisma as any, chat);
-    clienteId = (await prisma.serviceClient.create({ data: { companyId: EMP, name: `Cliente sala ${sufijo}` } as any })).id;
+    clienteId = (await prisma.serviceClient.create({ data: { companyId: EMP, name: `Cliente sala ${sufijo}`, portalEmail: `sala${sufijo}@cliente.test`, portalPasswordHash: 'hash-de-prueba' } as any })).id;
     proyectoId = (
       await prisma.operationalProject.create({
         data: { companyId: EMP, title: `Proyecto sala ${sufijo}`, clientId: clienteId, vendorId: 7, responsableId: 7 } as any,
@@ -64,6 +64,33 @@ d('Sala del proyecto de punta a punta (base desechable)', () => {
     const textos = ((vistos as any).messages ?? vistos).map((x: any) => x.body);
     expect(textos).toContain('Falta cable');
     expect(textos).not.toContain('Margen 32 %');
+  });
+
+  it('el cliente escribe y lee solo su carril; otro cliente no encuentra el proyecto', async () => {
+    const adm = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: 'administracion' } });
+    const cli = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: 'cliente' } });
+    await sala.escribirPortal(clienteId, proyectoId, 'Hola, ¿cuándo llegan?');
+    await expect(chat.postMessage(canal, 7, { body: 'Son $4,500 más IVA', audienciaId: cli!.id }, EMP)).rejects.toThrow('Esto lo ve el cliente');
+    await chat.postMessage(canal, 7, { body: 'Mañana a las 9', audienciaId: cli!.id }, EMP);
+    const v = await sala.verPortal(clienteId, proyectoId);
+    expect(v.carriles.map((c) => c.clave)).toEqual(['cliente']);
+    expect(v.mensajes.map((m) => [m.deNexara, m.cuerpo])).toEqual([[false, 'Hola, ¿cuándo llegan?'], [true, 'Mañana a las 9']]);
+    expect(v.mensajes.some((m) => m.carrilId === adm!.id)).toBe(false);
+    await expect(sala.verPortal(clienteId + 99999, proyectoId)).rejects.toThrow('Proyecto no encontrado');
+    // El instalador tampoco lee lo del cliente.
+    const vistos = await chat.listMessages(canal, 9, {}, EMP);
+    expect(((vistos as any).messages ?? vistos).some((x: any) => x.body.includes('cuándo llegan'))).toBe(false);
+  });
+
+  it('sin acceso al portal no hay carril del cliente', async () => {
+    const c2 = await prisma.serviceClient.create({ data: { companyId: EMP, name: `Sin portal ${sufijo}` } as any });
+    const p2 = await prisma.operationalProject.create({ data: { companyId: EMP, title: `Sin portal ${sufijo}`, clientId: c2.id, vendorId: 7, responsableId: 7 } as any });
+    const s2 = await sala.asegurarSala(EMP, p2.id, null);
+    expect(s2.carriles.map((c) => c.clave)).toEqual(['campo', 'administracion']);
+    await expect(sala.escribirPortal(c2.id, p2.id, 'hola')).rejects.toThrow('todavía no están abiertos');
+    await prisma.chatChannel.delete({ where: { id: s2.channelId } });
+    await prisma.operationalProject.delete({ where: { id: p2.id } });
+    await prisma.serviceClient.delete({ where: { id: c2.id } });
   });
 
   it('quien sale del proyecto sale de su carril', async () => {

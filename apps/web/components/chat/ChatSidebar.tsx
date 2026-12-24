@@ -11,7 +11,7 @@ import type { Channel, Message } from "./types";
 import Presencia from "@/components/asistente/Presencia";
 import a from "./asistente-chat.module.css";
 
-export type SectionId = "fijados" | "recientes" | "clientes" | "supervision" | "anteriores";
+export type SectionId = "fijados" | "recientes" | "clientes" | "proyectos" | "supervision" | "anteriores";
 
 /** Supervisión y Anteriores empiezan plegadas: la lista enseña solo lo que se está usando (Adam, 12-12-2026). */
 const PLEGADAS_DE_INICIO: Partial<Record<SectionId, boolean>> = { supervision: true, anteriores: true };
@@ -166,7 +166,7 @@ export default function ChatSidebar({
   );
   const estaPlegado = (id: SectionId) => !buscando && Boolean(plegados[id]);
   const alternar = (id: SectionId) => setPlegados((prev) => ({ ...prev, [id]: !prev[id] }));
-  const hayConversaciones = grupos.fijados.length + grupos.recientes.length + grupos.clientes.length + grupos.supervision.length + grupos.anteriores.length > 0;
+  const hayConversaciones = grupos.fijados.length + grupos.recientes.length + grupos.clientes.length + grupos.proyectos.length + grupos.supervision.length + grupos.anteriores.length > 0;
 
   const fila = (c: Channel) => {
     const activo = activeId === c.id;
@@ -439,6 +439,16 @@ export default function ChatSidebar({
             plegado={estaPlegado("clientes")}
             onToggle={() => alternar("clientes")}
             filas={grupos.clientes}
+            activeId={activeId}
+            renderFila={fila}
+          />
+        ) : null}
+        {grupos.proyectos.length > 0 ? (
+          <Grupo
+            titulo="Proyectos"
+            plegado={estaPlegado("proyectos")}
+            onToggle={() => alternar("proyectos")}
+            filas={grupos.proyectos}
             activeId={activeId}
             renderFila={fila}
           />

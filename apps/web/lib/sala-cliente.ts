@@ -19,6 +19,14 @@ export function esSalaDeCliente(slug: string | null | undefined): boolean {
   return typeof slug === "string" && /^servicio-\d+$/.test(slug);
 }
 
+/** Sala de un proyecto (`proyecto-<id>`, API `salas/`): carriles Cliente, Campo y Administración. */
+export function esSalaDeProyecto(slug: string | null | undefined): boolean {
+  return typeof slug === "string" && /^proyecto-\d+$/.test(slug);
+}
+
+/** Cualquier canal con carriles: aquí se pinta la barra y el guardia revisa lo que ve el cliente. */
+export const esSalaConCarriles = (slug: string | null | undefined) => esSalaDeCliente(slug) || esSalaDeProyecto(slug);
+
 export function grupoDeCarril(clave: string): GrupoCarril {
   if (clave === "cliente") return "cliente";
   if (clave.startsWith("sucursal:")) return "sucursal";

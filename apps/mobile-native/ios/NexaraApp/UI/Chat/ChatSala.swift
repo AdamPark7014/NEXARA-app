@@ -57,8 +57,9 @@ struct ChatGuardiaPendiente: Equatable {
 
 enum ChatSalaRules {
     static func esSala(_ slug: String?) -> Bool {
-        guard let s = slug, s.hasPrefix("servicio-") else { return false }
-        let resto = s.dropFirst("servicio-".count)
+        // Sala del cliente de servicio (`servicio-N`) o de un proyecto (`proyecto-N`).
+        guard let s = slug, let prefijo = ["servicio-", "proyecto-"].first(where: { s.hasPrefix($0) }) else { return false }
+        let resto = s.dropFirst(prefijo.count)
         return !resto.isEmpty && resto.allSatisfy(\.isNumber)
     }
 

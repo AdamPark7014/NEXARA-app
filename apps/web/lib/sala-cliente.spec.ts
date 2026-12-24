@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carrilInicial, colorDeCarril, esSalaDeCliente, mensajesDelCarril, type Carril } from "./sala-cliente";
+import { carrilInicial, colorDeCarril, esSalaConCarriles, esSalaDeCliente, mensajesDelCarril, type Carril } from "./sala-cliente";
 
 const c = (id: number, clave: string): Carril => ({ id, tipo: "carril", clave, nombre: clave, externa: clave === "cliente", miembros: 2 });
 
@@ -8,6 +8,9 @@ describe("sala del cliente", () => {
     expect(esSalaDeCliente("servicio-7")).toBe(true);
     expect(esSalaDeCliente("general")).toBe(false);
     expect(esSalaDeCliente(null)).toBe(false);
+    expect(esSalaDeCliente("proyecto-7")).toBe(false);
+    expect(esSalaConCarriles("proyecto-7")).toBe(true);
+    expect(esSalaConCarriles("proyecto-")).toBe(false);
   });
   it("abre en Cliente directo y colorea por grupo", () => {
     expect(carrilInicial([c(5, "campo"), c(4, "cliente")])).toBe(4);

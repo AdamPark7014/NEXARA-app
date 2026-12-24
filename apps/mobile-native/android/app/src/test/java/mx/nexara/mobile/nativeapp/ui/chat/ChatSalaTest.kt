@@ -18,6 +18,7 @@ class ChatSalaTest {
     @Test
     fun `solo servicio con numero es sala`() {
         assertTrue(ChatSala.esSala("servicio-7"))
+        assertTrue(ChatSala.esSala("proyecto-4"))
         assertFalse(ChatSala.esSala("servicio-"))
         assertFalse(ChatSala.esSala("servicio-abc"))
         assertFalse(ChatSala.esSala("general"))

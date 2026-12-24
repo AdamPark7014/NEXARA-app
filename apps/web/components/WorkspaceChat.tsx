@@ -54,7 +54,7 @@ import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
 import MesaClientes from "./chat/MesaClientes";
 import SalaCarriles, { DondeEscribes } from "./chat/SalaCarriles";
-import { carrilInicial, esSalaDeCliente, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
+import { carrilInicial, esSalaConCarriles, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
 import { esMesaDeClientes } from "@/lib/mesa-clientes";
 import Presencia from "@/components/asistente/Presencia";
 import { ID_ASISTENTE, MENCION_ASISTENTE, estadoAsistente, preguntarAsistente, type EstadoAsistenteChat } from "@/lib/asistente-chat-api";
@@ -96,8 +96,8 @@ export default function WorkspaceChat({
   const [activeId, setActiveId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Channel | null>(null);
   const esGeneral = detail?.slug === "general";
-  // Sala del cliente (servicio-<id>): carriles con quién ve qué. La API filtra; aquí se elige dónde leer y escribir.
-  const esSala = esSalaDeCliente(detail?.slug);
+  // Sala del cliente (servicio-<id>) o del proyecto (proyecto-<id>): carriles con quién ve qué. La API filtra; aquí se elige dónde leer y escribir.
+  const esSala = esSalaConCarriles(detail?.slug);
   const [carriles, setCarriles] = useState<Carril[]>([]);
   const [carril, setCarril] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);

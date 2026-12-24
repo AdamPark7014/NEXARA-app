@@ -2,7 +2,7 @@
  * Reglas puras de presentación del chat (dirección v2): tinte estable por persona y por canal,
  * iniciales, vista previa legible de una fila y agrupación de la lista. Sin React, para probarlas solas.
  */
-import { esSalaDeCliente } from "@/lib/sala-cliente";
+import { esSalaDeCliente, esSalaDeProyecto } from "@/lib/sala-cliente";
 import { esMesaDeClientes } from "@/lib/mesa-clientes";
 import type { TintaModulo } from "@/lib/tintas-modulo";
 import type { Channel } from "./types";
@@ -143,6 +143,8 @@ export type FiltroLista = "todos" | "noleidos" | "directos" | "canales";
 export type GruposLista = {
   /** Salas de clientes de servicio (`lib/sala-cliente.ts`). */
   clientes: Channel[];
+  /** Salas de proyecto (`proyecto-<id>`). */
+  proyectos: Channel[];
   /** Fijados por la persona (la estrella de siempre), en el orden de la lista. */
   fijados: Channel[];
   /** Tus conversaciones en uso: con algo sin leer o con mensajes en los últimos `DIAS_EN_USO` días. */
@@ -204,7 +206,7 @@ export function agruparConversaciones(
   const fijadosSet = new Set(opciones.fijadosIds);
   const limite = (opciones.ahora ?? new Date()).getTime() - DIAS_EN_USO * 86_400_000;
   const enUso = (c: Channel) => sinLeer(c) || ts(c) >= limite;
-  const deClientes = (c: Channel) => esSalaDeCliente(c.slug) || esMesaDeClientes(c.slug);
+  const deClientes = (c: Channel) => esSalaDeCliente(c.slug) || esMesaDeClientes(c.slug) || esSalaDeProyecto(c.slug);
   const fijados = lista.filter((c) => fijadosSet.has(c.id));
   const resto = lista.filter((c) => !fijadosSet.has(c.id));
   return {
@@ -212,6 +214,8 @@ export function agruparConversaciones(
     // Las salas de clientes (`servicio-<id>`) van juntas en «Clientes», debajo de lo reciente (Adam 16-12: sin inundar).
     // Los prospectos del sitio (`mesa-clientes`) son la primera fila de esa misma sección: quien todavía no es cliente.
     clientes: [...resto.filter((c) => !esDeSupervision(c) && esMesaDeClientes(c.slug)), ...resto.filter((c) => !esDeSupervision(c) && esSalaDeCliente(c.slug))],
+    // Una sala por proyecto (`proyecto-<id>`), también en su propia sección plegable.
+    proyectos: resto.filter((c) => !esDeSupervision(c) && esSalaDeProyecto(c.slug)),
     recientes: resto.filter((c) => !esDeSupervision(c) && !deClientes(c) && enUso(c)),
     supervision: resto.filter(esDeSupervision),
     anteriores: resto.filter((c) => !esDeSupervision(c) && !deClientes(c) && !enUso(c)),

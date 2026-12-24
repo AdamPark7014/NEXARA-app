@@ -142,6 +142,17 @@ describe("chat-visual · lista", () => {
     expect(g.anteriores).toEqual([]);
   });
 
+  it("las salas de proyecto van en «Proyectos», no en lo reciente", () => {
+    const mixta = [
+      c(30, "CCTV Planta Norte", { slug: "proyecto-4", kind: "PRIVATE", lastMessageAt: "2026-12-04T12:00:00.000Z" }),
+      c(31, "general", { lastMessageAt: "2026-12-04T15:00:00.000Z" }),
+    ];
+    const g = agruparConversaciones(mixta, { filtro: "todos", consulta: "", fijadosIds: [], ahora: hoy });
+    expect(g.proyectos.map((x) => x.id)).toEqual([30]);
+    expect(g.recientes.map((x) => x.id)).toEqual([31]);
+    expect(g.clientes).toEqual([]);
+  });
+
   it("la ficha filtra y la búsqueda mira nombre y vista previa", () => {
     expect(agruparConversaciones(lista, { filtro: "noleidos", consulta: "", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([2, 4]);
     expect(agruparConversaciones(lista, { filtro: "directos", consulta: "", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([4]);

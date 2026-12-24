@@ -21,6 +21,7 @@ import { getIntegraUrl } from "@/lib/panel-urls";
 import PhoneField from "@/components/PhoneField";
 import { contar } from "@/lib/plural";
 import { diaEnMexico } from "@/lib/dia-pactado";
+import MensajesProyecto from "@/components/portal/MensajesProyecto";
 
 const PDFViewer = dynamic(() => import("@/components/PDFViewer"), { ssr: false });
 
@@ -162,6 +163,8 @@ export default function ClientTicketsPage() {
   const [evidenceLoadErrors, setEvidenceLoadErrors] = useState<Record<string, boolean>>({});
   const [pendingFeedback, setPendingFeedback] = useState<PendingFeedback[]>([]);
   const [clientProjects, setClientProjects] = useState<ClientProject[]>([]);
+  /** Proyecto con la conversación abierta en su tarjeta. */
+  const [proyectoEnMensajes, setProyectoEnMensajes] = useState<number | null>(null);
   const [selectedProjectFilter, setSelectedProjectFilter] = useState<string>("");
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<number, {
     rating: string;
@@ -1089,6 +1092,16 @@ export default function ClientTicketsPage() {
                           {p.siteCount ? ` · ${contar(p.siteCount, "sitio")}` : ""}
                         </div>
                         {p.scopeSummary && <div className={styles.mutedText}>{p.scopeSummary}</div>}
+                        <button
+                          type="button"
+                          className="button-secondary"
+                          style={{ alignSelf: "flex-start", marginTop: 8 }}
+                          aria-expanded={proyectoEnMensajes === p.id}
+                          onClick={() => setProyectoEnMensajes((a) => (a === p.id ? null : p.id))}
+                        >
+                          {proyectoEnMensajes === p.id ? "Cerrar mensajes" : "Mensajes del proyecto"}
+                        </button>
+                        {proyectoEnMensajes === p.id && token ? <MensajesProyecto token={token} proyecto={{ id: p.id, title: p.title }} /> : null}
                       </div>
                     ))}
                   </div>

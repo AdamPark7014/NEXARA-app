@@ -240,6 +240,13 @@ export function abrirSalaCliente(t: string, clienteId: number) {
   );
 }
 
+/** Sala del proyecto en el Chat (`proyecto-<id>`): igual que la del cliente, desde la ficha del proyecto. */
+export function abrirSalaProyecto(t: string, proyectoId: number) {
+  return erpFetch<{ channelId: number }>(`/chat/salas/proyecto/${proyectoId}`, t).catch((e: unknown) =>
+    Promise.reject(new Error(mensajeError(e, "No se pudo abrir la sala"))),
+  );
+}
+
 export function cajaNexara(t: string, clienteId: number): CajaApi {
   const base = `/servicios/clientes/${clienteId}/caja`;
   const en = <T,>(p: Promise<T>) => p.catch((e: unknown) => Promise.reject(new Error(mensajeError(e, "No se pudo completar"))));

@@ -28,6 +28,8 @@
 .sala *,
 .sala *::before,
 .sala *::after { box-sizing: border-box; }
+/* En la tarjeta de un proyecto: cabe entera bajo las pestañas fijas del portal. */
+.sala[data-compacta="true"] { height: min(480px, calc(100dvh - 220px)); min-height: 340px; border-radius: 16px; scroll-margin-top: 190px; }
 .sala[data-con-lista="true"] { grid-template-columns: 280px 1fr; }
 
 .etiqueta {
@@ -218,7 +220,11 @@
   border-color: color-mix(in srgb, var(--carril) 55%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--carril) 12%, transparent);
 }
-.componer textarea {
+/* El portal de proyectos pinta todo textarea con `!important` y estas variables: aquí valen lo de la sala. */
+.sala .componer .texto {
+  --card-bg: transparent;
+  --foreground: var(--tinta);
+  --text-secondary: var(--tenue);
   flex: 1;
   min-height: 36px;
   max-height: 160px;
@@ -231,8 +237,8 @@
   resize: none;
   field-sizing: content;
 }
-.componer textarea::placeholder { color: var(--tenue); }
-.componer textarea:focus { outline: none; }
+.sala .componer .texto::placeholder { color: var(--tenue); }
+.sala .componer .texto:focus { outline: none; box-shadow: none; border: 0; }
 
 .enviar {
   display: grid;

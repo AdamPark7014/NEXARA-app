@@ -35,12 +35,20 @@ export default function SalaPortal({
   fallo,
   esSucursal,
   accion,
+  titulo,
+  nota,
+  compacta = false,
 }: {
   api: SalaPortalApi;
   fallo: (e: unknown) => string;
   esSucursal: boolean;
   /** A la derecha del encabezado: el botón «Llamar a NEXARA» cuando las llamadas están encendidas. */
   accion?: ReactNode;
+  /** Encabezado propio (la sala de un proyecto lleva su nombre). */
+  titulo?: string;
+  nota?: string;
+  /** Dentro de una tarjeta de proyecto: más baja, y sin mencionar la caja fuerte (ese portal no la tiene). */
+  compacta?: boolean;
 }) {
   const [carriles, setCarriles] = useState<CarrilPortal[]>([]);
   const [mensajes, setMensajes] = useState<MensajePortal[]>([]);
@@ -123,7 +131,7 @@ export default function SalaPortal({
   let diaAnterior = "";
 
   return (
-    <section className={styles.sala} data-con-lista={conLista ? "true" : undefined} aria-label="Mensajes con NEXARA">
+    <section className={styles.sala} data-con-lista={conLista ? "true" : undefined} data-compacta={compacta ? "true" : undefined} aria-label="Mensajes con NEXARA">
       {conLista ? (
         <nav className={styles.carriles} aria-label="Conversaciones">
           <p className={styles.etiqueta}>Conversaciones</p>
@@ -153,8 +161,8 @@ export default function SalaPortal({
         <header className={styles.cabeza}>
           <span className={styles.punto} aria-hidden="true" />
           <div>
-            <h2>{carril ? (carril.clave === "cliente" ? "Tu cuenta con NEXARA" : carril.nombre) : "Mensajes"}</h2>
-            <p>Te contesta tu equipo de NEXARA. {esSucursal ? "Solo tu sucursal y tu cuenta ven esta conversación." : "Cada sucursal ve solo la suya."}</p>
+            <h2>{titulo ? titulo : carril ? (carril.clave === "cliente" ? "Tu cuenta con NEXARA" : carril.nombre) : "Mensajes"}</h2>
+            <p>Te contesta tu equipo de NEXARA. {nota != null ? nota : esSucursal ? "Solo tu sucursal y tu cuenta ven esta conversación." : "Cada sucursal ve solo la suya."}</p>
           </div>
           {accion ? <div className={styles.accion}>{accion}</div> : null}
         </header>
@@ -199,6 +207,7 @@ export default function SalaPortal({
         ) : null}
         <div className={styles.componer}>
           <textarea
+            className={styles.texto}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={alTeclear}
@@ -214,7 +223,7 @@ export default function SalaPortal({
             </svg>
           </button>
         </div>
-        <p className={styles.pie}>Las contraseñas no van por aquí: guárdalas en tu caja fuerte.</p>
+        <p className={styles.pie}>{compacta ? "No mandes contraseñas por aquí." : "Las contraseñas no van por aquí: guárdalas en tu caja fuerte."}</p>
       </div>
     </section>
   );

@@ -49,7 +49,8 @@ import mx.nexara.mobile.nativeapp.data.api.ChatMotivoGuardiaDto
  * lee y dónde se escribe. Lo que va a un carril del cliente pasa antes por el guardia (`POST chat/guardia-cliente`).
  */
 object ChatSala {
-    private val SLUG = Regex("""^servicio-\d+$""")
+    /** Sala del cliente de servicio (`servicio-N`) o de un proyecto (`proyecto-N`). */
+    private val SLUG = Regex("""^(servicio|proyecto)-\d+$""")
 
     fun esSala(slug: String?): Boolean = slug != null && SLUG.matches(slug)
 

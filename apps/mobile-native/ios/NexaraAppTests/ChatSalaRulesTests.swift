@@ -14,6 +14,7 @@ final class ChatSalaRulesTests: XCTestCase {
 
     func testReconoceLaSalaPorSuSlug() {
         XCTAssertTrue(ChatSalaRules.esSala("servicio-7"))
+        XCTAssertTrue(ChatSalaRules.esSala("proyecto-4"))
         XCTAssertFalse(ChatSalaRules.esSala("servicio-"))
         XCTAssertFalse(ChatSalaRules.esSala("servicio-abc"))
         XCTAssertFalse(ChatSalaRules.esSala("general"))
