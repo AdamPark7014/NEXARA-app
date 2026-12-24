@@ -140,6 +140,11 @@ export async function leerModoPiloto(
   return (await pendiente) ?? porOmision;
 }
 
+/** Olvida lo leído de una clave: quien la mueve desde el Centro de control la ve cambiar al momento en este proceso. */
+export function olvidarModoPiloto(clave: string): void {
+  cache.delete(clave);
+}
+
 /** Solo para pruebas: olvida lo leído. */
 export function reiniciarCachePiloto(): void {
   cache.clear();

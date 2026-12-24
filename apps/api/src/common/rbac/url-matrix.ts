@@ -745,6 +745,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/escalacion/resumen', methods: ['GET'], scope: 'read' },
     // Centro de control de Piloto: solo la plataforma (el controlador exige además ser super administrador).
     { path: '/api/control/resumen', methods: ['GET'], scope: 'read' },
+    { path: '/api/control/ajuste', methods: ['PUT'], scope: 'write' },
     // Wildcards amplios al final
     { path: '/erp/**', scope: 'read' },
     { path: '/crm/**', scope: 'read' },

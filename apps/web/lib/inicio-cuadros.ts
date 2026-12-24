@@ -155,6 +155,8 @@ export function regresoDeCuadros(
     const proyectos = modulos.find((m) => m.url === "/erp/proyectos");
     return { href: proyectos?.url ?? "/erp/contabilidad", label: proyectos?.label ?? "Contabilidad", alInicio: false };
   }
+  // El Centro de control se abre desde Parámetros; no lleva cuadro propio.
+  if (ruta === "/erp/control") return { href: "/erp/settings", label: "Parámetros", alInicio: false };
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
   const padre = modulos
     .filter((m) => m.url && ruta.startsWith(`${m.url}/`))

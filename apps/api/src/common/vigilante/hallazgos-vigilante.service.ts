@@ -139,6 +139,19 @@ export function vistaDeHallazgo(h: PilotoHallazgo): HallazgoVista {
   };
 }
 
+/** Las filas de `SQL_ABIERTOS_POR_REGLA`, por regla. */
+function mapaDeAbiertos(filas: Array<Record<string, unknown>>): Map<string, { abiertos: number; desde: string | null }> {
+  return new Map(
+    filas.map((f) => {
+      const desde = f['desde'];
+      return [
+        String(f['reglaId']),
+        { abiertos: Number(f['abiertos']), desde: desde instanceof Date ? desde.toISOString() : typeof desde === 'string' ? desde : null },
+      ];
+    }),
+  );
+}
+
 /**
  * Hallazgos del vigilante guardados en `piloto_hallazgos` (interruptor `piloto.vigilante_hallazgos`, de fábrica `apagado`).
  *
@@ -216,21 +229,25 @@ export class HallazgosVigilanteService {
       const salida = await this.prisma.$transaction(ops);
 
       const filasDe = (i: number): Array<Record<string, unknown>> => (i >= 0 && Array.isArray(salida[i]) ? (salida[i] as Array<Record<string, unknown>>) : []);
-      const abiertosPorRegla = new Map<string, { abiertos: number; desde: string | null }>();
-      for (const f of filasDe(lugar.contar)) {
-        const desde = f['desde'];
-        abiertosPorRegla.set(String(f['reglaId']), {
-          abiertos: Number(f['abiertos']),
-          desde: desde instanceof Date ? desde.toISOString() : typeof desde === 'string' ? desde : null,
-        });
-      }
       return {
         nuevos: filasDe(lugar.abrir).filter((f) => f['nuevo'] === true).length,
         reabiertos: filasDe(lugar.reabrir).length,
         resueltos: filasDe(lugar.resolver).length,
-        abiertosPorRegla,
+        abiertosPorRegla: mapaDeAbiertos(filasDe(lugar.contar)),
       };
     });
+  }
+
+  /** Los abiertos de cada regla, ahora. `null` si no se guardan o no se pudieron leer. */
+  async abiertosPorRegla(): Promise<Map<string, { abiertos: number; desde: string | null }> | null> {
+    if ((await this.modo()) !== 'activo') return null;
+    try {
+      const filas = await withTenantBypassAsync(async () => await this.prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(SQL_ABIERTOS_POR_REGLA));
+      return mapaDeAbiertos(filas);
+    } catch (e) {
+      this.avisarUnaVez('leer', e, 'no se pudieron contar los hallazgos abiertos');
+      return null;
+    }
   }
 
   /** `GET /api/vigilante/hallazgos`. Apagado no toca la tabla; si la tabla falla responde vacío y `tablaDisponible: false`. */
@@ -294,6 +311,27 @@ export class HallazgosVigilanteService {
     } catch (e) {
       if (e instanceof NotFoundException) throw e;
       this.avisarUnaVez('leer', e, 'no se pudo descartar un hallazgo');
+      throw new ServiceUnavailableException('La tabla de hallazgos no está disponible ahora. Intenta más tarde.');
+    }
+  }
+
+  /** `POST /api/vigilante/hallazgos/:id/recuperar`: se descartó por error. Vuelve a la lista con su fecha de siempre. */
+  async recuperar(id: number): Promise<{ hallazgo: HallazgoVista }> {
+    if ((await this.modo()) !== 'activo') throw new ConflictException('Los hallazgos no se están guardando: no hay nada que recuperar.');
+    if (!Number.isInteger(id) || id < 1 || id > MAX_ID_HALLAZGO) throw new NotFoundException('No existe ese hallazgo.');
+    try {
+      const fila = await withTenantBypassAsync(async () => {
+        await this.prisma.pilotoHallazgo.updateMany({
+          where: { id, estado: 'descartado' },
+          data: { estado: 'abierto', descartadoPorId: null, descartadoAt: null, nota: null },
+        });
+        return await this.prisma.pilotoHallazgo.findUnique({ where: { id } });
+      });
+      if (!fila) throw new NotFoundException('No existe ese hallazgo.');
+      return { hallazgo: vistaDeHallazgo(fila) };
+    } catch (e) {
+      if (e instanceof NotFoundException) throw e;
+      this.avisarUnaVez('leer', e, 'no se pudo recuperar un hallazgo');
       throw new ServiceUnavailableException('La tabla de hallazgos no está disponible ahora. Intenta más tarde.');
     }
   }

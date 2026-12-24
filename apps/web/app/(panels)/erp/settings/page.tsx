@@ -223,6 +223,7 @@ export default function SettingsPage() {
             { href: "/erp/settings/webhooks", title: "Avisos automáticos (webhooks)", description: "Envía eventos a otros sistemas en tiempo real", icon: "🔗" },
             { href: "/erp/settings/api-keys", title: "Claves de acceso (API)", description: "Conexiones de otros sistemas con NEXARA", icon: "🔑" },
             { href: "/erp/companies", title: "Empresas", description: "Razones sociales y quién tiene acceso a cada una", icon: "🏛️" },
+            ...(user?.isSuperAdmin ? [{ href: "/erp/control", title: "Centro de control", description: "Lo que Nexara encontró, hizo sola y espera tu decisión", icon: "🎛️" }] : []),
           ]}
         />
       </Section>

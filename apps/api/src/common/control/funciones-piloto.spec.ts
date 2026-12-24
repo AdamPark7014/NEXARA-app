@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { FUNCIONES_PILOTO, posicionDe } from './funciones-piloto';
-import { DECISIONES_PENDIENTES } from './decisiones-pendientes';
+import { CLAVES_DE_DECISION, TODAS_LAS_DECISIONES, decisionesDeHoy, type EstadoDeHoy } from './decisiones-pendientes';
+import { INTERRUPTORES, posicionDeInterruptor } from './interruptores';
+import { CATALOGO_PARAMETROS } from '../../parametros/catalogo';
 
 /**
  * El catálogo del Centro de control son TEXTOS sobre interruptores que leen otros archivos. Si alguien cambia un valor
@@ -99,6 +101,11 @@ describe('posición en que corre una función', () => {
     expect(posicionDe(f, 'apagado')).toEqual({ posicion: 'apagado', conFila: true, ilegible: false });
   });
 
+  it('acepta los mismos sinónimos que su dueño: una función prendida con «1» no sale apagada', () => {
+    for (const v of ['1', 'true', 'on', 'sí', 'Prendido']) expect(`${v}: ${posicionDe(f, v).posicion}`).toBe(`${v}: activo`);
+    expect(posicionDe(f, 'off')).toEqual({ posicion: 'apagado', conFila: true, ilegible: false });
+  });
+
   it('una fila que no se entiende vale apagado, y se dice', () => {
     expect(posicionDe(f, 'actvo')).toEqual({ posicion: 'apagado', conFila: true, ilegible: true });
     expect(posicionDe(f, '')).toEqual({ posicion: 'apagado', conFila: true, ilegible: true });
@@ -107,9 +114,9 @@ describe('posición en que corre una función', () => {
 
 describe('«pide tu sí»', () => {
   it('no repite claves, trae fecha válida y textos de persona', () => {
-    const claves = DECISIONES_PENDIENTES.map((d) => d.clave);
+    const claves = TODAS_LAS_DECISIONES.map((d) => d.clave);
     expect(new Set(claves).size).toBe(claves.length);
-    for (const d of DECISIONES_PENDIENTES) {
+    for (const d of TODAS_LAS_DECISIONES) {
       expect(`${d.clave}: ${/^\d{4}-\d{2}-\d{2}$/.test(d.desde) && !Number.isNaN(Date.parse(d.desde))}`).toBe(`${d.clave}: true`);
       expect(`${d.clave}: ${d.titulo.length > 8 && d.detalle.length > 20 && d.nota.length > 5}`).toBe(`${d.clave}: true`);
       // Nada de claves técnicas a la vista: son para dirección.
@@ -119,9 +126,67 @@ describe('«pide tu sí»', () => {
 
   it('las referencias a documentos del repo existen', () => {
     const raiz = join(SRC, '..', '..', '..');
-    for (const d of DECISIONES_PENDIENTES) {
+    for (const d of TODAS_LAS_DECISIONES) {
       if (!d.referencia) continue;
       expect(`${d.referencia}: ${(() => { try { return statSync(join(raiz, d.referencia)).isFile(); } catch { return false; } })()}`).toBe(`${d.referencia}: true`);
     }
+  });
+
+  const hoy = (extra: Partial<EstadoDeHoy> = {}): EstadoDeHoy => ({ posicion: () => 'activo', salud: () => 'ok', pasosSinAprobador: 0, llaveDeSalud: true, ...extra });
+
+  it('lo que ya se hizo deja de salir solo', () => {
+    // Quedan las dos que cambian la base y no se pueden comprobar desde aquí.
+    expect(decisionesDeHoy(hoy()).map((d) => d.clave)).toEqual(['actividad-ultima-edicion', 'tablas-bloque-b']);
+  });
+
+  it('lo que no se pudo leer se queda en la lista', () => {
+    const sinLeer = decisionesDeHoy(hoy({ posicion: () => null, salud: () => null, pasosSinAprobador: null, llaveDeSalud: false }));
+    expect(sinLeer.map((d) => d.clave)).toEqual(CLAVES_DE_DECISION);
+  });
+
+  it('dice cuántos pasos faltan y no manda funciones a la pantalla', () => {
+    const uno = decisionesDeHoy(hoy({ pasosSinAprobador: 1 })).find((d) => d.clave === 'flujos-sin-aprobador')!;
+    const varios = decisionesDeHoy(hoy({ pasosSinAprobador: 16 })).find((d) => d.clave === 'flujos-sin-aprobador')!;
+    expect(uno.titulo).toBe('1 paso de aprobación sin quién lo apruebe');
+    expect(varios.titulo).toBe('16 pasos de aprobación sin quién los apruebe');
+    expect(Object.values(varios).some((v) => typeof v === 'function')).toBe(false);
+  });
+
+  it('las que se prenden con un toque apuntan a una regla que existe', () => {
+    const claves = new Set([...FUNCIONES_PILOTO.map((x) => x.clave), ...INTERRUPTORES.map((x) => x.clave)]);
+    for (const d of TODAS_LAS_DECISIONES) if (d.ajuste) expect(`${d.ajuste}: ${claves.has(d.ajuste)}`).toBe(`${d.ajuste}: true`);
+  });
+});
+
+describe('interruptores fuera de Piloto', () => {
+  it('no se repiten con las funciones y las que se mueven dicen qué cambia en los dos sentidos', () => {
+    const claves = [...FUNCIONES_PILOTO.map((x) => x.clave), ...INTERRUPTORES.map((x) => x.clave)];
+    expect(new Set(claves).size).toBe(claves.length);
+    for (const i of INTERRUPTORES) {
+      if (i.tipo === 'fija') expect(`${i.clave}: ${i.desde}`).toMatch(/: \d{4}-\d{2}-\d{2}$/);
+      else expect(`${i.clave}: ${Boolean(i.alSubir && i.alBajar)}`).toBe(`${i.clave}: true`);
+    }
+  });
+
+  it('las reglas de empresa existen en Parámetros, son de sí o no, y su valor de fábrica es el mismo', () => {
+    for (const i of INTERRUPTORES.filter((x) => x.tipo === 'parametro')) {
+      const def = CATALOGO_PARAMETROS.find((p) => p.clave === i.clave);
+      expect(def).toMatchObject({ activo: true, tipo: 'entero', min: 0, max: 1, porOmision: i.deFabrica === 'activo' ? 1 : 0 });
+    }
+  });
+
+  it('las de plataforma las lee alguien', () => {
+    for (const i of INTERRUPTORES.filter((x) => x.tipo === 'plataforma')) expect(`${i.clave}: ${CODIGO.some(({ texto }) => texto.includes(`'${i.clave}'`))}`).toBe(`${i.clave}: true`);
+  });
+
+  it('cada tipo se lee como lo lee su dueño', () => {
+    const de = (clave: string) => INTERRUPTORES.find((i) => i.clave === clave)!;
+    expect(posicionDeInterruptor(de('cotizaciones.exigir_destino'), undefined)).toBe('activo');
+    expect(posicionDeInterruptor(de('cotizaciones.exigir_destino'), '0')).toBe('apagado');
+    expect(posicionDeInterruptor(de('visibilidad.compartimentada'), undefined)).toBe('apagado');
+    expect(posicionDeInterruptor(de('visibilidad.compartimentada'), 'true')).toBe('activo');
+    // «TRUE» no la prende: su dueño compara el texto exacto.
+    expect(posicionDeInterruptor(de('visibilidad.compartimentada'), 'TRUE')).toBe('apagado');
+    expect(posicionDeInterruptor(de('actividades.cierre_del_dia'), '0')).toBe('activo');
   });
 });

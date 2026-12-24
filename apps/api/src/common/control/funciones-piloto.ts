@@ -8,6 +8,8 @@
  *
  * Quien agregue un interruptor de Piloto agrega su renglón aquí y en `docs/PILOTO.md` (sección 2.1), en el mismo commit.
  */
+import { interpretarModoPiloto } from '../piloto/interruptor-piloto.js';
+
 export type PosicionFuncion = 'apagado' | 'observar' | 'activo';
 
 export type FuncionPiloto = {
@@ -47,7 +49,6 @@ export const FUNCIONES_PILOTO: readonly FuncionPiloto[] = [
     descripcion: 'Devuelve un cambio a como estaba, solo en actividades, proyectos y vehículos.',
     deFabrica: 'apagado',
     alSubir: 'Quien puede editar el registro podrá deshacer un cambio del Historial. Nunca toca dinero, nómina ni minutos.',
-    aviso: 'Todavía no hay botón en la pantalla: primero se acuerda cómo se ve.',
   },
   {
     clave: 'piloto.expediente.acceso_dinero',
@@ -139,15 +140,12 @@ export const FUNCIONES_PILOTO: readonly FuncionPiloto[] = [
   },
 ];
 
-const POSICIONES: readonly PosicionFuncion[] = ['apagado', 'observar', 'activo'];
-
 /**
- * La posición en que corre una función, dada la fila guardada (o `undefined` si no hay). Misma lectura que
- * `leerModoPiloto`: un valor que no es una de las tres posiciones vale `apagado` (fallar hacia apagado).
+ * La posición en que corre una función, dada la fila guardada (o `undefined` si no hay). La lee la misma función que usa
+ * su dueño (`interpretarModoPiloto`): «prendido» o «1» también valen activo, y lo que no se entiende corre apagado.
  */
-export function posicionDe(funcion: FuncionPiloto, guardado: string | null | undefined): { posicion: PosicionFuncion; conFila: boolean; ilegible: boolean } {
+export function posicionDe(funcion: Pick<FuncionPiloto, 'deFabrica'>, guardado: string | null | undefined): { posicion: PosicionFuncion; conFila: boolean; ilegible: boolean } {
   if (guardado == null) return { posicion: funcion.deFabrica, conFila: false, ilegible: false };
-  const v = String(guardado).trim().toLowerCase() as PosicionFuncion;
-  if (POSICIONES.includes(v)) return { posicion: v, conFila: true, ilegible: false };
-  return { posicion: 'apagado', conFila: true, ilegible: true };
+  const v = interpretarModoPiloto(guardado);
+  return v ? { posicion: v, conFila: true, ilegible: false } : { posicion: 'apagado', conFila: true, ilegible: true };
 }

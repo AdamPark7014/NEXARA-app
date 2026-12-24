@@ -29,6 +29,8 @@ const CLAVE_REGLAS = 'piloto.vigilante_reglas';
 const CLAVE_HALLAZGOS = 'piloto.vigilante_hallazgos';
 const COLGADA = Symbol('colgada');
 const LLAVES_DE_SIEMPRE = ['id', 'area', 'debe', 'importante', 'arregloSeguro', 'estado', 'rotos', 'hayMas', 'muestra', 'ms'];
+/** Una regla rota dice además qué pasa, en palabras. */
+const llavesDe = (r: { estado: string }) => (r.estado === 'rota' ? [...LLAVES_DE_SIEMPRE, 'pasa'] : LLAVES_DE_SIEMPRE);
 
 const regla = (id: string, extra = {}) => ({ id, area: 'actividades' as const, debe: 'Algo que debe ser cierto siempre.', tipo: 'Activity' as const, sql: `SELECT id FROM "Activity" WHERE 1 = ${id.slice(1)}`, importante: true, arregloSeguro: false, ...extra });
 const filasDe = (n: number, desde = 1) => Array.from({ length: n }, (_, i) => ({ id: desde + i }));
@@ -250,7 +252,7 @@ describe('piloto.vigilante_hallazgos APAGADO · idéntico a hoy', () => {
   it('la respuesta tiene exactamente las llaves de siempre: nada de `abiertos` ni `desde`', async () => {
     const { svc } = armar({ filas: { '1 = 1': [{ id: 407 }] } });
     const r = await svc.resumen(1_000, true, [regla('R1'), regla('R2')]);
-    for (const x of r.reglas) expect(Object.keys(x)).toEqual(LLAVES_DE_SIEMPRE);
+    for (const x of r.reglas) expect(Object.keys(x)).toEqual(llavesDe(x));
     expect(Object.keys(r)).toEqual(['modo', 'revisadoAt', 'reglas', 'rotas', 'importantesRotas', 'sinDato']);
   });
 
@@ -292,7 +294,7 @@ describe('piloto.vigilante_hallazgos OBSERVAR · cuenta, no escribe', () => {
     const r = await svc.resumen(1_000, true, [regla('R1'), regla('R2'), regla('R3'), regla('R4')]);
     expect(eventos.filter((e) => e.sql.includes('piloto_hallazgos'))).toEqual([]);
     expect(eventos.some((e) => e.sql === `SET LOCAL statement_timeout = ${TOPE_GUARDAR_MS}`)).toBe(false);
-    for (const x of r.reglas) expect(Object.keys(x)).toEqual(LLAVES_DE_SIEMPRE);
+    for (const x of r.reglas) expect(Object.keys(x)).toEqual(llavesDe(x));
     const [linea] = informesDeHallazgos();
     expect(linea).toContain('observar, no escribe');
     expect(linea).toContain(`guardaría ${2 + MUESTRA_VIGILANTE + 1} en 2 reglas rotas (R1, R3)`);
@@ -418,10 +420,29 @@ describe('piloto.vigilante_hallazgos ACTIVO · guarda', () => {
     expect(comun.delGuardado().find((e) => e.sql === SQL_RESOLVER)!.params[1]).toBe(JSON.stringify(['R1']));
   });
 
+  it('si todos los hallazgos de una regla se descartaron deja de contar como rota, salvo que la consulta venga cortada', async () => {
+    const { svc } = activo({ filas: { '1 = 1': [{ id: 7 }], '1 = 2': filasDe(MUESTRA_VIGILANTE + 1), '1 = 3': [{ id: 9 }] }, guardado: { contar: [{ reglaId: 'R3', abiertos: 1, desde: new Date('2026-11-17T10:00:00Z') }] } });
+    const r = await svc.resumen(1_000, true, [regla('R1'), regla('R2'), regla('R3')]);
+    expect(r.reglas.map((x) => x.estado)).toEqual(['cumple', 'rota', 'rota']);
+    expect(r).toMatchObject({ rotas: 2, importantesRotas: 2 });
+    expect(r.reglas[0]!.pasa).toBeUndefined();
+  });
+
+  it('descartar entre dos revisiones se nota sin volver a correr las consultas', async () => {
+    const guardado: Guardado = { contar: [{ reglaId: 'R1', abiertos: 1, desde: new Date('2026-11-17T10:00:00Z') }] };
+    const { svc, consulta } = activo({ filas: { '1 = 1': [{ id: 7 }] }, guardado });
+    expect((await svc.resumen(1_000, false, [regla('R1')])).rotas).toBe(1);
+    const corridas = () => consulta.mock.calls.filter(([sql]) => sql.includes('1 = 1')).length;
+    const antes = corridas();
+    guardado.contar = [];
+    expect((await svc.resumen(2_000, false, [regla('R1')])).rotas).toBe(0);
+    expect(corridas()).toBe(antes);
+  });
+
   it('una regla que tarda más que su tope sale sin dato y no cierra lo que tenía abierto', async () => {
     jest.useFakeTimers();
     try {
-      const { svc, delGuardado } = activo({ filas: { '1 = 1': [{ id: 8 }] } });
+      const { svc, delGuardado } = activo({ filas: { '1 = 1': [{ id: 8 }] }, guardado: { contar: [{ reglaId: 'R1', abiertos: 1, desde: new Date('2026-11-17T10:00:00Z') }] } });
       // Esta regla jamás contesta: la segunda red del servicio la rinde.
       const colgada = regla('R2', { sql: 'SELECT id FROM "Activity" WHERE 1 = 2' });
       const original = (svc as any).prisma.$queryRawUnsafe;
@@ -464,7 +485,7 @@ describe('piloto.vigilante_hallazgos ACTIVO · guarda', () => {
 
     const una = await svc.resumen(1_000, true, [regla('R1')]);
     expect(una.reglas[0]).toMatchObject({ estado: 'rota', rotos: 1 });
-    expect(Object.keys(una.reglas[0]!)).toEqual(LLAVES_DE_SIEMPRE);
+    expect(Object.keys(una.reglas[0]!)).toEqual(llavesDe({ estado: 'rota' }));
     await svc.resumen(20 * 60_000, true, [regla('R1')]);
     expect(avisosDeHallazgos()).toHaveLength(1);
     expect(avisosDeHallazgos()[0]).toContain('P2010/42P01');
@@ -496,7 +517,7 @@ describe('piloto.vigilante_hallazgos ACTIVO · guarda', () => {
       await jest.advanceTimersByTimeAsync(2);
       const r = await revision;
       expect(r.reglas[0]).toMatchObject({ estado: 'rota' });
-      expect(Object.keys(r.reglas[0]!)).toEqual(LLAVES_DE_SIEMPRE);
+      expect(Object.keys(r.reglas[0]!)).toEqual(llavesDe({ estado: 'rota' }));
       expect(avisosDeHallazgos()).toHaveLength(1);
       expect(jest.getTimerCount()).toBe(0);
     } finally {
@@ -546,6 +567,21 @@ describe('POST /api/vigilante/hallazgos/:id/descartar', () => {
     reiniciarCachePiloto();
     const noHay = armar({ hallazgos: 'activo', tabla: { updateMany: jest.fn(async () => ({ count: 0 })), findUnique: jest.fn(async () => null) } });
     await expect(noHay.svc.hallazgos.descartar(404, 8, 'x')).rejects.toThrow(NotFoundException);
+  });
+
+  it('uno descartado por error se recupera: vuelve a estar abierto, sin la nota ni quién lo descartó', async () => {
+    const updateMany = jest.fn(async () => ({ count: 1 }));
+    const { svc } = armar({ hallazgos: 'activo', tabla: { updateMany, findUnique: jest.fn(async () => hallazgo()) } });
+    expect(await svc.hallazgos.recuperar(4)).toMatchObject({ hallazgo: { id: 4, estado: 'abierto', primeraVezAt: '2026-11-17T10:00:00.000Z' } });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 4, estado: 'descartado' },
+      data: { estado: 'abierto', descartadoPorId: null, descartadoAt: null, nota: null },
+    });
+    reiniciarCachePiloto();
+    await expect(armar({ hallazgos: 'observar' }).svc.hallazgos.recuperar(4)).rejects.toThrow(ConflictException);
+    reiniciarCachePiloto();
+    const noHay = armar({ hallazgos: 'activo', tabla: { updateMany: jest.fn(async () => ({ count: 0 })), findUnique: jest.fn(async () => null) } });
+    await expect(noHay.svc.hallazgos.recuperar(404)).rejects.toThrow(NotFoundException);
   });
 
   it('un id que no cabe en la columna (entero de 32 bits), cero, negativo o raro es 404 SIN tocar la tabla ni avisar «tabla caída»', async () => {
@@ -621,6 +657,13 @@ describe('rutas de hallazgos · solo la plataforma', () => {
     return new VigilanteHallazgosController(svc.hallazgos);
   };
   const ceoDeEmpresa = { id: 5, role: 'ADMIN', roleKey: 'ceo', isSuperAdmin: false, permissions: [PERMISSIONS.CONSOLE_ADMIN], companyId: 2 };
+
+  it('recuperar también es solo de la plataforma', async () => {
+    const c = armarControlador();
+    expect(Reflect.getMetadata('rbac', VigilanteHallazgosController.prototype.recuperar)).toEqual({ permissions: [PERMISSIONS.CONSOLE_ADMIN] });
+    expect(() => c.recuperar(ceoDeEmpresa, 4)).toThrow(ForbiddenException);
+    expect(await c.recuperar({ id: 6, superadmin: true }, 4)).toMatchObject({ hallazgo: { id: 4 } });
+  });
 
   it('las dos rutas piden el permiso de consola y además ser de la plataforma', () => {
     expect(Reflect.getMetadata('rbac', VigilanteHallazgosController.prototype.listar)).toEqual({ permissions: [PERMISSIONS.CONSOLE_ADMIN] });
