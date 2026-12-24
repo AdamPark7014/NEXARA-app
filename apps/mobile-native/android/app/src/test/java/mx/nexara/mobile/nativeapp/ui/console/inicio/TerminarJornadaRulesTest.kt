@@ -56,7 +56,8 @@ class TerminarJornadaRulesTest {
         assertEquals(1, TerminarJornadaRules.minutosParaDeshacer(salida, ms + 10 * 60_000 - 1000))
         assertEquals(1, TerminarJornadaRules.minutosParaDeshacer(salida, ms + 10 * 60_000))
         assertNull(TerminarJornadaRules.minutosParaDeshacer(salida, ms + 10 * 60_000 + 1))
-        assertNull(TerminarJornadaRules.minutosParaDeshacer(salida, ms - 1))
+        // Reloj del teléfono atrasado respecto al servidor: el botón sale igual.
+        assertEquals(10, TerminarJornadaRules.minutosParaDeshacer(salida, ms - 90_000))
         assertNull(TerminarJornadaRules.minutosParaDeshacer(null, ms))
         assertNull(TerminarJornadaRules.minutosParaDeshacer("no es fecha", ms))
     }

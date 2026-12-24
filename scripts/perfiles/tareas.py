@@ -23,7 +23,7 @@ COMPRA = lambda que: MODULO("Almacén") + [
     ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 
 # La cámara del teléfono (la de Android, no de la app): dispara y acepta. Con `boton`, primero la abre.
-FOTO = lambda boton: ([("toca", boton)] if boton else []) + [("toca", r"^(Obturador|Shutter|Tomar foto|Capturar)$"), ("si", r"^(Listo|Done|Aceptar|OK|Usar esta foto|Enviar esta foto)$")]
+FOTO = lambda boton: ([("toca", boton)] if boton else []) + [("no", r"^Abriendo cámara"), ("toca", r"^(Obturador|Shutter|Tomar foto|Capturar)$"), ("si", r"^(Listo|Done|Aceptar|OK|Usar esta foto|Enviar esta foto)$")]
 
 TAREAS = {
     "qa.campo": [
@@ -57,8 +57,8 @@ TAREAS = {
         ("Pedir una compra", COMPRA("Canaleta")),
         ("Abrir un proyecto", MODULO("Proyectos") + [("toca", r"^Nuevo proyecto$|^Nuevo$"), ("toca", r"^Elige el cliente$"), ("toca", r"^Colegio Montebello"), ("escribe", r"^Nombre del proyecto$", "Red del auditorio"), ("abajo", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
         ("Convocar una reunión", REUNION("Cierre de obra")),
-        ("Dar de alta un cliente de servicio", MODULO("Servicios") + [("toca", r"^Nuevo cliente$"), ("escribe", r"^Nombre del cliente$", "Hotel Mirador"), ("abajo", r"^(Guardar|Crear|Dar de alta)"), ("ve", r"Hotel Mirador")]),
-        ("Levantar un ticket", MODULO("Servicios") + [("toca", r"^Hotel Mirador"), ("toca", r"^Tickets"), ("toca", r"^Nuevo ticket$"), ("escribe", r"^Qué pasa$", "No graba la camara 3"), ("abajo", r"^Levantar ticket$"), ("ve", r"No graba la camara 3")]),
+        ("Dar de alta un cliente de servicio", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Nuevo cliente$"), ("escribe", r"^Nombre del cliente$", "Hotel Mirador"), ("abajo", r"^(Guardar|Crear|Dar de alta)"), ("ve", r"Hotel Mirador")]),
+        ("Levantar un ticket", MODULO("Servicios") + [("toca", r"^Clientes$"), ("toca", r"^Hotel Mirador"), ("toca", r"^Tickets"), ("toca", r"^Nuevo ticket$"), ("escribe", r"^Qué pasa$", "No graba la camara 3"), ("abajo", r"^Levantar ticket$"), ("ve", r"No graba la camara 3")]),
     ],
     "direccion.operaciones": [
         ("Iniciar una actividad", iniciar("Plan de trabajo")),
@@ -78,7 +78,7 @@ TAREAS = {
         ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("no", r"^Aprobar Permiso")]),
         ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
-        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Elige a la persona$"), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("ve", r"Llego tarde al sitio")]),
+        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Persona: "), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("ve", r"Llego tarde al sitio")]),
         ("Dar de alta a una persona", MODULO("Usuarios") + [("toca", r"^Dar de alta$"), ("ve", r"^Nombre")]),
     ],
     "administracion.ventas": [
@@ -86,7 +86,7 @@ TAREAS = {
         ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^Aprobar Escalera")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("ve", r"Papeleria Sol")]),
         ("Pedir una compra", COMPRA("Patch cord")),
-        ("Registrar un prospecto", MODULO("Comercial") + [("si", r"^Prospectos"), ("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("ve", r"Laura Campos|Clinica Alba")]),
+        ("Registrar un prospecto", MODULO("Comercial") + [("toca", r"^Ventas$"), ("toca", r"^Nuevo prospecto$"), ("escribe", r"^Nombre de la persona$", "Laura Campos"), ("escribe", r"^Empresa$", "Clinica Alba"), ("escribe", r"^Teléfono$", "2225550101"), ("abajo", r"^(Guardar|Registrar|Crear|Agregar)"), ("ve", r"Laura Campos|Clinica Alba")]),
         ("Empezar una cotización", MODULO("Cotizaciones") + [("toca", r"^Nueva cotización$|^Nueva$"), ("escribe", r"^Qué y para quién$", "Camaras para bodega"), ("abajo", r"^Empezar a cotizar$"), ("ve", r"Partidas|Cliente|Concepto")]),
         ("Guardar una factura en borrador", MODULO("Facturación") + [("toca", r"^Nueva factura$|^Nueva$"), ("escribe", r"^Razón social del cliente$", "Taller Roble"), ("toca", r"^Agregar concepto$"), ("ve", r"Descripción|Concepto")]),
     ],
@@ -94,7 +94,7 @@ TAREAS = {
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
-        ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
+        ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("si", r"^Ver los \d+"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
     ],
     "finanzas": [
         ("Iniciar una actividad", iniciar("Conciliar gastos")),

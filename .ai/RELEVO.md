@@ -40,6 +40,13 @@
 - El simulador no tiene cámara: las tareas que la disparan salen como «SIN CAMARA» y se prueban en Android.
 - `PerfilesUITests.swift` (del hilo «Retomar donde quedó la otra sesión») solo cambió para prestar entrar, abrir y capturar.
 - Web, API: no aplica. Android, iOS: solo pruebas.
+## 2026-12-24 17:05 (México) · 23:05 UTC · Cuarta vuelta de tareas en Android: «Deshacer mi salida» no salía con el reloj del teléfono atrasado
+**Hilo «Igualar la app con la web».** De 50 tareas se completan 42. Lo que salió:
+- **«¿Fue un error? Deshacer» de la salida no aparecía nunca** si el reloj del teléfono va atrasado respecto al servidor, aunque sea unos segundos: la salida quedaba «en el futuro» y la regla la descartaba. Corregido en Android e iOS (`TerminarJornadaRules.minutosParaDeshacer`), con prueba en Android. El servidor sigue decidiendo si se puede.
+- **Los campos de elegir (persona, tipo, día, hora, duración) no decían su nombre al lector de pantalla** en Android: solo se anunciaba un hueco. Ya dicen campo y valor. iOS no aplica.
+- Comprobado en la app real: tras «Empezar», el trabajo de escritorio pide una sola evidencia y sus pasos ya no mencionan fotos.
+- Lo demás era del guion: la cámara del emulador tarda en abrir, y «Clientes», «Ver los 9» y «Ventas» van antes.
+- Web y API: no aplica. Android, iOS: hecho. Falta la CI.
 - **Android, evidencias:** al guardar cualquier paso, la app olvidaba lo que solo trae la consulta (`deEscritorio`, `formulario`, `tipoClave`, `archivos`). Tras «Empezar», un trabajo de escritorio pedía 2 fotos en sitio, y el formulario de su tipo volvía a ser el genérico hasta salir y entrar. Ahora se conserva (`CoreActivityRules.conLoDelGet`, con prueba). iOS vuelve a consultar y no lo tenía; ahí solo se corrigió el nombre del siguiente paso.
 - **Android, pantallas completas:** en la cámara, el lector de códigos, el video de la vuelta, los visores de foto y de documentos, el último botón quedaba debajo de la barra del teléfono. Usan ya `NxVentanaCompleta` con `systemBarsPadding`. iOS no aplica.
 - Guion con seis tareas más: mandar a revisión, comprobar viático, cliente de servicio, ticket, prospecto y corregir asistencia.

@@ -67,8 +67,9 @@ object TerminarJornadaRules {
     /** Minutos que quedan para deshacerla (al menos 1), o null si ya no se puede. */
     fun minutosParaDeshacer(salidaIso: String?, ahoraMs: Long): Int? {
         val salida = salidaIso?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: return null
-        val pasados = ahoraMs - salida
-        if (pasados < 0 || pasados > VENTANA_DESHACER_MS) return null
+        // La hora de la salida es la del servidor: con el reloj del teléfono atrasado queda «en el futuro» y el botón no salía nunca.
+        val pasados = (ahoraMs - salida).coerceAtLeast(0L)
+        if (pasados > VENTANA_DESHACER_MS) return null
         return ((VENTANA_DESHACER_MS - pasados + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
     }
 

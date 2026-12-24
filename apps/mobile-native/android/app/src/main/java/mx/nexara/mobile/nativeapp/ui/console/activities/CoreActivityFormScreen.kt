@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import androidx.compose.ui.semantics.Role
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import androidx.compose.runtime.ReadOnlyComposable
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
@@ -1776,7 +1777,8 @@ internal fun <T> PickerField(
             modifier = Modifier.fillMaxWidth(),
         )
         // El campo de solo lectura se come el toque: una capa encima abre el menú.
-        Box(Modifier.matchParentSize().clickable { expanded = true })
+        // Lleva el nombre del campo: sin él, el lector de pantalla solo anunciaba un hueco que se puede tocar.
+        Box(Modifier.matchParentSize().clickable(role = Role.DropdownList) { expanded = true }.semantics { contentDescription = "$label: ${value?.ifBlank { null } ?: placeholder}" })
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (allowClear) {
                 DropdownMenuItem(
@@ -1822,7 +1824,7 @@ private fun DayField(label: String, value: String, onChange: (String) -> Unit, m
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable { open = true })
+        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label: ${value.ifBlank { "Elegir día" }}" })
     }
     if (open) {
         val state = rememberDatePickerState(
@@ -1875,7 +1877,7 @@ private fun HourField(label: String, value: String, onChange: (String) -> Unit, 
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable { open = true })
+        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label: ${value.ifBlank { "Elegir hora" }}" })
     }
     if (open) {
         val (h, m) = CoreActivityKinds.parseHora(value)
@@ -1930,7 +1932,7 @@ private fun CompromisoField(value: String, inicio: String, onChange: (String) ->
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable { open = true })
+        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "Entregar a más tardar: ${value.ifBlank { "Fin del día" }}" })
     }
     if (open) {
         // Sin valor, la rueda abre una hora después del inicio.
@@ -2019,7 +2021,7 @@ private fun DurationField(
                 Text("Gira horas y minutos; no hace falta contar solo en minutos.")
             },
         )
-        Box(Modifier.matchParentSize().clickable { open = true })
+        Box(Modifier.matchParentSize().clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label: ${shown.ifBlank { "Sin definir" }}" })
     }
     if (open) {
         val state = rememberTimePickerState(

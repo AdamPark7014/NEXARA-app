@@ -44,8 +44,9 @@ enum TerminarJornadaRules {
     static func minutosParaDeshacer(_ salidaIso: String?, ahora: Date) -> Int? {
         guard let salida = AttendanceClock.parse(salidaIso) else { return nil }
         // Contra el reloj de la app: quien llama pasa el del `TimelineView` (el del teléfono); en el demo manda el fijo.
-        let pasados = NxClock.resolve(ahora).timeIntervalSince(salida)
-        if pasados < 0 || pasados > ventanaDeshacer { return nil }
+        // La hora de la salida es la del servidor: con el reloj del teléfono atrasado queda «en el futuro» y el botón no salía nunca.
+        let pasados = max(0, NxClock.resolve(ahora).timeIntervalSince(salida))
+        if pasados > ventanaDeshacer { return nil }
         return max(1, Int(((ventanaDeshacer - pasados) / 60).rounded(.up)))
     }
 
