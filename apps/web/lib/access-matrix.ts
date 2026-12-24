@@ -575,7 +575,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   },
   "erp-contabilidad": {
     id: "erp-contabilidad", panel: PANELS.ERP, path: "/contabilidad",
-    label: "Mesa contable", description: "Hub financiero: CxC, CxP, facturas, conciliación y cierres",
+    label: "Contabilidad", description: "Cobrar, pagar, cuadrar el banco, facturas, pólizas y cierre del mes",
     icon: "📒", allowedRoles: FINANCE_TEAM,
     group: "Finanzas", visible: true,
   },

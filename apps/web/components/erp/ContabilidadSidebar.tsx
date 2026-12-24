@@ -57,7 +57,7 @@ const VER_AUDITORIA: string[] = [PERMISSIONS.AUDIT_VIEW];
 export const GRUPOS_CONTABILIDAD: NavGroup[] = [
   {
     id: "dia",
-    label: "Mesa contable",
+    label: "Contabilidad",
     items: [
       { id: "home", label: "Hoy", href: "/erp/contabilidad", exact: true, permissions: VER_CONTABILIDAD },
       {
@@ -139,7 +139,7 @@ function isActive(pathname: string, item: NavItem) {
 }
 
 /** Contadores de los chips; se refrescan al navegar y cuando una pantalla avisa que cambió algo. */
-function useResumenMesa(activo: boolean, pathname: string): Resumen | null {
+export function useResumenMesa(activo: boolean, pathname: string): Resumen | null {
   const { user, isContextReady } = useUser();
   const token = user?.token ?? "";
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -263,7 +263,7 @@ function ChipsMesa({ pathname }: { pathname: string }) {
   if (primarios.length === 0 && mas.length === 0) return null;
 
   return (
-    <nav aria-label="Mesa contable" className={c.nav} data-fila={enFila ? "true" : undefined} data-scroll-x={enFila ? "" : undefined}>
+    <nav aria-label="Contabilidad" className={c.nav} data-fila={enFila ? "true" : undefined} data-scroll-x={enFila ? "" : undefined}>
       {primarios.map((item) => (
         <Chip key={item.id} item={item} pathname={pathname} resumen={resumen} />
       ))}

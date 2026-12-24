@@ -81,6 +81,9 @@ describe("Inicio de cuadros", () => {
     // Un módulo que vive bajo otro es portada: regresa al Inicio; su registro regresa a él, no al de arriba.
     expect(regresoDeCuadros("/erp/almacen/herramientas", modulos).alInicio).toBe(true);
     expect(regresoDeCuadros("/erp/almacen/herramientas/8", modulos).label).toBe("Herramientas");
+    // Contabilidad no está en el menú y aun así sus secciones regresan a ella.
+    expect(regresoDeCuadros("/erp/contabilidad/polizas", modulos)).toEqual({ href: "/erp/contabilidad", label: "Contabilidad", alInicio: false });
+    expect(regresoDeCuadros("/erp/contabilidad", modulos).alInicio).toBe(true);
     // Sin módulo a la vista (no lo lleva su rol), al Inicio.
     expect(regresoDeCuadros("/erp/cotizaciones/7", modulos).alInicio).toBe(true);
     expect(regresoDeCuadros(null, modulos).alInicio).toBe(true);

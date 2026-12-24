@@ -339,7 +339,7 @@ export default function PagosYGastosPage() {
   return (
     <div className={m.page}>
       <MesaEncabezado
-        eyebrow="Finanzas · Mesa contable"
+        eyebrow="Contabilidad"
         titulo="Pagos y gastos"
         junto={
           <Flechas

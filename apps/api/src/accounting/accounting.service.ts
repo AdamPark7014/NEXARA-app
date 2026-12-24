@@ -610,6 +610,11 @@ export class AccountingService {
     await this.resolveOpenFiscalPeriodId(date, null, companyId);
   }
 
+  /** Lo mismo, para los servicios de al lado que mueven dinero ya registrado (`pagos/deshacer-pago.service.ts`). */
+  exigirPeriodoAbierto(fecha: Date, companyId?: number | null) {
+    return this.assertDateNotInClosedPeriod(fecha, companyId);
+  }
+
   // ── Journal Entries ───────────────────────────────────────────────
   private generateEntryNumber(companyId: number): Promise<string> {
     return this.folio.next('JOURNAL_ENTRY', companyId);

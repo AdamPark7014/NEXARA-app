@@ -10,6 +10,7 @@ import {
   Alert,
   Badge,
   Button,
+  ButtonLink,
   Card,
   CardHead,
   DataTable,
@@ -32,10 +33,14 @@ import {
 } from "@/components/base";
 import { MesaPagina } from "@/components/mesa-contable/MesaPagina";
 import Modal from "@/components/ui/Modal";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import { Money } from "@/components/ui/DataTable";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl } from "@/lib/api-base";
+import { deshacerPago, importeEn, puedeRegistrarPagos } from "@/lib/contabilidad-hoy";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
+import { avisarCambioMesa } from "@/lib/mesa-contable";
+import { reflejarEnUrl, useFiltrosEnUrl } from "@/lib/regreso";
 import { withTenantHeaders } from "@/lib/tenant";
 import {
   financeStatusLabel,
@@ -71,7 +76,7 @@ const ORDEN_AGING: AgingBucket[] = [
 ];
 
 type Contraparte = { tipo: string; id: number | null; nombre: string; rfc: string | null };
-type Proyecto = { id: number | null; clave: string; nombre: string; origen: string } | null;
+type Proyecto = { id: number | string | null; clave: string; nombre: string; origen: string } | null;
 
 type Fila = {
   id: number;
@@ -99,9 +104,16 @@ type Respuesta = {
   kind: CarteraKind;
   filtros: {
     contrapartes: { id: number; nombre: string }[];
-    proyectos: { id: number; nombre: string }[];
+    proyectos: { id: number | string; nombre: string }[];
   };
-  totales: { documentos: number; total: number; pagado: number; pendiente: number; vencido: number };
+  totales: {
+    documentos: number;
+    total: number;
+    pagado: number;
+    pendiente: number;
+    vencido: number;
+    otras?: { moneda: string; pendiente: number }[];
+  };
   aging: Record<AgingBucket, { monto: number; documentos: number }>;
   agingEtiquetas: Record<AgingBucket, string>;
   rows: Fila[];
@@ -173,6 +185,7 @@ type Calendario = {
     enVentana: number;
     fueraDeVentana: number;
     sinFecha: number;
+    otras?: { moneda: string; pendiente: number }[];
   };
   dias: { fecha: string; enDias: number; monto: number; documentos: number; contrapartes: { nombre: string; monto: number }[] }[];
   semanas: { semana: number; etiqueta: string; inicio: string; fin: string; monto: number; documentos: number; contrapartes: { nombre: string; monto: number }[] }[];
@@ -246,6 +259,11 @@ function hoyIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const TRAMOS = new Set<string>(ORDEN_AGING);
+/** «además US$5,000»: otra moneda se dice aparte, nunca sumada a los pesos. */
+const enOtras = (otras?: { moneda: string; pendiente: number }[]) =>
+  otras?.length ? `además ${otras.map((o) => importeEn(o.pendiente, o.moneda)).join(" y ")}` : null;
+
 const pesos = (n: number, decimales = 0) =>
   n.toLocaleString("es-MX", {
     style: "currency",
@@ -293,6 +311,7 @@ export default function CarteraView({
   const { user } = useUser();
   const token = user?.token ?? "";
   const esCobrar = kind === "cxc";
+  const puedeRegistrar = puedeRegistrarPagos(user);
   const etiquetaContraparte = esCobrar ? "Cliente" : "Proveedor";
   /** «Todos los proveedors» salía de pegarle una s al singular. */
   const etiquetaContrapartePlural = esCobrar ? "clientes" : "proveedores";
@@ -313,7 +332,9 @@ export default function CarteraView({
   const [errorCalendario, setErrorCalendario] = useState<string | null>(null);
   const [ventana, setVentana] = useState(30);
 
-  const [abierta, setAbierta] = useState<Fila | null>(null);
+  /** La factura abierta; llega sin folio cuando se abre desde un enlace. */
+  const [abierta, setAbierta] = useState<{ id: number; folio: string | null } | null>(null);
+  const [pedir, setPedir] = useState<PedirTextoEstado | null>(null);
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [errorDetalle, setErrorDetalle] = useState<string | null>(null);
@@ -341,6 +362,19 @@ export default function CarteraView({
   });
   const [esAngosto, setEsAngosto] = useState(false);
 
+  useFiltrosEnUrl(
+    { q: q.trim(), estado: estado === "abiertas" ? null : estado, tramo: aging, contraparte, proyecto, desde, hasta },
+    (leidos) => {
+      if (leidos.q) setQ(leidos.q);
+      if (ESTADOS.some((o) => o.value === leidos.estado)) setEstado(leidos.estado);
+      if (TRAMOS.has(leidos.tramo)) setAging(leidos.tramo as AgingBucket);
+      if (leidos.contraparte) setContraparte(leidos.contraparte);
+      if (leidos.proyecto) setProyecto(leidos.proyecto);
+      if (leidos.desde) setDesde(leidos.desde);
+      if (leidos.hasta) setHasta(leidos.hasta);
+    },
+  );
+
   /**
    * Debajo de 1100px la tabla tiene nueve columnas y ninguna se lee: el
    * contrato dice que la columna que no cabe se colapsa bajo el concepto, no
@@ -355,8 +389,10 @@ export default function CarteraView({
     return () => mq.removeEventListener("change", sincronizar);
   }, []);
 
+  const peticion = useRef(0);
   const cargar = useCallback(async () => {
     if (!token) return;
+    const n = ++peticion.current;
     setCargando(true);
     setError(null);
     try {
@@ -370,12 +406,13 @@ export default function CarteraView({
       if (hasta) qs.set("to", hasta);
       qs.set("limit", "200");
       const res = await erpFetch<Respuesta>(`accounting/workspace/${kind}?${qs}`, token);
-      setData(res);
+      if (n === peticion.current) setData(res);
     } catch (e) {
+      if (n !== peticion.current) return;
       setError(formatApiError(e));
       setData(null);
     } finally {
-      setCargando(false);
+      if (n === peticion.current) setCargando(false);
     }
   }, [token, kind, q, estado, aging, contraparte, proyecto, desde, hasta]);
 
@@ -402,8 +439,19 @@ export default function CarteraView({
     void cargarCalendario();
   }, [cargarCalendario]);
 
+  /** El formulario abre con el saldo completo puesto, que es lo que casi siempre se paga; se puede cambiar. */
+  const abrirRegistro = useCallback((d: Detalle) => {
+    setIntentado(false);
+    setErrorPago(null);
+    setPago({ amount: d.saldo.pendiente.toFixed(2), paymentDate: hoyIso(), method: "SPEI", reference: "", notes: "" });
+    setFormPago(true);
+  }, []);
+
+  /** Abrir otra factura antes de que llegue la primera: manda la última que se pidió. */
+  const turnoDetalle = useRef(0);
   const abrirDetalle = useCallback(
-    async (fila: Fila) => {
+    async (fila: { id: number; folio: string | null }, registrar = false) => {
+      const n = ++turnoDetalle.current;
       setAbierta(fila);
       setDetalle(null);
       setErrorDetalle(null);
@@ -411,15 +459,30 @@ export default function CarteraView({
       setCargandoDetalle(true);
       try {
         const res = await erpFetch<Detalle>(`accounting/workspace/${kind}/${fila.id}`, token);
+        if (n !== turnoDetalle.current) return;
         setDetalle(res);
+        if (registrar && admitePago(res)) abrirRegistro(res);
       } catch (e) {
-        setErrorDetalle(formatApiError(e));
+        if (n === turnoDetalle.current) setErrorDetalle(formatApiError(e));
       } finally {
-        setCargandoDetalle(false);
+        if (n === turnoDetalle.current) setCargandoDetalle(false);
       }
     },
-    [kind, token],
+    [kind, token, abrirRegistro],
   );
+
+  // «Cobrar» y «Pagar» de la portada llegan aquí con la factura; se abre una vez y la dirección queda limpia.
+  const enlaceLeido = useRef(false);
+  useEffect(() => {
+    if (!token || enlaceLeido.current) return;
+    enlaceLeido.current = true;
+    const url = new URLSearchParams(window.location.search);
+    const id = Number(url.get("factura"));
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    const registrar = url.get("registrar") === "1" && puedeRegistrar;
+    reflejarEnUrl({ factura: null, registrar: null });
+    void abrirDetalle({ id, folio: null }, registrar);
+  }, [token, puedeRegistrar, abrirDetalle]);
 
   /**
    * El XML viaja por la API autenticada, así que no sirve un enlace pelado:
@@ -521,7 +584,8 @@ export default function CarteraView({
     setGuardandoPago(true);
     setErrorPago(null);
     try {
-      await erpFetch(`accounting/invoices/${detalle.factura.id}/payments`, token, {
+      const factura = detalle.factura;
+      const nuevo = await erpFetch<{ id?: number } | null>(`accounting/invoices/${factura.id}/payments`, token, {
         method: "POST",
         body: JSON.stringify({
           amount: monto,
@@ -531,20 +595,15 @@ export default function CarteraView({
           notes: pago.notes.trim() || undefined,
         }),
       });
-      toast.success(
-        `${esCobrar ? "Cobro" : "Pago"} de ${pesos(monto, 2)} registrado en ${detalle.factura.folio}`,
-      );
+      const pagoId = nuevo?.id;
+      toast.success({
+        message: `${esCobrar ? "Cobro" : "Pago"} de ${conMoneda(monto, factura.moneda)} registrado en ${factura.folio}`,
+        onUndo: pagoId ? () => void alDeshacer(pagoId, factura) : undefined,
+      });
       setFormPago(false);
       setIntentado(false);
-      setPago({ amount: "", paymentDate: hoyIso(), method: "SPEI", reference: "", notes: "" });
       try {
-        const refrescado = await erpFetch<Detalle>(
-          `accounting/workspace/${kind}/${detalle.factura.id}`,
-          token,
-        );
-        setDetalle(refrescado);
-        await cargar();
-        if (!esCobrar) await cargarCalendario();
+        await refrescar(factura.id);
       } catch (refreshErr) {
         toast.warning(
           `El ${esCobrar ? "cobro" : "pago"} quedó registrado, pero no se pudo refrescar la vista. ${formatApiError(refreshErr)} Actualiza la página.`,
@@ -559,6 +618,28 @@ export default function CarteraView({
     } finally {
       pagoEnVueloRef.current = false;
       setGuardandoPago(false);
+    }
+  }
+
+  async function refrescar(facturaId: number) {
+    avisarCambioMesa();
+    const refrescado = await erpFetch<Detalle>(`accounting/workspace/${kind}/${facturaId}`, token);
+    // Si mientras tanto se cerró o se abrió otra, no se le cambia la pantalla.
+    setDetalle((d) => (d && d.factura.id === facturaId ? refrescado : d));
+    await Promise.all([cargar(), cargarCalendario()]);
+  }
+
+  /** Quita un cobro o pago registrado por error. Lo que no se pueda, el servidor dice por qué. */
+  async function deshacerYRefrescar(pagoId: number, factura: { id: number; folio: string; moneda: string }, motivo?: string) {
+    const r = await deshacerPago(token, pagoId, motivo);
+    toast.success(`Se quitó el ${esCobrar ? "cobro" : "pago"} de ${conMoneda(r.importe, factura.moneda)} de ${factura.folio}. Vuelve a estar pendiente.`);
+    await refrescar(factura.id).catch(() => cargar());
+  }
+  async function alDeshacer(pagoId: number, factura: { id: number; folio: string; moneda: string }) {
+    try {
+      await deshacerYRefrescar(pagoId, factura);
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudo deshacer."));
     }
   }
 
@@ -664,8 +745,9 @@ export default function CarteraView({
     },
   ];
 
-  const saldoAbierto = detalle?.saldo.pendiente ?? 0;
-  const puedePagar = !!detalle && saldoAbierto > 0.009 && !detalle.factura.cancelada;
+  const puedePagar = !!detalle && puedeRegistrar && admitePago(detalle);
+  const pagoTocado =
+    !!detalle && (pago.amount !== detalle.saldo.pendiente.toFixed(2) || pago.reference.trim() !== "" || pago.notes.trim() !== "");
 
   /**
    * El mismo criterio que aplica `registrarPago`, bajo el campo. Mientras no
@@ -681,7 +763,7 @@ export default function CarteraView({
     const monto = Number(pago.amount);
     if (!Number.isFinite(monto) || monto <= 0) return "Escribe un monto mayor a cero.";
     if (monto > detalle.saldo.pendiente + 0.01) {
-      return `El monto supera el saldo pendiente (${pesos(detalle.saldo.pendiente, 2)}).`;
+      return `El monto supera el saldo pendiente (${conMoneda(detalle.saldo.pendiente, detalle.factura.moneda)}).`;
     }
     return null;
   })();
@@ -740,7 +822,7 @@ export default function CarteraView({
             hint={
               cargando
                 ? "leyendo la cartera"
-                : `de ${(totales?.total ?? 0).toLocaleString("es-MX", {
+                : enOtras(totales?.otras) ?? `de ${(totales?.total ?? 0).toLocaleString("es-MX", {
                     style: "currency",
                     currency: "MXN",
                     maximumFractionDigits: 0,
@@ -954,7 +1036,7 @@ export default function CarteraView({
           setDetalle(null);
           setFormPago(false);
         }}
-        title={abierta ? `Factura ${abierta.folio}` : "Factura"}
+        title={`Factura ${detalle?.factura.folio ?? abierta?.folio ?? ""}`.trim()}
         maxWidth={760}
         footer={
           <div className={s.pie}>
@@ -971,16 +1053,16 @@ export default function CarteraView({
             {puedePagar && (
               <Button
                 variant="primary"
-                onClick={() => {
-                  // El formulario abre limpio: sin el error del intento anterior.
-                  setIntentado(false);
-                  setErrorPago(null);
-                  setFormPago(true);
-                }}
+                onClick={() => detalle && abrirRegistro(detalle)}
               >
                 {esCobrar ? "Registrar cobro" : "Registrar pago"}
               </Button>
             )}
+            {detalle && puedeRegistrar && faltaCotejar(detalle) ? (
+              <ButtonLink variant="primary" href={`/erp/invoicing/${detalle.factura.id}`}>
+                Cotejar con la orden
+              </ButtonLink>
+            ) : null}
           </div>
         }
       >
@@ -1013,9 +1095,24 @@ export default function CarteraView({
             descargando={descargando}
             errorDescarga={errorDescarga}
             onCerrarErrorDescarga={() => setErrorDescarga(null)}
+            onDeshacer={
+              puedeRegistrar
+                ? (p) =>
+                    setPedir({
+                      titulo: `Deshacer este ${esCobrar ? "cobro" : "pago"}`,
+                      descripcion: `${conMoneda(p.monto, detalle.factura.moneda)} del ${fechaLarga(p.fecha)}. La factura vuelve a deber esa cantidad y queda anotado quién lo quitó.`,
+                      etiqueta: "Por qué se quita",
+                      placeholder: "Era de otra factura, se capturó dos veces…",
+                      confirmar: "Deshacer",
+                      peligro: true,
+                      fn: (motivo) => deshacerYRefrescar(p.id, detalle.factura, motivo),
+                    })
+                : undefined
+            }
           />
         )}
       </Modal>
+      <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
 
       {/* Registro de pago */}
       <Modal
@@ -1025,7 +1122,7 @@ export default function CarteraView({
           setErrorPago(null);
           setIntentado(false);
         }}
-        dirty={pago.amount.trim() !== "" || pago.reference.trim() !== "" || pago.notes.trim() !== ""}
+        dirty={pagoTocado}
         title={esCobrar ? "Registrar cobro" : "Registrar pago"}
         maxWidth={460}
         footer={
@@ -1067,7 +1164,7 @@ export default function CarteraView({
             <FieldGrid>
               <Field
                 label="Monto"
-                hint="Pesos, con IVA incluido. No puede pasar del saldo pendiente."
+                hint={`${detalle.factura.moneda === "MXN" ? "Pesos" : `En ${detalle.factura.moneda}`}, con IVA incluido. No puede pasar del saldo pendiente.`}
                 error={errorMonto}
               >
                 <Input
@@ -1377,6 +1474,8 @@ function CalendarioCxP({
               </p>
             )}
 
+            {enOtras(resumen.otras) ? <p className={s.nota}>En este calendario van los pesos; {enOtras(resumen.otras)}.</p> : null}
+
             {(resumen.fueraDeVentana > 0 || resumen.sinFecha > 0) && (
               <p className={s.nota}>
                 {resumen.fueraDeVentana > 0 && (
@@ -1400,6 +1499,11 @@ function CalendarioCxP({
   );
 }
 
+const conMoneda = (n: number, moneda: string) => (moneda === "MXN" ? pesos(n, 2) : `${moneda} ${pesos(n, 2)}`);
+/** Una compra con orden se coteja antes de pagarse: el servidor no deja registrar el pago. */
+const faltaCotejar = (d: Detalle) => d.kind === "cxp" && !d.factura.cancelada && d.saldo.pendiente > 0.009 && ["PENDING", "VARIANCE"].includes(d.factura.match ?? "");
+const admitePago = (d: Detalle) => d.saldo.pendiente > 0.009 && !d.factura.cancelada && !faltaCotejar(d);
+
 function DetalleFactura({
   detalle,
   etiquetaContraparte,
@@ -1407,6 +1511,7 @@ function DetalleFactura({
   descargando,
   errorDescarga,
   onCerrarErrorDescarga,
+  onDeshacer,
 }: {
   detalle: Detalle;
   etiquetaContraparte: string;
@@ -1414,6 +1519,8 @@ function DetalleFactura({
   descargando: string | null;
   errorDescarga: string | null;
   onCerrarErrorDescarga: () => void;
+  /** Solo quien puede registrar cobros y pagos. */
+  onDeshacer?: (p: Pago) => void;
 }) {
   const { factura, contraparte, proyecto, pagos, saldo, documentos, historial, conceptos } = detalle;
   return (
@@ -1505,7 +1612,7 @@ function DetalleFactura({
             etiqueta="Para qué se usa"
             valor={factura.usoCfdi ? satUsoCfdiLabel(factura.usoCfdi) : null}
           />
-          {factura.match && <Linea etiqueta="Conciliación" valor={financeStatusLabel(factura.match)} />}
+          {factura.match && <Linea etiqueta="Cotejo con la orden" valor={financeStatusLabel(factura.match)} />}
           {factura.notas && <Linea etiqueta="Notas" valor={factura.notas} />}
         </div>
       </Bloque>
@@ -1545,7 +1652,14 @@ function DetalleFactura({
                     </div>
                   )}
                 </div>
-                <Money value={p.monto} />
+                <div className={s.pagoLado}>
+                  <Money value={p.monto} />
+                  {onDeshacer && !p.complementoUuid ? (
+                    <LinkButton onClick={() => onDeshacer(p)} aria-label={`Deshacer el pago del ${fechaLarga(p.fecha)}`}>
+                      Deshacer
+                    </LinkButton>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>

@@ -358,14 +358,9 @@ function construirConDatos(filas: any[]) {
   const invoice = {
     findMany: jest.fn().mockImplementation((args: any) => {
       if (args.select) {
+        // Solo lo que la consulta pidió: si a la ligera se le olvida la moneda, los dólares vuelven a sumarse como pesos.
         return Promise.resolve(
-          filas.map((f) => ({
-            totalAmount: f.totalAmount,
-            paidAmount: f.paidAmount,
-            dueDate: f.dueDate,
-            status: f.status,
-            isCancelled: f.isCancelled,
-          })),
+          filas.map((f) => Object.fromEntries(Object.keys(args.select).map((campo) => [campo, f[campo]]))),
         );
       }
       return Promise.resolve(filas);
@@ -446,6 +441,27 @@ describe('lista de cartera', () => {
     expect(res.filtros.contrapartes).toEqual([{ id: 4, nombre: 'ACME' }]);
     expect(res.filtros.proyectos).toEqual([{ id: 8, nombre: 'Torre Norte' }]);
   });
+
+  it('los dólares no se suman a los pesos: van aparte, con su moneda', async () => {
+    const { service } = construirConDatos([
+      facturaCxc({ id: 1, totalAmount: 1000, dueDate: diaUtc(2026, 1, 1) }),
+      facturaCxc({ id: 2, totalAmount: 300, currency: 'USD', dueDate: diaUtc(2026, 1, 1) }),
+    ]);
+    const res = await service.listar('cxc', 7, {});
+    expect(res.totales.pendiente).toBe(1000);
+    expect(res.aging.vencido.monto).toBe(1000);
+    expect(res.totales.otras).toEqual([{ moneda: 'USD', pendiente: 300 }]);
+  });
+
+  it('una factura ligada a un proyecto en obra lo dice y deja filtrar por él', async () => {
+    const { service, invoice } = construirConDatos([
+      facturaCxc({ salesProjectOrder: null, proyecto: { id: 8, title: 'Biblioteca' } }),
+    ]);
+    const res = await service.listar('cxc', 7, { proyecto: 'obra-8' });
+    expect(res.rows[0].proyecto).toMatchObject({ clave: 'obra-8', nombre: 'Biblioteca', origen: 'obra' });
+    expect(res.filtros.proyectos).toContainEqual({ id: 'obra-8', nombre: 'Biblioteca' });
+    expect(JSON.stringify(invoice.findMany.mock.calls[0][0].where)).toContain('"proyectoId":8');
+  });
 });
 
 describe('calendario de obligaciones', () => {
@@ -498,6 +514,15 @@ describe('calendario de obligaciones', () => {
 
     // Un día por vencimiento, ordenados de hoy hacia adelante.
     expect(res.dias.map((d) => d.enDias)).toEqual([0, 3, 12]);
+  });
+
+  it('en el calendario los dólares también van aparte', async () => {
+    const res = await calendarioCon([
+      cuenta({ id: 1, totalAmount: 500, dueDate: fechaDeIndice(indiceDeHoy()) }),
+      cuenta({ id: 2, totalAmount: 80, currency: 'USD', dueDate: fechaDeIndice(indiceDeHoy()) }),
+    ]);
+    expect(res.resumen.hoy).toBe(500);
+    expect(res.resumen.otras).toEqual([{ moneda: 'USD', pendiente: 80 }]);
   });
 
   it('lo ya pagado y lo que no tiene fecha no ensucian el calendario', async () => {

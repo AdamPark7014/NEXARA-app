@@ -117,7 +117,7 @@ export function DialogoGanada({
     "Guarda lo cotizado para compararlo después contra lo real.",
     ...(yaGanada
       ? []
-      : ["La pone en Por facturar, en la Mesa contable.", "Prepara el borrador de compra a CT, si lleva productos de CT."]),
+      : ["La pone en Por facturar, en Contabilidad.", "Prepara el borrador de compra a CT, si lleva productos de CT."]),
   ];
 
   const confirmar = async () => {

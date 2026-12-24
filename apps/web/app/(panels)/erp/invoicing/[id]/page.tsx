@@ -1,7 +1,7 @@
 "use client";
 
 import { conRegreso, useRegreso } from "@/lib/regreso";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import CloudOffOutlinedIcon from "@mui/icons-material/CloudOffOutlined";
@@ -34,6 +34,9 @@ import { buildApiUrl } from "@/lib/api-base";
 import { toast } from "@/components/Toast";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import Modal from "@/components/ui/Modal";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
+import { deshacerPago } from "@/lib/contabilidad-hoy";
+import { dinero } from "@/lib/mesa-contable";
 import { formatApiError } from "@/lib/erp-api";
 import { todayStamp } from "@/components/finance/download";
 import {
@@ -234,10 +237,27 @@ export default function InvoiceDetailPage() {
     }
   };
 
+  const [pedir, setPedir] = useState<PedirTextoEstado | null>(null);
+  /** Quita un cobro o pago registrado por error; el motivo queda en la bitácora. */
+  const quitarPago = async (pagoId: number, motivo?: string) => {
+    if (!token) return;
+    const r = await deshacerPago(token, pagoId, motivo);
+    toast.success(`Se quitó el ${r.esCobro ? "cobro" : "pago"} de ${dinero(r.importe)}. La factura vuelve a deberlo.`);
+    void load();
+  };
+  const alRegistrar = (pagoId?: number) =>
+    toast.success({
+      message: "Pago registrado",
+      onUndo: pagoId ? () => void quitarPago(pagoId).catch((e) => toast.error(formatApiError(e, "No se pudo deshacer."))) : undefined,
+    });
+
+  // Entre el toque y el repintado cabe un segundo toque: sin cerrojo se registraba dos veces.
+  const pagando = useRef(false);
   const submitPayment = async () => {
-    if (!token || !id) return;
+    if (!token || !id || pagando.current) return;
     const amt = parseFloat(payForm.amount);
     if (!amt || amt <= 0) { setPayErr("Ingresa un monto válido."); return; }
+    pagando.current = true;
     setPaying(true);
     setPayErr(null);
     try {
@@ -258,14 +278,14 @@ export default function InvoiceDetailPage() {
       } else if (result?.complementStampWarning) {
         toast.warning(`Pago registrado; complemento no timbrado: ${result.complementStampWarning}`);
       } else {
-        toast.success("Pago registrado");
+        alRegistrar(result?.id);
       }
       void load();
     } catch (e) {
       const msg = formatApiError(e, "Error al registrar pago");
       setPayErr(msg);
       toast.error(msg);
-    } finally { setPaying(false); }
+    } finally { pagando.current = false; setPaying(false); }
   };
 
   const stampInvoice = () => {
@@ -663,6 +683,26 @@ export default function InvoiceDetailPage() {
                         {timbrandoPago === p.id ? "Timbrando…" : "Timbrar comp."}
                       </Button>
                     ) : null}
+                    {canEdit && !p.cfdiPaymentUuid ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Deshacer el ${isIncome ? "cobro" : "pago"} de ${dinero(Number(p.amount))}`}
+                        onClick={() =>
+                          setPedir({
+                            titulo: `Deshacer este ${isIncome ? "cobro" : "pago"}`,
+                            descripcion: `${dinero(Number(p.amount))} del ${formatoFechaLocal(p.paymentDate, { day: "numeric", month: "long" })}. La factura vuelve a deber esa cantidad y queda anotado quién lo quitó.`,
+                            etiqueta: "Por qué se quita",
+                            placeholder: "Era de otra factura, se capturó dos veces…",
+                            confirmar: "Deshacer",
+                            peligro: true,
+                            fn: (motivo) => quitarPago(p.id, motivo),
+                          })
+                        }
+                      >
+                        Deshacer
+                      </Button>
+                    ) : null}
                     {p.cfdiPaymentUuid ? (
                       <>
                         <Button size="sm" variant="ghost" onClick={() => void bajarArchivo(`payments/${p.id}/pdf`, `complemento-${invoice.invoiceNumber}-${p.id}.pdf`, token, "el PDF")}>PDF</Button>
@@ -820,6 +860,8 @@ export default function InvoiceDetailPage() {
           </div>
         )}
       </Modal>
+
+      <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
 
       <Modal
         open={showPayment}

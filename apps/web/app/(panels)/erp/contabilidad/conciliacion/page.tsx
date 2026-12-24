@@ -27,7 +27,10 @@ import {
 import { MesaPagina } from "@/components/mesa-contable/MesaPagina";
 import { Money } from "@/components/ui/DataTable";
 import { useUser } from "@/components/UserContext";
+import { puedeCuadrarBanco, quitarCuadre } from "@/lib/contabilidad-hoy";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
+import { dinero } from "@/lib/mesa-contable";
+import { useFiltrosEnUrl } from "@/lib/regreso";
 import { toast } from "@/components/Toast";
 import { DESTINOS, VacioConPrimerPaso } from "../_arranque";
 import styles from "./conciliacion.module.css";
@@ -169,6 +172,9 @@ function fechaCorta(iso?: string | null) {
 }
 
 /** Pesos en texto plano — solo para las frases de los avisos (`Alert`) que se arman como texto. */
+/** El servidor manda la tolerancia como fracción (0.005): en pantalla es 0.5%. */
+const enPorciento = (fraccion: number) => `${Number((fraccion * 100).toFixed(2))}%`;
+
 const formatPesos = (n: number) =>
   n.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 2 });
 
@@ -214,6 +220,7 @@ const TONO_PUNTAJE: Record<NivelPuntaje, Tone> = {
 export default function ConciliacionPage() {
   const { user } = useUser();
   const token = user?.token ?? "";
+  const puedeCuadrar = puedeCuadrarBanco(user);
 
   const [data, setData] = useState<Respuesta | null>(null);
   const [accountId, setAccountId] = useState<number | null>(null);
@@ -237,6 +244,14 @@ export default function ConciliacionPage() {
    */
   const enVueloRef = useRef(false);
   const listaRef = useRef<HTMLDivElement>(null);
+
+  // La portada manda aquí con la cuenta que falta cuadrar.
+  useFiltrosEnUrl({ cuenta: accountId ? String(accountId) : null, desde, hasta }, (leidos) => {
+    const cuenta = Number(leidos.cuenta);
+    if (Number.isSafeInteger(cuenta) && cuenta > 0) setAccountId(cuenta);
+    if (leidos.desde) setDesde(leidos.desde);
+    if (leidos.hasta) setHasta(leidos.hasta);
+  });
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -308,9 +323,40 @@ export default function ConciliacionPage() {
     [visibles, seleccionado],
   );
 
+  /** Regresa un movimiento a «sin cuadrar»; si al cuadrarlo se registró el cobro o pago, también se quita. */
+  const quitar = useCallback(
+    async (movimientoId: number) => {
+      if (enVueloRef.current || !token) return;
+      enVueloRef.current = true;
+      setAplicando(true);
+      setErrorAplicar(null);
+      try {
+        const r = await quitarCuadre(token, movimientoId);
+        toast.success(
+          r.pago
+            ? `El movimiento vuelve a estar sin cuadrar y se quitó el ${r.pago.esCobro ? "cobro" : "pago"} de ${dinero(r.pago.importe)} de ${r.pago.folio}.`
+            : "El movimiento vuelve a estar sin cuadrar.",
+        );
+        await cargar();
+      } catch (e) {
+        const msg = formatApiError(e, "No se pudo deshacer.");
+        setErrorAplicar(msg);
+        toast.error(msg);
+      } finally {
+        enVueloRef.current = false;
+        setAplicando(false);
+      }
+    },
+    [token, cargar],
+  );
+
   const conciliar = useCallback(
     async (mov: Movimiento, cand: Candidato) => {
       if (enVueloRef.current) return;
+      if (!puedeCuadrar) {
+        setAviso("Puedes ver el banco, pero cuadrarlo le toca a quien lleva la contabilidad.");
+        return;
+      }
       if (!token) {
         const msg = "No hay sesión activa. Vuelve a entrar para poder conciliar.";
         setErrorAplicar(msg);
@@ -335,7 +381,7 @@ export default function ConciliacionPage() {
             score: cand.score,
           }),
         });
-        toast.success(`Movimiento conciliado con ${cand.folio}`);
+        toast.success({ message: `Movimiento conciliado con ${cand.folio}`, onUndo: () => void quitar(mov.id) });
         await cargar();
       } catch (e) {
         // Toast inmediato + aviso junto al botón (el motivo debe quedar
@@ -348,7 +394,7 @@ export default function ConciliacionPage() {
         setAplicando(false);
       }
     },
-    [token, cargar],
+    [token, cargar, puedeCuadrar, quitar],
   );
 
   /** Las de alta confianza con un solo candidato claro: se aceptan todas de una vez (FIN-05). */
@@ -567,7 +613,7 @@ export default function ConciliacionPage() {
           <ModuleToolbar
             end={
               <>
-                {seguras.length > 0 && (
+                {puedeCuadrar && seguras.length > 0 && (
                   <Button variant="secondary" size="sm" onClick={() => void aceptarSeguras()} disabled={aplicando || loading}>
                     {aplicando ? "Conciliando…" : `Aceptar las ${seguras.length} seguras`}
                   </Button>
@@ -723,7 +769,7 @@ export default function ConciliacionPage() {
                           {" "}
                           · empareja con ±
                           <Money value={parametros.toleranciaMonto} bold={false} /> o ±
-                          {parametros.toleranciaPorcentaje}% dentro de {parametros.ventanaDias} días
+                          {enPorciento(parametros.toleranciaPorcentaje)} dentro de {parametros.ventanaDias} días
                         </>
                       ) : null}
                       .
@@ -845,7 +891,17 @@ export default function ConciliacionPage() {
                     )}
 
                     {seleccionado.estado === "CONCILIADO" ? (
-                      <Alert tone="success" role="alert" className={styles.alerta}>
+                      <Alert
+                        tone="success"
+                        className={styles.alerta}
+                        action={
+                          puedeCuadrar ? (
+                            <Button size="sm" disabled={aplicando} onClick={() => void quitar(seleccionado.id)}>
+                              {aplicando ? "Deshaciendo…" : "Deshacer"}
+                            </Button>
+                          ) : undefined
+                        }
+                      >
                         {`Conciliado${
                           seleccionado.conciliacion
                             ? ` por ${formatPesos(seleccionado.conciliacion.montoConciliado)}`
@@ -869,7 +925,7 @@ export default function ConciliacionPage() {
                           <>
                             No hay factura ni pago con un monto parecido (±
                             <Money value={parametros?.toleranciaMonto ?? 0} bold={false} /> o ±
-                            {parametros?.toleranciaPorcentaje ?? 0}%) dentro de{" "}
+                            {enPorciento(parametros?.toleranciaPorcentaje ?? 0)}) dentro de{" "}
                             {parametros?.ventanaDias ?? 0} días. Revisa si falta capturar el
                             documento en NEXARA.
                           </>
@@ -982,6 +1038,8 @@ export default function ConciliacionPage() {
                               </ul>
                             </div>
 
+                            {puedeCuadrar ? (
+                              <>
                             <Button
                               size="sm"
                               variant="primary"
@@ -997,6 +1055,10 @@ export default function ConciliacionPage() {
                             <span className={styles.notaAtajo}>
                               {aplicando ? "Aplicando el movimiento, no cierres la pantalla." : "o pulsa Enter"}
                             </span>
+                              </>
+                            ) : (
+                              <span className={styles.notaAtajo}>Cuadrarlo le toca a quien lleva la contabilidad.</span>
+                            )}
                           </div>
                         )}
                       </>

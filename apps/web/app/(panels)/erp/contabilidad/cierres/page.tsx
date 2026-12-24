@@ -27,6 +27,8 @@ import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog"
 import { useUser } from "@/components/UserContext";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { toast } from "@/components/Toast";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
+import { puedeCerrarPeriodo } from "@/lib/contabilidad-hoy";
 import { DESTINOS, VacioConPrimerPaso } from "../_arranque";
 import s from "./cierres.module.css";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
@@ -89,6 +91,7 @@ const fecha = (iso?: string | null) => formatoFechaLocal(iso, { day: "2-digit", 
 
 export default function CierresPage() {
   const { user } = useUser();
+  const puedeCerrar = puedeCerrarPeriodo(user);
   const token = user?.token ?? "";
 
   const [rows, setRows] = useState<Period[]>([]);
@@ -108,6 +111,7 @@ export default function CierresPage() {
    */
   const [errorCierre, setErrorCierre] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
+  const [pedir, setPedir] = useState<PedirTextoEstado | null>(null);
   const [forceOpen, setForceOpen] = useState(false);
   const [justificacion, setJustificacion] = useState("");
   const [intentado, setIntentado] = useState(false);
@@ -192,6 +196,29 @@ export default function CierresPage() {
     }
   }
 
+  /** Un mes cerrado antes de tiempo se corrige aquí mismo, con el motivo; antes ninguna pantalla lo permitía. */
+  function pedirReabrir(periodo: Period) {
+    setPedir({
+      titulo: `Reabrir ${periodo.name}`,
+      etiqueta: "¿Por qué se reabre?",
+      descripcion: "Vuelve a admitir pólizas, cobros y pagos en esas fechas. El motivo queda en la bitácora con tu nombre.",
+      placeholder: "Ej. Se cerró antes de registrar la nómina de la última semana.",
+      confirmar: "Reabrir periodo",
+      minimo: MIN_JUSTIFICACION,
+      fn: async (motivo) => {
+        await erpFetch(`accounting/workspace/cierres/${periodo.id}/reabrir`, token, {
+          method: "POST",
+          body: JSON.stringify({ motivo }),
+        });
+        toast.success(`${periodo.name} quedó abierto`);
+        await load();
+        const actualizado = { ...periodo, isClosed: false, closedAt: null };
+        setSelected(actualizado);
+        await revisar(actualizado);
+      },
+    });
+  }
+
   /**
    * El diálogo de confirmación pinta el mensaje en un solo párrafo: los saltos
    * de línea y las viñetas que llevaba se veían como una frase corrida. El
@@ -205,7 +232,7 @@ export default function CierresPage() {
       message:
         `Del ${fecha(lista.periodo.inicio)} al ${fecha(lista.periodo.fin)}. ` +
         `Al cerrar, el sistema impedirá ${cuantos} ${cuantos === 1 ? "operación" : "operaciones"} sobre el periodo ` +
-        `—las tienes listadas en la pantalla— y solo dirección podrá reabrirlo.`,
+        `—las tienes listadas en la pantalla— y para corregir algo habrá que reabrirlo con un motivo.`,
       confirmLabel: "Cerrar periodo",
       danger: false,
       fn: () => cerrar(lista.periodo.id),
@@ -227,7 +254,7 @@ export default function CierresPage() {
           dot
           size="sm"
           tone={r.isClosed ? "success" : "neutral"}
-          title={r.isClosed ? "Solo dirección puede reabrirlo" : "Admite pólizas"}
+          title={r.isClosed ? "No admite pólizas nuevas" : "Admite pólizas"}
         >
           {r.isClosed ? `Cerrado ${fecha(r.closedAt)}` : "Abierto"}
         </Badge>
@@ -335,7 +362,11 @@ export default function CierresPage() {
             }
             subtitle={`${fecha(selected.startDate)} → ${fecha(selected.endDate)}`}
             actions={
-              checklist && !yaCerrado ? (
+              checklist && puedeCerrar && yaCerrado ? (
+                <Button size="sm" variant="secondary" onClick={() => pedirReabrir(selected)}>
+                  Reabrir periodo
+                </Button>
+              ) : checklist && puedeCerrar ? (
                 <>
                   <Button
                     size="sm"
@@ -414,7 +445,7 @@ export default function CierresPage() {
                   <Alert tone="info" role="alert" className={s.alerta}>
                     {`Este periodo ya está cerrado${
                       checklist.periodo.cerradoEl ? ` desde el ${fecha(checklist.periodo.cerradoEl)}` : ""
-                    }. Solo dirección puede reabrirlo.`}
+                    }. ${puedeCerrar ? "Si falta algo, reábrelo y dinos por qué." : "Lo reabre quien lleva la contabilidad."}`}
                   </Alert>
                 ) : bloqueado ? (
                   <Alert tone="danger" role="alert" className={s.alerta}>
@@ -422,7 +453,7 @@ export default function CierresPage() {
                       checklist.bloqueantes === 1
                         ? "punto bloquea el cierre"
                         : "puntos bloquean el cierre"
-                    }. Resuélvelos —cada uno tiene su enlace— o cierra dejando una justificación por escrito.`}
+                    }. Cada uno tiene su enlace para resolverlo${puedeCerrar ? ", o cierra dejando una justificación por escrito" : ""}.`}
                   </Alert>
                 ) : pideJustificacion ? (
                   <Alert tone="warning" role="alert" className={s.alerta}>
@@ -430,7 +461,9 @@ export default function CierresPage() {
                   </Alert>
                 ) : (
                   <Alert tone="success" role="alert" className={s.alerta}>
-                    Todo lo que bloquea el cierre está resuelto. Puedes cerrar el periodo.
+                    {puedeCerrar
+                      ? "Todo lo que bloquea el cierre está resuelto. Puedes cerrar el periodo."
+                      : "Todo lo que bloquea el cierre está resuelto. Lo cierra quien lleva la contabilidad."}
                   </Alert>
                 ))}
             </div>
@@ -628,6 +661,7 @@ export default function CierresPage() {
       </Modal>
 
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} danger={false} />
+      <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
     </MesaPagina>
   );
 }

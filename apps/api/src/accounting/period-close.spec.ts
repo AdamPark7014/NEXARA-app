@@ -114,6 +114,7 @@ function build(
       closedAt: new Date('2026-09-01T10:00:00.000Z'),
       closedById: userId,
     })),
+    reopenFiscalPeriod: jest.fn(async (id: number) => ({ id, name: PERIODO_ABIERTO.name, isClosed: false })),
   };
   const audit = { log: jest.fn(async () => ({ id: 1 })) };
 
@@ -305,6 +306,46 @@ describe('cierre del periodo', () => {
   });
 });
 
+describe('reabrir un periodo cerrado por error', () => {
+  const PERIODO_CERRADO = {
+    ...PERIODO_ABIERTO,
+    isClosed: true,
+    closedAt: new Date('2026-09-01T10:00:00.000Z'),
+    closedById: 8,
+  };
+  const motivo = 'Se cerró agosto antes de registrar la nómina de la última semana.';
+
+  it('con el motivo escrito lo reabre y deja quién lo había cerrado en la bitácora', async () => {
+    const { service, accounting, audit } = build({ periodo: PERIODO_CERRADO });
+    const res = await service.reopenPeriod(3, 42, { motivo }, EMPRESA);
+
+    expect(accounting.reopenFiscalPeriod).toHaveBeenCalledWith(3, EMPRESA);
+    expect(res.periodo).toMatchObject({ id: 3, cerrado: false });
+    expect(audit.log.mock.calls[0][0]).toMatchObject({
+      action: 'PERIOD_REOPEN',
+      companyId: EMPRESA,
+      previousData: { isClosed: true, closedById: 8 },
+      changes: { isClosed: false, motivo },
+    });
+  });
+
+  it('sin motivo, o con uno de relleno, no lo toca', async () => {
+    const { service, accounting } = build({ periodo: PERIODO_CERRADO });
+    await expect(service.reopenPeriod(3, 42, { motivo: '  ' }, EMPRESA)).rejects.toThrow(/por qué se reabre/);
+    await expect(service.reopenPeriod(3, 42, { motivo: 'error' }, EMPRESA)).rejects.toThrow(/mínimo 20/);
+    expect(accounting.reopenFiscalPeriod).not.toHaveBeenCalled();
+  });
+
+  it('si ya está abierto lo dice, y sin empresa activa no consulta nada', async () => {
+    const { service, accounting, prisma } = build();
+    await expect(service.reopenPeriod(3, 42, { motivo }, EMPRESA)).rejects.toThrow(/ya está abierto/);
+    prisma.fiscalPeriod.findFirst.mockClear();
+    await expect(service.reopenPeriod(3, 42, { motivo }, null)).rejects.toThrow();
+    expect(prisma.fiscalPeriod.findFirst).not.toHaveBeenCalled();
+    expect(accounting.reopenFiscalPeriod).not.toHaveBeenCalled();
+  });
+});
+
 // ── (c) Aislamiento por empresa ─────────────────────────────────────
 
 describe('aislamiento por empresa', () => {
@@ -353,7 +394,7 @@ describe('aislamiento por empresa', () => {
 // ── (d) Contrato de autorización ────────────────────────────────────
 
 describe('contrato de autorización', () => {
-  const rbacDe = (metodo: 'checklist' | 'cerrar') =>
+  const rbacDe = (metodo: 'checklist' | 'cerrar' | 'reabrir') =>
     Reflect.getMetadata('rbac', PeriodCloseController.prototype[metodo]) as {
       permissions?: string[];
       anyPermissions?: string[];
@@ -379,6 +420,10 @@ describe('contrato de autorización', () => {
     const soloLectura = [PERMISSIONS.ACCOUNTING_VIEW, PERMISSIONS.CONTABILIDAD_VIEW];
     const cumple = (rbac.permissions ?? []).every((p) => soloLectura.includes(p as never));
     expect(cumple).toBe(false);
+  });
+
+  it('reabrir pide exactamente lo mismo que cerrar', () => {
+    expect(rbacDe('reabrir')).toEqual(rbacDe('cerrar'));
   });
 
   it('cerrar usa el mismo permiso que el cierre viejo de periodos fiscales', () => {

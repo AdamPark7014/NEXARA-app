@@ -13,7 +13,7 @@ import { canUserAccessPath } from "@/lib/user-access";
  * Solo enseña lo que la persona puede abrir: quien factura por su puesto no ve pólizas ni bancos.
  */
 const FINANCE_LINKS = [
-  { id: "hub", label: "Mesa contable", href: "/erp/contabilidad" },
+  { id: "hub", label: "Contabilidad", href: "/erp/contabilidad" },
   { id: "polizas", label: "Pólizas y cuentas", href: "/erp/contabilidad/polizas" },
   { id: "invoicing", label: "Facturación", href: "/erp/invoicing" },
   { id: "banking", label: "Bancos", href: "/erp/banking" },

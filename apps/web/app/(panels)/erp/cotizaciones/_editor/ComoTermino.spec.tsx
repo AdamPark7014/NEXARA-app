@@ -105,7 +105,7 @@ describe("La ganamos", () => {
 
     expect(screen.getByRole("radio", { name: "Por WhatsApp" })).toBeChecked();
     expect(screen.getByText("Crea el proyecto con las 2 partidas como su alcance.")).toBeInTheDocument();
-    expect(screen.getByText("La pone en Por facturar, en la Mesa contable.")).toBeInTheDocument();
+    expect(screen.getByText("La pone en Por facturar, en Contabilidad.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "En persona" }));
     fireEvent.change(screen.getByLabelText("¿Quién lo lleva?"), { target: { value: "20" } });
@@ -152,7 +152,7 @@ describe("ganada sin proyecto", () => {
     expect(screen.getByText("Siguiente paso: crear el proyecto")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Crear proyecto" }));
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
-    expect(screen.queryByText("La pone en Por facturar, en la Mesa contable.")).not.toBeInTheDocument();
+    expect(screen.queryByText("La pone en Por facturar, en Contabilidad.")).not.toBeInTheDocument();
   });
 
   it("con proyecto ya no hay nada que preguntar", () => {
