@@ -1,7 +1,7 @@
-import { leerFestivos } from '../festivos/festivos-datos.js';
-import { sumaDias } from '../me/kpis-equipo.js';
+import { diasSinLaborar } from '../festivos/festivos-datos.js';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -9,20 +9,21 @@ import {
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { Cron } from '@nestjs/schedule';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
-import { ROLES, ROLES_ENCARGADOS_DE_AREA, type RoleKey } from '../common/rbac/roles.v2.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { claveCitado, horarioCitado, leerCitados } from '../attendance/horario/citados.js';
-import { WORKDAY_TIMEZONE, workClock, workDateKey } from '../common/time/workday.js';
+import { WORKDAY_TIMEZONE, workClock, workDateKey, workDayAtClock } from '../common/time/workday.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { sinActividades } from '../common/platform-accounts.js';
-import { esJefe, subarbolIds } from '../me/equipo-alcance.js';
-import { horarioDePersona, retardoDeEntrada } from '../me/kpis-equipo.js';
+import { esDeTodaLaEmpresa, esDireccion, esJefe, extrasDeAsignacion, puedeAsignarA, subarbolIds } from '../me/equipo-alcance.js';
+import { horarioDePersona, retardoDeEntrada, type HorarioKpi } from '../me/kpis-equipo.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   actividadCubreFecha,
   clasificarEstatusActividad,
   esCuentaRealParaAviso,
+  mandaPlan,
   mananaIso,
   parseFechaIso,
   tocaAvisoALas,
@@ -34,7 +35,11 @@ import {
   textoResumenDeRenglones,
   type PlanRenglon,
 } from './plan-renglones.js';
+import { choqueDe, diaEnPalabras, horaDe, minutosEntre, porQueNoSeMueve, type Choque, type OcupacionDelDia, type ProyectoDelPlan } from './plan-choques.js';
+import { CONFIG_PLAN, peticionPlan, renglonesDeIa, renglonesPorLineas, type CatalogoPlan, type SalidaPlanIa } from './plan-ia.js';
 import { ActivitiesService } from '../activities/activities.service.js';
+import { ClaudeService } from '../ai/claude/claude.service.js';
+import { EN_SERVICIOS } from '../servicios/clientes-de-servicios.js';
 import type { Prisma } from '@prisma/client';
 
 /** Horas de los recordatorios mientras la empresa no guarde otras en Parámetros › Avisos. */
@@ -66,6 +71,7 @@ type UsuarioOrg = {
   managerId: number | null;
   puesto: string | null;
   isActive: boolean;
+  avatarUrl?: string | null;
   tipoContrato?: string | null;
   orgRoleKey?: string | null;
   horario?: {
@@ -77,6 +83,76 @@ type UsuarioOrg = {
 };
 
 
+type Db = Prisma.TransactionClient | PrismaService;
+
+const cuantos = (n: number) => (n === 1 ? '1 renglón' : `${n} renglones`);
+
+/** La decisión de mover a alguien vale para esa persona en ese proyecto: si cambia cualquiera de los dos, se vuelve a preguntar. */
+function decisionQueSigue(r: PlanRenglon, antes: readonly PlanRenglon[]) {
+  const estaba = antes.find((x) => x.id === r.id);
+  return estaba && estaba.personaId === r.personaId && estaba.proyectoId === r.proyectoId ? estaba.mover : null;
+}
+
+function cambioMientras(error: { code?: string }): never {
+  if (error?.code === 'P2025') throw new ConflictException('El plan cambió mientras lo veías. Actualiza la pantalla.');
+  throw error;
+}
+
+/** Lo que pudo tocar ese día (hora de México): `actividadCubreFecha` decide después, pero ya sin traer todo el historial. */
+function queTocanElDia(fechaCol: Date): Prisma.ActivityWhereInput[] {
+  const enElDia = { gte: fechaCol, lt: new Date(fechaCol.getTime() + 48 * 3_600_000) };
+  return [
+    { periodoInicio: { lte: fechaCol }, periodoFin: { gte: fechaCol } },
+    { periodoInicio: fechaCol, periodoFin: null },
+    { periodoInicio: null, periodoFin: fechaCol },
+    { periodoInicio: null, periodoFin: null, OR: [{ fechaInicio: enElDia }, { fechaMaxima: enElDia }, { fechaAsignacion: enElDia }] },
+  ];
+}
+
+type PersonaDelCierre = {
+  userId: number;
+  nombre: string;
+  puesto: string | null;
+  avatarUrl: string | null;
+  programadas: number;
+  terminadas: number;
+  en_revision: number;
+  no_cumplidas: number;
+  sin_empezar: number;
+  en_curso: number;
+  /** De las programadas, las que se crearon ese mismo día sin venir de un plan. */
+  fuera_de_plan: number;
+  checo: boolean;
+  retardo: boolean;
+  minutosTarde: number;
+  falta: boolean;
+  /** Vacaciones, permiso o falta justificada. */
+  justificado: boolean;
+  actividades: Array<{ id: number; titulo: string; estatus: string; bucket: string; fuera: boolean }>;
+};
+
+/** Hoy nadie faltó hasta que pasa su hora de entrada con todo y tolerancia; de un día que no llega, tampoco. */
+export function yaDebiaLlegar(fechaIso: string, horario: Pick<HorarioKpi, 'entrada' | 'graciaMin'>, ahora: Date): boolean {
+  const hoy = workDateKey(ahora);
+  if (fechaIso !== hoy) return fechaIso < hoy;
+  const [hh, mm] = (horario.entrada ?? '').split(':').map(Number);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return true;
+  return ahora.getTime() > workDayAtClock(ahora, hh, mm).getTime() + horario.graciaMin * 60_000;
+}
+
+const SIN_TOTALES = {
+  programadas: 0,
+  terminadas: 0,
+  en_revision: 0,
+  no_cumplidas: 0,
+  sin_empezar: 0,
+  en_curso: 0,
+  fuera_de_plan: 0,
+  checadas: 0,
+  retardos: 0,
+  faltas: 0,
+};
+
 @Injectable()
 export class SupervisionService {
   private readonly logger = new Logger(SupervisionService.name);
@@ -86,9 +162,8 @@ export class SupervisionService {
     private readonly notifications: NotificationsService,
     private readonly activities: ActivitiesService,
     @Optional() private readonly parametros?: ParametrosService,
+    @Optional() private readonly claude?: ClaudeService,
   ) {}
-
-
 
   async resolveActor(sesion: Sesion, companyId: number): Promise<SupervisionActor> {
     requireCompanyId(companyId);
@@ -125,6 +200,7 @@ export class SupervisionService {
         managerId: true,
         puesto: true,
         isActive: true,
+        avatarUrl: true,
         tipoContrato: true,
         role: { select: { orgRoleKey: true } },
         horario: { select: { horaEntrada: true, horaSalida: true, dias: true, graciaMin: true } },
@@ -142,14 +218,15 @@ export class SupervisionService {
     actor: { id: number; roleKey?: string | null },
     users: Array<{ id: number; managerId: number | null }>,
   ): boolean {
-    if (esJefe(actor.id, users)) return true;
-    return [...ROLES_ENCARGADOS_DE_AREA, ROLES.COORD_ADMIN, ROLES.COORD_VENTAS].includes(String(actor.roleKey ?? '') as RoleKey);
+    return mandaPlan(actor.roleKey, esJefe(actor.id, users));
   }
 
   async resolverSupervisorId(
-    actor: { id: number; managerId: number | null },
+    actor: { id: number; managerId: number | null; roleKey?: string | null },
     companyId: number,
   ): Promise<number> {
+    // El supervisor general es quien programa: el plan de su gente directa no tiene que subir a dirección y regresar.
+    if (actor.roleKey === ROLES.DIR_OPERACIONES) return actor.id;
     if (actor.managerId != null && actor.managerId !== actor.id) {
       const jefe = await this.prisma.user.findFirst({
         where: { id: actor.managerId, isActive: true, companyMemberships: { some: { companyId } } },
@@ -192,13 +269,13 @@ export class SupervisionService {
       relatedUrl?: string;
       entityType: string;
     },
-  ) {
+  ): Promise<boolean> {
     const destino = await this.prisma.user.findFirst({
       where: { id: userId, isActive: true, companyMemberships: { some: { companyId: payload.companyId } } },
       select: { email: true, puesto: true },
     });
-    if (!destino || !esCuentaRealParaAviso(destino)) return;
-    await this.notifications
+    if (!destino || !esCuentaRealParaAviso(destino)) return false;
+    return this.notifications
       .createNotification({
         userId,
         type: payload.type,
@@ -214,15 +291,37 @@ export class SupervisionService {
         dedupeSeconds: 120,
         excludeActor: false,
       })
-      .catch((err) =>
-        this.logger.warn(`Aviso supervisión falló: ${err instanceof Error ? err.message : String(err)}`),
-      );
+      .then(() => true)
+      .catch((err) => {
+        this.logger.warn(`Aviso supervisión falló: ${err instanceof Error ? err.message : String(err)}`);
+        return false;
+      });
+  }
+
+  /** Dirección y RH ven y programan los planes de todos (RH mueve las actividades de todos); los demás, los que les mandan. */
+  private veTodo(actor: SupervisionActor): boolean {
+    return actor.roleKey === ROLES.CEO || esDeTodaLaEmpresa(actor);
+  }
+
+  /** Sacar a alguien de otro proyecto lo decide su responsable; dirección también puede, RH no. */
+  private esDeDireccion(actor: SupervisionActor): boolean {
+    return actor.roleKey === ROLES.CEO || esDireccion(actor);
+  }
+
+  /** A quién puede planear alguien: él, su organigrama y a quien ya le puede asignar trabajo (`puedeAsignarA`). */
+  private alcanceDe(persona: { id: number; email: string; roleKey: string | null }, users: UsuarioOrg[], todos = true): Set<number> {
+    const ids = subarbolIds(persona.id, users);
+    for (const u of users) {
+      if (todos ? puedeAsignarA(persona, users, u.id) : extrasDeAsignacion(persona.email).includes(u.email.toLowerCase())) ids.add(u.id);
+    }
+    for (const u of users) if (sinActividades(u)) ids.delete(u.id);
+    return ids;
   }
 
   async enviarPlan(
     sesion: Sesion,
     companyId: number | null,
-    body: { fecha?: string; texto?: string; renglones?: unknown; pegarTexto?: string },
+    body: { fecha?: string; texto?: string; renglones?: unknown; pegarTexto?: string; autorId?: number | null },
   ) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
@@ -242,50 +341,85 @@ export class SupervisionService {
     const fecha = body?.fecha?.trim() || (await this.mananaHabil(tenantId));
     const fechaCol = parseFechaIso(fecha);
     const users = await this.usuariosEmpresa(tenantId);
-    if (actor.roleKey === ROLES.CEO || !this.puedeMandarPlan(actor, users)) {
-      throw new ForbiddenException(
-        'Solo quien tiene gente a cargo o es encargado de área puede mandar el plan de mañana.',
-      );
+    const autor = await this.autorDelPlan(actor, body?.autorId, users, tenantId);
+    const supervisorId = await this.resolverSupervisorId(autor, tenantId);
+    await this.validarReferenciasRenglones(renglones, [autor.id, actor.id], tenantId);
+    const previo = await this.prisma.planDiario.findFirst({ where: { autorId: autor.id, fecha: fechaCol, companyId: tenantId } });
+    const antes = previo ? await this.soltarCanceladas(normalizarRenglones(previo.renglonesJson), tenantId) : [];
+    if (antes.some((r) => r.actividadCreadaId)) {
+      throw new BadRequestException('El plan ya tiene programación. Solicita al supervisor los cambios para conservar las actividades ligadas.');
     }
-    const supervisorId = await this.resolverSupervisorId(actor, tenantId);
-    await this.validarReferenciasRenglones(renglones, actor.id, tenantId);
-    // El vínculo se origina en el servidor, nunca en la petición del autor.
-    renglones = renglones.map(r => ({ ...r, actividadCreadaId: null }));
-    const previo = await this.prisma.planDiario.findFirst({ where: { autorId: actor.id, fecha: fechaCol, companyId: tenantId } });
-    if (previo && (previo.estado === 'PROGRAMADO' || normalizarRenglones(previo.renglonesJson).some(r => r.actividadCreadaId))) throw new BadRequestException('El plan ya tiene programación. Solicita al supervisor los cambios para conservar las actividades ligadas.');
+    // El vínculo y la decisión de mover a alguien se originan en el servidor, nunca en la petición del autor.
+    renglones = renglones.map((r) => ({ ...r, actividadCreadaId: null, mover: decisionQueSigue(r, antes) }));
     const plan = await this.prisma.planDiario.upsert({
-      where: { autorId_fecha: { autorId: actor.id, fecha: fechaCol }, companyId: tenantId, estado: { not: 'PROGRAMADO' } },
+      where: { autorId_fecha: { autorId: autor.id, fecha: fechaCol }, companyId: tenantId, ...(previo ? { updatedAt: previo.updatedAt } : {}) },
       create: {
         companyId: tenantId,
-        autorId: actor.id,
+        autorId: autor.id,
         supervisorId,
         fecha: fechaCol,
         texto,
-        renglonesJson: renglones,
+        renglonesJson: renglones as unknown as Prisma.InputJsonValue,
         estado: 'ENVIADO',
         notaSupervisor: null,
       },
       update: {
         texto,
-        renglonesJson: renglones,
+        renglonesJson: renglones as unknown as Prisma.InputJsonValue,
         estado: 'ENVIADO',
         notaSupervisor: null,
         supervisorId,
       },
     }).catch(error => {
-      if (error?.code === 'P2002' || error?.code === 'P2025') throw new BadRequestException('El plan ya fue programado o pertenece a otra empresa. Actualiza la pantalla.');
+      if (error?.code === 'P2002' || error?.code === 'P2025') throw new BadRequestException('El plan cambió mientras lo escribías o pertenece a otra empresa. Actualiza la pantalla.');
       throw error;
     });
-    await this.avisar(supervisorId, {
-      type: 'WORKFLOW_PENDING',
-      title: 'Plan de mañana',
-      message: `${actor.nombre} mandó el plan del ${fecha} (${renglones.length} renglones).`,
-      triggerUserId: actor.id,
-      relatedEntityId: plan.id,
-      companyId: tenantId,
-      entityType: 'PlanDiario',
-    });
-    return { ...plan, fecha, renglones, autor: { id: actor.id, nombre: actor.nombre } };
+    const relatedUrl = `/erp/supervision?fecha=${fecha}`;
+    if (autor.id !== actor.id) {
+      await this.avisar(autor.id, {
+        type: 'WORKFLOW_PENDING',
+        title: 'Anotaron tu plan',
+        message: `${actor.nombre} anotó tu plan del ${diaEnPalabras(fecha)} (${cuantos(renglones.length)}). Revísalo y corrígelo si algo falta.`,
+        triggerUserId: actor.id,
+        relatedEntityId: plan.id,
+        companyId: tenantId,
+        entityType: 'PlanDiario',
+        relatedUrl,
+      });
+    } else if (supervisorId !== actor.id) {
+      await this.avisar(supervisorId, {
+        type: 'WORKFLOW_PENDING',
+        title: 'Plan de mañana',
+        message: `${autor.nombre} mandó el plan del ${fecha} (${cuantos(renglones.length)}).`,
+        triggerUserId: actor.id,
+        relatedEntityId: plan.id,
+        companyId: tenantId,
+        entityType: 'PlanDiario',
+        relatedUrl,
+      });
+    }
+    await this.pedirQueDecidan(plan.id, autor, actor, fecha, renglones, users, tenantId);
+    return { ...plan, fecha, renglones, autor: { id: autor.id, nombre: autor.nombre } };
+  }
+
+  /** Quien firma el plan: el que lo manda o, si llegó por WhatsApp, el coordinador que su supervisor (o dirección) elija. */
+  private async autorDelPlan(actor: SupervisionActor, autorId: number | null | undefined, users: UsuarioOrg[], companyId: number): Promise<SupervisionActor> {
+    const otro = Number(autorId) > 0 && Number(autorId) !== actor.id ? users.find((u) => u.id === Number(autorId)) : null;
+    if (Number(autorId) > 0 && Number(autorId) !== actor.id) {
+      const suyos = otro ? this.coordinadoresDe(actor, users) : [];
+      if (!otro || !suyos.some((u) => u.id === otro.id)) throw new ForbiddenException('Solo puedes anotar el plan de quien te lo manda a ti.');
+      return this.resolveActor({ id: otro.id }, companyId);
+    }
+    if (this.veTodo(actor) || !this.puedeMandarPlan(actor, users)) {
+      throw new ForbiddenException('Solo quien tiene gente a cargo o es encargado de área puede mandar el plan de mañana.');
+    }
+    return actor;
+  }
+
+  /** Quiénes le mandan plan a esta persona. A dirección le salen los del supervisor general. */
+  private coordinadoresDe(actor: SupervisionActor, users: UsuarioOrg[]): UsuarioOrg[] {
+    const supervisores = this.veTodo(actor) ? users.filter((u) => u.roleKey === ROLES.DIR_OPERACIONES).map((u) => u.id) : [actor.id];
+    return users.filter((u) => supervisores.some((s) => this.esperadosDelSupervisor(s, users).some((x) => x.id === u.id)));
   }
 
   async listarPlanes(sesion: Sesion, companyId: number | null, fecha?: string) {
@@ -294,69 +428,258 @@ export class SupervisionService {
     const fechaIso = fecha?.trim() || (await this.mananaHabil(tenantId));
     const fechaCol = parseFechaIso(fechaIso);
     const users = await this.usuariosEmpresa(tenantId);
-    const puedeEnviar = actor.roleKey !== ROLES.CEO && this.puedeMandarPlan(actor, users);
-    const esSupervisor =
-      actor.roleKey !== ROLES.CEO && (actor.roleKey === ROLES.DIR_OPERACIONES || users.some((u) => u.managerId === actor.id));
+    const direccion = this.veTodo(actor);
+    const puedeEnviar = !direccion && this.puedeMandarPlan(actor, users);
+    const esSupervisor = direccion || actor.roleKey === ROLES.DIR_OPERACIONES || users.some((u) => u.managerId === actor.id);
+    const [delDia, horaPlan, horaCierre] = await Promise.all([
+      this.prisma.planDiario.findMany({
+        where: { companyId: tenantId, fecha: fechaCol },
+        include: {
+          autor: { select: { id: true, nombre: true, email: true, avatarUrl: true, puesto: true } },
+          supervisor: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      this.horaDeAviso('avisos.plan_hora', tenantId),
+      this.horaDeAviso('avisos.cierre_hora', tenantId),
+    ]);
+    const vistos = await this.verPlanes(delDia, { actor, users, companyId: tenantId, fechaIso });
+    // El del supervisor general lo programa él mismo: va con los que recibe, no con los que espera que le programen.
+    const recibidos = vistos.filter((p) => direccion || p.supervisorId === actor.id);
+    const propios = vistos.filter((p) => p.autorId === actor.id && !recibidos.includes(p));
+    // El responsable de un proyecto decide aunque el plan no sea suyo ni se lo manden.
+    const porDecidir = vistos.flatMap((p) =>
+      p.renglones
+        .filter((r) => !r.actividadCreadaId && r.choque && (!r.choque.resuelto || r.choque.decidio) && r.choque.deciden.some((d) => d.id === actor.id))
+        .map((r) => ({ planId: p.id, autor: p.autor?.nombre ?? '', renglon: r })),
+    );
+    const comun = { fecha: fechaIso, horaPlan, horaCierre, puedeEnviar, porDecidir, direccion };
 
     if (esSupervisor) {
-      const planes = await this.prisma.planDiario.findMany({
-        where: { companyId: tenantId, supervisorId: actor.id, fecha: fechaCol },
-        include: { autor: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
-        orderBy: { updatedAt: 'desc' },
-      });
-      const enviados = new Set(planes.map((p) => p.autorId));
-      const faltantes = this.esperadosDelSupervisor(actor.id, users)
-        .filter((u) => !enviados.has(u.id))
-        .map((u) => ({ id: u.id, nombre: u.nombre, email: u.email }));
-      const propios = await this.prisma.planDiario.findMany({
-        where: { companyId: tenantId, autorId: actor.id, fecha: fechaCol },
-        orderBy: { updatedAt: 'desc' },
-      });
-      const planesConRenglones = planes.map((p) => ({
-        ...p,
-        renglones: normalizarRenglones(p.renglonesJson),
-      }));
-      const equipoIds = [...subarbolIds(actor.id, users)].filter(id => id !== actor.id);
-      const indicadores = indicadoresDeRenglones(
-        planesConRenglones.map((p) => ({
-          renglones: p.renglones,
-          autorId: p.autorId,
-          autorNombre: p.autor?.nombre,
+      const enviados = new Set(recibidos.map((p) => p.autorId));
+      const esperados = this.coordinadoresDe(actor, users);
+      const sinMandar = esperados.filter((u) => !enviados.has(u.id));
+      const avisados = await this.ultimoRecordatorio(sinMandar.map((u) => u.id), fechaIso, tenantId);
+      const equipoIds = [...(direccion ? new Set(users.filter((u) => !sinActividades(u)).map((u) => u.id)) : subarbolIds(actor.id, users))].filter((id) => id !== actor.id);
+      const coordinadores = [
+        ...recibidos.map((p) => ({
+          id: p.autorId,
+          nombre: p.autor?.nombre ?? 'Coordinador',
+          puesto: users.find((u) => u.id === p.autorId)?.puesto ?? null,
+          avatarUrl: p.autor?.avatarUrl ?? null,
+          estado: p.estado as string,
+          planId: p.id as number | null,
+          renglones: p.renglones.length,
+          programados: p.renglones.filter((r) => r.actividadCreadaId).length,
+          llegoAt: p.createdAt as Date | null,
+          programadoAt: p.estado === 'PROGRAMADO' ? p.updatedAt : null,
+          recordadoAt: null as Date | null,
         })),
-        equipoIds,
-      );
+        ...sinMandar.map((u) => ({
+          id: u.id,
+          nombre: u.nombre,
+          puesto: u.puesto,
+          avatarUrl: u.avatarUrl ?? null,
+          estado: 'FALTA',
+          planId: null,
+          renglones: 0,
+          programados: 0,
+          llegoAt: null,
+          programadoAt: null,
+          recordadoAt: avisados.get(u.id) ?? null,
+        })),
+      ];
       return {
+        ...comun,
         rol: 'supervisor' as const,
         propios,
-        puedeEnviar,
-        puedeCerrar: actor.roleKey === ROLES.DIR_OPERACIONES,
-        fecha: fechaIso,
-        planes: planesConRenglones,
-        faltantes,
-        indicadores,
+        puedeCerrar: direccion || actor.roleKey === ROLES.DIR_OPERACIONES,
+        planes: recibidos,
+        coordinadores,
+        faltantes: sinMandar.map((u) => ({ id: u.id, nombre: u.nombre, email: u.email, puesto: u.puesto, avatarUrl: u.avatarUrl ?? null })),
+        indicadores: indicadoresDeRenglones(
+          recibidos.map((p) => ({ renglones: p.renglones, autorId: p.autorId, autorNombre: p.autor?.nombre })),
+          equipoIds,
+        ),
       };
     }
 
-    const planes = await this.prisma.planDiario.findMany({
-      where: { companyId: tenantId, autorId: actor.id, fecha: fechaCol },
-      include: { supervisor: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
-      orderBy: { updatedAt: 'desc' },
-    });
     return {
+      ...comun,
       rol: 'autor' as const,
-      puedeEnviar,
-      puedeCerrar: actor.roleKey === ROLES.CEO,
-      fecha: fechaIso,
-      planes: planes.map((p) => ({ ...p, renglones: normalizarRenglones(p.renglonesJson) })),
+      puedeCerrar: false,
+      planes: propios,
+      propios,
+      coordinadores: [],
       faltantes: [] as Array<{ id: number; nombre: string; email: string }>,
       indicadores: null,
     };
   }
 
-  private async planDelSupervisor(id: number, actorId: number, companyId: number) {
+  private async horaDeAviso(clave: 'avisos.plan_hora' | 'avisos.cierre_hora', companyId: number): Promise<string> {
+    return (await this.parametros?.texto(clave, companyId).catch(() => null)) || HORA_DE_FABRICA[clave];
+  }
+
+  /** Cuándo se le recordó por última vez su plan de ese día, por persona. */
+  private async ultimoRecordatorio(ids: number[], fechaIso: string, companyId: number): Promise<Map<number, Date>> {
+    if (!ids.length) return new Map();
+    const avisos = await this.prisma.notification.findMany({
+      where: { companyId, userId: { in: ids }, entityType: 'PlanDiario', relatedEntityId: Number(fechaIso.replace(/-/g, '')) },
+      select: { userId: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return new Map(avisos.map((n) => [n.userId, n.createdAt]));
+  }
+
+  /**
+   * Quita el vínculo con una actividad que ya no existe o se canceló: ese renglón se puede volver a programar. Sin esto,
+   * un renglón programado por error quedaba «programado» para siempre aunque su actividad se cancelara.
+   */
+  private async soltarCanceladas(rows: PlanRenglon[], companyId: number, db: Db = this.prisma): Promise<PlanRenglon[]> {
+    const ids = rows.map((r) => r.actividadCreadaId).filter((id): id is number => id != null);
+    if (!ids.length) return rows;
+    const vivas = await db.activity.findMany({
+      where: { companyId, id: { in: ids }, deletedAt: null, cancelledAt: null, estatus: { not: { equals: 'Cancelada' } } },
+      select: { id: true },
+    });
+    const siguen = new Set(vivas.map((a) => a.id));
+    return rows.map((r) => (r.actividadCreadaId && !siguen.has(r.actividadCreadaId) ? { ...r, actividadCreadaId: null } : r));
+  }
+
+  /** Lo que ya hay ese día en otros proyectos para la gente de estos renglones, y quién lleva cada proyecto. */
+  private async agendaDe(rows: PlanRenglon[], companyId: number, fechaIso: string, db: Db = this.prisma): Promise<{ proyectos: Map<number, ProyectoDelPlan>; ocupaciones: OcupacionDelDia[] }> {
+    const personas = [...new Set(rows.filter((r) => r.proyectoId && r.personaId).map((r) => r.personaId!))];
+    const proyectos = new Map<number, ProyectoDelPlan>();
+    const ocupaciones: OcupacionDelDia[] = [];
+    if (personas.length) {
+      const fechaCol = parseFechaIso(fechaIso);
+      const [actividades, planes] = await Promise.all([
+        db.activity.findMany({
+          where: {
+            companyId,
+            deletedAt: null,
+            cancelledAt: null,
+            projectId: { not: null },
+            estatus: { notIn: ['Cancelada', 'No cumplida'] },
+            AND: [
+              { OR: [{ responsableId: { in: personas } }, { assignees: { some: { userId: { in: personas }, retiradoAt: null, companyId } } }] },
+              { OR: queTocanElDia(fechaCol) },
+            ],
+          },
+          select: {
+            id: true, titulo: true, projectId: true, responsableId: true,
+            periodoInicio: true, periodoFin: true, fechaInicio: true, fechaMaxima: true, fechaAsignacion: true,
+            assignees: { where: { retiradoAt: null, companyId }, select: { userId: true } },
+          },
+        }),
+        db.planDiario.findMany({ where: { companyId, fecha: fechaCol, estado: { not: 'DEVUELTO' } }, select: { id: true, renglonesJson: true } }),
+      ]);
+      for (const a of actividades) {
+        if (!a.projectId || !actividadCubreFecha(a, fechaIso)) continue;
+        for (const personaId of new Set([a.responsableId, ...(a.assignees ?? []).map((x) => x.userId)])) {
+          if (personas.includes(personaId)) ocupaciones.push({ personaId, proyectoId: a.projectId, titulo: a.titulo, actividadId: a.id });
+        }
+      }
+      for (const p of planes) {
+        for (const r of normalizarRenglones(p.renglonesJson)) {
+          if (r.personaId && r.proyectoId && !r.actividadCreadaId && personas.includes(r.personaId)) {
+            ocupaciones.push({ personaId: r.personaId, proyectoId: r.proyectoId, titulo: r.actividad, actividadId: null, planId: p.id });
+          }
+        }
+      }
+    }
+    const ids = [...new Set([...rows.map((r) => r.proyectoId), ...ocupaciones.map((o) => o.proyectoId)])].filter((id): id is number => id != null);
+    if (ids.length) {
+      const filas = await db.operationalProject.findMany({ where: { companyId, id: { in: ids } }, select: { id: true, title: true, responsableId: true } });
+      for (const f of filas) proyectos.set(f.id, { id: f.id, nombre: f.title, responsableId: f.responsableId });
+    }
+    return { proyectos, ocupaciones };
+  }
+
+  /** Los planes como se enseñan: cada renglón con su persona, si choca, si falta ese día y lo que quien mira puede hacer. */
+  private async verPlanes<P extends { id: number; autorId: number; supervisorId: number; estado: string; renglonesJson?: unknown }>(
+    planes: P[],
+    ctx: { actor: SupervisionActor; users: UsuarioOrg[]; companyId: number; fechaIso: string },
+  ) {
+    const crudos = planes.map((p) => normalizarRenglones(p.renglonesJson));
+    const sueltos = await this.soltarCanceladas(crudos.flat(), ctx.companyId);
+    const agenda = await this.agendaDe(sueltos, ctx.companyId, ctx.fechaIso);
+    const personas = [...new Set(sueltos.map((r) => r.personaId).filter((id): id is number => id != null))];
+    const ausentes = personas.length ? await this.diasJustificados(personas, ctx.companyId, parseFechaIso(ctx.fechaIso)) : new Set<number>();
+    const porId = new Map(ctx.users.map((u) => [u.id, u]));
+    const nombres = new Map(ctx.users.map((u) => [u.id, u.nombre]));
+    const direccion = this.esDeDireccion(ctx.actor);
+    const todo = this.veTodo(ctx.actor);
+    let n = 0;
+    return planes.map((p, i) => {
+      const renglones = crudos[i].map((crudo) => {
+        const r = sueltos[n++];
+        const choque = r.actividadCreadaId ? null : choqueDe(r, { planId: p.id, autorId: p.autorId, nombres, ...agenda });
+        const puedoDecidir = Boolean(choque && (direccion || choque.deciden.some((d) => d.id === ctx.actor.id)));
+        return {
+          ...r,
+          proyectoNombre: (r.proyectoId && agenda.proyectos.get(r.proyectoId)?.nombre) || r.proyectoNombre,
+          personaAvatar: (r.personaId && porId.get(r.personaId)?.avatarUrl) || null,
+          /** Se programó y después se canceló su actividad: se puede volver a programar. */
+          seCancelo: Boolean(crudo.actividadCreadaId && !r.actividadCreadaId),
+          /** Ese día tiene permiso, vacaciones o falta justificada. */
+          ausente: r.personaId ? ausentes.has(r.personaId) : false,
+          choque: choque ? { ...choque, puedoDecidir } : null,
+        };
+      });
+      const programados = renglones.filter((r) => r.actividadCreadaId).length;
+      const estado = p.estado !== 'DEVUELTO' && renglones.length ? (programados === renglones.length ? 'PROGRAMADO' : 'ENVIADO') : p.estado;
+      const manda = todo || p.supervisorId === ctx.actor.id;
+      const suyo = p.autorId === ctx.actor.id;
+      return {
+        ...p,
+        estado: estado as P['estado'],
+        renglones,
+        acceso: {
+          programar: manda && estado === 'ENVIADO',
+          devolver: manda && !suyo && estado === 'ENVIADO' && !programados,
+          retomar: manda && estado === 'DEVUELTO',
+          editar: (manda || suyo) && estado !== 'DEVUELTO',
+          reenviar: suyo && !programados,
+        },
+      };
+    });
+  }
+
+  /** A los responsables que tienen que decidir si alguien se mueve: un aviso por proyecto, al llegar el plan. */
+  private async pedirQueDecidan(planId: number, autor: SupervisionActor, actor: SupervisionActor, fechaIso: string, rows: PlanRenglon[], users: UsuarioOrg[], companyId: number) {
+    const pendientes = rows.filter((r) => r.proyectoId && r.personaId && !r.actividadCreadaId && !r.mover);
+    if (!pendientes.length) return;
+    const agenda = await this.agendaDe(pendientes, companyId, fechaIso);
+    const nombres = new Map(users.map((u) => [u.id, u.nombre]));
+    const porQuien = new Map<number, string[]>();
+    for (const r of pendientes) {
+      const choque = choqueDe(r, { planId, autorId: autor.id, nombres, ...agenda });
+      if (!choque || choque.resuelto) continue;
+      const suyo = agenda.proyectos.get(r.proyectoId!)?.nombre ?? r.proyectoNombre;
+      for (const d of choque.deciden) {
+        if (d.id === actor.id) continue;
+        porQuien.set(d.id, [...(porQuien.get(d.id) ?? []), `${r.personaNombre || nombres.get(r.personaId!)}: está en «${choque.proyecto}» y lo piden en «${suyo}»`]);
+      }
+    }
+    for (const [userId, casos] of porQuien) {
+      await this.avisar(userId, {
+        type: 'WORKFLOW_PENDING',
+        title: casos.length > 1 ? `Decide si se mueven ${casos.length} personas` : 'Decide si se mueve de proyecto',
+        message: `${diaEnPalabras(fechaIso)}. ${casos.join('. ')}.`,
+        triggerUserId: actor.id,
+        relatedEntityId: planId,
+        companyId,
+        entityType: 'PlanDiario',
+        relatedUrl: `/erp/supervision?fecha=${fechaIso}`,
+      });
+    }
+  }
+
+  private async planDelSupervisor(id: number, actor: SupervisionActor, companyId: number) {
     const plan = await this.prisma.planDiario.findFirst({ where: { id, companyId } });
     if (!plan) throw new NotFoundException('No encontré ese plan.');
-    if (plan.supervisorId !== actorId) {
+    if (plan.supervisorId !== actor.id && !this.veTodo(actor)) {
       throw new ForbiddenException('Solo el supervisor de ese plan puede cambiarlo.');
     }
     return plan;
@@ -365,8 +688,8 @@ export class SupervisionService {
   async programarPlan(sesion: Sesion, companyId: number | null, id: number) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
-    const plan = await this.planDelSupervisor(id, actor.id, tenantId);
-    if (normalizarRenglones(plan.renglonesJson).some(r => !r.actividadCreadaId)) {
+    const plan = await this.planDelSupervisor(id, actor, tenantId);
+    if ((await this.soltarCanceladas(normalizarRenglones(plan.renglonesJson), tenantId)).some(r => !r.actividadCreadaId)) {
       throw new BadRequestException('Usa Programar o Programar todo para crear las actividades antes de marcar el plan como programado.');
     }
     return this.prisma.planDiario.update({
@@ -378,15 +701,15 @@ export class SupervisionService {
   async devolverPlan(sesion: Sesion, companyId: number | null, id: number, nota?: string) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
-    const plan = await this.planDelSupervisor(id, actor.id, tenantId);
-    if (normalizarRenglones(plan.renglonesJson).some(r => r.actividadCreadaId)) {
+    const plan = await this.planDelSupervisor(id, actor, tenantId);
+    if ((await this.soltarCanceladas(normalizarRenglones(plan.renglonesJson), tenantId)).some(r => r.actividadCreadaId)) {
       throw new BadRequestException('El plan tiene actividades programadas. Ajusta esas actividades antes de devolverlo.');
     }
     const notaSupervisor = String(nota ?? '').trim() || null;
     const updated = await this.prisma.planDiario.update({
       where: { id, companyId: tenantId, estado: plan.estado, updatedAt: plan.updatedAt },
       data: { estado: 'DEVUELTO', notaSupervisor },
-    });
+    }).catch(cambioMientras);
     await this.avisar(plan.autorId, {
       type: 'WORKFLOW_PENDING',
       title: 'Plan de mañana devuelto',
@@ -397,8 +720,229 @@ export class SupervisionService {
       relatedEntityId: plan.id,
       companyId: tenantId,
       entityType: 'PlanDiario',
+      relatedUrl: `/erp/supervision?fecha=${plan.fecha.toISOString().slice(0, 10)}`,
     });
     return updated;
+  }
+
+  /** Lo devolvió por error: el plan vuelve a estar por programar, tal como llegó. */
+  async retomarPlan(sesion: Sesion, companyId: number | null, id: number) {
+    const tenantId = requireCompanyId(companyId);
+    const actor = await this.resolveActor(sesion, tenantId);
+    const plan = await this.planDelSupervisor(id, actor, tenantId);
+    if (plan.estado !== 'DEVUELTO') throw new BadRequestException('Ese plan no está devuelto.');
+    const updated = await this.prisma.planDiario.update({
+      where: { id, companyId: tenantId, estado: 'DEVUELTO', updatedAt: plan.updatedAt },
+      data: { estado: 'ENVIADO', notaSupervisor: null },
+    }).catch(cambioMientras);
+    await this.avisar(plan.autorId, {
+      type: 'WORKFLOW_PENDING',
+      title: 'Tu plan ya no está devuelto',
+      message: `${actor.nombre} lo retomó como lo mandaste: no tienes que volver a mandarlo.`,
+      triggerUserId: actor.id,
+      relatedEntityId: plan.id,
+      companyId: tenantId,
+      entityType: 'PlanDiario',
+      relatedUrl: `/erp/supervision?fecha=${plan.fecha.toISOString().slice(0, 10)}`,
+    });
+    return updated;
+  }
+
+  /** Cambia los renglones de un plan sin pisar a quien lo esté cambiando a la vez: bloquea la fila y vuelve a leer. */
+  private async cambiarRenglones(
+    planId: number,
+    actor: SupervisionActor,
+    companyId: number,
+    cambio: (rows: PlanRenglon[], plan: { autorId: number; supervisorId: number; fecha: Date }, tx: Prisma.TransactionClient) => Promise<PlanRenglon[]> | PlanRenglon[],
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.planDiario.updateMany({ where: { id: planId, companyId }, data: { updatedAt: new Date() } });
+      const plan = await tx.planDiario.findFirst({ where: { id: planId, companyId } });
+      if (!plan) throw new NotFoundException('No encontré ese plan.');
+      const antes = await this.soltarCanceladas(this.renglonesDePlan(plan), companyId, tx);
+      const renglones = await cambio(antes, plan, tx);
+      const estado = renglones.length && renglones.every((r) => r.actividadCreadaId) ? 'PROGRAMADO' : plan.estado === 'DEVUELTO' ? 'DEVUELTO' : 'ENVIADO';
+      return tx.planDiario.update({
+        where: { id: plan.id, companyId },
+        data: { renglonesJson: renglones as unknown as Prisma.InputJsonValue, texto: textoResumenDeRenglones(renglones), estado },
+      });
+    });
+  }
+
+  /** Agrega un renglón a un plan que ya llegó, o corrige uno que falta programar. Lo hace quien lo mandó o quien lo programa. */
+  async guardarRenglon(sesion: Sesion, companyId: number | null, planId: number, crudo: unknown) {
+    const tenantId = requireCompanyId(companyId);
+    const actor = await this.resolveActor(sesion, tenantId);
+    const [nuevo] = normalizarRenglones([crudo ?? {}]);
+    if (!nuevo || nuevo.actividad.length < 3) throw new BadRequestException('Escribe qué se va a hacer.');
+    let autorId = actor.id;
+    const plan = await this.cambiarRenglones(planId, actor, tenantId, async (rows, p, tx) => {
+      autorId = p.autorId;
+      this.puedeTocarPlan(actor, p);
+      const estaba = rows.find((r) => r.id === nuevo.id);
+      if (estaba?.actividadCreadaId) throw new BadRequestException('Ese renglón ya está programado: cámbialo en su actividad.');
+      if (!estaba && rows.length >= 200) throw new BadRequestException('El plan admite hasta 200 renglones.');
+      await this.validarReferenciasRenglones([nuevo], [p.autorId, actor.id], tenantId, tx);
+      const listo = { ...nuevo, actividadCreadaId: null, mover: decisionQueSigue(nuevo, rows) };
+      return estaba ? rows.map((r) => (r.id === listo.id ? listo : r)) : [...rows, listo];
+    });
+    if (plan.estado === 'DEVUELTO') return { ok: true };
+    const fechaIso = plan.fecha.toISOString().slice(0, 10);
+    const users = await this.usuariosEmpresa(tenantId);
+    const autor = await this.resolveActor({ id: autorId }, tenantId).catch(() => actor);
+    if (autorId === actor.id && plan.supervisorId !== actor.id) {
+      await this.avisar(plan.supervisorId, {
+        type: 'WORKFLOW_PENDING',
+        title: 'Cambió un plan',
+        message: `${actor.nombre} ajustó su plan del ${diaEnPalabras(fechaIso)}: ${nuevo.actividad}.`,
+        triggerUserId: actor.id,
+        relatedEntityId: plan.id,
+        companyId: tenantId,
+        entityType: 'PlanDiario',
+        relatedUrl: `/erp/supervision?fecha=${fechaIso}`,
+      });
+    }
+    await this.pedirQueDecidan(plan.id, autor, actor, fechaIso, this.renglonesDePlan(plan).filter((r) => r.id === nuevo.id), users, tenantId);
+    return { ok: true };
+  }
+
+  async quitarRenglon(sesion: Sesion, companyId: number | null, planId: number, renglonId: string) {
+    const tenantId = requireCompanyId(companyId);
+    const actor = await this.resolveActor(sesion, tenantId);
+    await this.cambiarRenglones(planId, actor, tenantId, (rows, p) => {
+      this.puedeTocarPlan(actor, p);
+      const r = rows.find((x) => x.id === renglonId);
+      if (!r) throw new NotFoundException('No encontré ese renglón: quizá ya lo quitaron.');
+      if (r.actividadCreadaId) throw new BadRequestException('Ese renglón ya está programado: cancela su actividad.');
+      if (rows.length === 1) throw new BadRequestException('Es el único renglón del plan. Cámbialo, o devuelve el plan.');
+      return rows.filter((x) => x.id !== renglonId);
+    });
+    return { ok: true };
+  }
+
+  private puedeTocarPlan(actor: SupervisionActor, plan: { autorId: number; supervisorId: number }) {
+    if (plan.autorId !== actor.id && plan.supervisorId !== actor.id && !this.veTodo(actor)) {
+      throw new ForbiddenException('Solo quien mandó este plan o quien lo programa puede cambiarlo.');
+    }
+  }
+
+  /** El responsable de uno de los dos proyectos dice si la persona se mueve. Se puede cambiar mientras no se programe. */
+  async decidirMover(sesion: Sesion, companyId: number | null, planId: number, renglonId: string, si: boolean) {
+    const tenantId = requireCompanyId(companyId);
+    const actor = await this.resolveActor(sesion, tenantId);
+    const users = await this.usuariosEmpresa(tenantId);
+    const nombres = new Map(users.map((u) => [u.id, u.nombre]));
+    let caso: { r: PlanRenglon; choque: Choque } | null = null;
+    const plan = await this.cambiarRenglones(planId, actor, tenantId, async (rows, p, tx) => {
+      const r = rows.find((x) => x.id === renglonId);
+      if (!r) throw new NotFoundException('No encontré ese renglón: quizá ya lo cambiaron.');
+      if (r.actividadCreadaId) throw new BadRequestException('Ya está programado: cámbialo en su actividad.');
+      const agenda = await this.agendaDe([r], tenantId, p.fecha.toISOString().slice(0, 10), tx);
+      const choque = choqueDe(r, { planId, autorId: p.autorId, nombres, ...agenda });
+      if (!choque) throw new BadRequestException('Ya no choca con otro proyecto: no hay nada que decidir.');
+      if (!this.esDeDireccion(actor) && !choque.deciden.some((d) => d.id === actor.id)) {
+        throw new ForbiddenException('Solo lo deciden los responsables de los dos proyectos.');
+      }
+      caso = { r, choque };
+      return rows.map((x) => (x.id === renglonId ? { ...x, mover: { si, porId: actor.id, por: actor.nombre, en: new Date().toISOString() } } : x));
+    });
+    const { r, choque } = caso!;
+    const fechaIso = plan.fecha.toISOString().slice(0, 10);
+    const quien = r.personaNombre || nombres.get(r.personaId!) || 'La persona';
+    const interesados = new Set([plan.autorId, plan.supervisorId, ...choque.deciden.map((d) => d.id)]);
+    interesados.delete(actor.id);
+    for (const userId of interesados) {
+      await this.avisar(userId, {
+        type: 'WORKFLOW_PENDING',
+        title: si ? `${quien} sí se mueve` : `${quien} no se mueve`,
+        message: si
+          ? `${actor.nombre} aceptó que el ${diaEnPalabras(fechaIso)} vaya a «${r.actividad}». Ya se puede programar.`
+          : `${actor.nombre} pidió que el ${diaEnPalabras(fechaIso)} se quede en «${choque.proyecto}». Hay que poner a otra persona en «${r.actividad}».`,
+        triggerUserId: actor.id,
+        relatedEntityId: plan.id,
+        companyId: tenantId,
+        entityType: 'PlanDiario',
+        relatedUrl: `/erp/supervision?fecha=${fechaIso}`,
+      });
+    }
+    return { ok: true };
+  }
+
+  /** «Recordar» a quien no ha mandado su plan. Si se le avisó hace menos de diez minutos no se repite. */
+  async recordarPlan(sesion: Sesion, companyId: number | null, body: { autorId?: number; fecha?: string }) {
+    const tenantId = requireCompanyId(companyId);
+    const actor = await this.resolveActor(sesion, tenantId);
+    const fechaIso = body?.fecha?.trim() || (await this.mananaHabil(tenantId));
+    const fechaCol = parseFechaIso(fechaIso);
+    const users = await this.usuariosEmpresa(tenantId);
+    const destino = this.coordinadoresDe(actor, users).find((u) => u.id === Number(body?.autorId));
+    if (!destino) throw new ForbiddenException('Solo puedes recordarle el plan a quien te lo manda a ti.');
+    const ya = await this.prisma.planDiario.findFirst({ where: { companyId: tenantId, autorId: destino.id, fecha: fechaCol } });
+    if (ya) throw new BadRequestException(`${destino.nombre} ya mandó su plan. Actualiza la pantalla.`);
+    const ultimo = (await this.ultimoRecordatorio([destino.id], fechaIso, tenantId)).get(destino.id);
+    if (ultimo && Date.now() - ultimo.getTime() < 10 * 60_000) return { recordadoAt: ultimo, yaEstaba: true };
+    const llego = await this.avisar(destino.id, {
+      type: 'WORKFLOW_PENDING',
+      title: 'Falta tu plan de mañana',
+      message: `${actor.nombre} espera saber qué hará tu gente el ${diaEnPalabras(fechaIso)}.`,
+      triggerUserId: actor.id,
+      relatedEntityId: Number(fechaIso.replace(/-/g, '')),
+      companyId: tenantId,
+      entityType: 'PlanDiario',
+      relatedUrl: `/erp/supervision?fecha=${fechaIso}`,
+    });
+    if (!llego) throw new BadRequestException(`No le pudimos avisar a ${destino.nombre}. Dile por el chat.`);
+    return { recordadoAt: new Date(), yaEstaba: false };
+  }
+
+  /** «Separar en renglones»: propone, no guarda. Sin IA parte por líneas y busca los nombres. */
+  async separarTexto(sesion: Sesion, companyId: number | null, body: { texto?: string; autorId?: number | null }) {
+    const tenantId = requireCompanyId(companyId);
+    const actor = await this.resolveActor(sesion, tenantId);
+    const texto = String(body?.texto ?? '').trim();
+    if (texto.length < 3) throw new BadRequestException('Pega o dicta el plan primero.');
+    if (texto.length > 6000) throw new BadRequestException('Es mucho texto para un solo plan: pégalo por partes.');
+    const users = await this.usuariosEmpresa(tenantId);
+    if (!this.veTodo(actor) && !this.puedeMandarPlan(actor, users)) {
+      throw new ForbiddenException('Solo quien tiene gente a cargo o es encargado de área puede armar el plan.');
+    }
+    const autor = users.find((u) => u.id === Number(body?.autorId)) ?? actor;
+    const alcance = new Set([...this.alcanceDe(autor, users), ...this.alcanceDe(actor, users)]);
+    const catalogo: CatalogoPlan = {
+      personas: users.filter((u) => alcance.has(u.id)).map((u) => ({ id: u.id, nombre: u.nombre, puesto: u.puesto })),
+      ...(await this.deQuePuedeSer(tenantId)),
+    };
+    try {
+      if (!this.claude?.disponible()) throw new Error('IA no disponible');
+      const { datos } = await this.claude.json<SalidaPlanIa>({
+        ...peticionPlan(texto, catalogo),
+        proceso: 'supervision-plan',
+        companyId: tenantId,
+        modelo: process.env.ANTHROPIC_PLAN_MODEL || CONFIG_PLAN.modelo,
+      });
+      const renglones = renglonesDeIa(datos, catalogo);
+      if (renglones.length) return { conIa: true, renglones };
+    } catch (error) {
+      this.logger.warn(`[supervision-plan] sin IA, se parte por líneas: ${error instanceof Error ? error.message : 'error'}`);
+    }
+    return { conIa: false, renglones: renglonesPorLineas(texto, catalogo) };
+  }
+
+  /** Proyectos y clientes de servicio de los que puede ser un renglón. Solo nombres: lo elige quien planea, tenga o no ese módulo. */
+  private async deQuePuedeSer(companyId: number): Promise<Pick<CatalogoPlan, 'proyectos' | 'clientes'>> {
+    const [proyectos, clientes] = await Promise.all([
+      this.prisma.operationalProject.findMany({
+        where: { companyId, deletedAt: null, status: { in: ['ACTIVE', 'PLANNED', 'ON_HOLD'] } },
+        select: { id: true, title: true, client: { select: { name: true } } },
+        orderBy: { title: 'asc' },
+        take: 200,
+      }),
+      this.prisma.serviceClient.findMany({ where: { companyId, isActive: true, ...EN_SERVICIOS }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 200 }),
+    ]);
+    return {
+      proyectos: proyectos.map((p) => ({ id: p.id, nombre: p.title, cliente: p.client?.name ?? null })),
+      clientes: clientes.map((c) => ({ id: c.id, nombre: c.name })),
+    };
   }
 
   private async diasJustificados(ids: number[], companyId: number, fecha: Date): Promise<Set<number>> {
@@ -418,6 +962,7 @@ export class SupervisionService {
 
   private async armarResumenPersonas(supervisorId: number, companyId: number, fechaIso: string) {
     const jornadaEmpresa = (await this.parametros?.jornada(companyId).catch(() => null)) ?? null;
+    const ahora = new Date();
     const fechaCol = parseFechaIso(fechaIso);
     const users = await this.usuariosEmpresa(companyId);
     const arbol = subarbolIds(supervisorId, users);
@@ -427,25 +972,19 @@ export class SupervisionService {
       if (sinActividades(u)) arbol.delete(u.id);
     }
     const ids = [...arbol];
-    if (!ids.length) {
-      return {
-        personas: [] as Array<{ userId: number; nombre: string; programadas: number; terminadas: number; en_revision: number; no_cumplidas: number; sin_empezar: number; en_curso: number; checo: boolean; retardo: boolean; minutosTarde: number; falta: boolean; actividades: Array<{ id: number; titulo: string; estatus: string; bucket: string }> }>,
-        totales: {
-          programadas: 0,
-          terminadas: 0,
-          en_revision: 0,
-          no_cumplidas: 0,
-          sin_empezar: 0,
-          en_curso: 0,
-          checadas: 0,
-          retardos: 0,
-          faltas: 0,
-        },
-      };
-    }
+    if (!ids.length) return { personas: [] as PersonaDelCierre[], totales: { ...SIN_TOTALES } };
 
     const actividades = await this.prisma.activity.findMany({
-      where: { companyId, deletedAt: null, cancelledAt: null, OR: [{ responsableId: { in: ids } }, { assignees: { some: { userId: { in: ids }, retiradoAt: null, companyId } } }], estatus: { not: { equals: 'Cancelada' } } },
+      where: {
+        companyId,
+        deletedAt: null,
+        cancelledAt: null,
+        estatus: { not: { equals: 'Cancelada' } },
+        AND: [
+          { OR: [{ responsableId: { in: ids } }, { assignees: { some: { userId: { in: ids }, retiradoAt: null, companyId } } }] },
+          { OR: queTocanElDia(fechaCol) },
+        ],
+      },
       select: {
         id: true,
         titulo: true,
@@ -461,6 +1000,7 @@ export class SupervisionService {
       },
     });
     const delDia = actividades.filter((a) => actividadCubreFecha(a, fechaIso));
+    const planeadas = await this.actividadesDePlanes(companyId, fechaCol);
 
     const entradas = await this.prisma.attendance.findMany({
       where: { companyId, userId: { in: ids }, workDate: fechaCol, type: 'entrada' },
@@ -472,24 +1012,7 @@ export class SupervisionService {
     const justificados = await this.diasJustificados(ids, companyId, fechaCol);
     const entradaPorUser = new Map(entradas.map((e) => [e.userId, e.timestamp]));
 
-    const porPersona = new Map<
-      number,
-      {
-        userId: number;
-        nombre: string;
-        programadas: number;
-        terminadas: number;
-        en_revision: number;
-        no_cumplidas: number;
-        sin_empezar: number;
-        en_curso: number;
-        checo: boolean;
-        retardo: boolean;
-        minutosTarde: number;
-        falta: boolean;
-        actividades: Array<{ id: number; titulo: string; estatus: string; bucket: string }>;
-      }
-    >();
+    const porPersona = new Map<number, PersonaDelCierre>();
 
     for (const id of ids) {
       const u = users.find((x) => x.id === id);
@@ -497,16 +1020,20 @@ export class SupervisionService {
       porPersona.set(id, {
         userId: id,
         nombre: u.nombre,
+        puesto: u.puesto,
+        avatarUrl: u.avatarUrl ?? null,
         programadas: 0,
         terminadas: 0,
         en_revision: 0,
         no_cumplidas: 0,
         sin_empezar: 0,
         en_curso: 0,
+        fuera_de_plan: 0,
         checo: false,
         retardo: false,
         minutosTarde: 0,
         falta: false,
+        justificado: justificados.has(id),
         actividades: [],
       });
     }
@@ -520,7 +1047,9 @@ export class SupervisionService {
       const evidencia = a.activityEvidences?.find((e) => e.userId === userId);
       const asignado = a.assignees?.find((x) => x.userId === userId);
       const bucket = clasificarEstatusActividad(a.estatus, evidencia, asignado?.inicioRealAt);
-      row.actividades.push({ id: a.id, titulo: a.titulo, estatus: a.estatus, bucket });
+      const fuera = !planeadas.has(a.id) && Boolean(a.fechaAsignacion) && workDateKey(a.fechaAsignacion) === fechaIso;
+      if (fuera) row.fuera_de_plan += 1;
+      row.actividades.push({ id: a.id, titulo: a.titulo, estatus: a.estatus, bucket, fuera });
       if (bucket === 'terminada') row.terminadas += 1;
       else if (bucket === 'en_revision') row.en_revision += 1;
       else if (bucket === 'no_cumplida') row.no_cumplidas += 1;
@@ -553,7 +1082,7 @@ export class SupervisionService {
       }
       const diaSemana = parseFechaIso(fechaIso).getUTCDay();
       const laborable = citado?.programado || !horario.diasLaborables?.length || horario.diasLaborables.includes(diaSemana);
-      row.falta = Boolean(laborable && horario.entrada && !entrada && !justificados.has(id));
+      row.falta = Boolean(laborable && horario.entrada && !entrada && !justificados.has(id) && yaDebiaLlegar(fechaIso, horario, ahora));
     }
 
     const personas = [...porPersona.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -565,61 +1094,70 @@ export class SupervisionService {
         acc.no_cumplidas += p.no_cumplidas;
         acc.sin_empezar += p.sin_empezar;
         acc.en_curso += p.en_curso;
+        acc.fuera_de_plan += p.fuera_de_plan;
         if (p.checo) acc.checadas += 1;
         if (p.retardo) acc.retardos += 1;
         if (p.falta) acc.faltas += 1;
         return acc;
       },
-      {
-        programadas: 0,
-        terminadas: 0,
-        en_revision: 0,
-        no_cumplidas: 0,
-        sin_empezar: 0,
-        en_curso: 0,
-        checadas: 0,
-        retardos: 0,
-        faltas: 0,
-      },
+      { ...SIN_TOTALES },
     );
     return { personas, totales };
+  }
+
+  /** Las actividades que salieron de un plan de ese día. */
+  private async actividadesDePlanes(companyId: number, fechaCol: Date): Promise<Set<number>> {
+    const planes = await this.prisma.planDiario.findMany({ where: { companyId, fecha: fechaCol }, select: { renglonesJson: true } });
+    return new Set(planes.flatMap((p) => normalizarRenglones(p.renglonesJson).map((r) => r.actividadCreadaId)).filter((id): id is number => id != null));
   }
 
   async resumenCierre(sesion: Sesion, companyId: number | null, fecha?: string) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
     const fechaIso = fecha?.trim() || workDateKey(new Date());
-    parseFechaIso(fechaIso);
     const fechaCol = parseFechaIso(fechaIso);
+    const horaCierre = await this.horaDeAviso('avisos.cierre_hora', tenantId);
+    const users = await this.usuariosEmpresa(tenantId);
 
-    if (actor.roleKey === ROLES.CEO) {
+    if (this.veTodo(actor)) {
       const cierres = await this.prisma.cierreDiario.findMany({
         where: { companyId: tenantId, fecha: fechaCol },
         include: { supervisor: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
         orderBy: { createdAt: 'desc' },
       });
-      return { rol: 'direccion' as const, fecha: fechaIso, cierres };
+      // Lo que falta por entregar se ve como va, para no esperar a la noche.
+      const entregaron = new Set(cierres.map((c) => c.supervisorId));
+      const pendientes = [];
+      for (const s of users.filter((u) => u.roleKey === ROLES.DIR_OPERACIONES && !entregaron.has(u.id))) {
+        const { personas, totales } = await this.armarResumenPersonas(s.id, tenantId, fechaIso);
+        pendientes.push({ supervisor: { id: s.id, nombre: s.nombre, avatarUrl: s.avatarUrl ?? null }, personas, totales });
+      }
+      return { rol: 'direccion' as const, fecha: fechaIso, horaCierre, cierres, pendientes };
     }
 
-    const users = await this.usuariosEmpresa(tenantId);
-    const esSupervisor = actor.roleKey === ROLES.DIR_OPERACIONES;
-    if (!esSupervisor) {
-      throw new ForbiddenException('Solo el supervisor puede ver el cierre del día.');
+    const entrega = actor.roleKey === ROLES.DIR_OPERACIONES;
+    if (!entrega && !esJefe(actor.id, users)) {
+      throw new ForbiddenException('El cierre del día lo ve quien tiene gente a cargo.');
     }
 
     const { personas, totales } = await this.armarResumenPersonas(actor.id, tenantId, fechaIso);
-    const cierre = await this.prisma.cierreDiario.findFirst({
-      where: { companyId: tenantId, supervisorId: actor.id, fecha: fechaCol },
-    });
+    const cierre = entrega
+      ? await this.prisma.cierreDiario.findFirst({ where: { companyId: tenantId, supervisorId: actor.id, fecha: fechaCol } })
+      : null;
     const planVsReal = await this.compararPlanVsReal(actor.id, tenantId, fechaIso, personas);
     return {
       rol: 'supervisor' as const,
       fecha: fechaIso,
+      horaCierre,
       personas,
       totales,
       planVsReal,
       cierre,
-      puedeEntregar: !cierre,
+      /** Un encargado ve cómo cerró su gente; el cierre a dirección lo entrega el supervisor general. */
+      soloLectura: !entrega,
+      puedeEntregar: entrega && !cierre,
+      /** Ya entregado: se puede corregir el comentario y volver a entregarlo. */
+      puedeCorregir: entrega && Boolean(cierre),
     };
   }
 
@@ -630,15 +1168,16 @@ export class SupervisionService {
   ) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
-    const users = await this.usuariosEmpresa(tenantId);
     if (actor.roleKey !== ROLES.DIR_OPERACIONES) {
       throw new ForbiddenException('Solo el supervisor puede entregar el cierre a dirección.');
     }
     const fechaIso = body?.fecha?.trim() || workDateKey(new Date());
     const fechaCol = parseFechaIso(fechaIso);
+    if (fechaIso > workDateKey(new Date())) throw new BadRequestException('Ese día todavía no llega.');
     const { personas, totales } = await this.armarResumenPersonas(actor.id, tenantId, fechaIso);
     const comentario = String(body?.comentario ?? '').trim() || null;
     const resumenJson = { personas, totales };
+    const previo = await this.prisma.cierreDiario.findFirst({ where: { companyId: tenantId, supervisorId: actor.id, fecha: fechaCol } });
     const cierre = await this.prisma.cierreDiario.upsert({
       where: { companyId: tenantId, supervisorId_fecha: { supervisorId: actor.id, fecha: fechaCol } },
       create: {
@@ -662,12 +1201,13 @@ export class SupervisionService {
     for (const ceo of direccion.filter(esCuentaRealParaAviso)) {
       await this.avisar(ceo.id, {
         type: 'WORKFLOW_PENDING',
-        title: 'Cierre del día',
-        message: `${actor.nombre} entregó el cierre del ${fechaIso}.`,
+        title: previo ? 'Cierre del día corregido' : 'Cierre del día',
+        message: `${actor.nombre} ${previo ? 'corrigió' : 'entregó'} el cierre del ${fechaIso}.`,
         triggerUserId: actor.id,
         relatedEntityId: cierre.id,
         companyId: tenantId,
         entityType: 'CierreDiario',
+        relatedUrl: `/erp/supervision?vista=cierre&fecha=${fechaIso}`,
       });
     }
     return { ...cierre, fecha: fechaIso, resumen: resumenJson };
@@ -693,10 +1233,7 @@ export class SupervisionService {
   /** Siguiente día hábil de la empresa: sin fines de semana ni festivos en que no se trabaja. */
   private async mananaHabil(companyId: number | null, desdeIso?: string): Promise<string> {
     const desde = desdeIso?.trim() || workDateKey(new Date());
-    // Tres semanas alcanzan para cualquier puente (fin de año incluido).
-    const proximos = await leerFestivos(this.prisma, companyId, sumaDias(desde, 1), sumaDias(desde, 21)).catch(() => []);
-    const libres = proximos.filter((f) => f.modo === 'NO_SE_LABORA').map((f) => f.fecha);
-    return mananaIso(desde, libres);
+    return mananaIso(desde, await diasSinLaborar(this.prisma, companyId, desde));
   }
 
   /** Expuesto para pruebas. Con `soloALaHora` (la tarea programada) solo avisa a las empresas cuya hora cae en esta vuelta. */
@@ -733,11 +1270,12 @@ export class SupervisionService {
         await this.avisar(u.id, {
           type: 'WORKFLOW_PENDING',
           title: 'Falta tu plan de mañana',
-          message: `Antes de las 18:00 manda a tu supervisor qué hará tu gente el ${manana}.`,
+          message: `Antes de las 18:00 manda a tu supervisor qué hará tu gente el ${diaEnPalabras(manana)}.`,
           triggerUserId: s.id,
           relatedEntityId: Number(manana.replace(/-/g, '')),
           companyId,
           entityType: 'PlanDiario',
+          relatedUrl: `/erp/supervision?fecha=${manana}`,
         });
         avisos += 1;
       }
@@ -747,7 +1285,6 @@ export class SupervisionService {
 
   /** Expuesto para pruebas. Con `soloALaHora` (la tarea programada) solo avisa a las empresas cuya hora cae en esta vuelta. */
   async recordarCierreDia(ahora = new Date(), opciones: { soloALaHora?: boolean } = {}): Promise<number> {
-    if ([0, 6].includes(workClock(ahora).weekday)) return 0;
     if ([0, 6].includes(workClock(ahora).weekday)) return 0;
     const hoy = workDateKey(ahora);
     const fechaCol = parseFechaIso(hoy);
@@ -778,6 +1315,7 @@ export class SupervisionService {
         relatedEntityId: Number(hoy.replace(/-/g, '')),
         companyId,
         entityType: 'CierreDiario',
+        relatedUrl: `/erp/supervision?vista=cierre&fecha=${hoy}`,
       });
       avisos += 1;
     }
@@ -846,16 +1384,19 @@ export class SupervisionService {
   ) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
+    const direccion = this.esDeDireccion(actor);
+    const users = await this.usuariosEmpresa(tenantId);
+    const nombres = new Map(users.map((u) => [u.id, u.nombre]));
     const resultado = await this.prisma.$transaction(async tx => {
       // Bloquea la fila y vuelve a leer: dos solicitudes no pueden crear la misma actividad.
       const bloqueado = await tx.planDiario.updateMany({
-        where: { id: planId, companyId: tenantId, supervisorId: actor.id, estado: { not: 'DEVUELTO' } },
-        data: { supervisorId: actor.id },
+        where: { id: planId, companyId: tenantId, ...(this.veTodo(actor) ? {} : { supervisorId: actor.id }), estado: { not: 'DEVUELTO' } },
+        data: { updatedAt: new Date() },
       });
       if (bloqueado.count !== 1) throw new ForbiddenException('No puedes programar este plan o fue devuelto.');
-      const plan = await tx.planDiario.findFirst({ where: { id: planId, companyId: tenantId, supervisorId: actor.id } });
+      const plan = await tx.planDiario.findFirst({ where: { id: planId, companyId: tenantId } });
       if (!plan) throw new NotFoundException('No encontré ese plan.');
-      const renglones = this.renglonesDePlan(plan);
+      const renglones = await this.soltarCanceladas(this.renglonesDePlan(plan), tenantId, tx);
       const idx = renglones.findIndex((r) => r.id === renglonId);
       if (idx < 0) throw new NotFoundException('No encontré ese renglón.');
       const r = renglones[idx];
@@ -864,12 +1405,21 @@ export class SupervisionService {
       if (r.actividadCreadaId) {
         return { actividadId: r.actividadCreadaId, renglon: r, yaExistia: true };
       }
-      await this.validarReferenciasRenglones([r], plan.autorId, tenantId, tx);
+      await this.validarReferenciasRenglones([r], [plan.autorId, plan.supervisorId, actor.id], tenantId, tx);
       const fechaIso = plan.fecha.toISOString().slice(0, 10);
+      // Ya está ese día en otro proyecto: solo pasa si lo decidió un responsable de los dos, o lo programa él (o dirección).
+      const agenda = await this.agendaDe([r], tenantId, fechaIso, tx);
+      const choque = choqueDe(r, { planId, autorId: plan.autorId, nombres, ...agenda });
+      if (choque && !choque.resuelto && !direccion && !choque.deciden.some((d) => d.id === actor.id)) {
+        throw new ConflictException(porQueNoSeMueve(r.personaNombre || nombres.get(r.personaId) || '', choque, fechaIso));
+      }
+      const desde = horaDe(r.horarioEstimado);
+      const horario = r.horarioFin && desde ? `${desde} a ${r.horarioFin}` : r.horarioEstimado;
+      const minutos = minutosEntre(desde, horaDe(r.horarioFin));
       const indicaciones = [
         r.como ? `Cómo/alcance: ${r.como}` : '',
         r.porque ? `Por qué/objetivo: ${r.porque}` : '',
-        r.horarioEstimado ? `Horario estimado: ${r.horarioEstimado}` : '',
+        horario ? `Horario estimado: ${horario}` : '',
         r.clienteNombre ? `Cliente: ${r.clienteNombre}` : '',
         r.proyectoNombre ? `Proyecto: ${r.proyectoNombre}` : '',
       ]
@@ -886,9 +1436,11 @@ export class SupervisionService {
           creadoPorId: actor.id,
           clientId: r.clienteId ?? undefined,
           projectId: r.proyectoId ?? undefined,
-          fechaInicio: `${fechaIso}T09:00:00-06:00`,
+          // La hora del renglón; antes todas nacían a las 9:00 aunque el plan dijera otra.
+          fechaInicio: `${fechaIso}T${desde ?? '09:00'}:00-06:00`,
           periodoInicio: fechaIso,
           periodoFin: fechaIso,
+          ...(minutos ? { tiempoEstimadoMin: Math.min(minutos, 720) } : {}),
           prioridad,
           estatus: 'Pendiente',
         } as any,
@@ -899,26 +1451,39 @@ export class SupervisionService {
       await tx.planDiario.update({
         where: { id: plan.id, companyId: tenantId },
         data: {
-          renglonesJson: renglones,
+          renglonesJson: renglones as unknown as Prisma.InputJsonValue,
           texto: textoResumenDeRenglones(renglones),
-          estado: 'PROGRAMADO',
+          // «Programado» es el plan completo: con un solo renglón listo se daba por terminado y los demás se perdían de vista.
+          estado: renglones.every((x) => x.actividadCreadaId) ? 'PROGRAMADO' : 'ENVIADO',
         },
       });
-      return { actividadId: creada.id, renglon: renglones[idx], yaExistia: false, creada };
+      const otro = choque ? agenda.proyectos.get(choque.proyectoId)?.responsableId ?? null : null;
+      const avisarA = otro && otro !== actor.id && otro !== plan.autorId && otro !== r.mover?.porId ? otro : null;
+      return { actividadId: creada.id, renglon: renglones[idx], yaExistia: false, creada, choque, avisarA, fechaIso };
     }, { timeout: 30000 });
     if ('creada' in resultado && resultado.creada) {
       await this.activities.publicarActividadCreada(resultado.creada, tenantId).catch(e => this.logger.warn(`No se pudo avisar la actividad: ${String(e)}`));
+      const { choque, avisarA, renglon, fechaIso } = resultado;
+      if (choque && avisarA && fechaIso) {
+        const quien = renglon.personaNombre || nombres.get(renglon.personaId!) || 'Una persona de tu proyecto';
+        await this.avisar(avisarA, {
+          type: 'WORKFLOW_PENDING',
+          title: `${quien} también va a otro proyecto`,
+          message: `El ${diaEnPalabras(fechaIso)} va a «${renglon.actividad}». Ese día tiene «${choque.titulo}» en «${choque.proyecto}»: si no le da tiempo, cámbiala de día o de persona.`,
+          triggerUserId: actor.id,
+          relatedEntityId: choque.actividadId ?? resultado.actividadId,
+          companyId: tenantId,
+          entityType: 'Activity',
+          relatedUrl: choque.actividadId ? `/erp/actividades/${choque.actividadId}` : `/erp/supervision?fecha=${fechaIso}`,
+        });
+      }
     }
     return { actividadId: resultado.actividadId, renglon: resultado.renglon, yaExistia: resultado.yaExistia };
   }
 
-  private async validarReferenciasRenglones(rows: PlanRenglon[], autorId: number, companyId: number, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+  private async validarReferenciasRenglones(rows: PlanRenglon[], quienes: number[], companyId: number, db: Db = this.prisma) {
     const users = await this.usuariosEmpresa(companyId);
-    const equipo = subarbolIds(autorId, users);
-    equipo.add(autorId);
-    for (const user of users) {
-      if (sinActividades(user)) equipo.delete(user.id);
-    }
+    const equipo = new Set(users.filter((u) => quienes.includes(u.id)).flatMap((u) => [...this.alcanceDe(u, users)]));
     for (const r of rows) {
       if (r.personaId && !equipo.has(r.personaId)) throw new BadRequestException('La persona del renglón debe estar activa en el equipo del autor y en esta empresa.');
       if (r.clienteId && !await db.serviceClient.findFirst({ where: { id: r.clienteId, companyId }, select: { id: true } })) throw new BadRequestException('El cliente no está disponible en esta empresa.');
@@ -933,8 +1498,8 @@ export class SupervisionService {
   async programarTodo(sesion: Sesion, companyId: number | null, planId: number) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
-    const plan = await this.planDelSupervisor(planId, actor.id, tenantId);
-    const renglones = this.renglonesDePlan(plan);
+    const plan = await this.planDelSupervisor(planId, actor, tenantId);
+    const renglones = await this.soltarCanceladas(this.renglonesDePlan(plan), tenantId);
     const resultados: Array<{ renglonId: string; actividadId?: number; error?: string }> = [];
     for (const r of renglones) {
       if (!r.actividad || !r.personaId) {
@@ -954,14 +1519,52 @@ export class SupervisionService {
     return { resultados };
   }
 
-  async equipoParaPlan(sesion: Sesion, companyId: number | null) {
+  /** Lo que su gente ya tiene programado ese día, para no planear encima. */
+  private async loQueYaTienen(ids: number[], companyId: number, fechaIso: string) {
+    if (!ids.length) return [];
+    const actividades = await this.prisma.activity.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        cancelledAt: null,
+        estatus: { not: { equals: 'Cancelada' } },
+        AND: [
+          { OR: [{ responsableId: { in: ids } }, { assignees: { some: { userId: { in: ids }, retiradoAt: null, companyId } } }] },
+          { OR: queTocanElDia(parseFechaIso(fechaIso)) },
+        ],
+      },
+      select: {
+        id: true, titulo: true, responsableId: true, periodoInicio: true, periodoFin: true, fechaInicio: true, fechaMaxima: true, fechaAsignacion: true,
+        assignees: { where: { retiradoAt: null, companyId }, select: { userId: true } },
+      },
+      orderBy: { fechaInicio: 'asc' },
+    });
+    return actividades
+      .filter((a) => actividadCubreFecha(a, fechaIso))
+      .flatMap((a) =>
+        [...new Set([a.responsableId, ...(a.assignees ?? []).map((x) => x.userId)])]
+          .filter((personaId) => ids.includes(personaId))
+          .map((personaId) => ({ personaId, id: a.id, titulo: a.titulo, inicio: a.fechaInicio })),
+      );
+  }
+
+  async equipoParaPlan(sesion: Sesion, companyId: number | null, fecha?: string) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
     const users = await this.usuariosEmpresa(tenantId);
-    const equipo = users
-      .filter((u) => (u.managerId === actor.id || u.id === actor.id) && !sinActividades(u))
-      .map((u) => ({ id: u.id, nombre: u.nombre, email: u.email, roleKey: u.roleKey, puesto: u.puesto }));
-    return { equipo };
+    // Todo su organigrama, no solo sus reportes directos: el servidor ya aceptaba a los demás, pero no se ofrecían.
+    const suyos = this.alcanceDe(actor, users, false);
+    const alcance = this.alcanceDe(actor, users);
+    const ver = (u: UsuarioOrg) => ({ id: u.id, nombre: u.nombre, email: u.email, roleKey: u.roleKey, puesto: u.puesto, avatarUrl: u.avatarUrl ?? null });
+    const equipo = users.filter((u) => suyos.has(u.id)).map(ver);
+    /** De otras áreas, a quienes también les puede asignar. */
+    const otros = users.filter((u) => alcance.has(u.id) && !suyos.has(u.id)).map(ver);
+    const fechaIso = fecha?.trim() || null;
+    const [deQue, yaTienen] = await Promise.all([
+      this.deQuePuedeSer(tenantId),
+      fechaIso ? this.loQueYaTienen(equipo.map((u) => u.id), tenantId, fechaIso) : [],
+    ]);
+    return { equipo, otros, yaTienen, ...deQue };
   }
 
 }

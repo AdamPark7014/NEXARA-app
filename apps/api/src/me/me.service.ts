@@ -10,7 +10,8 @@ import {
 } from '../common/rbac/url-matrix.js';
 import { canManageAlmacen } from '../warehouse/almacen-access.js';
 import { canUsarMesaContable } from '../accounting/mesa-contable/mesa-por-correo.js';
-import { ALL_ROLES, ROLES_ENCARGADOS_DE_AREA, type RoleKey } from '../common/rbac/roles.v2.js';
+import { ALL_ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
+import { abreSupervision } from '../supervision/supervision-helpers.js';
 import { sinActividades } from '../common/platform-accounts.js';
 import { recortarExternas } from './navegacion-externas.js';
 import { deriveModuleKeysFromPaths } from './navigation-module-map.js';
@@ -104,12 +105,16 @@ export class MeService {
     // Desempeño (`kpis-equipo`): desde el 14-12-2026 lo ve todo el personal (ranking de su rango); ya no se
     // recorta a quien solo se ve a sí mismo.
     if (companyId && recortada.webModuleIds.includes('supervision')) {
-      const esEncargado = roleKey && ROLES_ENCARGADOS_DE_AREA.includes(roleKey);
-      const tieneGente = await this.prisma.user.findFirst({
-        where: { managerId: userId, isActive: true, companyMemberships: { some: { companyId } } },
-        select: { id: true },
-      });
-      if (!esEncargado && !tieneGente && !['ceo', 'dir_operaciones'].includes(roleKeyRaw ?? '')) {
+      const suyo = { isActive: true, companyMemberships: { some: { companyId } } };
+      const [gente, proyecto] = await Promise.all([
+        this.prisma.user.findFirst({ where: { managerId: userId, ...suyo }, select: { id: true } }),
+        this.prisma.operationalProject.findFirst({
+          where: { companyId, responsableId: userId, deletedAt: null, status: { in: ['ACTIVE', 'PLANNED', 'ON_HOLD'] } },
+          select: { id: true },
+        }),
+      ]);
+      const viewer = { id: userId, email: profile?.email ?? null, roleKey: roleKeyRaw ?? null, isSuperAdmin: roleKey === 'super_admin' };
+      if (!abreSupervision(viewer, { tieneGente: Boolean(gente), llevaProyecto: Boolean(proyecto) })) {
         recortada.webModuleIds = recortada.webModuleIds.filter((m) => m !== 'supervision');
         recortada.moduleKeys = recortada.moduleKeys.filter((m) => m !== 'supervision');
         recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, 'supervision'])];

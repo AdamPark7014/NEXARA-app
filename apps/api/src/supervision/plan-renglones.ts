@@ -15,9 +15,15 @@ export type PlanRenglon = {
   proyectoNombre: string;
   actividadId: number | null;
   horarioEstimado: string;
+  /** Hora en que termina («15:00»), o vacío. Las apps de antes no lo mandan. */
+  horarioFin: string;
   prioridad: PrioridadRenglon;
   actividadCreadaId: number | null;
+  /** Lo que dijo el responsable de uno de los dos proyectos cuando la persona ya estaba en otro. Lo pone el servidor. */
+  mover: DecisionMover | null;
 };
+
+export type DecisionMover = { si: boolean; porId: number; por: string; en: string };
 
 const PRIORIDADES: PrioridadRenglon[] = ['alta', 'media', 'baja'];
 
@@ -33,6 +39,12 @@ function asIntOrNull(v: unknown): number | null {
   const n = Number(v);
   if (!Number.isSafeInteger(n) || n <= 0) throw new BadRequestException('Las referencias del renglón deben ser números enteros positivos.');
   return n;
+}
+
+function asDecision(v: unknown): DecisionMover | null {
+  const d = v as Partial<DecisionMover> | null | undefined;
+  if (!d || typeof d !== 'object' || typeof d.si !== 'boolean' || !Number.isSafeInteger(d.porId)) return null;
+  return { si: d.si, porId: Number(d.porId), por: asStr(d.por, 160), en: asStr(d.en, 40) };
 }
 
 function asStr(v: unknown, max = 500): string {
@@ -56,8 +68,10 @@ export function renglonVacio(parcial?: Partial<PlanRenglon>): PlanRenglon {
     proyectoNombre: '',
     actividadId: null,
     horarioEstimado: '',
+    horarioFin: '',
     prioridad: 'media',
     actividadCreadaId: null,
+    mover: null,
   };
   if (!parcial) return base;
   return {
@@ -73,10 +87,12 @@ export function renglonVacio(parcial?: Partial<PlanRenglon>): PlanRenglon {
     proyectoNombre: asStr(parcial.proyectoNombre, 200),
     actividadId: asIntOrNull(parcial.actividadId),
     horarioEstimado: asStr(parcial.horarioEstimado, 40),
+    horarioFin: asStr(parcial.horarioFin, 5),
     prioridad: PRIORIDADES.includes(parcial.prioridad as PrioridadRenglon)
       ? (parcial.prioridad as PrioridadRenglon)
       : 'media',
     actividadCreadaId: asIntOrNull(parcial.actividadCreadaId),
+    mover: asDecision(parcial.mover),
   };
 }
 
@@ -113,7 +129,8 @@ export function renglonesDesdeTextoLibre(texto: string): PlanRenglon[] {
     .map((l) => l.trim())
     .filter(Boolean);
   return lineas.map((linea) => {
-    const m = linea.match(/^(.{2,80}?)\s*[:\-–—]\s*(.+)$/);
+    // El separador no cuenta entre dos cifras: «desde 8:30» es una hora, no «Nombre: qué».
+    const m = linea.match(/^(.{2,80}?)\s*(?:(?<!\d)[:\-–—]|[:\-–—](?!\d))\s*(.+)$/);
     if (m) {
       return renglonVacio({ personaNombre: m[1], actividad: m[2] });
     }

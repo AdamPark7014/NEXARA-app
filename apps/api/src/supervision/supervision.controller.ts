@@ -27,7 +27,7 @@ export class SupervisionController {
   enviar(
     @Req() req: any,
     @CurrentCompanyId() companyId: number | null,
-    @Body() body: { fecha?: string; texto?: string; renglones?: unknown; pegarTexto?: string },
+    @Body() body: { fecha?: string; texto?: string; renglones?: unknown; pegarTexto?: string; autorId?: number },
   ) {
     return this.service.enviarPlan(this.sesion(req), companyId, body ?? {});
   }
@@ -40,8 +40,62 @@ export class SupervisionController {
 
   @RBAC({})
   @Get('equipo')
-  equipo(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
-    return this.service.equipoParaPlan(this.sesion(req), companyId);
+  equipo(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query('fecha') fecha?: string) {
+    return this.service.equipoParaPlan(this.sesion(req), companyId, fecha);
+  }
+
+  /** Parte un texto pegado o dictado en renglones. Propone; no guarda nada. */
+  @RBAC({})
+  @Post('separar')
+  separar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Body() body: { texto?: string; autorId?: number }) {
+    return this.service.separarTexto(this.sesion(req), companyId, body ?? {});
+  }
+
+  @RBAC({})
+  @Post('recordar')
+  recordar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Body() body: { autorId?: number; fecha?: string }) {
+    return this.service.recordarPlan(this.sesion(req), companyId, body ?? {});
+  }
+
+  @RBAC({})
+  @Post('plan/:id/retomar')
+  retomar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.retomarPlan(this.sesion(req), companyId, id);
+  }
+
+  @RBAC({})
+  @Post('plan/:id/renglon')
+  guardarRenglon(
+    @Req() req: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { renglon?: unknown },
+  ) {
+    return this.service.guardarRenglon(this.sesion(req), companyId, id, body?.renglon);
+  }
+
+  @RBAC({})
+  @Post('plan/:id/renglon/:renglonId/quitar')
+  quitarRenglon(
+    @Req() req: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('renglonId') renglonId: string,
+  ) {
+    return this.service.quitarRenglon(this.sesion(req), companyId, id, renglonId);
+  }
+
+  /** El responsable de uno de los dos proyectos dice si la persona se mueve ese día. */
+  @RBAC({})
+  @Post('plan/:id/renglon/:renglonId/mover')
+  mover(
+    @Req() req: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('renglonId') renglonId: string,
+    @Body() body: { mover?: boolean },
+  ) {
+    return this.service.decidirMover(this.sesion(req), companyId, id, renglonId, body?.mover === true);
   }
 
   @RBAC({})

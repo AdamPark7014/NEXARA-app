@@ -21,11 +21,11 @@ export function relojEn(instante: Date, tz = WORKDAY_TIMEZONE): { hora: number; 
   return { hora: Number(partes.hour) || 0, minuto: Number(partes.minute) || 0 };
 }
 
-/** Día laborable siguiente a `dia` (AAAA-MM-DD): el domingo se salta al lunes. */
-export function siguienteDiaLaborable(dia: string): string {
+/** Día laborable siguiente a `dia` (AAAA-MM-DD): se salta el domingo y los días de `sinLaborar` (festivos). */
+export function siguienteDiaLaborable(dia: string, sinLaborar: readonly string[] = []): string {
   let siguiente = addDaysToKey(dia, 1);
-  const domingo = new Date(`${siguiente}T12:00:00Z`).getUTCDay() === 0;
-  if (domingo) siguiente = addDaysToKey(siguiente, 1);
+  const libre = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0 || sinLaborar.includes(d);
+  for (let i = 0; i < 30 && libre(siguiente); i += 1) siguiente = addDaysToKey(siguiente, 1);
   return siguiente;
 }
 
@@ -46,11 +46,12 @@ export function fechaNueva(
   original: Date | null | undefined,
   ahora: Date,
   tz = WORKDAY_TIMEZONE,
+  sinLaborar: readonly string[] = [],
 ): Date | null {
   const valida = original && !Number.isNaN(original.getTime()) ? original : null;
   const { hora, minuto } = valida ? relojEn(valida, tz) : { hora: 9, minuto: 0 };
   if (pedida == null || pedida === '') {
-    return instanteEnDia(siguienteDiaLaborable(workDateKey(ahora, tz)), hora, minuto, tz);
+    return instanteEnDia(siguienteDiaLaborable(workDateKey(ahora, tz), sinLaborar), hora, minuto, tz);
   }
   if (typeof pedida !== 'string') return null;
   const texto = pedida.trim();

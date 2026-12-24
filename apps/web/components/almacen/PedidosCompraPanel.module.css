@@ -29,7 +29,7 @@
 }
 
 .urgente {
-  color: var(--ui-danger-fg);
+  color: var(--ui-danger-text);
 }
 
 .form {

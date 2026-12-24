@@ -37,7 +37,11 @@ export type UrlRule = {
   scope?: Scope;
 };
 
-/** Plan de mañana y cierre diario del Supervisor General (el servicio decide quién manda y quién decide). */
+/**
+ * Plan de mañana y cierre diario del Supervisor General. Lo abre todo el personal porque depende de la persona y no del
+ * rol: quien tiene gente a cargo manda plan, y quien lleva un proyecto decide si alguien se mueve. El servicio decide, y
+ * `me/navigation` se lo quita del menú a quien no le toca (`abreSupervision`).
+ */
 export const SUPERVISION_URL_RULES: UrlRule[] = [
   { path: '/erp/supervision', scope: 'write' },
   { path: '/erp/supervision/**', scope: 'write' },
@@ -1155,6 +1159,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // INGENIERO DE CAMPO — solo lo suyo
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ING_CAMPO]: [
+    ...SUPERVISION_URL_RULES,
     ...SERVICIOS_CORE_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
@@ -1198,6 +1203,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // INGENIERO DE SOPORTE — tickets, NOC, mantenimiento
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ING_SOPORTE]: [
+    ...SUPERVISION_URL_RULES,
     ...SERVICIOS_CORE_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES, ...KPIS_EQUIPO_URL_RULES,
@@ -1370,6 +1376,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // VENDEDOR — CRM (sus leads, clientes, cotizaciones)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    ...SUPERVISION_URL_RULES,
     ...VENTAS_URL_RULES,
     ...COSTOS_PROYECTO_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
@@ -1451,6 +1458,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // DISEÑADOR — solo sus tareas en Studio
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DISENADOR]: [
+    ...SUPERVISION_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
     ...MEETINGS_STAFF_URL_RULES,
@@ -1574,6 +1582,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // CONTABILIDAD
   // ─────────────────────────────────────────────────────────────────
   [ROLES.CONTABILIDAD]: [
+    ...SUPERVISION_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     ...COSTOS_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,

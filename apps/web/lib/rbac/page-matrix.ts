@@ -70,8 +70,8 @@ export const CORE_OLA1_PAGE_PATHS: PageRule[] = [
 ];
 
 /**
- * Plan de mañana y cierre diario. No va en CORE_OLA1 ni ACTIVIDAD_PROPIA: técnicos,
- * vendedores, diseñadores y contabilidad no lo ven (espejo de SUPERVISION_URL_RULES).
+ * Plan de mañana y cierre diario (espejo de SUPERVISION_URL_RULES). Depende de la persona, no del rol: lo usa quien tiene
+ * gente a cargo o lleva un proyecto. A los demás el servidor se lo quita del menú (`hiddenModuleIds`).
  */
 export const SUPERVISION_PAGE_PATHS: PageRule[] = [
   '/erp/supervision',
@@ -290,6 +290,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DIR. ADMIN — finanzas, RH, gobierno + lectura OPS para facturación ──
   [ROLES.DIR_ADMIN]: [
+    ...SUPERVISION_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
     '/erp/**',
     '/crm/dashboard',
@@ -468,6 +469,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── ING. CAMPO — solo lo suyo ────────────────────────────────────────
   [ROLES.ING_CAMPO]: [
+    ...SUPERVISION_PAGE_PATHS,
     ...SERVICIOS_CORE_PATHS,
     ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/ops/**',
@@ -485,6 +487,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── ING. SOPORTE — campo + cuenta ERP operativa ───────────────────────
   [ROLES.ING_SOPORTE]: [
+    ...SUPERVISION_PAGE_PATHS,
     ...SERVICIOS_CORE_PATHS,
     ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     ...VIDEOVIGILANCIA_CORE_PATHS,
@@ -599,6 +602,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── VENDEDOR — su pipeline ──────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    ...SUPERVISION_PAGE_PATHS,
     ...VENTAS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     // 07-11: cotiza (`ROLES_QUE_COTIZAN` y la API ya se lo daban; la web lo rebotaba).
@@ -641,6 +645,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DISEÑADOR — Studio + apoyo en cotizaciones ───────────────────────
   [ROLES.DISENADOR]: [
+    ...SUPERVISION_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/studio/**',
@@ -691,6 +696,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── CONTABILIDAD ─────────────────────────────────────────────────────
   [ROLES.CONTABILIDAD]: [
+    ...SUPERVISION_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,

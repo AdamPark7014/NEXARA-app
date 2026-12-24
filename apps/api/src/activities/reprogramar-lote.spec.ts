@@ -9,6 +9,13 @@ describe('reprogramar no cumplidas en lote: reglas', () => {
     expect(siguienteDiaLaborable('2026-12-31')).toBe('2027-01-01');
   });
 
+  it('también se salta los festivos en que no se trabaja, aunque se junten con el domingo', () => {
+    expect(siguienteDiaLaborable('2026-12-24', ['2026-12-25'])).toBe('2026-12-26');
+    expect(siguienteDiaLaborable('2026-12-24', ['2026-12-25', '2026-12-26'])).toBe('2026-12-28');
+    const nueva = fechaNueva(null, new Date('2026-12-23T15:00:00Z'), new Date('2026-12-24T18:00:00Z'), TZ, ['2026-12-25'])!;
+    expect(nueva.toISOString()).toBe('2026-12-26T15:00:00.000Z');
+  });
+
   it('sin fecha: siguiente día laborable a la misma hora que tenía', () => {
     const original = new Date('2026-12-18T16:30:00Z'); // 10:30 en México
     const ahora = new Date('2026-12-20T18:00:00Z'); // domingo 12:00 en México

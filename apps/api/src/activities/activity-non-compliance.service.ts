@@ -41,6 +41,7 @@ import {
 import { ActivityTeamService } from './activity-team.service.js';
 import { leerIncumplimientos, type IncumplimientoDto } from './incumplimiento-lectura.js';
 import { diasDeBusqueda, fechaNueva, idsDelLote, MAX_LOTE } from './reprogramar-lote.js';
+import { diasSinLaborar } from '../festivos/festivos-datos.js';
 
 const LOTE = 500;
 
@@ -619,6 +620,7 @@ export class ActivityNonComplianceService implements OnModuleInit {
     // Una sola lectura del organigrama para toda la lista (la cadena de cada actividad la pedía otra vez).
     const usuarios = await this.prisma.user.findMany({ select: { id: true, managerId: true, nombre: true, roleKey: true } });
     const lector = { activity: this.prisma.activity, user: { findMany: async () => usuarios } };
+    const libres = await diasSinLaborar(this.prisma, tenantId, workDateKey(ahora));
     const items = [];
     for (const f of filas) {
       const chain = await loadActivityChain(lector as any, f.id, tenantId).catch(() => null);
@@ -633,7 +635,7 @@ export class ActivityNonComplianceService implements OnModuleInit {
         causa: ultimo?.causa ?? null,
         causaEtiqueta: ultimo ? etiquetaCausa(ultimo.causa) : null,
         registradoAt: ultimo?.registradoAt?.toISOString() ?? null,
-        fechaSugerida: fechaNueva(null, original, ahora)?.toISOString() ?? null,
+        fechaSugerida: fechaNueva(null, original, ahora, undefined, libres)?.toISOString() ?? null,
       });
     }
     return { dias, total: items.length, items };
@@ -657,6 +659,7 @@ export class ActivityNonComplianceService implements OnModuleInit {
     const motivo = cleanMotivo(body?.motivo);
     if (!motivo) throw new BadRequestException(`Escribe el motivo de la reprogramación (mínimo ${MOTIVO_MINIMO} caracteres)`);
     const ahora = new Date();
+    const libres = await diasSinLaborar(this.prisma, tenantId, workDateKey(ahora));
     const resultados: Array<{ id: number; ok: boolean; fecha?: string; error?: string }> = [];
     for (const id of ids) {
       try {
@@ -665,7 +668,7 @@ export class ActivityNonComplianceService implements OnModuleInit {
           select: { fechaInicio: true, fechaMaxima: true },
         });
         if (!fila) throw new BadRequestException('Actividad no encontrada');
-        const nueva = fechaNueva(body?.fecha, fila.fechaInicio ?? fila.fechaMaxima, ahora);
+        const nueva = fechaNueva(body?.fecha, fila.fechaInicio ?? fila.fechaMaxima, ahora, undefined, libres);
         if (!nueva) throw new BadRequestException('Indica la nueva fecha y hora');
         await this.reprogramar(id, { fecha: nueva.toISOString(), motivo }, actor, tenantId);
         resultados.push({ id, ok: true, fecha: nueva.toISOString() });
