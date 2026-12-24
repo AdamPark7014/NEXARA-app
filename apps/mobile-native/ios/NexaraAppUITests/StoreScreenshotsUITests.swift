@@ -135,7 +135,8 @@ final class StoreScreenshotsUITests: XCTestCase {
         let resumen = app.buttons.matching(identifier: "escritorio-resumen").firstMatch
         let raizInicio = tituloActual()
         let enResumen = resumen.exists && tocarSiExiste([resumen], timeout: 3)
-        if enResumen { Thread.sleep(forTimeInterval: 2) }
+        // El mapa ancho del iPad tarda en pintar todos sus mosaicos.
+        if enResumen { Thread.sleep(forTimeInterval: 8) }
         capturar(3, "inicio-tecnico")
         if enResumen { volver(a: raizInicio) }
 

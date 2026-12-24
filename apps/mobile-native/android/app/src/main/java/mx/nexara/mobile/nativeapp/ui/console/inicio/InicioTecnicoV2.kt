@@ -368,7 +368,7 @@ internal fun AhoraTarjeta(
             // Acostado: la actividad a la izquierda y sus acciones a la derecha; la tarjeta cabe en ~200 dp de alto.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { info() }
-                Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
+                Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
             }
         } else if (conMapa) {
             FranjaMapaAhora(

@@ -160,8 +160,8 @@ private struct InicioAhoraContenido: View {
     private var cuerpo: some View {
         if dosColumnas {
             // iPad o acostada (como Android): la información a la izquierda y las acciones en una columna fija de
-            // 240 a la derecha, alineadas abajo.
-            NxDosColumnas(derechaFija: 240, espacio: 16, abajo: true) {
+            // 280 a la derecha (con 240 se cortaba «Terminar»), alineadas abajo.
+            NxDosColumnas(derechaFija: 280, espacio: 16, abajo: true) {
                 VStack(alignment: .leading, spacing: 12) {
                     informacion
                     notaFila
