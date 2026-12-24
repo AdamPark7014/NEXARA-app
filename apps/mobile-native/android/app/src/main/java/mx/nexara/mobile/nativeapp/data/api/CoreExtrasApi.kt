@@ -449,6 +449,9 @@ data class CrearActividadDeProyectoBody(
     val fecha: String? = null,
     val indicaciones: String? = null,
     val paso: String? = null,
+    /** `proyectos.levantamiento`…; sin él la API lo deduce del título. */
+    val tipoClave: String? = null,
+    val sistema: String? = null,
 )
 
 data class ActividadCreadaDto(val id: Long = 0L)

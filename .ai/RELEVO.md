@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 23:15 México / 24-12 05:15 UTC (claude-code, nube, hilo «Mejorar la creación de actividades»). Cada actividad queda ligada solo a clientes de su sección, el levantamiento se crea dentro del proyecto y la IA pregunta lo que falta por pasos. En main, SIN DESPLEGAR. Sin migración.**
+  - Pedido de Adam (04:21 UTC del 24-12): «que queden ligadas exclusivamente a sus clientes propios de cada sección», «que todos puedan hacer todo lo que conlleva sus labores», «que se abran unos modulitos… como cuando te hace una encuesta».
+  - API: `porQueNoCuadra` (`seccion-del-cliente.ts`) revisa sección contra proyecto/cliente al crear, editar, importar de Excel y desde la IA, y dice qué corregir. `GET activities/clientes-de-servicio` da solo nombres a quien no ve el padrón. `equipos-catalogo` ya no contesta 403 a los técnicos. `operational-projects/:id/activities` acepta `tipoClave` y `sistema`.
+  - La causa de los levantamientos mal guardados: los técnicos solo veían «Tarea» al asignarse. Ahora cada quien ve todo lo de su trabajo (`kindsForSelf` en web, Android e iOS; `tiposParaMi` en la API).
+  - IA: con `version: 3` cada pregunta dice cómo se contesta (`entrada`: opciones, numero o texto; `titulo`, `ejemplo`, `frase`, `corta`). Reglas gemelas: `asistente-ia-modulos.ts`, `ModulosIaRules.kt`, `ModulosIaRules.swift`. Las apps publicadas siguen con `version: 2`.
+  - Web: formulario y tipos como lista con íconos de color, sin encimarse en el teléfono; «Nueva actividad» del proyecto elige el tipo.
+  - Pruebas: API completa (12,716) y web (4,557) en verde; altas de punta a punta contra la API local. Android: reglas y pantalla de preguntas compiladas y probadas aparte. iOS: solo revisión estática; lo compila GitHub.
+  - Pendiente de Adam: 163 actividades de antes quedaron mal ligadas (15 servicios, 75 comerciales, 73 de proyecto); no se tocó ningún dato.
+  - Plataformas: API, web, Android e iOS hecho; sin publicar en tiendas.
 - **23-12 23:40 México / 24-12 05:40 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos es un solo módulo con cinco pasos en orden, y lo abre todo el personal. En main, SIN DESPLEGAR. Sin migración.**
   - Pedido de Adam (04:21 UTC del 24-12): «tiene 1000 módulos y no deja claro el esquema y la secuencia». Publicar va aparte.
   - Web: `/erp/finance/viatics` es la única pantalla: Por autorizar → Por depositar → Por comprobar → Tickets por revisar → Cerrados (`lib/viaticos-pasos.ts`), más «Por facturar» y «Reportes». `/erp/gestion-viaticos` redirige y sus ligas viejas siguen sirviendo.

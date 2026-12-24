@@ -110,11 +110,13 @@ describe('«Asignar con IA» solo para quien escribe', () => {
   describe('tipos que uno puede darse', () => {
     it('lo que puede crear y además recibir', () => {
       expect(tiposParaMi(['tarea', 'comercial', 'administrativa'], ['tarea', 'comercial', 'administrativa'])).toEqual(['tarea', 'comercial', 'administrativa']);
-      expect(tiposParaMi(['tarea'], ['tarea', 'proyecto', 'obra'])).toEqual(['tarea']);
+      // El técnico que solo «crea» tareas también se da lo que le asignan (Adam, 24-12-2026).
+      expect(tiposParaMi(['tarea'], ['tarea', 'proyecto', 'obra'])).toEqual(['tarea', 'proyecto', 'obra']);
     });
 
-    it('si no coincide ninguno, igual puede darse una tarea (como en el formulario)', () => {
-      expect(tiposParaMi(['proyecto'], ['servicio'])).toEqual(['tarea']);
+    it('siempre puede darse una tarea (como en el formulario)', () => {
+      expect(tiposParaMi([], [])).toEqual(['tarea']);
+      expect(tiposParaMi(['proyecto'], ['servicio'])).toEqual(['tarea', 'proyecto', 'servicio']);
     });
   });
 });

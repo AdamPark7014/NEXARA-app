@@ -124,7 +124,13 @@ class CoreActivitiesRepository(context: Context) {
         ).close()
     }
 
-    suspend fun salesClients(sector: String): List<SalesClientDto> = api.salesClients(sector)
+    /** Quien no ve el padrón (403) elige los de Servicios de la lista corta, como en la web. */
+    suspend fun salesClients(sector: String): List<SalesClientDto> =
+        try {
+            api.salesClients(sector)
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() == 403 && sector == "CORPORATIVO") api.clientesDeServicio() else throw e
+        }
 
     suspend fun operationalProjects(): List<OperationalProjectDto> = api.operationalProjects()
 

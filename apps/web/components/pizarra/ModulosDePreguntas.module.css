@@ -1,0 +1,324 @@
+/* Lo que le falta a la IA, una pregunta a la vez (Adam, 24-12-2026). Línea v4: lista limpia, sin neón. */
+.modulo {
+  display: grid;
+  gap: var(--ui-s3);
+  min-width: 0;
+  padding: var(--ui-s4);
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.03), 0 10px 30px -16px rgba(15, 23, 42, 0.2);
+}
+
+.cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ui-fg-muted);
+}
+
+.titulo:focus-visible,
+.pregunta:focus-visible {
+  outline: 2px solid var(--ui-brand-text);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.cuenta {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg-muted);
+}
+
+/* El avance también es el camino de regreso: cada tramo lleva a su pregunta. */
+.pasos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--ui-fg-muted);
+  cursor: pointer;
+}
+
+.paso::before {
+  content: "";
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ui-border);
+  transition: background 0.2s;
+}
+
+.paso[data-estado="contestada"]::before {
+  background: var(--ui-brand);
+}
+
+.paso[aria-current="step"]::before {
+  background: color-mix(in srgb, var(--ui-brand) 55%, var(--ui-border));
+}
+
+.paso[data-estado="contestada"][aria-current="step"]::before {
+  background: var(--ui-brand);
+}
+
+.paso[aria-current="step"] {
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.paso span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cuerpo {
+  display: grid;
+  gap: var(--ui-s3);
+  min-width: 0;
+  animation: entra 0.22s var(--ui-ease-out, ease-out);
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.pregunta {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.para {
+  margin: calc(var(--ui-s2) * -1) 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Renglones de una sola lista, como el resto de la plataforma. */
+.opciones {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--ui-fg);
+  cursor: pointer;
+}
+
+.opciones > * + * {
+  border-top: 1px solid var(--ui-border);
+}
+
+.opcion:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-brand) 6%, transparent);
+}
+
+.opcion[aria-pressed="true"] {
+  background: var(--ui-brand-soft);
+  font-weight: 600;
+}
+
+.opcion[data-otra="true"] {
+  color: var(--ui-fg-muted);
+}
+
+.opcion:focus-visible,
+.paso:focus-visible,
+.contador button:focus-visible,
+.rapidas button:focus-visible {
+  outline: 2px solid var(--ui-brand-text);
+  outline-offset: -2px;
+}
+
+.texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.marca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  font-size: 18px;
+  color: var(--ui-brand-text);
+}
+
+.otra {
+  padding: 8px;
+}
+
+.numero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s3);
+}
+
+.contador {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.contador button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--ui-brand-text);
+  cursor: pointer;
+}
+
+.contador button:disabled {
+  color: var(--ui-fg-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.contador input {
+  width: 76px;
+  border: 0;
+  border-inline: 1px solid var(--ui-border);
+  background: none;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--ui-fg);
+}
+
+.contador input:focus-visible {
+  outline: 2px solid var(--ui-brand-text);
+  outline-offset: -2px;
+}
+
+.rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rapidas button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+  cursor: pointer;
+}
+
+.rapidas button[aria-pressed="true"] {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand-soft);
+  font-weight: 600;
+}
+
+.pie {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.pie:not(:has(button)) {
+  display: none;
+}
+
+.hueco {
+  flex: 1;
+}
+
+@media (pointer: coarse) {
+  .boton.boton {
+    min-height: var(--ui-control-h-touch, 44px);
+  }
+
+  .paso {
+    min-height: 44px;
+  }
+}
+
+/* Con muchas preguntas en el teléfono, los nombres no caben: quedan los tramos y el «1 de 5». */
+@media (max-width: 520px) {
+  .pasos:has(li:nth-child(4)) .paso span {
+    display: none;
+  }
+
+  .pasos:has(li:nth-child(4)) .paso {
+    align-content: center;
+    padding: 0;
+  }
+
+  .pasos:has(li:nth-child(4)) {
+    margin-block: -14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cuerpo {
+    animation: none;
+  }
+}

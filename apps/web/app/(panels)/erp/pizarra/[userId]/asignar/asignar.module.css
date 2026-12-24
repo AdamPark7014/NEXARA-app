@@ -175,14 +175,13 @@
   font-size: var(--ui-text-sm, 0.875rem);
 }
 
-/* Las 4 áreas: una columna en el teléfono, 2×2 en tablet y laptop chica, las 4 en fila en pantallas anchas (sin tarjeta huérfana). */
+/* Las 4 áreas: una columna en el teléfono, 2×2 en lo demás (sin tarjeta huérfana). */
 @media (min-width: 560px) {
   .areas > [role="group"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1280px) {
-  .areas > [role="group"] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+
+.tiposDelArea {
+  scroll-margin-top: 72px;
 }

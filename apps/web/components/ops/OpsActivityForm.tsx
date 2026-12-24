@@ -75,6 +75,7 @@ import {
   getActivity,
   getTicketRequest,
   listAssignableUsers,
+  listServiceClientsForActivity,
   listApprovedTicketRequests,
   listOperationalProjects,
   updateActivity,
@@ -270,6 +271,8 @@ export default function OpsActivityForm({
     projectMode: forcedProjectMode ?? EMPTY_ACTIVITY_FORM.projectMode,
     responsableId: initialResponsableId ? String(initialResponsableId) : "",
     titulo: tituloInicial ?? EMPTY_ACTIVITY_FORM.titulo,
+    // Lo que uno se asigna casi siempre es de hoy; se cambia si no.
+    ...(selfAssign && !activityId ? { fecha: hoyISO() } : {}),
     coreKind: coreKind ?? "",
     assignmentCharge: assignmentCharge ?? "",
     evidencePhotoRequired: String(
@@ -307,6 +310,7 @@ export default function OpsActivityForm({
   const [sectorClients, setSectorClients] = useState<
     Array<{ serviceClientId: number; name: string; salesClientId: number }>
   >([]);
+  const [sinPadron, setSinPadron] = useState(false);
   const [clientesCorporativos, setClientesCorporativos] = useState<SalesClient[]>([]);
   const [clientesComerciales, setClientesComerciales] = useState<SalesClient[]>([]);
   const [salesServicioId, setSalesServicioId] = useState<number | null>(null);
@@ -487,13 +491,21 @@ export default function OpsActivityForm({
 
       const [permisos, proyectoRows] = await Promise.all([
         getClientPermissions(token).catch(() => NO_CLIENT_PERMISSIONS),
-        listSalesClients(token, { sector: "PROYECTO" }).catch(() => [] as SalesClient[]),
+        listSalesClients(token, { sector: "PROYECTO" }).catch((e) => {
+          if ((e as { status?: number })?.status === 403) setSinPadron(true);
+          return [] as SalesClient[];
+        }),
       ]);
       setPermisosCliente(permisos);
       setClientesProyecto([...proyectoRows].sort((a, b) => a.name.localeCompare(b.name, "es")));
 
       if (claseCliente === "servicio") {
-        const rows = await listSalesClients(token, { sector: "CORPORATIVO" }).catch(() => null);
+        // Un técnico no ve el padrón (403): elige de la lista corta, sin dar de alta clientes.
+        const rows = await listSalesClients(token, { sector: "CORPORATIVO" }).catch(async () => {
+          const cortos = await listServiceClientsForActivity(token).catch(() => null);
+          if (cortos) setSinPadron(true);
+          return cortos as SalesClient[] | null;
+        });
         setClientesCorporativos(rows ?? []);
         // Si la lista falló no se sabe de dónde es el elegido: no se suelta.
         if (rows) setSeccionCargada("servicio");
@@ -819,8 +831,8 @@ export default function OpsActivityForm({
     setError(null);
     setSuccess(null);
 
-    if (!form.titulo.trim() || !form.responsableId) {
-      setError("Título y responsable son obligatorios");
+    if (!tituloOk || !form.responsableId) {
+      setError(!tituloOk ? "Escribe qué hay que hacer." : "Falta decir quién la hace.");
       return;
     }
     if (isTareaCore && !tareaTipo) {
@@ -850,7 +862,7 @@ export default function OpsActivityForm({
       return;
     }
     if (claseCliente === "servicio" && form.projectMode !== "with_project" && !form.clientId) {
-      setError("Elige o crea el cliente corporativo");
+      setError("Elige o crea el cliente de servicio");
       return;
     }
     if (claseCliente === "comercial" && form.projectMode !== "with_project" && !form.clientId) {
@@ -1223,7 +1235,8 @@ export default function OpsActivityForm({
   const reintentoPendiente = Boolean(camposPendiente || herramientasPendiente);
 
   /* Lo que falta, con las mismas reglas que `handleSubmit` (las enseña; no las sustituye). */
-  const tituloOk = Boolean(form.titulo.trim());
+  // El arranque que pone el tipo («Levantamiento: ») no dice qué hay que hacer.
+  const tituloOk = Boolean(form.titulo.trim()) && form.titulo.trim() !== (tituloInicial ?? "").trim();
   const responsableOk = Boolean(form.responsableId);
   const tipoTareaOk =
     !isTareaCore ||
@@ -1253,7 +1266,7 @@ export default function OpsActivityForm({
     pendientes.push({ id: "proyecto", label: "Proyecto", done: proyectoOk, error: intentado && !proyectoOk, fieldId: "oaf-proyecto" });
   }
   if (pideClienteServicio) {
-    pendientes.push({ id: "cliente", label: claseCliente === "comercial" ? "Cliente" : "Cliente corporativo", done: clienteServicioOk, error: intentado && !clienteServicioOk, fieldId: "oaf-donde" });
+    pendientes.push({ id: "cliente", label: claseCliente === "comercial" ? "Cliente" : "Cliente de servicio", done: clienteServicioOk, error: intentado && !clienteServicioOk, fieldId: "oaf-donde" });
   }
   if (!hideResponsableSelect || !responsableOk) {
     pendientes.push({
@@ -1326,7 +1339,7 @@ export default function OpsActivityForm({
   const textoSinProyecto =
     tone === "core"
       ? needsClientPicker
-        ? "Elige el cliente de este padrón."
+        ? "Elige el cliente."
         : "Trabajo del día sin proyecto."
       : "Sin proyecto: trabajo interno o ad-hoc. No se pide proyecto operativo.";
   let paso = 0;
@@ -1796,19 +1809,6 @@ export default function OpsActivityForm({
                 }}
               />
             ) : null}
-            {tiempoFijo ? (
-              <TiempoFijoCampo
-                token={token}
-                titulo={form.titulo}
-                indicaciones={form.indicaciones}
-                coreKind={kindActual}
-                ticketType={kindActual === "servicio" ? form.ticketType : null}
-                ticketTypeCustom={kindActual === "tarea" ? form.ticketTypeCustom : null}
-                fechaInicio={instanteIso(form.fecha, form.hora)}
-                periodoFin={form.periodoFin || null}
-                onMinutos={(m) => setForm((prev) => ({ ...prev, tiempoEstimadoMin: String(Math.min(720, m)) }))}
-              />
-            ) : null}
           </div>
         </FormSection>
 
@@ -1880,7 +1880,7 @@ export default function OpsActivityForm({
                       />
                     </Field>
                   </FieldGrid>
-                  <div className={s.grupo}>
+                  {sinPadron ? <p className={s.nota}>¿No está el proyecto? Pídele a tu encargado que lo dé de alta.</p> : <div className={s.grupo}>
                     <Button variant="link" className={s.linkInicio} onClick={() => setAltaProyectoAbierta((v) => !v)}>
                       {altaProyectoAbierta ? "Cerrar alta de proyecto" : "¿No está el proyecto? Créalo aquí"}
                     </Button>
@@ -1931,19 +1931,19 @@ export default function OpsActivityForm({
                         </div>
                       </div>
                     ) : null}
-                  </div>
+                  </div>}
                 </>
               ) : needsClientPicker && claseCliente === "servicio" ? (
                 <div className={s.grupo}>
                   <span className={s.etiqueta}>
-                    Cliente corporativo <b className={s.req}>*</b>
+                    Cliente de servicio <b className={s.req}>*</b>
                   </span>
                   <ClienteTipoPicker
                     token={token}
                     tipo="CORPORATIVO"
                     salesClientId={salesServicioId}
                     editable
-                    puedeCrear
+                    puedeCrear={!sinPadron}
                     puedeEditar={permisosCliente.puedeEditar}
                     clientes={clientesCorporativos}
                     onCreado={(creado) => {
@@ -1956,7 +1956,7 @@ export default function OpsActivityForm({
                   />
                   {intentado && !clienteServicioOk ? (
                     <span className={s.errorCampo} role="alert">
-                      Elige o crea el cliente corporativo
+                      Elige o crea el cliente de servicio
                     </span>
                   ) : null}
                 </div>
@@ -2008,23 +2008,23 @@ export default function OpsActivityForm({
               ) : null}
 
               {pideSucursal ? (
-                <FieldGrid>
+                <div className={s.sucursal}>
                   <Field label="Sucursal">
-                    <Input placeholder="Sucursal" value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} />
+                    <Input placeholder="Ej. Centro" value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} />
                   </Field>
-                  <Field label="Número sucursal">
-                    <Input placeholder="Número sucursal" value={form.branchNumber} onChange={(e) => setForm({ ...form, branchNumber: e.target.value })} />
+                  <Field label="Número">
+                    <Input placeholder="Ej. 014" value={form.branchNumber} onChange={(e) => setForm({ ...form, branchNumber: e.target.value })} />
                   </Field>
                   <Field label="Ciudad">
-                    <Input placeholder="Ciudad" value={form.branchCity} onChange={(e) => setForm({ ...form, branchCity: e.target.value })} />
+                    <Input placeholder="Ej. Puebla" value={form.branchCity} onChange={(e) => setForm({ ...form, branchCity: e.target.value })} />
                   </Field>
                   <Field label="Estado">
-                    <Input placeholder="Estado" value={form.branchState} onChange={(e) => setForm({ ...form, branchState: e.target.value })} />
+                    <Input placeholder="Ej. Puebla" value={form.branchState} onChange={(e) => setForm({ ...form, branchState: e.target.value })} />
                   </Field>
-                  <Field label="Dirección sucursal" fullWidth>
-                    <Input placeholder="Dirección sucursal" value={form.branchAddress} onChange={(e) => setForm({ ...form, branchAddress: e.target.value })} />
+                  <Field label="Dirección" fullWidth>
+                    <Input placeholder="Calle, número y colonia" value={form.branchAddress} onChange={(e) => setForm({ ...form, branchAddress: e.target.value })} />
                   </Field>
-                </FieldGrid>
+                </div>
               ) : null}
             </div>
           </FormSection>
@@ -2078,35 +2078,38 @@ export default function OpsActivityForm({
                   required={requireSchedule}
                 />
               </Field>
-              <Field label="Al (solo mismo día; varios días → desglose)" optional>
-                <DateInput
-                  id="oaf-al"
-                  value={form.periodoFin && form.fecha && form.periodoFin !== form.fecha ? form.fecha : form.periodoFin}
-                  min={form.fecha || undefined}
-                  max={form.fecha || undefined}
-                  invalid={periodoMal || Boolean(form.periodoFin && form.fecha && form.periodoFin > form.fecha)}
-                  onChange={(e) => {
-                    setPeriodoAuto(false);
-                    const fin = e.target.value;
-                    // Ya no se permite periodo multi-día: si eligen otro día, se abre el desglose.
-                    if (form.fecha && fin && fin > form.fecha) {
-                      setDesgloseActivo(true);
-                      setDesgloseDias(
-                        desglosarPorDias({
-                          trabajo: form.titulo || "Actividad",
-                          desde: form.fecha,
-                          diasLaborables: Math.max(2, Math.ceil((Date.parse(`${fin}T00:00:00Z`) - Date.parse(`${form.fecha}T00:00:00Z`)) / 86_400_000) + 1),
-                          tiempoTotalMin: form.tiempoEstimadoMin ? Number(form.tiempoEstimadoMin) : null,
-                        }),
-                      );
-                      setForm({ ...form, periodoFin: "" });
-                      return;
-                    }
-                    setForm({ ...form, periodoFin: fin });
-                  }}
-                  aria-describedby={`${periodoId}-resumen`}
-                />
-              </Field>
+              {/* Al crear sobra: una actividad es de un día y «varios días» está abajo. Queda para las que ya traen periodo. */}
+              {isEdit || !isCore || form.periodoFin ? (
+                <Field label="Al" optional>
+                  <DateInput
+                    id="oaf-al"
+                    value={form.periodoFin && form.fecha && form.periodoFin !== form.fecha ? form.fecha : form.periodoFin}
+                    min={form.fecha || undefined}
+                    max={form.fecha || undefined}
+                    invalid={periodoMal || Boolean(form.periodoFin && form.fecha && form.periodoFin > form.fecha)}
+                    onChange={(e) => {
+                      setPeriodoAuto(false);
+                      const fin = e.target.value;
+                      // Ya no se permite periodo multi-día: si eligen otro día, se abre el desglose.
+                      if (form.fecha && fin && fin > form.fecha) {
+                        setDesgloseActivo(true);
+                        setDesgloseDias(
+                          desglosarPorDias({
+                            trabajo: form.titulo || "Actividad",
+                            desde: form.fecha,
+                            diasLaborables: Math.max(2, Math.ceil((Date.parse(`${fin}T00:00:00Z`) - Date.parse(`${form.fecha}T00:00:00Z`)) / 86_400_000) + 1),
+                            tiempoTotalMin: form.tiempoEstimadoMin ? Number(form.tiempoEstimadoMin) : null,
+                          }),
+                        );
+                        setForm({ ...form, periodoFin: "" });
+                        return;
+                      }
+                      setForm({ ...form, periodoFin: fin });
+                    }}
+                    aria-describedby={`${periodoId}-resumen`}
+                  />
+                </Field>
+              ) : null}
               {(requireSchedule || tone === "core") && (
                 <Field
                   label="Hora"
@@ -2176,7 +2179,7 @@ export default function OpsActivityForm({
                   ? "Mismo día: una sola actividad."
                   : MENSAJE_UN_SOLO_DIA}
             </p>
-            <label className={s.resumen} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <label className={s.variosDias}>
               <input
                 type="checkbox"
                 checked={desgloseActivo}
@@ -2198,7 +2201,10 @@ export default function OpsActivityForm({
                   }
                 }}
               />
-              Trabajo de varios días (crea una actividad por día laboral)
+              <span>
+                <b>Trabajo de varios días</b>
+                <small>Crea una actividad por cada día laboral.</small>
+              </span>
             </label>
             {desgloseActivo && desgloseDias.length > 0 ? (
               <div className={s.resumen} style={{ display: "grid", gap: 8 }}>
@@ -2269,10 +2275,17 @@ export default function OpsActivityForm({
               <div className={s.grupo}>
                 <span className={s.etiqueta}>{isCore ? "¿Cuánto tiempo toma?" : "Tiempo esperado"}</span>
                 {tiempoFijo ? (
-                  <p className={s.estandarFijo} role="status">
-                    <strong>{formatoMinutos(Number(form.tiempoEstimadoMin)) ?? "—"}</strong>
-                    <span>Fijo en la autoasignación: sale del título. Solo tu superior lo puede ajustar.</span>
-                  </p>
+                  <TiempoFijoCampo
+                    token={token}
+                    titulo={form.titulo}
+                    indicaciones={form.indicaciones}
+                    coreKind={kindActual}
+                    ticketType={kindActual === "servicio" ? form.ticketType : null}
+                    ticketTypeCustom={kindActual === "tarea" ? form.ticketTypeCustom : null}
+                    fechaInicio={instanteIso(form.fecha, form.hora)}
+                    periodoFin={form.periodoFin || null}
+                    onMinutos={(m) => setForm((prev) => ({ ...prev, tiempoEstimadoMin: String(Math.min(720, m)) }))}
+                  />
                 ) : estandarManda ? (
                   // Lo da el tiempo estándar: para otro tiempo, «Cambiar el tiempo» pide el motivo.
                   <p className={s.estandarFijo} role="status">

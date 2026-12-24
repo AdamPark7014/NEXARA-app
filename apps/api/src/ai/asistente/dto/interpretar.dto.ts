@@ -25,7 +25,10 @@ export class InterpretarInstruccionDto {
   @Type(() => MensajeChatDto)
   conversacion?: MensajeChatDto[];
 
-  /** 2 = la pantalla enseña las preguntas en el chat y usa los tipos que manda la API. Sin dato: una app anterior. */
+  /**
+   * 2 = la pantalla enseña las preguntas en el chat y usa los tipos que manda la API. 3 = además pinta cada pregunta como un
+   * módulo (sistema, cantidad, falla, cuándo). Sin dato: una app anterior.
+   */
   @IsOptional()
   @IsInt()
   @Min(1)

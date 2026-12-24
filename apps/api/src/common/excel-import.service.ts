@@ -2,6 +2,8 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { lugarDelCliente, seccionesDelCliente } from '../activities/seccion-del-cliente.js';
+import { tipoParaGuardar } from '../activities/tipos-actividad.js';
 import { requireCompanyId } from './tenant/tenant-scope.js';
 
 /** Import models whose Prisma target carries companyId (tenant-scoped). */
@@ -204,7 +206,8 @@ function parseBoolean(value: unknown): boolean {
 function parseNumber(value: unknown): number {
   if (typeof value === 'number') return value;
   const raw = String(value ?? '').trim().replace(/[$,\s]/g, '');
-  const n = Number(raw);
+  // Una celda vacía no es cero: con cero, la fila sin cliente se rechazaba.
+  const n = raw ? Number(raw) : Number.NaN;
   return Number.isFinite(n) ? n : Number.NaN;
 }
 
@@ -240,6 +243,8 @@ function detectHeaderRow(worksheet: ExcelJS.Worksheet, model: string): number {
 
   return bestRow;
 }
+
+type FilaActividad = { titulo: string; creadoPorId: number; responsableId: number; clientId?: number };
 
 @Injectable()
 export class ExcelImportService {
@@ -299,6 +304,47 @@ export class ExcelImportService {
     return out;
   }
 
+  /** Quién puede ir en una fila: las personas de la empresa. Un número de otra empresa no entra. */
+  private async personasDeLaEmpresa(filas: Array<Record<string, unknown>>, companyId: number): Promise<Set<number>> {
+    const ids = [...new Set(filas.flatMap((f) => [parseNumber(f.creadoPorId), parseNumber(f.responsableId)]).filter((n): n is number => Number.isInteger(n)))];
+    if (!ids.length) return new Set();
+    const suyas = await this.prisma.userCompany.findMany({ where: { companyId, userId: { in: ids } }, select: { userId: true } });
+    return new Set(suyas.map((x) => x.userId));
+  }
+
+  /**
+   * A qué queda ligada una actividad del Excel, con las mismas reglas del alta (`seccion-del-cliente.ts`). Antes entraba
+   * con cualquier cliente, hasta de otra empresa, y como mantenimiento preventivo (Adam, 24-12-2026).
+   */
+  private async ligaDeActividad(fila: FilaActividad, personas: ReadonlySet<number>, companyId: number) {
+    if (!personas.has(fila.responsableId)) throw new BadRequestException(`La persona responsable ${fila.responsableId} no es de tu empresa.`);
+    if (!personas.has(fila.creadoPorId)) throw new BadRequestException(`La persona que la crea ${fila.creadoPorId} no es de tu empresa.`);
+    const ligada: { ticketType: 'OTRO'; clientId?: number; projectId?: number; clienteFinalId?: number } = { ticketType: 'OTRO' };
+    let clienteDeServicio: boolean | null = null;
+    if (fila.clientId) {
+      const secciones = await seccionesDelCliente(this.prisma, fila.clientId, companyId);
+      if (!secciones) throw new BadRequestException(`El cliente ${fila.clientId} no existe en tu empresa.`);
+      if (!secciones.servicios && secciones.proyectosVigentes.length > 1) {
+        throw new BadRequestException(`«${secciones.nombre}» tiene ${secciones.proyectosVigentes.length} proyectos abiertos y el Excel no dice de cuál es. Crea esta actividad desde el proyecto.`);
+      }
+      const lugar = lugarDelCliente({}, secciones);
+      clienteDeServicio = secciones.servicios;
+      if (lugar.queda === 'comercial') {
+        const fichas = await this.prisma.salesClient.findMany({ where: { companyId, serviceClientId: fila.clientId }, select: { id: true } });
+        const final = await this.prisma.clienteFinal.findFirst({
+          where: { companyId, archivadoAt: null, origenSalesClientId: { in: fichas.map((f) => f.id) } },
+          select: { id: true },
+        });
+        if (!final) throw new BadRequestException(`«${secciones.nombre}» es cliente comercial y todavía no tiene actividades. Crea la primera desde «Nueva actividad».`);
+        ligada.clientId = undefined;
+        ligada.clienteFinalId = final.id;
+      } else if (lugar.queda === 'proyecto') ligada.projectId = lugar.projectId;
+    }
+    const clientId = ligada.clienteFinalId ? null : (fila.clientId ?? null);
+    const { clave } = tipoParaGuardar({ titulo: fila.titulo, ticketType: 'OTRO', projectId: ligada.projectId ?? null, clientId, clienteFinalId: ligada.clienteFinalId ?? null, clienteDeServicio });
+    return { ...ligada, tipoClave: clave };
+  }
+
   async importExcel(
     model: string,
     fileBuffer: Buffer | Uint8Array | ArrayBuffer,
@@ -343,6 +389,7 @@ export class ExcelImportService {
       if (hasValue) rawData.push(obj);
     });
 
+    const quienes = model === 'activity' && tenantId != null ? await this.personasDeLaEmpresa(rawData, tenantId) : null;
     const schema = MODEL_SCHEMAS[model as keyof typeof MODEL_SCHEMAS];
     const validData: any[] = [];
     const errors: any[] = [];
@@ -350,7 +397,9 @@ export class ExcelImportService {
     for (const [i, row] of rawData.entries()) {
       try {
         const parsed = schema.parse(this.coerceRowByModel(model, row));
-        if (tenantId != null) {
+        if (quienes && tenantId != null) {
+          validData.push({ ...parsed, ...(await this.ligaDeActividad(parsed as FilaActividad, quienes, tenantId)), companyId: tenantId });
+        } else if (tenantId != null) {
           validData.push({ ...parsed, companyId: tenantId });
         } else {
           validData.push(parsed);
@@ -359,7 +408,8 @@ export class ExcelImportService {
         if (err instanceof z.ZodError) {
           errors.push({ row: i + headerRowIndex + 1, error: err.issues });
         } else {
-          errors.push({ row: i + headerRowIndex + 1, error: err });
+          // El motivo con palabras: antes el error se mandaba como objeto y llegaba vacío a la pantalla.
+          errors.push({ row: i + headerRowIndex + 1, error: err instanceof Error ? err.message : err });
         }
       }
     }

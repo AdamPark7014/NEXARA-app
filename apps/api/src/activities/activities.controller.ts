@@ -181,6 +181,18 @@ export class ActivitiesController {
   }
 
   /**
+   * Los clientes de Servicios para elegir en una actividad: solo nombre, sin datos de contacto ni fiscales. El padrón
+   * (`ventas/clientes`) es de quien vende o administra; un técnico recibía 403 y no podía registrar su correctivo
+   * (Adam, 24-12-2026: «todos los perfiles deben poder crear todo lo que conlleva su trabajo»).
+   */
+  @Get('clientes-de-servicio')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ACCESS] })
+  clientesDeServicio(@CurrentCompanyId() companyId: number | null) {
+    return this.activitiesService.clientesDeServicio(companyId);
+  }
+
+  /**
    * Siguiente folio AN. Lo pide el formulario al abrir y otra vez al guardar.
    * En producción (47b798c6) exigía ACTIVITIES_MANAGE y respondía 403
    * «No tienes permisos para esta acción» a administrativo (soluciones@, Daniela).

@@ -211,6 +211,9 @@ extension DemoStore {
                 "clave": "proyecto",
                 "texto": "¿De qué proyecto de Colegio Montebello es: «\(nombres[0])» o «\(nombres[1])»?",
                 "opciones": nombres,
+                "titulo": "Proyecto",
+                "entrada": "opciones",
+                "corta": "¿De qué proyecto de Colegio Montebello es?",
                 "obligatoria": true,
                 "indices": indices,
             ]))
@@ -220,6 +223,8 @@ extension DemoStore {
                 "clave": "dias",
                 "texto": "Es trabajo de unas 24 h entre 2 personas y no cabe en un día. ¿Lo reparto en 2 días o lo dejo en uno solo?",
                 "opciones": ["2 días", "Un solo día"],
+                "titulo": "Días",
+                "entrada": "opciones",
                 "obligatoria": false,
                 "indices": indices,
             ]))

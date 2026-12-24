@@ -46,7 +46,10 @@ class CoreActivityKindsTest {
     @Test
     fun selfAssignUsesOwnEmailBothSides() {
         assertEquals(listOf("tarea", "comercial", "administrativa"), k.kindsForAssignment(OrgEmails.DANIELA, OrgEmails.DANIELA, null, false))
-        assertEquals(listOf("tarea"), k.kindsForAssignment(OrgEmails.ROBERTO, OrgEmails.ROBERTO, null, false))
+        assertEquals(listOf("tarea", "proyecto", "servicio"), k.kindsForAssignment(OrgEmails.ROBERTO, OrgEmails.ROBERTO, null, false))
+        assertEquals(listOf("tarea", "proyecto", "obra"), k.kindsForAssignment(OrgEmails.JOAN, OrgEmails.JOAN, "ing_campo", false))
+        // Quien entra nuevo se da lo de su rol, aunque su correo todavía no esté en los mapas.
+        assertEquals(listOf("tarea", "proyecto", "servicio", "administrativa"), k.kindsForAssignment("nuevo@nexara.com.mx", "nuevo@nexara.com.mx", "ing_soporte", false))
         assertEquals(listOf("tarea", "proyecto", "obra", "comercial", "administrativa"), k.kindsForAssignment(OrgEmails.JOSUE, OrgEmails.JOSUE, null, false))
     }
 
@@ -177,7 +180,7 @@ class CoreActivityKindsTest {
         // Paulina no está en la matriz de Clientes: sin esto el cliente obligatorio salía vacío.
         assertEquals(listOf(ClientSector.COMERCIAL), k.clientSectorsForActivityKind("comercial", OrgEmails.PAULINA))
         assertEquals(listOf(ClientSector.COMERCIAL), k.clientSectorsForActivityKind("comercial", OrgEmails.DANIELA))
-        assertEquals(emptyList<ClientSector>(), k.clientSectorsForActivityKind("servicio", OrgEmails.PAULINA))
+        assertEquals(listOf(ClientSector.CORPORATIVO), k.clientSectorsForActivityKind("servicio", OrgEmails.ALEJANDRO))
         assertEquals(emptyList<ClientSector>(), k.clientSectorsForActivityKind("obra", OrgEmails.PAULINA))
     }
 
@@ -472,7 +475,7 @@ class CoreActivityKindsTest {
     fun arquitectoAlAutoAsignarseVeProyectoYObra() {
         val jorge = "jorge.placido@nexara.com.mx"
         assertEquals(
-            listOf(CoreActivityKinds.TAREA, CoreActivityKinds.PROYECTO, CoreActivityKinds.OBRA),
+            listOf(CoreActivityKinds.TAREA, CoreActivityKinds.PROYECTO, CoreActivityKinds.OBRA, CoreActivityKinds.ADMINISTRATIVA),
             CoreActivityKinds.kindsForAssignment(jorge, jorge, "arquitecto", false),
         )
     }

@@ -18,8 +18,9 @@ export class EquiposCatalogoController {
     return this.service.catalogo(companyId, q ?? '', familia ?? null);
   }
 
+  /** También quien está en el sitio: el técnico encuentra un equipo que nadie había dado de alta. */
   @Post()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE] })
   agregar(
     @Body() body: { familia?: string; nombre?: string; marca?: string; modelo?: string },
     @CurrentUser() user: any,

@@ -146,10 +146,10 @@ describe("AsistenteIA en chat", () => {
     expect(screen.getAllByText("Proyectos · Instalación")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Asignar 0 de 2" })).toBeDisabled();
     expect(screen.getByRole("list", { name: "Lo que falta para asignarlas todas" })).toHaveTextContent(`Héctor Zamudio: ${SUCURSAL.texto}`);
-    // El foco queda en la caja donde se contesta, que lee las preguntas al lector de pantalla.
+    // El foco queda en las preguntas; la caja también las lee al lector de pantalla.
     const caja = screen.getByLabelText("Contesta o corrige aquí");
     expect(caja).toHaveValue("");
-    await waitFor(() => expect(caja).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Me falta un dato" })).toHaveFocus());
     expect(caja).toHaveAccessibleDescription(expect.stringContaining(SUCURSAL.texto));
 
     await usuario.click(screen.getByRole("button", { name: "Campus Norte" }));
@@ -169,19 +169,50 @@ describe("AsistenteIA en chat", () => {
     }
   });
 
-  it("con varias preguntas las opciones se juntan en el texto y se mandan de una vez", async () => {
+  it("con varias preguntas va una por una, se puede regresar y se mandan de una vez", async () => {
     api.interpretar.mockResolvedValueOnce(respuesta([instalacion(HECTOR), instalacion(BRUNO)], [SUCURSAL, DIAS])).mockResolvedValueOnce(respuesta([instalacion(HECTOR, true)]));
     const usuario = await pedir();
+    expect(screen.getByRole("heading", { name: "Me faltan 2 datos" })).toBeInTheDocument();
+    expect(screen.getByText("1 de 2")).toBeInTheDocument();
+    expect(screen.queryByText(DIAS.texto)).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Campus Norte" }));
-    await usuario.click(screen.getByRole("button", { name: "2 días" }));
+    // Al tocar pasa sola a la siguiente, con el foco en ella.
+    await waitFor(() => expect(screen.getByText(DIAS.texto)).toHaveFocus());
+    await usuario.click(screen.getByRole("button", { name: "Atrás" }));
+    expect(screen.getByRole("button", { name: "Campus Norte" })).toHaveAttribute("aria-pressed", "true");
+    await usuario.click(screen.getByRole("button", { name: "Lugar, contestada" }));
+    await usuario.click(screen.getByRole("button", { name: "Campus Sur" }));
     await usuario.click(screen.getByRole("button", { name: "Un solo día" }));
-    expect(screen.getByRole("button", { name: "Un solo día" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "2 días" })).toHaveAttribute("aria-pressed", "false");
     expect(api.interpretar).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText("Contesta o corrige aquí")).toHaveValue("Campus Norte\nUn solo día");
-    await usuario.click(screen.getByRole("button", { name: "Enviar" }));
+    await usuario.click(screen.getByRole("button", { name: "Enviar respuestas" }));
     await waitFor(() => expect(api.interpretar).toHaveBeenCalledTimes(2));
-    expect(api.interpretar.mock.calls[1][1]).toBe("Campus Norte\nUn solo día");
+    expect(api.interpretar.mock.calls[1][1]).toBe("Campus Sur\nUn solo día");
+  });
+
+  it("los datos de cantidad y texto tienen su módulo; lo opcional se salta y no se vuelve a preguntar", async () => {
+    const CUANTAS: PreguntaAsistente = { clave: "cantidad", titulo: "Cantidad", entrada: "numero", texto: "¿Cuántas cámaras son?", opciones: [], obligatoria: false, indices: [0], frase: "Son {r} cámaras" };
+    const FALLA: PreguntaAsistente = { clave: "falla", titulo: "Qué falla", entrada: "texto", texto: "¿Qué falla?", opciones: [], obligatoria: false, indices: [0] };
+    api.interpretar.mockResolvedValueOnce(respuesta([instalacion(HECTOR, true)], [CUANTAS, FALLA, DIAS].map((q) => ({ ...q, indices: [0] })))).mockResolvedValue(respuesta([instalacion(HECTOR, true)], [{ ...FALLA }]));
+    const usuario = await pedir();
+    await usuario.click(screen.getByRole("button", { name: "8" }));
+    await usuario.click(screen.getByRole("button", { name: "Uno más" }));
+    expect(screen.getByRole("textbox", { name: "Cantidad" })).toHaveValue("9");
+    await usuario.click(screen.getByRole("button", { name: "Siguiente" }));
+    await usuario.click(screen.getByRole("button", { name: "Saltar" }));
+    await usuario.click(screen.getByRole("button", { name: "Otra respuesta" }));
+    await usuario.type(screen.getByLabelText("Otra respuesta: Días"), "3 días{Enter}");
+    await waitFor(() => expect(api.interpretar).toHaveBeenCalledTimes(2));
+    expect(api.interpretar.mock.calls[1][1]).toBe("Son 9 cámaras\nDías: 3 días");
+    await waitFor(() => expect(screen.queryByRole("heading", { name: /Me falta/ })).toBeNull());
+    expect(screen.getByRole("button", { name: "Confirmar y asignar" })).toBeEnabled();
+  });
+
+  it("saltarse lo opcional no vuelve a llamar a la IA", async () => {
+    api.interpretar.mockResolvedValueOnce(respuesta([instalacion(HECTOR, true)], [{ ...DIAS, indices: [0] }]));
+    const usuario = await pedir();
+    await usuario.click(screen.getByRole("button", { name: "Saltar" }));
+    expect(screen.queryByRole("heading", { name: /Me falta/ })).toBeNull();
+    expect(api.interpretar).toHaveBeenCalledTimes(1);
   });
 
   it("la opción de la única pregunta se manda con lo que ya estaba escrito, y la caja queda limpia", async () => {

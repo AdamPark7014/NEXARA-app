@@ -84,7 +84,7 @@ struct AsistenteCampoEvidencia: Equatable, Hashable {
 
 /// Algo que falta para dejar completa una o varias tarjetas. Se contesta escribiendo en el chat o tocando una opción.
 struct AsistentePregunta: Identifiable, Equatable, Hashable {
-    /// `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias`.
+    /// `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias` · `cuando` · `sistema` · `cantidad` · `falla`.
     let clave: String
     let texto: String
     let opciones: [String]
@@ -92,6 +92,12 @@ struct AsistentePregunta: Identifiable, Equatable, Hashable {
     let obligatoria: Bool
     /// Posiciones en las propuestas de la respuesta que la trajo.
     let indices: [Int]
+    var titulo: String? = nil
+    /// `opciones` · `numero` · `texto`; nil con una API anterior.
+    var entrada: String? = nil
+    var ejemplo: String? = nil
+    var frase: String? = nil
+    var corta: String? = nil
 
     /// La misma pregunta para dos personas es una sola.
     var id: String { "\(clave)|\(texto)" }
@@ -486,7 +492,12 @@ enum AsistenteIaRules {
                 texto: texto,
                 opciones: (dto.opciones ?? []).map { limpio($0) }.filter { !$0.isEmpty },
                 obligatoria: dto.obligatoria == true,
-                indices: dto.indices ?? []
+                indices: dto.indices ?? [],
+                titulo: textoONada(dto.titulo),
+                entrada: dto.entrada,
+                ejemplo: textoONada(dto.ejemplo),
+                frase: textoONada(dto.frase),
+                corta: textoONada(dto.corta)
             )
         }
     }
@@ -758,6 +769,14 @@ enum AsistenteIaRules {
         case "cliente": return propuesta.clienteId != nil
         case "proyecto": return propuesta.proyectoId != nil
         case "lugar": return !limpio(propuesta.lugar).isEmpty
+        // Estas se contestan solas si se tocó ese dato en la tarjeta.
+        case "cuando":
+            let dia = limpio(propuesta.dia)
+            return !dia.isEmpty && !limpio(propuesta.payload["fechaInicio"]?.stringValue).hasPrefix(dia)
+        case "falla":
+            let dicho = limpio(propuesta.indicaciones)
+            return !dicho.isEmpty && dicho != limpio(propuesta.payload["indicaciones"]?.stringValue)
+        case "dias": return propuesta.duracionMin != propuesta.duracionOriginalMin
         default: return false
         }
     }
@@ -777,20 +796,6 @@ enum AsistenteIaRules {
         texto.split(whereSeparator: { $0.isNewline })
             .map { $0.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ") }
             .filter { !$0.isEmpty }
-    }
-
-    /// ¿Esa opción ya está puesta en lo que se va a contestar? Cada respuesta va en su renglón.
-    static func opcionPuesta(_ texto: String, _ opcion: String) -> Bool {
-        renglones(texto).contains { normalizar($0) == normalizar(opcion) }
-    }
-
-    /// Tocar una opción con varias preguntas abiertas: la agrega en su renglón, cambia la otra que hubiera de la misma
-    /// pregunta, y tocarla de nuevo la quita.
-    static func conOpcion(_ texto: String, pregunta: AsistentePregunta, opcion: String) -> String {
-        let suyas = Set(pregunta.opciones.map { normalizar($0) })
-        var partes = renglones(texto).filter { !suyas.contains(normalizar($0)) }
-        if !opcionPuesta(texto, opcion) { partes.append(opcion) }
-        return String(partes.joined(separator: "\n").prefix(maxTexto))
     }
 
     /// Lo que se manda como respuesta: cada renglón es una frase. Vale una palabra («sí»); nil = no hay nada escrito.

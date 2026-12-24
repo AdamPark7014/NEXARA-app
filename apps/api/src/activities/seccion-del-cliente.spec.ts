@@ -1,4 +1,4 @@
-import { dondeEsta, lugarDelCliente, porQueNoVa, seccionIndicada, seccionesDelCliente, type SeccionesDelCliente } from './seccion-del-cliente.js';
+import { dondeEsta, lugarDelCliente, porQueNoCuadra, porQueNoVa, seccionIndicada, seccionesDelCliente, type SeccionesDelCliente } from './seccion-del-cliente.js';
 
 const cliente = (x: Partial<SeccionesDelCliente> = {}): SeccionesDelCliente => ({
   id: 58, nombre: 'Museo del Valle', servicios: false, proyectos: false, comercial: false, proyectosVigentes: [], ...x,
@@ -59,6 +59,41 @@ describe('cada actividad usa los clientes de su sección (Adam, 22-12-2026)', ()
     expect(seccionIndicada({ coreKind: 'tarea', tipoClave: 'operativo.oficina' })).toBeNull();
     expect(porQueNoVa('servicios', DE_SERVICIO)).toBeNull();
     expect(dondeEsta(cliente({ proyectos: true, servicios: true, comercial: true }))).toBe('es cliente de Proyectos, de Servicios y comercial');
+  });
+});
+
+describe('la sección y aquello a lo que se liga tienen que cuadrar (Adam, 24-12-2026)', () => {
+  it('un servicio va con un cliente, nunca con un proyecto ni con uno comercial', () => {
+    expect(porQueNoCuadra({ tipoClave: 'servicios.preventivo', clientId: 5 })).toBeNull();
+    expect(porQueNoCuadra({ tipoClave: 'servicios.preventivo', clientId: 5, projectId: 2 })).toMatch('no con un proyecto');
+    expect(porQueNoCuadra({ tipoClave: 'servicios.traslado', clienteFinalId: 3 })).toMatch('Ese cliente es comercial');
+    expect(porQueNoCuadra({ coreKind: 'servicio' })).toMatch('¿Para qué cliente es el servicio?');
+    // Las apps de antes lo mandan con proyecto y sin tipo: ahí decide el cliente del proyecto.
+    expect(porQueNoCuadra({ coreKind: 'servicio', projectId: 2 })).toBeNull();
+  });
+
+  it('un levantamiento de proyecto pide el proyecto o su cliente', () => {
+    expect(porQueNoCuadra({ tipoClave: 'proyectos.levantamiento', projectId: 2 })).toBeNull();
+    expect(porQueNoCuadra({ tipoClave: 'proyectos.levantamiento', clientId: 5 })).toBeNull();
+    expect(porQueNoCuadra({ tipoClave: 'proyectos.levantamiento' })).toMatch('¿De qué proyecto es?');
+    expect(porQueNoCuadra({ coreKind: 'obra', clienteFinalId: 3 })).toMatch('Ese cliente es comercial');
+  });
+
+  it('lo comercial pide su cliente y lo interno no lleva ninguno', () => {
+    expect(porQueNoCuadra({ tipoClave: 'comercial.cotizacion' })).toMatch('¿Para qué cliente es?');
+    expect(porQueNoCuadra({ tipoClave: 'comercial.visita', projectId: 2 })).toMatch('no con un proyecto');
+    expect(porQueNoCuadra({ tipoClave: 'comercial.visita', clienteFinalId: 3 })).toBeNull();
+    expect(porQueNoCuadra({ tipoClave: 'operativo.oficina', clientId: 5 })).toMatch('Una actividad interna no lleva cliente');
+    expect(porQueNoCuadra({ projectId: 2, clienteFinalId: 3 })).toMatch('Elige una sola cosa');
+    // Una cotización sin tipo puede ser de un proyecto.
+    expect(porQueNoCuadra({ coreKind: 'comercial', projectId: 2 })).toBeNull();
+  });
+
+  it('de Proyectos con varios abiertos hay que decir cuál; sin ninguno se acepta (el levantamiento de antes)', () => {
+    const a = { coreKind: 'proyecto', tipoClave: 'proyectos.levantamiento' };
+    expect(() => lugarDelCliente(a, cliente({ proyectos: true, proyectosVigentes: [1, 2] }))).toThrow('«Museo del Valle» tiene 2 proyectos abiertos. Elige de cuál es.');
+    expect(lugarDelCliente(a, cliente({ proyectos: true }))).toEqual({ queda: 'cliente' });
+    expect(lugarDelCliente(a, DE_PROYECTO)).toEqual({ queda: 'proyecto', projectId: 21 });
   });
 });
 

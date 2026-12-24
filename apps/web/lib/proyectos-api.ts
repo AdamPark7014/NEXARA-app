@@ -574,7 +574,7 @@ export type PasoConActividad = "levantamiento" | "planos" | "cronologia" | "cier
 export function crearActividadDeProyecto(
   token: string,
   id: number,
-  datos: { titulo: string; responsableId: number; fecha?: string; indicaciones?: string; paso?: PasoConActividad },
+  datos: { titulo: string; responsableId: number; fecha?: string; indicaciones?: string; paso?: PasoConActividad; tipoClave?: string; sistema?: string },
 ) {
   return pedir<{ id: number }>(`operational-projects/${id}/activities`, token, {
     method: "POST",

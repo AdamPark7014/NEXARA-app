@@ -17,6 +17,7 @@ import { evaluarCompletitud, mensajeFaltantes } from './proyecto-completitud.js'
 import { normalizarFuenteRef } from './proyecto-nas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
+import { tipoPorClave } from '../activities/tipos-actividad.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { CreateOperationalProjectDto, UpdateOperationalProjectDto, ProjectStatusChangeDto, AssignProjectEngineerDto, CreateProjectActivityDto, QuickCreateOperationalProjectDto } from './dto/create-operational-project.dto.js';
@@ -863,6 +864,8 @@ export class OperationalProjectsService {
 
   async createProjectActivity(projectId: number, dto: CreateProjectActivityDto, userId: number, companyId?: number | null) {
     const project = await this.findById(projectId, companyId);
+    // Antes toda actividad del proyecto se guardaba como instalación, también el levantamiento (Adam, 24-12-2026).
+    const tipo = tipoPorClave(dto.tipoClave ?? (dto.paso && dto.paso !== 'cronologia' ? `proyectos.${dto.paso}` : null));
     return this.activitiesService.create(
       {
         titulo: tituloConPaso(dto.paso, dto.titulo),
@@ -871,9 +874,12 @@ export class OperationalProjectsService {
         projectId,
         clientId: project.clientId,
         activityType: 'CLIENT',
-        ticketType: 'INSTALACION',
+        ticketType: tipo?.ticketType ?? 'INSTALACION',
+        ticketTypeCustom: tipo?.ticketTypeCustom ?? undefined,
         workType: 'ISSUE',
-        coreKind: 'proyecto',
+        coreKind: tipo?.coreKind ?? 'proyecto',
+        ...(tipo ? { tipoClave: tipo.clave } : {}),
+        ...(dto.sistema?.trim() ? { sistema: dto.sistema } : {}),
         assignmentCharge: 'ejecucion',
         prioridad: 'MEDIA',
         branchName: dto.branchName,

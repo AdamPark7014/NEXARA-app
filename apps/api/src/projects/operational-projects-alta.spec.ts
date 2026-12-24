@@ -205,6 +205,15 @@ describe('actividad que nace del proyecto', () => {
     expect(dto.periodoInicio).toBeUndefined();
   });
 
+  it('el levantamiento queda como levantamiento y no como instalación (Adam, 24-12-2026)', async () => {
+    const { service, activities } = armar();
+    await service.createProjectActivity(3, { titulo: 'Medir el acceso', responsableId: 21, paso: 'levantamiento' }, 10, 7);
+    await service.createProjectActivity(3, { titulo: 'Tender cable', responsableId: 21, tipoClave: 'proyectos.cableado', sistema: 'Red y cableado' }, 10, 7);
+    const [[lev], [cable]] = activities.create.mock.calls as unknown as [[any], [any]];
+    expect(lev).toMatchObject({ titulo: 'Levantamiento: Medir el acceso', tipoClave: 'proyectos.levantamiento', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Levantamiento' });
+    expect(cable).toMatchObject({ tipoClave: 'proyectos.cableado', coreKind: 'obra', ticketType: 'INSTALACION', sistema: 'Red y cableado' });
+  });
+
   it('el día elegido es su periodo', async () => {
     const { service, activities } = armar();
     await service.createProjectActivity(3, { titulo: 'Instalar cámaras', responsableId: 21, fecha: '2026-11-10' }, 10, 7);

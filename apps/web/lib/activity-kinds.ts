@@ -10,6 +10,7 @@
  * Josué Encargado de Obra: todo menos servicio
  * Paulina (contadora): tarea, comercial y administrativa, igual que Daniela y Mónica.
  * Quien no está en los mapas: crea solo tarea; recibe tarea y administrativa.
+ * Al auto-asignarse: lo que crea más lo que recibe, más lo de su rol (`kindsForSelf`).
  */
 import { ROLES, type RoleKey } from '@/lib/rbac/roles';
 import type { ActivityProjectMode } from '@/lib/ops-activity-form';
@@ -534,6 +535,31 @@ export function kindsForTarget(email?: string | null): ActivityKind[] {
   return ['tarea', 'administrativa'];
 }
 
+/** Lo propio de cada rol, para quien entra nuevo y todavía no está en los mapas por correo. */
+const SELF_BY_ROLE: Partial<Record<RoleKey, ActivityKind[]>> = {
+  [ROLES.ING_CAMPO]: ['tarea', 'proyecto', 'obra'],
+  [ROLES.ING_SOPORTE]: ['tarea', 'proyecto', 'servicio'],
+  [ROLES.ENC_SOPORTE]: ['tarea', 'proyecto', 'servicio'],
+  [ROLES.VENDEDOR]: ['tarea', 'comercial', 'administrativa'],
+  [ROLES.COORD_VENTAS]: ['tarea', 'comercial', 'administrativa'],
+};
+
+/**
+ * Lo que alguien puede darse a sí mismo: todo lo de su trabajo (Adam, 24-12-2026: «todos los perfiles deben poder crear
+ * todo lo que conlleva su trabajo»). Si se lo pueden asignar, también puede registrarlo él: antes los técnicos solo veían
+ * «Tarea» y sus levantamientos y correctivos quedaban como trabajo de oficina, sin cliente ni proyecto.
+ * Espejo: `CoreActivityKinds.kindsForSelf` (Android), `CoreActivityRules.kindsForSelf` (iPhone) y `tiposParaMi` (API).
+ */
+export function kindsForSelf(opts: { v2Role?: RoleKey | null; email?: string | null; isSuperAdmin?: boolean }): ActivityKind[] {
+  const suyos = new Set<ActivityKind>([
+    'tarea',
+    ...kindsForCreator({ v2Role: opts.v2Role, email: opts.email, isSuperAdmin: opts.isSuperAdmin }),
+    ...kindsForTarget(opts.email),
+    ...((opts.v2Role && SELF_BY_ROLE[opts.v2Role]) || []),
+  ]);
+  return ORDER.filter((k) => suyos.has(k));
+}
+
 /**
  * Tipos de actividad Core (hub Actividades / pizarra).
  *
@@ -557,28 +583,16 @@ export function kindsForAssignment(opts: {
     isSuperAdmin: opts.isSuperAdmin,
   });
   if (!opts.targetEmail) return create.length ? create : ['tarea'];
-  // Auto-asignarse: lo que la persona puede crear, aunque nadie más se lo pueda asignar (Adam, 21-12-2026:
-  // el Arq. Leonardo no encontraba levantamiento ni planos al asignarse una actividad de proyecto).
   if (norm(opts.creatorEmail) && norm(opts.creatorEmail) === norm(opts.targetEmail)) {
-    return create.length ? create : ['tarea'];
+    return kindsForSelf({ v2Role: opts.v2Role, email: opts.creatorEmail, isSuperAdmin: opts.isSuperAdmin });
   }
   // El arquitecto también deja obra a la gente de sistemas de José Antonio (Adam, 10-11); el servidor
   // decide a quién llega (`arquitectoAlcanzaA`), aquí solo se suma el tipo.
   const recibe = kindsForTarget(opts.targetEmail);
-  const visibles = intersect(
+  return intersect(
     create,
     opts.v2Role === ROLES.ARQUITECTO && !recibe.includes('obra') ? [...recibe, 'obra'] : recibe,
   );
-  // Autoasignación: si la intersección queda vacía (Roberto solo recibe servicio
-  // y no puede crear ninguno), igual puede darse una tarea a sí mismo.
-  if (
-    visibles.length === 0 &&
-    norm(opts.creatorEmail) &&
-    norm(opts.creatorEmail) === norm(opts.targetEmail)
-  ) {
-    return ['tarea'];
-  }
-  return visibles;
 }
 
 export function metaForKind(kind: ActivityKind): ActivityKindMeta {

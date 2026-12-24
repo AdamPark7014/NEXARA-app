@@ -9,6 +9,27 @@ final class PasoAsignableRulesTests: XCTestCase {
         XCTAssertNil(PasoAsignableRules.pasoActual(nil))
     }
 
+    func testEnElProyectoSeEligeElTipoYElLevantamientoEstaIncluido() throws {
+        let json = #"""
+        {"areas": [], "tipos": [
+          {"clave": "proyectos.levantamiento", "area": "proyectos", "nombre": "Levantamiento", "ayuda": "", "coreKind": "proyecto",
+           "ticketType": "OTRO", "titulo": "Levantamiento: ", "pide": [], "cierre": ""},
+          {"clave": "proyectos.cableado", "area": "proyectos", "nombre": "Cableado", "ayuda": "", "coreKind": "proyecto",
+           "ticketType": "OTRO", "pide": [], "cierre": ""},
+          {"clave": "servicios.correctivo", "area": "servicios", "nombre": "Correctivo", "ayuda": "", "coreKind": "servicio",
+           "ticketType": "CORRECTIVO", "pide": [], "cierre": ""}]}
+        """#
+        let tipos = PasoAsignableRules.tiposDeProyecto(try JSONDecoder().decode(CatalogoTipos.self, from: Data(json.utf8)))
+        XCTAssertEqual(tipos.map(\.clave), ["proyectos.levantamiento", "proyectos.cableado"])
+        XCTAssertEqual(PasoAsignableRules.pasoDeTipo("proyectos.levantamiento"), "levantamiento")
+        XCTAssertNil(PasoAsignableRules.pasoDeTipo("proyectos.cableado"))
+        // El arranque cambia con el tipo, salvo que ya se haya escrito algo.
+        let inicio = PasoAsignableRules.tituloAlCambiarTipo("", antes: nil, nuevo: tipos[0], proyecto: "Plaza Norte")
+        XCTAssertEqual(inicio, "Levantamiento: Plaza Norte")
+        XCTAssertEqual(PasoAsignableRules.tituloAlCambiarTipo(inicio, antes: tipos[0], nuevo: tipos[1], proyecto: "Plaza Norte"), "")
+        XCTAssertEqual(PasoAsignableRules.tituloAlCambiarTipo("Medir azotea", antes: tipos[0], nuevo: tipos[1], proyecto: "Plaza Norte"), "Medir azotea")
+    }
+
     func testIndicacionesUnaPorRenglon() {
         XCTAssertEqual(PasoAsignableRules.indicacionesComoTexto("- Fotos\n\n  Medidas "), "• Fotos\n• Medidas")
         XCTAssertNil(PasoAsignableRules.indicacionesComoTexto("  \n "))

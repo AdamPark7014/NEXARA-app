@@ -243,5 +243,8 @@ export function useDictadoVivo({
     }
   }, []);
 
-  return { soportado, estado, texto, error, analizador, iniciar, detener, cancelar };
+  /** Ya lo escribió: el «No te escuché» de antes no sigue ahí. */
+  const olvidarError = useCallback(() => setError(null), []);
+
+  return { soportado, estado, texto, error, analizador, iniciar, detener, cancelar, olvidarError };
 }

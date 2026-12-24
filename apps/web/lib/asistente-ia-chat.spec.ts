@@ -13,16 +13,13 @@ import {
   type PropuestaActividad,
 } from "./asistente-ia-api";
 import {
-  alternarOpcion,
   lineaDeOpcion,
   mensajeDePreguntas,
   motivosConPreguntas,
-  opcionPuesta,
   preguntasQueBloquean,
   preguntasVigentes,
   prepararRespuesta,
   reemplazarTarjetas,
-  respuestaConOpcion,
   resumenDeCrear,
   sumarMensaje,
 } from "./asistente-ia-chat";
@@ -227,26 +224,9 @@ describe("contestar con las opciones", () => {
     pregunta({ clave: "dias", texto: "¿Lo reparto?", opciones: ["2 días", "Un solo día"] }),
   ];
 
-  it("con varias preguntas cada opción se suma al texto, cambia a la otra de su pregunta y se quita al tocarla otra vez", () => {
-    let t = alternarOpcion("Que lleven escalera", qs, 0, "Campus Norte");
-    t = alternarOpcion(t, qs, 1, "2 días");
-    expect(t).toBe("Que lleven escalera\nCampus Norte\n2 días");
-    t = alternarOpcion(t, qs, 0, "Campus Sur");
-    expect(t).toBe("Que lleven escalera\n2 días\nCampus Sur");
-    expect([opcionPuesta(t, qs, 0, "Campus Sur"), opcionPuesta(t, qs, 0, "Campus Norte")]).toEqual([true, false]);
-    expect(alternarOpcion(t, qs, 0, "Campus Sur")).toBe("Que lleven escalera\n2 días");
-  });
-
   it("si dos preguntas ofrecen lo mismo, se dice de cuál es", () => {
     const iguales = [pregunta({ opciones: ["Sin traslado"] }), pregunta({ texto: "¿Dónde es lo de Cafés Mirador?", opciones: ["Sin traslado"] })];
     expect(lineaDeOpcion(iguales, 1, "Sin traslado")).toBe("En la 2: Sin traslado");
-    const t = alternarOpcion("", iguales, 1, "Sin traslado");
-    expect([opcionPuesta(t, iguales, 0, "Sin traslado"), opcionPuesta(t, iguales, 1, "Sin traslado")]).toEqual([false, true]);
-  });
-
-  it("con una sola se manda junto con lo escrito", () => {
-    expect(respuestaConOpcion("", "Campus Norte")).toBe("Campus Norte");
-    expect(respuestaConOpcion("Y son 6 cámaras", "Campus Norte")).toBe("Y son 6 cámaras\nCampus Norte");
   });
 
   it("el mensaje numera las preguntas y la conversación no pasa del tope, sin perder el pedido", () => {
@@ -336,7 +316,7 @@ describe("interpretar", () => {
     await interpretar("tok", "uno", { conversacion: [] });
     await interpretar("tok", "Campus Norte", { conversacion: [{ de: "persona", texto: "uno" }] });
     await interpretar("tok", "uno");
-    expect(cuerpos()).toEqual([{ texto: "uno", version: 2 }, { texto: "Campus Norte", conversacion: [{ de: "persona", texto: "uno" }], version: 2 }, { texto: "uno" }]);
+    expect(cuerpos()).toEqual([{ texto: "uno", version: 3 }, { texto: "Campus Norte", conversacion: [{ de: "persona", texto: "uno" }], version: 3 }, { texto: "uno" }]);
   });
 
   it("una API anterior que no conoce los campos recibe todo lo dicho en un solo texto", async () => {
@@ -348,7 +328,7 @@ describe("interpretar", () => {
   it("también con el mensaje en español que contesta la API de verdad", async () => {
     const cuerpos = responder([400, { message: ["El campo «version» no se admite aquí"] }], [200, vacia]);
     await interpretar("tok", "Que Héctor instale", {});
-    expect(cuerpos()).toEqual([{ texto: "Que Héctor instale", version: 2 }, { texto: "Que Héctor instale" }]);
+    expect(cuerpos()).toEqual([{ texto: "Que Héctor instale", version: 3 }, { texto: "Que Héctor instale" }]);
   });
 
   it("otro error no se reintenta", async () => {

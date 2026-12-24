@@ -66,6 +66,12 @@ object AsistenteIaRules {
         val opciones: List<String>,
         val obligatoria: Boolean,
         val indices: List<Int>,
+        val titulo: String? = null,
+        /** `opciones` · `numero` · `texto`; null con una API anterior. */
+        val entrada: String? = null,
+        val ejemplo: String? = null,
+        val frase: String? = null,
+        val corta: String? = null,
     )
 
     data class Propuesta(
@@ -150,7 +156,20 @@ object AsistenteIaRules {
 
     fun aPreguntas(dtos: List<PreguntaIaDto>?): List<Pregunta> = dtos.orEmpty()
         .filter { it.texto.isNotBlank() }
-        .map { Pregunta(it.clave, it.texto.trim(), it.opciones.orEmpty().filter { o -> o.isNotBlank() }, it.obligatoria, it.indices.orEmpty()) }
+        .map {
+            Pregunta(
+                clave = it.clave,
+                texto = it.texto.trim(),
+                opciones = it.opciones.orEmpty().filter { o -> o.isNotBlank() },
+                obligatoria = it.obligatoria,
+                indices = it.indices.orEmpty(),
+                titulo = it.titulo?.trim()?.takeIf { t -> t.isNotEmpty() },
+                entrada = it.entrada,
+                ejemplo = it.ejemplo?.trim()?.takeIf { t -> t.isNotEmpty() },
+                frase = it.frase?.takeIf { t -> t.isNotBlank() },
+                corta = it.corta?.trim()?.takeIf { t -> t.isNotEmpty() },
+            )
+        }
 
     /** Todas las propuestas de una respuesta, cada una con las preguntas que le tocan. Se numeran desde [desde]. */
     fun aPropuestas(dtos: List<PropuestaActividadDto>?, preguntas: List<Pregunta> = emptyList(), desde: Int = 0): List<Propuesta> =
@@ -319,6 +338,10 @@ object AsistenteIaRules {
         "proyecto" -> p.proyectoId != null || (p.clienteId != null && clienteCambiado(p))
         "lugar" -> !p.lugar.isNullOrBlank() || (p.clienteId != null && clienteCambiado(p))
         "que" -> tituloAclarado(p)
+        // Estas se contestan solas si se tocó ese dato en la tarjeta.
+        "cuando" -> !p.dia.isNullOrBlank() && p.dia != p.base.dia
+        "falla" -> p.indicaciones.isNotBlank() && p.indicaciones != p.base.indicaciones
+        "dias" -> p.duracionMin != p.base.duracionMin
         else -> false
     }
 
@@ -328,24 +351,6 @@ object AsistenteIaRules {
     /** Las que siguen abiertas en el bloque de arriba: se quitan si ya se resolvieron a mano o si su actividad ya se creó. */
     fun preguntasAbiertas(preguntas: List<Pregunta>, propuestas: List<Propuesta>): List<Pregunta> = preguntas.filter { q ->
         q.indices.isEmpty() || propuestas.any { !it.yaCreada && q in it.preguntas && !resueltaAMano(it, q) }
-    }
-
-    /** Con una sola pregunta y la caja vacía, tocar una opción la manda; con varias, se juntan para contestar todo de una vez. */
-    fun seMandaSola(abiertas: List<Pregunta>, texto: String): Boolean = abiertas.size == 1 && texto.isBlank()
-
-    /** Lo que escribe una opción. Si dos preguntas ofrecen lo mismo («Sin traslado»), va con su pregunta para saber de cuál es. */
-    fun fraseDeOpcion(q: Pregunta, opcion: String, abiertas: List<Pregunta>): String =
-        if (abiertas.any { it != q && opcion in it.opciones }) "${q.texto.substringBefore('?')}? $opcion" else opcion
-
-    fun opcionPuesta(texto: String, q: Pregunta, opcion: String, abiertas: List<Pregunta>): Boolean =
-        fraseDeOpcion(q, opcion, abiertas) in texto.lines().map { it.trim() }
-
-    /** Pone la opción en su propio renglón. Tocarla otra vez la quita, y tocar otra de la misma pregunta la cambia. */
-    fun conOpcion(texto: String, q: Pregunta, opcion: String, abiertas: List<Pregunta>): String {
-        val frase = fraseDeOpcion(q, opcion, abiertas)
-        val deLaPregunta = q.opciones.map { fraseDeOpcion(q, it, abiertas) }
-        val quedan = texto.lines().filter { it.isNotBlank() && it.trim() !in deLaPregunta }
-        return (if (opcionPuesta(texto, q, opcion, abiertas)) quedan else quedan + frase).joinToString("\n").take(2000)
     }
 
     /** Misma persona + mismo título + mismo día = la misma actividad. */

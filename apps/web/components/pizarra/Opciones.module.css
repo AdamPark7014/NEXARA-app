@@ -70,8 +70,37 @@
 }
 
 .rejilla[data-ayuda="cuerpo"] .ayuda {
-  font-size: var(--ui-fs-body);
-  line-height: 1.45;
+  font-size: var(--ui-fs-meta);
+  line-height: 1.35;
+}
+
+/* Áreas y tipos (lista de la línea v4): icono a la izquierda, nombre y ayuda al lado; caben todas sin desplazarse. */
+.rejilla[data-ayuda="cuerpo"] {
+  gap: var(--ui-s2);
+}
+
+.rejilla[data-ayuda="cuerpo"] .tarjeta {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: var(--ui-s3);
+  row-gap: 1px;
+  min-height: 64px;
+  padding: 10px 38px 10px 12px;
+  box-shadow: none;
+}
+
+.rejilla[data-ayuda="cuerpo"] .tarjeta[data-selected="true"] {
+  box-shadow: 0 0 0 1px var(--ui-brand) inset;
+}
+
+.rejilla[data-ayuda="cuerpo"] .tarjeta:focus-visible {
+  box-shadow: var(--ui-ring);
+}
+
+.rejilla[data-ayuda="cuerpo"] .icono {
+  grid-row: 1 / span 2;
+  margin: 0;
 }
 
 .marca {
@@ -187,6 +216,30 @@
   font-size: 16px !important;
   width: 16px;
   height: 16px;
+}
+
+/* En el teléfono son una sola lista agrupada, con separadores. */
+@media (max-width: 559px) {
+  .rejilla[data-ayuda="cuerpo"] {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+  }
+  .rejilla[data-ayuda="cuerpo"] .tarjeta {
+    border: 0;
+    border-radius: 0;
+  }
+  .rejilla[data-ayuda="cuerpo"] .tarjeta + .tarjeta {
+    border-top: 1px solid var(--ui-border);
+  }
+  .rejilla[data-ayuda="cuerpo"] .tarjeta[data-selected="true"] {
+    box-shadow: none;
+  }
+  .rejilla[data-ayuda="cuerpo"] .tarjeta:focus-visible {
+    box-shadow: var(--ui-ring);
+    z-index: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

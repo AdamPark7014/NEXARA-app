@@ -112,3 +112,12 @@ export function OpcionPersona({
     </button>
   );
 }
+
+/** Los tipos salen debajo de las áreas. */
+export const ID_TIPOS = "tipos-del-area";
+
+/** En el teléfono los tipos quedaban fuera de la vista al elegir el área: se acercan. */
+export function mostrarTipos() {
+  if (!window.matchMedia?.("(max-width: 640px)").matches) return;
+  requestAnimationFrame(() => document.getElementById(ID_TIPOS)?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
+}

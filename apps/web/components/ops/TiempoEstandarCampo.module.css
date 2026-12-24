@@ -255,3 +255,27 @@
   line-height: 1.4;
   color: #c9ced8;
 }
+
+/* Autoasignación: la misma información en la línea clara de listas (v4), sin el bloque negro. */
+.fija {
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-2);
+  color: var(--ui-fg);
+  box-shadow: none;
+}
+
+.fija .tarjetaT,
+.fija .renglon dt {
+  color: var(--ui-fg-2);
+}
+
+.fija .total {
+  font-size: 28px;
+}
+
+.fija .faltan {
+  color: var(--ui-warning-text, var(--ui-fg-2));
+}

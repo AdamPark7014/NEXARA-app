@@ -174,9 +174,12 @@ extension CoreRepository {
         var byId: [Int: CoreSectorClientOption] = [:]
         var order: [Int] = []
         for sector in sectors {
-            guard let data = try? await ApiClient.shared.get("ventas/clientes", query: ["sector": sector.rawValue]) else {
-                continue
+            var leidos = try? await ApiClient.shared.get("ventas/clientes", query: ["sector": sector.rawValue])
+            // Quien no ve el padrón (un técnico) elige los de Servicios de la lista corta, como en la web (24-12-2026).
+            if leidos == nil && sector == .corporativo {
+                leidos = try? await ApiClient.shared.get("activities/clientes-de-servicio")
             }
+            guard let data = leidos else { continue }
             for row in ApiClient.decodeMapList(data) {
                 guard let salesId = ActivityParse.int(row["id"]),
                       let serviceId = ActivityParse.int(row["serviceClientId"]), serviceId > 0 else { continue }

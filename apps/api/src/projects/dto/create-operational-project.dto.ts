@@ -1,5 +1,6 @@
-import { IsString, IsNumber, IsOptional, IsDateString, MinLength, IsEnum, IsInt, IsIn } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, MinLength, MaxLength, IsEnum, IsInt, IsIn } from 'class-validator';
 import { ServiceProjectType } from '@prisma/client';
+import { TIPOS_ACTIVIDAD } from '../../activities/tipos-actividad.js';
 
 export class CreateOperationalProjectDto {
   @IsString()
@@ -140,6 +141,17 @@ export class CreateProjectActivityDto {
   @IsOptional()
   @IsIn(['levantamiento', 'planos', 'cronologia', 'cierre'])
   paso?: 'levantamiento' | 'planos' | 'cronologia' | 'cierre';
+
+  /** Tipo del catálogo (`proyectos.levantamiento`, `proyectos.cableado`…). Sin él se toma del paso. */
+  @IsOptional()
+  @IsIn(TIPOS_ACTIVIDAD.filter((t) => t.area === 'proyectos').map((t) => t.clave), { message: 'Elige un tipo de actividad de Proyectos.' })
+  tipoClave?: string;
+
+  /** Sobre qué sistema se trabaja (Cámaras, Control de acceso… u «Otro: texto»). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  sistema?: string;
 }
 
 export class RemoveProjectEngineerDto {

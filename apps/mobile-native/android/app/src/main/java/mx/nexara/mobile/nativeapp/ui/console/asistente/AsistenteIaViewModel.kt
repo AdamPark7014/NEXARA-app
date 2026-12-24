@@ -48,6 +48,8 @@ data class AsistenteUiState(
     val conversacion: List<MensajeChatIaDto> = emptyList(),
     /** Lo que la API preguntó en su última respuesta. */
     val preguntas: List<AsistenteIaRules.Pregunta> = emptyList(),
+    /** Las opcionales que la persona se saltó ([ModulosIaRules.clave]): no se le repiten en este pedido. */
+    val omitidas: Set<String> = emptySet(),
     /** La API contesta por chat: la caja sirve para responder y corregir. false = API anterior (se responde en la tarjeta). */
     val conChat: Boolean = false,
     val falla: AsistenteIaRules.Falla? = null,
@@ -94,8 +96,8 @@ interface AsistenteControl {
     fun elegirProyecto(indice: Int, proyecto: ProyectoOpcionDto?) {}
     /** Una sucursal registrada o, con [sucursal] null, el lugar escrito (vacío = sin lugar). */
     fun elegirLugar(indice: Int, sucursal: SucursalOpcionDto?, escrito: String? = null) {}
-    /** Tocó una respuesta sugerida: se manda sola o se suma a la caja si hay más preguntas. */
-    fun tocarOpcion(pregunta: AsistenteIaRules.Pregunta, opcion: String) {}
+    /** Contestó las preguntas de la IA; [texto] vacío = se saltó todo lo opcional. */
+    fun contestar(texto: String, omitidas: List<String>) {}
     /** Borra el pedido y sus propuestas sin crear para empezar otro. */
     fun nuevoPedido() {}
     /** Crea las que ya están listas; las que les falta algo se quedan. */
@@ -326,20 +328,18 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     )
 
     private fun AsistenteUiState.sinPedido(): AsistenteUiState = copy(
-        propuestas = emptyList(), preguntas = emptyList(), conversacion = emptyList(), conChat = false,
+        propuestas = emptyList(), preguntas = emptyList(), omitidas = emptySet(), conversacion = emptyList(), conChat = false,
         aclaracion = null, falla = null, mensajeFalla = null,
     )
 
-    override fun tocarOpcion(pregunta: AsistenteIaRules.Pregunta, opcion: String) {
+    override fun contestar(texto: String, omitidas: List<String>) {
         val s = _state.value
         if (s.fase != FaseAsistente.PROPUESTAS || s.hayCreacionEnCurso) return
-        val abiertas = AsistenteIaRules.preguntasAbiertas(s.preguntas, s.propuestas)
-        if (AsistenteIaRules.seMandaSola(abiertas, s.texto)) {
-            escribir(opcion)
-            interpretar()
-        } else {
-            escribir(AsistenteIaRules.conOpcion(s.texto, pregunta, opcion, abiertas))
-        }
+        _state.update { it.copy(omitidas = it.omitidas + omitidas) }
+        if (texto.isBlank()) return
+        // Lo que ya había escrito en la caja se va junto. Si falla, el texto se queda ahí y reintentar no lo repite.
+        escribir(ModulosIaRules.conLoEscrito(s.texto, texto))
+        interpretar()
     }
 
     override fun nuevoPedido() {

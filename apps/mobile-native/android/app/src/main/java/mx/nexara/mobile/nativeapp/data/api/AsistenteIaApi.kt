@@ -36,7 +36,8 @@ data class MensajeChatIaDto(val de: String, val texto: String)
 
 /**
  * [texto] es lo último que dijo la persona y [conversacion] lo anterior, en orden: la API lo lee todo junto y regresa TODAS
- * las propuestas ya corregidas. Con `version = 2` las preguntas llegan aparte (`preguntas`) y no dentro de `duda`. Los
+ * las propuestas ya corregidas. Desde `version = 2` las preguntas llegan aparte (`preguntas`) y no dentro de `duda`; con `3`, cada
+ * una dice cómo se contesta (`entrada`). Los
  * campos en null no viajan: así se le habla también a una API anterior, que rechaza los que no conoce.
  */
 data class InterpretarRequest(
@@ -88,12 +89,21 @@ data class OpcionesAsistenteDto(
 
 /** Lo que falta para dejar bien las propuestas; `indices` son sus posiciones en `propuestas`. */
 data class PreguntaIaDto(
-    /** `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias`. */
+    /** `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias` · `cuando` · `sistema` · `cantidad` · `falla`. */
     val clave: String = "",
     val texto: String = "",
     val opciones: List<String>? = null,
     val obligatoria: Boolean = false,
     val indices: List<Int>? = null,
+    /** Nombre corto del dato («Sistema»). */
+    val titulo: String? = null,
+    /** `opciones` · `numero` · `texto`. */
+    val entrada: String? = null,
+    val ejemplo: String? = null,
+    /** Cómo se dice la respuesta para que se entienda sola; `{r}` es lo contestado. */
+    val frase: String? = null,
+    /** La pregunta sin las opciones, porque ya se ven abajo. */
+    val corta: String? = null,
 )
 
 /** A dónde se trasladan. `minutos` = ida y vuelta. */

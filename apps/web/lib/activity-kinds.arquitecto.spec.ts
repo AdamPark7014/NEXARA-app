@@ -15,6 +15,6 @@ describe("arquitecto (10-11)", () => {
 
   it("al auto-asignarse ve proyecto y obra (levantamiento, planos), 21-12", () => {
     const jorge = { creatorEmail: "jorge.placido@nexara.com.mx", targetEmail: "jorge.placido@nexara.com.mx", v2Role: ROLES.ARQUITECTO };
-    expect(kindsForAssignment(jorge)).toEqual(["tarea", "proyecto", "obra"]);
+    expect(kindsForAssignment(jorge)).toEqual(["tarea", "proyecto", "obra", "administrativa"]);
   });
 });

@@ -62,6 +62,14 @@ export function preguntaResuelta(q: Pick<PreguntaAsistente, "clave" | "texto">, 
       return Boolean(aj.projectId || aj.proyectoNuevo?.trim()) || clienteCambiado(p, aj);
     case "lugar":
       return Boolean(aj.lugar?.trim()) || clienteCambiado(p, aj);
+    case "cuando":
+      return Boolean(aj.dia);
+    case "sistema":
+      return Boolean(aj.sistema?.trim());
+    case "cantidad":
+      return Boolean(aj.campos);
+    case "falla":
+      return Boolean(aj.indicaciones?.trim());
     case "dias":
       return Boolean(aj.hasta || aj.duracionMin);
     default:
@@ -104,26 +112,6 @@ export function motivosConPreguntas(motivos: readonly string[], bloquean: readon
 export function lineaDeOpcion(preguntas: readonly PreguntaAsistente[], n: number, opcion: string): string {
   const repetida = preguntas.filter((q) => q.opciones.includes(opcion)).length > 1;
   return repetida ? `En la ${n + 1}: ${opcion}` : opcion;
-}
-
-const renglones = (texto: string) => texto.split("\n").map((x) => x.trim()).filter(Boolean);
-
-/** ¿Esa opción ya está puesta en el texto? */
-export function opcionPuesta(texto: string, preguntas: readonly PreguntaAsistente[], n: number, opcion: string): boolean {
-  return renglones(texto).includes(lineaDeOpcion(preguntas, n, opcion));
-}
-
-/** Pone la opción en el texto en lugar de otra de la misma pregunta; tocarla otra vez la quita. */
-export function alternarOpcion(texto: string, preguntas: readonly PreguntaAsistente[], n: number, opcion: string): string {
-  const deEsta = new Set((preguntas[n]?.opciones ?? []).map((o) => lineaDeOpcion(preguntas, n, o)));
-  const puesta = opcionPuesta(texto, preguntas, n, opcion);
-  const resto = renglones(texto).filter((x) => !deEsta.has(x));
-  return (puesta ? resto : [...resto, lineaDeOpcion(preguntas, n, opcion)]).join("\n");
-}
-
-/** Con una sola pregunta la opción se manda sola, junto con lo que ya estuviera escrito. */
-export function respuestaConOpcion(texto: string, opcion: string): string {
-  return [...renglones(texto).filter((x) => x !== opcion), opcion].join("\n").slice(0, MAX_MENSAJE);
 }
 
 /** Una tarjeta que ya estaba en pantalla cuando llegó la respuesta nueva. */

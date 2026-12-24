@@ -1194,6 +1194,9 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertFalse(bloqueo("cliente") { $0.clienteId = 50 })
         XCTAssertFalse(bloqueo("proyecto") { $0.proyectoId = 71 })
         XCTAssertFalse(bloqueo("lugar") { $0.lugar = "Campus Norte" })
+        XCTAssertFalse(bloqueo("cuando") { $0.dia = "2026-12-24" })
+        XCTAssertFalse(bloqueo("falla") { $0.indicaciones = "No graba de noche" })
+        XCTAssertFalse(bloqueo("dias") { $0.duracionMin = 480 })
         XCTAssertFalse(bloqueo("que") { $0.titulo = "Curso de cámaras para soporte" })
         XCTAssertTrue(bloqueo("quien") { $0.titulo = "Otra cosa que hacer" })
         // «¿Quién?» no se dice dos veces.
@@ -1296,17 +1299,8 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertEqual(AsistenteIaRules.preguntasAbiertas(preguntas, en: tarjetas), [])
     }
 
-    func testTocarOpcionesArmaUnaSolaRespuesta() throws {
-        let preguntas = AsistenteIaRules.preguntasDe(try respuestaDeDos().preguntas)
-        var texto = AsistenteIaRules.conOpcion("", pregunta: preguntas[0], opcion: "CCTV Norte")
-        texto = AsistenteIaRules.conOpcion(texto, pregunta: preguntas[1], opcion: "2 días")
-        XCTAssertEqual(texto, "CCTV Norte\n2 días")
-        XCTAssertTrue(AsistenteIaRules.opcionPuesta(texto, "2 Dias"))
-        // Otra de la misma pregunta la cambia; tocarla de nuevo la quita.
-        texto = AsistenteIaRules.conOpcion(texto, pregunta: preguntas[1], opcion: "Un solo día")
-        XCTAssertEqual(texto, "CCTV Norte\nUn solo día")
-        XCTAssertEqual(AsistenteIaRules.conOpcion(texto, pregunta: preguntas[1], opcion: "Un solo día"), "CCTV Norte")
-        XCTAssertEqual(AsistenteIaRules.respuestaParaMandar(texto), "CCTV Norte. Un solo día")
+    func testCadaRenglonEsUnaFraseAlContestar() {
+        XCTAssertEqual(AsistenteIaRules.respuestaParaMandar("CCTV Norte\nUn solo día"), "CCTV Norte. Un solo día")
         XCTAssertEqual(AsistenteIaRules.respuestaParaMandar(" sí "), "sí")
         XCTAssertNil(AsistenteIaRules.respuestaParaMandar(" \n "))
     }

@@ -89,7 +89,7 @@ describe("Clientes de la sección al crear una actividad", () => {
     fireEvent.change(document.getElementById("oaf-titulo") as HTMLInputElement, { target: { value: "Revisar el rack de cámaras" } });
     // Sin soltarlo, el formulario daba por elegido a un cliente que ni se ve.
     fireEvent.click(await screen.findByRole("button", { name: /Crear|Asignar/ }));
-    expect((await screen.findAllByText("Elige o crea el cliente corporativo")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Elige o crea el cliente de servicio")).length).toBeGreaterThan(0);
     expect(cliente().value).toBe("");
     expect(m.createActivity).not.toHaveBeenCalled();
   });

@@ -3,7 +3,10 @@
  * traslado, se van a trasladar a sucursal?»). Una pregunta por dato, no una por tarjeta: si dos personas van al mismo
  * lugar, el lugar se pregunta una vez. `obligatoria`: sin eso la actividad quedaría mal y no se crea. Puro.
  */
-export type ClavePregunta = 'que' | 'quien' | 'cliente' | 'proyecto' | 'lugar' | 'dias';
+export type ClavePregunta = 'que' | 'quien' | 'cliente' | 'proyecto' | 'lugar' | 'cuando' | 'sistema' | 'cantidad' | 'falla' | 'dias';
+
+/** Cómo se contesta: tocando una opción (o escribiendo otra), con un número o con texto. */
+export type EntradaPregunta = 'opciones' | 'numero' | 'texto';
 
 export type Pregunta = {
   clave: ClavePregunta;
@@ -13,9 +16,41 @@ export type Pregunta = {
   obligatoria: boolean;
   /** A qué propuestas les falta (posición en `propuestas`). */
   indices: number[];
+  /** La pregunta sin la lista de opciones, que en el módulo ya se ve abajo. */
+  corta?: string;
+  /** Encabezado corto del módulo («Proyecto»). */
+  titulo?: string;
+  entrada?: EntradaPregunta;
+  /** Qué escribir, de ejemplo. */
+  ejemplo?: string;
+  /** Cómo se manda lo contestado: `{r}` es la respuesta («Son {r} cámaras»). Sin ella, la respuesta tal cual. */
+  frase?: string;
 };
 
-const ORDEN: ClavePregunta[] = ['que', 'quien', 'cliente', 'proyecto', 'lugar', 'dias'];
+const ORDEN: ClavePregunta[] = ['que', 'quien', 'cliente', 'proyecto', 'lugar', 'cuando', 'sistema', 'cantidad', 'falla', 'dias'];
+
+/** Lo que la pantalla necesita para pintar cada pregunta como un módulo (Adam, 24-12-2026: «como la encuesta que hace Claude»). */
+const MODULO: Record<ClavePregunta, { titulo: string; entrada: EntradaPregunta; ejemplo: string }> = {
+  que: { titulo: 'Qué se hace', entrada: 'texto', ejemplo: 'Curso de alturas para la cuadrilla' },
+  quien: { titulo: 'Quién lo hace', entrada: 'opciones', ejemplo: 'Nombre de la persona' },
+  cliente: { titulo: 'Cliente', entrada: 'opciones', ejemplo: 'Nombre del cliente' },
+  proyecto: { titulo: 'Proyecto', entrada: 'opciones', ejemplo: 'Nombre del proyecto' },
+  lugar: { titulo: 'Lugar', entrada: 'opciones', ejemplo: 'Dirección o nombre del lugar' },
+  cuando: { titulo: 'Cuándo', entrada: 'opciones', ejemplo: 'El jueves a las 9' },
+  sistema: { titulo: 'Sistema', entrada: 'opciones', ejemplo: 'Persianas, plumas de estacionamiento' },
+  cantidad: { titulo: 'Cantidad', entrada: 'numero', ejemplo: '8' },
+  falla: { titulo: 'Qué falla', entrada: 'texto', ejemplo: 'La cámara 3 no graba desde ayer' },
+  dias: { titulo: 'Días', entrada: 'opciones', ejemplo: '3 días' },
+};
+const enModulo = (p: Pregunta): Pregunta => {
+  const { titulo, entrada, ejemplo } = MODULO[p.clave];
+  // «¿De qué proyecto de X es: «A» o «B»?» → «¿De qué proyecto de X es?»
+  const antes = p.opciones.length > 1 ? /^(¿.+?): (.+)\?$/.exec(p.texto) : null;
+  const corta = antes && p.opciones.every((o) => antes[2]!.includes(o)) ? { corta: `${antes[1]}?` } : {};
+  return { ...p, ...corta, titulo, ejemplo, entrada: entrada === 'opciones' && !p.opciones.length ? 'texto' : entrada };
+};
+/** Más preguntas que estas cansan: sobran primero las que se pueden saltar. */
+const MAX_PREGUNTAS = 6;
 
 /** Junta las iguales de varias tarjetas y las pone en orden: primero lo que impide crear. */
 export function juntarPreguntas(porPropuesta: ReadonlyArray<ReadonlyArray<Omit<Pregunta, 'indices'>>>): Pregunta[] {
@@ -28,7 +63,8 @@ export function juntarPreguntas(porPropuesta: ReadonlyArray<ReadonlyArray<Omit<P
       else vistas.set(k, { ...p, indices: [i] });
     }
   });
-  return [...vistas.values()].sort((a, b) => Number(b.obligatoria) - Number(a.obligatoria) || ORDEN.indexOf(a.clave) - ORDEN.indexOf(b.clave));
+  const todas = [...vistas.values()].sort((a, b) => Number(b.obligatoria) - Number(a.obligatoria) || ORDEN.indexOf(a.clave) - ORDEN.indexOf(b.clave));
+  return todas.filter((p, i) => p.obligatoria || i < MAX_PREGUNTAS).map(enModulo);
 }
 
 /** El mensaje que se lee en el chat: una pregunta sola, o todas numeradas. */
@@ -113,4 +149,49 @@ export function preguntaDias(x: { totalMin: number; personas: number; jornadaMin
     opciones: [`${dias} días`, 'Un solo día'],
     obligatoria: false,
   };
+}
+
+export const preguntaCuando = (): Omit<Pregunta, 'indices'> => ({ clave: 'cuando', texto: '¿Qué día y a qué hora se hace?', opciones: ['Hoy', 'Mañana'], obligatoria: false });
+
+/** Lo que se contesta cuando el trabajo no es de ningún sistema (pintura, limpieza, obra civil). */
+export const SIN_SISTEMA = 'Ninguno, es obra civil';
+
+export const preguntaSistema = (titulo: string, sistemas: readonly string[]): Omit<Pregunta, 'indices'> => ({
+  clave: 'sistema',
+  texto: `¿Sobre qué sistema es «${titulo}»?`,
+  opciones: [...sistemas, SIN_SISTEMA],
+  obligatoria: true,
+  frase: `Sistema de «${titulo}»: {r}`,
+});
+
+export const preguntaCantidad = (titulo: string, unidad: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'cantidad',
+  texto: `¿Cuántos ${unidad} son en «${titulo}»? Cada uno pide sus fotos.`.replace(/Cuántos (cámaras|bocinas)/, 'Cuántas $1').replace(/(cámaras|bocinas)(.*)Cada uno/, '$1$2Cada una'),
+  opciones: [],
+  obligatoria: false,
+  frase: `En «${titulo}» son {r} ${unidad}`,
+});
+
+export const preguntaFalla = (titulo: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'falla',
+  texto: `¿Qué falla y desde cuándo en «${titulo}»?`,
+  opciones: [],
+  obligatoria: false,
+  frase: `Falla en «${titulo}»: {r}`,
+});
+
+const igual = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * Lo que ya contestaron en un módulo de esa clave: el de esta actividad o, si la IA le cambió el título al releer, el único
+ * que haya. `undefined`: no se ha contestado.
+ */
+export function contestado(clave: 'sistema' | 'cantidad' | 'falla', titulo: string, mensajes: readonly string[]): string | undefined {
+  const re = clave === 'sistema' ? /^Sistema de «(.+)»: (.+)$/ : clave === 'falla' ? /^Falla en «(.+)»: (.+)$/ : /^En «(.+)» son (.+)$/;
+  const dichas = mensajes.flatMap((m) => m.split('\n')).flatMap((l) => {
+    const m = re.exec(l.trim());
+    return m ? [{ de: m[1]!, r: m[2]!.trim() }] : [];
+  });
+  const suya = [...dichas].reverse().find((d) => igual(d.de) === igual(titulo));
+  return (suya ?? (new Set(dichas.map((d) => igual(d.de))).size === 1 ? dichas[dichas.length - 1] : undefined))?.r;
 }

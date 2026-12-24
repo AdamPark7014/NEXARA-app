@@ -141,27 +141,6 @@ class AsistenteIaChatTest {
         assertEquals("¿Es hoy? No", AsistenteIaRules.textoDeRespuesta("¿Es hoy?\nNo"))
     }
 
-    @Test
-    fun conUnaPreguntaLaOpcionSeMandaSolaYConVariasSeJuntan() {
-        val lugar = Pregunta("lugar", "¿Dónde es lo de Instituto Alameda? Escribe la dirección.", listOf("Sin traslado"), false, listOf(0))
-        val otro = Pregunta("lugar", "¿Dónde es lo de Cafés Mirador? Escribe la dirección.", listOf("Sin traslado"), false, listOf(1))
-        val q = preguntas.single()
-        assertTrue(AsistenteIaRules.seMandaSola(listOf(q), " "))
-        assertFalse(AsistenteIaRules.seMandaSola(listOf(q), "y es el jueves"))
-        assertFalse(AsistenteIaRules.seMandaSola(listOf(q, lugar), ""))
-
-        val abiertas = listOf(q, lugar)
-        val uno = AsistenteIaRules.conOpcion("", q, "CCTV", abiertas)
-        val ambos = AsistenteIaRules.conOpcion(uno, lugar, "Sin traslado", abiertas)
-        assertEquals("CCTV\nSin traslado", ambos)
-        assertTrue(AsistenteIaRules.opcionPuesta(ambos, q, "CCTV", abiertas))
-        // Otra opción de la misma pregunta la cambia; tocarla otra vez la quita. Lo escrito a mano no se toca.
-        assertEquals("Sin traslado\nAccesos", AsistenteIaRules.conOpcion(ambos, q, "Accesos", abiertas))
-        assertEquals("es el jueves", AsistenteIaRules.conOpcion("es el jueves\nCCTV", q, "CCTV", abiertas))
-        // La misma opción en dos preguntas dice de cuál es.
-        assertEquals("¿Dónde es lo de Cafés Mirador? Sin traslado", AsistenteIaRules.conOpcion("", otro, "Sin traslado", listOf(lugar, otro)))
-    }
-
     // ── Reemplazar ──────────────────────────────────────────────────────────
 
     @Test

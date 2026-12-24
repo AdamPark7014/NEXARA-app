@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, DateInput, Field, Input, Textarea } from "@/components/base";
+import { Button, DateInput, Field, Input, Select, Textarea } from "@/components/base";
+import SistemaCampo from "@/components/ops/SistemaCampo";
+import { validarSistema } from "@/lib/sistemas-actividad";
+import { obtenerTiposActividad, type CatalogoTipos } from "@/lib/tipos-actividad";
 import { useUser } from "@/components/UserContext";
 import { Dialogo } from "@/components/mesa-contable/piezas";
 import { addActivityTeamMember } from "@/lib/ops-activities-api";
@@ -22,6 +25,18 @@ const NOMBRE_PASO: Record<PasoConActividad, string> = {
   cierre: "Cierre y entrega",
 };
 
+/** Los tipos que son un paso del flujo del proyecto: tienen lista de qué documentar (y la redacta la IA). */
+const PASO_DE_TIPO: Record<string, PasoConActividad | undefined> = {
+  "proyectos.levantamiento": "levantamiento",
+  "proyectos.planos": "planos",
+  "proyectos.cierre": "cierre",
+};
+const TIPO_DE_PASO: Partial<Record<PasoConActividad, string>> = {
+  levantamiento: "proyectos.levantamiento",
+  planos: "proyectos.planos",
+  cierre: "proyectos.cierre",
+};
+
 /**
  * Una actividad que nace del proyecto ya sabe de quién es: cliente y proyecto se heredan y solo se
  * pregunta qué, quién y cuándo. Con eso sus horas cuentan para el costo sin pasar por la bandeja.
@@ -29,6 +44,9 @@ const NOMBRE_PASO: Record<PasoConActividad, string> = {
  * Con `paso` es el paso del proyecto hecho actividad (Adam, 18-12-2026: «el paso de levantamiento es como una
  * actividad donde asignas gente y deben documentar lo que les indiques, y debes poder hacerlo con IA»): el título
  * dice el paso, se eligen varias personas y se escribe (o se pide a la IA) qué deben documentar.
+ *
+ * Sin `paso` se elige el tipo de Proyectos, el levantamiento incluido (Adam, 24-12-2026): antes todo se guardaba como
+ * instalación.
  */
 export default function NuevaActividad({
   proyecto: p,
@@ -39,7 +57,7 @@ export default function NuevaActividad({
   abierto,
   onCerrar,
   onCreada,
-  paso,
+  paso: pasoDado,
 }: Pick<SeccionProps, "proyecto" | "token" | "personas" | "ocupado" | "mutar"> & {
   abierto: boolean;
   onCerrar: () => void;
@@ -47,6 +65,9 @@ export default function NuevaActividad({
   paso?: PasoConActividad | null;
 }) {
   const { user } = useUser();
+  const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
+  const [tipoElegido, setTipoElegido] = useState("");
+  const [sistema, setSistema] = useState("");
   const [titulo, setTitulo] = useState("");
   const [responsable, setResponsable] = useState("");
   const [ayudantes, setAyudantes] = useState<string[]>([]);
@@ -55,12 +76,38 @@ export default function NuevaActividad({
   const [redactando, setRedactando] = useState(false);
   const [avisoIa, setAvisoIa] = useState<string | null>(null);
   const quien = responsable || String(p.responsable?.id ?? user?.id ?? "");
-  const lista = titulo.trim().length >= 3 && Boolean(quien);
+  const tipos = (catalogo?.tipos ?? []).filter((t) => t.area === "proyectos");
+  const tipoClave = pasoDado ? TIPO_DE_PASO[pasoDado] ?? "" : tipoElegido;
+  const tipo = tipos.find((t) => t.clave === tipoClave) ?? null;
+  const paso = pasoDado ?? PASO_DE_TIPO[tipoClave] ?? null;
+  const pideTipo = !pasoDado && tipos.length > 0;
+  const pideSistema = Boolean(tipo?.pideSistema);
+  const lista = titulo.trim().length >= 3 && Boolean(quien) && (!pideTipo || Boolean(tipo)) && (!pideSistema || validarSistema(sistema) === null);
+
+  // Si no cargan los tipos se puede crear igual: la API lo deduce del título.
+  useEffect(() => {
+    if (!abierto || catalogo) return;
+    let vivo = true;
+    obtenerTiposActividad(token)
+      .then((c) => vivo && setCatalogo(c))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [abierto, catalogo, token]);
+
+  const elegirTipo = (clave: string) => {
+    const nuevo = tipos.find((t) => t.clave === clave) ?? null;
+    setTipoElegido(clave);
+    // El arranque del título cambia con el tipo mientras no se haya escrito algo propio.
+    setTitulo((t) => (!t.trim() || t === tituloDeTipo(tipo, p.title) ? tituloDeTipo(nuevo, p.title) : t));
+    if (!nuevo?.pideSistema) setSistema("");
+  };
 
   // Al abrir para un paso, el título ya lo dice; quien asigna lo puede cambiar.
   useEffect(() => {
-    if (abierto && paso) setTitulo((t) => t || `${NOMBRE_PASO[paso]}: ${p.title}`.slice(0, 200));
-  }, [abierto, paso, p.title]);
+    if (abierto && pasoDado) setTitulo((t) => t || `${NOMBRE_PASO[pasoDado]}: ${p.title}`.slice(0, 200));
+  }, [abierto, pasoDado, p.title]);
 
   const redactarConIa = async () => {
     if (!paso) return;
@@ -92,14 +139,18 @@ export default function NuevaActividad({
         fecha: fecha || undefined,
         indicaciones: texto || undefined,
         paso: paso ?? undefined,
+        tipoClave: tipo?.clave,
+        sistema: (pideSistema && sistema.trim()) || undefined,
       });
       for (const id of ayudantes) {
         if (id && id !== quien) await addActivityTeamMember(token, creada.id, { userId: Number(id), rol: "TECNICO" });
       }
       return obtenerProyecto(token, p.id);
-    }, paso ? `${NOMBRE_PASO[paso]} asignado y ligado al proyecto.` : "Actividad creada y ligada al proyecto.");
+    }, pasoDado ? `${NOMBRE_PASO[pasoDado]} asignado y ligado al proyecto.` : "Actividad creada y ligada al proyecto.");
     if (!ok) return;
     setTitulo("");
+    setTipoElegido("");
+    setSistema("");
     setResponsable("");
     setAyudantes([]);
     setFecha("");
@@ -112,7 +163,7 @@ export default function NuevaActividad({
   return (
     <Dialogo
       abierto={abierto}
-      titulo={paso ? `Asignar ${NOMBRE_PASO[paso].toLowerCase()}` : "Nueva actividad"}
+      titulo={pasoDado ? `Asignar ${NOMBRE_PASO[pasoDado].toLowerCase()}` : "Nueva actividad"}
       onCerrar={onCerrar}
       onEnviar={() => void crear()}
       acciones={
@@ -121,7 +172,7 @@ export default function NuevaActividad({
             Cancelar
           </Button>
           <Button type="submit" variant="primary" loading={ocupado} disabled={!lista}>
-            {paso ? "Asignar" : "Crear actividad"}
+            {pasoDado ? "Asignar" : "Crear actividad"}
           </Button>
         </>
       }
@@ -140,6 +191,18 @@ export default function NuevaActividad({
           <span>Del proyecto</span>
         </div>
       </dl>
+      {pideTipo ? (
+        <Field label="¿Qué tipo de trabajo es?" required hint={tipo ? `${tipo.ayuda} Se termina con: ${tipo.cierre.charAt(0).toLowerCase()}${tipo.cierre.slice(1)}.` : undefined}>
+          <Select value={tipoElegido} onChange={(e) => elegirTipo(e.target.value)}>
+            <option value="">Elige el tipo</option>
+            {tipos.map((t) => (
+              <option key={t.clave} value={t.clave}>
+                {t.nombre}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
       <Field label="¿Qué hay que hacer?" required>
         <Input
           value={titulo}
@@ -149,13 +212,14 @@ export default function NuevaActividad({
         />
       </Field>
       <div className={styles.dosCampos}>
-        <Field label={paso ? "Responsable" : "¿Quién?"} required>
+        <Field label={pasoDado ? "Responsable" : "¿Quién?"} required>
           <PersonaSelect value={quien} onChange={setResponsable} personas={personas} vacio={null} />
         </Field>
         <Field label="¿Cuándo?">
           <DateInput value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </Field>
       </div>
+      {pideSistema ? <SistemaCampo id="proy-actividad-sistema" value={sistema} onChange={setSistema} sistemas={catalogo?.sistemas} /> : null}
       {paso ? (
         <>
           <fieldset className={styles.ayudantes}>
@@ -195,4 +259,9 @@ export default function NuevaActividad({
       ) : null}
     </Dialogo>
   );
+}
+
+/** «Levantamiento: Videovigilancia Plaza Norte»; sin arranque propio (una instalación), vacío para que se escriba. */
+function tituloDeTipo(tipo: { titulo: string | null } | null, proyecto: string): string {
+  return tipo?.titulo ? `${tipo.titulo}${proyecto}`.slice(0, 200) : "";
 }

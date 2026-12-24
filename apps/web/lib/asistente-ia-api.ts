@@ -69,7 +69,10 @@ export type CampoPropuesto = { nombre: string; momentos: string[]; notas?: strin
 /** Un mensaje del pedido: lo que escribió la persona o lo que se le preguntó. */
 export type MensajeChat = { de: "persona" | "ia"; texto: string };
 
-export type ClavePregunta = "que" | "quien" | "cliente" | "proyecto" | "lugar" | "dias";
+export type ClavePregunta = "que" | "quien" | "cliente" | "proyecto" | "lugar" | "cuando" | "sistema" | "cantidad" | "falla" | "dias";
+
+/** Cómo se contesta una pregunta: tocando una opción, con un número o con texto. */
+export type EntradaPregunta = "opciones" | "numero" | "texto";
 
 /** Algo que falta y se contesta en el chat. `obligatoria`: sin eso la tarjeta no se crea. */
 export type PreguntaAsistente = {
@@ -79,6 +82,14 @@ export type PreguntaAsistente = {
   obligatoria: boolean;
   /** Tarjetas a las que les falta (posición en `propuestas`). */
   indices: number[];
+  /** Para pintarla como módulo (`asistente-ia-modulos.ts`). Una API anterior no los trae. */
+  titulo?: string;
+  /** Sin la lista de opciones, que ya se ve abajo. */
+  corta?: string;
+  entrada?: EntradaPregunta;
+  ejemplo?: string;
+  /** Cómo se manda lo contestado; `{r}` es la respuesta. */
+  frase?: string;
 };
 
 /** A dónde se trasladan; `minutos` es de ida y vuelta. */
@@ -243,7 +254,7 @@ export async function interpretar(token: string, texto: string, chat?: { convers
     if (!chat) return await llamar({ texto });
     const previos = chat.conversacion ?? [];
     try {
-      return await llamar({ texto, ...(previos.length ? { conversacion: previos } : {}), version: 2 });
+      return await llamar({ texto, ...(previos.length ? { conversacion: previos } : {}), version: 3 });
     } catch (e) {
       if (!(e instanceof Error) || !NO_CONOCE_EL_CHAT.test(e.message)) throw e;
       const dicho = [...previos.filter((m) => m.de === "persona").map((m) => m.texto), texto].join(". ");

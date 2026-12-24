@@ -123,6 +123,57 @@ export function lugarDelCliente(
   }
   if (seccion === 'comercial' || (!seccion && s.comercial && (a.coreKind === 'comercial' || (!s.servicios && !s.proyectos)))) return { queda: 'comercial' };
   if (seccion === 'servicios' || (!seccion && s.servicios)) return { queda: 'cliente' };
+  // «De Proyectos» y con varios abiertos: quedaba con el cliente, sin proyecto, y nadie lo veía en ninguno (Adam, 24-12-2026).
+  // Sin proyecto abierto sí se acepta: es el levantamiento o la cotización de antes de abrirlo.
+  if (tipoPorClave(a.tipoClave)?.area === 'proyectos' && s.proyectosVigentes.length > 1) {
+    throw new BadRequestException(`«${s.nombre}» tiene ${s.proyectosVigentes.length} proyectos abiertos. Elige de cuál es.`);
+  }
   if (!a.sinProyecto && s.proyectosVigentes.length === 1) return { queda: 'proyecto', projectId: s.proyectosVigentes[0]! };
   return { queda: 'cliente' };
+}
+
+/** De qué se liga la actividad: proyecto, cliente de operación y cliente final. */
+export type LigaDeActividad = {
+  tipoClave?: string | null;
+  coreKind?: string | null;
+  projectId?: number | null;
+  clientId?: number | null;
+  clienteFinalId?: number | null;
+};
+
+/** La sección que piden de forma explícita. `comercial` sin tipo no cuenta: una cotización puede ser de un proyecto. */
+function seccionPedida(a: LigaDeActividad): SeccionConClientes | null {
+  const area = tipoPorClave(a.tipoClave)?.area;
+  if (area) return area === 'operativo' ? null : area;
+  // Las apps de antes mandan «servicio» con proyecto y sin tipo: ahí decide el cliente del proyecto (`create`).
+  if (a.coreKind === 'servicio' && !a.projectId) return 'servicios';
+  return a.coreKind === 'proyecto' || a.coreKind === 'obra' ? 'proyectos' : null;
+}
+
+/**
+ * ¿La sección cuadra con aquello a lo que se liga? (Adam, 24-12-2026: «que queden ligadas exclusivamente a sus clientes
+ * propios de cada sección»). Antes, lo que no cuadraba se guardaba con otro tipo sin avisar: un servicio con un proyecto
+ * quedaba de Proyectos y un servicio sin cliente, sin nadie. Devuelve qué corregir; null si cuadra. No consulta la base:
+ * si el cliente es de esa sección lo revisa `lugarDelCliente`.
+ */
+export function porQueNoCuadra(a: LigaDeActividad): string | null {
+  const seccion = seccionPedida(a);
+  if (a.projectId && a.clienteFinalId) return 'Elige una sola cosa: el proyecto o el cliente comercial.';
+  if (tipoPorClave(a.tipoClave)?.area === 'operativo' && (a.projectId || a.clientId || a.clienteFinalId)) {
+    return 'Una actividad interna no lleva cliente ni proyecto. Quítalo o elige Proyectos, Servicios o Comercial.';
+  }
+  if (seccion === 'servicios') {
+    if (a.projectId) return 'Un servicio va con un cliente de Servicios, no con un proyecto. Quita el proyecto o cambia la actividad a Proyectos.';
+    if (a.clienteFinalId) return 'Ese cliente es comercial. Elige un cliente de Servicios o cambia la actividad a Comercial.';
+    if (!a.clientId) return '¿Para qué cliente es el servicio? Elige un cliente de Servicios o, si es en la oficina, cámbiala a interna.';
+  }
+  if (seccion === 'proyectos') {
+    if (a.clienteFinalId) return 'Ese cliente es comercial. Elige un proyecto o cambia la actividad a Comercial.';
+    if (!a.projectId && !a.clientId) return '¿De qué proyecto es? Elige el proyecto o, si es en la oficina, cámbiala a interna.';
+  }
+  if (seccion === 'comercial') {
+    if (a.projectId) return 'Lo comercial va con un cliente comercial, no con un proyecto. Quita el proyecto o cambia la actividad a Proyectos.';
+    if (!a.clientId && !a.clienteFinalId) return '¿Para qué cliente es? Elige un cliente comercial o, si es de la oficina, cámbiala a interna.';
+  }
+  return null;
 }

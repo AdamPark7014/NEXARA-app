@@ -11,6 +11,34 @@ enum PasoAsignableRules {
         "cierre": "Cierre y entrega",
     ]
 
+    /// Los tipos que son un paso del proyecto: tienen lista de qué documentar (y la redacta la IA).
+    private static let tiposDePaso: [String: String] = [
+        "levantamiento": "proyectos.levantamiento",
+        "planos": "proyectos.planos",
+        "cierre": "proyectos.cierre",
+    ]
+
+    static func tipoDePaso(_ paso: String?) -> String? { paso.flatMap { tiposDePaso[$0] } }
+
+    static func pasoDeTipo(_ clave: String?) -> String? { tiposDePaso.first { $0.value == clave }?.key }
+
+    /// Lo que se puede hacer dentro de un proyecto, el levantamiento incluido (Adam, 24-12-2026).
+    static func tiposDeProyecto(_ catalogo: CatalogoTipos?) -> [TipoActividad] {
+        (catalogo?.tipos ?? []).filter { $0.area == "proyectos" }
+    }
+
+    /// «Levantamiento: Plaza Norte»; vacío si el tipo no trae arranque (una instalación), para que se escriba.
+    static func tituloDeTipo(_ tipo: TipoActividad?, proyecto: String) -> String {
+        guard let arranque = tipo?.titulo else { return "" }
+        return String((arranque + proyecto).prefix(200))
+    }
+
+    /// El arranque cambia con el tipo mientras no se haya escrito algo propio.
+    static func tituloAlCambiarTipo(_ actual: String, antes: TipoActividad?, nuevo: TipoActividad?, proyecto: String) -> String {
+        let vacio = actual.trimmingCharacters(in: .whitespaces).isEmpty
+        return vacio || actual == tituloDeTipo(antes, proyecto: proyecto) ? tituloDeTipo(nuevo, proyecto: proyecto) : actual
+    }
+
     /// El paso que toca, si se trabaja como actividad y todavía no tiene una (igual que la web).
     static func pasoActual(_ flujo: FlujoProyectoApi?) -> String? {
         guard let clave = flujo?.actual, nombre[clave] != nil else { return nil }
@@ -38,6 +66,19 @@ enum PasoProyectoRepository {
         let conIa: Bool
     }
 
+    /// Cuerpo de `POST operational-projects/:id/activities`; lo que va en nil no viaja.
+    struct Nueva: Encodable {
+        let titulo: String
+        let responsableId: Int
+        /// AAAA-MM-DD.
+        var fecha: String?
+        var indicaciones: String?
+        var paso: String?
+        /// `proyectos.levantamiento`…; sin él la API lo deduce del título.
+        var tipoClave: String?
+        var sistema: String?
+    }
+
     /// POST `operational-projects/:id/pasos/:paso/indicaciones`. No crea nada.
     static func indicaciones(proyectoId: Int, paso: String, nota: String) async throws -> Indicaciones {
         struct Body: Encodable { let nota: String? }
@@ -52,33 +93,28 @@ enum PasoProyectoRepository {
     }
 
     /// Crea la actividad del paso ligada al proyecto y suma a los demás como técnicos (como la web).
-    static func asignar(proyectoId: Int, titulo: String, responsableId: Int, indicaciones: String?, paso: String, vanTambien: [Int]) async throws {
-        struct Body: Encodable {
-            let titulo: String
-            let responsableId: Int
-            let indicaciones: String?
-            let paso: String
-        }
+    static func asignar(proyectoId: Int, actividad: Nueva, vanTambien: [Int]) async throws {
         struct Equipo: Encodable {
             let userId: Int
             let rol: String
         }
         let data = try await ApiClient.shared.postJSON(
             "operational-projects/\(proyectoId)/activities",
-            body: Body(titulo: titulo, responsableId: responsableId, indicaciones: indicaciones, paso: paso)
+            body: actividad
         )
         guard let id = StockParse.int(ConsoleHelpers.decodeMap(data)["id"]) else { return }
-        for u in Set(vanTambien) where u != responsableId {
+        for u in Set(vanTambien) where u != actividad.responsableId {
             _ = try await ApiClient.shared.postJSON("activities/\(id)/team", body: Equipo(userId: u, rol: "TECNICO"))
         }
     }
 }
 
-/// «Asignar <paso>»: responsable, «Van también», «¿Qué deben documentar?» y «Redactar con IA».
+/// «Asignar <paso>»: responsable, «Van también», «¿Qué deben documentar?» y «Redactar con IA». Con `paso` nil es «Nueva
+/// actividad»: se elige el tipo de Proyectos, el levantamiento incluido (24-12-2026).
 struct HojaAsignarPaso: View {
     let proyectoId: Int
     let proyecto: String
-    let paso: String
+    let paso: String?
     let onAsignado: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -92,13 +128,45 @@ struct HojaAsignarPaso: View {
     @State private var enviando = false
     @State private var fallo: String?
 
-    private var nombrePaso: String { PasoAsignableRules.nombre[paso] ?? paso }
+    @State private var catalogo: CatalogoTipos?
+    @State private var tipoElegido: TipoActividad?
+    @State private var sistema = ""
+    @State private var sistemaEsOtro = false
+    @State private var otroSistema = ""
+    /// AAAA-MM-DD o vacío.
+    @State private var fecha = ""
+
+    private var tituloHoja: String {
+        guard let paso else { return "Nueva actividad" }
+        return "Asignar \((PasoAsignableRules.nombre[paso] ?? paso).lowercased())"
+    }
+
+    private var tipos: [TipoActividad] { PasoAsignableRules.tiposDeProyecto(catalogo) }
+    private var tipo: TipoActividad? {
+        guard let paso else { return tipoElegido }
+        let clave = PasoAsignableRules.tipoDePaso(paso)
+        return tipos.first { $0.clave == clave }
+    }
+    private var pasoVigente: String? { paso ?? PasoAsignableRules.pasoDeTipo(tipo?.clave) }
+    private var pideTipo: Bool { paso == nil && !tipos.isEmpty }
+    private var pideSistema: Bool { tipo?.pideSistema == true }
+    private var valorSistema: String { sistemaEsOtro ? SistemasActividadRules.deOtro(otroSistema) : sistema }
+    private var completa: Bool {
+        responsable != nil
+            && titulo.trimmingCharacters(in: .whitespaces).count >= 3
+            && (!pideTipo || tipo != nil)
+            && (!pideSistema || SistemasActividadRules.validar(valorSistema) == nil)
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    NxOutlinedCampo(label: "Título", text: $titulo)
+                    if paso == nil && !proyecto.isEmpty {
+                        Text("Para el proyecto \(proyecto)").font(.system(size: 13)).foregroundStyle(NxColors.muted)
+                    }
+                    if pideTipo { campoTipo }
+                    NxOutlinedCampo(label: paso == nil ? "¿Qué hay que hacer? *" : "Título", text: $titulo)
                     etiqueta("Responsable *")
                     Menu {
                         ForEach(personas) { p in
@@ -108,47 +176,19 @@ struct HojaAsignarPaso: View {
                             }
                         }
                     } label: { caja(responsable?.nombre ?? "Elige a la persona") }
-                    etiqueta("Van también (opcional)")
-                    ForEach(vanTambien) { p in
-                        HStack {
-                            Text(p.nombre).font(.system(size: 15)).foregroundStyle(NxColors.fg)
-                            Spacer()
-                            Button { vanTambien.removeAll { $0.id == p.id } } label: {
-                                Image(systemName: "xmark.circle.fill").foregroundStyle(NxColors.muted)
-                            }
-                            .accessibilityLabel("Quitar a \(p.nombre)")
-                        }
-                    }
-                    Menu {
-                        ForEach(personas.filter { p in p.id != responsable?.id && !vanTambien.contains(where: { $0.id == p.id }) }) { p in
-                            Button(p.nombre) { vanTambien.append(p) }
-                        }
-                    } label: { caja("Agregar persona") }
-                    etiqueta("¿Qué deben documentar?")
-                    NxOutlinedCampo(label: "Una cosa por renglón", text: $indicaciones, multiline: true, minLines: 5)
-                    Text("Les llega como indicaciones de la actividad.")
-                        .font(.system(size: 12)).foregroundStyle(NxColors.muted)
-                    Button {
-                        Task { await redactar() }
-                    } label: {
-                        caja(redactando ? "Redactando…" : (indicaciones.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Redactar con IA" : "Mejorar con IA"))
-                    }
-                    .disabled(redactando)
-                    if let avisoIa {
-                        Text(avisoIa).font(.system(size: 13)).foregroundStyle(NxColors.muted)
-                    }
+                    NxFechaCampo(label: "¿Cuándo? (opcional)", value: $fecha)
+                    if pideSistema { campoSistema }
+                    if pasoVigente != nil { camposDelPaso }
                     if let fallo {
                         Text(fallo).font(.system(size: 13)).foregroundStyle(NxColors.dangerText)
                     }
-                    NxPrimaryButton(
-                        "Asignar",
-                        loading: enviando,
-                        enabled: !enviando && responsable != nil && !titulo.trimmingCharacters(in: .whitespaces).isEmpty
-                    ) { Task { await asignar() } }
+                    NxPrimaryButton(paso == nil ? "Crear actividad" : "Asignar", loading: enviando, enabled: !enviando && completa) {
+                        Task { await asignar() }
+                    }
                 }
                 .padding(16)
             }
-            .navigationTitle("Asignar \(nombrePaso.lowercased())")
+            .navigationTitle(tituloHoja)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
@@ -156,8 +196,90 @@ struct HojaAsignarPaso: View {
             .nxScreenBackground()
         }
         .task {
-            if titulo.isEmpty { titulo = PasoAsignableRules.tituloInicial(paso, proyecto: proyecto) }
-            personas = await CoreRepository.shared.personasAsignables()
+            if let paso, titulo.isEmpty { titulo = PasoAsignableRules.tituloInicial(paso, proyecto: proyecto) }
+            async let gente = CoreRepository.shared.personasAsignables()
+            // Si no cargan los tipos se puede crear igual: la API lo deduce del título.
+            async let tiposLeidos = TiposActividadRules.cargar()
+            personas = await gente
+            catalogo = await tiposLeidos
+        }
+    }
+
+    @ViewBuilder
+    private var campoTipo: some View {
+        etiqueta("¿Qué tipo de trabajo es? *")
+        Menu {
+            ForEach(tipos) { t in
+                Button(t.nombre) {
+                    titulo = PasoAsignableRules.tituloAlCambiarTipo(titulo, antes: tipoElegido, nuevo: t, proyecto: proyecto)
+                    tipoElegido = t
+                }
+            }
+        } label: { caja(tipo?.nombre ?? "Elige el tipo") }
+        .accessibilityIdentifier("proyecto-actividad-tipo")
+        if let tipo {
+            Text("\(tipo.ayuda) \(tipo.cierreTexto)")
+                .font(.system(size: 13)).foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var campoSistema: some View {
+        etiqueta("Sistema (opcional)")
+        Menu {
+            Button("Sin sistema") {
+                sistema = ""
+                sistemaEsOtro = false
+            }
+            ForEach(SistemasActividadRules.lista(catalogo), id: \.self) { nombre in
+                Button(nombre) {
+                    sistema = nombre
+                    sistemaEsOtro = false
+                }
+            }
+            Button(SistemasActividadRules.etiquetaOtro(catalogo)) { sistemaEsOtro = true }
+        } label: {
+            caja(sistemaEsOtro ? SistemasActividadRules.etiquetaOtro(catalogo) : (sistema.isEmpty ? "Sin sistema" : sistema))
+        }
+        if sistemaEsOtro {
+            NxOutlinedCampo(label: "¿Qué sistema es?", text: $otroSistema)
+            if !otroSistema.isEmpty, let aviso = SistemasActividadRules.validar(valorSistema) {
+                Text(aviso).font(.system(size: 13)).foregroundStyle(NxColors.dangerText)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var camposDelPaso: some View {
+        etiqueta("Van también (opcional)")
+        ForEach(vanTambien) { p in
+            HStack {
+                Text(p.nombre).font(.system(size: 15)).foregroundStyle(NxColors.fg)
+                Spacer()
+                Button { vanTambien.removeAll { $0.id == p.id } } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(NxColors.muted)
+                }
+                .accessibilityLabel("Quitar a \(p.nombre)")
+            }
+        }
+        Menu {
+            ForEach(personas.filter { p in p.id != responsable?.id && !vanTambien.contains(where: { $0.id == p.id }) }) { p in
+                Button(p.nombre) { vanTambien.append(p) }
+            }
+        } label: { caja("Agregar persona") }
+        etiqueta("¿Qué deben documentar?")
+        NxOutlinedCampo(label: "Una cosa por renglón", text: $indicaciones, multiline: true, minLines: 5)
+        Text("Les llega como indicaciones de la actividad.")
+            .font(.system(size: 12)).foregroundStyle(NxColors.muted)
+        Button {
+            Task { await redactar() }
+        } label: {
+            caja(redactando ? "Redactando…" : (indicaciones.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Redactar con IA" : "Mejorar con IA"))
+        }
+        .disabled(redactando)
+        if let avisoIa {
+            Text(avisoIa).font(.system(size: 13)).foregroundStyle(NxColors.muted)
         }
     }
 
@@ -181,10 +303,11 @@ struct HojaAsignarPaso: View {
 
     @MainActor
     private func redactar() async {
+        guard let pasoVigente else { return }
         redactando = true
         avisoIa = nil
         do {
-            let r = try await PasoProyectoRepository.indicaciones(proyectoId: proyectoId, paso: paso, nota: indicaciones)
+            let r = try await PasoProyectoRepository.indicaciones(proyectoId: proyectoId, paso: pasoVigente, nota: indicaciones)
             indicaciones = r.lista.joined(separator: "\n")
             avisoIa = r.conIa ? "Lo redactó la IA para este proyecto: revísalo y cámbialo si hace falta." : "La IA no contestó: va la lista base."
         } catch {
@@ -201,11 +324,17 @@ struct HojaAsignarPaso: View {
         do {
             try await PasoProyectoRepository.asignar(
                 proyectoId: proyectoId,
-                titulo: titulo.trimmingCharacters(in: .whitespaces),
-                responsableId: r.id,
-                indicaciones: PasoAsignableRules.indicacionesComoTexto(indicaciones),
-                paso: paso,
-                vanTambien: vanTambien.map(\.id)
+                actividad: PasoProyectoRepository.Nueva(
+                    titulo: titulo.trimmingCharacters(in: .whitespaces),
+                    responsableId: r.id,
+                    fecha: fecha.isEmpty ? nil : fecha,
+                    // Lo escrito para un paso no se manda si después se eligió otro tipo.
+                    indicaciones: pasoVigente == nil ? nil : PasoAsignableRules.indicacionesComoTexto(indicaciones),
+                    paso: pasoVigente,
+                    tipoClave: tipo?.clave,
+                    sistema: pideSistema ? SistemasActividadRules.paraGuardar(valorSistema) : nil
+                ),
+                vanTambien: pasoVigente == nil ? [] : vanTambien.map(\.id)
             )
             onAsignado()
             dismiss()

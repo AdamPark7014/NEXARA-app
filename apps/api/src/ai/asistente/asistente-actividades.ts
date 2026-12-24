@@ -41,7 +41,8 @@ import { elementosDichos, elementosFinales, llano, minutosDelTrabajo, numerosADi
 import { modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente, type TipoResuelto } from './cliente-y-tipo.js';
 import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
 import { conQuienEscribe } from './quien-escribe.js';
-import { juntarPreguntas, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
+import { leerSistema, SISTEMAS } from '../../activities/sistemas-actividad.js';
+import { contestado, juntarPreguntas, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
 import { diasDichos, minutosPedidos, pidenUnSoloDia, tiemposDichos } from './tiempo-dicho.js';
 import { fechasLaborablesEnRango, MINUTOS_JORNADA_NETOS } from '../../activities/actividad-un-solo-dia.js';
 import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
@@ -1004,6 +1005,8 @@ export function clienteDeHistorial(nombre: string | null, historial: ActividadPa
 
 /** Lo que se le pasa a `construirPropuesta` además del catálogo. */
 export type ContextoPropuesta = {
+  /** La pantalla pinta las preguntas como módulos (versión 3): también se pregunta sistema, cantidad, falla y cuándo. */
+  modulos?: boolean;
   creadoPorId: number;
   ahora: Date;
   instruccion?: string;
@@ -1104,6 +1107,17 @@ function plazoEnUnDia(p: PropuestaActividad): PropuestaActividad {
   const indicaciones = p.indicaciones?.includes('a más tardar') ? p.indicaciones : [nota, p.indicaciones].filter(Boolean).join(' ');
   return { ...p, agenda: { ...p.agenda, hasta: null }, indicaciones, payload: { ...p.payload, indicaciones } };
 }
+
+/** Pintura, limpieza y albañilería: no son de ningún sistema ni se cuentan por equipos. */
+const OBRA_CIVIL = /\b(pint\w*|limpi\w*|acomod\w*|muros?|tablaroca|resan\w*|excav\w*|acarreo|escombro|albanil\w*|obra civil|techos?|pisos?|plafon(es)?)\b/;
+const DICE_LA_FALLA = /\b(no (graba\w*|funciona\w*|abren?|prenden?|encienden?|jalan?|sirven?)|dana\w*|caid[ao]s?|se cayo|borros\w*|sin (senal|imagen|audio|internet|red))\b/;
+const UNIDAD_DE_SISTEMA: Record<string, string> = {
+  'Cámaras (CCTV)': 'cámaras',
+  'Control de acceso': 'lectores',
+  'Red y cableado': 'nodos',
+  'Detección de incendio': 'sensores',
+  'Audio y voceo': 'bocinas',
+};
 
 /** Las preguntas de todas las propuestas, juntas y sin repetir, para contestarlas en el chat. */
 export function preguntasDe(propuestas: readonly PropuestaActividad[]): Pregunta[] {
@@ -1591,7 +1605,14 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   };
   if (responsable) payload.responsableId = responsable.id;
   if (vigente || resuelto) payload.tipoClave = resuelto!.tipoClave;
-  const sistema = resuelto?.catalogo.pideSistema || modo ? sistemaLeido(tituloFinal, propias, elementos.map((e) => e.nombre).join(' ')) : null;
+  const todoLoDicho = contexto.mensajes ?? dichoAqui;
+  const pideSistema = Boolean(resuelto?.catalogo.pideSistema || modo);
+  const sistemaDicho = pideSistema ? contestado('sistema', tituloFinal, todoLoDicho) : undefined;
+  const sistema = !pideSistema || sistemaDicho === SIN_SISTEMA
+    ? null
+    : sistemaDicho
+      ? ((leido) => (leido.ok ? leido.valor : null))(leerSistema(sistemaDicho))
+      : sistemaLeido(tituloFinal, propias, elementos.map((e) => e.nombre).join(' '));
   if (sistema) payload.sistema = sistema;
   // Las apps ya instaladas quitan el proyecto de una tarea; el alta lo recupera de aquí si sigue siendo del cliente.
   if (proyecto && !conProyecto && resuelto?.tipoClave.startsWith('proyectos.')) payload.proyectoPropuestoId = proyecto.id;
@@ -1706,6 +1727,18 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   else if (!cliente && !clienteNuevo && !clienteComercial && clienteCandidatos.length > 1) preguntas.push(preguntaClienteAmbiguo(textoCliente ?? 'ese cliente', clienteCandidatos.slice(0, 4).map((c) => c.nombre)));
   if (cliente && enCampo && !sinTraslado && !sucursal && !lugarLibre) {
     preguntas.push(suyas.length > 1 ? preguntaSucursal(cliente.nombre, suyas.map((s) => s.name)) : preguntaLugar(cliente.nombre));
+  }
+  // Lo que en la práctica se queda vacío (de las últimas 500 reales: sin sistema todas, sin indicaciones 6 de 10). Solo lo
+  // preguntan las pantallas que ya tienen los módulos; las de antes no sabrían darlo por resuelto en la tarjeta.
+  if (contexto.modulos && !duda) {
+    if (!diaDicho) preguntas.push(preguntaCuando());
+    if (resuelto?.catalogo.pideSistema && !sistema && sistemaDicho === undefined && !OBRA_CIVIL.test(llano(tituloFinal))) preguntas.push(preguntaSistema(tituloFinal, SISTEMAS));
+    if (enCampo && (modo === 'instalacion' || modo === 'mantenimiento') && !partidas.length && !OBRA_CIVIL.test(llano(tituloFinal)) && contestado('cantidad', tituloFinal, todoLoDicho) === undefined) {
+      preguntas.push(preguntaCantidad(tituloFinal, UNIDAD_DE_SISTEMA[sistema ?? ''] ?? 'equipos'));
+    }
+    if ((trabajo_ === 'correctivo' || trabajo_ === 'emergencia') && (propias ?? '').trim().length < 20 && !DICE_LA_FALLA.test(llano(tituloFinal)) && contestado('falla', tituloFinal, todoLoDicho) === undefined) {
+      preguntas.push(preguntaFalla(tituloFinal));
+    }
   }
   if (duda) {
     preguntas.unshift({ clave: 'que', texto: duda, opciones: [], obligatoria: true });

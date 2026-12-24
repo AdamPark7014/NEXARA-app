@@ -6,10 +6,13 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckIcon from "@mui/icons-material/Check";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MicNoneOutlinedIcon from "@mui/icons-material/MicNoneOutlined";
 import { Alert, Badge, Button, ButtonLink, Card, DateInput, Field, Input, Select, Textarea } from "@/components/base";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
+import ModulosDePreguntas from "./ModulosDePreguntas";
+import { claveDePregunta, tituloDe } from "@/lib/asistente-ia-modulos";
 import DictadoBoton from "@/components/DictadoBoton";
 import OndaVoz from "@/app/(panels)/erp/reuniones/OndaVoz";
 import { unirDictado } from "@/lib/use-dictado";
@@ -101,15 +104,12 @@ import {
   type PreguntaAsistente,
 } from "@/lib/asistente-ia-api";
 import {
-  alternarOpcion,
   mensajeDePreguntas,
   motivosConPreguntas,
-  opcionPuesta,
   preguntasQueBloquean,
   preguntasVigentes,
   prepararRespuesta,
   reemplazarTarjetas,
-  respuestaConOpcion,
   resumenDeCrear,
   sumarMensaje,
 } from "@/lib/asistente-ia-chat";
@@ -396,6 +396,8 @@ function Contenido({
   const [clientesTraidos, setClientesTraidos] = useState<ClienteOpcion[]>([]);
   const [parecidos, setParecidos] = useState<Record<string, ClienteParecido[]>>({});
   const revisados = useRef(new Set<string>());
+  /** Preguntas opcionales que se saltaron: no se repiten en este pedido. */
+  const [omitidas, setOmitidas] = useState<string[]>([]);
   /** Lo que se está escribiendo en «+ Escribir otro cliente…», por tarjeta. */
   const [escribiendo, setEscribiendo] = useState<Record<number, string | undefined>>({});
   /** Respuesta a la pregunta de la IA por tarjeta («curso» → «de Hik-Connect para los técnicos»). */
@@ -522,6 +524,11 @@ function Contenido({
       void enviar(completo);
     },
   });
+  // Ya hay respuesta: el aviso de un dictado anterior no se queda a media conversación.
+  const { olvidarError } = dictado;
+  useEffect(() => {
+    if (respuesta) olvidarError();
+  }, [respuesta, olvidarError]);
   const escuchando = dictado.estado === "escuchando";
   /** Mientras se crea algo no se rehacen las tarjetas, y mientras se rehacen no se crea nada. */
   const creando = creandoTodas || Object.values(estados).some((e) => e.creando);
@@ -654,8 +661,8 @@ function Contenido({
     const correoReglas = esYo ? undefined : destinoEmail;
     const ctx = { destinoEmail: correoReglas, proyectos: opciones?.proyectos, sucursales: opciones?.sucursales, entrada };
     let payload = payloadFinal(p, aj, ctx);
-    // Lo que la API ya clasificó como servicio no se mete solo a un proyecto: si hiciera falta, lo pregunta.
-    const llevaProyecto = conProyecto(tipo) || (tipo === "servicio" && !payload.tipoClave);
+    // Un servicio va con su cliente de Servicios, nunca con un proyecto (Adam, 24-12-2026): el alta lo rechaza.
+    const llevaProyecto = conProyecto(tipo);
     if (llevaProyecto && aj.projectId === undefined && !payload.projectId && !proyectoNuevoEfectivo(p, aj) && proyectosCliente.length === 1) {
       payload = payloadFinal(p, { ...aj, projectId: proyectosCliente[0].id }, ctx);
     }
@@ -704,16 +711,17 @@ function Contenido({
     };
   };
 
-  const vigentes = preguntasVigentes(respuesta?.preguntas ?? [], propuestas, ajustes, (i) => Boolean(estados[i]?.creada || estados[i]?.descartada));
+  const vigentes = preguntasVigentes(respuesta?.preguntas ?? [], propuestas, ajustes, (i) => Boolean(estados[i]?.creada || estados[i]?.descartada)).filter(
+    (q) => q.obligatoria || !omitidas.includes(claveDePregunta(q)),
+  );
   enPantalla.current = { respuesta, conversacion, ajustes, estados, etapas, evidenciaSueltos, creandoTodas, preguntas: vigentes };
 
-  // Sin bloqueos: foco en Confirmar para confirmar con Enter al terminar de interpretar. Si falta algo, en la caja donde se
-  // contesta; con dedo, en las preguntas, para que el teclado no las tape.
+  // Sin bloqueos: foco en Confirmar para confirmar con Enter al terminar de interpretar. Si falta algo, en las
+  // preguntas: se contestan ahí y en el teléfono el teclado no las tapa.
   useEffect(() => {
     if (!respuesta || pensando) return;
     if (vigentes.length) {
-      const conDedo = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)")?.matches;
-      const t = window.setTimeout(() => (conDedo ? preguntasRef.current : cajaRef.current)?.focus(), 0);
+      const t = window.setTimeout(() => preguntasRef.current?.focus(), 0);
       return () => window.clearTimeout(t);
     }
     const idx = (respuesta.propuestas ?? []).findIndex((p, i) => {
@@ -983,17 +991,18 @@ function Contenido({
     dictado.cancelar();
     setRespuesta(null);
     setConversacion([]);
+    setOmitidas([]);
     setTexto("");
     setError(null);
     base.current = "";
     if (enChat) cajaRef.current?.focus();
   };
 
-  /** Una sola pregunta se contesta con un toque; con varias, la opción se pone en el texto para contestarlas juntas. */
-  const tocarOpcion = (n: number, opcion: string) => {
+  /** Lo contestado en los módulos se manda junto, con lo que ya estuviera escrito en la caja. */
+  const contestarModulos = (dicho: string, saltadas: string[]) => {
     cronometro.arrancar();
-    if (vigentes.length > 1) setTexto((escrito) => alternarOpcion(escrito, vigentes, n, opcion).slice(0, 2000));
-    else void enviar(respuestaConOpcion(texto, opcion));
+    if (saltadas.length) setOmitidas((prev) => [...new Set([...prev, ...saltadas])]);
+    if (dicho) void enviar([texto.trim(), dicho].filter(Boolean).join("\n").slice(0, 2000));
   };
 
   const estadoLinea = escuchando
@@ -1040,48 +1049,20 @@ function Contenido({
         ) : null}
 
         {vigentes.length ? (
-          <section id={`${idBase}-preguntas`} className={s.preguntas} aria-labelledby={`${idBase}-faltan`}>
-            <h3 id={`${idBase}-faltan`} ref={preguntasRef} tabIndex={-1} className={s.preguntasTitulo}>
-              {vigentes.length === 1 ? "Me falta un dato" : `Me faltan ${vigentes.length} datos`}
-            </h3>
-            <ol className={s.preguntasLista} data-una={vigentes.length === 1 ? "true" : undefined}>
-              {vigentes.map((q, n) => (
-                <li key={`${q.clave}|${q.texto}`}>
-                  <span id={`${idBase}-q${n}`}>
-                    {q.texto}
-                    {q.obligatoria ? null : <span className={c.tenue}> (opcional)</span>}
-                  </span>
-                  {pendientes.length > q.indices.length ? (
-                    <span className={s.preguntaDe}>Para: {[...new Set(q.indices.map((i) => ajustes[i]?.titulo ?? propuestas[i].titulo))].map((x) => `«${x}»`).join(", ")}</span>
-                  ) : null}
-                  {q.opciones.length ? (
-                    <span role="group" aria-labelledby={`${idBase}-q${n}`} className={s.opciones}>
-                      {q.opciones.map((o) => {
-                        const puesta = vigentes.length > 1 && opcionPuesta(texto, vigentes, n, o);
-                        return (
-                          <Button
-                            key={o}
-                            size="sm"
-                            variant={puesta ? "tonal" : "secondary"}
-                            className={`${c.tap} ${s.opcion}`}
-                            aria-pressed={vigentes.length > 1 ? puesta : undefined}
-                            iconStart={puesta ? <CheckIcon aria-hidden /> : undefined}
-                            disabled={ocupado}
-                            onClick={() => tocarOpcion(n, o)}
-                          >
-                            {o}
-                          </Button>
-                        );
-                      })}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          </section>
+          <div id={`${idBase}-preguntas`}>
+            <ModulosDePreguntas
+              preguntas={vigentes}
+              deQuien={(q) =>
+                pendientes.length > q.indices.length ? [...new Set(q.indices.map((i) => ajustes[i]?.titulo ?? propuestas[i].titulo))].map((x) => `«${x}»`).join(", ") : null
+              }
+              ocupado={ocupado}
+              tituloRef={preguntasRef}
+              alMandar={contestarModulos}
+            />
+          </div>
         ) : null}
 
-        <div className={s.entrada}>
+        <div className={s.entrada} data-chat={enChat ? "true" : undefined}>
           {dictado.soportado ? (
             <div className={s.micro} data-activo={escuchando ? "true" : undefined}>
               <span className={s.anillo} aria-hidden="true" />
@@ -1108,7 +1089,7 @@ function Contenido({
               readOnly={dictado.estado !== "inactivo"}
               data-vivo={escuchando ? "true" : undefined}
               className={s.instruccion}
-              placeholder={enChat ? "Contesta o corrige aquí" : paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
+              placeholder={enChat ? (vigentes.length ? "O dilo con tus palabras" : "Contesta o corrige aquí") : paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
               aria-label={enChat ? "Contesta o corrige aquí" : "Instrucción para la IA"}
               aria-describedby={vigentes.length ? `${idBase}-preguntas` : undefined}
               onChange={(e) => {
@@ -1160,16 +1141,19 @@ function Contenido({
 
         {enUso ? (
         <div className={c.fila}>
-          <Button
-            variant={dictado.soportado ? "secondary" : "primary"}
-            className={c.tap}
-            onClick={() => void enviar(texto)}
-            disabled={!texto.trim() || ocupado}
-            aria-busy={pensando}
-            kbd="Ctrl+Enter"
-          >
-            {pensando ? "Preparando…" : enChat ? "Enviar" : "Preparar actividades"}
-          </Button>
+          {/* Con preguntas abiertas y nada escrito, el botón que manda es el de las preguntas. */}
+          {vigentes.length && !texto.trim() && !pensando ? null : (
+            <Button
+              variant={dictado.soportado ? "secondary" : "primary"}
+              className={c.tap}
+              onClick={() => void enviar(texto)}
+              disabled={!texto.trim() || ocupado}
+              aria-busy={pensando}
+              kbd="Ctrl+Enter"
+            >
+              {pensando ? "Preparando…" : enChat ? "Enviar" : "Preparar actividades"}
+            </Button>
+          )}
           {!dictado.soportado ? (
             <DictadoBoton
               disabled={pensando || creando}
@@ -1188,7 +1172,7 @@ function Contenido({
           ) : null}
         </div>
         ) : null}
-        {enUso ? (
+        {enUso && !enChat ? (
           <p className={s.privacidad}>
             {dictado.soportado
               ? "El dictado usa el reconocimiento de voz de tu navegador."
@@ -1305,6 +1289,19 @@ function Contenido({
                   : "Operativo";
           // Lo que ya se dice en su renglón no se repite abajo.
           const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:"));
+
+          const masDetalles = [
+            `Prioridad ${String(payload.prioridad ?? "Media").toLowerCase()}`,
+            complejidad ? COMPLEJIDAD_UI[complejidad].label : null,
+            ayudantes.length ? `con ${ayudantes.map((a) => a.nombre.split(" ")[0]).join(", ")}` : null,
+            herramientas.length ? `${herramientas.length} ${herramientas.length === 1 ? "herramienta" : "herramientas"}` : null,
+          ].filter(Boolean).join(" · ");
+          // Las preguntas ya se leen completas arriba: aquí solo se dice cuáles faltan.
+          const deArriba = new Set(bloquean.map((q) => q.texto));
+          const motivosDeTarjeta = [
+            ...(bloquean.length ? [`Falta contestar arriba: ${[...new Set(bloquean.map((q) => tituloDe(q).toLowerCase()))].join(", ")}.`] : []),
+            ...motivos.filter((m) => !deArriba.has(m)),
+          ];
 
           if (est.creada) {
             return (
@@ -1810,7 +1807,7 @@ function Contenido({
                       const grupos = agruparCampos(lista, new Set(evidenciaSueltos[i] ?? []));
                       return grupos.length ? resumenGrupos(grupos) : <span className={s.vacio}>Sin campos</span>;
                     })()}
-                    nota="Fotos por elemento: edítalas antes de confirmar"
+                    explicacion="Fotos por elemento: corrígelas antes de confirmar."
                     abierto={abierto("evidencia")}
                     onAlternar={() => alternar("evidencia")}
                   >
@@ -2027,6 +2024,13 @@ function Contenido({
                   </Renglon>
                 ) : null}
 
+                {/* Lo que casi nunca se cambia va cerrado, con lo que ya traiga a la vista. */}
+                <details className={s.mas}>
+                  <summary>
+                    <span className={s.etiqueta}>Más detalles</span>
+                    <span className={s.masValor}>{masDetalles}</span>
+                    <ExpandMoreIcon aria-hidden />
+                  </summary>
                 {paraMi ? null : (
                 <Renglon
                   etiqueta="Complejidad"
@@ -2180,6 +2184,8 @@ function Contenido({
                   </Select>
                 </Renglon>
 
+                </details>
+
                 {indicaciones || aj.indicaciones !== undefined || abierto("indicaciones") ? (
                   <Renglon etiqueta="Indicaciones" valor={indicaciones || <span className={s.vacio}>Sin indicaciones</span>} abierto={abierto("indicaciones")} onAlternar={() => alternar("indicaciones")}>
                     <Textarea
@@ -2199,7 +2205,7 @@ function Contenido({
                   {a}
                 </p>
               ))}
-              {motivos.length ? <p className={c.error}>{motivos.join(" ")}</p> : null}
+              {motivosDeTarjeta.length ? <p className={c.error}>{motivosDeTarjeta.join(" ")}</p> : null}
               {est.error ? (
                 <Alert tone="danger" role="alert">
                   {est.error}

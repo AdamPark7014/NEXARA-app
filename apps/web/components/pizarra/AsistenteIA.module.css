@@ -204,6 +204,53 @@
   color: var(--ui-fg-muted);
 }
 
+/* «Más detalles»: prioridad, complejidad, ayudantes, herramientas y etapa, cerrados. */
+.mas {
+  border-bottom: 1px solid var(--ui-border);
+  min-width: 0;
+}
+
+.mas:last-child {
+  border-bottom: 0;
+}
+
+.mas > summary {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 32px;
+  align-items: center;
+  column-gap: var(--ui-s3);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mas > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mas > summary > svg {
+  justify-self: center;
+  font-size: 20px;
+  color: var(--ui-fg-3);
+  transition: transform 0.15s;
+}
+
+.mas[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+.mas > summary:focus-visible {
+  outline: 2px solid var(--ui-brand-text);
+  outline-offset: 1px;
+  border-radius: var(--ui-radius-sm);
+}
+
+.masValor {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ui-fg-2);
+}
+
 /* ─── Dictar o escribir (patrón de FinanVoz: micrófono grande y texto en vivo) ─── */
 .entrada {
   display: flex;
@@ -629,79 +676,6 @@ textarea.instruccion {
   overflow-wrap: anywhere;
 }
 
-.preguntas {
-  display: grid;
-  gap: var(--ui-s2);
-  min-width: 0;
-  padding: var(--ui-s3) var(--ui-s4);
-  border: 1px solid var(--ui-border);
-  border-left: 3px solid var(--ui-warning);
-  border-radius: var(--ui-radius-md);
-}
-
-.preguntasTitulo {
-  margin: 0;
-  font-size: var(--ui-fs-body);
-  line-height: var(--ui-lh-label);
-  font-weight: 600;
-  color: var(--ui-fg);
-}
-
-.preguntasTitulo:focus-visible {
-  outline: 2px solid var(--ui-brand-text);
-  outline-offset: 2px;
-}
-
-.preguntasLista {
-  display: grid;
-  gap: var(--ui-s3);
-  margin: 0;
-  padding-left: 1.4em;
-  min-width: 0;
-}
-
-.preguntasLista[data-una="true"] {
-  padding-left: 0;
-  list-style: none;
-}
-
-.preguntasLista > li {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.preguntaDe {
-  display: block;
-  font-size: var(--ui-fs-caption);
-  line-height: var(--ui-lh-caption);
-  color: var(--ui-fg-2);
-}
-
-.opciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-s2);
-  margin-top: var(--ui-s2);
-  min-width: 0;
-}
-
-/* Un nombre de proyecto largo se parte en renglones en lugar de salirse en el celular. */
-.opciones .opcion {
-  height: auto;
-  min-height: var(--ui-control-h-sm);
-  max-width: 100%;
-  padding-block: 6px;
-  line-height: 1.3;
-  text-align: left;
-  white-space: normal;
-}
-
-@media (pointer: coarse) {
-  .opciones .opcion {
-    min-height: var(--ui-control-h-touch, 44px);
-  }
-}
-
 .faltan {
   display: grid;
   gap: var(--ui-s1);
@@ -717,4 +691,30 @@ textarea.instruccion {
 
 .faltan strong {
   color: var(--ui-fg);
+}
+
+/* Ya en la conversación la caja es para contestar o corregir: el micrófono va chico y a un lado, también en el teléfono. */
+.entrada[data-chat="true"] {
+  flex-direction: row;
+  align-items: center;
+}
+
+.entrada[data-chat="true"] .micro {
+  width: 48px;
+  height: 48px;
+}
+
+.entrada[data-chat="true"] .botonMicro {
+  width: 44px;
+  height: 44px;
+}
+
+.entrada[data-chat="true"] .botonMicro svg {
+  font-size: 22px;
+}
+
+/* La tarjeta es una hoja sobre el fondo del cajón, como las demás listas. */
+.propuesta {
+  background: var(--ui-surface);
+  border-radius: 18px;
 }

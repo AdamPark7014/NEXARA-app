@@ -460,6 +460,11 @@ export function listOperationalProjects(token: string) {
   return apiFetch<OperationalProjectRow[]>("operational-projects", token);
 }
 
+/** Clientes de Servicios (solo nombre) para quien no ve el padrón, como un técnico que registra su correctivo. */
+export function listServiceClientsForActivity(token: string) {
+  return apiFetch<Array<{ id: number; name: string; serviceClientId: number }>>("activities/clientes-de-servicio", token);
+}
+
 export async function listAssignableUsers(token: string) {
   const users = await apiFetch<AssignableUserOption[]>("users/assignable", token);
   // Safety net: dirección/plataforma y RH no reciben actividades.

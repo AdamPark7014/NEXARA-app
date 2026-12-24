@@ -95,8 +95,8 @@ class AsistenteIaRepository(context: Context) {
         /** El API corta la interpretación a los ~10 s con un reintento; el dictado largo puede tardar más. */
         const val ESPERA_IA_SEGUNDOS = 60L
 
-        /** 2 = esta pantalla enseña las preguntas en el chat y usa los tipos que manda la API. */
-        const val VERSION_CHAT = 2
+        /** 3 = esta pantalla contesta las preguntas una por una, con opciones, cantidad o texto ([ModulosIaRules]). */
+        const val VERSION_CHAT = 3
 
         /** La API anterior contesta 400 porque no admite los campos del chat («El campo «version» no se admite aquí»). */
         fun esApiSinChat(codigo: Int, cuerpo: String?): Boolean =

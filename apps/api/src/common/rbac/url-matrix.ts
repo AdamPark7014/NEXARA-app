@@ -422,6 +422,7 @@ export const CORE_OLA1_URL_RULES: UrlRule[] = [
   { path: '/api/lunch-breaks/**', methods: ['PATCH'], scope: 'approve' },
   { path: '/api/integra/identity/me', methods: ['GET'], scope: 'read' },
   { path: '/api/activities/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
+  { path: '/api/equipos-catalogo', methods: ['GET', 'POST'], scope: 'write' },
   { path: '/api/activity-evidence/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
   { path: '/api/operational-projects/**', methods: ['GET'], scope: 'read' },
   { path: '/api/proyectos/**', methods: ['GET'], scope: 'read' },
@@ -504,6 +505,8 @@ export const ACTIVIDAD_PROPIA_URL_RULES: UrlRule[] = [
   { path: '/api/activities', methods: ['POST'], scope: 'write' },
   ...FORMATOS_ACTIVIDAD_URL_RULES,
   { path: '/api/activities/next-an', methods: ['GET'], scope: 'read' },
+  // Equipos del formulario: faltaba en la matriz y todos, menos dirección, veían «No se pudo cargar el catálogo» (24-12-2026).
+  { path: '/api/equipos-catalogo', methods: ['GET', 'POST'], scope: 'write' },
   // Detalle de su propia actividad (07-11): «Mis actividades» enlaza ahí. El controlador
   // (`puedeVerDetalleActividad`) solo deja abrir la que tiene asignada, creó o comparte en equipo.
   { path: '/api/activities/*', methods: ['GET'], scope: 'read' },

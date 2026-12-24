@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PanToolOutlinedIcon from "@mui/icons-material/PanToolOutlined";
-import { FormSection, PageHead, SkeletonRows } from "@/components/base";
+import { Button, FormSection, PageHead, SkeletonRows } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import {
   ACTIVITY_KINDS,
@@ -13,8 +13,9 @@ import {
   type ActivityKind,
 } from "@/lib/activity-kinds";
 import { resolveV2RoleKey } from "@/lib/user-access";
+import IconoColor from "@/components/ui/IconoColor";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
-import { OpcionTarjeta, RejillaOpciones } from "@/components/pizarra/Opciones";
+import { ID_TIPOS, mostrarTipos, OpcionTarjeta, RejillaOpciones } from "@/components/pizarra/Opciones";
 import {
   obtenerTiposActividad,
   pideProyecto,
@@ -24,13 +25,6 @@ import {
   type TipoActividad,
 } from "@/lib/tipos-actividad";
 import s from "./nueva.module.css";
-
-const ICONO_AREA: Record<AreaClave, "proyecto" | "servicio" | "comercial" | "tarea"> = {
-  proyectos: "proyecto",
-  servicios: "servicio",
-  comercial: "comercial",
-  operativo: "tarea",
-};
 
 const OpsActivityForm = dynamic(() => import("@/components/ops/OpsActivityForm"), {
   ssr: false,
@@ -47,6 +41,7 @@ export default function AutoAsignarmePage() {
   const [catalogoListo, setCatalogoListo] = useState(false);
   const [area, setArea] = useState<AreaClave | null>(null);
   const [tipo, setTipo] = useState<TipoActividad | null>(null);
+  const [cambiandoTipo, setCambiandoTipo] = useState(false);
 
   const v2 = useMemo(() => resolveV2RoleKey(user), [user]);
   const allowedKinds = useMemo(
@@ -122,7 +117,23 @@ export default function AutoAsignarmePage() {
 
       <div className={s.pasos}>
         <FormSection step={1} done={Boolean(kind)} title={conTipos ? "¿De qué área y qué tipo es?" : "¿Qué tipo de actividad es?"}>
-          {conTipos ? (
+          {conTipos && tipo && !cambiandoTipo ? (
+            <div className={s.resumenPaso}>
+              <IconoColor clave={tipo.area} size={32} />
+              <span className={s.resumenTexto}>
+                <b>{tipo.nombre}</b>
+                <span>
+                  {permitidos.areas.find((x) => x.clave === tipo.area)?.nombre ?? ""} · se termina con: {tipo.cierre.charAt(0).toLowerCase()}
+                  {tipo.cierre.slice(1)}
+                </span>
+              </span>
+              {permitidos.tipos.length > 1 ? (
+                <Button variant="tertiary" size="sm" onClick={() => setCambiandoTipo(true)}>
+                  Cambiar
+                </Button>
+              ) : null}
+            </div>
+          ) : conTipos ? (
             <div className={s.areaTipo}>
               <div className={s.areas}>
                 <RejillaOpciones ariaLabel="Área" min={220} ayudaLegible>
@@ -133,8 +144,9 @@ export default function AutoAsignarmePage() {
                       onClick={() => {
                         setArea(x.clave);
                         if (tipo?.area !== x.clave) setTipo(null);
+                        mostrarTipos();
                       }}
-                      icon={<ActivityKindIcon kind={ICONO_AREA[x.clave]} variant="badge" size={36} />}
+                      icon={<IconoColor clave={x.clave} size={36} />}
                       title={x.nombre}
                       help={x.ayuda}
                     />
@@ -142,14 +154,17 @@ export default function AutoAsignarmePage() {
                 </RejillaOpciones>
               </div>
               {area ? (
-                <div role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
+                <div id={ID_TIPOS} className={s.tiposDelArea} role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
                   <p className={s.areaTipoTitulo}>¿Qué tipo?</p>
                   <RejillaOpciones ariaLabel="Tipo" min={220} ayudaLegible>
                     {tiposDelArea.map((x) => (
                       <OpcionTarjeta
                         key={x.clave}
                         selected={tipo?.clave === x.clave}
-                        onClick={() => setTipo(x)}
+                        onClick={() => {
+                          setTipo(x);
+                          setCambiandoTipo(false);
+                        }}
                         icon={<ActivityKindIcon kind={ACTIVITY_KINDS[x.coreKind].icon} variant="badge" size={32} />}
                         title={x.nombre}
                         help={x.ayuda}
@@ -180,16 +195,7 @@ export default function AutoAsignarmePage() {
         </FormSection>
 
         {kindMeta && kind ? (
-          <FormSection
-            step={2}
-            title={
-              <span className={s.titulo}>
-                <ActivityKindIcon kind={kindMeta.icon} size={18} />
-                <span>{tipo ? `${permitidos.areas.find((x) => x.clave === tipo.area)?.nombre ?? ""} · ${tipo.nombre}` : kindMeta.title} · para ti</span>
-              </span>
-            }
-            description="Título, lugar, día y hora. Al guardar vuelves a tu cola con la actividad resaltada."
-          >
+          <div className={s.formulario}>
             <OpsActivityForm
               key={tipo?.clave ?? kind}
               tone="core"
@@ -205,13 +211,15 @@ export default function AutoAsignarmePage() {
               requireSchedule={Boolean(kindMeta.requiresSchedule) || Boolean(tipo?.pide.includes("horario"))}
               tipoClave={tipo?.clave}
               tituloInicial={tipo?.titulo ?? undefined}
+              pideSistema={Boolean(tipo?.pideSistema)}
+              sistemas={catalogo?.sistemas}
               pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
               lugarTipo={tipo?.lugar}
               onCancel={back}
               onSuccess={(id) => router.push(`/erp/pizarra?vista=mias&nueva=${id}`)}
               onDeshecho={() => router.push("/erp/pizarra?vista=mias")}
             />
-          </FormSection>
+          </div>
         ) : (
           <p className={s.siguiente}>{conTipos ? "Elige el área y el tipo para continuar." : "Elige un tipo para continuar."}</p>
         )}

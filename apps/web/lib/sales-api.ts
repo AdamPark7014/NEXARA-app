@@ -527,7 +527,7 @@ const apiRequest = async <T>(path: string, init: FetchInit, fallbackError = "Err
   const payload = parseResponsePayload(text);
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(payload, fallbackError, response.status));
+    throw Object.assign(new Error(getErrorMessage(payload, fallbackError, response.status)), { status: response.status });
   }
 
   return payload as T;

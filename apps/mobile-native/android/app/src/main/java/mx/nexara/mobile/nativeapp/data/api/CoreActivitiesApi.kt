@@ -1493,6 +1493,10 @@ interface CoreActivitiesApi {
     @GET("ventas/clientes")
     suspend fun salesClients(@retrofit2.http.Query("sector") sector: String): List<SalesClientDto>
 
+    /** Clientes de Servicios (solo nombre) para quien no ve el padrón: un técnico que registra su correctivo (24-12-2026). */
+    @GET("activities/clientes-de-servicio")
+    suspend fun clientesDeServicio(): List<SalesClientDto>
+
     @GET("operational-projects")
     suspend fun operationalProjects(): List<OperationalProjectDto>
 

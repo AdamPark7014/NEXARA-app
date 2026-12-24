@@ -97,7 +97,8 @@ enum ClientSector: String, CaseIterable, Identifiable, Hashable {
         let allowed = sectors(for: email)
         switch kind {
         case .proyecto, .obra: return allowed.filter { $0 == .proyecto }
-        case .servicio: return allowed.filter { $0 == .corporativo }
+        // Un servicio usa los clientes de Servicios, lo registre quien lo registre (también un técnico, 24-12-2026).
+        case .servicio: return [.corporativo]
         // Lo comercial usa los clientes comerciales, lleve los sectores que lleve quien asigna (Adam, 22-12-2026).
         case .comercial: return [.comercial]
         // Quien no está en la matriz de Clientes (Paulina) usa el padrón comercial.
@@ -562,22 +563,36 @@ enum CoreActivityRules {
         return receiveByEmail[normalized] ?? [.tarea, .administrativa]
     }
 
+    /// Lo propio de cada rol, para quien entra nuevo y todavía no está en los mapas por correo.
+    private static let selfByRole: [String: [CoreActivityKind]] = [
+        "ing_campo": [.tarea, .proyecto, .obra],
+        "ing_soporte": [.tarea, .proyecto, .servicio],
+        "enc_soporte": [.tarea, .proyecto, .servicio],
+        "vendedor": [.tarea, .comercial, .administrativa],
+        "coord_ventas": [.tarea, .comercial, .administrativa],
+    ]
+
+    /// Lo que alguien puede darse a sí mismo: todo lo de su trabajo (Adam, 24-12-2026). Si se lo pueden asignar, también lo
+    /// puede registrar él; antes los técnicos solo veían «Tarea». Espejo de `kindsForSelf` de la web.
+    static func kindsForSelf(_ user: SessionUser?) -> [CoreActivityKind] {
+        var suyos: Set<CoreActivityKind> = [.tarea]
+        suyos.formUnion(kindsForCreator(user))
+        suyos.formUnion(kindsForTarget(email: user?.email))
+        suyos.formUnion(selfByRole[user?.roleKey ?? ""] ?? [])
+        return all.filter { suyos.contains($0) }
+    }
+
     /// Creador × destinatario, en el orden fijo de los tipos.
     static func kindsForAssignment(creator: SessionUser?, targetEmail: String?) -> [CoreActivityKind] {
         let create = kindsForCreator(creator)
         guard let targetEmail, !CoreOrg.normalized(targetEmail).isEmpty else {
             return create.isEmpty ? [.tarea] : create
         }
-        // Auto-asignarse: lo que la persona puede crear (Adam, 21-12-2026, Arq. Leonardo sin levantamiento ni planos).
         if !CoreOrg.normalized(creator?.email).isEmpty && CoreOrg.normalized(creator?.email) == CoreOrg.normalized(targetEmail) {
-            return create.isEmpty ? [.tarea] : create
+            return kindsForSelf(creator)
         }
         let receive = Set(kindsForTarget(email: targetEmail))
-        let visibles = all.filter { create.contains($0) && receive.contains($0) }
-        if visibles.isEmpty && CoreOrg.normalized(creator?.email) == CoreOrg.normalized(targetEmail) {
-            return [.tarea]
-        }
-        return visibles
+        return all.filter { create.contains($0) && receive.contains($0) }
     }
 
     static func isAreaManager(_ email: String?) -> Bool {

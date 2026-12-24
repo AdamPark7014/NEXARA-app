@@ -16,6 +16,10 @@ describe('matriz: alta y autoasignación de actividades', () => {
     expect(checkUrlAccess(role, '/api/activities/next-an', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/activities/traslado-propuesta', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/me/activities', 'POST').allowed).toBe(true);
+    expect(checkUrlAccess(role, '/api/activities/tipos', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(role, '/api/activities/clientes-de-servicio', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(role, '/api/equipos-catalogo', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(role, '/api/equipos-catalogo', 'POST').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/operational-projects', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/operational-projects/12', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(role, '/api/proyectos/12/programacion', 'GET').allowed).toBe(true);

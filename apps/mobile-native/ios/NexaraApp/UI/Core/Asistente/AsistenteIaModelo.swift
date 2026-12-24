@@ -68,6 +68,8 @@ final class AsistenteIaModelo: ObservableObject {
     @Published private(set) var conversacion: [AsistenteMensaje] = []
     /// Lo que la API preguntó en la última lectura (las que siguen abiertas: `preguntasAbiertas`).
     @Published private(set) var preguntas: [AsistentePregunta] = []
+    /// Las opcionales que la persona se saltó: no se le repiten en este pedido.
+    @Published private(set) var omitidas: Set<String> = []
     /// La API pregunta en el chat. Falso con una API anterior: cada tarjeta contesta su `duda`, como antes.
     @Published private(set) var conChat = false
     /// Se está leyendo una respuesta del chat: las tarjetas siguen a la vista, pero no se crea ninguna.
@@ -116,7 +118,9 @@ final class AsistenteIaModelo: ObservableObject {
 
     var clientes: [AsistenteReferencia] { opciones.clientes }
 
-    var preguntasAbiertas: [AsistentePregunta] { AsistenteIaRules.preguntasAbiertas(preguntas, en: propuestas) }
+    var preguntasAbiertas: [AsistentePregunta] {
+        AsistenteIaRules.preguntasAbiertas(preguntas, en: propuestas).filter { $0.obligatoria || !omitidas.contains($0.id) }
+    }
 
     /// Lo que dijo la persona, para mostrarlo y para el formulario normal.
     var pedidoCompleto: String {
@@ -240,6 +244,7 @@ final class AsistenteIaModelo: ObservableObject {
     private func limpiarChat() {
         conversacion = []
         preguntas = []
+        omitidas = []
         conChat = false
         contestando = false
         originales = [:]
@@ -539,15 +544,14 @@ final class AsistenteIaModelo: ObservableObject {
         enviarRespuesta(texto)
     }
 
-    /// Una opción tocada: con una sola pregunta abierta y la caja vacía se manda sola; con varias se agrega a la caja para
-    /// contestar todo junto.
-    func tocarOpcion(_ opcion: String, de pregunta: AsistentePregunta) {
-        guard conChat, !contestando else { return }
-        if preguntasAbiertas.count == 1 && AsistenteIaRules.limpio(texto).isEmpty {
-            enviarRespuesta(opcion)
-        } else {
-            escribir(AsistenteIaRules.conOpcion(texto, pregunta: pregunta, opcion: opcion))
-        }
+    /// Contestó las preguntas de la IA; `respuestas` vacío = se saltó todo lo opcional. Lo que ya había escrito en la caja
+    /// se va junto. Si falla, el texto se queda ahí y reintentar no lo repite.
+    func contestarPreguntas(_ respuestas: String, omitidas saltadas: [String]) {
+        guard conChat, !contestando, !hayCreandose else { return }
+        omitidas.formUnion(saltadas)
+        guard !AsistenteIaRules.limpio(respuestas).isEmpty else { return }
+        escribir(ModulosIaRules.conLoEscrito(texto, respuestas: respuestas))
+        enviarRespuesta(texto)
     }
 
     private func enviarRespuesta(_ escrito: String) {

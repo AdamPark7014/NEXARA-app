@@ -34,6 +34,7 @@ import {
   type TipoActividad,
 } from "@/lib/tipos-actividad";
 import { resolveV2RoleKey } from "@/lib/user-access";
+import IconoColor from "@/components/ui/IconoColor";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
 import { DurationWheelPicker } from "@/components/ui/DurationWheelPicker";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
@@ -55,7 +56,7 @@ import {
   Textarea,
   type PendingItem,
 } from "@/components/base";
-import { OpcionPersona, OpcionTarjeta, RejillaOpciones } from "@/components/pizarra/Opciones";
+import { ID_TIPOS, mostrarTipos, OpcionPersona, OpcionTarjeta, RejillaOpciones } from "@/components/pizarra/Opciones";
 import c from "@/components/pizarra/comun.module.css";
 import { CHARGE_LABEL, shortName } from "@/lib/activity-labels";
 import {
@@ -168,14 +169,6 @@ function horasPlanDe(horas: number, minutos: number): number {
   const total = Math.max(0, horas) * 60 + Math.max(0, minutos);
   return Math.round((total / 60) * 100) / 100;
 }
-
-/** Ícono de cada área (los de los tipos Core que más se parecen). */
-const ICONO_AREA: Record<AreaClave, "proyecto" | "servicio" | "comercial" | "tarea"> = {
-  proyectos: "proyecto",
-  servicios: "servicio",
-  comercial: "comercial",
-  operativo: "tarea",
-};
 
 export default function AsignarActividadPage() {
   const params = useParams();
@@ -686,8 +679,9 @@ export default function AsignarActividadPage() {
                       onClick={() => {
                         setArea(x.clave);
                         if (tipo?.area !== x.clave) setTipo(null);
+                        mostrarTipos();
                       }}
-                      icon={<ActivityKindIcon kind={ICONO_AREA[x.clave]} variant="badge" size={36} />}
+                      icon={<IconoColor clave={x.clave} size={36} />}
                       title={x.nombre}
                       help={x.ayuda}
                     />
@@ -695,7 +689,7 @@ export default function AsignarActividadPage() {
                 </RejillaOpciones>
                 </div>
                 {area ? (
-                  <div role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
+                  <div id={ID_TIPOS} className={a.tiposDelArea} role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
                     <p className={a.areaTipoTitulo}>¿Qué tipo?</p>
                     <RejillaOpciones ariaLabel="Tipo" min={220} ayudaLegible>
                       {tiposDelArea.map((t) => (

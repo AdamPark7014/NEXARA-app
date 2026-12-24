@@ -145,3 +145,20 @@
     transition: none;
   }
 }
+
+/* En el teléfono las tres caben en un renglón: se queda el nombre y se guarda la pista. */
+@media (max-width: 600px) {
+  .track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .option {
+    min-height: 40px;
+    padding-inline: 8px;
+  }
+  .option small,
+  .hint {
+    display: none;
+  }
+}

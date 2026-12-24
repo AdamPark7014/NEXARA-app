@@ -212,7 +212,7 @@ struct ProyectoDetalleView: View {
     @State private var accionPedida: ProyectoDetalleRules.AccionDeEstado?
     @State private var ocupado = false
     @State private var errorCambio: String?
-    /// «Nueva actividad» del siguiente paso: el alta con el proyecto ya elegido.
+    /// «Nueva actividad» del proyecto: se elige el tipo (levantamiento incluido) y a quién le toca.
     @State private var nuevaActividad = false
     /// «Asignar <paso>» (levantamiento, planos…) abierto, o nil (18-12-2026).
     @State private var pasoAsignando: String?
@@ -274,7 +274,9 @@ struct ProyectoDetalleView: View {
             }
         }
         .sheet(isPresented: $nuevaActividad) {
-            CoreSelfAssignSheet(onCreated: { _ in Task { await cargar() } }, proyectoInicial: proyectoId)
+            HojaAsignarPaso(proyectoId: proyectoId, proyecto: proyecto?.title ?? "", paso: nil) {
+                Task { await cargar() }
+            }
         }
     }
 
@@ -446,6 +448,11 @@ struct ProyectoDetalleView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+        // Sin actividades el botón ya sale en «Siguiente paso».
+        if gestiona, !(p.activities ?? []).isEmpty {
+            NxSecondaryButton("Nueva actividad", systemImage: "plus", fullWidth: true) { nuevaActividad = true }
+                .accessibilityIdentifier("proyecto-nueva-actividad")
         }
         if gestiona { historialDelProyecto(p) }
     }

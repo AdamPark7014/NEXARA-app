@@ -57,6 +57,14 @@ describe("tipos de actividad por persona (creador × destinatario)", () => {
     expect(kindsForTarget("nuevo@nexara.com.mx")).toEqual(["tarea", "administrativa"]);
     expect(kindsForAssignment({ creatorEmail: "nuevo@nexara.com.mx", targetEmail: "nuevo@nexara.com.mx" })).toEqual([
       "tarea",
+      "administrativa",
+    ]);
+    // Al darse algo a sí mismo cuenta su rol, aunque su correo todavía no esté en los mapas.
+    expect(kindsForAssignment({ creatorEmail: "nuevo@nexara.com.mx", targetEmail: "nuevo@nexara.com.mx", v2Role: "ing_soporte" })).toEqual([
+      "tarea",
+      "proyecto",
+      "servicio",
+      "administrativa",
     ]);
     expect(kindsForAssignment({ creatorEmail: ORG_EMAILS.ceo, targetEmail: "nuevo@nexara.com.mx" })).toEqual([
       "tarea",
@@ -70,8 +78,8 @@ describe("tipos de actividad por persona (creador × destinatario)", () => {
       "comercial",
       "administrativa",
     ]);
-    expect(kindsForAssignment({ creatorEmail: ORG_EMAILS.roberto, targetEmail: ORG_EMAILS.roberto })).toEqual(["tarea"]);
-    expect(kindsForAssignment({ creatorEmail: ORG_EMAILS.joan, targetEmail: ORG_EMAILS.joan })).toEqual(["tarea"]);
+    expect(kindsForAssignment({ creatorEmail: ORG_EMAILS.roberto, targetEmail: ORG_EMAILS.roberto })).toEqual(["tarea", "proyecto", "servicio"]);
+    expect(kindsForAssignment({ creatorEmail: ORG_EMAILS.joan, targetEmail: ORG_EMAILS.joan })).toEqual(["tarea", "proyecto", "obra"]);
   });
 });
 

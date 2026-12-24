@@ -179,6 +179,7 @@ fun ProyectoDetalleScreen(
     var accionPedida by remember { mutableStateOf<ProyectoDetalleRules.AccionDeEstado?>(null) }
     /** «Asignar <paso>» abierto (levantamiento, planos…), o null. */
     var pasoAsignando by remember { mutableStateOf<String?>(null) }
+    var nuevaActividad by remember { mutableStateOf(false) }
     val hoy = remember { NxFormat.hoyMexico().toString() }
     val hoyFecha = remember { NxFormat.hoyMexico() }
 
@@ -212,14 +213,18 @@ fun ProyectoDetalleScreen(
     }
 
     LaunchedEffect(proyectoId) { vm.cargar(proyectoId) }
-    pasoAsignando?.let { paso ->
+    if (nuevaActividad || pasoAsignando != null) {
         HojaAsignarPaso(
             proyectoId = proyectoId,
             proyecto = state.proyecto?.title,
-            paso = paso,
-            onCerrar = { pasoAsignando = null },
+            paso = pasoAsignando,
+            onCerrar = {
+                pasoAsignando = null
+                nuevaActividad = false
+            },
             onAsignado = {
                 pasoAsignando = null
+                nuevaActividad = false
                 vm.cargar(proyectoId, refresco = true)
             },
         )
@@ -469,7 +474,12 @@ fun ProyectoDetalleScreen(
                                 }
                             }
                         }
-                        ProyectoDetalleRules.Seccion.ACTIVIDADES ->
+                        ProyectoDetalleRules.Seccion.ACTIVIDADES -> {
+                            if (gestiona) {
+                                item(key = "act-nueva") {
+                                    NxSecondaryButton(text = "Nueva actividad", onClick = { nuevaActividad = true }, modifier = Modifier.fillMaxWidth())
+                                }
+                            }
                             items(p.activities.orEmpty(), key = { "act-${it.id}" }) { a ->
                                 Renglon(
                                     titulo = a.titulo?.trim()?.ifEmpty { null } ?: a.anNumber.orEmpty(),
@@ -478,6 +488,7 @@ fun ProyectoDetalleScreen(
                                     onClick = a.id?.let { id -> { onOpenActivity(id, null) } },
                                 )
                             }
+                        }
                     }
                 }
             }

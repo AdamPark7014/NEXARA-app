@@ -87,8 +87,8 @@ export default function TiempoFijoCampo({
   }, [token, listo, titulo, indicaciones, coreKind, ticketType, ticketTypeCustom, fechaInicio, periodoFin]);
 
   return (
-    <section className={s.tarjeta} aria-label="Tiempo fijo de la autoasignación" aria-busy={cargando}>
-      <span className={s.tarjetaT}>Tiempo estándar · fijo en la autoasignación</span>
+    <section className={`${s.tarjeta} ${s.fija}`} aria-label="Tiempo fijo de la autoasignación" aria-busy={cargando}>
+      <span className={s.tarjetaT}>Tiempo estándar</span>
       <span className={s.total}>{dato ? formatoMinutos(dato.tiempoEstandarMin) : "—"}</span>
       {dato?.desglose.length ? (
         <dl className={s.desglose}>

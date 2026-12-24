@@ -9,12 +9,12 @@
  * No toca el prompt ni la interpretación: son dos pasos de código, antes y después de `construirPropuestas`.
  */
 import type { AccionPlan, PersonaAsignable, PropuestaActividad, Referencia } from './asistente-actividades.js';
-import type { TipoActividad } from './tipos-actividad.js';
+import { TIPOS_ACTIVIDAD, type TipoActividad } from './tipos-actividad.js';
 
-/** Lo que uno puede darse: lo que puede crear y además recibir; si no coincide nada, una tarea (igual que el formulario). */
+/** Lo que uno puede darse: lo que puede crear más lo que le pueden asignar, y siempre una tarea (igual que `kindsForSelf` del formulario). */
 export function tiposParaMi(crea: readonly TipoActividad[], recibe: readonly TipoActividad[]): TipoActividad[] {
-  const comunes = crea.filter((t) => recibe.includes(t));
-  return comunes.length ? comunes : ['tarea'];
+  const suyos = new Set<TipoActividad>(['tarea', ...crea, ...recibe]);
+  return TIPOS_ACTIVIDAD.filter((t) => suyos.has(t));
 }
 
 /** Antes de armar las propuestas: toda acción es de quien escribe y la hace en persona. */

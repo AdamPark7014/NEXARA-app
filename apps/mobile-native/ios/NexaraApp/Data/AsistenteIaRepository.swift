@@ -178,12 +178,21 @@ struct AsistenteOpcionesDto: Decodable, Equatable {
 
 /// Lo que la IA necesita saber (API del 21-12-2026). `indices` = posiciones en `propuestas`; solo en la lista ya junta.
 struct AsistentePreguntaDto: Decodable, Equatable {
-    /// `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias`.
+    /// `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias` · `cuando` · `sistema` · `cantidad` · `falla`.
     var clave: String?
     var texto: String?
     var opciones: [String]?
     var obligatoria: Bool?
     var indices: [Int]?
+    /// Nombre corto del dato («Sistema»).
+    var titulo: String?
+    /// `opciones` · `numero` · `texto`.
+    var entrada: String?
+    var ejemplo: String?
+    /// Cómo se dice la respuesta para que se entienda sola; `{r}` es lo contestado.
+    var frase: String?
+    /// La pregunta sin las opciones, porque ya se ven abajo.
+    var corta: String?
 }
 
 /// A dónde se trasladan. `minutos` = ida y vuelta desde la oficina.
@@ -345,7 +354,7 @@ final class AsistenteIaRepository {
         try await exigirConexion()
         let dicho = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            return try await pedirInterpretacion(CuerpoInterpretar(texto: dicho, conversacion: conversacion, version: 2))
+            return try await pedirInterpretacion(CuerpoInterpretar(texto: dicho, conversacion: conversacion, version: 3))
         } catch {
             // Una API anterior rechaza los campos que no conoce: se le pide como antes (sin chat).
             guard conversacion.isEmpty, AsistenteIaRules.esApiSinChat(error) else { throw error }
@@ -357,7 +366,7 @@ final class AsistenteIaRepository {
     private struct CuerpoInterpretar: Encodable {
         let texto: String
         let conversacion: [AsistenteMensaje]?
-        /// 2 = la pantalla enseña las preguntas en el chat y usa los tipos por persona que manda la API.
+        /// 3 = la pantalla contesta las preguntas una por una, con opciones, cantidad o texto (`ModulosIaRules`).
         let version: Int?
     }
 

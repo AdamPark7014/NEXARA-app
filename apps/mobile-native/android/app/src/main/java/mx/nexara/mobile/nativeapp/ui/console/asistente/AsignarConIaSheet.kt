@@ -582,39 +582,6 @@ private fun LoQueDijiste(state: AsistenteUiState) {
     }
 }
 
-/** Lo que falta, con palabras y respuestas que se tocan; también se puede escribir en la caja de abajo. */
-@Composable
-private fun PreguntasDelPedido(state: AsistenteUiState, vm: AsistenteControl, abiertas: List<AsistenteIaRules.Pregunta>) {
-    val fondo = NxColors.InfoSoft
-    val habilitado = state.fase == FaseAsistente.PROPUESTAS && !state.hayCreacionEnCurso
-    NxCard(color = fondo, borderColor = NxColors.Info.copy(alpha = 0.3f), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Me falta saber", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-            abiertas.forEach { q ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(q.texto, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-                    if (!q.obligatoria) Text("Puedes asignarla sin contestar esto.", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-                    if (q.opciones.isNotEmpty()) {
-                        NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = fondo) {
-                            q.opciones.forEach { opcion ->
-                                NxFilterChip(
-                                    selected = AsistenteIaRules.opcionPuesta(state.texto, q, opcion, abiertas),
-                                    enabled = habilitado,
-                                    onClick = { vm.tocarOpcion(q, opcion) },
-                                    label = { Text(opcion, maxLines = 1) },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            if (abiertas.size > 1) {
-                Text("Toca o escribe todas tus respuestas y mándalas juntas.", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-            }
-        }
-    }
-}
-
 /** «Asignar 1 de 2» y, debajo, qué le falta a cada una. */
 @Composable
 private fun CrearTodas(state: AsistenteUiState, vm: AsistenteControl) {
@@ -638,6 +605,7 @@ internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss
     val hoy = remember { NxFormat.hoyMexico() }
     val respondiendo = state.respondiendo && !state.todasCreadas
     val abiertas = AsistenteIaRules.preguntasAbiertas(state.preguntas, state.propuestas)
+        .filter { it.obligatoria || ModulosIaRules.clave(it) !in state.omitidas }
     // Si la API preguntó algo, la caja va arriba, junto a las preguntas; si no, abajo, solo para corregir. No cambia de
     // lugar aunque las preguntas se vayan resolviendo en las tarjetas.
     val cajaArriba = state.preguntas.isNotEmpty()
@@ -646,7 +614,17 @@ internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss
         state.aclaracion?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
         }
-        if (respondiendo && abiertas.isNotEmpty()) PreguntasDelPedido(state, vm, abiertas)
+        if (respondiendo && abiertas.isNotEmpty()) {
+            // Cada respuesta de la API empieza una ronda nueva; arreglar algo en una tarjeta no borra lo ya contestado.
+            key(state.conversacion.size) {
+                ModulosDePreguntas(
+                    preguntas = abiertas,
+                    deQuien = { ModulosIaRules.deQuien(it, state.propuestas) },
+                    habilitado = state.fase == FaseAsistente.PROPUESTAS && !state.hayCreacionEnCurso,
+                    alMandar = vm::contestar,
+                )
+            }
+        }
         if (respondiendo && cajaArriba) Entrada(state, vm)
         state.propuestas.forEachIndexed { i, p ->
             key(p.indice) {

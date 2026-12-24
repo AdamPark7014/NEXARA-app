@@ -278,6 +278,25 @@ object CoreActivityKinds {
         return RECEIVE_BY_EMAIL[e] ?: listOf(TAREA, ADMINISTRATIVA)
     }
 
+    /** Lo propio de cada rol, para quien entra nuevo y todavía no está en los mapas por correo. */
+    private val SELF_BY_ROLE: Map<String, List<String>> = mapOf(
+        "ing_campo" to listOf(TAREA, PROYECTO, OBRA),
+        "ing_soporte" to listOf(TAREA, PROYECTO, SERVICIO),
+        "enc_soporte" to listOf(TAREA, PROYECTO, SERVICIO),
+        "vendedor" to listOf(TAREA, COMERCIAL, ADMINISTRATIVA),
+        "coord_ventas" to listOf(TAREA, COMERCIAL, ADMINISTRATIVA),
+    )
+
+    /**
+     * Lo que alguien puede darse a sí mismo: todo lo de su trabajo (Adam, 24-12-2026). Si se lo pueden asignar, también
+     * lo puede registrar él; antes los técnicos solo veían «Tarea». Espejo de `kindsForSelf` de la web.
+     */
+    fun kindsForSelf(roleKey: String?, email: String?, isSuperAdmin: Boolean): List<String> {
+        val suyos = setOf(TAREA) + kindsForCreator(roleKey, email, isSuperAdmin) + kindsForTarget(email) +
+            SELF_BY_ROLE[roleKey].orEmpty()
+        return ALL.filter { it in suyos }
+    }
+
     /** Tipos visibles = lo que el creador puede crear × lo que el destinatario puede recibir. */
     fun kindsForAssignment(
         creatorEmail: String?,
@@ -287,16 +306,11 @@ object CoreActivityKinds {
     ): List<String> {
         val create = kindsForCreator(roleKey, creatorEmail, isSuperAdmin)
         if (targetEmail.isNullOrEmpty()) return if (create.isEmpty()) listOf(TAREA) else create
-        // Auto-asignarse: lo que la persona puede crear (Adam, 21-12-2026, Arq. Leonardo sin levantamiento ni planos).
         if (norm(creatorEmail).isNotEmpty() && norm(creatorEmail) == norm(targetEmail)) {
-            return if (create.isEmpty()) listOf(TAREA) else create
+            return kindsForSelf(roleKey, creatorEmail, isSuperAdmin)
         }
         val receive = kindsForTarget(targetEmail).toSet()
-        val visibles = ALL.filter { it in create && it in receive }
-        if (visibles.isEmpty() && norm(creatorEmail).isNotEmpty() && norm(creatorEmail) == norm(targetEmail)) {
-            return listOf(TAREA)
-        }
-        return visibles
+        return ALL.filter { it in create && it in receive }
     }
 
     fun isServicioBridgeEmail(email: String?): Boolean = norm(email) == OrgEmails.ANTONIO
@@ -374,7 +388,8 @@ object CoreActivityKinds {
         val allowed = ClientSectors.forEmail(email)
         return when (kind) {
             PROYECTO, OBRA -> allowed.filter { it == ClientSector.PROYECTO }
-            SERVICIO -> allowed.filter { it == ClientSector.CORPORATIVO }
+            // Un servicio usa los clientes de Servicios, lo registre quien lo registre (también un técnico, 24-12-2026).
+            SERVICIO -> listOf(ClientSector.CORPORATIVO)
             // Lo comercial usa los clientes comerciales, lleve los sectores que lleve quien asigna (Adam, 22-12-2026).
             COMERCIAL -> listOf(ClientSector.COMERCIAL)
             // Quien no está en la matriz de Clientes (Paulina) usa el padrón comercial.

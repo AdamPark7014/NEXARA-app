@@ -21,6 +21,12 @@
   font-family: var(--ui-font);
   box-shadow: var(--ui-elev-pop);
   animation: cajonEntra var(--ui-duration-slow) var(--ui-ease-out);
+
+  /* En el teléfono ocupa todo: sin una rendija de la pantalla de atrás. */
+  @media (max-width: 640px) {
+    width: 100%;
+    max-width: none;
+  }
 }
 
 .cabeza {

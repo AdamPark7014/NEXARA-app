@@ -277,6 +277,7 @@ export class AsistenteActividadesService {
       tramoMaxM,
       tiposPermitidos: yo ? tiposParaMi(crea, yo.recibe ?? crea) : crea,
       yo: quienEscribe,
+      modulos: Number(opciones.version ?? 0) >= 3,
     });
     let propuestas = yo ? soloParaQuienEscribe(armadas, yo) : armadas;
     if (!conChat) this.recordarPedido(llave, mensajes, propuestas);

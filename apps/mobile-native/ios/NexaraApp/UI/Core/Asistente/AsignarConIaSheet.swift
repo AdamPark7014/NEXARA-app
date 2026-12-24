@@ -723,18 +723,21 @@ struct AsignarConIaSheet: View {
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(4)
             if !modelo.preguntasAbiertas.isEmpty {
-                Label("Me falta esto para dejarlo completo", systemImage: "sparkles")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(modelo.preguntasAbiertas) { pregunta in
-                    preguntaDelChat(pregunta)
+                ModulosDePreguntas(
+                    preguntas: modelo.preguntasAbiertas,
+                    deQuien: { ModulosIaRules.deQuien($0, en: modelo.propuestas) },
+                    habilitado: !modelo.contestando && !modelo.hayCreandose
+                ) { respuestas, omitidas in
+                    enfocado = false
+                    modelo.contestarPreguntas(respuestas, omitidas: omitidas)
                 }
+                // Cada respuesta de la API empieza una ronda nueva; arreglar algo en una tarjeta no borra lo ya contestado.
+                .id(modelo.conversacion.count)
             }
             campoTexto(enChat: true)
             if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
             NxSecondaryButton(
-                modelo.contestando ? "Leyendo tu respuesta…" : (modelo.preguntasAbiertas.isEmpty ? "Corregir" : "Contestar"),
+                modelo.contestando ? "Leyendo tu respuesta…" : "Corregir o agregar algo",
                 systemImage: "arrow.up",
                 loading: modelo.contestando,
                 enabled: puedeContestar,
@@ -754,28 +757,6 @@ struct AsignarConIaSheet: View {
 
     private var puedeContestar: Bool {
         !modelo.contestando && !modelo.hayCreandose && AsistenteIaRules.respuestaParaMandar(modelo.texto) != nil
-    }
-
-    private func preguntaDelChat(_ pregunta: AsistentePregunta) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(pregunta.texto)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            if !pregunta.opciones.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(pregunta.opciones, id: \.self) { opcion in
-                            NxFiltroChipM3(label: opcion, selected: AsistenteIaRules.opcionPuesta(modelo.texto, opcion)) {
-                                NxHaptics.tick()
-                                modelo.tocarOpcion(opcion, de: pregunta)
-                            }
-                        }
-                    }
-                }
-                .disabled(modelo.contestando || modelo.hayCreandose)
-            }
-        }
     }
 
     private var propuestasVista: some View {

@@ -82,7 +82,8 @@ export type EsperadaPersona = {
   hora?: string;
 };
 
-export type ClavePregunta = 'que' | 'cliente' | 'proyecto' | 'lugar' | 'dias' | 'quien';
+export type { ClavePregunta } from '../asistente/preguntas.js';
+import type { ClavePregunta } from '../asistente/preguntas.js';
 
 export type CasoInterpretacion = {
   id: string;
