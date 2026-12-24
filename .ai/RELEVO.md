@@ -24,7 +24,7 @@
 **Hilo «Igualar la app con la web».** Cinco se atoraron; tres eran del guion y dos de la app:
 ## 2026-12-24 16:23 (México) · 22:23 UTC · Tercera vuelta de tareas: 40 de 43, y una falla importante de Android en evidencias
 **Hilo «Igualar la app con la web».** La CI de ce126e02 quedó en verde completa. En la vuelta con cámara de verdad salió:
-## 2026-12-24 16:35 (México) · 22:35 UTC · La misma prueba de tareas, ahora también en iPhone
+## 2026-12-24 16:25 (México) · 22:25 UTC · La misma prueba de tareas, ahora también en iPhone
 **Hilo «Igualar la app con la web».** Herramienta de pruebas, no cambia la app.
 - Las tareas del día por perfil viven en un solo lugar, `scripts/perfiles/tareas.py`. Las hacen Android (`tareas_android.py`) y iPhone (`NexaraAppUITests/TareasUITests.swift`): lo que se logre en uno y no en el otro es una diferencia entre las apps.
 - `ios-perfiles.yml` tiene `modo` = recorrido | tareas; los resultados quedan en `docs/perfiles-capturas/ios-tareas`. En el recorrido entran también qa.soporte y qa.diseno.
