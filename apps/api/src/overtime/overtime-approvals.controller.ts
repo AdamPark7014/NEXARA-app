@@ -21,6 +21,9 @@ function actorDe(user: ActorExtra): ActorExtra {
   return { id: Number(user?.id), roleKey: user?.roleKey ?? null, email: user?.email ?? null, isSuperAdmin: Boolean(user?.isSuperAdmin) };
 }
 
+/** Permisos que piden `approve` y `reject`. */
+const APRUEBAN = [PERMISSIONS.HR_MANAGE, PERMISSIONS.CONTABILIDAD_MANAGE];
+
 @Controller()
 @UseGuards(AuthGuard('jwt'), RbacGuard)
 export class OvertimeApprovalsController {
@@ -36,6 +39,7 @@ export class OvertimeApprovalsController {
     ],
   })
   list(
+    @CurrentUser() user: ActorExtra & { permissions?: string[] },
     @CurrentCompanyId() companyId: number | null,
     @Query('from') from?: string,
     @Query('to') to?: string,
@@ -44,7 +48,9 @@ export class OvertimeApprovalsController {
   ) {
     const parsed = userId ? Number(userId) : undefined;
     if (userId && Number.isNaN(parsed)) throw new BadRequestException('userId inválido');
-    return this.service.list({ from, to, estado, userId: parsed }, companyId);
+    // La misma puerta que `approve` y `reject`, para no ofrecer un botón que contestaría 403.
+    const puedeAprobar = APRUEBAN.some((p) => Boolean(user?.permissions?.includes(p)));
+    return this.service.list({ from, to, estado, userId: parsed }, companyId, { ...actorDe(user), puedeAprobar });
   }
 
   @Post('overtime-approvals/upsert-candidates')
@@ -58,7 +64,7 @@ export class OvertimeApprovalsController {
   }
 
   @Patch('overtime-approvals/:id/approve')
-  @RBAC({ anyPermissions: [PERMISSIONS.HR_MANAGE, PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ anyPermissions: APRUEBAN })
   approve(
     @Param('id') id: string,
     @CurrentUser() user: ActorExtra,
@@ -69,7 +75,7 @@ export class OvertimeApprovalsController {
   }
 
   @Patch('overtime-approvals/:id/reject')
-  @RBAC({ anyPermissions: [PERMISSIONS.HR_MANAGE, PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ anyPermissions: APRUEBAN })
   reject(
     @Param('id') id: string,
     @CurrentUser() user: ActorExtra,

@@ -63,6 +63,7 @@ export class OvertimeApprovalsService {
   async list(
     filters: { from?: string; to?: string; estado?: string; userId?: number },
     companyId?: number | null,
+    actor?: ActorExtra | null,
   ) {
     const tenantId = requireCompanyId(companyId);
     const fromDate = this.toDate(filters.from);
@@ -90,7 +91,7 @@ export class OvertimeApprovalsService {
       where.estado = estado;
     }
 
-    return this.ot().findMany({
+    const filas = await this.ot().findMany({
       where,
       include: {
         user: { select: { id: true, nombre: true, email: true, puesto: true, avatarUrl: true } },
@@ -98,6 +99,8 @@ export class OvertimeApprovalsService {
       },
       orderBy: [{ fecha: 'desc' }, { userId: 'asc' }],
     });
+    const decide = await this.quienesDecide(actor ?? null, filas.map((f) => Number(f.userId)));
+    return filas.map((f) => ({ ...f, puedeDecidir: decide.has(Number(f.userId)) }));
   }
 
   /**
@@ -254,6 +257,23 @@ export class OvertimeApprovalsService {
     return { from: desde, to: hasta, upserted, candidates };
   }
 
+  /** De esas personas, las que `actor` sí puede decidir: la pantalla ofrece los botones con la misma regla que los acepta. */
+  private async quienesDecide(actor: ActorExtra | null, userIds: number[]): Promise<Set<number>> {
+    const out = new Set<number>();
+    if (!actor || actor.puedeAprobar === false) return out;
+    for (const id of new Set(userIds)) {
+      const puede = await this.exigirSuperior(actor, id).then(
+        () => true,
+        (e: unknown) => {
+          if (e instanceof ForbiddenException) return false;
+          throw e;
+        },
+      );
+      if (puede) out.add(id);
+    }
+    return out;
+  }
+
   /**
    * El tiempo extra solo lo decide un jefe de la persona (Adam, 29-10): alguien arriba de ella en el
    * organigrama, o dirección. RH o contabilidad sin ser su jefe no lo aprueban, y nadie el suyo.
@@ -338,4 +358,4 @@ export class OvertimeApprovalsService {
 }
 
 /** Quien decide el tiempo extra: su id y lo que dice si es de dirección. */
-export type ActorExtra = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
+export type ActorExtra = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean; /** `false`: su rol no pasa la puerta de aprobar aunque sea su jefe. */ puedeAprobar?: boolean };

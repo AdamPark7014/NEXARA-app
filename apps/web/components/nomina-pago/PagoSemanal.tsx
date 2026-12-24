@@ -38,10 +38,10 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
     setError(null);
     // Los recibos son un adorno del pago: si fallan no estorban a la tabla (solo no hay columna «Recibo»).
     // Se espera a los dos antes de pintar para que la columna no aparezca después y recorra la tabla.
-    const losRecibos = recibosDeSemana(token, semana).catch(() => null);
+    // A quien no ve montos (Recursos Humanos) la API le niega los recibos: ni se piden.
     try {
       const r = await semanaPago(token, semana);
-      const rec = await losRecibos;
+      const rec = r.montosOcultos ? null : await recibosDeSemana(token, semana).catch(() => null);
       if (id === pedido.current) {
         setRecibos(rec);
         setDatos(r);

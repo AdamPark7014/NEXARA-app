@@ -39,3 +39,24 @@ describe('solo un jefe decide el tiempo extra (Adam, 29-10)', () => {
     await expect(a.service.decide(5, 'RECHAZADO', { id: 8 }, null, 1)).rejects.toThrow(BadRequestException);
   });
 });
+
+describe('la lista dice fila por fila quién puede decidir', () => {
+  const filas = [{ id: 1, userId: 16 }, { id: 2, userId: 41 }, { id: 3, userId: 8 }];
+  const lista = async (actor?: Parameters<OvertimeApprovalsService['list']>[2]) => {
+    const { service } = armar();
+    (service as unknown as { prisma: { overtimeApproval: { findMany: unknown } } }).prisma.overtimeApproval.findMany = jest.fn().mockResolvedValue(filas);
+    return (await service.list({}, 1, actor)).filter((f) => f.puedeDecidir).map((f) => f.userId);
+  };
+
+  it('dirección a todos; un jefe solo a su gente; RH y la contadora a nadie que no sea suyo', async () => {
+    await expect(lista({ id: 2, roleKey: 'ceo' })).resolves.toEqual([16, 41, 8]);
+    await expect(lista({ id: 8, roleKey: 'supervisor' })).resolves.toEqual([16]);
+    await expect(lista({ id: 25, roleKey: 'rh' })).resolves.toEqual([]);
+    await expect(lista({ id: 41, roleKey: 'administrativo' })).resolves.toEqual([]);
+  });
+
+  it('sin el permiso de la ruta, o sin decir quién mira, a nadie', async () => {
+    await expect(lista({ id: 8, puedeAprobar: false })).resolves.toEqual([]);
+    await expect(lista()).resolves.toEqual([]);
+  });
+});

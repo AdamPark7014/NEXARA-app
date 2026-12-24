@@ -50,8 +50,6 @@ export type PrenominaPanelProps = {
   subtitle?: string;
   paymentsHref: string;
   rail?: ReactNode;
-  /** When false, OT table is read-only (no Aprobar/Rechazar). */
-  canDecideOt?: boolean;
 };
 
 type OtRow = {
@@ -60,6 +58,8 @@ type OtRow = {
   fecha: string;
   minutos: number;
   estado: string;
+  /** Lo dice la API: solo un jefe de la persona o dirección decide su tiempo extra. */
+  puedeDecidir?: boolean;
   user?: { nombre?: string } | null;
 };
 
@@ -143,7 +143,6 @@ export default function PrenominaPanel({
   subtitle = "Asistencia y horas extra aprobadas del periodo → monto sugerido por persona. No genera CFDI.",
   paymentsHref,
   rail,
-  canDecideOt = true,
 }: PrenominaPanelProps) {
   const { token, user } = useUser();
   const [resumenIncidencias, setResumenIncidencias] = useState<Record<number, string>>({});
@@ -389,6 +388,7 @@ export default function PrenominaPanel({
     },
   ];
 
+  const decideAlguna = otRows.some((r) => r.puedeDecidir);
   const otColumns: Column<OtRow>[] = [
     {
       key: "persona",
@@ -417,10 +417,10 @@ export default function PrenominaPanel({
     },
     {
       key: "acciones",
-      label: canDecideOt ? "Decisión" : "",
+      label: decideAlguna ? "Decisión" : "",
       align: "right",
       render: (r) =>
-        canDecideOt && r.estado === "PENDIENTE" && token ? (
+        r.puedeDecidir && r.estado === "PENDIENTE" && token ? (
           <div className={s.decision}>
             <Button size="sm" loading={deciding === r.id} disabled={deciding !== null} onClick={() => void decide(r, "approve")}>
               Aprobar
@@ -429,7 +429,7 @@ export default function PrenominaPanel({
               Rechazar
             </Button>
           </div>
-        ) : canDecideOt && token ? (
+        ) : r.puedeDecidir && token ? (
           <Corregir
             modulo="extra"
             registro={`${r.userId}:${r.fecha.slice(0, 10)}`}
@@ -669,7 +669,7 @@ export default function PrenominaPanel({
               subtitle={
                 <>
                   Solo las horas extra aprobadas suman al monto sugerido.
-                  {!canDecideOt ? " Puedes consultarlas, pero no tienes permiso para aprobarlas o rechazarlas." : null}
+                  {otRows.some((r) => !r.puedeDecidir) ? " Las decide el jefe de cada persona o dirección." : null}
                 </>
               }
             />

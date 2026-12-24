@@ -124,6 +124,8 @@ describe("PagoSemanal", () => {
     m.semanaPago.mockResolvedValueOnce(semana({ montosOcultos: true, totales: null, filas: [] }));
     const { unmount } = render(<PagoSemanal token="t" semana="2026-11-16" />);
     expect(await screen.findByText("Montos ocultos")).toBeInTheDocument();
+    // La API le niega los recibos a quien no ve montos: no se piden.
+    expect(r.recibosDeSemana).not.toHaveBeenCalled();
     unmount();
     m.semanaPago.mockRejectedValueOnce(new Error("HTTP 500"));
     render(<PagoSemanal token="t" semana="2026-11-16" />);
