@@ -138,7 +138,7 @@ internal fun QueSigueSection(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

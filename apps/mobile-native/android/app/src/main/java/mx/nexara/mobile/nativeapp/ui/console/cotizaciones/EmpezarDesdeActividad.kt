@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -23,7 +25,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 
 /**
@@ -46,19 +48,12 @@ internal fun EmpezarDesdeActividad(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
         ) {
-            item(key = "explica") {
-                Text(
-                    "Toda cotización sale de su actividad: iníciala y cotiza. Al enviar la cotización al cliente, la actividad queda hecha.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NxColors.Slate,
-                )
-            }
             s.errorActividades?.let { item(key = "error") { NxErrorBlock(it, onRetry = onReintentar) } }
             val lista = s.actividades
             when {
                 lista == null -> item(key = "cargando") { NxSkeletonList() }
                 lista.isNotEmpty() -> item(key = "lista") {
-                    NxGrupo(titulo = "Tus actividades de cotización") {
+                    NxGrupo(titulo = "Tus actividades de cotización", pie = "Al enviarla al cliente, la actividad queda hecha.") {
                         lista.forEachIndexed { i, a ->
                             NxFila(
                                 principal = a.titulo.orEmpty(),
@@ -67,13 +62,12 @@ internal fun EmpezarDesdeActividad(
                                 flecha = false,
                                 fin = {
                                     if (a.iniciada) {
-                                        NxSecondaryButton(text = "Cotizar", onClick = { onCotizar(a.id) }, modifier = Modifier.testTag("cotizar-${a.id}"))
+                                        NxBotonDeFila("Cotizar", onClick = { onCotizar(a.id) }, modifier = Modifier.testTag("cotizar-${a.id}"))
                                     } else {
-                                        NxSecondaryButton(
-                                            text = "Iniciar",
+                                        NxBotonDeFila(
+                                            if (s.iniciando == a.id) "Iniciando…" else "Iniciar",
                                             onClick = { onIniciar(a.id) },
-                                            loading = s.iniciando == a.id,
-                                            enabled = s.iniciando == null,
+                                            habilitado = s.iniciando == null,
                                             modifier = Modifier.testTag("iniciar-${a.id}"),
                                         )
                                     }
@@ -82,24 +76,29 @@ internal fun EmpezarDesdeActividad(
                         }
                     }
                 }
-                else -> item(key = "vacio") {
-                    Text("No tienes actividades de cotización abiertas.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-                }
+                // Sin actividades abiertas no hace falta decirlo: lo de abajo crea la suya.
+                else -> Unit
             }
             item(key = "nueva") {
-                NxGrupo(titulo = "¿Otra cotización?", pie = "Qué vas a cotizar y para quién. Ej.: cámaras para la bodega de IPADE.") {
+                NxSeccionMaqueta(if (lista.isNullOrEmpty()) "¿Qué vas a cotizar?" else "¿Otra cotización?") {
                     NxFormTextField(
                         value = que,
                         onValueChange = { que = it.take(180) },
-                        label = "Qué vas a cotizar",
+                        label = "Qué y para quién",
                         imeAction = ImeAction.Done,
                         modifier = Modifier.fillMaxWidth().testTag("cotizar-que"),
+                    )
+                    Text(
+                        "Ej.: cámaras para la bodega de IPADE",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
             }
             item(key = "crear") {
                 NxPrimaryButton(
-                    text = "Crear, iniciar y cotizar",
+                    text = "Empezar a cotizar",
                     onClick = { onCrear(que) },
                     enabled = s.iniciando == null && NuevaCotizacionRules.puedeCrearActividad(que),
                     loading = s.iniciando == -1L,

@@ -548,7 +548,7 @@ internal fun TarjetaViatico(
                 overflow = TextOverflow.Ellipsis,
             )
             // Con «Aprobar» a la vista, «Te toca a ti» sobra.
-            val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { conAccion }).joinToString(" · ")
+            val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { conAccion || (enQueVa != null && it in PasosViaticosRules.YA_LO_DICE_EL_PASO) }).joinToString(" · ")
             if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tonoEstado.fg(), maxLines = 2)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
             viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { Text(it, fontSize = 12.sp, color = c.fg2) }

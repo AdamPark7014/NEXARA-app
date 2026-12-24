@@ -123,6 +123,9 @@ object ReunionesTablero {
 
     private fun junta(vararg partes: String?): String = partes.filterNot { it.isNullOrBlank() }.joinToString(" · ")
 
+    /** Lo que el título del día y la hora ya dicen: en la agenda no se repite. */
+    val SOBRAN_EN_AGENDA = setOf("Mañana", "Programada")
+
     fun insigniaDeFila(r: ReunionDto, hoy: String): Insignia = insignia(r.estado, r.minuta, r.enCurso == true, claveDia(r.fecha), hoy, conMinuta = r.medio != null)
 
     /** [conMinuta] en falso: el servidor es anterior y no dice en qué va la minuta, así que no se afirma que no la tiene. */

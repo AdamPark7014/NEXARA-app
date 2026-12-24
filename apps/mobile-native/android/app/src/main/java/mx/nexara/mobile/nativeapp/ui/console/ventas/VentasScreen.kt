@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.ventas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFiltroEnMenu
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxCifrasVisibles
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
@@ -111,25 +113,31 @@ fun VentasScreen(
                     NxMetric("juego", "En juego", VentasRules.pesos(r.valorAbierto)),
                 )
             }.orEmpty()
-            val pastillas = buildList {
-                if (vistas.size > 1) {
-                    vistas.forEach { v -> add(NxPastilla(etiqueta = v.etiqueta, seleccionada = v == vistaActual, onClick = { vm.cambiarVista(v) })) }
-                }
-                if (!esEmbudo) {
-                    VentasRules.Estado.entries.forEachIndexed { i, e ->
-                        add(NxPastilla(etiqueta = e.etiqueta, seleccionada = e == state.estado, grupoNuevo = i == 0 && vistas.size > 1, onClick = { vm.cambiarEstado(e) }))
-                    }
-                }
+            val deQuien = if (vistas.size > 1) {
+                vistas.map { v -> NxPastilla(etiqueta = v.etiqueta, seleccionada = v == vistaActual, onClick = { vm.cambiarVista(v) }) }
+            } else {
+                emptyList()
             }
-            if (nxCifrasVisibles(cifras).isNotEmpty() || pastillas.isNotEmpty() || !esEmbudo) {
+            val estados = if (esEmbudo) {
+                emptyList()
+            } else {
+                VentasRules.Estado.entries.map { e -> NxPastilla(etiqueta = e.etiqueta, seleccionada = e == state.estado, onClick = { vm.cambiarEstado(e) }) }
+            }
+            if (nxCifrasVisibles(cifras).isNotEmpty() || deQuien.isNotEmpty() || !esEmbudo) {
                 item(key = "encabezado") {
-                    NxEncabezadoDeModulo(
-                        cifras = cifras,
-                        pastillas = pastillas,
-                        consulta = state.buscar.takeIf { !esEmbudo },
-                        onConsulta = vm::buscar,
-                        placeholderBusqueda = "Nombre, empresa, correo o teléfono",
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        NxEncabezadoDeModulo(
+                            cifras = cifras,
+                            consulta = state.buscar.takeIf { !esEmbudo },
+                            onConsulta = vm::buscar,
+                            placeholderBusqueda = "Nombre, empresa, correo o teléfono",
+                        )
+                        // Bajo las pestañas, de quién y en qué estado son dos menús: nunca una segunda fila de chips.
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            NxFiltroEnMenu(deQuien)
+                            NxFiltroEnMenu(estados)
+                        }
+                    }
                 }
             }
             tocaHoy(state.pendientes) { hoja = HojaVentas.Seguimiento(it) }

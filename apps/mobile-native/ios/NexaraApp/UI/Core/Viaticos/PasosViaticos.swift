@@ -129,6 +129,9 @@ enum PasosViaticosRules {
         return suyos.filter { teTocaEn($0, paso, quien) } + suyos.filter { !teTocaEn($0, paso, quien) }
     }
 
+    /// Estados que repiten el nombre del paso: «Paso 1 de 5 · Por autorizar · Por aprobar» decía lo mismo dos veces.
+    static let yaLoDiceElPaso: Set<String> = ["Por aprobar", "Falta comprobar"]
+
     /// «Paso 3 de 5 · Por comprobar»: en qué va un viático, sin tener que saberse la secuencia.
     static func enQueVa(_ v: Viatico) -> String {
         let paso = de(v).first ?? .autorizar

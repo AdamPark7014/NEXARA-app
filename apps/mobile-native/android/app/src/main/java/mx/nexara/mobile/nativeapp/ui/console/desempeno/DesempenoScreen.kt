@@ -204,7 +204,8 @@ fun DesempenoScreen(onOpenActivity: (Long) -> Unit = {}) {
                     }
                 }
             }
-            if (d != null && conLugar.isEmpty()) {
+            // Con gente en «Sin lugar todavía» esa lista ya lo dice; el aviso grande encima solo la empujaba.
+            if (d != null && conLugar.isEmpty() && sinLugar.isEmpty()) {
                 item(key = "vacio") {
                     NxEmptyState(
                         title = DesempenoRules.vacioTitulo(sinLugar.any { it.resumen.medidas > 0 }),
@@ -315,12 +316,11 @@ private fun ValorDeFila(texto: String, color: Color = NxTheme.colors.fg) {
 private fun TuLugar(f: DesempenoFilaDto, total: Int, minimo: Int) {
     NxCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                f.lugar?.let { "#$it" } ?: "—",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = NxColors.Slate,
-            )
+            if (f.lugar == null) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro("DESEMPENO", lado = 40.dp)
+            } else {
+                Text("#${f.lugar}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     DesempenoRules.tuLugarTitulo(f.lugar, total, minimo, f.resumen.medidas),

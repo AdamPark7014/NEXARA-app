@@ -316,6 +316,8 @@ fun VehiculosScreen(
         val puedeAlta = daDeAlta && !state.vacio
         if (puedePedir || puedeAlta) NxCabeceraAcciones {
             var menu by remember { mutableStateOf(false) }
+            // La caja ancla el menú debajo del «+»: suelto en la barra se abría del otro lado de la pantalla.
+            Box {
             IconButton(
                 onClick = {
                     when {
@@ -334,6 +336,7 @@ fun VehiculosScreen(
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Pedir vehículo") }, onClick = { menu = false; pidiendo = PedirVehiculo(null) })
                 DropdownMenuItem(text = { Text("Dar de alta unidad") }, onClick = { menu = false; dandoDeAlta = true })
+            }
             }
         }
         LazyColumn(

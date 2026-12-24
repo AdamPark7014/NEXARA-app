@@ -235,10 +235,10 @@ enum InicioV2Rules {
         }
     }
 
-    /// «▲ 4 vs semana pasada» / «▼ 2 vs semana pasada» / «Igual que la semana pasada»; sin dato anterior, no hay
-    /// comparación.
+    /// «▲ 4 vs semana pasada» / «▼ 2 vs semana pasada» / «Igual que la semana pasada»; sin dato anterior (o en cero:
+    /// nadie midió), no hay comparación.
     static func comparar(_ actual: Int?, _ anterior: Int?, contra: String = "semana pasada") -> Comparacion? {
-        guard let actual, let anterior else { return nil }
+        guard let actual, let anterior, anterior != 0 else { return nil }
         let d = actual - anterior
         if d > 0 { return Comparacion(texto: "▲ \(d) vs \(contra)", sube: true) }
         if d < 0 { return Comparacion(texto: "▼ \(abs(d)) vs \(contra)", sube: false) }

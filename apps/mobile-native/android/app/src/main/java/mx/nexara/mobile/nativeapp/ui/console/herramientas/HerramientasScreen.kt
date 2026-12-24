@@ -30,7 +30,6 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
@@ -512,16 +511,15 @@ private fun LazyListScope.seccionPrestamos(
     onRenovar: (PrestamoHerramientaDto) -> Unit,
     onCorregido: (() -> Unit)? = null,
 ) {
-    if (resumen != null) {
+    // Solo si algo se pasó de fecha: la cuenta sola repetía el filtro y la lista de abajo.
+    if (resumen != null && hayVencidos) {
         item(key = "prestamos-resumen") {
-            MoreTarjeta {
-                Text("Lo que tienes prestado", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                Text(
-                    resumen,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (hayVencidos) NxColors.DangerText else NxColors.Slate,
-                )
-            }
+            Text(
+                resumen,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                color = NxColors.DangerText,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 

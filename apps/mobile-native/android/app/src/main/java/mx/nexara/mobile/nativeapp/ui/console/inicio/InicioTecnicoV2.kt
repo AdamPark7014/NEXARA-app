@@ -594,7 +594,8 @@ fun AccesosRapidos(
                             .padding(horizontal = 4.dp, vertical = 10.dp)
                             .semantics(mergeDescendants = true) { contentDescription = acceso.etiqueta },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                        // Arriba, no al centro: los cuatro íconos quedan a la misma altura aunque un verbo ocupe un solo renglón.
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 30.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 30.dp)
                         Text(

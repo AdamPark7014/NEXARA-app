@@ -168,6 +168,12 @@ enum ReunionesTablero {
         return junta(medio, r.duracionMin.flatMap { $0 > 0 ? "\($0) min" : nil }, gente, deQue)
     }
 
+    /// En la agenda, «Mañana» o «Programada» ya lo dicen el título del día y la hora.
+    static func insigniaDeAgenda(_ r: ReunionFila, hoy: String) -> Insignia {
+        let i = insigniaDeFila(r, hoy: hoy)
+        return ["Mañana", "Programada"].contains(i.texto) ? Insignia(texto: "", tono: .neutral) : i
+    }
+
     static func insigniaDeFila(_ r: ReunionFila, hoy: String) -> Insignia {
         insignia(estado: r.estado, minuta: r.minuta, enCurso: r.enCurso == true, clave: claveDia(r.fecha), hoy: hoy, conMinuta: r.medio != nil)
     }

@@ -97,7 +97,10 @@ struct FilaConSello: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    ChipDeReunion(insignia: insignia).padding(.top, 4)
+                    // En una fila el estado es una palabra con color, no otra pastilla.
+                    if !insignia.texto.isEmpty {
+                        Text(insignia.texto).font(NxV2Type.notaFuerte).foregroundStyle(insignia.tono.fg)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !hora.isEmpty {
@@ -136,7 +139,7 @@ struct DiaDeReuniones: View {
                     medio: r.medio,
                     titulo: ReunionesRules.titulo(tipo: r.tipo, titulo: r.titulo),
                     linea: ReunionesTablero.lineaDeFila(r, hoy: hoy, ahora: ahora[r.id]),
-                    insignia: ReunionesTablero.insigniaDeFila(r, hoy: hoy),
+                    insignia: ReunionesTablero.insigniaDeAgenda(r, hoy: hoy),
                     hora: ReunionesTablero.horaCorta(r.horaInicio),
                     onAbrir: { onAbrir(r.id) }
                 )

@@ -103,6 +103,7 @@ export const EXCEPCIONES_BORRADO: Readonly<Record<string, string>> = {
   'accounting/mesa-contable/mesa-contable.controller.ts:vinculos/:id': 'Deshacer el vínculo pago–gasto',
   'costos/costos.controller.ts:por-ligar/:activityId': 'Deshacer la liga de costos de una actividad',
   'ventas/ventas-clientes.controller.ts::id/sectors/:sector': 'Quitar un sector al cliente',
+  'warehouse/stock.controller.ts:lots/:id': 'Lote mal capturado: el servidor solo lo borra si no tiene movimientos',
   'integra/integra.controller.ts:people/:id/link': 'Desvincular persona del control de acceso',
   'hr/expediente/expediente.controller.ts:documentos/:id':
     'Quitar un documento del expediente: el archivo se conserva y su dirección queda en la línea de tiempo; RH o dirección (o la propia persona mientras nadie lo revisa)',
@@ -124,7 +125,6 @@ export const EXCEPCIONES_BORRADO: Readonly<Record<string, string>> = {
   'projects/proyectos-profesional.controller.ts::id/requerimientos/:reqId': 'Plan del proyecto: requerimiento',
   'projects/proyectos-profesional.controller.ts::id/documentos/:docId': 'Plan del proyecto: documento adjunto',
   'ventas/ventas-order-templates.controller.ts::id': 'Plantilla de pedido (configuración)',
-  'warehouse/stock.controller.ts:lots/:id': 'Lote capturado por error: el servidor niega el que ya tiene movimientos, existencia o inspecciones',
   'procurement/wholesale.controller.ts::supplierId/escalones/:id': 'Escalón de precio del mayorista (configuración)',
   'clients/clients.controller.ts::id': 'Ruta retirada: siempre contesta 400 y no borra nada',
   // Configuración técnica y contenido del sitio

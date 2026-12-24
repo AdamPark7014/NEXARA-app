@@ -258,14 +258,14 @@ internal fun LazyListScope.seccionEmpresa(
     hayPorAprobar: Boolean,
     onCorregido: (() -> Unit)? = null,
 ) {
-    // «5 abiertos · 1 vencido» en una línea sobre los filtros; en rojo solo si algo se pasó de fecha.
-    if (resumen != null) {
+    // Solo si algo se pasó de fecha: «1 abierto» sin nada debajo (lo abierto estaba en «Por aprobar») confundía.
+    if (resumen != null && hayVencidos) {
         item(key = "empresa-resumen") {
             Text(
                 resumen,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (hayVencidos) NxColors.DangerText else NxColors.Muted,
+                color = NxColors.DangerText,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }

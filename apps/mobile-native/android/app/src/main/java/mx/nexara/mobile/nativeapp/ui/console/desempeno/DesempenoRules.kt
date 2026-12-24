@@ -111,6 +111,7 @@ object DesempenoRules {
         }
 
     fun tuLugarDetalle(r: DesempenoResumenDto): String {
+        if (r.medidas == 0 && r.noCumplidas == 0) return "Cuentan las terminadas con horas planeadas."
         val indice = r.indice?.let { "Índice ${it.roundToInt()}: " }.orEmpty()
         val nc = if (r.noCumplidas > 0) " · ${r.noCumplidas} no cumplidas" else ""
         return "$indice${r.alto} antes del plan · ${r.enTiempo} en tiempo · ${r.bajo} después$nc"

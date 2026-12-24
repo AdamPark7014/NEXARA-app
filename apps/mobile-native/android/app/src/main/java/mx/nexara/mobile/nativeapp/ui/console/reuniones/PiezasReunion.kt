@@ -59,6 +59,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -128,7 +129,8 @@ internal fun DiaDeReuniones(
                 fin = { HoraDeFila(ReunionesTablero.horaCorta(r.horaInicio)) },
                 onClick = r.id?.let { id -> { onAbrir(id) } },
                 separador = i < filas.lastIndex,
-                extra = { ChipDeFila(ReunionesTablero.insigniaDeFila(r, hoy)) },
+                // «Mañana» o «Programada» ya lo dice el título del día y la hora.
+                extra = ReunionesTablero.insigniaDeFila(r, hoy).takeUnless { it.texto in ReunionesTablero.SOBRAN_EN_AGENDA }?.let { i -> { ChipDeFila(i) } },
             )
         }
     }
@@ -141,7 +143,7 @@ internal fun HoraDeFila(hora: String) {
 
 @Composable
 internal fun ChipDeFila(i: ReunionesTablero.Insignia) {
-    Box(Modifier.padding(top = 4.dp)) { ChipDeReunion(i) }
+    if (i.texto.isNotEmpty()) Text(i.texto, style = MaterialTheme.typography.labelMedium, color = i.tono.texto())
 }
 
 /**

@@ -448,7 +448,7 @@ private struct TarjetaViatico: View {
     }
 
     private var lineaDeEstado: String {
-        [mostrarPaso ? PasosViaticosRules.enQueVa(viatico) : "", conAccion ? "" : estado.texto]
+        [mostrarPaso ? PasosViaticosRules.enQueVa(viatico) : "", conAccion || (mostrarPaso && PasosViaticosRules.yaLoDiceElPaso.contains(estado.texto)) ? "" : estado.texto]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }

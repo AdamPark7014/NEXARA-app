@@ -224,9 +224,13 @@ object DecisionesRules {
 
     // ── Qué se enseña ────────────────────────────────────────────────────────
 
+    /** Quién lo pide, salvo que el título ya lo diga («Permiso · Pablo Nieto»). */
+    private fun personaSiFalta(e: Elemento): String? =
+        e.persona?.trim()?.takeIf { it.isNotEmpty() && !e.titulo.contains(it, ignoreCase = true) }
+
     /** «Ana López · $1,250.00 · Gasolina de la ruta»: solo lo que hay, en ese orden. */
     fun linea(e: Elemento): String = listOfNotNull(
-        e.persona,
+        personaSiFalta(e),
         e.montoCentavos?.let { Dinero.pesos(it) },
         e.detalle.takeIf { it.isNotBlank() },
     ).joinToString(" · ")
@@ -321,7 +325,7 @@ object DecisionesRules {
 
     /** Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo. */
     fun lineaCorta(e: Elemento): String {
-        val partes = listOfNotNull(e.persona?.trim()?.takeIf { it.isNotEmpty() }, e.montoCentavos?.let { Dinero.pesos(it) })
+        val partes = listOfNotNull(personaSiFalta(e), e.montoCentavos?.let { Dinero.pesos(it) })
         return (partes.ifEmpty { listOfNotNull(e.detalle) } + e.grupo).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
