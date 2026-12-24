@@ -88,7 +88,8 @@ final class StoreScreenshotsUITests: XCTestCase {
         // Hoy a las 09:41, congelado (`DemoClock`): las capturas de tienda salen siempre iguales.
         app.launchEnvironment["NEXARA_DEMO_RELOJ"] = "fijo"
         // Un día hábil fijo (viernes): «hoy» no depende del día en que corra el CI.
-        app.launchEnvironment["NEXARA_DEMO_DIA"] = "2026-12-04"
+        // En el iPad el flujo manda el día de la corrida: su barra de estado enseña la fecha real y debe coincidir.
+        app.launchEnvironment["NEXARA_DEMO_DIA"] = ProcessInfo.processInfo.environment["NEXARA_DEMO_DIA"] ?? "2026-12-04"
         app.launch()
     }
 
