@@ -71,7 +71,9 @@ describe("vehículo · pestaña Historial", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         urls.push(url);
-        return url.includes("expediente/VehicleAsset/3") ? json(EXPEDIENTE) : json(FLOTILLA);
+        if (url.includes("expediente/VehicleAsset/3")) return json(EXPEDIENTE);
+        // Quien no puede leer el estatus se queda con la sección «Estado» de siempre.
+        return url.includes("vehicles/estatus") ? json({ message: "Sin permiso" }, 403) : json(FLOTILLA);
       }),
     );
     const user = userEvent.setup();

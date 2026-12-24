@@ -65,11 +65,36 @@ const RESPUESTA = {
   ],
 };
 
+const ESTATUS = {
+  vehiculos: [
+    {
+      id: 3,
+      nombre: "Ranger 2021",
+      placas: "ABC-123",
+      modelo: null,
+      estado: "PRESTADO",
+      conQuien: { id: 9, nombre: "Beto Ruiz" },
+      destino: "OPERATIVO",
+      destinoNombre: "Operativo",
+      prestamoId: 11,
+      desde: "2026-09-18T15:00:00.000Z",
+      hasta: "2099-09-20T23:00:00.000Z",
+      atrasado: false,
+      kmActual: 120345,
+      porKm: null,
+      extension: null,
+      revision: null,
+    },
+  ],
+  solicitudes: [],
+  acceso: { gestiona: true, inventario: false },
+};
+
 describe("ficha del vehículo", () => {
   it("muestra el estado, el viaje y las fotos de salida con el tablero al frente", async () => {
     const fetchMock = vi.fn(
-      async () =>
-        new Response(JSON.stringify(RESPUESTA), {
+      async (url: string) =>
+        new Response(JSON.stringify(String(url).includes("vehicles/estatus") ? ESTATUS : String(url).includes("vehicles/flotilla/3") ? RESPUESTA : {}), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         }),
@@ -78,9 +103,14 @@ describe("ficha del vehículo", () => {
     const user = userEvent.setup();
     render(<VehiculoDetallePage />);
 
-    await user.click(await screen.findByRole("button", { name: "Viajes" }));
+    // Arriba, lo mismo que en la lista: quién lo trae y qué se puede hacer.
+    expect(await screen.findByText("Lo trae Beto Ruiz")).toBeInTheDocument();
+    expect(screen.queryByText("Disponible")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Recibir vehículo" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Viajes" }));
     expect(await screen.findByText("Historial · 1 viajes")).toBeInTheDocument();
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain("vehicles/flotilla/3");
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("vehicles/flotilla/3"))).toBe(true);
     expect(screen.getByText("120,345 km")).toBeInTheDocument();
     expect(screen.getByText(/AN-2026-014/)).toBeInTheDocument();
 

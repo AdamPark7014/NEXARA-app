@@ -76,6 +76,7 @@ function build(over: { control?: any; asset?: any; interruptor?: boolean; ultimo
       update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ ...control, ...data })),
       create: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 77, ...data })),
     },
+    vehicleIncident: { findMany: jest.fn().mockResolvedValue([]) },
     vehicleAsset: {
       findFirst: jest.fn().mockImplementation(({ select }: any = {}) =>
         Promise.resolve(select?.salidaFotos && !select?.id ? { salidaFotos: null, devolucionFotos: null } : asset),

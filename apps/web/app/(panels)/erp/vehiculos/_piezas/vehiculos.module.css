@@ -1,0 +1,849 @@
+/* Vehículos (maqueta del 24-12-2026). Solo tokens --ui-*; claro y oscuro salen solos. */
+
+/* La ficha pesa un poco más que la lista (trae las fotos). Con la etiqueta gana a la hoja de MaestroDetalle. */
+@media (min-width: 900px) {
+  div.maestro[data-detalle] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
+  }
+}
+
+.columna {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.columna > * {
+  min-width: 0;
+}
+
+.busca {
+  display: flex;
+}
+
+div.busca > * {
+  max-width: none;
+}
+
+.contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ui-warning-bg);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-warning-text);
+}
+
+/* ─── Textos que se repiten ────────────────────────────────────────────── */
+
+.texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.texto p {
+  margin: 0;
+}
+
+.rotulo {
+  font-family: var(--ui-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.meta,
+.texto p {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.meta[data-tarde] {
+  color: var(--ui-danger-text);
+}
+
+.texto .pide,
+.pide {
+  margin: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: normal;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.pista,
+.pie {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-3);
+}
+
+.pie {
+  font-size: 12.5px;
+}
+
+/* ─── Lo que piden ─────────────────────────────────────────────────────── */
+
+.solicitudes {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.solicitud {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1);
+}
+
+.solicitud[data-resaltada] {
+  border-color: var(--ui-brand-text);
+  box-shadow: 0 0 0 1px var(--ui-brand-text);
+}
+
+.quien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lectura {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+}
+
+.lectura svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-success-text);
+}
+
+.lectura[data-tono="aviso"] svg {
+  color: var(--ui-warning-text);
+}
+
+.decide {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.decide > * {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+/* ─── Tarjeta de la lista ──────────────────────────────────────────────── */
+
+.fila {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.sello,
+.selloGrande {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--vh-tinta, #b4611f);
+  color: #fff;
+}
+
+.sello svg {
+  width: 20px;
+  height: 20px;
+}
+
+.selloGrande {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+
+.selloGrande svg {
+  width: 28px;
+  height: 28px;
+}
+
+.nombre {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.aun {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@container lista (max-width: 400px) {
+  .fila {
+    align-items: start;
+  }
+
+  .aun {
+    flex-direction: row-reverse;
+    grid-column: 2 / -1;
+    justify-self: start;
+    gap: 8px;
+  }
+}
+
+/* ─── Mis vehículos ────────────────────────────────────────────────────── */
+
+.dos {
+  display: grid;
+  gap: 24px 20px;
+  align-items: start;
+}
+
+.dos > .columna {
+  align-content: start;
+}
+
+@media (min-width: 900px) {
+  .dos {
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  }
+
+  /* Con una sola columna no se estira a todo lo ancho. */
+  .dos > .columna:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.renglones {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renglonTarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+}
+
+.renglonTarjeta[data-resaltada] {
+  border-color: var(--ui-brand-text);
+  box-shadow: 0 0 0 1px var(--ui-brand-text);
+}
+
+.renglonTarjeta .texto {
+  flex: 1 1 150px;
+  justify-items: start;
+}
+
+/* ─── Ficha del elegido (container `panel`) ────────────────────────────── */
+
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+}
+
+.panel > * {
+  min-width: 0;
+}
+
+/* El aviso trae su propio margen; aquí el espacio lo pone la rejilla. */
+.panel > div[data-tone] {
+  margin-bottom: 0;
+}
+
+.panel[data-en-ficha] {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1);
+  container-type: inline-size;
+  container-name: panel;
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 -8px 0 -6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-3);
+  cursor: pointer;
+}
+
+.mas:hover,
+.mas[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible,
+.redondo:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.trae {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+  background: var(--ui-surface-sunken);
+}
+
+.contacto {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  cursor: pointer;
+}
+
+.redondo:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+
+.redondo svg {
+  width: 19px;
+  height: 19px;
+}
+
+.libre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-fila-radio);
+  background: var(--ui-surface-sunken);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+}
+
+.libre svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: var(--ui-fg-3);
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.datos > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface-sunken);
+}
+
+.datos dt {
+  font-family: var(--ui-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.datos dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.datos dd a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.datos dd a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.datos [data-tono="aviso"] dd {
+  color: var(--ui-warning-text);
+}
+
+.datos [data-tono="mal"] dd {
+  color: var(--ui-danger-text);
+}
+
+/* ─── Fotos ────────────────────────────────────────────────────────────── */
+
+.tira {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.subtitulo {
+  margin: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
+}
+
+.cuenta {
+  font-size: 12.5px;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta[data-completa] {
+  color: var(--ui-success-text);
+}
+
+.casillas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foto,
+.hueco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.foto {
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-active);
+  cursor: zoom-in;
+}
+
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.palomita {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ui-solido-ok);
+  color: #fff;
+}
+
+.palomita svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Sobre una foto: siempre letra clara en fondo oscuro, en los dos temas. */
+.foto .lugar {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(10 12 18 / 72%);
+  color: #fff;
+}
+
+.lugar {
+  overflow: hidden;
+  font-family: var(--ui-font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hueco {
+  gap: 4px;
+  align-content: center;
+  padding: 6px;
+  border: 1px dashed var(--ui-border-strong);
+  color: var(--ui-fg-3);
+}
+
+.hueco .lugar {
+  max-width: 100%;
+}
+
+.hueco svg {
+  width: 18px;
+  height: 18px;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+}
+
+.aviso svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--ui-fg-3);
+}
+
+.visor {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.lados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.lado {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.lado img,
+.sinFoto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface-sunken);
+}
+
+.lado img {
+  object-fit: contain;
+}
+
+.sinFoto {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.lado figcaption {
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+
+/* ─── Qué sigue ────────────────────────────────────────────────────────── */
+
+/* Con las fotos el panel se desplaza por dentro: el siguiente paso se queda a la mano. */
+.sigue {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 -22px -22px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0 0 var(--ui-tarjeta-radio) var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+}
+
+.sigue > * {
+  justify-content: center;
+  min-height: 44px;
+}
+
+.sigue > :last-child {
+  margin-left: auto;
+}
+
+/* En la ficha completa la página es larga y ya se desplaza sola: los botones van al final de su tarjeta. */
+.panel[data-en-ficha] .sigue {
+  position: static;
+}
+
+/* ─── Diálogos ─────────────────────────────────────────────────────────── */
+
+.campos {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+
+.adjuntas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adjunta,
+.agregar {
+  position: relative;
+  display: grid;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.adjunta {
+  border: 1px solid var(--ui-border);
+}
+
+.adjunta img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.adjunta button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 0 0 0 12px;
+  background: rgb(10 12 18 / 72%);
+  color: #fff;
+  cursor: pointer;
+}
+
+.adjunta svg {
+  width: 16px;
+  height: 16px;
+}
+
+.agregar {
+  place-content: center;
+  place-items: center;
+  gap: 4px;
+  border: 1px dashed var(--ui-border-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  cursor: pointer;
+}
+
+.agregar:hover {
+  background: var(--ui-hover);
+}
+
+.agregar:focus-within {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+}
+
+.agregar input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* Con espacio, los cuatro datos y las siete fotos van en un solo renglón. */
+@container panel (min-width: 500px) {
+  .datos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container panel (min-width: 560px) {
+  .casillas {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .foto,
+  .hueco {
+    height: 66px;
+  }
+}
+
+@container panel (min-width: 900px) {
+  .foto,
+  .hueco {
+    height: 104px;
+  }
+}
+
+@container panel (max-width: 460px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .cabeza {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+
+  .selloGrande {
+    width: 44px;
+    height: 44px;
+  }
+
+  .titulo {
+    font-size: 19px;
+  }
+
+  .foto,
+  .hueco {
+    height: 64px;
+  }
+
+  .sigue {
+    margin: 0 -16px -16px;
+    padding: 12px 16px 16px;
+  }
+
+  .sigue > * {
+    flex: 1 1 42%;
+  }
+
+  .sigue > :last-child {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .mas {
+    width: 44px;
+    height: 44px;
+  }
+}

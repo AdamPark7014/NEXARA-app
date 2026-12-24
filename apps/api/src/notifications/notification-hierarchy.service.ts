@@ -2567,7 +2567,7 @@ export class NotificationHierarchyService {
         message: `Tu solicitud para "${vehicleName}" ha sido aprobada`,
         relatedEntityId: vehicleRequestId,
         entityType: 'VehicleControl',
-        relatedUrl: appUrls.erpVehiculos(vehicleRequestId, 'requests'),
+        relatedUrl: appUrls.erpMisVehiculos(vehicleRequestId),
         priority: 'high',
       });
     } catch (error) {
@@ -2582,6 +2582,7 @@ export class NotificationHierarchyService {
     userId: number,
     vehicleRequestId: number,
     vehicleName: string,
+    motivo?: string | null,
   ) {
     try {
       const solicitud = await this.prisma.vehicleControl.findFirst({ where: { id: vehicleRequestId }, select: { companyId: true } });
@@ -2592,10 +2593,10 @@ export class NotificationHierarchyService {
         category: 'vehicles',
         title: 'Vehículo rechazado',
         companyId: solicitud?.companyId ?? undefined,
-        message: `Tu solicitud para "${vehicleName}" ha sido rechazada`,
+        message: `Tu solicitud para "${vehicleName}" ha sido rechazada${motivo?.trim() ? `: ${motivo.trim()}` : ''}`,
         relatedEntityId: vehicleRequestId,
         entityType: 'VehicleControl',
-        relatedUrl: appUrls.erpVehiculos(vehicleRequestId, 'requests'),
+        relatedUrl: appUrls.erpMisVehiculos(vehicleRequestId),
         priority: 'high',
       });
     } catch (error) {

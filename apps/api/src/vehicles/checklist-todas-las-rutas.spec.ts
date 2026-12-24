@@ -52,8 +52,10 @@ function build(over: Record<string, any> = {}) {
     ...over.asset,
   };
   const prisma: any = {
+    vehicleIncident: { findMany: jest.fn().mockResolvedValue(over.taller ?? []) },
     vehicleControl: {
       findFirst: jest.fn().mockResolvedValue(control),
+      findMany: jest.fn().mockResolvedValue(over.vivos ?? []),
       update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ ...control, ...data })),
     },
     vehicleAsset: {
@@ -221,6 +223,27 @@ describe('quién puede cerrar una asignación', () => {
   it('un vehículo ya asignado no puede volver a salir', async () => {
     const { service } = build({ asset: { estatus: 'Asignado', assignedToId: 9 } });
     await expect(service.checkoutAsset(3, 5, completo(), 7)).rejects.toThrow(/ya está asignado/);
+  });
+
+  const prestamo = (over: Record<string, any>) => ({
+    solicitanteId: 9, encargadoId: null, estatusAprobacion: 'Aprobado', entregaEstatus: 'Pendiente', solicitante: { nombre: 'Ana' }, encargado: null,
+    fechaInicioAprobada: new Date(Date.now() + 3_600_000), fechaFinAprobada: new Date(Date.now() + 9 * 3_600_000), ...over,
+  });
+
+  it('no se toma la que anda afuera con un préstamo, aunque el inventario diga «Disponible»', async () => {
+    const { service, prisma } = build({ vivos: [prestamo({ entregaEstatus: 'En uso' })] });
+    await expect(service.checkoutAsset(3, 5, completo(), 7)).rejects.toThrow(/Ana trae Camioneta 1/);
+    expect(prisma.vehicleAsset.update).not.toHaveBeenCalled();
+  });
+
+  it('ni la que otra persona tiene apartada para hoy; quien la apartó sí', async () => {
+    await expect(build({ vivos: [prestamo({})] }).service.checkoutAsset(3, 5, completo(), 7)).rejects.toThrow(/apartado para Ana/);
+    await expect(build({ vivos: [prestamo({ solicitanteId: 5 })] }).service.checkoutAsset(3, 5, completo(), 7)).resolves.toBeTruthy();
+  });
+
+  it('ni la que está en el taller', async () => {
+    const { service } = build({ taller: [{ vehicleAssetId: 3, descripcion: 'Balatas' }] });
+    await expect(service.checkoutAsset(3, 5, completo(), 7)).rejects.toThrow(/en revisión: Balatas/);
   });
 });
 

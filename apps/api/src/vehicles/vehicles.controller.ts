@@ -41,6 +41,7 @@ import {
   type EntradaChecklist,
 } from './checklist-entrega.js';
 import { CAMPO_VIDEO_VUELTA, SLOTS_GUIADA, esCapturaGuiada, leerMetaGuiada } from './captura-guiada.js';
+import { accesoVehiculos } from './acceso-vehiculos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
 import type { ActorVehiculo, EntradaCaptura } from './vehicles.service.js';
 import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
@@ -328,8 +329,8 @@ export class VehiclesController {
   @Get('flotilla/:id')
   @UseGuards(RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.VEHICLES_VIEW, PERMISSIONS.VEHICLES_REQUEST, PERMISSIONS.VEHICLES_INVENTORY] })
-  detalleFlotilla(@Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
-    return this.vehiclesService.detalleFlotilla(+id, companyId);
+  async detalleFlotilla(@Param('id') id: string, @CurrentCompanyId() companyId: number | null, @CurrentUser() user: any) {
+    return { ...(await this.vehiclesService.detalleFlotilla(+id, companyId)), acceso: accesoVehiculos(user) };
   }
 
   // ─── Captura guiada, firmas, bloque de la actividad, daños e incidencias ──────
@@ -413,17 +414,19 @@ export class VehiclesController {
   @Get('incidencias')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_REVIEW] })
-  listarIncidencias(
+  async listarIncidencias(
     @Query('estatus') estatus: string | undefined,
     @Query('vehiculo') vehiculo: string | undefined,
     @Query('responsable') responsable: string | undefined,
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: any,
   ) {
-    return this.danos.listarIncidencias(companyId, {
+    const r = await this.danos.listarIncidencias(companyId, {
       estatus,
       vehiculo: vehiculo ? Number(vehiculo) : undefined,
       responsable: responsable ? Number(responsable) : undefined,
     });
+    return { ...r, acceso: accesoVehiculos(user) };
   }
 
   @Post('incidencias')

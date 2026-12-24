@@ -390,6 +390,10 @@ export type IncidenciaVehiculo = {
   createdAt: string;
   vehiculo: { id: number; nombre: string; placas: string | null } | null;
   responsable: { id: number; nombre: string; avatarUrl?: string | null } | null;
+  /** Quién traía la unidad cuando pasó; no significa que responda. */
+  loTraia?: { id: number; nombre: string; avatarUrl?: string | null } | null;
+  /** Quién la levantó. */
+  reporto?: string | null;
   control: { id: number; actividad: { id: number; anNumber: string; titulo: string } | null } | null;
 };
 

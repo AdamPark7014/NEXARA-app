@@ -12,6 +12,8 @@ import { ExpensesController } from '../../expenses/expenses.controller';
 import { ProyectosProfesionalController } from '../../projects/proyectos-profesional.controller';
 import { ToolRequestsController } from '../../tool-requests/tool-requests.controller';
 import { VehiclesController } from '../../vehicles/vehicles.controller';
+import { accesoVehiculos } from '../../vehicles/acceso-vehiculos';
+import { VehiculosEstatusController } from '../../vehicles/vehiculos-estatus.controller';
 import { ViaticosController } from '../../viaticos/viaticos.controller';
 import { StockController } from '../../warehouse/stock.controller';
 import { WarehouseController } from '../../warehouse/warehouse.controller';
@@ -32,6 +34,7 @@ const CONTROLADORES: Array<[string, any]> = [
   ['warehouse', WarehouseController],
   ['tool-requests', ToolRequestsController],
   ['vehicles/ficha', CostosVehiculosController],
+  ['vehicles', VehiculosEstatusController],
   ['vehicles', VehiclesController],
   ['viatics', ViaticosController],
   ['employee-payments', EmployeePaymentsController],
@@ -122,6 +125,26 @@ const DE_TODO_EL_PERSONAL = [
   'PATCH viatics/1',
   'POST viatics/1/cancelar',
   'POST vehicles/1/cancelar',
+  // Quien trae un vehículo pide más tiempo y reporta un golpe (24-12-2026).
+  'POST vehicles/prestamos/1/pedir-extension',
+  'POST vehicles/prestamos/1/liberar',
+  'POST vehicles/unidades/1/reportar',
+];
+
+/** Lo de quien gestiona vehículos, en la pantalla «Vehículos». */
+const GESTIONAR_VEHICULOS = [
+  'GET vehicles/estatus',
+  'GET vehicles/flotilla/1',
+  'GET vehicles/ficha/1',
+  'GET vehicles/incidencias',
+  'PATCH vehicles/1/approve',
+  'POST vehicles/prestamos/asignar',
+  'POST vehicles/prestamos/1/extension',
+  'POST vehicles/unidades/1/reportar',
+  'POST vehicles/prestamos/1/liberar',
+  'POST vehicles/1/start-use',
+  'POST vehicles/1/end-use',
+  'POST vehicles/inventory/1/return',
 ];
 
 const LO_DE_ALMACEN = [
@@ -238,6 +261,38 @@ describe('la app, persona por persona, contra las guardas reales', () => {
       ['josue@example.com', 'arquitecto'],
     ]) {
       await revisar(usuario(email, rol), DE_TODO_EL_PERSONAL, [...LO_DE_DINERO, ...LO_DE_ALMACEN, 'POST tool-requests/inventory']);
+    }
+  });
+
+  it('la gestora de vehículos y los mandos de operaciones: préstamo, extensión, reporte y regreso', async () => {
+    for (const [email, rol] of [
+      ['gestora@example.com', 'coord_admin'],
+      ['supervisor@example.com', 'dir_operaciones'],
+      ['administracion@example.com', 'dir_admin'],
+      ['coordinador@example.com', 'coord_operaciones'],
+      ['gerencia@nexara.com.mx', 'ceo'],
+    ]) {
+      await revisar(usuario(email, rol), GESTIONAR_VEHICULOS, []);
+    }
+  });
+
+  it('quien no gestiona vehículos no presta, no extiende ni aprueba', async () => {
+    for (const rol of ['arquitecto', 'administrativo', 'ing_campo', 'ing_soporte', 'enc_soporte', 'vendedor', 'rh', 'contabilidad']) {
+      await revisar(usuario('persona@example.com', rol), [], [
+        'PATCH vehicles/1/approve',
+        'POST vehicles/prestamos/asignar',
+        'POST vehicles/prestamos/1/extension',
+      ]);
+    }
+  });
+
+  it('«acceso» dice lo mismo que las guardas: ningún rol ve un botón de Vehículos que le conteste 403', async () => {
+    const roles = ['ceo', 'dir_admin', 'dir_operaciones', 'coord_admin', 'administrativo', 'coord_operaciones', 'arquitecto', 'ing_campo', 'ing_soporte', 'enc_soporte', 'vendedor', 'rh', 'contabilidad'];
+    const personas = [...roles.map((r) => usuario('persona@example.com', r)), usuario('administracion.ventas@nexara.com.mx', 'ing_campo')];
+    for (const u of personas) {
+      const a = accesoVehiculos(u);
+      const real = { gestiona: await pasa(u, 'POST vehicles/prestamos/1/extension'), inventario: await pasa(u, 'PATCH vehicles/inventory/1') };
+      expect({ rol: u.roleKey, ...a }).toEqual({ rol: u.roleKey, ...real });
     }
   });
 });

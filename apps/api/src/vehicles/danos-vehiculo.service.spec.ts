@@ -112,6 +112,33 @@ describe('cobro al responsable', () => {
   });
 });
 
+describe('cobrar un reporte al responsable', () => {
+  const conIncidencia = (incidencia: object, control: object | null = { encargadoId: 6, solicitanteId: 5 }) => {
+    const x = build();
+    x.prisma.vehicleIncident.findFirst.mockResolvedValue({ id: 50, companyId: 7, cobroEstatus: null, quienPaga: 'EMPRESA', responsableId: null, controlId: 1, ...incidencia });
+    x.prisma.vehicleControl.findUnique.mockResolvedValue(control);
+    return x;
+  };
+
+  it('un reporte nace sin responsable: al cobrarlo es quien traía la unidad', async () => {
+    const { service, prisma } = conIncidencia({});
+    await service.actualizarIncidencia(50, { id: 8 }, { quienPaga: 'RESPONSABLE' }, 7);
+    expect(prisma.vehicleIncident.update.mock.calls[0][0].data).toMatchObject({ quienPaga: 'RESPONSABLE', responsableId: 6, cobroEstatus: 'PENDIENTE' });
+  });
+
+  it('si ya hay responsable no lo cambia', async () => {
+    const { service, prisma } = conIncidencia({ responsableId: 9 });
+    await service.actualizarIncidencia(50, { id: 8 }, { quienPaga: 'RESPONSABLE' }, 7);
+    expect(prisma.vehicleIncident.update.mock.calls[0][0].data).not.toHaveProperty('responsableId');
+  });
+
+  it('si nadie la traía no pide autorizar un cobro a nadie', async () => {
+    const { service, prisma } = conIncidencia({ controlId: null });
+    await expect(service.actualizarIncidencia(50, { id: 8 }, { quienPaga: 'RESPONSABLE' }, 7)).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.vehicleIncident.update).not.toHaveBeenCalled();
+  });
+});
+
 describe('comparación con IA', () => {
   it('sin IA configurada queda SIN_IA y no inventa nada', async () => {
     const { service, prisma, claude } = build({ claudeDisponible: false });
@@ -163,5 +190,39 @@ describe('comparación con IA', () => {
     expect(service.rutaDeFoto('/uploads/vehicles/../../etc/passwd')).toBeNull();
     expect(service.rutaDeFoto('/uploads/otra/a.jpg')).toBeNull();
     expect(service.rutaDeFoto('/uploads/vehicles/.env')).toBeNull();
+  });
+});
+
+describe('reportar un daño con fotos', () => {
+  const quien = { id: 6, nombre: 'Leo Paz', gestiona: false };
+  const reporte = { tipo: 'DANO', descripcion: 'Golpe en la defensa', fotos: ['/uploads/vehicles/reporte-1.jpg'] };
+  const conUnidad = (uso: any, assignedToId: number | null = null) => {
+    const b = build();
+    b.prisma.vehicleAsset = { findFirst: jest.fn().mockResolvedValue({ id: 3, nombre: 'Hilux 2', assignedToId }) };
+    b.prisma.vehicleControl.findFirst = jest.fn().mockResolvedValue(uso);
+    b.prisma.user.findMany.mockResolvedValue([{ id: 40, email: 'gestora@nexara.com.mx', puesto: null }]);
+    return b;
+  };
+
+  it('quien la trae lo reporta: nace abierta, sin responsable ni cobro, y se entera la gestora', async () => {
+    const { service, prisma, notifications } = conUnidad({ id: 1 });
+    await service.reportar(quien, 3, reporte, 7);
+    const data = prisma.vehicleIncident.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ tipo: 'DANO', controlId: 1, vehicleAssetId: 3, creadoPorId: 6, fotos: reporte.fotos });
+    expect(data.responsableId).toBeUndefined();
+    expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 40, relatedUrl: '/erp/vehiculos/revision' }));
+  });
+
+  it('quien no la trae no puede; quien gestiona, con cualquiera', async () => {
+    await expect(conUnidad(null).service.reportar(quien, 3, reporte, 7)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(conUnidad(null).service.reportar({ ...quien, gestiona: true }, 3, reporte, 7)).resolves.toBeTruthy();
+    // Salida directa de inventario: no hay préstamo, pero la unidad está a su nombre.
+    await expect(conUnidad(null, 6).service.reportar(quien, 3, reporte, 7)).resolves.toBeTruthy();
+  });
+
+  it('pide decir qué fue y describirlo', async () => {
+    const { service } = conUnidad({ id: 1 });
+    await expect(service.reportar(quien, 3, { ...reporte, tipo: 'RETRASO' }, 7)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.reportar(quien, 3, { ...reporte, descripcion: 'x' }, 7)).rejects.toBeInstanceOf(BadRequestException);
   });
 });

@@ -351,6 +351,10 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/vehicles/prestamos/mio', methods: ['GET'], scope: 'read' },
   { path: '/api/vehicles/estatus', methods: ['GET'], scope: 'read' },
   { path: '/api/vehicles/prestamos/*/gasolina', methods: ['POST'], scope: 'write' },
+  // Pedir más tiempo y reportar un daño (24-12-2026): quien trae la unidad; el servicio revisa que sea suya.
+  { path: '/api/vehicles/prestamos/*/pedir-extension', methods: ['POST'], scope: 'write' },
+  { path: '/api/vehicles/prestamos/*/liberar', methods: ['POST'], scope: 'write' },
+  { path: '/api/vehicles/unidades/*/reportar', methods: ['POST'], scope: 'write' },
   ...GESTION_VIATICOS_SELF_URL_RULES,
 ];
 
@@ -788,6 +792,9 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // DIRECTOR DE OPERACIONES — aprueba viáticos/proyectos nivel alto
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DIR_OPERACIONES]: [
+    // Vehículos: su rol ya trae `vehicles.review` e inventario y la pantalla le ofrecía aprobar, prestar y dar de alta,
+    // pero la matriz contestaba 403 (24-12-2026). Firmar la solicitud lo sigue decidiendo la cadena de aprobación.
+    { path: '/api/vehicles/**', scope: 'approve' },
     ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,
@@ -852,6 +859,9 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // DIRECTOR ADMINISTRATIVO — finanzas, compras, RH (alto nivel)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DIR_ADMIN]: [
+    // Vehículos: su rol ya trae `vehicles.review` e inventario y la pantalla le ofrecía aprobar, prestar y dar de alta,
+    // pero la matriz contestaba 403 (24-12-2026). Firmar la solicitud lo sigue decidiendo la cadena de aprobación.
+    { path: '/api/vehicles/**', scope: 'approve' },
     ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import RevisionVehiculosPage from "./page";
@@ -118,6 +118,22 @@ describe("Revisión de vehículos", () => {
     await waitFor(() => expect(llamadas.some((l) => l.url.includes("vehicles/danos/41") && l.init?.method === "PATCH")).toBe(true));
     const patch = llamadas.find((l) => l.url.includes("vehicles/danos/41"));
     expect(JSON.parse(String(patch?.init?.body))).toMatchObject({ accion: "descartar", motivo: "REFLEJO_O_SUCIEDAD" });
+  });
+
+  it("abre una incidencia para ponerle costo, decir quién paga y mandarla a reparación", async () => {
+    const llamadas = stubFetch();
+    render(<RevisionVehiculosPage />);
+    fireEvent.click((await screen.findAllByText(/Fotomulta en Periférico/))[0]);
+    const dialogo = await screen.findByRole("dialog");
+    expect(dialogo).toHaveTextContent("lo traía Beto Ruiz");
+    fireEvent.change(within(dialogo).getByLabelText("Costo real"), { target: { value: "1,250" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Responsable" }));
+    expect(within(dialogo).getByText("Dirección aprueba el cobro antes de hacerlo.")).toBeTruthy();
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Mandar a reparación" }));
+    await waitFor(() => expect(llamadas.some((l) => l.init?.method === "PATCH")).toBe(true));
+    const patch = llamadas.find((l) => l.init?.method === "PATCH");
+    expect(patch?.url).toContain("vehicles/incidencias/12");
+    expect(JSON.parse(String(patch?.init?.body))).toMatchObject({ costoReal: 1250, quienPaga: "RESPONSABLE", estatus: "EN_REPARACION" });
   });
 
   it("sin permiso no carga nada", async () => {
