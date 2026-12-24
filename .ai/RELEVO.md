@@ -2,7 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
-- **2026-12-24 08:44 México (14:44 UTC) · Revisión completa de las apps** con evaluaciones de desempeño, mantenimiento y papeles de vehículos y el arreglo de compilación de iPhone. Solo bitácora, para que corran todas las pruebas en GitHub.
+- **2026-12-24 08:43 México (14:43 UTC) · Revisión completa de las apps** con evaluaciones de desempeño, mantenimiento y papeles de vehículos y el arreglo de compilación de iPhone (el color ya lo había corregido también el hilo de llamadas en fc0d41cb). Solo bitácora, para que corran todas las pruebas en GitHub.
 - **2026-12-24 08:42 México (14:42 UTC) · Vehículos en las apps: mantenimiento, papeles y corregir una unidad.** En «Prestados», quien lleva las unidades (dirección, Luis, David y Liz; lo decide `acceso.inventario` de la API) abre «Mantenimiento y papeles»: próximo servicio, kilometraje, servicios con su comprobante, «Registrar servicio», papeles con su vencimiento, «Agregar documento», corregir o quitar un vencimiento y corregir nombre o placas (avisa si alguien guardó antes). Solo en línea. Borrar y el manual se quedan en la web.
   - Arreglo: `NxColors.slate` no existe en iPhone; rompía la compilación de 6a8281d5 (cotización abierta y orden de compra). Android, web, tipos y pruebas de esa corrida pasaron.
   - Comprobado: API local con la cuenta de Liz (servicio, documento, vencimiento, quitarlo y corregir la unidad); reglas 6/6 en Kotlin y 6/6 en Swift; tipos de Android sin errores nuevos. Falta: compilar en GitHub y un teléfono real.
