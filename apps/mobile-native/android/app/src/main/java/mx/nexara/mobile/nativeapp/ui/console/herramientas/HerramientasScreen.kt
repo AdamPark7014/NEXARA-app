@@ -77,6 +77,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
     var dialogoAlmacen by remember { mutableStateOf<DialogoDeAlmacen?>(null) }
     var pidiendo by remember { mutableStateOf(false) }
     var dandoDeAlta by remember { mutableStateOf(false) }
+    var enKits by remember { mutableStateOf<HojaDeKits?>(null) }
     var porBorrar by remember { mutableStateOf<KitPiezaDto?>(null) }
 
     LaunchedEffect(Unit) { vm.arrancar() }
@@ -266,6 +267,18 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         )
                     }
 
+                    HerramientasRules.Vista.KITS -> seccionKits(
+                        kits = state.kitsEmpresa,
+                        leidos = state.kitsLeidos,
+                        consulta = consulta,
+                        hoy = hoy,
+                        onBuscar = vm::buscar,
+                        onAbrir = {
+                            vm.limpiarAccionError()
+                            enKits = HojaDeKits.Pieza(it.id)
+                        },
+                    )
+
                     HerramientasRules.Vista.INVENTARIO -> seccionInventario(
                         piezas = inventarioVisible,
                         total = state.inventario.size,
@@ -275,6 +288,10 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         consulta = consulta,
                         hoy = hoy,
                         onBuscar = vm::buscar,
+                        onEditar = { pieza: KitPiezaDto ->
+                            vm.limpiarAccionError()
+                            enKits = HojaDeKits.Editar(pieza)
+                        }.takeIf { HerramientasRules.puedeOperar(perfil) },
                         onBorrar = if (vm.puedeBorrar) { pieza -> porBorrar = pieza } else null,
                     )
                 }
@@ -291,6 +308,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                     when (boton) {
                         HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO -> pidiendo = true
                         HerramientasRules.BotonPrincipal.NUEVA_HERRAMIENTA -> dandoDeAlta = true
+                        HerramientasRules.BotonPrincipal.ASIGNAR_KIT -> enKits = HojaDeKits.Asignar
                     }
                 },
             )
@@ -328,6 +346,19 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                 vm.limpiarAccionError()
             },
             onConfirmar = { descripcion -> vm.reportarDanio(asignacion, descripcion) { reportando = null } },
+        )
+    }
+
+    enKits?.let { abierta ->
+        HojasDeKits(
+            hoja = abierta,
+            vm = vm,
+            state = state,
+            hoy = hoy,
+            onCambiar = {
+                vm.limpiarAccionError()
+                enKits = it
+            },
         )
     }
 
@@ -387,7 +418,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
         HojaNuevaHerramienta(
             enviando = state.enviando,
             error = state.accionError,
-            onGuardar = { nombre, modelo, serie, panoramica, fotoSerie ->
+            onGuardar = { nombre, modelo, serie, panoramica, fotoSerie, _ ->
                 vm.nuevaHerramienta(nombre, modelo, serie, panoramica, fotoSerie) { dandoDeAlta = false }
             },
             onCerrar = {

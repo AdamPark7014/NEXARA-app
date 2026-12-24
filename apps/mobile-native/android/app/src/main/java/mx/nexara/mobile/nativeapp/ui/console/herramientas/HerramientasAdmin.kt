@@ -445,6 +445,7 @@ internal fun LazyListScope.seccionInventario(
     hoy: LocalDate,
     onBuscar: (String) -> Unit,
     onBorrar: ((KitPiezaDto) -> Unit)? = null,
+    onEditar: ((KitPiezaDto) -> Unit)? = null,
 ) {
     if (total > 6) {
         item(key = "inventario-buscar") {
@@ -503,6 +504,11 @@ internal fun LazyListScope.seccionInventario(
                     if (quien != null) Text(quien, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
                     SeguimientoHerramientas.paraQue(pieza.poseedor?.para)?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (onEditar != null && pieza.id != null) {
+                        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onEditar(pieza) }) {
+                            Text("Editar", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                     if (onBorrar != null && pieza.id != null) {
                         TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onBorrar(pieza) }) {

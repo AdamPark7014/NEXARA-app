@@ -20,6 +20,12 @@ import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.ReportarDanioBody
 import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
 import mx.nexara.mobile.nativeapp.data.api.parteJpeg
+import mx.nexara.mobile.nativeapp.data.api.AsignarKitBody
+import mx.nexara.mobile.nativeapp.data.api.EditarHerramientaBody
+import mx.nexara.mobile.nativeapp.data.api.PersonaParaKitDto
+import mx.nexara.mobile.nativeapp.data.api.ProgramarRevisionBody
+import mx.nexara.mobile.nativeapp.data.api.ResolverDanioBody
+import mx.nexara.mobile.nativeapp.data.api.RevisionKitDto
 import mx.nexara.mobile.nativeapp.data.api.textoMultipart
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
@@ -164,6 +170,7 @@ class HerramientasRepository(context: Context) {
         val falloPrestamos: Throwable? = null,
         val falloRenovaciones: Throwable? = null,
         val falloInventario: Throwable? = null,
+        val falloKits: Throwable? = null,
     ) {
         val todoFallo: Boolean get() = falloPrestamos != null && falloInventario != null
     }
@@ -179,15 +186,17 @@ class HerramientasRepository(context: Context) {
         val leidosPrestamos = prestamos.await()
         val leidasRenovaciones = renovaciones.await()
         val leidoInventario = inventario.await()
+        val leidosKits = kits.await()
         DatosEmpresa(
             prestamos = leidosPrestamos.getOrDefault(emptyList()),
             renovaciones = leidasRenovaciones.getOrDefault(emptyList()),
             inventario = leidoInventario.getOrDefault(emptyList()),
-            kits = kits.await().getOrDefault(emptyList()),
+            kits = leidosKits.getOrDefault(emptyList()),
             resumen = resumen.await().getOrNull(),
             falloPrestamos = leidosPrestamos.exceptionOrNull(),
             falloRenovaciones = leidasRenovaciones.exceptionOrNull(),
             falloInventario = leidoInventario.exceptionOrNull(),
+            falloKits = leidosKits.exceptionOrNull(),
         )
     }
 
@@ -228,6 +237,62 @@ class HerramientasRepository(context: Context) {
         panoramicPhoto = panoramica.parteJpeg("panoramicPhoto", "herramienta-panoramica.jpg"),
         serialPhoto = fotoSerie.parteJpeg("serialPhoto", "herramienta-serie.jpg"),
     )
+
+    // ── Kits por persona ─────────────────────────────────────────────────────
+    // Nada de esto espera en la cola: mueve piezas y dinero sobre un estado que puede cambiar.
+
+    suspend fun personasParaKit(): List<PersonaParaKitDto> = api.personasParaKit()
+
+    suspend fun asignarKit(piezaId: Long, personaId: Long, tipo: String, cadaDias: Int) {
+        apiSinCola.asignarKit(AsignarKitBody(piezaId, personaId, tipo, cadaDias.takeIf { it > 0 })).close()
+    }
+
+    suspend fun regresarKit(asignacionId: Long) {
+        apiSinCola.regresarKit(asignacionId).close()
+    }
+
+    suspend fun resolverDanio(eventoId: Long, causa: String, notas: String, multa: Double?) {
+        apiSinCola.resolverDanio(eventoId, ResolverDanioBody(causa, notas.trim().ifEmpty { null }, multa)).close()
+    }
+
+    suspend fun programarRevision(asignacionId: Long, cadaDias: Int) {
+        apiSinCola.programarRevision(asignacionId, ProgramarRevisionBody(cadaDias)).close()
+    }
+
+    suspend fun revisarKit(asignacionId: Long, estado: String, notas: String, fotos: List<GeoPhoto>) {
+        apiSinCola.revisarKit(
+            asignacionId,
+            textoMultipart(estado),
+            notas.trim().ifEmpty { null }?.let(::textoMultipart),
+            fotos.mapIndexed { i, foto -> foto.parteJpeg("fotos", "revision-${i + 1}.jpg") },
+        ).close()
+    }
+
+    suspend fun revisionesDeKit(asignacionId: Long): List<RevisionKitDto> = api.revisionesDeKit(asignacionId)
+
+    suspend fun editarHerramienta(id: Long, nombre: String, modelo: String, serie: String, estado: String?) {
+        apiSinCola.editarHerramienta(id, EditarHerramientaBody(nombre.trim(), modelo.trim(), serie.trim(), estado)).close()
+    }
+
+    suspend fun reemplazarHerramienta(
+        id: Long,
+        nombre: String,
+        modelo: String,
+        serie: String,
+        motivo: String,
+        panoramica: GeoPhoto,
+        fotoSerie: GeoPhoto,
+    ) {
+        apiSinCola.reemplazarHerramienta(
+            id = id,
+            toolName = textoMultipart(nombre.trim()),
+            model = textoMultipart(modelo.trim()),
+            serialNumber = textoMultipart(serie.trim()),
+            retiredReason = motivo.trim().ifEmpty { null }?.let(::textoMultipart),
+            panoramicPhoto = panoramica.parteJpeg("panoramicPhoto", "herramienta-panoramica.jpg"),
+            serialPhoto = fotoSerie.parteJpeg("serialPhoto", "herramienta-serie.jpg"),
+        ).close()
+    }
 
     /** Borrar para siempre: sin cola sin conexión, porque no se puede deshacer y el servidor debe decidir ya. */
     suspend fun borrarHerramienta(id: Long) {

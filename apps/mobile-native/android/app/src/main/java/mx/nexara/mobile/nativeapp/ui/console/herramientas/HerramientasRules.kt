@@ -61,6 +61,7 @@ object HerramientasRules {
     enum class Vista(val etiqueta: String) {
         EMPRESA("Préstamos"),
         INVENTARIO("Inventario"),
+        KITS("Kits"),
         KIT("Mi kit"),
         PRESTAMOS("Mis préstamos"),
     }
@@ -68,7 +69,7 @@ object HerramientasRules {
     fun vistas(perfil: Perfil): List<Vista> = when (perfil) {
         Perfil.DIRECCION -> listOf(Vista.EMPRESA, Vista.INVENTARIO)
         // «Por aprobar» no es una pestaña: vive arriba de «Préstamos», como en iPhone.
-        Perfil.ADMINISTRA -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS)
+        Perfil.ADMINISTRA -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KITS, Vista.KIT, Vista.PRESTAMOS)
         Perfil.CONSULTA -> listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS)
         Perfil.PERSONAL -> listOf(Vista.KIT, Vista.PRESTAMOS)
     }
@@ -80,10 +81,12 @@ object HerramientasRules {
     enum class BotonPrincipal(val etiqueta: String) {
         PEDIR_PRESTAMO("Pedir préstamo"),
         NUEVA_HERRAMIENTA("Nueva herramienta"),
+        ASIGNAR_KIT("Asignar herramienta"),
     }
 
     fun botonPrincipal(perfil: Perfil, vista: Vista): BotonPrincipal? = when {
         perfil == Perfil.ADMINISTRA && vista == Vista.INVENTARIO -> BotonPrincipal.NUEVA_HERRAMIENTA
+        perfil == Perfil.ADMINISTRA && vista == Vista.KITS -> BotonPrincipal.ASIGNAR_KIT
         perfil == Perfil.PERSONAL || perfil == Perfil.CONSULTA || (perfil == Perfil.ADMINISTRA && vista == Vista.PRESTAMOS) -> BotonPrincipal.PEDIR_PRESTAMO
         else -> null
     }
@@ -631,7 +634,7 @@ object HerramientasRules {
     /** Lo que esta pantalla no hace, dicho al pie sin mandar a nadie al navegador. */
     fun limite(perfil: Perfil): String = when (perfil) {
         Perfil.DIRECCION -> "Aquí solo consultas. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
-        Perfil.ADMINISTRA -> "Asignar kits, imprimir etiquetas y dictaminar daños se hacen desde la computadora."
+        Perfil.ADMINISTRA -> "Imprimir etiquetas se hace desde la computadora."
         Perfil.CONSULTA -> "Aquí consultas quién trae cada herramienta y pides la tuya. Aprobar y entregar lo hace almacén."
         Perfil.PERSONAL -> "Aquí pides, renuevas y reportas daños. Aprobar y entregar lo hace almacén."
     }

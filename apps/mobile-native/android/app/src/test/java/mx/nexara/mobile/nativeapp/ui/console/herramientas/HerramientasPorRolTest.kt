@@ -64,7 +64,7 @@ class HerramientasPorRolTest {
     fun `cada quien abre lo suyo`() {
         assertEquals(listOf(Vista.EMPRESA, Vista.INVENTARIO), HerramientasRules.vistas(Perfil.DIRECCION))
         assertEquals(
-            listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS),
+            listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KITS, Vista.KIT, Vista.PRESTAMOS),
             HerramientasRules.vistas(Perfil.ADMINISTRA),
         )
         assertEquals(listOf(Vista.KIT, Vista.PRESTAMOS), HerramientasRules.vistas(Perfil.PERSONAL))
@@ -98,6 +98,7 @@ class HerramientasPorRolTest {
         assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.PERSONAL, Vista.PRESTAMOS))
 
         assertEquals(BotonPrincipal.NUEVA_HERRAMIENTA, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.INVENTARIO))
+        assertEquals(BotonPrincipal.ASIGNAR_KIT, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.KITS))
         assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.PRESTAMOS))
         assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.KIT))
         assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.EMPRESA))

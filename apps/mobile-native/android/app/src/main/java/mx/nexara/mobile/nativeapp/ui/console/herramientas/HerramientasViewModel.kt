@@ -14,6 +14,8 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
+import mx.nexara.mobile.nativeapp.data.api.PersonaParaKitDto
+import mx.nexara.mobile.nativeapp.data.api.RevisionKitDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
@@ -53,8 +55,9 @@ data class HerramientasUiState(
     val empresa: List<PrestamoHerramientaDto> = emptyList(),
     val renovaciones: List<RenovacionPendienteDto> = emptyList(),
     val inventario: List<KitPiezaDto> = emptyList(),
-    /** Los kits de la empresa: solo para decir quién trae cada pieza del inventario. */
+    /** Los kits de la empresa: quién trae cada pieza del inventario y, para quien administra, la vista «Kits». */
     val kitsEmpresa: List<KitAsignacionDto> = emptyList(),
+    val kitsLeidos: Boolean = true,
     /** Lo que las listas no dicen: estorbos, para qué y a quién ya se le avisó. */
     val resumen: ResumenHerramientasDto? = null,
     val cargado: Boolean = false,
@@ -200,6 +203,7 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
                     renovaciones = empresa?.renovaciones.orEmpty(),
                     inventario = empresa?.inventario.orEmpty(),
                     kitsEmpresa = empresa?.kits.orEmpty(),
+                    kitsLeidos = empresa?.falloKits == null,
                     resumen = empresa?.resumen,
                     cargado = true,
                 )
@@ -215,6 +219,9 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
         empresa?.falloPrestamos?.let { return it.toUserMessage("No se pudieron leer los préstamos de la empresa") }
         empresa?.falloRenovaciones?.let { return it.toUserMessage("No se pudieron leer las prórrogas por aprobar") }
         empresa?.falloInventario?.let { return it.toUserMessage("No se pudo leer el inventario") }
+        if (perfil == HerramientasRules.Perfil.ADMINISTRA) {
+            empresa?.falloKits?.let { return it.toUserMessage("No se pudieron leer los kits") }
+        }
         propios?.falloKit?.let { return it.toUserMessage("No se pudo leer tu kit") }
         propios?.falloPrestamos?.let { return it.toUserMessage("No se pudieron leer tus préstamos") }
         return null
@@ -435,6 +442,85 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         repo.nuevaHerramienta(nombre, modelo, serie, panoramica, fotoSerie)
         "Herramienta dada de alta."
+    }
+
+    // ── Kits por persona ─────────────────────────────────────────────────────
+
+    /** La hoja se encarga del fallo: sin la lista no hay a quién asignar. */
+    suspend fun personasParaKit(): List<PersonaParaKitDto> = withContext(Dispatchers.IO) { repo.personasParaKit() }
+
+    /** El historial adorna la hoja: si no llega, se revisa igual. */
+    suspend fun revisionesDeKit(id: Long): List<RevisionKitDto> =
+        withContext(Dispatchers.IO) { runCatching { repo.revisionesDeKit(id) }.getOrDefault(emptyList()) }
+
+    fun asignarKit(pieza: KitPiezaDto, persona: PersonaParaKitDto, tipo: String, cadaDias: Int, onListo: () -> Unit) {
+        val piezaId = pieza.id ?: return
+        val personaId = persona.id ?: return
+        accion(fallo = "No se pudo asignar la herramienta", enDialogo = true, onListo = onListo) {
+            repo.asignarKit(piezaId, personaId, tipo, cadaDias)
+            "${HerramientasRules.tituloPieza(pieza)} ya está en el kit de ${persona.nombre?.trim().orEmpty()}."
+        }
+    }
+
+    fun regresarKit(asignacion: KitAsignacionDto, onListo: () -> Unit) = accion(
+        fallo = "No se pudo regresar al almacén",
+        enDialogo = true,
+        onListo = onListo,
+    ) {
+        repo.regresarKit(asignacion.id)
+        "${HerramientasRules.tituloPieza(asignacion)} regresó al almacén."
+    }
+
+    fun programarRevision(asignacion: KitAsignacionDto, cadaDias: Int, onListo: () -> Unit) = accion(
+        fallo = "No se pudo programar la revisión",
+        enDialogo = true,
+        onListo = onListo,
+    ) {
+        repo.programarRevision(asignacion.id, cadaDias)
+        KitsDeEmpresa.avisoCadencia(cadaDias)
+    }
+
+    fun revisarKit(
+        asignacion: KitAsignacionDto,
+        estado: KitsDeEmpresa.Estado,
+        notas: String,
+        fotos: List<GeoPhoto>,
+        onListo: () -> Unit,
+    ) = accion(fallo = "No se pudo registrar la revisión", enDialogo = true, onListo = onListo) {
+        repo.revisarKit(asignacion.id, estado.api, notas, fotos)
+        "Revisión registrada."
+    }
+
+    fun resolverDanio(eventoId: Long, causa: KitsDeEmpresa.Causa, notas: String, multa: Double?, onListo: () -> Unit) = accion(
+        fallo = "No se pudo resolver el daño",
+        enDialogo = true,
+        onListo = onListo,
+    ) {
+        repo.resolverDanio(eventoId, causa.api, notas, multa)
+        "Daño resuelto: la herramienta quedó en reparación."
+    }
+
+    fun editarHerramienta(id: Long, nombre: String, modelo: String, serie: String, estado: String?, onListo: () -> Unit) = accion(
+        fallo = "No se pudo guardar el cambio",
+        enDialogo = true,
+        onListo = onListo,
+    ) {
+        repo.editarHerramienta(id, nombre, modelo, serie, estado)
+        "Herramienta actualizada."
+    }
+
+    fun reemplazarHerramienta(
+        id: Long,
+        nombre: String,
+        modelo: String,
+        serie: String,
+        motivo: String,
+        panoramica: GeoPhoto,
+        fotoSerie: GeoPhoto,
+        onListo: () -> Unit,
+    ) = accion(fallo = "No se pudo reemplazar la herramienta", enDialogo = true, onListo = onListo) {
+        repo.reemplazarHerramienta(id, nombre, modelo, serie, motivo, panoramica, fotoSerie)
+        "Reemplazo registrado: la anterior quedó dada de baja."
     }
 
     /** Solo nivel alto. Si falla (prestada, sin permiso), el aviso sale en la cinta. */

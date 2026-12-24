@@ -289,18 +289,23 @@ private fun textoActividad(a: HerramientaActividadDto): String =
         .joinToString(" · ")
         .ifEmpty { "Actividad ${a.id}" }
 
-/** «Nueva herramienta» (Iván): nombre, modelo, serie y las dos fotos que exige el servidor. */
+/**
+ * «Nueva herramienta» (Iván): nombre, modelo, serie y las dos fotos que exige el servidor.
+ * Con [reemplaza], la que entra en lugar de otra: mismos datos, más por qué se retira la anterior.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HojaNuevaHerramienta(
     enviando: Boolean,
     error: String?,
-    onGuardar: (nombre: String, modelo: String, serie: String, panoramica: GeoPhoto, fotoSerie: GeoPhoto) -> Unit,
+    onGuardar: (nombre: String, modelo: String, serie: String, panoramica: GeoPhoto, fotoSerie: GeoPhoto, motivo: String) -> Unit,
     onCerrar: () -> Unit,
+    reemplaza: KitPiezaDto? = null,
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var nombre by remember { mutableStateOf("") }
-    var modelo by remember { mutableStateOf("") }
+    var nombre by remember { mutableStateOf(reemplaza?.toolName.orEmpty()) }
+    var modelo by remember { mutableStateOf(reemplaza?.model.orEmpty()) }
+    var motivo by remember { mutableStateOf("") }
     var serie by remember { mutableStateOf("") }
     var panoramica by remember { mutableStateOf<GeoPhoto?>(null) }
     var fotoSerie by remember { mutableStateOf<GeoPhoto?>(null) }
@@ -317,10 +322,17 @@ internal fun HojaNuevaHerramienta(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                "Nueva herramienta",
+                if (reemplaza == null) "Nueva herramienta" else "Reemplazar por otra",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
+            reemplaza?.let {
+                Text(
+                    "Se da de baja ${HerramientasRules.tituloPieza(it)}, serie ${it.serialNumber.orEmpty()}, y entra esta en su lugar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                )
+            }
             NxFormTextField(value = nombre, onValueChange = { nombre = it.take(120) }, label = "Nombre")
             NxFormTextField(value = modelo, onValueChange = { modelo = it.take(120) }, label = "Modelo")
             NxFormTextField(
@@ -329,6 +341,9 @@ internal fun HojaNuevaHerramienta(
                 label = "Número de serie",
                 imeAction = ImeAction.Done,
             )
+            if (reemplaza != null) {
+                NxFormTextField(value = motivo, onValueChange = { motivo = it.take(300) }, label = "¿Por qué se retira la anterior? (opcional)")
+            }
             CampoDeFoto(
                 titulo = "Foto de la herramienta completa",
                 foto = panoramica,
@@ -343,14 +358,14 @@ internal fun HojaNuevaHerramienta(
             )
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             BotonDeHoja(
-                texto = "Dar de alta",
+                texto = if (reemplaza == null) "Dar de alta" else "Reemplazar",
                 enviando = enviando,
                 habilitado = falta == null,
                 onClick = {
                     val completa = panoramica
                     val deSerie = fotoSerie
                     if (falta == null && completa != null && deSerie != null) {
-                        onGuardar(nombre, modelo, serie, completa, deSerie)
+                        onGuardar(nombre, modelo, serie, completa, deSerie, motivo)
                     }
                 },
             )

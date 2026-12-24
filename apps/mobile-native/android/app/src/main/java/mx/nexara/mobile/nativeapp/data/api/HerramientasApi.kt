@@ -8,6 +8,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -94,6 +95,39 @@ data class TardeResumenDto(
 data class PuedeHerramientasDto(val administrar: Boolean? = null)
 
 data class MoverDevolucionBody(val dia: String)
+
+/** A quién se le puede asignar kit (`GET tool-requests/kits/personas`): el personal de campo. */
+data class PersonaParaKitDto(val id: Long? = null, val nombre: String? = null, val puesto: String? = null)
+
+/** [assignmentType]: `KIT` (lo trae siempre) | `LOAN`. */
+data class AsignarKitBody(
+    val inventoryItemId: Long,
+    val userId: Long,
+    val assignmentType: String,
+    val inspeccionCadaDias: Int? = null,
+)
+
+/** [fineAmount] solo con `USER_MISUSE`. */
+data class ResolverDanioBody(val resolution: String, val notes: String? = null, val fineAmount: Double? = null)
+
+/** 0 = sin revisión periódica. */
+data class ProgramarRevisionBody(val inspeccionCadaDias: Int)
+
+/** Una revisión hecha. [estado]: `OK` | `OBSERVADO` | `DANADO`. */
+data class RevisionKitDto(
+    val id: Long? = null,
+    val fecha: String? = null,
+    val estado: String? = null,
+    val notas: String? = null,
+    val inspector: HerramientaPersonaDto? = null,
+)
+
+data class EditarHerramientaBody(
+    val toolName: String,
+    val model: String,
+    val serialNumber: String,
+    val status: String? = null,
+)
 
 /**
  * Un parte de daño o incidencia sobre una herramienta del kit.
@@ -316,6 +350,52 @@ interface HerramientasApi {
     /** `GET tool-requests/kits/users` (`tools.manage`): kits, con su dueño, para decir quién trae qué. */
     @GET("tool-requests/kits/users")
     suspend fun kitsDeLaEmpresa(): List<KitAsignacionDto>
+
+    @GET("tool-requests/kits/personas")
+    suspend fun personasParaKit(): List<PersonaParaKitDto>
+
+    @POST("tool-requests/kits/assign")
+    suspend fun asignarKit(@Body body: AsignarKitBody): ResponseBody
+
+    /** Sale del kit de la persona y queda disponible en almacén. */
+    @POST("tool-requests/kits/{id}/regresar")
+    suspend fun regresarKit(@Path("id") id: Long): ResponseBody
+
+    @POST("tool-requests/kits/events/{id}/resolve")
+    suspend fun resolverDanio(@Path("id") id: Long, @Body body: ResolverDanioBody): ResponseBody
+
+    @PUT("tool-requests/kits/{id}/inspeccion-programada")
+    suspend fun programarRevision(@Path("id") id: Long, @Body body: ProgramarRevisionBody): ResponseBody
+
+    /** Campo `fotos`, hasta 8. Con algo observado o dañado, las notas son obligatorias. */
+    @Multipart
+    @POST("tool-requests/kits/{id}/inspeccion")
+    suspend fun revisarKit(
+        @Path("id") id: Long,
+        @Part("estado") estado: RequestBody,
+        @Part("notas") notas: RequestBody?,
+        @Part fotos: List<MultipartBody.Part>,
+    ): ResponseBody
+
+    @GET("tool-requests/kits/{id}/inspecciones")
+    suspend fun revisionesDeKit(@Path("id") id: Long): List<RevisionKitDto>
+
+    /** Una pieza reparada con `status` `AVAILABLE` vuelve al almacén, o al kit de su dueño. */
+    @PUT("tool-requests/inventory/{id}")
+    suspend fun editarHerramienta(@Path("id") id: Long, @Body body: EditarHerramientaBody): ResponseBody
+
+    /** Entra otra pieza en su lugar y la anterior se da de baja. Las dos fotos son obligatorias. */
+    @Multipart
+    @POST("tool-requests/inventory/{id}/replace")
+    suspend fun reemplazarHerramienta(
+        @Path("id") id: Long,
+        @Part("toolName") toolName: RequestBody,
+        @Part("model") model: RequestBody,
+        @Part("serialNumber") serialNumber: RequestBody,
+        @Part("retiredReason") retiredReason: RequestBody?,
+        @Part panoramicPhoto: MultipartBody.Part,
+        @Part serialPhoto: MultipartBody.Part,
+    ): ResponseBody
 
     /** Genera el código de recolección. Sobre una ya aprobada, genera otro: es como se renueva. */
     @POST("tool-requests/{id}/approve")
