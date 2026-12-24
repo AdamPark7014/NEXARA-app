@@ -2,6 +2,9 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 06:32 México (24-12 12:32 UTC) · claude-code (nube, hilo «Profesionalizar contabilidad de Core») · Facturación: capturas de iPhone revisadas y todo en verde.**
+  - Pantallas 180 a 183 en `docs/ios-paridad/iphone-69` (lista, alta, ficha y acciones), sin arreglos pendientes. La corrida de acd3f107, que ya trae Facturación, pasó completa: tipos y pruebas, web, Android e iPhone.
+  - Falta: ver las capturas de Android (la nube no alcanza el almacén de artefactos), el OK de Adam para publicar servidor y web, y conectar Facturama. Web, API, Android, iOS: hechos.
 - **24-12-2026 05:43 México (24-12 11:43 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las dos apps iguales: Mi perfil, Documentos y Supervisión.**
   - Mi perfil: misma cabecera (anillo 100, «86 %» en el filo, chips bajo el nombre), «Lo mío» en el mismo orden y con las mismas palabras; «Asistencia y horas» dice las horas de la semana; en iPhone la semana va antes de aprobaciones y los ajustes al final, como en Android.
   - Documentos: Android pasa a la lista agrupada de iPhone, con «+» en la barra; en los dos la cuenta va en el encabezado («12 documentos») y no en las pestañas.
