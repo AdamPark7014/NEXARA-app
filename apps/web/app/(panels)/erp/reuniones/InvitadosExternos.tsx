@@ -2,11 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import CloseIcon from "@mui/icons-material/Close";
-import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
-import Button from "@/components/ui/Button";
-import InlineAlert from "@/components/ui/InlineAlert";
+import { Alert, Button, Field, Input, LinkButton } from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
 import { setInvitadosExternos, type InvitadoExterno } from "@/lib/meetings-api";
+import t from "./_piezas/tablero.module.css";
 import s from "./invitados.module.css";
 
 const VACIO = { nombre: "", empresa: "", puesto: "", correo: "" };
@@ -61,14 +60,10 @@ export default function InvitadosExternos({
   };
 
   return (
-    <div className={s.caja}>
-      <div className={s.cabeza}>
-        <span className={s.etiqueta}>De fuera · {invitados.length}</span>
-        {!abierto ? (
-          <Button size="xs" variant="link" onClick={() => setAbierto(true)}>
-            Agregar invitado
-          </Button>
-        ) : null}
+    <div className={t.dato}>
+      <div className={t.renglon}>
+        <p className={t.rotulo}>De fuera{invitados.length ? ` · ${invitados.length}` : ""}</p>
+        {!abierto ? <LinkButton onClick={() => setAbierto(true)}>Agregar invitado</LinkButton> : null}
       </div>
 
       {invitados.length ? (
@@ -92,38 +87,40 @@ export default function InvitadosExternos({
           ))}
         </ul>
       ) : !abierto ? (
-        <p className={s.vacio}>Clientes, proveedores o socios que estuvieron en la junta. No necesitan cuenta.</p>
+        <p className={t.pista}>Clientes, proveedores o socios en la reunión. Salen en la minuta y no necesitan cuenta.</p>
       ) : null}
 
       {abierto ? (
-        <form className={s.form} onSubmit={(e) => void agregar(e)}>
-          <label className={s.campo}>
-            <span>Nombre</span>
-            <input required autoFocus maxLength={120} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Arturo Pérez" />
-          </label>
-          <label className={s.campo}>
-            <span>Empresa</span>
-            <input maxLength={120} value={form.empresa} onChange={(e) => setForm({ ...form, empresa: e.target.value })} placeholder="ARTA Producciones" />
-          </label>
-          <label className={s.campo}>
-            <span>Puesto</span>
-            <input maxLength={80} value={form.puesto} onChange={(e) => setForm({ ...form, puesto: e.target.value })} placeholder="Director" />
-          </label>
-          <label className={s.campo}>
-            <span>Correo (opcional)</span>
-            <input type="email" maxLength={160} value={form.correo} onChange={(e) => setForm({ ...form, correo: e.target.value })} placeholder="arturo@empresa.com" />
-          </label>
-          <div className={s.acciones}>
-            <Button size="sm" variant="primary" type="submit" loading={guardando} iconLeft={<PersonAddAltOutlinedIcon />}>
+        <form className={t.campos} onSubmit={(e) => void agregar(e)}>
+          <div className={t.par}>
+            <Field label="Nombre">
+              <Input required autoFocus maxLength={120} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+            </Field>
+            <Field label="Empresa" optional>
+              <Input maxLength={120} value={form.empresa} onChange={(e) => setForm({ ...form, empresa: e.target.value })} />
+            </Field>
+            <Field label="Puesto" optional>
+              <Input maxLength={80} value={form.puesto} onChange={(e) => setForm({ ...form, puesto: e.target.value })} />
+            </Field>
+            <Field label="Correo" optional>
+              <Input type="email" maxLength={160} value={form.correo} onChange={(e) => setForm({ ...form, correo: e.target.value })} />
+            </Field>
+          </div>
+          <div className={t.junto}>
+            <Button size="sm" variant="primary" type="submit" loading={guardando}>
               Agregar
             </Button>
-            <Button size="sm" variant="secondary" type="button" onClick={() => { setAbierto(false); setForm(VACIO); setError(null); }}>
+            <Button size="sm" onClick={() => (setAbierto(false), setForm(VACIO), setError(null))}>
               Cancelar
             </Button>
           </div>
         </form>
       ) : null}
-      {error ? <InlineAlert variant="danger" message={error} /> : null}
+      {error ? (
+        <Alert tone="danger" role="alert">
+          {error}
+        </Alert>
+      ) : null}
     </div>
   );
 }

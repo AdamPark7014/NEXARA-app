@@ -15,7 +15,8 @@ import {
   type PedidoDeQueEs,
 } from "@/lib/meetings-api";
 import { formatApiError } from "@/lib/erp-api";
-import s from "./reuniones.module.css";
+import { Field, Select } from "@/components/base";
+import s from "./_piezas/tablero.module.css";
 
 const DESTINOS: DestinoReunion[] = ["INTERNA", "PROYECTO", "SERVICIO", "COMERCIAL"];
 
@@ -64,40 +65,27 @@ export default function DeQueEs({
     value.destino === "PROYECTO" ? "Proyecto" : value.destino === "SERVICIO" ? "Cliente de servicio" : "Cliente final";
 
   return (
-    <div className={s.row2}>
-      <label>
-        <span className={s.fieldLabel}>¿De qué es?</span>
-        <select
-          className={s.input}
-          value={value.destino}
-          onChange={(e) => onChange({ destino: e.target.value as DestinoReunion, id: null })}
-        >
+    <div className={s.par}>
+      <Field label="¿De qué es?">
+        <Select value={value.destino} onChange={(e) => onChange({ destino: e.target.value as DestinoReunion, id: null })}>
           {DESTINOS.map((d) => (
             <option key={d} value={d}>
               {DESTINO_REUNION_LABEL[d]}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
       {value.destino !== "INTERNA" ? (
-        <label>
-          <span className={s.fieldLabel}>{etiquetaLista}</span>
-          <select
-            className={s.input}
-            value={value.id ?? ""}
-            disabled={!opciones}
-            onChange={(e) => onChange({ destino: value.destino, id: e.target.value ? Number(e.target.value) : null })}
-          >
-            <option value="">{opciones ? "Elige…" : "Cargando…"}</option>
+        <Field label={etiquetaLista} error={error} hint={opciones && lista.length === 0 ? "No hay ninguno activo." : undefined}>
+          <Select value={value.id ?? ""} disabled={!opciones} onChange={(e) => onChange({ destino: value.destino, id: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">{opciones ? "Elige" : "Cargando"}</option>
             {lista.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.nombre}
               </option>
             ))}
-          </select>
-          {error ? <p className={s.hint}>{error}</p> : null}
-          {opciones && lista.length === 0 ? <p className={s.hint}>No hay ninguno activo.</p> : null}
-        </label>
+          </Select>
+        </Field>
       ) : null}
     </div>
   );

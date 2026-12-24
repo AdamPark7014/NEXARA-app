@@ -41,6 +41,16 @@ export const SELECT_VISIBILIDAD = {
   asistentes: { select: { userId: true } },
 } as const;
 
+/**
+ * La misma regla que `veReunion`, para pedirla a la base. Las listas traen las más nuevas y se cortan: filtrar después
+ * del corte le escondía a quien va a pocas juntas las suyas de hace semanas.
+ */
+export function filtroVisibles(visor: Alcanzador, usuarios: Array<{ id: number; managerId: number | null }>) {
+  if (esDireccion(visor)) return {};
+  const gente = [...subarbolIds(Number(visor.id), usuarios)];
+  return { soloDireccion: false, OR: [{ facilitadorId: { in: gente } }, { asistentes: { some: { userId: { in: gente } } } }] };
+}
+
 /** Jefe de cada persona, para subir por el organigrama. */
 export async function organigrama(prisma: PrismaService) {
   return prisma.user.findMany({ select: { id: true, managerId: true } });

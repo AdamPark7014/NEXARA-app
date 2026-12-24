@@ -23,7 +23,7 @@ import { workDateKey } from '../common/time/workday.js';
 import { actividadDeAcuerdo } from './acuerdo-actividad.js';
 import { conservarClientes, leerInvitados, normalizarInvitados } from './invitados-externos.js';
 import { esDireccion } from '../me/equipo-alcance.js';
-import { SELECT_VISIBILIDAD, conduceReuniones, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
+import { SELECT_VISIBILIDAD, conduceReuniones, filtroVisibles, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
 import { cumplidoPorActividad, duracionMin, enCurso, estadoMinuta, medioDe, type EstadoMinuta, type Medio } from './tablero.js';
 import { SELECT_LIGAS, camposDeQueEs, deQueEs, filtroDeQueEs, type CamposDeQueEs, type PedidoDeQueEs } from './de-que-es.js';
 
@@ -85,6 +85,7 @@ export class MeetingsService {
             },
           }
         : {}),
+      ...(viewer ? filtroVisibles(visorDe(viewer), await organigrama(this.prisma)) : {}),
     };
 
     const reuniones = await this.prisma.operationalMeeting.findMany({
@@ -428,14 +429,18 @@ export class MeetingsService {
     ]);
   }
 
-  /** Pasa lista. Reemplaza la lista completa: es lo que hace quien convoca. */
+  /**
+   * Pasa lista. Reemplaza la lista completa: es lo que hace quien convoca. Con `avisar`, a quien se suma a una reunión
+   * que todavía no pasa le llega que lo convocaron; a los que ya estaban no se les repite.
+   */
   async setAttendance(
     id: number,
     entries: Array<{ userId: number; asistio?: boolean }>,
     companyId?: number | null,
+    aviso?: { avisar: boolean; actorId: number | null },
   ) {
     const tenantId = requireCompanyId(companyId);
-    await this.loadMeeting(id, tenantId);
+    const reunion = await this.loadMeeting(id, tenantId);
 
     if (!Array.isArray(entries)) throw new BadRequestException('Lista de asistencia inválida');
     const validos = await this.validateAttendees(
@@ -443,6 +448,8 @@ export class MeetingsService {
       tenantId,
     );
     const asistio = new Map(entries.map((e) => [Number(e.userId), Boolean(e.asistio)]));
+    const avisar = Boolean(aviso?.avisar) && reunion.estado === 'PROGRAMADA';
+    const yaEstaban = avisar ? new Set((await this.prisma.meetingAttendee.findMany({ where: { meetingId: id }, select: { userId: true } })).map((a) => a.userId)) : null;
 
     await this.prisma.$transaction(async (tx) => {
       await tx.meetingAttendee.deleteMany({
@@ -456,6 +463,7 @@ export class MeetingsService {
         });
       }
     });
+    if (yaEstaban) this.avisar(reunion, validos.filter((u) => !yaEstaban.has(u)), aviso?.actorId ?? null, 'Te convocaron a una reunión');
 
     return this.prisma.meetingAttendee.findMany({
       where: { meetingId: id },

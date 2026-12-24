@@ -87,9 +87,9 @@ export const AGREEMENT_STATUS_LABEL: Record<AgreementStatus, string> = {
   CANCELADO: "Cancelado",
 };
 
-export type UserBrief = { id: number; nombre: string; email?: string | null };
+export type UserBrief = { id: number; nombre: string; email?: string | null; avatarUrl?: string | null };
 
-export type ActivityBrief = { id: number; anNumber: string; titulo: string };
+export type ActivityBrief = { id: number; anNumber: string; titulo: string; estatus?: string | null };
 
 export type Agreement = {
   id: number;
@@ -107,6 +107,8 @@ export type Agreement = {
   /** Calculado por el backend al leer, no almacenado. */
   vencido: boolean;
   diasVencido: number;
+  /** Su actividad ya se terminó, aunque nadie marcó el acuerdo. */
+  cumplidoPorActividad?: boolean;
   meeting?: { id: number; titulo: string; tipo: MeetingType; fecha: string } | null;
 };
 
@@ -116,6 +118,11 @@ export type Attendee = {
   asistio: boolean;
   user?: UserBrief | null;
 };
+
+/** En qué va la minuta (lo calcula la API: `apps/api/src/meetings/tablero.ts`). `null`: no tiene. */
+export type EstadoMinuta = "GRABANDO" | "SIN_CONCLUIR" | "ESCRIBIENDO" | "POR_APROBAR" | "REPARTIENDO" | "APROBADA" | "ERROR" | "A_MANO";
+export type MedioReunion = "VIDEO" | "LLAMADA" | "PERSONA";
+export type PersonaReunion = { id: number; nombre: string; avatarUrl: string | null };
 
 export type MeetingRow = {
   id: number;
@@ -132,6 +139,52 @@ export type MeetingRow = {
   acuerdos: number;
   /** De qué es la reunión (10.2): proyecto, cliente de servicio, cliente final o interna. */
   deQueEs?: DeQueEs;
+  // Desde el 24-12-2026: en qué va la minuta, por dónde fue, cuánto duró y quién estuvo.
+  minuta?: EstadoMinuta | null;
+  medio?: MedioReunion;
+  duracionMin?: number | null;
+  enCurso?: boolean;
+  llamadaId?: number | null;
+  /** «CLIENTE» si fue la llamada de un cliente: solo esa lleva resumen para él. */
+  origenLlamada?: string | null;
+  personas?: PersonaReunion[];
+  /** Cuántos invitados de fuera hay. */
+  deFuera?: number;
+};
+
+/** Lo que está pasando ahora: una videollamada abierta, una llamada o una junta que se graba. */
+export type AhoraReunion = {
+  id: number;
+  titulo: string;
+  horaInicio: string | null;
+  convoco: string | null;
+  medio: MedioReunion;
+  /** Desde cuándo; `null` mientras solo suena. */
+  desde: string | null;
+  llamadaId: number | null;
+  sonando: boolean;
+  grabando: boolean;
+  dentro: PersonaReunion[];
+  faltan: Array<PersonaReunion & { sonando: boolean }>;
+  esperando: Array<{ participanteId: number; nombre: string; empresa: string | null }>;
+  salaCodigo: string | null;
+  yoDentro: boolean;
+  puede: { entrar: boolean; timbrar: boolean; admitir: boolean };
+};
+
+export type TableroReuniones = {
+  /** Hoy en México, `AAAA-MM-DD`. */
+  hoy: string;
+  acceso: { convocar: boolean };
+  cifras: { reunionesHoy: number; llamadasAtendidasHoy: number; minutasPorAprobar: number; acuerdosAbiertos: number };
+  ahora: AhoraReunion[];
+  /** De hoy en adelante, por día y hora. */
+  agenda: MeetingRow[];
+};
+
+export type AcuerdoAbierto = Agreement & {
+  mio: boolean;
+  puede: { mover: boolean; abrirReunion: boolean; crearActividad: boolean };
 };
 
 export type DestinoReunion = "PROYECTO" | "SERVICIO" | "COMERCIAL" | "INTERNA";
@@ -161,6 +214,9 @@ export type InvitadoExterno = {
 };
 
 export type MeetingDetail = Omit<MeetingRow, "asistentes" | "acuerdos"> & {
+  facilitadorId?: number | null;
+  /** Lo que de verdad le toca a quien mira (lo dice la API, no el nombre del rol). */
+  acceso?: { conducir: boolean; videollamada: boolean; entrar: boolean };
   asistentes: Attendee[];
   invitadosExternos?: InvitadoExterno[];
   acuerdos: Agreement[];
@@ -244,6 +300,8 @@ export const createMeeting = (
     agenda?: string;
     asistentes?: number[];
     deQueEs?: PedidoDeQueEs;
+    /** Avisar a los convocados en su teléfono. */
+    avisar?: boolean;
   },
 ) => apiFetch<MeetingDetail>("reuniones", token, { method: "POST", body: JSON.stringify(body) });
 
@@ -258,6 +316,7 @@ export const updateMeeting = (
     notas: string;
     estado: MeetingStatus;
     deQueEs: PedidoDeQueEs;
+    avisar: boolean;
   }>,
 ) => apiFetch<MeetingRow>(`reuniones/${id}`, token, { method: "PATCH", body: JSON.stringify(body) });
 
@@ -271,10 +330,12 @@ export const setAttendance = (
   token: string,
   id: number,
   asistentes: Array<{ userId: number; asistio: boolean }>,
+  /** A quien se suma a una reunión por venir le llega que lo convocaron. */
+  avisar = false,
 ) =>
   apiFetch<Attendee[]>(`reuniones/${id}/asistencia`, token, {
     method: "PUT",
-    body: JSON.stringify({ asistentes }),
+    body: JSON.stringify({ asistentes, avisar }),
   });
 
 export const setInvitadosExternos = (token: string, id: number, invitados: InvitadoExterno[]) =>
@@ -318,6 +379,16 @@ export const updateAgreement = (
     method: "PATCH",
     body: JSON.stringify(body),
   });
+
+/** «Crear actividad» en un acuerdo que se guardó sin ella. */
+export const actividadParaAcuerdo = (token: string, meetingId: number, agreementId: number) =>
+  apiFetch<Agreement>(`reuniones/${meetingId}/acuerdos/${agreementId}/actividad`, token, { method: "POST" });
+
+/** Los que siguen abiertos: los propios y los de las reuniones que se pueden ver. */
+export const acuerdosAbiertos = (token: string) =>
+  apiFetch<{ total: number; vencidos: number; acuerdos: AcuerdoAbierto[] }>("reuniones/acuerdos/abiertos", token);
+
+export const tableroReuniones = (token: string) => apiFetch<TableroReuniones>("reuniones/tablero", token);
 
 /** Lo que me toca a mí. Disponible para todo el personal. */
 export const listMyAgreements = (token: string) =>

@@ -226,10 +226,11 @@ export class MeetingsController {
   @Put(':id/asistencia')
   attendance(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { asistentes: Array<{ userId: number; asistio?: boolean }> },
+    @Body() body: { asistentes: Array<{ userId: number; asistio?: boolean }>; avisar?: boolean },
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.setAttendance(id, body?.asistentes ?? [], companyId);
+    return this.service.setAttendance(id, body?.asistentes ?? [], companyId, { avisar: body?.avisar === true, actorId: Number(user?.id) || null });
   }
 
   @Put(':id/invitados')

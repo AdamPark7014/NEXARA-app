@@ -902,7 +902,10 @@ export class GrabacionService implements OnModuleInit {
       where: { meetingId, acuerdosConfirmadosAt: null, repartirAt: { not: null } },
       data: { repartirAt: null, reparto: Prisma.DbNull, aprobadaPorId: null },
     });
-    if (!count) throw new ConflictException('Ya se repartió. Los acuerdos se corrigen uno por uno.');
+    // Sin nada que deshacer (segundo toque) se devuelve cómo está; repartida, ya no se puede.
+    if (!count && (await this.grabacionDe(meetingId))?.acuerdosConfirmadosAt) {
+      throw new ConflictException('Ya se repartió. Los acuerdos se corrigen uno por uno.');
+    }
     return this.estado(meetingId, companyId);
   }
 

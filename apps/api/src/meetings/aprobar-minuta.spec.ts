@@ -93,6 +93,14 @@ describe('aprobar y repartir', () => {
     expect(meetings.addAgreement).not.toHaveBeenCalled();
   });
 
+  it('deshacer dos veces no asusta: sigue por aprobar', async () => {
+    const { s, fila } = armar();
+    await s.aprobar(5, { acuerdos: ACUERDOS }, 3, 7);
+    await s.deshacerAprobacion(5, 7);
+    await expect(s.deshacerAprobacion(5, 7)).resolves.toMatchObject({ existe: true, repartirAt: null, acuerdosConfirmadosAt: null });
+    expect(fila.repartirAt).toBeNull();
+  });
+
   it('deshacer cuando ya se repartió avisa', async () => {
     await expect(armar({ acuerdosConfirmadosAt: new Date(), repartirAt: new Date() }).s.deshacerAprobacion(5, 7)).rejects.toThrow('Ya se repartió');
   });

@@ -7,7 +7,7 @@
  * lleva su cuenta o quien ya lo atiende en su sala; le llega a su portal y a su correo.
  */
 import { useEffect, useState } from "react";
-import { Button } from "@/components/base";
+import { Alert, Button, SearchInput, Switch } from "@/components/base";
 import { avisoDeInvitacion, comoLlegaInvitacion, llamadasApi, type ClienteInvitable } from "@/lib/llamadas-api";
 import { useLlamadas } from "./LlamadasProvider";
 
@@ -17,6 +17,7 @@ export default function VideollamadaReunion({
   activa,
   salaCodigo,
   puedeCambiar,
+  puedeEntrar = true,
   cancelada,
   onCambio,
   onInvitado,
@@ -26,6 +27,8 @@ export default function VideollamadaReunion({
   activa: boolean;
   salaCodigo: string | null;
   puedeCambiar: boolean;
+  /** Quien ve la reunión sin estar convocado no entra: el servidor lo rechaza. */
+  puedeEntrar?: boolean;
   cancelada: boolean;
   onCambio: (v: { videollamada: boolean; salaCodigo: string | null }) => void;
   /** Al invitar a un cliente se recarga la reunión (su lista de invitados de fuera). */
@@ -59,24 +62,15 @@ export default function VideollamadaReunion({
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2000);
     } catch {
-      setError("No se pudo copiar: selecciona el link y cópialo a mano.");
+      setError("No se pudo copiar. Selecciona el enlace y cópialo a mano.");
     }
   };
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ui-fg-3)", textTransform: "uppercase", letterSpacing: ".06em" }}>Videollamada</span>
+      <span style={{ fontFamily: "var(--ui-font-mono)", fontSize: 11, fontWeight: 500, color: "var(--ui-fg-3)", textTransform: "uppercase", letterSpacing: ".08em" }}>Videollamada</span>
       {puedeCambiar ? (
-        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, minHeight: 44 }}>
-          <input
-            type="checkbox"
-            checked={activa}
-            disabled={guardando}
-            onChange={(e) => void cambiar(e.target.checked)}
-            style={{ width: 20, height: 20, minHeight: 0, flex: "none", margin: 0, padding: 0, accentColor: "#17806a" }}
-          />
-          A la hora, que les suene a todos en la app
-        </label>
+        <Switch label="A la hora, que les suene a todos en la app" checked={activa} disabled={guardando} onChange={(e) => void cambiar(e.target.checked)} />
       ) : null}
       {activa ? (
         <>
@@ -84,16 +78,18 @@ export default function VideollamadaReunion({
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <code style={{ fontSize: 13, padding: "6px 10px", borderRadius: 8, background: "var(--ui-bg-2, rgba(0,0,0,.05))", userSelect: "all" }}>{link}</code>
               <Button size="sm" variant="secondary" onClick={() => void copiar()}>
-                {copiado ? "Copiado" : "Copiar link para invitados"}
+                {copiado ? "Copiado" : "Copiar enlace para invitados"}
               </Button>
             </div>
           ) : null}
-          <div>
-            <Button size="sm" variant="primary" disabled={llamadas.enLlamada} onClick={() => void llamadas.entrarReunion(meetingId)}>
-              Entrar a la videollamada
-            </Button>
-          </div>
-          <span style={{ fontSize: 12.5, color: "var(--ui-fg-3)" }}>El link vale solo el día de la reunión; los de fuera esperan a que alguien de dentro los deje pasar.</span>
+          {puedeEntrar ? (
+            <div>
+              <Button size="sm" disabled={llamadas.enLlamada} onClick={() => void llamadas.entrarReunion(meetingId)}>
+                Entrar a la videollamada
+              </Button>
+            </div>
+          ) : null}
+          <span style={{ fontSize: 12.5, color: "var(--ui-fg-3)" }}>El enlace vale solo el día de la reunión. Los de fuera esperan a que alguien de dentro los deje pasar.</span>
         </>
       ) : null}
       <InvitarClienteReunion
@@ -104,7 +100,11 @@ export default function VideollamadaReunion({
           onInvitado?.();
         }}
       />
-      {error ? <span style={{ fontSize: 13, color: "var(--ui-danger, #c0392b)" }}>{error}</span> : null}
+      {error ? (
+        <Alert tone="danger" role="alert">
+          {error}
+        </Alert>
+      ) : null}
     </div>
   );
 }
@@ -161,14 +161,7 @@ function InvitarClienteReunion({ token, meetingId, onInvitado }: { token: string
         </div>
       ) : (
         <div style={{ display: "grid", gap: 8, padding: 12, borderRadius: 14, border: "1px solid var(--ui-border)", background: "var(--ui-surface)" }}>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar cliente"
-            aria-label="Buscar cliente"
-            autoFocus
-            style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid var(--ui-border)", background: "var(--ui-bg)", color: "var(--ui-fg)", font: "inherit" }}
-          />
+          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente" aria-label="Buscar cliente" autoFocus />
           <div role="listbox" aria-label="Clientes que puedes invitar" style={{ display: "grid", gap: 2, maxHeight: 240, overflowY: "auto" }}>
             {lista.length ? (
               lista.map((c) => (
@@ -203,7 +196,7 @@ function InvitarClienteReunion({ token, meetingId, onInvitado }: { token: string
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Button size="sm" variant="primary" disabled={!elegido || enviando} onClick={() => void invitar()}>
-              {enviando ? "Invitando…" : elegido ? `Invitar a ${elegido.nombre}` : "Elige al cliente"}
+              {enviando ? "Invitando" : elegido ? `Invitar a ${elegido.nombre}` : "Elige al cliente"}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => (setAbierto(false), setElegido(null), setError(null))}>
               Cancelar
@@ -219,7 +212,11 @@ function InvitarClienteReunion({ token, meetingId, onInvitado }: { token: string
           {aviso}
         </span>
       ) : null}
-      {error ? <span style={{ fontSize: 13, color: "var(--ui-danger, #c0392b)" }}>{error}</span> : null}
+      {error ? (
+        <Alert tone="danger" role="alert">
+          {error}
+        </Alert>
+      ) : null}
     </div>
   );
 }

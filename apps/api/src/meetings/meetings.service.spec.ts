@@ -368,6 +368,20 @@ describe('avisos a los convocados', () => {
     await s.update(5, { estado: 'CANCELADA', avisar: true } as any, 7, 3);
     expect(push.sendToUser.mock.calls[1][1].title).toBe('Se canceló la reunión');
   });
+
+  it('a quien se suma después también le avisa; a los que ya estaban no se les repite', async () => {
+    const { s, push, prisma } = conPush();
+    const reunion = { ...REUNION, estado: 'PROGRAMADA', titulo: 'Avance', fecha: new Date('2126-10-12T00:00:00Z'), horaInicio: '12:00' };
+    prisma.operationalMeeting.findFirst.mockResolvedValue(reunion);
+    prisma.meetingAttendee.findMany.mockResolvedValue([{ userId: 3 }, { userId: 4 }]);
+    const lista = [3, 4, 9].map((userId) => ({ userId }));
+    await s.setAttendance(5, lista, 7, { avisar: true, actorId: 3 });
+    expect(push.sendToUser.mock.calls.map((c: any) => c[0])).toEqual([9]);
+    // Pasar lista de una que ya se hizo no convoca a nadie.
+    prisma.operationalMeeting.findFirst.mockResolvedValue({ ...reunion, estado: 'REALIZADA' });
+    await s.setAttendance(5, lista, 7, { avisar: true, actorId: 3 });
+    expect(push.sendToUser).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('qué botones le tocan a quien abre la reunión', () => {
