@@ -231,6 +231,17 @@ struct MyProfileView: View {
                     identificador: "perfil-recibos-nomina"
                 )
             )
+            lista.append(
+                PerfilAccesoDato(
+                    id: "ausencias",
+                    titulo: "Vacaciones y permisos",
+                    subtitulo: "Pide días o salir antes",
+                    simbolo: "calendar",
+                    tinta: PerfilTintas.ausencias,
+                    destino: .ausencias,
+                    identificador: "perfil-acceso-ausencias"
+                )
+            )
         }
         lista.append(
             PerfilAccesoDato(

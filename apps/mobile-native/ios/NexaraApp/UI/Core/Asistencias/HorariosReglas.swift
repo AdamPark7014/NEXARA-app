@@ -36,7 +36,20 @@ enum HorariosReglas {
         return t.prefix(1).uppercased() + t.dropFirst()
     }
 
+    /// Vacaciones o permiso de día completo: ese día no se le espera.
+    static func faltaTodoElDia(_ d: DiaHorario) -> Bool { d.ausencia != nil && (d.ausencia?.horaDesde ?? "").isEmpty }
+
+    /// «Vacaciones» · «Permiso con goce de 16:00 a 18:00»
+    static func ausencia(_ d: DiaHorario) -> String? {
+        guard let a = d.ausencia else { return nil }
+        let que = (a.etiqueta ?? "").isEmpty ? "Permiso" : a.etiqueta ?? ""
+        let desde = a.horaDesde ?? ""
+        return desde.isEmpty ? que : "\(que) de \(desde) a \(a.horaHasta ?? "")"
+    }
+
+    /// «10:00–18:00», «Descansas» o, si ese día no viene, «Vacaciones».
     static func rango(_ d: DiaHorario) -> String {
+        if faltaTodoElDia(d) { return ausencia(d) ?? "" }
         let e = d.horario?.horaEntrada ?? ""
         let s = d.horario?.horaSalida ?? ""
         return d.trabaja == false || e.isEmpty || s.isEmpty ? "Descansas" : "\(e)–\(s)"
@@ -70,6 +83,29 @@ enum HorariosReglas {
         return h * 60 + m
     }
 
+    static func horaValida(_ hora: String) -> Bool { minutos(hora) != nil }
+
+    /// Entrada y salida puestas para un día; nil = se pueden mandar.
+    static func faltaParaProgramar(entrada: String, salida: String) -> String? {
+        if !horaValida(entrada) || !horaValida(salida) { return "Elige a qué hora entra y a qué hora sale" }
+        return entrada == salida ? "La entrada y la salida no pueden ser la misma hora" : nil
+    }
+
+    /// Lo que el API quiere que se sepa antes de guardar ese horario.
+    static func avisos(_ a: AvisosHorario?) -> [String] {
+        var salida = (a?.solapes ?? []).map { "Se le enciman dos turnos: el del \(dia($0.fechaA)) y el del \(dia($0.fechaB))." }
+        salida += (a?.descansoCorto ?? []).map {
+            "Descansa solo \(horas(Int(($0.horasDescanso ?? 0) * 60))) entre el \(dia($0.fechaA)) y el \(dia($0.fechaB))."
+        }
+        salida += (a?.masDe6Seguidos ?? []).map {
+            "Trabajaría \($0.dias ?? 0) días seguidos, del \(dia($0.desde)) al \(dia($0.hasta))."
+        }
+        salida += (a?.extraSobreTope ?? []).map {
+            "Llevaría \(horas($0.minutosExtraEst)) extra en la semana; el tope es \(horas($0.tope)). Se pagan solo si se autorizan."
+        }
+        return salida
+    }
+
     private static func duracion(_ e: Int, _ s: Int) -> Int { s > e ? s - e : s + 24 * 60 - e }
 
     private static func enPunto(_ h: Int) -> String { String(format: "%02d:00", ((h % 24) + 24) % 24) }
@@ -101,7 +137,7 @@ enum HorariosReglas {
     // MARK: - Pago semanal
 
     static let formas: [(clave: String, texto: String)] = [
-        ("transferencia", "Transferencia"), ("efectivo", "Efectivo"), ("otro", "Otro"),
+        ("transferencia", "Transferencia"), ("deposito", "Depósito"), ("efectivo", "Efectivo"), ("otro", "Otro"),
     ]
 
     static func lunes(_ dia: String) -> String {

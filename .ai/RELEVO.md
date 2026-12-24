@@ -13,6 +13,11 @@
   - Pruebas: 40 de reglas de Android en verde; iOS, revisión estática. La compilación de las dos la dice la CI. NO visto en un teléfono.
   - Falta contra la web: revisión nueva de una enviada sin editarla, plantillas y paquetes, objetivo, alcance y términos, planos, y reintentar el proyecto de una ganada.
   - Plataformas: Web y API no cambian; Android hecho; iOS hecho.
+- **23-12 23:41 México / 24-12 05:41 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). Nómina por periodo, vacaciones, permisos y hora de entrada por día, ahora en iPhone. En main, SIN PUBLICAR.**
+  - Nómina abre en «Pagar» (semana, quincena, mes o de tal a tal día): asistencia de cada persona, descuento de faltas sin justificar, transferencia o depósito con comprobante, o efectivo. Solo perfiles de dirección. «Vacaciones y permisos» desde Mi perfil y Asistencias, con calendario de días sueltos. En Horarios se cambia la entrada de una persona para un día.
+  - Las reglas viven en la API; la app las consume. Demo y captura nueva `testPagarPeriodoYVacaciones` (340 en adelante).
+  - Verificado en la nube: sintaxis de todos los archivos con Swift 5.10 y 15 pruebas de reglas en verde. La compilación con SwiftUI y las pruebas completas las confirma el CI de este commit.
+  - Plataformas: Web hecho, API hecho, Android hecho (`2254b57`), iOS hecho, pendiente ver el CI. Falta desplegar (2 migraciones) y publicar apps, con el OK de Adam.
 - **23-12 23:22 México / 24-12 05:22 UTC (claude-code, nube, hilo «Resolver quejas del grupo de WhatsApp»). La jornada de día ya no se cierra sola a las 14 h de haber entrado. En main, SIN DESPLEGAR. Sin migración.**
   - Queja del 21-12: «ya se cerró nuestra jornada desde las 3pm» mientras seguían en carretera. Era cierta: `cerrarJornadasDeNocheOlvidadas` (cada hora) cerraba cualquier jornada con 14 h desde la entrada, aunque fuera de día. Quien entraba a las 6:00 quedaba cerrado a las 20:05 con salida inventada a las 15:00, y ya no podía escribir nada.
   - Ahora la de día de hoy se queda abierta hasta su salida o hasta las 23:30. La de noche y la que quedó abierta de otro día se siguen cerrando igual.

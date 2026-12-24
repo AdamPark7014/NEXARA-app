@@ -50,7 +50,7 @@ struct RecibosNominaView: View {
         if todos.isEmpty {
             NxEmptyState(
                 title: "Aún no tienes recibos",
-                subtitle: "Cuando te paguen la semana y se emita tu recibo, aparece aquí para que lo firmes.",
+                subtitle: "Cuando te paguen la nómina, aquí aparece tu recibo para que lo revises y lo firmes.",
                 systemImage: "doc.text"
             )
         } else {
@@ -100,7 +100,7 @@ struct RecibosNominaView: View {
     }
 }
 
-/// Una fila de la lista: la semana y el folio a la izquierda; el total y el estado a la derecha.
+/// Una fila de la lista: las fechas y el folio a la izquierda; el total y el estado a la derecha.
 struct ReciboFilaLista: View {
     let recibo: ReciboNomina
 

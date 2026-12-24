@@ -13,14 +13,16 @@ struct HorariosView: View {
     @State private var error: String?
     @State private var aviso: String?
     @State private var cambiando: PersonaHorario?
+    /// El día del equipo que se mira: hoy o uno que viene, para dejar puesta la hora de entrada.
+    @State private var dia = AttendanceClock.today()
 
     /// Basta con que una de las dos cargas haya llegado: la otra falla con su aviso, no esconde lo que sí hay.
-    private var hayDatos: Bool { (gestiona && equipo != nil) || (checa && mio != nil) }
+    private var hayDatos: Bool { (gestiona && (equipo != nil || !esHoy)) || (checa && mio != nil) }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if let aviso {
+                if let aviso, !gestiona || equipo != nil {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { self.aviso = nil })
                 }
                 if let error, !hayDatos {
@@ -28,6 +30,7 @@ struct HorariosView: View {
                 } else if !hayDatos {
                     NxSkeletonList(itemCount: 5, itemHeight: 64)
                 } else {
+                    vacacionesYPermisos
                     if checa { contenidoMio }
                     if gestiona { contenidoEquipo }
                 }
@@ -35,27 +38,54 @@ struct HorariosView: View {
             .padding(NxSpacing.screenH)
         }
         .refreshable { await cargar() }
-        .task { await cargar() }
+        .task(id: dia) { await cargar() }
         .sheet(item: $cambiando) { persona in
-            CambiarSalidaView(persona: persona, onListo: { Task { await cargar() } })
+            CambiarHorarioView(persona: persona, onListo: { Task { await cargar() } })
         }
+    }
+
+    private var vacacionesYPermisos: some View {
+        NxFormGroup {
+            NavigationLink {
+                AusenciasView().nxBrandNavBar(title: "Vacaciones y permisos")
+            } label: {
+                NxFila(titulo: "Vacaciones y permisos", subtitulo: "Pide días, sal antes o mira quién descansa", chevron: true)
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityIdentifier("horarios-ausencias")
+        }
+    }
+
+    private var esHoy: Bool { dia == AttendanceClock.today() }
+
+    private func mover(_ dias: Int) {
+        equipo = nil
+        dia = HorariosReglas.sumar(dia, dias)
     }
 
     @ViewBuilder
     private var contenidoEquipo: some View {
         let personas = equipo?.personas ?? []
-        if personas.isEmpty {
+        NxSectionHeader(title: "Tu equipo")
+            .padding(.top, checa ? NxSpacing.listGap : 0)
+        NxPeriodNavigator(
+            titulo: (esHoy ? "Hoy, " : "") + HorariosReglas.dia(dia),
+            puedeIrAtras: !esHoy,
+            motivoAtras: "Los días que ya pasaron no se cambian",
+            onAtras: { mover(-1) },
+            onAdelante: { mover(1) }
+        )
+        if equipo == nil, let aviso {
+            NxErrorBlock(message: aviso, onRetry: { Task { await cargar() } })
+        } else if equipo == nil {
+            NxSkeletonList(itemCount: 5, itemHeight: 56)
+        } else if personas.isEmpty {
             NxEmptyState(
                 title: "No tienes personas a tu cargo",
                 subtitle: "Aquí aparece el horario de tu equipo.",
                 systemImage: "calendar.badge.clock"
             )
         } else {
-            NxSectionHeader(
-                title: "Tu equipo hoy",
-                subtitle: HorariosReglas.diaConMayuscula(equipo?.hoy)
-            )
-            .padding(.top, checa ? NxSpacing.listGap : 0)
             VStack(spacing: 0) {
                 ForEach(Array(personas.enumerated()), id: \.element.id) { i, p in
                     if i > 0 { NxRowDivider() }
@@ -63,7 +93,7 @@ struct HorariosView: View {
                 }
             }
             .nxCard(padding: 0)
-            Text("Toca a una persona para que salga más tarde o antes.")
+            Text("Toca a una persona para cambiar su entrada o su salida de ese día.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
         }
@@ -72,10 +102,10 @@ struct HorariosView: View {
     @ViewBuilder
     private func filaPersona(_ p: PersonaHorario) -> some View {
         let hoy = p.dias?.first
-        if p.puedeProgramar == true && hoy?.trabaja == true {
+        if p.puedeProgramar == true, let hoy, !HorariosReglas.faltaTodoElDia(hoy) {
             Button { cambiando = p } label: { renglonPersona(p, hoy) }
                 .buttonStyle(.plain)
-                .accessibilityHint("Cambiar su salida")
+                .accessibilityHint("Cambiar su horario")
         } else {
             renglonPersona(p, hoy)
         }
@@ -83,10 +113,12 @@ struct HorariosView: View {
 
     private func renglonPersona(_ p: PersonaHorario, _ hoy: DiaHorario?) -> some View {
         let entrada = AttendanceClock.parse(p.entradaHoyAt) != nil ? "Entró \(AttendanceClock.shortTime(p.entradaHoyAt))" : nil
-        let derecha = hoy.map { $0.trabaja == false ? "Descansa" : HorariosReglas.rango($0) } ?? ""
+        let falta = hoy.map { HorariosReglas.faltaTodoElDia($0) } ?? false
+        let derecha = hoy.map { $0.trabaja == false && !falta ? "Descansa" : HorariosReglas.rango($0) } ?? ""
+        let permiso = falta ? nil : hoy.flatMap { HorariosReglas.ausencia($0) }
         return HorarioRenglon(
             titulo: p.nombre ?? "",
-            detalle: entrada ?? hoy?.horario?.motivo ?? p.puesto ?? "Sin entrada",
+            detalle: entrada ?? permiso ?? hoy?.horario?.motivo ?? p.puesto ?? "Sin entrada",
             valor: derecha
         )
     }
@@ -102,6 +134,9 @@ struct HorariosView: View {
                 Text(HorariosReglas.rango(hoy).replacingOccurrences(of: "–", with: " a "))
                     .font(NxType.headlineSmall)
                     .foregroundStyle(NxColors.fg)
+                if let permiso = HorariosReglas.ausencia(hoy), !HorariosReglas.faltaTodoElDia(hoy) {
+                    Text(permiso).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2)
+                }
                 if let nota = HorariosReglas.quienYPorQue(hoy) {
                     Text(nota).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2)
                 }
@@ -118,7 +153,7 @@ struct HorariosView: View {
                     if i > 0 { NxRowDivider() }
                     HorarioRenglon(
                         titulo: HorariosReglas.diaConMayuscula(d.fecha),
-                        detalle: HorariosReglas.quienYPorQue(d),
+                        detalle: (HorariosReglas.faltaTodoElDia(d) ? nil : HorariosReglas.ausencia(d)) ?? HorariosReglas.quienYPorQue(d),
                         valor: HorariosReglas.rango(d)
                     )
                 }
@@ -145,7 +180,10 @@ struct HorariosView: View {
         var fallo: String?
         if gestiona {
             do {
-                equipo = try await HorariosRepository.shared.equipo(dia: hoy)
+                let pedido = dia
+                let datos = try await HorariosRepository.shared.equipo(dia: pedido)
+                guard pedido == dia else { return }
+                equipo = datos
             } catch is CancellationError {
                 return
             } catch {
@@ -201,29 +239,53 @@ struct HorarioRenglon: View {
     }
 }
 
-/// El jefe hace que alguien salga más tarde o termine antes, hoy. Hoja única (`NxSheet`): «Cancelar» a la
-/// izquierda, la acción a la derecha y, mientras la hora no sirva, por qué no se puede guardar.
-struct CambiarSalidaView: View {
+/// El jefe cambia el día de una persona: a qué hora entra, que se quede más tarde o que termine antes. Hoja única (`NxSheet`):
+/// «Cancelar» a la izquierda, la acción a la derecha y, mientras la hora no sirva, por qué no se puede guardar.
+struct CambiarHorarioView: View {
+    private enum Modo: Int {
+        case entrada, masTarde, antes
+    }
+
     let persona: PersonaHorario
     let onListo: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var extender = true
+    @State private var modo = Modo.entrada
+    @State private var nuevaEntrada: String
+    @State private var nuevaSalida: String
     @State private var hora = ""
     @State private var motivo = ""
     @State private var enviando = false
     @State private var error: String?
+    /// Lo que el servidor avisó al programar: se lee y se confirma.
+    @State private var avisos: [String] = []
+
+    init(persona: PersonaHorario, onListo: @escaping () -> Void) {
+        self.persona = persona
+        self.onListo = onListo
+        let horario = persona.dias?.first?.horario
+        _nuevaEntrada = State(initialValue: horario?.horaEntrada ?? "10:00")
+        _nuevaSalida = State(initialValue: horario?.horaSalida ?? "18:00")
+    }
 
     private var dia: DiaHorario? { persona.dias?.first }
+    private var trabaja: Bool { dia?.trabaja == true }
     private var entrada: String? { dia?.horario?.horaEntrada }
     private var salida: String? { dia?.horario?.horaSalida }
-    private var sugerencias: [String] { HorariosReglas.sugerencias(entrada: entrada, salida: salida, extender: extender) }
-    private var falta: String? { HorariosReglas.falta(hora: hora, entrada: entrada, salida: salida, extender: extender) }
+    private var sugerencias: [String] {
+        HorariosReglas.sugerencias(entrada: entrada, salida: salida, extender: modo == .masTarde)
+    }
+    private var falta: String? {
+        modo == .entrada
+            ? HorariosReglas.faltaParaProgramar(entrada: nuevaEntrada, salida: nuevaSalida)
+            : HorariosReglas.falta(hora: hora, entrada: entrada, salida: salida, extender: modo == .masTarde)
+    }
+    private var accion: String { modo == .entrada && !avisos.isEmpty ? "Dejarlo así" : "Guardar" }
 
     var body: some View {
         NxSheet(
-            title: "Cambiar la salida de hoy",
-            actionLabel: extender ? "Extender" : "Terminar antes",
+            title: "Cambiar horario",
+            actionLabel: accion,
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,
@@ -237,65 +299,109 @@ struct CambiarSalidaView: View {
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Hoy sale a las \(salida ?? "")")
+                    Text("\(HorariosReglas.diaConMayuscula(dia?.fecha)): \(trabaja ? dia.map { HorariosReglas.rango($0) } ?? "" : "descansa")")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
-                NxSegmented(
-                    options: ["Se queda más tarde", "Termina antes"],
-                    selectedIndex: extender ? 0 : 1,
-                    onSelect: { i in
-                        extender = i == 0
-                        hora = sugerencias.first ?? ""
-                        error = nil
-                    }
-                )
-                if !sugerencias.isEmpty {
-                    NxFormGroup(header: "Hora de salida sugerida") {
-                        NxChoiceList(
-                            opciones: sugerencias.map { NxOpcion(id: $0, titulo: $0) },
-                            seleccion: sugerencias.contains(hora) ? hora : nil,
-                            habilitado: !enviando,
-                            onSelect: { hora = $0 }
-                        )
-                    }
+                // En un día de descanso no hay salida que mover: solo se le pone horario.
+                if trabaja {
+                    NxSegmented(
+                        options: ["Entrada", "Sale más tarde", "Sale antes"],
+                        selectedIndex: modo.rawValue,
+                        onSelect: { i in
+                            modo = Modo(rawValue: i) ?? .entrada
+                            hora = modo == .entrada ? "" : sugerencias.first ?? ""
+                            limpiar()
+                        }
+                    )
                 }
-                CampoDelineado(etiqueta: "Hora de salida (24 h)", texto: $hora, habilitado: !enviando, maxLargo: 5)
+                if modo == .entrada { horas } else { nuevaHoraDeSalida }
                 CampoDelineado(etiqueta: "Motivo (opcional)", texto: $motivo, habilitado: !enviando, maxLargo: 200)
-                if let error {
-                    Text(error)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.dangerText)
+                ForEach(avisos, id: \.self) { texto in
+                    Text(texto)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Le avisamos por chat. La hora extra solo se paga si la apruebas después.")
+                ErrorEnHoja(texto: error)
+                Text("Le avisamos. Sus retardos se miden con esta hora; lo que trabaje fuera de 10:00 a 18:00 es extra y se paga si se aprueba.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                if dia?.programado == true {
+                    NxSecondaryButton("Volver a su horario de siempre", enabled: !enviando, fullWidth: true) { volverAlDeSiempre() }
+                }
             }
         }
-        .onAppear { if hora.isEmpty { hora = sugerencias.first ?? "" } }
+        .onChange(of: nuevaEntrada) { _, _ in limpiar() }
+        .onChange(of: nuevaSalida) { _, _ in limpiar() }
+    }
+
+    private var horas: some View {
+        NxFormGroup {
+            FilaDeHora(titulo: "Entra", hora: $nuevaEntrada, habilitado: !enviando)
+            NxInsetDivider()
+            FilaDeHora(titulo: "Sale", hora: $nuevaSalida, habilitado: !enviando)
+        }
+    }
+
+    @ViewBuilder
+    private var nuevaHoraDeSalida: some View {
+        if !sugerencias.isEmpty {
+            NxFormGroup(header: "Hora de salida sugerida") {
+                NxChoiceList(
+                    opciones: sugerencias.map { NxOpcion(id: $0, titulo: $0) },
+                    seleccion: sugerencias.contains(hora) ? hora : nil,
+                    habilitado: !enviando,
+                    onSelect: { hora = $0 }
+                )
+            }
+        }
+        CampoDelineado(etiqueta: "Hora de salida (24 h)", texto: $hora, habilitado: !enviando, maxLargo: 5)
+    }
+
+    private func limpiar() {
+        error = nil
+        avisos = []
     }
 
     private func guardar() {
-        guard falta == nil, !enviando, let fecha = dia?.fecha else { return }
+        guard falta == nil else { return }
+        let (como, entra, sale, nueva, texto) = (modo, nuevaEntrada, nuevaSalida, hora, motivo)
+        let confirmado = !avisos.isEmpty
+        cambiar { fecha in
+            if como == .entrada {
+                return try await HorariosRepository.shared.programar(
+                    userId: persona.id, fecha: fecha, entrada: entra, salida: sale, motivo: texto, forzar: confirmado
+                )
+            }
+            try await HorariosRepository.shared.cambiarSalida(
+                userId: persona.id, fecha: fecha, hasta: nueva, motivo: texto, extender: como == .masTarde
+            )
+            return []
+        }
+    }
+
+    private func volverAlDeSiempre() {
+        cambiar { fecha in
+            try await HorariosRepository.shared.quitar(userId: persona.id, fecha: fecha)
+            return []
+        }
+    }
+
+    /// Un cambio a la vez. `hacer` contesta los avisos por confirmar; sin avisos quedó guardado y la hoja se cierra.
+    private func cambiar(_ hacer: @escaping (String) async throws -> [String]) {
+        guard !enviando, let fecha = dia?.fecha else { return }
         enviando = true
         error = nil
-        let nueva = hora
-        let texto = motivo
-        let mas = extender
         Task { @MainActor in
             do {
-                try await HorariosRepository.shared.cambiarSalida(
-                    userId: persona.id,
-                    fecha: fecha,
-                    hasta: nueva,
-                    motivo: texto,
-                    extender: mas
-                )
+                avisos = try await hacer(fecha)
                 enviando = false
-                onListo()
-                dismiss()
+                if avisos.isEmpty {
+                    onListo()
+                    dismiss()
+                }
             } catch {
                 enviando = false
                 self.error = error.toUserMessage(fallback: "No se pudo cambiar el horario")

@@ -436,6 +436,8 @@ extension DemoStore {
         d["puesto"] = persona.puesto
         d["semana"] = f.lunes
         d["fin"] = recibosSumar(f.lunes, dias: 6)
+        d["periodo"] = "Semana del " + RecibosNominaRules.periodoLargo(inicio: f.lunes, fin: recibosSumar(f.lunes, dias: 6))
+        d["asistencia"] = asistenciaDemo(esperados: 5, faltas: 0)
         d["total"] = recibosPesos(f.totalCentavos)
         d["totalLetra"] = recibosLetra(centavos: f.totalCentavos)
         d["moneda"] = "MXN"

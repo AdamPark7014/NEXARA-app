@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// «Pagos a empleados»: la semana por pagar y la lista de siempre — espejo de `PagosEmpleadosConSemana`.
+/// «Pagos a empleados»: pagar un periodo (dirección), la semana por pagar y la lista de siempre — espejo de `PagosEmpleadosConSemana`.
 ///
 /// Un solo segmentado de segmentos iguales que ocupa todo el ancho (SISTEMA-APPS): nada de 20/80. Es la
 /// cabecera fija (barra + segmentado); lo demás se desplaza con la lista.
@@ -14,17 +14,23 @@ struct PagosEmpleadosConSemana: View {
             isSuperAdmin: session.currentUser?.isSuperAdmin ?? false,
             demo: DemoMode.isActive
         )
+        let paga = DemoMode.isActive
+            ? DemoMode.rol == nil
+            : PagoPeriodoReglas.puedePagar(email: session.currentUser?.email, isSuperAdmin: session.currentUser?.isSuperAdmin ?? false)
+        let vistas = NominaRules.vistas(paga: paga, vePagos: vePagos)
+        // Quien paga empieza en «Pagar»: semana, quincena, mes o las fechas que elija.
+        let actual = vistas[min(vista, vistas.count - 1)]
         Group {
-            if vista == 0 || !vePagos {
-                PagoSemanalView()
-            } else {
-                PagosEmpleadosView()
+            switch actual {
+            case .pagar: PagoPeriodoView()
+            case .semana: PagoSemanalView()
+            case .lista: PagosEmpleadosView()
             }
         }
         // Ola 2 (19-12-2026): el segmentado queda FIJO bajo la barra (receta de módulo compacto) y el título es grande.
         .nxEncabezadoFijo {
-            if vePagos {
-                NxSegmented(options: ["Semana", "Lista de pagos"], selection: $vista)
+            if vistas.count > 1 {
+                NxSegmented(options: vistas.map { $0.rawValue }, selection: $vista)
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.top, 4)
                     .padding(.bottom, NxSpacing.xs)
@@ -37,6 +43,16 @@ struct PagosEmpleadosConSemana: View {
 /// Quién ve la «Lista de pagos» (web `pestanasDeNomina`, c1102bb): sin `contabilidad.view` el API responde 403, así
 /// que RH (Tere) solo ve el control semanal y la lista ni se pide.
 enum NominaRules {
+    enum Vista: String {
+        case pagar = "Pagar"
+        case semana = "Semana"
+        case lista = "Lista de pagos"
+    }
+
+    static func vistas(paga: Bool, vePagos: Bool) -> [Vista] {
+        (paga ? [.pagar] : []) + [.semana] + (vePagos ? [.lista] : [])
+    }
+
     static func vePagos(permisos: [String], isSuperAdmin: Bool, demo: Bool) -> Bool {
         demo || isSuperAdmin || permisos.contains("contabilidad.view")
     }

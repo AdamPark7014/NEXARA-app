@@ -263,6 +263,9 @@ enum DeepLinkParser {
                 return .core(CoreLink(module: .perfil, tab: "recibos", reciboNominaId: id))
             }
             return .core(CoreLink(module: .perfil, tab: "recibos"))
+        case "ausencias":
+            // Vacaciones y permisos: los avisos de solicitudes y respuestas.
+            return .core(CoreLink(module: .perfil, tab: "ausencias"))
         case "clientes":
             return .core(CoreLink(
                 module: .clientes,

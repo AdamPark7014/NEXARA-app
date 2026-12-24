@@ -33,6 +33,7 @@ enum PerfilTintas {
     static let asistencia = NxTintas.deWeb(0x168570)
     static let viaticos = NxTintas.deWeb(0xB45309)
     static let nomina = NxTintas.deWeb(0x15803D)
+    static let ausencias = NxTintas.deWeb(0x0369A1)
     static let datos = NxTintas.deWeb(0x0E7490)
     static let avisos = NxTintas.deWeb(0xDC2626)
     static let seguridad = NxTintas.deWeb(0x15803D)
@@ -47,6 +48,7 @@ struct PerfilAccesoDato: Identifiable {
     enum Destino {
         case recibos
         case viaticos
+        case ausencias
         case accion(() -> Void)
     }
 
@@ -132,6 +134,7 @@ struct PerfilPremiumAccesos: View {
         case "asistencia": return "asistencia"
         case "viaticos": return "maleta"
         case "recibos": return "pagos"
+        case "ausencias": return "reuniones"
         default: return "usuarios"
         }
     }
@@ -170,6 +173,13 @@ struct PerfilPremiumAccesos: View {
         case .viaticos:
             NavigationLink {
                 ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title, modulo: CoreExtraModule.viaticos.rawValue)
+            } label: {
+                renglon(acceso)
+            }
+            .buttonStyle(NxPressableStyle())
+        case .ausencias:
+            NavigationLink {
+                AusenciasView().nxBrandNavBar(title: "Vacaciones y permisos")
             } label: {
                 renglon(acceso)
             }

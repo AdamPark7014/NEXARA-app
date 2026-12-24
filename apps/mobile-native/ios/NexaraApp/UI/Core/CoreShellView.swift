@@ -20,6 +20,8 @@ private enum CoreShellOverlay: Identifiable {
     case reciboNomina(id: Int)
     /// «Mis recibos de nómina» (`/erp/recibos-nomina` sin id).
     case recibosNomina
+    /// Vacaciones y permisos (`/erp/ausencias`).
+    case ausencias
 
     var id: String {
         switch self {
@@ -34,6 +36,7 @@ private enum CoreShellOverlay: Identifiable {
         case .perfil: return "perfil"
         case .reciboNomina(let id): return "recibo-nomina-\(id)"
         case .recibosNomina: return "recibos-nomina"
+        case .ausencias: return "ausencias"
         }
     }
 }
@@ -528,6 +531,15 @@ struct CoreShellView: View {
                     .navigationBarBackButtonHidden(true)
             }
             .environmentObject(session)
+        case .ausencias:
+            NavigationStack {
+                AusenciasView()
+                    .nxBrandNavBar(title: "Vacaciones y permisos")
+                    .toolbar { closeItem }
+                    // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
+                    .navigationBarBackButtonHidden(true)
+            }
+            .environmentObject(session)
         case .recibosNomina:
             NavigationStack {
                 RecibosNominaView()
@@ -671,6 +683,8 @@ struct CoreShellView: View {
                 present(.reciboNomina(id: reciboId))
             } else if link.tab == "recibos" {
                 present(.recibosNomina)
+            } else if link.tab == "ausencias" {
+                present(.ausencias)
             } else {
                 present(.perfil)
             }

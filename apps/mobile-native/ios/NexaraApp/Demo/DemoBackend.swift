@@ -286,7 +286,16 @@ extension DemoStore {
                 return DemoReply(status: 200, data: Data("null".utf8))
             }
             return empty()
+        case "ausencias":
+            // Vacaciones y permisos (`DemoFixtures+Ausencias`).
+            let respuesta = routeAusencias(method: method, parts: parts, query: query)
+            return reply(respuesta.payload, status: respuesta.status)
         case "employee-payments":
+            // Pagar un periodo (`DemoFixtures+Ausencias`).
+            if parts.count >= 2, parts[1] == "periodos" {
+                let respuesta = routePagosPeriodo(method: method, parts: parts, query: query)
+                return reply(respuesta.payload, status: respuesta.status)
+            }
             // Lista, registrar y marcar pagado (`DemoFixtures+PorRol`).
             let respuesta = routePagosPorRol(method: method, parts: parts, query: query, body: body)
             return reply(respuesta.payload, status: respuesta.status)

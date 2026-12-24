@@ -155,10 +155,13 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
     var userId: Int?
     var nombre: String?
     var puesto: String?
-    /// Lunes de la semana, `AAAA-MM-DD`.
+    /// Primer día del periodo, `AAAA-MM-DD`; en un pago semanal, el lunes.
     var semana: String?
-    /// Domingo de la semana, `AAAA-MM-DD`.
+    /// Último día del periodo.
     var fin: String?
+    /// «Semana del 14 al 20 de…» o «Del 1 al 15 de…», ya redactado. Un servidor anterior no lo manda.
+    var periodo: String?
+    var asistencia: AsistenciaNomina?
     var total: Double?
     var totalLetra: String?
     var moneda: String?
@@ -181,7 +184,7 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
     var puedeReenviar: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, folio, estado, userId, nombre, puesto, semana, fin, total, totalLetra, moneda, empresa, conformidad
+        case id, folio, estado, userId, nombre, puesto, semana, fin, periodo, asistencia, total, totalLetra, moneda, empresa, conformidad
         case renglones, pagos
         case emitidoAt, emitidoPor, firmadoAt, firmaEmpleadoUrl, anuladoAt, motivoAnulacion, huella, correos
         case puedeFirmar, puedeAnular, puedeReenviar
@@ -189,7 +192,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
 
     init(
         id: Int, folio: String? = nil, estado: String? = nil, userId: Int? = nil, nombre: String? = nil,
-        puesto: String? = nil, semana: String? = nil, fin: String? = nil, total: Double? = nil,
+        puesto: String? = nil, semana: String? = nil, fin: String? = nil, periodo: String? = nil,
+        asistencia: AsistenciaNomina? = nil, total: Double? = nil,
         totalLetra: String? = nil, moneda: String? = "MXN", empresa: String? = nil, conformidad: String? = nil,
         renglones: [ReciboRenglon] = [], pagos: [ReciboPago] = [],
         emitidoAt: String? = nil, emitidoPor: String? = nil, firmadoAt: String? = nil, firmaEmpleadoUrl: String? = nil,
@@ -204,6 +208,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
         self.puesto = puesto
         self.semana = semana
         self.fin = fin
+        self.periodo = periodo
+        self.asistencia = asistencia
         self.total = total
         self.totalLetra = totalLetra
         self.moneda = moneda
@@ -234,6 +240,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
         puesto = ReciboLectura.texto(c, .puesto)
         semana = ReciboLectura.texto(c, .semana)
         fin = ReciboLectura.texto(c, .fin)
+        periodo = ReciboLectura.texto(c, .periodo)
+        asistencia = try? c.decodeIfPresent(AsistenciaNomina.self, forKey: .asistencia)
         total = ReciboLectura.numero(c, .total)
         totalLetra = ReciboLectura.texto(c, .totalLetra)
         moneda = ReciboLectura.texto(c, .moneda)
@@ -441,6 +449,7 @@ enum RecibosNominaRules {
         guard let i = partes(inicio), let f = partes(fin) else {
             return [inicio, fin].compactMap { $0 }.joined(separator: " al ")
         }
+        if i == f { return "\(i.d) de \(meses[i.m - 1]) de \(i.a)" }
         if i.a == f.a && i.m == f.m { return "\(i.d) al \(f.d) de \(meses[f.m - 1]) de \(f.a)" }
         if i.a == f.a { return "\(i.d) de \(meses[i.m - 1]) al \(f.d) de \(meses[f.m - 1]) de \(f.a)" }
         return "\(i.d) de \(meses[i.m - 1]) de \(i.a) al \(f.d) de \(meses[f.m - 1]) de \(f.a)"
@@ -450,6 +459,7 @@ enum RecibosNominaRules {
     static func periodoCorto(inicio: String?, fin: String?) -> String {
         guard let i = partes(inicio), let f = partes(fin) else { return inicio ?? "—" }
         func mes(_ m: Int) -> String { String(meses[m - 1].prefix(3)) }
+        if i == f { return "\(i.d) \(mes(i.m)) \(i.a)" }
         if i.a == f.a && i.m == f.m { return "\(i.d)–\(f.d) \(mes(f.m)) \(f.a)" }
         if i.a == f.a { return "\(i.d) \(mes(i.m)) – \(f.d) \(mes(f.m)) \(f.a)" }
         return "\(i.d) \(mes(i.m)) \(i.a) – \(f.d) \(mes(f.m)) \(f.a)"
@@ -457,6 +467,12 @@ enum RecibosNominaRules {
 
     static func periodo(_ recibo: ReciboNomina) -> String {
         periodoLargo(inicio: recibo.semana, fin: recibo.fin)
+    }
+
+    /// De qué días es: «Semana del 14 al 20 de diciembre de 2026» o «Del 1 al 15 de diciembre de 2026».
+    static func tituloPeriodo(_ recibo: ReciboNomina) -> String {
+        let delServidor = (recibo.periodo ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return delServidor.isEmpty ? "Semana del \(periodo(recibo))" : delServidor
     }
 
     // MARK: Firma

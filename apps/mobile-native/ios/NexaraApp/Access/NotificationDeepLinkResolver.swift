@@ -105,6 +105,8 @@ enum NotificationDeepLinkResolver {
             // «Tu recibo de nómina está listo» y «… firmó su recibo»: `relatedEntityId` es el recibo. Normalmente ya llegó por
             // `relatedUrl` (`/erp/recibos-nomina/:id`); esto cubre un push sin URL. Sin id, la lista de «Mis recibos».
             return recibo(id)
+        case "leaverequest", "leave_request":
+            return .core(CoreLink(module: .perfil, tab: "ausencias"))
 
         // ── Módulos de «Más» que ya tienen pantalla ──────────────────────────
         // Antes caían en el `default` y de ahí a Actividades, que es el fallo

@@ -22,6 +22,32 @@ struct DiaHorario: Decodable, Hashable {
     var loPuso: String?
     /// `programar` · `extender` · `recortar`.
     var ajuste: String?
+    /// Vacaciones o permiso autorizado de ese día. Sin horas, el día completo.
+    var ausencia: AusenciaDelDia?
+}
+
+struct AusenciaDelDia: Decodable, Hashable {
+    var etiqueta: String?
+    var horaDesde: String?
+    var horaHasta: String?
+}
+
+struct AvisoHorario: Decodable, Hashable {
+    var fechaA: String?
+    var fechaB: String?
+    var desde: String?
+    var hasta: String?
+    var horasDescanso: Double?
+    var dias: Int?
+    var minutosExtraEst: Int?
+    var tope: Int?
+}
+
+struct AvisosHorario: Decodable, Hashable {
+    var solapes: [AvisoHorario]?
+    var descansoCorto: [AvisoHorario]?
+    var masDe6Seguidos: [AvisoHorario]?
+    var extraSobreTope: [AvisoHorario]?
 }
 
 struct MiHorario: Decodable {
@@ -74,6 +100,45 @@ final class HorariosRepository {
             "attendance/horarios/" + (extender ? "extender" : "recortar"),
             body: Cuerpo(userId: userId, fecha: fecha, hasta: hasta, motivo: limpio.isEmpty ? nil : limpio)
         )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// Pone entrada y salida de ese día. Con avisos y sin `forzar` el servidor no guarda: los devuelve para leerlos y confirmar.
+    /// Vacío = quedó guardado.
+    func programar(userId: Int, fecha: String, entrada: String, salida: String, motivo: String, forzar: Bool) async throws -> [String] {
+        struct Cuerpo: Encodable {
+            let userIds: [Int]
+            let fechas: [String]
+            let horaEntrada: String
+            let horaSalida: String
+            let motivo: String?
+            let forzarSolapes: Bool
+        }
+        struct Respuesta: Decodable {
+            var requiereConfirmacion: Bool?
+            var avisos: AvisosHorario?
+        }
+        try await CoreRepository.requireOnline()
+        let limpio = motivo.trimmingCharacters(in: .whitespacesAndNewlines)
+        let data = try await ApiClient.shared.postJSON("attendance/horarios/programar", body: Cuerpo(
+            userIds: [userId], fechas: [fecha], horaEntrada: entrada, horaSalida: salida,
+            motivo: limpio.isEmpty ? nil : limpio, forzarSolapes: forzar
+        ))
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        let r = try JSONDecoder().decode(Respuesta.self, from: data)
+        guard r.requiereConfirmacion == true else { return [] }
+        let textos = HorariosReglas.avisos(r.avisos)
+        return textos.isEmpty ? ["Ese horario se encima con otro. Revísalo antes de dejarlo."] : textos
+    }
+
+    /// Quita lo puesto para ese día: vuelve su horario de siempre.
+    func quitar(userId: Int, fecha: String) async throws {
+        struct Cuerpo: Encodable {
+            let userId: Int
+            let fecha: String
+        }
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("attendance/horarios/quitar", body: Cuerpo(userId: userId, fecha: fecha))
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 }

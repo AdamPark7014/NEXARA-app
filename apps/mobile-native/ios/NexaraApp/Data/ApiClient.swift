@@ -306,6 +306,8 @@ final class ApiClient {
         // Pagos a empleados mueve dinero: reenviado después daría por hecho un pago y una
         // póliza que el servidor todavía puede rechazar. Lo mismo decidir una cotización.
         if path.hasPrefix("employee-payments") { return true }
+        // Vacaciones y permisos: una solicitud que sale horas después, o dos veces, es peor que saber que no se pudo.
+        if path.hasPrefix("ausencias") { return true }
         // Firmar un recibo de nómina (20-12-2026): es un acuse con valor legal; encolada, la firma llegaría horas después, con
         // la persona sin saber si el servidor la aceptó (409 si ya se firmó o se anuló). Sale en el momento o se avisa.
         if path.hasPrefix("me/recibos-nomina"), path.hasSuffix("/firmar") { return true }

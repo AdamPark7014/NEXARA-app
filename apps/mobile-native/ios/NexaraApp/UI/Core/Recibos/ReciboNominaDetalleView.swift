@@ -102,6 +102,7 @@ struct ReciboNominaDetalleView: View {
         if !r.pagos.isEmpty {
             pagos(r)
         }
+        if let asistencia = r.asistencia { AsistenciaDeNominaView(asistencia: asistencia) }
         documento(r)
         if !r.correos.isEmpty {
             correos(r)
@@ -130,7 +131,7 @@ struct ReciboNominaDetalleView: View {
                 .foregroundStyle(NxColors.fg)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
-            Text("Pago de nómina · \(RecibosNominaRules.periodo(r))")
+            Text(RecibosNominaRules.tituloPeriodo(r))
                 .font(NxV2Type.cuerpo)
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -253,7 +254,7 @@ struct ReciboNominaDetalleView: View {
     }
 
     private func pagos(_ r: ReciboNomina) -> some View {
-        NxAgrupada(titulo: "Pagos de la semana") {
+        NxAgrupada(titulo: "Cómo se pagó") {
             ForEach(Array(r.pagos.enumerated()), id: \.offset) { indice, pago in
                 if indice > 0 { NxAgrupadaDivisor() }
                 ReciboFilaDato(
@@ -545,7 +546,7 @@ struct ReciboFirmaHoja: View {
                             .font(NxV2Type.cifraGrande)
                             .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
-                        Text("\(recibo.folio ?? "Recibo") · \(RecibosNominaRules.periodo(recibo))")
+                        Text("\(recibo.folio ?? "Recibo") · \(RecibosNominaRules.tituloPeriodo(recibo))")
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.muted)
                         Text(RecibosNominaRules.textoConformidad(recibo))

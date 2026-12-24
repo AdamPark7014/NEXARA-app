@@ -1782,6 +1782,44 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
+    // MARK: - Pago por periodo y vacaciones (capturas 340 en adelante)
+
+    /// «Pagar» con los periodos de la semana, la quincena y el mes, la hoja de una persona con su asistencia, y el calendario de
+    /// «Vacaciones y permisos» de dirección. Es tolerante: lo que no aparece se apunta como omitido.
+    func testPagarPeriodoYVacaciones() throws {
+        guard abrirModulo("erp-pagos-empleados", "Nómina", rol: nil) else { return }
+        numero = 339
+        capturar("nomina-pagar")
+        for periodo in ["Quincena", "Mes"] {
+            if tocarSiExiste(textoTocable(periodo), timeout: 4, pausa: 1.5) {
+                capturar("nomina-pagar-\(periodo.lowercased())")
+            } else {
+                omitir("nomina-pagar-\(periodo.lowercased()): no está el periodo")
+            }
+        }
+        let persona = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Luis Fernando Torres")).firstMatch
+        if tocarSiExiste([persona], timeout: 5, pausa: 1.5) {
+            capturar("nomina-pagar-persona")
+            app.swipeUp()
+            capturar("nomina-pagar-persona-abajo")
+        } else {
+            omitir("nomina-pagar-persona: no se encontró a Luis Fernando Torres")
+        }
+        guard abrirModulo("perfil", "Mi perfil", rol: "personal") else { return }
+        let acceso = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vacaciones y permisos")).firstMatch
+        var subidas = 0
+        while !(acceso.exists && acceso.isHittable), subidas < 4 {
+            app.swipeUp()
+            subidas += 1
+        }
+        if tocarSiExiste([acceso], timeout: 4, pausa: 1.5) {
+            capturar("vacaciones-mias")
+        } else {
+            omitir("vacaciones-mias: no está el acceso en el perfil")
+        }
+        cerrarRecorrido()
+    }
+
     // MARK: - Perfil premium (capturas 300 en adelante)
 
     /// El Perfil premium (20-12): la tarjeta con la foto y sus chips, «Mis números» del mes, «Mis accesos», y cada pantalla de
