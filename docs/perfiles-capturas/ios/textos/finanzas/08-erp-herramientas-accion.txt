@@ -1,0 +1,6 @@
+Asa de la hoja
+Pedir préstamo
+Cancelar
+Escribe qué herramienta necesitas: solo salen las que están libres.
+Elige la herramienta que necesitas
+Pedir

@@ -1,0 +1,48 @@
+Módulos
+Gastos
+Gastos
+Registrar gasto
+$850.00
+Por aprobar
+Todos, 1
+Todos
+1
+Por aprobar, 1
+Por aprobar
+1
+Por pagar, 0
+Por pagar
+0
+Sin comprobante, 0
+Sin comprobante
+0
+Pagados, 0
+Pagados
+0
+Rechazados, 0
+Rechazados
+0
+Todos los gastos
+Papelería, $850.00, Por aprobar, 24 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 24 dic, Estado: Por aprobar
+Papelería
+Otro · Carmen Ibarra
+$850.00
+24 dic
+Por aprobar
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

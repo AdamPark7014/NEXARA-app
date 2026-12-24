@@ -1,0 +1,20 @@
+Asa de la hoja
+Nuevo documento
+Cancelar
+Tipo, Carta
+Carta
+Asunto
+Para
+Atención
+De qué es
+Interno
+Proyecto
+Servicio
+Cliente final
+No es de ningún cliente: queda como documento interno.
+Contenido
+Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.
+Vista previa
+Vista previa
+Escribe el asunto
+Guardar

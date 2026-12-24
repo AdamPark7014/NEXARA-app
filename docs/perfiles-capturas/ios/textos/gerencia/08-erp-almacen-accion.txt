@@ -1,0 +1,9 @@
+Asa de la hoja
+Nueva orden de compra
+Cancelar
+Otro artículo
+¿Cuándo llega? (opcional): sin fecha
+ 
+¿Cuándo llega? (opcional)
+Total $0.00
+Crear

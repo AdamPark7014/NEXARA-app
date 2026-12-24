@@ -1,50 +1,85 @@
-Inicio
-Actividades
-Chat
-Asistencia
-Módulos
-Save Password?
-Securely store your password so it’s filled automatically the next time you need it.
 Jueves 24 de diciembre
 Hola, Andrés
-Te toca decidir
-Asignar con IA, Dilo o escríbelo y se arma la actividad
+Notificaciones, 20 sin leer
 20
+Tu perfil
 AV
-Tu equipo en el mapa
-Asignar con IA
-Dilo o escríbelo y se arma la actividad
-Cómo va cada puesto
-Aún nadie junta 3 actividades medidas esta semana.
-Hoy en el equipo
-1 necesita atención
-Índice del equipo, de 100 · pocos datos, 80
-Actividades a tiempo, 1 de 1 a tiempo, 100 %
-Papelería
-Carmen Ibarra · $850.00 · Gastos por autorizar
-Comida del equipo
-Marco Ruiz · $480.00 · Viáticos por autorizar
-Chevrolet Tornado · TSK-77-20
-Pablo Nieto · Préstamos de vehículo
-Índice del equipo
-de 100 · pocos datos
-80
-Actividades a tiempo
-1 de 1 a tiempo
-100 %
+Proyectos, 1 en obra
+Proyectos, 1, en obra
 Proyectos
 1
 en obra
+Servicios, Pólizas y tickets
+Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
+Operativo, 9 tareas
+Operativo, 9, tareas
 Operativo
 9
 tareas
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 9 en campo
+9 en campo · todos, 8, en sitio, 1, sin actividad
+AS
+MR
+EC
+DS
+JL
+HP
+FL
+SV
+PN
 9 en campo · todos
 8
 en sitio
 1
 sin actividad
+Te toca decidir
+Ver las 5
+Papelería. Carmen Ibarra · $850.00 · Otro
+Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
+Papelería
+Carmen Ibarra · $850.00 · Gastos por autorizar
+Autorizar Papelería
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos por autorizar
+Autorizar Comida del equipo
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · Préstamos de vehículo
+Aprobar Chevrolet Tornado · TSK-77-20
+Asignar con IA, Dilo o escríbelo y se arma la actividad
+Asignar con IA
+Dilo o escríbelo y se arma la actividad
+Cómo va cada puesto
+Ranking completo
+Campo y soporte
+Administración y mandos
+Aún nadie junta 3 actividades medidas esta semana.
+Hoy en el equipo
+1 necesita atención
+Ver a todos
+Índice del equipo, de 100 · pocos datos, 80
+Índice del equipo
+de 100 · pocos datos
+80
+Actividades a tiempo, 1 de 1 a tiempo, 100 %
+Actividades a tiempo
+1 de 1 a tiempo
+100 %
+Ana Solís, Sin actividad · 3 min
+Ana Solís, Sin actividad · 3 min
+AS
+Ana Solís
+Sin actividad · 3 min
+Escribirle a Ana Solís
+Los 8 que van bien
+Los 8 que van bien
 DS
 EC
 FL
@@ -54,41 +89,17 @@ MR
 +2
 Los 8 que van bien
 Inicio
-Actividades
-Chat
-Asistencia
-Módulos
+Inicio
 Inicio
 Actividades
+Actividades
+Actividades
+Chat
+Chat
 Chat
 Asistencia
+Asistencia
+Asistencia
 Módulos
-Not Now
-Save
-Notificaciones, 20 sin leer
-Tu perfil
-Ver las 5
-Papelería. Carmen Ibarra · $850.00 · Otro
-Autorizar Papelería
-Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
-Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
-Aprobar Chevrolet Tornado · TSK-77-20
-Proyectos, 1 en obra
-Servicios, Pólizas y tickets
-Operativo, 9 tareas
-Ver a todos
-Mapa del equipo: 9 en campo
-Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
-Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
-Ranking completo
-Ver a todos
-Los 8 que van bien
-Proyectos, 1, en obra
-Servicios, Pólizas y tickets
-Operativo, 9, tareas
-9 en campo · todos, 8, en sitio, 1, sin actividad
-Ana Solís, Sin actividad · 2 min
-Escribirle a Ana Solís
-Los 8 que van bien
+Módulos
+Módulos
