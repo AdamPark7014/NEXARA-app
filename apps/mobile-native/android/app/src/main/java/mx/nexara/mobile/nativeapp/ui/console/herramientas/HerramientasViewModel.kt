@@ -321,10 +321,10 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── Iván ─────────────────────────────────────────────────────────────────
 
-    fun aprobarPrestamo(prestamo: PrestamoHerramientaDto) = accion(
+    fun aprobarPrestamo(prestamo: PrestamoHerramientaDto, onListo: () -> Unit) = accion(
         fallo = "No se pudo aprobar el préstamo",
-        enDialogo = false,
-        onListo = {},
+        enDialogo = true,
+        onListo = onListo,
     ) {
         repo.aprobarPrestamo(prestamo.id)
         "Préstamo aprobado: ya tiene su código para recogerla."
@@ -339,9 +339,9 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
         "Préstamo rechazado."
     }
 
-    fun aprobarRenovacion(renovacion: RenovacionPendienteDto) {
+    fun aprobarRenovacion(renovacion: RenovacionPendienteDto, onListo: () -> Unit) {
         val id = renovacion.id ?: return
-        accion(fallo = "No se pudo aprobar la prórroga", enDialogo = false, onListo = {}) {
+        accion(fallo = "No se pudo aprobar la prórroga", enDialogo = true, onListo = onListo) {
             repo.aprobarRenovacion(id)
             "Prórroga aprobada."
         }

@@ -249,8 +249,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
             }
         }
 
-        // Regla 4: un solo botón primario, y es a lo que se vino. En el
-        // teléfono vive donde alcanza el pulgar, no arriba entre los filtros.
+        // «Registrar gasto»: el «+» de la barra, como en iPhone.
         if (GastosRules.puedeRegistrar(vm.esDireccion)) {
             MoreFab(text = "Registrar gasto", onClick = { altaAbierta = true })
         }

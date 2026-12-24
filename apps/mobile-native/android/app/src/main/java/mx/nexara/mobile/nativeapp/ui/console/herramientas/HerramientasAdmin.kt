@@ -1,31 +1,23 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
-import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,117 +29,165 @@ import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
 /**
  * Lo que dirección e Iván ven de toda la empresa: por aprobar, préstamos e inventario, y los diálogos
  * de Iván. Aquí no se decide nada: lo resuelve [HerramientasRules].
  */
 
-/** Por aprobar: préstamos pedidos y prórrogas. Lo más viejo primero, que es lo que más lleva esperando. */
-internal fun LazyListScope.seccionPorAprobar(
+/** Lo que espera la firma de quien administra, hasta arriba de «Préstamos»: quién, qué y hasta cuándo. Decidir es en la hoja «Revisar». */
+internal fun LazyListScope.bloquePorAprobar(
     prestamos: List<PrestamoHerramientaDto>,
     renovaciones: List<RenovacionPendienteDto>,
-    hoy: LocalDate,
     enviando: Boolean,
-    onAprobarPrestamo: (PrestamoHerramientaDto) -> Unit,
-    onAprobarRenovacion: (RenovacionPendienteDto) -> Unit,
-    onRechazar: (DialogoDeAlmacen) -> Unit,
+    onRevisar: (DialogoDeAlmacen) -> Unit,
 ) {
-    if (prestamos.isEmpty() && renovaciones.isEmpty()) {
-        item(key = "aprobar-vacio") {
-            NxEmptyState(
-                title = HerramientasRules.VACIO_POR_APROBAR.titulo,
-                subtitle = HerramientasRules.VACIO_POR_APROBAR.texto,
-                icon = IconosModulo.Herramientas,
-            )
-        }
-        return
+    if (prestamos.isEmpty() && renovaciones.isEmpty()) return
+    item(key = "aprobar-cabecera") {
+        MoreCabecera(
+            titulo = "Por aprobar",
+            subtitulo = "${HerramientasRules.composicionPorAprobar(prestamos.size, renovaciones.size)}. Primero el que lleva más tiempo esperando.",
+            trailing = "${prestamos.size + renovaciones.size}",
+        )
     }
     if (prestamos.isNotEmpty()) {
         item(key = "aprobar-prestamos") {
-            MoreCabecera(titulo = "Préstamos pedidos", trailing = "${prestamos.size}")
-        }
-        items(prestamos, key = { "aprobar-p-${it.id}" }) { prestamo ->
-            TarjetaPorAprobar(
-                titulo = HerramientasRules.tituloPrestamo(prestamo),
-                persona = HerramientasRules.personaDe(prestamo),
-                detalle = listOfNotNull(
-                    HerramientasRules.identificacionPrestamo(prestamo),
-                    HerramientasRules.fechaCorta(prestamo.expectedReturnDate).takeIf { it.isNotEmpty() }
-                        ?.let { "La regresa el $it" },
-                ),
-                motivo = prestamo.reason,
-                enviando = enviando,
-                onAprobar = { onAprobarPrestamo(prestamo) },
-                onRechazar = { onRechazar(DialogoDeAlmacen.RechazarPrestamo(prestamo)) },
-            )
+            ListaDeHerramientas(prestamos) { prestamo ->
+                FilaPorAprobar(
+                    titulo = HerramientasRules.tituloPrestamo(prestamo),
+                    chip = "Por aprobar",
+                    persona = HerramientasRules.personaDe(prestamo),
+                    detalle = HerramientasRules.datosDeRevision(prestamo),
+                    motivo = prestamo.reason,
+                    enviando = enviando,
+                    onRevisar = { onRevisar(DialogoDeAlmacen.RevisarPrestamo(prestamo)) },
+                )
+            }
         }
     }
     if (renovaciones.isNotEmpty()) {
         item(key = "aprobar-renovaciones") {
-            MoreCabecera(titulo = "Más plazo", trailing = "${renovaciones.size}")
-        }
-        items(renovaciones, key = { "aprobar-r-${it.id ?: it.hashCode()}" }) { renovacion ->
-            TarjetaPorAprobar(
-                titulo = HerramientasRules.nombreRenovacion(renovacion),
-                persona = HerramientasRules.quienPideRenovacion(renovacion),
-                detalle = listOfNotNull(
-                    HerramientasRules.fechaCorta(renovacion.newReturnDate).takeIf { it.isNotEmpty() }
-                        ?.let { "La pide hasta el $it" },
-                    HerramientasRules.textoPlazo(renovacion.toolRequest?.expectedReturnDate, hoy),
-                ),
-                motivo = renovacion.renewalReason,
-                enviando = enviando,
-                onAprobar = { onAprobarRenovacion(renovacion) },
-                onRechazar = { onRechazar(DialogoDeAlmacen.RechazarRenovacion(renovacion)) },
-            )
+            ListaDeHerramientas(renovaciones) { renovacion ->
+                FilaPorAprobar(
+                    titulo = HerramientasRules.nombreRenovacion(renovacion),
+                    chip = "Prórroga por aprobar",
+                    persona = HerramientasRules.quienPideRenovacion(renovacion),
+                    detalle = HerramientasRules.datosDeRevision(renovacion),
+                    motivo = renovacion.renewalReason,
+                    enviando = enviando,
+                    onRevisar = { onRevisar(DialogoDeAlmacen.RevisarRenovacion(renovacion)) },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TarjetaPorAprobar(
+private fun FilaPorAprobar(
     titulo: String,
+    chip: String,
     persona: String,
     detalle: List<String>,
     motivo: String?,
     enviando: Boolean,
-    onAprobar: () -> Unit,
-    onRechazar: () -> Unit,
+    onRevisar: () -> Unit,
 ) {
-    MoreTarjeta {
-        Text(
-            titulo,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = NxColors.Slate,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(persona, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-        detalle.forEach { renglon ->
-            Text(renglon, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+    FilaDeHerramienta {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NxColors.Slate,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                NxStatusChip(chip, NxTone.Warning)
+            }
+            Text(persona, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+            detalle.forEach { renglon ->
+                Text(renglon, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2)
+            }
+            motivo?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
-        motivo?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            Text("«$it»", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MoreBoton(
-                onClick = onAprobar,
-                enabled = !enviando,
-                modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
-            ) { Text("Aprobar", fontWeight = FontWeight.SemiBold) }
-            MoreBotonContorno(
-                onClick = onRechazar,
-                enabled = !enviando,
-                modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
-            ) { Text("Rechazar") }
+        MoreBotonContorno(
+            onClick = onRevisar,
+            enabled = !enviando,
+            modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+        ) { Text("Revisar ›", fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+/** Decidir una solicitud: los datos, «Aprobar» abajo y «Rechazar…», que pide el motivo en la misma hoja (iOS `HojaRevisarSolicitud`). */
+@Composable
+private fun HojaRevisarSolicitud(
+    titulo: String,
+    pieza: String,
+    persona: String,
+    datos: List<String>,
+    motivo: String?,
+    enviando: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onAprobar: () -> Unit,
+    onRechazar: (String) -> Unit,
+) {
+    var rechazando by remember { mutableStateOf(false) }
+    var texto by remember { mutableStateOf("") }
+    NxSheet(
+        onDismiss = {
+            when {
+                enviando -> Unit
+                rechazando -> rechazando = false
+                else -> onCerrar()
+            }
+        },
+        titulo = if (rechazando) "Rechazar" else titulo,
+        etiquetaCancelar = if (rechazando) "Atrás" else "Cerrar",
+        etiquetaAccion = if (enviando) "Enviando…" else if (rechazando) "Rechazar" else "Aprobar",
+        onAccion = { if (rechazando) onRechazar(texto) else onAprobar() },
+        accionHabilitada = !enviando && (!rechazando || HerramientasRules.motivoValido(texto)),
+        accionCargando = enviando,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(pieza, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text(persona, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                datos.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+                motivo?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            if (rechazando) {
+                OutlinedTextField(
+                    value = texto,
+                    onValueChange = { texto = it.take(500) },
+                    label = { Text("¿Por qué no?") },
+                    supportingText = { Text("$persona verá este motivo.") },
+                    enabled = !enviando,
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                TextButton(onClick = { rechazando = true }, enabled = !enviando, modifier = Modifier.heightIn(min = AlturaToque)) {
+                    Text("Rechazar…", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
         }
     }
 }
@@ -167,7 +207,20 @@ internal fun LazyListScope.seccionEmpresa(
     onEntregar: (PrestamoHerramientaDto) -> Unit,
     onRecibir: (PrestamoHerramientaDto) -> Unit,
     onOtroCodigo: (PrestamoHerramientaDto) -> Unit,
+    /** «5 abiertos · 1 vencido» y si hay alguno vencido (en rojo). */
+    resumen: String?,
+    hayVencidos: Boolean,
+    /** Arriba ya sale «Por aprobar»: con la lista de abajo vacía no hace falta decir que no hay nada. */
+    hayPorAprobar: Boolean,
 ) {
+    if (resumen != null) {
+        item(key = "empresa-resumen") {
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Préstamos de toda la empresa", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                Text(resumen, style = MaterialTheme.typography.titleMedium, color = if (hayVencidos) NxColors.DangerText else NxColors.Slate)
+            }
+        }
+    }
     item(key = "empresa-encabezado") {
         NxEncabezadoDeModulo(
             pastillas = HerramientasRules.FiltroEmpresa.entries.map { opcion ->
@@ -179,6 +232,7 @@ internal fun LazyListScope.seccionEmpresa(
         )
     }
     if (prestamos.isEmpty()) {
+        if (hayPorAprobar) return
         item(key = "empresa-vacio") {
             if (consulta.isNotBlank()) {
                 NxEmptyState(
@@ -190,18 +244,19 @@ internal fun LazyListScope.seccionEmpresa(
                 )
             } else {
                 val vacio = HerramientasRules.vacioPrestamosEmpresa(perfil, filtro, total)
-                NxEmptyState(title = vacio.titulo, subtitle = vacio.texto, icon = IconosModulo.Herramientas)
+                NxEmptyState(
+                    title = vacio.titulo,
+                    subtitle = vacio.texto,
+                    actionLabel = "Ver el historial".takeIf { total > 0 },
+                    onAction = { onFiltro(HerramientasRules.FiltroEmpresa.HISTORIAL) }.takeIf { total > 0 },
+                    icon = IconosModulo.Herramientas,
+                )
             }
         }
         return
     }
-    item(key = "empresa-cabecera") {
-        MoreCabecera(
-            titulo = filtro.etiqueta,
-            trailing = "${prestamos.size}",
-        )
-    }
-    items(prestamos, key = { "empresa-${it.id}" }) { prestamo ->
+    item(key = "empresa-lista") {
+      ListaDeHerramientas(prestamos) { prestamo ->
         TarjetaPrestamoEmpresa(
             prestamo = prestamo,
             hoy = hoy,
@@ -212,6 +267,7 @@ internal fun LazyListScope.seccionEmpresa(
             onRecibir = { onRecibir(prestamo) },
             onOtroCodigo = { onOtroCodigo(prestamo) },
         )
+      }
     }
 }
 
@@ -229,38 +285,51 @@ private fun TarjetaPrestamoEmpresa(
     onRecibir: () -> Unit,
     onOtroCodigo: () -> Unit,
 ) {
-    val devolver = HerramientasRules.fechaCorta(prestamo.expectedReturnDate)
-    val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)
-    MoreTarjeta {
-        Text(
-            HerramientasRules.tituloPrestamo(prestamo),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = NxColors.Slate,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            HerramientasRules.personaDe(prestamo),
-            style = MaterialTheme.typography.bodyMedium,
-            color = NxColors.Slate,
-        )
-        Text(
-            HerramientasRules.identificacionPrestamo(prestamo),
-            style = MaterialTheme.typography.labelMedium,
-            color = NxColors.Muted,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NxStatusChip(
-                HerramientasRules.etiquetaEstadoEmpresa(prestamo.status),
-                HerramientasRules.tonoEstado(prestamo.status).nx(),
+    val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.takeIf { HerramientasRules.estaAbierto(prestamo) }
+    FilaDeHerramienta {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                HerramientasRules.tituloPrestamo(prestamo),
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            plazo?.let { NxStatusChip(it, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx()) }
-        }
-        if (devolver.isNotEmpty()) {
-            Text("Devolver el $devolver", style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+            Text(
+                HerramientasRules.personaDe(prestamo),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Slate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                HerramientasRules.identificacionPrestamo(prestamo),
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            FilaDeChips {
+                NxStatusChip(
+                    HerramientasRules.etiquetaEstadoEmpresa(prestamo.status),
+                    HerramientasRules.tonoEstado(prestamo.status).nx(),
+                )
+                plazo?.let { NxStatusChip(it, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx()) }
+            }
+            listOfNotNull(
+                prestamo.damageDescription?.trim()?.takeIf { it.isNotEmpty() },
+                prestamo.adminNotes?.trim()?.takeIf { it.isNotEmpty() },
+            ).forEach { nota ->
+                Text(
+                    nota,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Slate,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(NxTone.Neutral.bg(), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
         }
         EvidenciaDelPrestamo(prestamo)
         accion?.let { hecha ->
@@ -299,11 +368,7 @@ internal fun LazyListScope.seccionInventario(
 ) {
     if (total > 6) {
         item(key = "inventario-buscar") {
-            NxSearchField(
-                value = consulta,
-                onValueChange = onBuscar,
-                placeholder = "Buscar por nombre, modelo, serie o código",
-            )
+            NxEncabezadoDeModulo(consulta = consulta, onConsulta = onBuscar, placeholderBusqueda = "Nombre, modelo, serie o código")
         }
     }
     if (piezas.isEmpty()) {
@@ -324,36 +389,43 @@ internal fun LazyListScope.seccionInventario(
         return
     }
     item(key = "inventario-cabecera") {
-        MoreCabecera(titulo = "Inventario", subtitulo = "En orden alfabético", trailing = "${piezas.size}")
+        MoreCabecera(
+            titulo = if (piezas.size == 1) "1 herramienta" else "${piezas.size} herramientas",
+            subtitulo = "Cada pieza y quién la trae",
+        )
     }
-    items(piezas, key = { "pieza-${it.id ?: it.hashCode()}" }) { pieza ->
-        MoreTarjeta {
-            Text(
-                HerramientasRules.tituloPieza(pieza),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                HerramientasRules.renglonesPieza(pieza).joinToString("\n").ifEmpty { "Sin identificación registrada" },
-                style = MaterialTheme.typography.labelMedium,
-                color = NxColors.Muted,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                HerramientasRules.quienLaTrae(pieza, prestamos, kits),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-            )
-            NxStatusChip(
-                HerramientasRules.etiquetaEstadoPieza(pieza.status),
-                HerramientasRules.tonoEstadoPieza(pieza.status).nx(),
-            )
-            if (onBorrar != null && pieza.id != null) {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onBorrar(pieza) }) {
-                    Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
+    item(key = "inventario-lista") {
+        ListaDeHerramientas(piezas) { pieza ->
+            val quien = HerramientasRules.quienLaTrae(pieza, prestamos, kits)
+            val (chip, tono) = HerramientasRules.chipDePieza(pieza, quien)
+            FilaDeHerramienta {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            HerramientasRules.tituloPieza(pieza),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = NxColors.Slate,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NxStatusChip(chip, tono.nx())
+                    }
+                    HerramientasRules.renglonesPieza(pieza).takeIf { it.isNotEmpty() }?.let { renglones ->
+                        Text(
+                            renglones.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NxColors.Muted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (quien != null) Text(quien, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                    if (onBorrar != null && pieza.id != null) {
+                        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onBorrar(pieza) }) {
+                            Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }
@@ -387,8 +459,8 @@ internal fun DialogoBorrarHerramienta(pieza: KitPiezaDto, onCerrar: () -> Unit, 
 internal sealed interface DialogoDeAlmacen {
     data class Entregar(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
     data class Recibir(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
-    data class RechazarPrestamo(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
-    data class RechazarRenovacion(val renovacion: RenovacionPendienteDto) : DialogoDeAlmacen
+    data class RevisarPrestamo(val prestamo: PrestamoHerramientaDto) : DialogoDeAlmacen
+    data class RevisarRenovacion(val renovacion: RenovacionPendienteDto) : DialogoDeAlmacen
 }
 
 @Composable
@@ -399,7 +471,9 @@ internal fun DialogoAlmacen(
     onCerrar: () -> Unit,
     onEntregar: (PrestamoHerramientaDto, String?, List<GeoPhoto>) -> Unit,
     onRecibir: (PrestamoHerramientaDto, EvidenciaPrestamoRules.Condicion, String?, List<GeoPhoto>) -> Unit,
+    onAprobarPrestamo: (PrestamoHerramientaDto) -> Unit,
     onRechazarPrestamo: (PrestamoHerramientaDto, String) -> Unit,
+    onAprobarRenovacion: (RenovacionPendienteDto) -> Unit,
     onRechazarRenovacion: (RenovacionPendienteDto, String) -> Unit,
 ) {
     when (dialogo) {
@@ -422,29 +496,29 @@ internal fun DialogoAlmacen(
             onRecibir = { condicion, descripcion, fotos -> onRecibir(dialogo.prestamo, condicion, descripcion, fotos) },
             onCerrar = onCerrar,
         )
-        is DialogoDeAlmacen.RechazarPrestamo -> DialogoConTexto(
-            titulo = "Rechazar préstamo",
-            explicacion = "${HerramientasRules.tituloPrestamo(dialogo.prestamo)} para " +
-                "${HerramientasRules.personaDe(dialogo.prestamo)}. Este motivo lo verá en su préstamo.",
-            etiquetaCampo = "¿Por qué?",
-            confirmar = "Rechazar",
-            listo = HerramientasRules::motivoValido,
+        is DialogoDeAlmacen.RevisarPrestamo -> HojaRevisarSolicitud(
+            titulo = "Revisar préstamo",
+            pieza = HerramientasRules.tituloPrestamo(dialogo.prestamo),
+            persona = HerramientasRules.personaDe(dialogo.prestamo),
+            datos = HerramientasRules.datosDeRevision(dialogo.prestamo),
+            motivo = dialogo.prestamo.reason,
             enviando = enviando,
             error = error,
             onCerrar = onCerrar,
-            onConfirmar = { texto -> onRechazarPrestamo(dialogo.prestamo, texto) },
+            onAprobar = { onAprobarPrestamo(dialogo.prestamo) },
+            onRechazar = { texto -> onRechazarPrestamo(dialogo.prestamo, texto) },
         )
-        is DialogoDeAlmacen.RechazarRenovacion -> DialogoConTexto(
-            titulo = "Rechazar más plazo",
-            explicacion = "${HerramientasRules.nombreRenovacion(dialogo.renovacion)} de " +
-                "${HerramientasRules.quienPideRenovacion(dialogo.renovacion)}. Se le avisa que no se aprobó.",
-            etiquetaCampo = "¿Por qué?",
-            confirmar = "Rechazar",
-            listo = HerramientasRules::motivoValido,
+        is DialogoDeAlmacen.RevisarRenovacion -> HojaRevisarSolicitud(
+            titulo = "Revisar prórroga",
+            pieza = HerramientasRules.nombreRenovacion(dialogo.renovacion),
+            persona = HerramientasRules.quienPideRenovacion(dialogo.renovacion),
+            datos = HerramientasRules.datosDeRevision(dialogo.renovacion),
+            motivo = dialogo.renovacion.renewalReason,
             enviando = enviando,
             error = error,
             onCerrar = onCerrar,
-            onConfirmar = { texto -> onRechazarRenovacion(dialogo.renovacion, texto) },
+            onAprobar = { onAprobarRenovacion(dialogo.renovacion) },
+            onRechazar = { texto -> onRechazarRenovacion(dialogo.renovacion, texto) },
         )
     }
 }
@@ -457,67 +531,29 @@ internal fun DialogoReportarDanio(
     onCerrar: () -> Unit,
     onConfirmar: (String) -> Unit,
 ) {
-    DialogoConTexto(
-        titulo = "Reportar daño",
-        explicacion = "$pieza. Cuenta qué le pasó: almacén lo revisa y dictamina.",
-        etiquetaCampo = "¿Qué le pasó?",
-        confirmar = "Reportar",
-        listo = HerramientasRules::motivoValido,
-        enviando = enviando,
-        error = error,
-        onCerrar = onCerrar,
-        onConfirmar = onConfirmar,
-    )
-}
-
-/** Un diálogo con una explicación y, si hace falta, un campo. Mientras falle se queda abierto. */
-@Composable
-private fun DialogoConTexto(
-    titulo: String,
-    explicacion: String,
-    etiquetaCampo: String?,
-    confirmar: String,
-    listo: (String) -> Boolean,
-    enviando: Boolean,
-    error: String?,
-    onCerrar: () -> Unit,
-    onConfirmar: (String) -> Unit,
-    maximo: Int = 500,
-) {
     var texto by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        title = {
-            Text(
-                titulo,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(explicacion, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-                etiquetaCampo?.let { etiqueta ->
-                    OutlinedTextField(
-                        value = texto,
-                        onValueChange = { texto = it.take(maximo) },
-                        label = { Text(etiqueta) },
-                        enabled = !enviando,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Reportar daño",
+        etiquetaAccion = if (enviando) "Enviando…" else "Reportar",
+        onAccion = { onConfirmar(texto) },
+        accionHabilitada = !enviando && HerramientasRules.motivoValido(texto),
+        accionCargando = enviando,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(pieza, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text("Almacén lo revisa y decide si se repara o se cambia.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
-        },
-        confirmButton = {
-            MoreBoton(
-                onClick = { onConfirmar(texto) },
-                enabled = !enviando && listo(texto),
-                modifier = Modifier.heightIn(min = AlturaToque),
-            ) { Text(if (enviando) "Enviando…" else confirmar, fontWeight = FontWeight.SemiBold) }
-        },
-        dismissButton = {
-            TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }
-        },
-    )
+            OutlinedTextField(
+                value = texto,
+                onValueChange = { texto = it.take(500) },
+                label = { Text("¿Qué le pasó?") },
+                enabled = !enviando,
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        }
+    }
 }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,20 +32,20 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Herramientas (`/erp/almacen/herramientas`) en el teléfono. La misma pantalla, con lo que le toca a
@@ -108,9 +107,9 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
         )
     }
     val porAprobar = remember(state.empresa) { HerramientasRules.porAprobar(state.empresa) }
-    // A Iván lo que espera aprobación ya le sale en su pestaña; a dirección, todo lo abierto.
+    // A quien administra lo que espera aprobación le sale arriba, en «Por aprobar»; a dirección, todo junto.
     val baseEmpresa = remember(state.empresa, perfil) {
-        if (HerramientasRules.puedeOperar(perfil)) HerramientasRules.porOperar(state.empresa) else state.empresa
+        if (HerramientasRules.puedeOperar(perfil)) HerramientasRules.sinPorAprobar(state.empresa) else state.empresa
     }
     val empresaVisibles = remember(baseEmpresa, filtroEmpresa, consulta, hoy) {
         HerramientasRules.ordenarPrestamos(
@@ -139,14 +138,6 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                     vistas.map { opcion ->
                         MorePastilla(
                             etiqueta = opcion.etiqueta,
-                            conteo = when (opcion) {
-                                HerramientasRules.Vista.KIT -> HerramientasRules.kitActivo(state.kit).size
-                                HerramientasRules.Vista.PRESTAMOS ->
-                                    state.prestamos.count { HerramientasRules.estaAbierto(it) }
-                                HerramientasRules.Vista.POR_APROBAR -> porAprobar.size + state.renovaciones.size
-                                HerramientasRules.Vista.EMPRESA -> baseEmpresa.size
-                                HerramientasRules.Vista.INVENTARIO -> state.inventario.size
-                            }.takeIf { state.cargado },
                             seleccionada = opcion == vista,
                             onClick = { vm.cambiarVista(opcion) },
                         )
@@ -215,26 +206,31 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         consulta = consulta,
                         hoy = hoy,
                         ahora = ahora,
+                        hayVencidos = state.prestamos.any { HerramientasRules.estaVencido(it, hoy) },
+                        onPedir = {
+                            vm.limpiarAccionError()
+                            pidiendo = true
+                        },
                         onFiltro = vm::cambiarFiltro,
                         onBuscar = vm::buscar,
                         onRenovar = { renovando = it },
                     )
 
-                    HerramientasRules.Vista.POR_APROBAR -> seccionPorAprobar(
-                        prestamos = porAprobar,
-                        renovaciones = state.renovaciones,
-                        hoy = hoy,
-                        enviando = state.enviando,
-                        onAprobarPrestamo = vm::aprobarPrestamo,
-                        onAprobarRenovacion = vm::aprobarRenovacion,
-                        onRechazar = { dialogoAlmacen = it },
-                    )
-
-                    HerramientasRules.Vista.EMPRESA -> seccionEmpresa(
+                    HerramientasRules.Vista.EMPRESA -> {
+                        val hayPorAprobar = HerramientasRules.puedeOperar(perfil) &&
+                            filtroEmpresa == HerramientasRules.FiltroEmpresa.ABIERTOS && consulta.isBlank() &&
+                            (porAprobar.isNotEmpty() || state.renovaciones.isNotEmpty())
+                        if (hayPorAprobar) {
+                            bloquePorAprobar(porAprobar, state.renovaciones, state.enviando, onRevisar = {
+                                vm.limpiarAccionError()
+                                dialogoAlmacen = it
+                            })
+                        }
+                        seccionEmpresa(
                         prestamos = empresaVisibles,
                         perfil = perfil,
                         filtro = filtroEmpresa,
-                        total = baseEmpresa.size,
+                        total = state.empresa.size,
                         consulta = consulta,
                         hoy = hoy,
                         ahora = ahora,
@@ -244,7 +240,11 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         onEntregar = { dialogoAlmacen = DialogoDeAlmacen.Entregar(it) },
                         onRecibir = { dialogoAlmacen = DialogoDeAlmacen.Recibir(it) },
                         onOtroCodigo = vm::generarOtroCodigo,
-                    )
+                        resumen = HerramientasRules.resumenPrestamos(state.empresa, hoy),
+                        hayVencidos = state.empresa.any { HerramientasRules.estaVencido(it, hoy) },
+                        hayPorAprobar = hayPorAprobar,
+                        )
+                    }
 
                     HerramientasRules.Vista.INVENTARIO -> seccionInventario(
                         piezas = inventarioVisible,
@@ -261,7 +261,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
 
         }
 
-        // Un solo botón principal, donde alcanza el pulgar. Cambia con la pestaña.
+        // La acción de la pestaña: el «+» de la barra. Cambia con ella.
         principal?.let { boton ->
             MoreFab(
                 text = boton.etiqueta,
@@ -335,6 +335,8 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
             onRecibir = { p, condicion, descripcion, fotos ->
                 vm.recibir(p, condicion, descripcion, fotos) { dialogoAlmacen = null }
             },
+            onAprobarPrestamo = { p -> vm.aprobarPrestamo(p) { dialogoAlmacen = null } },
+            onAprobarRenovacion = { r -> vm.aprobarRenovacion(r) { dialogoAlmacen = null } },
             onRechazarPrestamo = { p, motivo -> vm.rechazarPrestamo(p, motivo) { dialogoAlmacen = null } },
             onRechazarRenovacion = { r, motivo -> vm.rechazarRenovacion(r, motivo) { dialogoAlmacen = null } },
         )
@@ -390,19 +392,15 @@ private fun LazyListScope.seccionKit(
 ) {
     if (resumen != null) {
         item(key = "kit-resumen") {
-            MoreTarjeta {
-                Text("Tu kit necesita atención", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                Text(
-                    resumen,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = NxColors.DangerText,
-                )
-                Text(
-                    "Aquí lo reportas; el dictamen de un daño lo da almacén.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NxColors.Muted,
-                )
-            }
+            // Un solo aviso arriba (ámbar: pide atención, no es una alarma); cada fila dice cuál es.
+            NxAlertBanner(
+                NxAlert(
+                    id = "kit-atencion",
+                    title = "Tu kit necesita atención",
+                    subtitle = "$resumen. Almacén revisa cada daño reportado y decide qué sigue.",
+                    tone = NxTone.Warning,
+                ),
+            )
         }
     }
 
@@ -411,7 +409,7 @@ private fun LazyListScope.seccionKit(
             NxEmptyState(
                 title = "No traes herramienta asignada",
                 subtitle = "Tu kit está vacío: nadie te ha asignado una herramienta de forma " +
-                    "permanente. Si necesitas una, pídela prestada.",
+                    "permanente. Si necesitas una para un trabajo, pídela prestada.",
                 actionLabel = if (hayPrestamos) "Ver mis préstamos" else null,
                 onAction = if (hayPrestamos) onVerPrestamos else null,
                 icon = IconosModulo.Herramientas,
@@ -422,12 +420,13 @@ private fun LazyListScope.seccionKit(
 
     item(key = "kit-cabecera") {
         MoreCabecera(
-            titulo = "Mi kit",
-            trailing = "${kit.size}",
+            titulo = if (kit.size == 1) "1 herramienta asignada" else "${kit.size} herramientas asignadas",
         )
     }
-    items(kit, key = { "kit-${it.id}" }) { asignacion ->
-        TarjetaKit(asignacion = asignacion, hoy = hoy, onReportar = { onReportar(asignacion) })
+    item(key = "kit-lista") {
+        ListaDeHerramientas(kit) { asignacion ->
+            TarjetaKit(asignacion = asignacion, hoy = hoy, onReportar = { onReportar(asignacion) })
+        }
     }
 }
 
@@ -445,6 +444,8 @@ private fun LazyListScope.seccionPrestamos(
     consulta: String,
     hoy: LocalDate,
     ahora: Instant,
+    hayVencidos: Boolean,
+    onPedir: () -> Unit,
     onFiltro: (HerramientasRules.FiltroPrestamo) -> Unit,
     onBuscar: (String) -> Unit,
     onRenovar: (PrestamoHerramientaDto) -> Unit,
@@ -452,11 +453,11 @@ private fun LazyListScope.seccionPrestamos(
     if (resumen != null) {
         item(key = "prestamos-resumen") {
             MoreTarjeta {
-                Text("Tienes prestado", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                Text("Lo que tienes prestado", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
                 Text(
                     resumen,
                     style = MaterialTheme.typography.titleMedium,
-                    color = NxColors.Slate,
+                    color = if (hayVencidos) NxColors.DangerText else NxColors.Slate,
                 )
             }
         }
@@ -497,6 +498,8 @@ private fun LazyListScope.seccionPrestamos(
                 else -> NxEmptyState(
                     title = HerramientasRules.VACIO_MIS_PRESTAMOS.titulo,
                     subtitle = HerramientasRules.VACIO_MIS_PRESTAMOS.texto,
+                    actionLabel = HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO.etiqueta,
+                    onAction = onPedir,
                     icon = IconosModulo.Herramientas,
                 )
             }
@@ -504,18 +507,14 @@ private fun LazyListScope.seccionPrestamos(
         return
     }
 
-    item(key = "prestamos-cabecera") {
-        MoreCabecera(
-            titulo = filtro.etiqueta,
-            trailing = "${prestamos.size}",
-        )
-    }
-    items(prestamos, key = { "prestamo-${it.id}" }) { prestamo ->
-        TarjetaPrestamo(
-            prestamo = prestamo,
-            hoy = hoy,
-            ahora = ahora,
-            onRenovar = { onRenovar(prestamo) },
-        )
+    item(key = "prestamos-lista") {
+        ListaDeHerramientas(prestamos) { prestamo ->
+            TarjetaPrestamo(
+                prestamo = prestamo,
+                hoy = hoy,
+                ahora = ahora,
+                onRenovar = { onRenovar(prestamo) },
+            )
+        }
     }
 }

@@ -250,7 +250,11 @@ struct HerramientasView: View {
                     accion: vm.perfil == .administra ? HerramientasReglas.accionDePrestamo(prestamo) : nil,
                     enviando: vm.estado.enviando,
                     onAccion: { accion in
-                        abrir(accion == .entregar ? .entregar(prestamo) : .recibir(prestamo))
+                        switch accion {
+                        case .entregar: abrir(.entregar(prestamo))
+                        case .recibir: abrir(.recibir(prestamo))
+                        case .nuevoCodigo: Task { await vm.generarOtroCodigo(prestamo) }
+                        }
                     }
                 )
             }

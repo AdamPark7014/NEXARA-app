@@ -3,7 +3,6 @@ package mx.nexara.mobile.nativeapp.data.tools
 import android.content.Context
 import java.time.LocalDate
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
@@ -12,8 +11,6 @@ import mx.nexara.mobile.nativeapp.data.api.HerramientasApi
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PedirPrestamoBody
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 import mx.nexara.mobile.nativeapp.data.api.PedirRenovacionBody
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RechazarPrestamoBody
@@ -24,6 +21,8 @@ import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.data.api.textoMultipart
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 
 /**
  * Herramientas de Core: lo que traigo asignado (el kit), lo que tengo prestado y, para dirección e
@@ -166,15 +165,7 @@ class HerramientasRepository(context: Context) {
     }
 
     suspend fun cargarEmpresa(conRenovaciones: Boolean): DatosEmpresa = coroutineScope {
-        val prestamos = async {
-            runCatching {
-                coroutineScope {
-                    HerramientasRules.ESTADOS_ABIERTOS.map { estado ->
-                        async { api.prestamosPorEstado(estado) }
-                    }.awaitAll().flatten()
-                }
-            }
-        }
+        val prestamos = async { runCatching { api.prestamosDeLaEmpresa() } }
         val renovaciones = async {
             if (conRenovaciones) runCatching { api.renovacionesPendientes() } else Result.success(emptyList())
         }

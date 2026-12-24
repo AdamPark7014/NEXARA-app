@@ -127,6 +127,8 @@ servicios/tickets
 stock/alerts/low-stock
 stock/levels
 stock/movements
+tool-requests
+tool-requests/kits/users
 tool-requests/destinos
 tool-requests/inventory
 tool-requests/kits/my
