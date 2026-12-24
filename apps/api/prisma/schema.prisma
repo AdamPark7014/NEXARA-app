@@ -3918,6 +3918,9 @@ enum NotificationType {
   SERVICIO_TIEMPO_VENCIDO
   /// Le asignaron un ticket de servicio (24-12).
   SERVICIO_ASIGNADO
+  /// Alguien pide corregir algo que ya no puede deshacer solo (24-12-2026), y la respuesta.
+  CORRECCION_SOLICITADA
+  CORRECCION_RESUELTA
 }
 
 model Notification {
@@ -10213,6 +10216,40 @@ model MotivoAviso {
   @@index([userId, fecha])
   @@index([companyId, estado, fecha])
   @@map("motivos_aviso")
+}
+
+/// «Corregir» (24-12-2026): lo que una persona pide arreglar cuando ya no lo puede deshacer sola (reabrir su salida,
+/// una hora mal, un vehículo devuelto por error…). Quien la decide la aplica con sus propios permisos; el motivo y el
+/// resultado quedan aquí y en `audit_logs`. Sin llaves foráneas: el registro corregido puede dejar de existir.
+model SolicitudCorreccion {
+  id            Int       @id @default(autoincrement())
+  companyId     Int
+  /// Quien la pidió.
+  personaId     Int
+  /// `asistencia` | `comida` | `actividad` | `vehiculo` | `herramienta` | `ticket` | `reunion`
+  modulo        String    @db.VarChar(20)
+  /// Id del registro, o el día (`AAAA-MM-DD`) en asistencia y comida.
+  registro      String    @db.VarChar(40)
+  clave         String    @db.VarChar(60)
+  /// Lo que se lee en la bandeja: «Reabrir su salida de las 18:02».
+  titulo        String    @db.VarChar(200)
+  /// Lo que llenó la persona ({ hora, fecha }).
+  datos         Json?
+  motivo        String    @db.VarChar(400)
+  /// A quiénes les toca decidir. Dirección siempre puede.
+  decidenIds    Int[]     @default([])
+  /// PENDIENTE | APLICADA | RECHAZADA | CANCELADA
+  estado        String    @default("PENDIENTE") @db.VarChar(12)
+  /// Después de esto ya no se puede aplicar (reabrir una salida solo vale el mismo día).
+  venceAt       DateTime?
+  decididoPorId Int?
+  decididoAt    DateTime?
+  respuesta     String?   @db.VarChar(400)
+  createdAt     DateTime  @default(now())
+
+  @@index([companyId, estado, createdAt])
+  @@index([personaId, modulo, registro])
+  @@map("solicitudes_correccion")
 }
 
 /// «Cuando no esté» (04-12-2026): quien aprueba (`delegadorId`) cede sus aprobaciones del flujo a otra persona

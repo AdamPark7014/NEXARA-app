@@ -258,6 +258,9 @@ extension DemoStore {
             if cuerpo.isEmpty { for (clave, valor) in multipartFields(body) { cuerpo[clave] = valor } }
             let r = routeServicios(method: method, parts: parts, json: cuerpo)
             return reply(r.payload, status: r.status)
+        case "correcciones":
+            // «Corregir» de cada módulo (`DemoFixtures+Correcciones`).
+            return reply(routeCorrecciones(method: method, parts: parts))
         case "operativo":
             let r = routeOperativo(method: method, parts: parts, json: json)
             return reply(r.payload, status: r.status)

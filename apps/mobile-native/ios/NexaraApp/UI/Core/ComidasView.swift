@@ -178,6 +178,16 @@ struct ComidasView: View {
                     NxLoadingState(text: "Cargando tu comida…")
                 }
 
+                if !isCeo, let myDay, myDay.debeRegistrar {
+                    CorregirBoton(
+                        modulo: .comida,
+                        registro: AttendanceClock.today(),
+                        dias: CorregirReglas.dias(hoy: AttendanceClock.today()),
+                        etiqueta: "Corregir mi comida",
+                        onHecho: { Task { await load() } }
+                    )
+                }
+
                 if let team, team.hasTeam {
                     teamSection(team)
                 } else if let teamError, isCeo {
@@ -517,6 +527,11 @@ struct ComidasView: View {
                 ForEach(rows) { row in
                     LunchTeamRowCard(
                         row: row,
+                        // Quien decide sobre las comidas de su gente también las corrige.
+                        registroCorregible: team.decide == false
+                            ? nil
+                            : "\(FieldOpsDayRepository.dayString(effectiveFecha)):\(row.userId)",
+                        onCorregido: { Task { await loadTeam() } },
                         onReview: { record, decision in
                             review = LunchReviewRequest(row: row, record: record, decision: decision)
                         },
@@ -598,6 +613,9 @@ private struct LunchPhotoThumb: View {
 
 private struct LunchTeamRowCard: View {
     let row: LunchTeamRow
+    /// `AAAA-MM-DD:persona`; `nil` = solo mira.
+    let registroCorregible: String?
+    let onCorregido: () -> Void
     let onReview: (LunchRecord, String) -> Void
     let onPhoto: (CorePhotoItem) -> Void
 
@@ -608,6 +626,9 @@ private struct LunchTeamRowCard: View {
             header
             if let record = row.registro {
                 recordDetail(record)
+                if let registroCorregible {
+                    CorregirBoton(modulo: .comida, registro: registroCorregible, alAbrir: true, onHecho: onCorregido)
+                }
             }
         }
         // Una sola señal de estado por tarjeta: los chips de arriba. Sin borde de color.

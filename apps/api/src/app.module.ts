@@ -44,6 +44,7 @@ import { AttendanceModule } from './attendance/attendance.module';
 import { HorarioModule } from './attendance/horario/horario.module.js';
 import { GuardiasModule } from './guardias/guardias.module.js';
 import { FestivosModule } from './festivos/festivos.module.js';
+import { CorreccionesModule } from './correcciones/correcciones.module.js';
 import { DeshacerModule } from './deshacer/deshacer.module.js';
 import { SupervisionModule } from './supervision/supervision.module.js';
 import { DesempenoModule } from './desempeno/desempeno.module.js';
@@ -154,6 +155,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     GuardiasModule,
     FestivosModule,
     DeshacerModule,
+    CorreccionesModule,
     SupervisionModule,
     DesempenoModule,
     PerfilUnicoModule,

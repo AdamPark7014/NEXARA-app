@@ -279,6 +279,8 @@ final class ApiClient {
            path.hasSuffix("/correccion") || path.hasSuffix("/deshacer-salida") || path.hasSuffix("/quitar-entrada") {
             return true
         }
+        // «Corregir» de cada módulo: la API decide en el momento si todavía se puede (Android `SOLO_EN_LINEA`).
+        if path.hasPrefix("correcciones/") { return true }
         // Mover el paso atrás con fotos encoladas las dejaría en el paso equivocado.
         if path.hasSuffix("/volver-paso") { return true }
         // Aplicar un formato necesita la respuesta: dice cuáles actividades quedaron.

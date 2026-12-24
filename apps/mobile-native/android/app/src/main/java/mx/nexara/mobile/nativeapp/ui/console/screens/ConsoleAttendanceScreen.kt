@@ -5,6 +5,9 @@ import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxLlamarIcono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import android.app.Application
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirRules
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -997,6 +1000,15 @@ private fun EquipoTab(
             item { MiJornadaCard(vm = vm, state = state, esHoy = esHoy, ahoraMs = ahoraMs, onTerminarActividad = onTerminarActividad) }
             // A1 «Obra»: lo trabajado de la semana, a la vista debajo de la jornada.
             if (state.semana.isNotEmpty()) item(key = "mi-semana") { HistorialSemanaCard(state.semana) }
+            item(key = "corregir-jornada") {
+                CorregirBoton(
+                    modulo = ModuloCorreccion.ASISTENCIA,
+                    registro = hoyIso(),
+                    dias = CorregirRules.dias(hoyIso()),
+                    etiqueta = "Corregir mi jornada",
+                    onHecho = { vm.refresh() },
+                )
+            }
             // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
             MotivosAvisoRules.avisoDelDia(
                 esHoy = esHoy,

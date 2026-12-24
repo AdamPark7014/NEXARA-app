@@ -218,6 +218,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         onFiltro = vm::cambiarFiltro,
                         onBuscar = vm::buscar,
                         onRenovar = { renovando = it },
+                        onCorregido = { vm.refrescar() },
                     )
 
                     HerramientasRules.Vista.POR_APROBAR -> seccionPorAprobar(
@@ -244,6 +245,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         onEntregar = { dialogoAlmacen = DialogoDeAlmacen.Entregar(it) },
                         onRecibir = { dialogoAlmacen = DialogoDeAlmacen.Recibir(it) },
                         onOtroCodigo = vm::generarOtroCodigo,
+                        onCorregido = { vm.refrescar() },
                     )
 
                     HerramientasRules.Vista.INVENTARIO -> seccionInventario(
@@ -448,6 +450,7 @@ private fun LazyListScope.seccionPrestamos(
     onFiltro: (HerramientasRules.FiltroPrestamo) -> Unit,
     onBuscar: (String) -> Unit,
     onRenovar: (PrestamoHerramientaDto) -> Unit,
+    onCorregido: (() -> Unit)? = null,
 ) {
     if (resumen != null) {
         item(key = "prestamos-resumen") {
@@ -516,6 +519,7 @@ private fun LazyListScope.seccionPrestamos(
             hoy = hoy,
             ahora = ahora,
             onRenovar = { onRenovar(prestamo) },
+            onCorregido = onCorregido,
         )
     }
 }

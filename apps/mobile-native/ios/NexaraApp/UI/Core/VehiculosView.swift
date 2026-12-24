@@ -200,7 +200,8 @@ struct VehiculosView: View {
                     AsignacionActivaCard(
                         activa: activa,
                         onAccion: { abrirChecklist($0) },
-                        onGasolina: { gasolina = $0 }
+                        onGasolina: { gasolina = $0 },
+                        onCorregido: { Task { await cargar() } }
                     )
                 }
                 if !datos.solicitudes.isEmpty {
@@ -209,7 +210,9 @@ struct VehiculosView: View {
                             if indice > 0 { NxAgrupadaDivisor() }
                             SolicitudVehiculoRow(
                                 solicitud: solicitud,
-                                onCancelar: SolicitudPropiaRules.puedeCancelarVehiculo(solicitud) ? { cancelando = solicitud } : nil
+                                onCancelar: SolicitudPropiaRules.puedeCancelarVehiculo(solicitud) ? { cancelando = solicitud } : nil,
+                                // La que está en uso ya trae su botón arriba.
+                                onCorregido: enUso(solicitud) ? nil : { Task { await cargar() } }
                             )
                         }
                     }
@@ -255,6 +258,11 @@ struct VehiculosView: View {
             await cargar()
             await cargarInterruptor(forzar: true)
         }
+    }
+
+    private func enUso(_ solicitud: SolicitudResumen) -> Bool {
+        guard let activa = datos.activa else { return false }
+        return !activa.esInventario && activa.id == solicitud.id
     }
 
     /// Abre salida o regreso. Si todavía no se sabe si la captura guiada está prendida, se pregunta antes: abrir el
@@ -343,6 +351,7 @@ private struct AsignacionActivaCard: View {
     let activa: AsignacionActiva
     let onAccion: (ChecklistRequest) -> Void
     let onGasolina: (GasolinaRequest) -> Void
+    let onCorregido: () -> Void
 
     private var nombre: String {
         let partes = [activa.vehiculo?.nombre ?? "", activa.vehiculo?.placas ?? ""]
@@ -463,6 +472,10 @@ private struct AsignacionActivaCard: View {
                     }
                 }
                 .padding(.top, NxSpacing.s)
+            }
+            if activa.id > 0, !activa.esInventario, !activa.requiereSalida {
+                CorregirBoton(modulo: .vehiculo, registro: String(activa.id), onHecho: onCorregido)
+                    .frame(maxWidth: .infinity)
             }
         }
     }
@@ -614,6 +627,9 @@ private struct SolicitudVehiculoRow: View {
     let solicitud: SolicitudResumen
     /// «Cancelar solicitud» (tanda 2, 20-12-2026): solo en las pendientes; `nil` no dibuja el botón.
     var onCancelar: (() -> Void)? = nil
+    var onCorregido: (() -> Void)? = nil
+
+    private var cancelada: Bool { solicitud.estatusAprobacion.uppercased().hasPrefix("CANCELAD") }
 
     private var tono: NxTone {
         switch solicitud.estatusAprobacion.uppercased() {
@@ -668,6 +684,16 @@ private struct SolicitudVehiculoRow: View {
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.bottom, 12)
+            }
+            if let onCorregido, solicitud.id > 0, !cancelada {
+                CorregirBoton(
+                    modulo: .vehiculo,
+                    registro: String(solicitud.id),
+                    version: "\(solicitud.estatusAprobacion)-\(solicitud.entregaEstatus)",
+                    onHecho: onCorregido
+                )
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 4)
             }
         }
     }

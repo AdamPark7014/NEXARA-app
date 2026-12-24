@@ -989,6 +989,82 @@ export class ToolRequestsService {
     });
   }
 
+  /**
+   * Deshacer una entrega, una devolución o un rechazo capturados por error (24-12-2026). Solo quien administra
+   * herramientas; la fila de antes queda en `audit_logs`.
+   * - Entrega: vuelve a «Lista para entregar» y la pieza, a disponible. - Devolución: vuelve a «En uso», si la pieza no
+   *   salió ya con otra persona. - Rechazo: vuelve a esperar respuesta.
+   */
+  async deshacerMovimiento(
+    id: number,
+    que: 'entrega' | 'devolucion' | 'rechazo',
+    actor: { id: number; email?: string | null },
+    motivo: string,
+    companyId?: number | null,
+  ) {
+    assertCanManageTools(actor.email);
+    const request: any = await this.findById(id, companyId);
+    const esperado = que === 'entrega' ? ['IN_USE'] : que === 'devolucion' ? ['RETURNED', 'DAMAGED'] : ['REJECTED'];
+    if (!esperado.includes(request.status)) throw new BadRequestException('Ese préstamo ya cambió: actualiza la pantalla');
+    const itemId: number | null = request.inventoryItemId ?? null;
+    const data: Prisma.ToolRequestUncheckedUpdateManyInput =
+      que === 'entrega'
+        ? {
+            status: 'APPROVED',
+            deliveryDate: null,
+            pickedUpAt: null,
+            pickedUpById: null,
+            deliveredById: null,
+            deliveryPhotos: Prisma.DbNull,
+            // El código de recogida vuelve a servir: quizá ya venció mientras estuvo «entregada».
+            ...(request.pickupCode ? { pickupExpiresAt: vencimientoPickup(new Date()) } : {}),
+          }
+        : que === 'devolucion'
+          ? {
+              status: 'IN_USE',
+              returnDate: null,
+              returnCondition: null,
+              returnPhotos: Prisma.DbNull,
+              returnNotes: null,
+              damageDescription: null,
+              damagePhotoUrl: null,
+              receivedById: null,
+            }
+          : { status: 'PENDING', approvedBy: null, adminNotes: null };
+
+    await this.prisma.$transaction(async (tx) => {
+      const pieza = itemId
+        ? await tx.toolInventoryItem.findFirst({ where: { id: itemId, ...companyWhere(request.companyId) }, select: { status: true, retiredReason: true } })
+        : null;
+      if (que === 'devolucion' && itemId) {
+        const otra = await tx.toolRequest.count({ where: { inventoryItemId: itemId, id: { not: id }, status: { in: ['APPROVED', 'IN_USE'] } } });
+        if (otra || pieza?.status === 'ASSIGNED') {
+          throw new BadRequestException('La herramienta ya está apartada o prestada a otra persona: no se puede deshacer la devolución');
+        }
+      }
+      const r = await tx.toolRequest.updateMany({ where: { id, status: request.status }, data });
+      if (!r.count) throw new BadRequestException('Ese préstamo acaba de cambiar: actualiza la pantalla');
+      if (itemId && que === 'entrega') {
+        await tx.toolInventoryItem.updateMany({ where: { id: itemId, status: 'ASSIGNED' }, data: { status: 'AVAILABLE' } });
+      }
+      if (itemId && que === 'devolucion') {
+        await tx.toolInventoryItem.update({ where: { id: itemId }, data: { status: 'ASSIGNED', retiredReason: null } });
+      }
+      await tx.auditLog.create({
+        data: {
+          entityType: 'tool_request',
+          entityId: id,
+          action: `${que}_deshecha`.replace('rechazo_deshecha', 'rechazo_deshecho'),
+          previousData: JSON.parse(JSON.stringify({ request, pieza })),
+          changes: { motivo, que },
+          userId: actor.id,
+          companyId: request.companyId,
+          source: 'correccion',
+        },
+      });
+    });
+  }
+
   async delete(id: number, companyId?: number | null) {
     await this.findById(id, companyId);
     return this.prisma.toolRequest.delete({

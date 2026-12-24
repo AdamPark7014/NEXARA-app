@@ -70,6 +70,7 @@ import { ContrasenaPropiaService } from './contrasena-propia.service.js';
   ],
   // Nómina calcula las horas del periodo con el mismo módulo que ve el jefe en los
   // indicadores. Si fueran dos cálculos distintos, tarde o temprano darían distinto.
-  exports: [KpisEquipoService],
+  // «Corregir» regresa evidencias a revisión con la misma regla de la bandeja de revisión.
+  exports: [KpisEquipoService, MyActivitiesService],
 })
 export class MeModule {}

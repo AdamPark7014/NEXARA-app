@@ -47,6 +47,8 @@ import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -462,6 +464,13 @@ fun ActivityDetailScreen(
                     scope.launch { snackbarHostState.showSnackbar(mensaje) }
                 },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            CorregirBoton(
+                modulo = ModuloCorreccion.ACTIVIDAD,
+                registro = detail.id.toString(),
+                version = "$recarga-${detail.estatus}",
+                onHecho = { recarga++ },
+                modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp),
             )
 
             TabRow(

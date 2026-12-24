@@ -148,6 +148,8 @@ class OfflineHttpInterceptor(
             // «Deshacer» vale segundos (y el de la salida, 10 minutos): encolado, caería cuando ya no
             // aplica. `/deshacer` cubre los dos.
             "/deshacer",
+            // «Corregir» de cada módulo: la API decide en el momento si todavía se puede.
+            "/correcciones/",
             // Es opcional: sin señal se dice y ya; no vale la pena una cola.
             "/tiempo-dicho",
             // Mover el paso atrás con fotos encoladas las dejaría en el paso equivocado.

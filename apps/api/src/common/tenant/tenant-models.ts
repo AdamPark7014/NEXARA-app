@@ -183,6 +183,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'ReglaNuevaConteo',
   // Motivos de los avisos insistentes (03-12-2026).
   'MotivoAviso',
+  'SolicitudCorreccion',
   // «Cuando no esté» (04-12-2026): delegación de aprobaciones.
   'DelegacionAprobacion',
 ]);

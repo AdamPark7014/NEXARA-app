@@ -73,6 +73,7 @@ object ServicioPortalRules {
         "REABIERTO_CLIENTE" to "Lo regresaste",
         "CERRAR" to "Cerrado",
         "REABRIR" to "Reabierto",
+        "CORRECCION" to "Corregido",
         "CANCELAR" to "Cancelado",
     )
 

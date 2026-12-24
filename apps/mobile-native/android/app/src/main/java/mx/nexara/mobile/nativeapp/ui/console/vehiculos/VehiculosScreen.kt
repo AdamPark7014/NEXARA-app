@@ -13,6 +13,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
@@ -244,7 +246,7 @@ fun VehiculosScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             accesoRevision?.invoke()
                             state.activa?.let { activa ->
-                                AsignacionActivaCard(activa = activa, onAccion = vm::abrirChecklist, onGasolina = vm::abrirGasolina)
+                                AsignacionActivaCard(activa = activa, onAccion = vm::abrirChecklist, onGasolina = vm::abrirGasolina, onCorregido = { vm.load(refresh = true) })
                             }
                         }
                     }
@@ -294,12 +296,20 @@ fun VehiculosScreen(
                         activa = activa,
                         onAccion = vm::abrirChecklist,
                         onGasolina = vm::abrirGasolina,
+                        onCorregido = { vm.load(refresh = true) },
                     )
                 }
             }
             if (state.solicitudes.isNotEmpty()) {
                 item { NxSectionHeader(title = "Mis solicitudes") }
-                items(state.solicitudes, key = { it.id ?: 0L }) { s -> SolicitudRow(s, onCancelar = { aCancelar = it }) }
+                items(state.solicitudes, key = { it.id ?: 0L }) { s ->
+                    SolicitudRow(
+                        s,
+                        onCancelar = { aCancelar = it },
+                        // La que está en uso ya trae su botón arriba.
+                        onCorregido = if (state.activa?.esInventario == false && state.activa?.id == s.id) null else ({ vm.load(refresh = true) }),
+                    )
+                }
             }
             if (state.disponibles.isNotEmpty()) {
                 item {
@@ -484,6 +494,7 @@ internal fun AsignacionActivaCard(
     activa: AsignacionActivaDto,
     onAccion: (FlujoChecklist) -> Unit,
     onGasolina: (vehicleId: Long, vehiculo: String, prestamoId: Long?) -> Unit,
+    onCorregido: (() -> Unit)? = null,
 ) {
     val nombre = listOfNotNull(
         activa.vehiculo?.nombre?.takeIf { it.isNotBlank() },
@@ -565,6 +576,15 @@ internal fun AsignacionActivaCard(
                 )
             }
         }
+        val solicitudId = activa.id?.takeIf { it > 0 && !activa.esInventario }
+        if (onCorregido != null && solicitudId != null && !activa.pideSalida) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.VEHICULO,
+                registro = solicitudId.toString(),
+                onHecho = onCorregido,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
     }
 }
 
@@ -628,7 +648,11 @@ internal fun MedidorCombustible(pct: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun SolicitudRow(solicitud: SolicitudResumenDto, onCancelar: ((SolicitudResumenDto) -> Unit)? = null) {
+internal fun SolicitudRow(
+    solicitud: SolicitudResumenDto,
+    onCancelar: ((SolicitudResumenDto) -> Unit)? = null,
+    onCorregido: (() -> Unit)? = null,
+) {
     val estatus = solicitud.estatusAprobacion.orEmpty()
     val cancelada = SolicitudVehiculoRules.estaCancelada(solicitud)
     Column {
@@ -658,6 +682,16 @@ internal fun SolicitudRow(solicitud: SolicitudResumenDto, onCancelar: ((Solicitu
                 onClick = { onCancelar(solicitud) },
                 modifier = Modifier.align(Alignment.End),
                 contentColor = NxColors.DangerText,
+            )
+        }
+        val id = solicitud.id?.takeIf { it > 0 }
+        if (onCorregido != null && id != null && !cancelada) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.VEHICULO,
+                registro = id.toString(),
+                version = "$estatus-${solicitud.entregaEstatus}",
+                onHecho = onCorregido,
+                modifier = Modifier.align(Alignment.End),
             )
         }
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import Corregir from "@/components/correcciones/Corregir";
 import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -237,6 +238,9 @@ export default function MisVehiculosPage() {
                   Registrar regreso
                 </Button>
               )}
+              {activa.origen === "solicitud" && !activa.requiereSalida ? (
+                <Corregir modulo="vehiculo" registro={activa.id} tamano="lg" onHecho={cargar} />
+              ) : null}
             </div>
           </div>
         )}
@@ -285,6 +289,16 @@ export default function MisVehiculosPage() {
                       <Tag variant="neutral">{ENTREGA_LEGIBLE[s.entregaEstatus] ?? s.entregaEstatus}</Tag>
                     )}
                     <Tag variant={est.variante}>{est.texto}</Tag>
+                    {/* La que está en uso ya trae su botón arriba. */}
+                    {activa?.origen === "solicitud" && activa.id === s.id ? null : (
+                      <Corregir
+                        modulo="vehiculo"
+                        registro={s.id}
+                        version={`${s.estatusAprobacion}-${s.entregaEstatus ?? ""}`}
+                        ariaLabel={`Corregir ${s.nombreVehiculo || "Vehículo"}`}
+                        onHecho={cargar}
+                      />
+                    )}
                   </span>
                 </li>
               );

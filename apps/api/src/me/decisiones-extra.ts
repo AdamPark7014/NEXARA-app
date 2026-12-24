@@ -8,6 +8,7 @@
  * Solo reglas y textos, sin base de datos. Quién puede decidir cada cosa es la misma regla de la ruta que la decide.
  */
 import { categoriaDe, type AvisoConMotivo } from '../attendance/motivos-aviso.js';
+import { saleEnSuBandeja } from '../correcciones/correcciones-reglas.js';
 import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
 
@@ -74,6 +75,11 @@ export const COMO_SE_DECIDE: Partial<Record<GrupoDecision['clave'], { accion: st
     accion: 'Aceptar',
     aprobar: { metodo: 'POST', ruta: 'attendance/motivos-aviso/{id}/decidir', cuerpo: { decision: 'aceptar' } },
     rechazar: { metodo: 'POST', ruta: 'attendance/motivos-aviso/{id}/decidir', cuerpo: { decision: 'objetar' }, campoMotivo: 'nota' },
+  },
+  correcciones: {
+    accion: 'Corregir',
+    aprobar: { metodo: 'POST', ruta: 'correcciones/solicitudes/{id}/decidir', cuerpo: { aprobar: true } },
+    rechazar: { metodo: 'POST', ruta: 'correcciones/solicitudes/{id}/decidir', cuerpo: { aprobar: false }, campoMotivo: 'nota' },
   },
   solicitudes: {
     accion: 'Aceptar',
@@ -219,6 +225,32 @@ export function deRh(filas: any[]): GrupoExtra {
       aprobable: true,
     })),
   ];
+}
+
+/** Lo que su gente pide corregir («Corregir»). Aprobarla la aplica en ese momento. */
+export function deCorrecciones(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'correcciones', titulo: 'Correcciones que te piden', importe: null, href: '/erp/approvals' },
+    filas.map((c) => ({
+      id: c.id,
+      titulo: c.titulo,
+      detalle: juntar(c.datos?.hora ? `A las ${c.datos.hora}` : null, c.datos?.fecha ? `Para el ${dia(c.datos.fecha)}` : null, c.motivo),
+      persona: c.persona ?? null,
+      monto: null,
+      fecha: iso(c.createdAt),
+      href: '/erp/approvals',
+      aprobable: true,
+    })),
+  ];
+}
+
+/** De todas las pendientes, las que le tocan a esta persona. */
+export function correccionesParaDecidir<T extends { personaId: number; decidenIds: number[]; createdAt: Date; venceAt: Date | null }>(
+  actor: { id: number; email?: string | null; roleKey?: string | null; isSuperAdmin?: boolean },
+  filas: T[],
+  ahora = new Date(),
+): T[] {
+  return filas.filter((f) => saleEnSuBandeja(actor, f, ahora));
 }
 
 export function deBajas(filas: any[]): GrupoExtra {

@@ -1,6 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.comidas
 
 import androidx.compose.foundation.BorderStroke
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirRules
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -294,6 +298,16 @@ fun ComidasPanel(
                         onVerFoto = { url, titulo -> visor = url to titulo },
                     )
                 }
+                item(key = "corregir-comida") {
+                    val hoy = CoreActivityKinds.todayInMexico()
+                    CorregirBoton(
+                        modulo = ModuloCorreccion.COMIDA,
+                        registro = hoy,
+                        dias = CorregirRules.dias(hoy),
+                        etiqueta = "Corregir mi comida",
+                        onHecho = { reload++ },
+                    )
+                }
             }
 
             if (tieneEquipo && eq != null) {
@@ -347,6 +361,18 @@ fun ComidasPanel(
                         fila = fila,
                         onRevisar = { f, aprobar -> revisando = f to aprobar },
                         onVerFoto = { url, titulo -> visor = url to titulo },
+                        corregir = if (eq.decide == false) {
+                            null
+                        } else {
+                            {
+                                CorregirBoton(
+                                    modulo = ModuloCorreccion.COMIDA,
+                                    registro = "${fecha ?: CoreActivityKinds.todayInMexico()}:${fila.userId}",
+                                    alAbrir = true,
+                                    onHecho = { reload++ },
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -611,6 +637,8 @@ private fun FilaComidaCard(
     fila: ComidaFilaDto,
     onRevisar: (ComidaFilaDto, Boolean) -> Unit,
     onVerFoto: (String, String) -> Unit,
+    /** Quien decide sobre las comidas de su gente también las corrige; `null` = solo mira. */
+    corregir: (@Composable () -> Unit)? = null,
 ) {
     val r = fila.registro
     val revision = ComidasRules.estadoRevision(r?.revisionEstado)
@@ -706,6 +734,7 @@ private fun FilaComidaCard(
                     )
                 }
             }
+            corregir?.invoke()
         }
     }
 }

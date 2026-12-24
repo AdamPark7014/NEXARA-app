@@ -603,6 +603,9 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/proceso-tiempos', methods: ['POST'], scope: 'write' },
   // «Deshacer» de los primeros segundos (o de un superior): quién puede lo decide `DeshacerService`.
   { path: '/api/deshacer', methods: ['POST'], scope: 'write' },
+  // «Corregir» (24-12-2026): cada quien arregla lo suyo o lo pide; quién puede qué lo decide `CorreccionesService` con la
+  // misma regla de cada módulo. `StaffOnlyGuard` deja fuera al portal del cliente.
+  { path: '/api/correcciones/**', methods: ['GET', 'POST'], scope: 'write' },
   // Historial de un registro y sus notas: quién ve cada registro lo decide `ExpedienteService` (la regla del detalle
   // de ese registro), no la matriz. Sin estas dos líneas solo dirección podía abrirlo.
   { path: '/api/expediente/*/*', methods: ['GET'], scope: 'read' },

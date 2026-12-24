@@ -10,7 +10,7 @@ import { DOMAIN_EVENTS, type EntradaDeJornada, type SalidaDeJornada } from '../d
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { WORKDAY_TIMEZONE, workDateKey, workDayEnd, workDayStart } from '../common/time/workday.js';
 import { limiteDeEntrega } from './semaforo-actividad.js';
-import { ACTIVITY_STATUS, isFinishedStatus, statusVariants } from './activity-status.js';
+import { ACTIVITY_STATUS, isFinishedStatus, normalizeActivityStatus, statusVariants } from './activity-status.js';
 import {
   canCancelActivity,
   chainExecutorIds,
@@ -46,6 +46,9 @@ const LOTE = 500;
 
 const REGISTRO_FORBIDDEN =
   'Solo los superiores de quien ejecuta la actividad (su jefe, el responsable o quien la asignó, el encargado que la repartió o Christian) pueden registrarla como no cumplida o reprogramarla';
+
+const REACTIVAR_FORBIDDEN =
+  'Solo los superiores de quien ejecuta la actividad (su jefe, el responsable o quien la asignó, el encargado que la repartió o Christian) pueden reactivarla';
 
 /** Lo que el cierre de jornada lee de cada actividad. */
 const SELECT_CIERRE = {
@@ -458,6 +461,126 @@ export class ActivityNonComplianceService implements OnModuleInit {
       where: { id: activityId, ...companyWhere(tenantId) },
       include: { responsable: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
+  }
+
+  /** ¿Esa fecha todavía da tiempo? Si no, el cierre de la jornada la volvería a cerrar la misma noche. */
+  private async revisarFecha(fila: FilaCierre, crudo: unknown, ahora: Date): Promise<Date> {
+    const nueva = typeof crudo === 'string' || crudo instanceof Date ? new Date(crudo as string) : null;
+    if (!nueva || Number.isNaN(nueva.getTime())) throw new BadRequestException('Indica la nueva fecha y hora');
+    if (workDateKey(nueva) < workDateKey(ahora)) throw new BadRequestException('La nueva fecha no puede ser de un día que ya pasó');
+    const ejecutores = this.ejecutoresDe(fila);
+    const salidas = await this.horasDeSalida(ejecutores);
+    const cierre = cierreDeJornada({
+      fechaInicio: nueva,
+      fechaMaxima: nueva,
+      fechaEntregaEsperada: nueva,
+      horasSalida: ejecutores.map((id) => salidas.get(id) ?? null),
+    });
+    if (!fila.periodoFin && cierre && cierre.getTime() <= ahora.getTime()) {
+      throw new BadRequestException(`Hoy ya cerró su jornada (${horaDeCierre(cierre)}): elige otro día`);
+    }
+    return nueva;
+  }
+
+  /**
+   * Quitar un «No cumplida» que se puso por error (24-12-2026). A diferencia de reprogramar, el incumplimiento deja de
+   * existir y no cuenta en los KPI: la fila completa queda en `audit_logs`. Lo hace quien puede registrarlo. Si ya estaba
+   * entregada vuelve a «Por Validar»; si no, se reabre con una fecha que todavía dé tiempo.
+   */
+  async quitarPorError(
+    activityId: number,
+    body: { fecha?: unknown; motivo?: unknown },
+    actor: ChainActor | undefined,
+    companyId: number | null | undefined,
+  ): Promise<{ estatus: string }> {
+    if (!actor?.id) throw new ForbiddenException('Usuario no autenticado');
+    const tenantId = requireCompanyId(companyId);
+    const chain = await loadActivityChain(this.prisma, activityId, tenantId);
+    if (!canCancelActivity(actor, chain)) throw new ForbiddenException(REGISTRO_FORBIDDEN);
+    if (!esNoCumplida(chain.estatus)) throw new BadRequestException('La actividad ya no está como no cumplida');
+    const motivo = cleanMotivo(body?.motivo);
+    if (!motivo) throw new BadRequestException(`Escribe el motivo (mínimo ${MOTIVO_MINIMO} caracteres)`);
+    const ahora = new Date();
+    const fila = await this.leerFila(activityId, tenantId);
+    const registro = await this.prisma.activityNonCompliance.findFirst({
+      where: { activityId, companyId: tenantId, reprogramadaAt: null },
+      orderBy: { registradoAt: 'desc' },
+    });
+    const entregada = normalizeActivityStatus(registro?.estatusPrevio) === ACTIVITY_STATUS.POR_VALIDAR;
+    const nueva = entregada ? null : await this.revisarFecha(fila, body?.fecha, ahora);
+    const arrancada = fila.assignees.some((a) => a.inicioRealAt) || fila.activityEvidences.some((e) => e.entryPhotoUploadedAt);
+    const estatus = entregada ? ACTIVITY_STATUS.POR_VALIDAR : estatusAlReprogramar(registro?.estatusPrevio, arrancada);
+
+    await this.prisma.$transaction(async (tx) => {
+      const r = await tx.activity.updateMany({
+        where: { id: activityId, companyId: tenantId, estatus: { in: statusVariants(ACTIVITY_STATUS.NO_CUMPLIDA) } },
+        data: { estatus, cierreAvisadoAt: null },
+      });
+      if (!r.count) throw new BadRequestException('La actividad cambió mientras la corregías; vuelve a intentarlo');
+      await tx.auditLog.create({
+        data: {
+          entityType: 'activity',
+          entityId: activityId,
+          action: 'no_cumplida_quitada',
+          previousData: JSON.parse(JSON.stringify({ estatus: chain.estatus, incumplimiento: registro })),
+          changes: { motivo, estatus, fecha: nueva?.toISOString() ?? null },
+          userId: actor.id,
+          companyId: tenantId,
+          source: 'correccion',
+        },
+      });
+      if (registro) await tx.activityNonCompliance.delete({ where: { id: registro.id } });
+    });
+    if (nueva && nueva.getTime() !== fila.fechaInicio?.getTime()) await this.team.reschedule(activityId, nueva, motivo, tenantId, actor.id);
+    this.publicar(activityId, tenantId, actor.id, { estatus, prevEstatus: chain.estatus });
+    return { estatus };
+  }
+
+  /** Reactivar una actividad cancelada por error (24-12-2026): quien puede cancelarla, con una fecha que todavía dé tiempo. */
+  async reactivarCancelada(
+    activityId: number,
+    body: { fecha?: unknown; motivo?: unknown },
+    actor: ChainActor | undefined,
+    companyId: number | null | undefined,
+  ): Promise<{ estatus: string }> {
+    if (!actor?.id) throw new ForbiddenException('Usuario no autenticado');
+    const tenantId = requireCompanyId(companyId);
+    const chain = await loadActivityChain(this.prisma, activityId, tenantId);
+    if (!canCancelActivity(actor, chain)) throw new ForbiddenException(REACTIVAR_FORBIDDEN);
+    if (!isCancelledStatus(chain.estatus)) throw new BadRequestException('La actividad ya no está cancelada');
+    const motivo = cleanMotivo(body?.motivo);
+    if (!motivo) throw new BadRequestException(`Escribe el motivo (mínimo ${MOTIVO_MINIMO} caracteres)`);
+    const ahora = new Date();
+    const fila = await this.leerFila(activityId, tenantId);
+    const nueva = await this.revisarFecha(fila, body?.fecha, ahora);
+    const cancelacion = await this.prisma.activity.findFirst({
+      where: { id: activityId, companyId: tenantId },
+      select: { cancelReason: true, cancelledAt: true, cancelledById: true },
+    });
+    const arrancada = fila.assignees.some((a) => a.inicioRealAt) || fila.activityEvidences.some((e) => e.entryPhotoUploadedAt);
+    const estatus = estatusAlReprogramar(null, arrancada);
+    await this.prisma.$transaction(async (tx) => {
+      const r = await tx.activity.updateMany({
+        where: { id: activityId, companyId: tenantId, estatus: { in: statusVariants(ACTIVITY_STATUS.CANCELADA) } },
+        data: { estatus, cancelReason: null, cancelledAt: null, cancelledById: null, cierreAvisadoAt: null },
+      });
+      if (!r.count) throw new BadRequestException('La actividad cambió mientras la corregías; vuelve a intentarlo');
+      await tx.auditLog.create({
+        data: {
+          entityType: 'activity',
+          entityId: activityId,
+          action: 'cancelacion_deshecha',
+          previousData: JSON.parse(JSON.stringify({ estatus: chain.estatus, ...cancelacion })),
+          changes: { motivo, estatus, fecha: nueva.toISOString() },
+          userId: actor.id,
+          companyId: tenantId,
+          source: 'correccion',
+        },
+      });
+    });
+    if (nueva.getTime() !== fila.fechaInicio?.getTime()) await this.team.reschedule(activityId, nueva, motivo, tenantId, actor.id);
+    this.publicar(activityId, tenantId, actor.id, { estatus, prevEstatus: chain.estatus });
+    return { estatus };
   }
 
   /**

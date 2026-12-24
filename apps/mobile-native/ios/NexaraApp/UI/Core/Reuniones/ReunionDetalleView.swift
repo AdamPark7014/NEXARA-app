@@ -105,6 +105,16 @@ struct ReunionDetalleView: View {
             }
         }
 
+        CorregirBoton(
+            modulo: .reunion,
+            registro: String(reunionId),
+            version: r.estado ?? "",
+            onHecho: {
+                onCambio?()
+                Task { await cargar() }
+            }
+        )
+
         if puedeConducir { tarjetaDeMinuta(r) }
         if puedeConducir, r.estado != "CANCELADA" { listaDeAcciones(r, acciones) }
 

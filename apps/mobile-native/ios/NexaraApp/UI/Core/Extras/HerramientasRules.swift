@@ -592,6 +592,11 @@ enum HerramientasReglas {
         prestamos.filter { clave($0.status) != "PENDING" }
     }
 
+    /// Entregada, devuelta, dañada o rechazada: lo que alguien pudo registrar por error.
+    static func esCorregible(_ prestamo: PrestamoHerramienta) -> Bool {
+        ["IN_USE", "RETURNED", "DAMAGED", "REJECTED"].contains(prestamo.status ?? "")
+    }
+
     /// `APPROVED` se entrega y `IN_USE` se recibe. Lo demás ya no es de la ventanilla.
     static func accionDePrestamo(_ prestamo: PrestamoHerramienta) -> AccionDePrestamo? {
         switch clave(prestamo.status) {

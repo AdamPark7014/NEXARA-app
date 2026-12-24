@@ -264,7 +264,8 @@ struct HerramientasView: View {
                     enviando: vm.estado.enviando,
                     onAccion: { accion in
                         abrir(accion == .entregar ? .entregar(prestamo) : .recibir(prestamo))
-                    }
+                    },
+                    onCorregido: vm.perfil == .administra ? { Task { await vm.refrescar() } } : nil
                 )
             }
         }
@@ -438,7 +439,8 @@ struct HerramientasView: View {
                     prestamo: prestamo,
                     hoy: vm.hoy,
                     ahora: vm.ahora,
-                    onRenovar: { abrir(.renovar(prestamo)) }
+                    onRenovar: { abrir(.renovar(prestamo)) },
+                    onCorregido: { Task { await vm.refrescar() } }
                 )
             }
         }

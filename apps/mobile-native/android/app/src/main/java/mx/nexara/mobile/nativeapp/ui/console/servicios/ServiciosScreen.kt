@@ -47,6 +47,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -198,6 +200,16 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                         }
                         ServiciosRules.Accion.NINGUNA -> Unit
                     }
+                    CorregirBoton(
+                        modulo = ModuloCorreccion.TICKET,
+                        registro = t.id.toString(),
+                        version = "${t.estado}-${t.visitas.orEmpty().count { it.salida == null }}-${t.visitas?.size}",
+                        onHecho = {
+                            formulario = null
+                            vm.reintentarTicket()
+                            vm.refrescar()
+                        },
+                    )
 
                     val fotos = ServiciosRules.fotos(t)
                     if (ServiciosRules.puedeSubirFotos(t)) {

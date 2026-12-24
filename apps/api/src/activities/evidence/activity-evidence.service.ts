@@ -37,6 +37,7 @@ import {
   RADIO_SITIO_M,
 } from '../actividad-tiempos.js';
 import { distanciaAlSitio, sitioDeActividad, type PrismaSitio } from '../sitio-actividad.js';
+import { ACTIVITY_STATUS, normalizeActivityStatus } from '../activity-status.js';
 import { esNoCumplida } from '../incumplimiento.js';
 import { ReglasNuevasService } from '../../common/reglas-nuevas/reglas-nuevas.service.js';
 import { archivoEnFila, candidataARepeticion, esRepeticion, type EnvioNuevo, type PasoRepetido } from './evidencia-repetida.js';
@@ -2178,6 +2179,73 @@ export class ActivityEvidenceService {
       },
     });
     return true;
+  }
+
+  /**
+   * Retirar la entrega propia mandada por error (24-12-2026): el mismo día y mientras nadie la haya revisado. Vuelve al
+   * último paso (la foto de salida), la actividad deja de estar «Por Validar» y, si fue hace un momento, su reloj sigue
+   * como si no se hubiera cerrado. La fila de antes queda en `audit_logs`. Cuándo se ofrece: `correcciones/modulos/actividad.ts`.
+   */
+  async retirarEntrega(p: { activityId: number; userId: number; motivo: string; reabrirReloj: boolean; companyId?: number | null }) {
+    const alcance = companyWhere(p.companyId ?? null);
+    const [evidence, activity] = await Promise.all([
+      this.prisma.activityEvidence.findFirst({ where: { activityId: p.activityId, userId: p.userId, ...alcance } }),
+      this.prisma.activity.findFirst({ where: { id: p.activityId, deletedAt: null, ...alcance }, select: { id: true, estatus: true } }),
+    ]);
+    if (!evidence || !activity) throw new NotFoundException('Evidencias no encontradas');
+    if (evidence.status !== 'COMPLETED') throw new BadRequestException('Todavía no entregas esta actividad');
+    if (evidence.reviewStatus !== 'PENDING') throw new BadRequestException('Ya la revisaron: pídele a quien la revisó que la regrese');
+    const estatus = normalizeActivityStatus(activity.estatus);
+    if (estatus !== ACTIVITY_STATUS.POR_VALIDAR && estatus !== ACTIVITY_STATUS.EN_PROCESO) {
+      throw new BadRequestException('La actividad ya está cerrada');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      // La condición viaja en el UPDATE: si la revisan en este instante, gana la revisión.
+      const r = await tx.activityEvidence.updateMany({
+        where: { id: evidence.id, status: 'COMPLETED', reviewStatus: 'PENDING' },
+        data: {
+          status: 'EXIT_PHOTO',
+          exitPhotoUrl: null,
+          exitLatitude: null,
+          exitLongitude: null,
+          exitPhotoUploadedAt: null,
+          exitMockLocation: null,
+          completedAt: null,
+          correctionSubmittedAt: null,
+        },
+      });
+      if (!r.count) throw new BadRequestException('La acaban de revisar: actualiza la pantalla');
+      const asignado = await tx.activityAssignee.findFirst({
+        where: { activityId: p.activityId, userId: p.userId },
+        select: { id: true, finRealAt: true, horasReales: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          entityType: 'activity_evidence',
+          entityId: evidence.id,
+          action: 'entrega_retirada',
+          previousData: JSON.parse(JSON.stringify({ evidence, asignado, estatusActividad: activity.estatus })),
+          changes: { motivo: p.motivo, activityId: p.activityId },
+          userId: p.userId,
+          companyId: evidence.companyId,
+          source: 'correccion',
+        },
+      });
+      if (asignado) await tx.activityAssignee.update({ where: { id: asignado.id }, data: { finRealAt: null, horasReales: null } });
+      if (estatus === ACTIVITY_STATUS.POR_VALIDAR) {
+        await tx.activity.update({ where: { id: activity.id }, data: { estatus: ACTIVITY_STATUS.EN_PROCESO } });
+      }
+      if (p.reabrirReloj) {
+        const corriendo = await tx.activityWorkSession.count({ where: { userId: p.userId, endedAt: null } });
+        const ultima = await tx.activityWorkSession.findFirst({
+          where: { activityId: p.activityId, userId: p.userId, endReason: 'FIN' },
+          orderBy: { endedAt: 'desc' },
+          select: { id: true },
+        });
+        if (ultima && !corriendo) await tx.activityWorkSession.update({ where: { id: ultima.id }, data: { endedAt: null, endReason: null } });
+      }
+    });
+    return { message: 'Entrega retirada: puedes seguir y volver a entregarla' };
   }
 
   /**

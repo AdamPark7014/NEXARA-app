@@ -996,6 +996,43 @@ export class VehiclesService {
     };
   }
 
+  /**
+   * Reabrir una solicitud rechazada por error (24-12-2026): vuelve a «Pendiente» en el mismo paso donde la rechazaron,
+   * sin aprobarla. Quién puede lo decide `correcciones/modulos/vehiculo.ts`.
+   */
+  async reabrirRechazada(id: number, actor: { id: number; nombre?: string | null; roleKey?: string | null }, motivo: string, companyId?: number | null) {
+    const record: any = await this.findOne(id, companyId);
+    if (record.estatusAprobacion !== 'Rechazado') throw new BadRequestException('La solicitud ya no está rechazada');
+    const trail = appendTrail(record.approvalTrail as TrailEntry[] | null, {
+      role: actor.roleKey ?? 'unknown',
+      userId: actor.id,
+      userName: actor.nombre ?? undefined,
+      action: 'revert',
+      at: new Date().toISOString(),
+      note: motivo,
+    });
+    const tenantId = companyId ?? record.companyId;
+    await this.prisma.$transaction(async (tx) => {
+      const r = await tx.vehicleControl.updateMany({
+        where: { id, estatusAprobacion: 'Rechazado', ...companyWhere(tenantId) },
+        data: { estatusAprobacion: 'Pendiente', approvalTrail: trail as any },
+      });
+      if (!r.count) throw new BadRequestException('La solicitud acaba de cambiar: actualiza la pantalla');
+      await tx.auditLog.create({
+        data: {
+          entityType: 'vehicle_control',
+          entityId: id,
+          action: 'rechazo_deshecho',
+          previousData: { estatusAprobacion: 'Rechazado' },
+          changes: { motivo },
+          userId: actor.id,
+          companyId: tenantId ?? null,
+          source: 'correccion',
+        },
+      });
+    });
+  }
+
   async startUse(id: number, quien: number | ActorVehiculo, entrada: EntradaCaptura, companyId?: number | null) {
     const actor = this.aActor(quien);
     const record = await this.findOne(id, companyId);

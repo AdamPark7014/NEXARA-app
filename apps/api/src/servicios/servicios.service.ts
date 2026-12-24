@@ -1084,6 +1084,77 @@ export class ServiciosService implements OnModuleInit {
     return { ok: true };
   }
 
+  /**
+   * Deshacer una visita o un cierre capturados por error (24-12-2026). Quién puede y hasta cuándo lo decide
+   * `correcciones/modulos/ticket.ts`; aquí se revisa que todavía tenga sentido y queda en el historial del ticket y en
+   * `audit_logs`.
+   */
+  async deshacer(
+    user: Usuario,
+    companyId: number | null,
+    id: number,
+    que: 'entrada' | 'salida' | 'resuelto' | 'cierre',
+    p: { motivo: string; tecnicoId?: number | null },
+  ) {
+    const empresa = this.empresa(companyId);
+    const t = await this.prisma.servicioTicket.findFirst({ where: { id, companyId: empresa } });
+    if (!t) throw new NotFoundException('Ticket no encontrado');
+    const tecnicoId = p.tecnicoId ?? t.atiendeId;
+    const visita =
+      que === 'entrada' || que === 'salida'
+        ? await this.prisma.servicioVisita.findFirst({
+            where: { ticketId: id, ...(tecnicoId ? { usuarioId: tecnicoId } : {}), salidaEn: que === 'entrada' ? null : { not: null } },
+            orderBy: { entradaEn: 'desc' },
+          })
+        : null;
+    if ((que === 'entrada' || que === 'salida') && !visita) throw new BadRequestException('Esa visita ya cambió: actualiza la pantalla');
+    if (que === 'salida' && !['ASIGNADO', 'EN_SITIO'].includes(t.estado)) throw new BadRequestException('El ticket ya no está abierto');
+    if (que === 'resuelto' && t.estado !== 'RESUELTO') throw new BadRequestException('El ticket ya no está resuelto');
+    if (que === 'cierre' && !['CERRADO', 'CANCELADO'].includes(t.estado)) throw new BadRequestException('El ticket ya está abierto');
+    if (que === 'salida') {
+      const otra = await this.prisma.servicioVisita.findFirst({
+        where: { usuarioId: visita!.usuarioId, salidaEn: null },
+        include: { ticket: { select: { folioTexto: true } } },
+      });
+      if (otra) throw new ConflictException(`Ya está en otra visita: ${otra.ticket.folioTexto}.`);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      if (que === 'entrada') {
+        // Lo que ya subió en esa visita se queda en el ticket, sin visita.
+        await tx.servicioEvidencia.updateMany({ where: { visitaId: visita!.id }, data: { visitaId: null } });
+        await tx.servicioVisita.delete({ where: { id: visita!.id } });
+        const quedan = await tx.servicioVisita.count({ where: { ticketId: id, salidaEn: null } });
+        if (!quedan && t.estado === 'EN_SITIO') await tx.servicioTicket.update({ where: { id }, data: { estado: 'ASIGNADO' } });
+      } else if (que === 'salida') {
+        await tx.servicioVisita.update({ where: { id: visita!.id }, data: { salidaEn: null, salidaLat: null, salidaLng: null, nota: null } });
+        await tx.servicioTicket.update({ where: { id }, data: { estado: 'EN_SITIO' } });
+      } else {
+        const r = await tx.servicioTicket.updateMany({
+          where: { id, estado: t.estado },
+          data: { estado: t.atiendeId ? 'ASIGNADO' : 'ABIERTO', resueltoEn: null, cerradoEn: null, canceladoMotivo: null },
+        });
+        if (!r.count) throw new BadRequestException('El ticket acaba de cambiar: actualiza la pantalla');
+      }
+      await tx.auditLog.create({
+        data: {
+          entityType: 'servicio_ticket',
+          entityId: id,
+          action: `${que}_deshecho`,
+          previousData: JSON.parse(JSON.stringify({ ticket: t, visita })),
+          changes: { motivo: p.motivo, que },
+          userId: user.id,
+          companyId: empresa,
+          source: 'correccion',
+        },
+      });
+    });
+    const autor = await this.autorInterno(user);
+    // El historial también lo lee el cliente en su portal: la visita se dice sin el motivo interno (ese queda en auditoría).
+    if (que === 'entrada') await this.evento(id, 'CORRECCION', autor, 'Se quitó una entrada registrada por error');
+    else if (que === 'salida') await this.evento(id, 'CORRECCION', autor, 'Se quitó una salida registrada por error');
+    else await this.evento(id, 'REABRIR', autor, p.motivo);
+  }
+
   // ── Viáticos de servicio (mismo flujo que viáticos: los aprueba Liz) ─────────
 
   async personas(user: Usuario, companyId: number | null) {

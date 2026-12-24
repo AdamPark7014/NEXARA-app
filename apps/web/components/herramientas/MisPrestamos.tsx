@@ -1,5 +1,6 @@
 "use client";
 
+import Corregir from "@/components/correcciones/Corregir";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HandymanOutlined from "@mui/icons-material/HandymanOutlined";
 import HourglassBottomOutlined from "@mui/icons-material/HourglassBottomOutlined";
@@ -225,6 +226,9 @@ export default function MisPrestamos() {
         <Button size="sm" variant="tonal" onClick={() => abrirPlazo(r)}>
           Pedir más plazo
         </Button>
+      ) : null}
+      {r.status === "IN_USE" || r.status === "RETURNED" || r.status === "REJECTED" ? (
+        <Corregir modulo="herramienta" registro={r.id} version={r.status} ariaLabel={`Corregir ${r.toolName}`} onHecho={() => cargar()} />
       ) : null}
     </>
   );

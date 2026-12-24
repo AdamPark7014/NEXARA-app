@@ -113,6 +113,7 @@ struct TarjetaPrestamoEmpresa: View {
     let accion: HerramientasReglas.AccionDePrestamo?
     let enviando: Bool
     let onAccion: (HerramientasReglas.AccionDePrestamo) -> Void
+    var onCorregido: (() -> Void)? = nil
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPrestamo(prestamo)
@@ -169,6 +170,15 @@ struct TarjetaPrestamoEmpresa: View {
 
             if let accion {
                 NxSecondaryButton(accion.etiqueta, enabled: !enviando, fullWidth: true) { onAccion(accion) }
+            }
+            if let onCorregido, HerramientasReglas.esCorregible(prestamo) {
+                CorregirBoton(
+                    modulo: .herramienta,
+                    registro: String(prestamo.id),
+                    version: prestamo.status ?? "",
+                    alAbrir: true,
+                    onHecho: onCorregido
+                )
             }
         }
     }

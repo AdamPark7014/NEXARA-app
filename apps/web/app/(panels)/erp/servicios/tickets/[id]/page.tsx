@@ -4,6 +4,7 @@
  * Ticket de servicio completo: lo mismo que el panel de la lista (visitas con sus fotos y el siguiente paso) más sus
  * datos, los viáticos y el historial. Los pasos que no aplican al estado no se muestran; la API los valida igual.
  */
+import Corregir from "@/components/correcciones/Corregir";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -40,6 +41,7 @@ const EVENTO_ETIQUETA: Record<string, string> = {
   CERRAR: "Cerrado por Nexara",
   CERRADO_CLIENTE: "Visto bueno del cliente",
   REABIERTO_CLIENTE: "El cliente no quedó conforme",
+  CORRECCION: "Corregido",
   REABRIR: "Reabierto",
   CANCELAR: "Cancelado",
 };
@@ -146,6 +148,9 @@ export default function TicketServicio() {
       <Visitas ticket={t} control={control} />
       <div className={f.forma}>
         <Acciones key={`${t.estado}-${t.atiende?.id ?? 0}`} ticket={t} control={control} pide={pide} setPide={setPide} />
+        <div>
+          <Corregir modulo="ticket" registro={t.id} version={`${t.estado}-${t.eventos.length}`} onHecho={() => control.cargar()} />
+        </div>
         {puedeCancelarse(t) && !pide ? (
           <div>
             <Button variant="danger-ghost" size="sm" onClick={() => setPide("cancelar")}>

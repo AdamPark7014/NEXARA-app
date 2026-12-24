@@ -27,6 +27,8 @@ import {
   deMotivos,
   deMultas,
   deOrdenesCompra,
+  correccionesParaDecidir,
+  deCorrecciones,
   deRenovaciones,
   deRequisiciones,
   deRh,
@@ -77,6 +79,7 @@ export type GrupoDecision = {
     | 'requisiciones'
     | 'ordenesCompra'
     | 'motivos'
+    | 'correcciones'
     | 'evidencias'
     | 'cargos';
   titulo: string;
@@ -93,7 +96,7 @@ export type GrupoDecision = {
 /** Lo que esta respuesta ya junta: quien también lo lee de su módulo (la bandeja) sabe que no debe sumarlo otra vez. */
 export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
   'gastos', 'vehiculos', 'herramientas', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
-  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'evidencias', 'cargos',
+  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'correcciones', 'evidencias', 'cargos',
 ];
 
 const MAX = 20;
@@ -250,6 +253,27 @@ export class DecisionesService {
     return filas.map((f) => ({ ...f, persona: nombres.get(f.userId) ?? null }));
   }
 
+  /** Lo que su gente le pide corregir (`correcciones/`), con el nombre de quien lo pide. */
+  private async correccionesMias(actor: any, yo: number, companyId: number): Promise<any[]> {
+    const db = this.prisma as any;
+    const filas: any[] = await db.solicitudCorreccion.findMany({
+      where: { companyId, estado: 'PENDIENTE', NOT: { personaId: yo } },
+      orderBy: { createdAt: 'asc' },
+      take: 200,
+    });
+    const mias = correccionesParaDecidir(
+      { id: yo, email: actor?.email ?? null, roleKey: actor?.roleKey ?? null, isSuperAdmin: Boolean(actor?.isSuperAdmin) },
+      filas ?? [],
+    );
+    if (!mias.length) return [];
+    const personas: Array<{ id: number; nombre: string }> = await db.user.findMany({
+      where: { id: { in: [...new Set(mias.map((f) => f.personaId))] } },
+      select: { id: true, nombre: true },
+    });
+    const nombres = new Map(personas.map((u) => [u.id, u.nombre]));
+    return mias.map((f) => ({ ...f, persona: nombres.get(f.personaId) ?? null }));
+  }
+
   /** Todo lo que se sumó al Inicio el 21-12-2026. Cada fuente con su permiso, y ninguna tumba a las otras. */
   private async extras(actor: any, yo: number, companyId: number): Promise<GrupoExtra[]> {
     if (!yo) return [];
@@ -260,7 +284,7 @@ export class DecisionesService {
     const usuario = { select: { nombre: true } };
     const si = <T>(cuando: boolean, que: string, fn: () => Promise<T[]>) => (cuando ? this.leer(que, fn) : Promise.resolve([] as T[]));
 
-    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, renovaciones, bajas, cargos, motivos, solicitudes, evidencias] = await Promise.all([
+    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, renovaciones, bajas, cargos, motivos, correcciones, solicitudes, evidencias] = await Promise.all([
       si(puede.viaticos, 'viáticos', () => this.viaticosMios(actor, yo, companyId)),
       si(puede.ticketsViaticos, 'tickets de viáticos', () =>
         db.viatico.findMany({
@@ -317,6 +341,7 @@ export class DecisionesService {
         }),
       ),
       si(true, 'motivos de asistencia', () => this.motivosMios(actor, yo, companyId)),
+      si(true, 'correcciones', () => this.correccionesMias(actor, yo, companyId)),
       si(true, 'peticiones de compañeros', () =>
         db.activityPeerRequest.findMany({
           where: { companyId, toUserId: yo, status: 'PENDING' },
@@ -333,6 +358,8 @@ export class DecisionesService {
     ]);
 
     return [
+      // Primero: reabrir una salida solo sirve el mismo día.
+      deCorrecciones(correcciones),
       deViaticos(viaticos),
       deTicketsDeViaticos(tickets as any[]),
       deRh(rh),

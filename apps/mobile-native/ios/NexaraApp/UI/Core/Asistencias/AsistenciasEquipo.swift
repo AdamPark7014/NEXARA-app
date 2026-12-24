@@ -24,6 +24,17 @@ struct AsistenciasEquipoTab: View {
     /// «Corregir»: poner o cambiar una checada, deshacer una salida o quitar una entrada (Adam, 20-12-2026).
     @State private var corrigiendo: CorreccionPedida?
 
+    /// La salida cerrada por accidente, una hora mal puesta… de hoy o de los seis días anteriores.
+    private var corregirMiJornada: some View {
+        CorregirBoton(
+            modulo: .asistencia,
+            registro: AttendanceClock.today(),
+            dias: CorregirReglas.dias(hoy: AttendanceClock.today()),
+            etiqueta: "Corregir mi jornada",
+            onHecho: { Task { await vm.refresh(initial: false) } }
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             if vm.canManageTeam {
@@ -31,6 +42,7 @@ struct AsistenciasEquipoTab: View {
                 // (o la tarjeta de siempre cuando ya no hay nada que marcar). Sin pestaña extra: el día completo está en Inicio.
                 if vm.canRegisterSelf {
                     AsistenciaMiDiaFranja(vm: vm, onMark: onMark)
+                    corregirMiJornada
                 }
                 // Bandeja del jefe (hilo de avisos insistentes): arriba de la lista del equipo; sin pendientes
                 // o sin permiso no se pinta nada.
@@ -39,6 +51,7 @@ struct AsistenciasEquipoTab: View {
             } else if vm.canRegisterSelf {
                 // Quien solo checa: «Mi día» con el mapa, el anillo y la línea del día (Asistencia «Obra»).
                 AsistenciaMiDiaView(vm: vm, onMark: onMark)
+                corregirMiJornada
             } else {
                 NxEmptyState(
                     title: "Vista de equipo",

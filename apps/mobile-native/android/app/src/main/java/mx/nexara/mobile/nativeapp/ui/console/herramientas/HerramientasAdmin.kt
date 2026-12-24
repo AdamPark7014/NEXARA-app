@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
@@ -167,6 +169,7 @@ internal fun LazyListScope.seccionEmpresa(
     onEntregar: (PrestamoHerramientaDto) -> Unit,
     onRecibir: (PrestamoHerramientaDto) -> Unit,
     onOtroCodigo: (PrestamoHerramientaDto) -> Unit,
+    onCorregido: (() -> Unit)? = null,
 ) {
     item(key = "empresa-encabezado") {
         NxEncabezadoDeModulo(
@@ -211,6 +214,7 @@ internal fun LazyListScope.seccionEmpresa(
             onEntregar = { onEntregar(prestamo) },
             onRecibir = { onRecibir(prestamo) },
             onOtroCodigo = { onOtroCodigo(prestamo) },
+            onCorregido = onCorregido.takeIf { HerramientasRules.puedeOperar(perfil) },
         )
     }
 }
@@ -228,6 +232,7 @@ private fun TarjetaPrestamoEmpresa(
     onEntregar: () -> Unit,
     onRecibir: () -> Unit,
     onOtroCodigo: () -> Unit,
+    onCorregido: (() -> Unit)? = null,
 ) {
     val devolver = HerramientasRules.fechaCorta(prestamo.expectedReturnDate)
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)
@@ -282,6 +287,15 @@ private fun TarjetaPrestamoEmpresa(
             ) {
                 Text(hecha.etiqueta, color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
+        }
+        if (onCorregido != null && prestamo.status in ESTADOS_CORREGIBLES) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.HERRAMIENTA,
+                registro = prestamo.id.toString(),
+                version = prestamo.status,
+                alAbrir = true,
+                onHecho = onCorregido,
+            )
         }
     }
 }
