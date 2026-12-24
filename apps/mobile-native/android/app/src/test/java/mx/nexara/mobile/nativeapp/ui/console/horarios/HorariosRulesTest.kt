@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.horarios
 
+import mx.nexara.mobile.nativeapp.data.api.AusenciaDelDiaDto
+import mx.nexara.mobile.nativeapp.data.api.AvisoHorarioDto
+import mx.nexara.mobile.nativeapp.data.api.AvisosHorarioDto
 import mx.nexara.mobile.nativeapp.data.api.DiaHorarioDto
 import mx.nexara.mobile.nativeapp.data.api.HorarioCitadoDto
 import org.junit.Assert.assertEquals
@@ -16,6 +19,24 @@ class HorariosRulesTest {
         assertEquals("Descansas", HorariosRules.rango(DiaHorarioDto()))
         assertEquals("", HorariosRules.dia(null))
         assertEquals("miércoles 25", HorariosRules.dia("2026-11-25"))
+    }
+
+    @Test
+    fun `las vacaciones quitan la hora y un permiso por horas no`() {
+        val vacaciones = DiaHorarioDto(horario = citado, trabaja = true, ausencia = AusenciaDelDiaDto("Vacaciones"))
+        assertEquals("Vacaciones", HorariosRules.rango(vacaciones))
+        val horas = vacaciones.copy(ausencia = AusenciaDelDiaDto("Permiso con goce", "16:00", "18:00"))
+        assertEquals("10:00–18:00", HorariosRules.rango(horas))
+        assertEquals("Permiso con goce de 16:00 a 18:00", HorariosRules.ausencia(horas))
+    }
+
+    @Test
+    fun `la hora de entrada se valida y los avisos se dicen en palabras`() {
+        assertNull(HorariosRules.faltaParaProgramar("06:00", "18:00"))
+        assertEquals("La entrada y la salida no pueden ser la misma hora", HorariosRules.faltaParaProgramar("10:00", "10:00"))
+        val avisos = AvisosHorarioDto(descansoCorto = listOf(AvisoHorarioDto(fechaA = "2026-11-25", fechaB = "2026-11-26", horasDescanso = 7.5)))
+        assertEquals(listOf("Descansa solo 7 h 30 min entre el miércoles 25 y el jueves 26."), HorariosRules.avisos(avisos))
+        assertEquals(emptyList<String>(), HorariosRules.avisos(null))
     }
 
     @Test

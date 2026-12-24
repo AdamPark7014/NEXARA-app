@@ -102,7 +102,7 @@ fun ReciboFirmaHoja(
                         color = NxColors.Slate,
                     )
                     Text(
-                        listOfNotNull(recibo.folio, RecibosNominaRules.semanaCorta(recibo.semana)).joinToString(" · "),
+                        listOfNotNull(recibo.folio, RecibosNominaRules.tituloPeriodo(recibo)).joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = NxColors.Muted,
                     )

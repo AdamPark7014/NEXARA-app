@@ -18,6 +18,14 @@ interface HorariosApi {
     @GET("attendance/horarios")
     suspend fun equipo(@Query("from") from: String, @Query("to") to: String): HorariosEquipoDto
 
+    /** Pone entrada y salida de esos días. Con avisos y sin `forzarSolapes` no guarda: contesta `requiereConfirmacion`. */
+    @POST("attendance/horarios/programar")
+    suspend fun programar(@Body body: ProgramarHorarioRequest): ProgramarHorarioDto
+
+    /** Quita lo puesto para ese día: vuelve su horario de siempre. */
+    @POST("attendance/horarios/quitar")
+    suspend fun quitar(@Body body: QuitarHorarioRequest): AjusteHorarioRespuesta
+
     @POST("attendance/horarios/extender")
     suspend fun extender(@Body body: AjusteHorarioRequest): AjusteHorarioRespuesta
 
@@ -42,7 +50,11 @@ data class DiaHorarioDto(
     val loPuso: String? = null,
     /** `programar` · `extender` · `recortar`. */
     val ajuste: String? = null,
+    /** Vacaciones o permiso autorizado de ese día. Sin horas, el día completo. */
+    val ausencia: AusenciaDelDiaDto? = null,
 )
+
+data class AusenciaDelDiaDto(val etiqueta: String? = null, val horaDesde: String? = null, val horaHasta: String? = null)
 
 data class MiHorarioDto(
     val hoy: String? = null,
@@ -76,3 +88,39 @@ data class AjusteHorarioRequest(
 )
 
 data class AjusteHorarioRespuesta(val ok: Boolean? = null)
+
+data class ProgramarHorarioRequest(
+    val userIds: List<Long>,
+    val fechas: List<String>,
+    val horaEntrada: String,
+    val horaSalida: String,
+    val motivo: String? = null,
+    /** Ya se leyeron los avisos y se decide ponerlo así. */
+    val forzarSolapes: Boolean = false,
+)
+
+data class QuitarHorarioRequest(val userId: Long, val fecha: String)
+
+data class AvisoHorarioDto(
+    val fechaA: String? = null,
+    val fechaB: String? = null,
+    val desde: String? = null,
+    val hasta: String? = null,
+    val horasDescanso: Double? = null,
+    val dias: Int? = null,
+    val minutosExtraEst: Int? = null,
+    val tope: Int? = null,
+)
+
+data class AvisosHorarioDto(
+    val solapes: List<AvisoHorarioDto>? = null,
+    val descansoCorto: List<AvisoHorarioDto>? = null,
+    val masDe6Seguidos: List<AvisoHorarioDto>? = null,
+    val extraSobreTope: List<AvisoHorarioDto>? = null,
+)
+
+data class ProgramarHorarioDto(
+    val ok: Boolean? = null,
+    val requiereConfirmacion: Boolean? = null,
+    val avisos: AvisosHorarioDto? = null,
+)

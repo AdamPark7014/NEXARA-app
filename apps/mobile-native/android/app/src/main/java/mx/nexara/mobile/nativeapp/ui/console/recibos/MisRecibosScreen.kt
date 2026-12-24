@@ -66,7 +66,7 @@ fun MisRecibosScreen(onAbrir: (Long) -> Unit) {
             }
             ui.items.isEmpty() -> NxEmptyState(
                 title = "Aún no tienes recibos",
-                subtitle = "Cuando te paguen la nómina de una semana, aquí aparece tu recibo para que lo revises y lo firmes.",
+                subtitle = "Cuando te paguen la nómina, aquí aparece tu recibo para que lo revises y lo firmes.",
                 icon = Icons.AutoMirrored.Outlined.ReceiptLong,
             )
             else -> LazyColumn(
@@ -119,7 +119,7 @@ private fun GrupoDeRecibos(titulo: String, recibos: List<ReciboNominaDto>, onAbr
     NxGrupo(titulo = titulo) {
         recibos.forEachIndexed { i, r ->
             NxFila(
-                principal = "Semana del ${RecibosNominaRules.semanaCorta(r.semana)}",
+                principal = RecibosNominaRules.tituloPeriodo(r),
                 secundario = listOfNotNull(r.folio?.takeIf { it.isNotBlank() }, r.emitidoAt?.let { "Emitido ${NxFormat.date(it)}" }).joinToString(" · "),
                 fin = {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {

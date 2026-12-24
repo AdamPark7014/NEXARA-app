@@ -8,6 +8,13 @@
   - Sin tocar: el cierre de las 23:30 sigue poniendo como salida entrada + 9 h, a revisión. Las jornadas que ya se cerraron mal en producción no se corrigieron: RH las puede corregir desde Asistencias.
   - Pruebas: tipos en verde; API completa en verde (71 archivos se repitieron tras `prisma generate`). Web no se corrió: no cambió.
   - Plataformas: API hecho; web, Android e iOS no aplican (leen la jornada de la API).
+- **23-12 23:35 México / 24-12 05:35 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). Android: vacaciones y permisos, hora de entrada por día, pagar cualquier periodo y recibos con asistencia. En main, SIN PUBLICAR.**
+  - «Vacaciones y permisos» (Perfil, Horarios y la liga `/erp/ausencias`): cada quien pide días o unas horas y sigue lo suyo; dirección y RH dan días distintos a varias personas de una vez y autorizan. Quién puede qué lo dice el servidor.
+  - Horarios del equipo: se elige el día y se cambia la entrada o la salida de esa fecha; los días de vacaciones salen como tales.
+  - Pagos › «Pagar» (solo dirección): semana, quincena, mes o fechas; descuentos por decidir, ajuste con motivo, transferencia o depósito con comprobante, o efectivo. Pagos y permisos nunca se encolan sin señal.
+  - El recibo dice el periodo y la asistencia.
+  - Pruebas: 41 de reglas en verde y tipos de Compose revisados en la nube (sin SDK); la compilación completa la dice la CI. NO visto en un teléfono.
+  - Plataformas: Web hecho, API hecho, Android hecho, iOS PENDIENTE (sigue ahora, mismo hilo).
 - **23-12 23:08 México / 24-12 05:08 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos es un solo módulo con cinco pasos en orden, y lo abre todo el personal. En main, SIN DESPLEGAR. Sin migración.**
   - Pedido de Adam (04:21 UTC del 24-12): «tiene 1000 módulos y no deja claro el esquema y la secuencia». Publicar va aparte.
   - Web: `/erp/finance/viatics` es la única pantalla: Por autorizar → Por depositar → Por comprobar → Tickets por revisar → Cerrados (`lib/viaticos-pasos.ts`), más «Por facturar» y «Reportes». `/erp/gestion-viaticos` redirige y sus ligas viejas siguen sirviendo.

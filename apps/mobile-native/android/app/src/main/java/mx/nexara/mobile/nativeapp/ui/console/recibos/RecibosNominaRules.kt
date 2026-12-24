@@ -57,12 +57,17 @@ object RecibosNominaRules {
     fun semanaCorta(semana: String?): String =
         runCatching { PagoSemanalRules.titulo(LocalDate.parse(semana.orEmpty().take(10))) }.getOrDefault(semana.orEmpty())
 
+    /** De qué días es: «Semana del 14 al 20 de diciembre de 2026» o «Del 1 al 15 de diciembre de 2026». */
+    fun tituloPeriodo(r: ReciboNominaDto): String =
+        r.periodo?.trim()?.takeIf { it.isNotEmpty() } ?: "Semana del ${semanaCorta(r.semana)}"
+
     /** «14 al 20 de diciembre de 2026» (el periodo del texto de conformidad, igual que `periodoLargo` del API). */
     fun periodoLargo(inicio: String, fin: String): String {
         val meses = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
         val (a1, m1, d1) = inicio.take(10).split('-').map { it.toInt() }
         val (a2, m2, d2) = fin.take(10).split('-').map { it.toInt() }
         return when {
+            inicio.take(10) == fin.take(10) -> "$d1 de ${meses[m1 - 1]} de $a1"
             a1 == a2 && m1 == m2 -> "$d1 al $d2 de ${meses[m2 - 1]} de $a2"
             a1 == a2 -> "$d1 de ${meses[m1 - 1]} al $d2 de ${meses[m2 - 1]} de $a2"
             else -> "$d1 de ${meses[m1 - 1]} de $a1 al $d2 de ${meses[m2 - 1]} de $a2"

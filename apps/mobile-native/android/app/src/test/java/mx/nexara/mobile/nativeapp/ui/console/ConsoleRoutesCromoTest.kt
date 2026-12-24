@@ -35,7 +35,7 @@ class ConsoleRoutesCromoTest {
             ConsoleRoutes.NuevoViatico, ConsoleRoutes.AsignarViatico, ConsoleRoutes.ViaticoDetalle, ConsoleRoutes.RepartoViatico,
             ConsoleRoutes.VehiculosRevision, ConsoleRoutes.MyProfile,
             // «Mis recibos de nómina» cuelga de Perfil y cada recibo es una pantalla de una sola tarea (revisar y firmar).
-            ConsoleRoutes.Recibos, ConsoleRoutes.ReciboDetalle,
+            ConsoleRoutes.Recibos, ConsoleRoutes.ReciboDetalle, ConsoleRoutes.Ausencias,
         ).forEach { assertFalse("$it NO debería llevar barra inferior", ConsoleRoutes.conBarraInferior(it)) }
     }
 

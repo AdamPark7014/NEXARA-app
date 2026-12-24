@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Badge
@@ -327,6 +328,8 @@ fun MyProfileScreen(
     onOpenNomina: (() -> Unit)? = null,
     /** «Mis recibos de nómina»: los recibos propios y su firma (todo el personal; null = no se ofrece). */
     onOpenRecibos: (() -> Unit)? = null,
+    /** «Vacaciones y permisos»: pedir días y ver si ya se autorizaron (null = no se ofrece). */
+    onOpenAusencias: (() -> Unit)? = null,
     /** «Tu firma» (dirección): «Ver lo que espera tu firma» abre Aprobaciones (null = el rol no lo abre). */
     onOpenAprobaciones: (() -> Unit)? = null,
     /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo. Vivía en Inicio; aquí va igual que en iOS (24-12-2026). */
@@ -526,11 +529,14 @@ fun MyProfileScreen(
                 listOfNotNull(
                     onOpenAsistencia?.let { PerfilTileUi("Asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
                     onOpenViaticos?.let { PerfilTileUi("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
+                    onOpenAusencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
+                        PerfilTileUi("Vacaciones y permisos", "Pide días o salir antes", Icons.Outlined.CalendarMonth, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.REUNIONES.key, oscuro), onClick = it)
+                    },
                     // Lo propio: cada semana pagada deja un recibo que la persona revisa y firma desde aquí.
                     onOpenRecibos?.takeIf { !user.isClient && !user.isBranchUser }?.let {
                         PerfilTileUi(
                             "Recibos de nómina",
-                            if (recibosEstado.pendientes > 0) "${recibosEstado.pendientes} por firmar" else "Revisa y firma tu pago de cada semana",
+                            if (recibosEstado.pendientes > 0) "${recibosEstado.pendientes} por firmar" else "Revisa y firma cada pago",
                             mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina,
                             mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro),
                             insignia = recibosEstado.pendientes,

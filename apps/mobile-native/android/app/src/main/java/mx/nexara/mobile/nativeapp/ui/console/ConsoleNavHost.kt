@@ -240,6 +240,9 @@ internal object ConsoleRoutes {
     /** Un recibo de nómina (`/erp/recibos-nomina/:id`): el PDF, el desglose, los correos, la firma y, para dirección, reenviar y anular. */
     const val ReciboDetalle = "console/recibos/{id}"
 
+    /** Vacaciones y permisos (`/erp/ausencias`): todo el personal pide lo suyo; dirección y RH los dan y autorizan. */
+    const val Ausencias = "console/ausencias"
+
     fun reciboDetalle(id: Long): String = "console/recibos/$id"
 
     /**
@@ -366,7 +369,7 @@ internal object ConsoleRoutes {
         ProyectoDetalle, ReunionDetalle, NuevaReunion, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
-        VehiculosRevision, MyProfile, Recibos, ReciboDetalle,
+        VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias,
     )
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -762,6 +765,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
         ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
+        ConsoleRoutes.Ausencias -> "Vacaciones y permisos"
         ConsoleRoutes.Recibos -> "Mis recibos de nómina"
         ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
         ConsoleRoutes.Gastos -> "Gastos"
@@ -1089,6 +1093,7 @@ fun ConsoleNavHost(
                 val tab = attendanceTab
                 ConsoleAttendanceScreen(
                     initialTab = tab,
+                    onAusencias = { navController.navigate(ConsoleRoutes.Ausencias) { launchSingleTop = true } },
                     onTerminarActividad = { id ->
                         EvidenciaApertura.pedirCamara(id)
                         openActivity(id, ActividadesUx.TAB_EVIDENCIAS)
@@ -1181,6 +1186,7 @@ fun ConsoleNavHost(
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
+                    onOpenAusencias = { navController.navigate(ConsoleRoutes.Ausencias) { launchSingleTop = true } },
                     onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
                     onAbrirLoTuyo = { parte ->
                         val modulo = when (parte) {
@@ -1460,9 +1466,16 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
                     PagosEmpleadosConSemana(
                         veLista = PagosRules.veListaDePagos(userAlDia?.permissions.orEmpty(), userAlDia?.isSuperAdmin == true),
+                        puedePagar = mx.nexara.mobile.nativeapp.access.PlatformAccounts.puedePagarNomina(userAlDia?.email, userAlDia?.isSuperAdmin == true),
                         onVerRecibo = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
                     )
                 }
+            }
+            // Vacaciones y permisos: las cuentas que no son de personal no piden días; a quién se le dan lo decide el API.
+            nxComposable(ConsoleRoutes.Ausencias, style = NxNavAnimStyle.Push) {
+                mx.nexara.mobile.nativeapp.ui.console.ausencias.AusenciasScreen(
+                    pide = !mx.nexara.mobile.nativeapp.access.PlatformAccounts.isNonEmployeeEmail(userAlDia?.email),
+                )
             }
             // Mis recibos de nómina: lo propio de cada persona. El API decide qué recibos son suyos (403 si no lo es).
             nxComposable(ConsoleRoutes.Recibos, style = NxNavAnimStyle.Push) {

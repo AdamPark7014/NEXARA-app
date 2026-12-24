@@ -34,9 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.nexara.mobile.nativeapp.data.api.AsistenciaNominaDto
 import mx.nexara.mobile.nativeapp.data.api.ReciboCorreoDto
 import mx.nexara.mobile.nativeapp.data.api.ReciboNominaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.pagos.DatoDeAsistencia
+import mx.nexara.mobile.nativeapp.ui.console.pagos.PagoPeriodoRules
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagoSemanalRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
@@ -142,6 +145,7 @@ fun ReciboDetalleScreen(reciboId: Long) {
                             )
                         }
                         if (!recibo.renglones.isNullOrEmpty()) item(key = "desglose") { BloqueDesglose(recibo) }
+                        recibo.asistencia?.let { item(key = "asistencia") { BloqueAsistencia(it) } }
                         if (!recibo.pagos.isNullOrEmpty()) item(key = "pagos") { BloquePagos(recibo) }
                         item(key = "correos") { BloqueCorreos(recibo.correos.orEmpty(), onAbrir = vm::abrirCorreo) }
                         if (recibo.puedeReenviar == true || recibo.puedeAnular == true) {
@@ -225,7 +229,7 @@ private fun ResumenDelRecibo(r: ReciboNominaDto) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             }
             Text(
-                "Semana del ${RecibosNominaRules.semanaCorta(r.semana)}",
+                RecibosNominaRules.tituloPeriodo(r),
                 style = MaterialTheme.typography.bodyLarge,
                 color = NxColors.Slate,
             )
@@ -302,6 +306,14 @@ private fun BloqueDesglose(r: ReciboNominaDto) {
             fin = { NxDineroText(NxFormat.money(r.total, r.moneda), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate) },
             separador = false,
         )
+    }
+}
+
+@Composable
+private fun BloqueAsistencia(a: AsistenciaNominaDto) {
+    NxGrupo(titulo = "Asistencia") {
+        val datos = PagoPeriodoRules.asistenciaEnDatos(a)
+        datos.forEachIndexed { i, (nombre, valor) -> DatoDeAsistencia(nombre, valor, i < datos.lastIndex) }
     }
 }
 

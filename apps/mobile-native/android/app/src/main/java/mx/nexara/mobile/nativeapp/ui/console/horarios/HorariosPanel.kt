@@ -58,13 +58,19 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.HorariosRepository
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.CampoHora
+import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.data.api.ProgramarHorarioRequest
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
@@ -101,14 +107,61 @@ class HorariosViewModel(app: Application) : AndroidViewModel(app) {
         cargar(_mio, "No se pudo cargar tu horario") { repo.mio(hoy.toString(), hoy.plusDays(7).toString()) }
     }
 
+    /** El día del equipo que se mira: hoy o uno que viene, para dejar puesta la hora de entrada. */
+    private val _dia = MutableStateFlow(HorariosRules.hoy())
+    val dia: StateFlow<LocalDate> = _dia
+
+    /** Lo que el servidor avisó al programar: se lee y se confirma. */
+    private val _avisos = MutableStateFlow<List<String>>(emptyList())
+    val avisos: StateFlow<List<String>> = _avisos
+
     fun cargarEquipo() {
-        val hoy = HorariosRules.hoy().toString()
-        cargar(_equipo, "No se pudieron cargar los horarios") { repo.equipo(hoy, hoy) }
+        val dia = _dia.value.toString()
+        cargar(_equipo, "No se pudieron cargar los horarios", vigente = { dia == _dia.value.toString() }) { repo.equipo(dia, dia) }
     }
 
-    fun limpiarError() { _errorCambio.value = null }
+    fun moverDia(dias: Long) {
+        val nuevo = _dia.value.plusDays(dias)
+        if (nuevo.isBefore(HorariosRules.hoy())) return
+        _dia.value = nuevo
+        _equipo.value = CargaUiState()
+        cargarEquipo()
+    }
 
-    fun cambiarSalida(persona: PersonaHorarioDto, hasta: String, motivo: String, extender: Boolean, onListo: () -> Unit) {
+    fun limpiarError() {
+        _errorCambio.value = null
+        _avisos.value = emptyList()
+    }
+
+    fun programar(persona: PersonaHorarioDto, entrada: String, salida: String, motivo: String, onListo: () -> Unit) =
+        cambiar(persona, onListo) { id, fecha ->
+            val r = repo.programar(
+                ProgramarHorarioRequest(
+                    userIds = listOf(id),
+                    fechas = listOf(fecha),
+                    horaEntrada = entrada,
+                    horaSalida = salida,
+                    motivo = motivo.trim().ifEmpty { null },
+                    forzarSolapes = _avisos.value.isNotEmpty(),
+                ),
+            )
+            if (r.requiereConfirmacion == true) _avisos.value = HorariosRules.avisos(r.avisos)
+            r.requiereConfirmacion != true
+        }
+
+    fun volverAlDeSiempre(persona: PersonaHorarioDto, onListo: () -> Unit) = cambiar(persona, onListo) { id, fecha ->
+        repo.quitar(id, fecha)
+        true
+    }
+
+    fun cambiarSalida(persona: PersonaHorarioDto, hasta: String, motivo: String, extender: Boolean, onListo: () -> Unit) =
+        cambiar(persona, onListo) { id, fecha ->
+            repo.cambiarSalida(id, fecha, hasta, motivo, extender)
+            true
+        }
+
+    /** Un cambio a la vez. [hacer] contesta si quedó guardado; si no, la hoja sigue abierta. */
+    private fun cambiar(persona: PersonaHorarioDto, onListo: () -> Unit, hacer: suspend (Long, String) -> Boolean) {
         val id = persona.id ?: return
         val fecha = persona.dias?.firstOrNull()?.fecha ?: return
         if (_enviando.value) return
@@ -116,9 +169,10 @@ class HorariosViewModel(app: Application) : AndroidViewModel(app) {
         _errorCambio.value = null
         viewModelScope.launch {
             try {
-                repo.cambiarSalida(id, fecha, hasta, motivo, extender)
-                onListo()
-                cargarEquipo()
+                if (hacer(id, fecha)) {
+                    onListo()
+                    cargarEquipo()
+                }
             } catch (e: Throwable) {
                 _errorCambio.value = e.toUserMessage("No se pudo cambiar el horario")
             } finally {
@@ -127,15 +181,15 @@ class HorariosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun <T> cargar(estado: MutableStateFlow<CargaUiState<T>>, fallo: String, pedir: suspend () -> T) {
+    private fun <T> cargar(estado: MutableStateFlow<CargaUiState<T>>, fallo: String, vigente: () -> Boolean = { true }, pedir: suspend () -> T) {
         estado.update { it.copy(cargando = !it.hayDatos, refrescando = it.hayDatos, error = null, avisoRefresco = null) }
         viewModelScope.launch {
             try {
                 val datos = pedir()
-                estado.update { CargaUiState(cargando = false, datos = datos) }
+                if (vigente()) estado.update { CargaUiState(cargando = false, datos = datos) }
             } catch (e: Throwable) {
                 val texto = e.toUserMessage(fallo)
-                estado.update {
+                if (vigente()) estado.update {
                     it.copy(
                         cargando = false,
                         refrescando = false,
@@ -148,13 +202,20 @@ class HorariosViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** Pestaña «Horarios» de Asistencias. [checa]: lleva horario propio; [gestiona]: tiene gente a su cargo. */
+/** Pestaña «Horarios» de Asistencias. [checa]: lleva horario propio; [gestiona]: tiene gente a su cargo. [onAusencias] abre vacaciones y permisos. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifier, vm: HorariosViewModel = viewModel()) {
+fun HorariosPanel(
+    checa: Boolean,
+    gestiona: Boolean,
+    modifier: Modifier = Modifier,
+    onAusencias: (() -> Unit)? = null,
+    vm: HorariosViewModel = viewModel(),
+) {
     var enEquipo by rememberSaveable { mutableStateOf(gestiona) }
     val mio by vm.mio.collectAsState()
     val equipo by vm.equipo.collectAsState()
+    val dia by vm.dia.collectAsState()
     var cambiando by remember { mutableStateOf<PersonaHorarioDto?>(null) }
     val verEquipo = gestiona && (enEquipo || !checa)
 
@@ -175,10 +236,29 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
                 item(key = "cual") {
                     // Vistas: pestañas de subrayado a todo lo ancho (se sangran del margen de la lista).
                     NxTabs(
-                        options = listOf("Mi equipo hoy", "Mi horario"),
+                        options = listOf("Mi equipo", "Mi horario"),
                         selectedIndex = if (verEquipo) 0 else 1,
                         onSelect = { enEquipo = it == 0 },
                         modifier = Modifier.nxSangrado(NxMedidas.MargenLateral),
+                    )
+                }
+            }
+            onAusencias?.let { abrir ->
+                item(key = "ausencias") {
+                    NxGrupo {
+                        NxFila(principal = "Vacaciones y permisos", secundario = "Pide días, sal antes o mira quién descansa", onClick = abrir, separador = false)
+                    }
+                }
+            }
+            if (verEquipo) {
+                item(key = "dia") {
+                    val esHoy = dia == HorariosRules.hoy()
+                    NxPeriodNavigator(
+                        etiqueta = (if (esHoy) "Hoy, " else "") + HorariosRules.dia(dia.toString()),
+                        onAnterior = { vm.moverDia(-1) },
+                        onSiguiente = { vm.moverDia(1) },
+                        anteriorHabilitado = !esHoy,
+                        motivoAnterior = "los días que ya pasaron no se cambian",
                     )
                 }
             }
@@ -204,8 +284,8 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
                     } else {
                         item(key = "titulo") {
                             NxSectionTitle(
-                                title = "Hoy, ${HorariosRules.dia(equipo.datos?.hoy)}",
-                                subtitle = "Toca a una persona para que salga más tarde o antes.",
+                                title = "Quién entra y a qué hora",
+                                subtitle = "Toca a una persona para cambiar su entrada o su salida de ese día.",
                             )
                         }
                         item(key = "equipo") {
@@ -246,7 +326,7 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
     }
 
     cambiando?.let { persona ->
-        HojaCambiarSalida(
+        HojaCambiarHorario(
             persona = persona,
             vm = vm,
             onCerrar = {
@@ -276,6 +356,9 @@ private fun TarjetaHoy(d: DiaHorarioDto, entradaIso: String?) {
                 style = MaterialTheme.typography.headlineMedium.cifras(),
                 color = NxColors.Slate,
             )
+            HorariosRules.ausencia(d)?.takeIf { !HorariosRules.faltaTodoElDia(d) }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = NxUi.Fg2)
+            }
             HorariosRules.quienYPorQue(d)?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = NxUi.Fg2)
             }
@@ -299,7 +382,8 @@ private fun FilaDia(d: DiaHorarioDto) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(HorariosRules.diaConMayuscula(d.fecha), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-            HorariosRules.quienYPorQue(d)?.let {
+            val nota = HorariosRules.ausencia(d)?.takeIf { !HorariosRules.faltaTodoElDia(d) } ?: HorariosRules.quienYPorQue(d)
+            nota?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
         }
@@ -314,11 +398,12 @@ private fun FilaDia(d: DiaHorarioDto) {
 @Composable
 private fun FilaPersona(p: PersonaHorarioDto, onTocar: () -> Unit) {
     val hoy = p.dias?.firstOrNull()
-    val puede = p.puedeProgramar == true && hoy?.trabaja == true
+    val falta = hoy != null && HorariosRules.faltaTodoElDia(hoy)
+    val puede = p.puedeProgramar == true && hoy != null && !falta
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (puede) Modifier.clickable(onClickLabel = "Cambiar su salida", onClick = onTocar) else Modifier)
+            .then(if (puede) Modifier.clickable(onClickLabel = "Cambiar su horario", onClick = onTocar) else Modifier)
             .heightIn(min = 56.dp)
             .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -333,7 +418,7 @@ private fun FilaPersona(p: PersonaHorarioDto, onTocar: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                HorariosRules.horaDe(p.entradaHoyAt)?.let { "Entró $it" } ?: hoy?.horario?.motivo ?: p.puesto ?: "Sin entrada",
+                HorariosRules.horaDe(p.entradaHoyAt)?.let { "Entró $it" } ?: hoy?.let { HorariosRules.ausencia(it) }?.takeIf { !falta } ?: hoy?.horario?.motivo ?: p.puesto ?: "Sin entrada",
                 style = MaterialTheme.typography.bodySmall.cifras(),
                 color = NxColors.Muted,
                 maxLines = 2,
@@ -341,7 +426,7 @@ private fun FilaPersona(p: PersonaHorarioDto, onTocar: () -> Unit) {
             )
         }
         Text(
-            hoy?.let { if (it.trabaja == false) "Descansa" else HorariosRules.rango(it) }.orEmpty(),
+            hoy?.let { if (it.trabaja == false && !falta) "Descansa" else HorariosRules.rango(it) }.orEmpty(),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold).cifras(),
             color = NxColors.Slate,
         )
@@ -356,19 +441,32 @@ private fun FilaPersona(p: PersonaHorarioDto, onTocar: () -> Unit) {
     }
 }
 
+private const val ENTRADA = 0
+private const val MAS_TARDE = 1
+
+/** Cambiar el día de una persona: a qué hora entra, que se quede más tarde o que termine antes. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel, onCerrar: () -> Unit) {
+private fun HojaCambiarHorario(persona: PersonaHorarioDto, vm: HorariosViewModel, onCerrar: () -> Unit) {
     val enviando by vm.enviando.collectAsState()
     val error by vm.errorCambio.collectAsState()
+    val avisos by vm.avisos.collectAsState()
     val dia = persona.dias?.firstOrNull()
     val entrada = dia?.horario?.horaEntrada
     val salida = dia?.horario?.horaSalida
-    var extender by rememberSaveable { mutableStateOf(true) }
-    val sugerencias = if (extender) HorariosRules.sugerenciasExtender(salida) else HorariosRules.sugerenciasRecortar(entrada, salida)
-    var hora by rememberSaveable { mutableStateOf(HorariosRules.sugerenciasExtender(salida).firstOrNull().orEmpty()) }
+    val trabaja = dia?.trabaja == true
+    var modo by rememberSaveable { mutableStateOf(ENTRADA) }
+    var nuevaEntrada by rememberSaveable { mutableStateOf(entrada ?: "10:00") }
+    var nuevaSalida by rememberSaveable { mutableStateOf(salida ?: "18:00") }
+    var hora by rememberSaveable { mutableStateOf("") }
     var motivo by rememberSaveable { mutableStateOf("") }
-    val falta = HorariosRules.falta(hora, entrada, salida, extender)
+    val extender = modo == MAS_TARDE
+    val sugerencias = if (extender) HorariosRules.sugerenciasExtender(salida) else HorariosRules.sugerenciasRecortar(entrada, salida)
+    val falta = if (modo == ENTRADA) {
+        HorariosRules.faltaParaProgramar(nuevaEntrada, nuevaSalida)
+    } else {
+        HorariosRules.falta(hora, entrada, salida, extender)
+    }
 
     NxModalSheet(
         onDismissRequest = { if (!enviando) onCerrar() },
@@ -383,48 +481,84 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
                 style = MaterialTheme.typography.titleMedium,
                 color = NxColors.Slate,
             )
-            Text("Hoy sale a las ${salida.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-            NxSegmented(
-                options = listOf("Se queda más tarde", "Termina antes"),
-                selectedIndex = if (extender) 0 else 1,
-                onSelect = {
-                    extender = it == 0
-                    hora = (if (extender) HorariosRules.sugerenciasExtender(salida) else HorariosRules.sugerenciasRecortar(entrada, salida))
-                        .firstOrNull().orEmpty()
-                    vm.limpiarError()
-                },
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                "${HorariosRules.diaConMayuscula(dia?.fecha)}: ${if (trabaja) dia?.let { HorariosRules.rango(it) }.orEmpty() else "descansa"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                sugerencias.forEach { s ->
-                    NxFilterChip(
-                        selected = hora == s,
-                        onClick = { hora = s },
-                        enabled = !enviando,
-                        label = { Text(s) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
+            // En un día de descanso no hay salida que mover: solo se le pone horario.
+            if (trabaja) {
+                NxSegmented(
+                    options = listOf("Hora de entrada", "Sale más tarde", "Sale antes"),
+                    selectedIndex = modo,
+                    onSelect = {
+                        modo = it
+                        hora = when (it) {
+                            ENTRADA -> ""
+                            MAS_TARDE -> HorariosRules.sugerenciasExtender(salida).firstOrNull().orEmpty()
+                            else -> HorariosRules.sugerenciasRecortar(entrada, salida).firstOrNull().orEmpty()
+                        }
+                        vm.limpiarError()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            NxFormTextField(value = hora, onValueChange = { hora = it.take(5) }, label = "Hora de salida (24 h)")
+            if (modo == ENTRADA) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CampoHora("Entra", nuevaEntrada, { nuevaEntrada = it; vm.limpiarError() }, Modifier.weight(1f))
+                    CampoHora("Sale", nuevaSalida, { nuevaSalida = it; vm.limpiarError() }, Modifier.weight(1f))
+                }
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sugerencias.forEach { s ->
+                        NxFilterChip(
+                            selected = hora == s,
+                            onClick = { hora = s },
+                            enabled = !enviando,
+                            label = { Text(s) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
+                    }
+                }
+                NxFormTextField(value = hora, onValueChange = { hora = it.take(5) }, label = "Hora de salida (24 h)")
+            }
             NxFormTextField(
                 value = motivo,
                 onValueChange = { motivo = it.take(200) },
                 label = "Motivo (opcional)",
                 imeAction = ImeAction.Done,
             )
+            avisos.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             NxPrimaryButton(
-                text = if (extender) "Extender hasta $hora" else "Terminar a las $hora",
+                text = when {
+                    modo == ENTRADA && avisos.isNotEmpty() -> "Dejarlo así"
+                    modo == ENTRADA -> "Entra a las $nuevaEntrada"
+                    extender -> "Extender hasta $hora"
+                    else -> "Terminar a las $hora"
+                },
                 loading = enviando,
                 enabled = falta == null,
-                onClick = { vm.cambiarSalida(persona, hora, motivo, extender, onCerrar) },
+                onClick = {
+                    if (modo == ENTRADA) {
+                        vm.programar(persona, nuevaEntrada, nuevaSalida, motivo, onCerrar)
+                    } else {
+                        vm.cambiarSalida(persona, hora, motivo, extender, onCerrar)
+                    }
+                },
             )
             Text(
-                falta ?: "Le avisamos por chat. La hora extra se paga solo si la apruebas después.",
+                falta ?: "Le avisamos. Sus retardos se miden con esta hora; lo que trabaje fuera de 10:00 a 18:00 es extra y se paga si se aprueba.",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (falta != null) NxColors.WarningText else NxColors.Muted,
             )
+            if (dia?.programado == true) {
+                TextButton(
+                    onClick = { vm.volverAlDeSiempre(persona, onCerrar) },
+                    enabled = !enviando,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("Volver a su horario de siempre") }
+            }
             TextButton(onClick = onCerrar, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Cancelar")
             }

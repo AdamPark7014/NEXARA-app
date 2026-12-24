@@ -29,6 +29,7 @@ object DeepLinkNavigation {
         }
         // Un aviso de recibo sin id abre la lista de «Mis recibos de nómina».
         if (link.key == CoreKeys.RECIBOS_NOMINA) return "console/recibos"
+        if (link.key == CoreKeys.AUSENCIAS) return "console/ausencias"
         return null
     }
 

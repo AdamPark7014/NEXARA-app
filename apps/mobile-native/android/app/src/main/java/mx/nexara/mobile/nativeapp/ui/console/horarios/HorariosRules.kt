@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.data.api.AvisosHorarioDto
 import mx.nexara.mobile.nativeapp.data.api.DiaHorarioDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
@@ -26,8 +27,19 @@ object HorariosRules {
 
     fun diaConMayuscula(fecha: String?): String = dia(fecha).replaceFirstChar { it.titlecase(ES) }
 
-    /** «10:00–18:00» o «Descansas». */
+    /** Vacaciones o permiso de día completo: ese día no se le espera. */
+    fun faltaTodoElDia(d: DiaHorarioDto): Boolean = d.ausencia != null && d.ausencia.horaDesde.isNullOrBlank()
+
+    /** «Vacaciones» · «Permiso con goce de 16:00 a 18:00» */
+    fun ausencia(d: DiaHorarioDto): String? {
+        val a = d.ausencia ?: return null
+        val que = a.etiqueta.orEmpty().ifBlank { "Permiso" }
+        return if (a.horaDesde.isNullOrBlank()) que else "$que de ${a.horaDesde} a ${a.horaHasta.orEmpty()}"
+    }
+
+    /** «10:00–18:00», «Descansas» o, si ese día no viene, «Vacaciones». */
     fun rango(d: DiaHorarioDto): String {
+        if (faltaTodoElDia(d)) return ausencia(d).orEmpty()
         val e = d.horario?.horaEntrada.orEmpty()
         val s = d.horario?.horaSalida.orEmpty()
         return if (d.trabaja == false || e.isEmpty() || s.isEmpty()) "Descansas" else "$e–$s"
@@ -74,6 +86,25 @@ object HorariosRules {
         val b = s.take(2).toInt() * 60 + s.takeLast(2).toInt()
         return if (b > a) b - a else b + 24 * 60 - a
     }
+
+    /** Entrada y salida puestas para un día; null = se pueden mandar. */
+    fun faltaParaProgramar(entrada: String, salida: String): String? = when {
+        !horaValida(entrada) || !horaValida(salida) -> "Elige a qué hora entra y a qué hora sale"
+        entrada == salida -> "La entrada y la salida no pueden ser la misma hora"
+        else -> null
+    }
+
+    /** Lo que el API quiere que se sepa antes de guardar ese horario. */
+    fun avisos(a: AvisosHorarioDto?): List<String> = listOf(
+        a?.solapes.orEmpty().map { "Se le enciman dos turnos: el del ${dia(it.fechaA)} y el del ${dia(it.fechaB)}." },
+        a?.descansoCorto.orEmpty().map {
+            "Descansa solo ${horas(((it.horasDescanso ?: 0.0) * 60).toInt())} entre el ${dia(it.fechaA)} y el ${dia(it.fechaB)}."
+        },
+        a?.masDe6Seguidos.orEmpty().map { "Trabajaría ${it.dias ?: 0} días seguidos, del ${dia(it.desde)} al ${dia(it.hasta)}." },
+        a?.extraSobreTope.orEmpty().map {
+            "Llevaría ${horas(it.minutosExtraEst)} extra en la semana; el tope es ${horas(it.tope)}. Se pagan solo si se autorizan."
+        },
+    ).flatten()
 
     /** null = se puede mandar. */
     fun falta(hora: String, entrada: String?, salida: String?, extender: Boolean): String? {

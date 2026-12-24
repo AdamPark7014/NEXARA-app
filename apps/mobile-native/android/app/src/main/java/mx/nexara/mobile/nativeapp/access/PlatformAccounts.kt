@@ -31,6 +31,12 @@ object PlatformAccounts {
     fun esDireccion(email: String?, roleKey: String?): Boolean =
         isCeoEquivalentEmail(email) || roleKey?.trim()?.lowercase() in setOf("ceo", "super_admin")
 
+    /**
+     * Pagar nómina y emitir recibos: Christian, Getsemaní y quien tiene superadministración (Adam). El rol «ceo» solo no basta.
+     * Espejo de `puedePagarNomina` del API, que es quien decide.
+     */
+    fun puedePagarNomina(email: String?, superAdmin: Boolean): Boolean = superAdmin || isCeoEquivalentEmail(email)
+
     fun isDeveloperEmail(email: String?): Boolean = norm(email) == DEVELOPER_EMAIL
 
     /**

@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -261,24 +263,30 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * «Pagos a empleados»: la semana por pagar y la lista de siempre. Sin [veLista] (RH sin contabilidad) solo queda
+ * «Pagos a empleados»: pagar un periodo ([puedePagar], dirección), la semana por pagar y la lista de siempre. Sin [veLista] (RH sin contabilidad) solo queda
  * la semana: la lista pediría `employee-payments` y el servidor contesta 403.
  */
 @Composable
-fun PagosEmpleadosConSemana(veLista: Boolean = true, onVerRecibo: (Long) -> Unit = {}) {
-    var semana by rememberSaveable { mutableStateOf(true) }
-    if (!veLista) {
+fun PagosEmpleadosConSemana(veLista: Boolean = true, puedePagar: Boolean = false, onVerRecibo: (Long) -> Unit = {}) {
+    // Quien paga empieza en «Pagar»: semana, quincena, mes o las fechas que elija.
+    val vistas = listOfNotNull("Pagar".takeIf { puedePagar }, "Semana", "Lista de pagos".takeIf { veLista })
+    var vista by rememberSaveable { mutableStateOf(vistas.first()) }
+    if (vistas.size == 1) {
         PagoSemanalPanel(Modifier.fillMaxSize().background(NxColors.Surface), onVerRecibo = onVerRecibo)
         return
     }
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
         // Vistas del módulo: pestañas de subrayado, lo único fijo además de la barra de título.
         NxTabs(
-            options = listOf("Semana", "Lista de pagos"),
-            selectedIndex = if (semana) 0 else 1,
-            onSelect = { semana = it == 0 },
+            options = vistas,
+            selectedIndex = vistas.indexOf(vista).coerceAtLeast(0),
+            onSelect = { vista = vistas[it] },
         )
-        if (semana) PagoSemanalPanel(Modifier.weight(1f).fillMaxWidth(), onVerRecibo = onVerRecibo) else PagosEmpleadosScreen()
+        when (vista) {
+            "Pagar" -> PagoPeriodoPanel(Modifier.weight(1f).fillMaxWidth(), onVerRecibo = onVerRecibo)
+            "Semana" -> PagoSemanalPanel(Modifier.weight(1f).fillMaxWidth(), onVerRecibo = onVerRecibo)
+            else -> PagosEmpleadosScreen()
+        }
     }
 }
 
@@ -555,6 +563,7 @@ private fun Calculo(d: PagoDetalleDto) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanalViewModel) {
     var importe by rememberSaveable(ui.userId) {
@@ -565,7 +574,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
     val falta = PagoSemanalRules.faltaParaPagar(importe, d.saldo?.saldo)
 
     CampoImporte(valor = importe, onValorChange = { importe = it }, label = "¿Cuánto?", enabled = !ui.enviando)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PagoSemanalRules.FORMAS.forEach { (clave, texto) ->
             NxFilterChip(
                 selected = forma == clave,

@@ -68,7 +68,7 @@ data class AnularReciboBody(val motivo: String)
 data class ReciboPagoDto(
     val fecha: String? = null,
     val monto: Double? = null,
-    /** `transferencia` · `efectivo` · `otro` · `lista`. */
+    /** `transferencia` · `deposito` · `efectivo` · `otro` · `lista`. */
     val forma: String? = null,
     val conComprobante: Boolean? = null,
     val registroId: Long? = null,
@@ -107,9 +107,12 @@ data class ReciboNominaDto(
     val userId: Long? = null,
     val nombre: String? = null,
     val puesto: String? = null,
-    /** Lunes de la semana, `AAAA-MM-DD`. */
+    /** Primer día del periodo, `AAAA-MM-DD`; en un pago semanal, el lunes. [fin] es el último. */
     val semana: String? = null,
     val fin: String? = null,
+    /** «Semana del 14 al 20 de…» o «Del 1 al 15 de…», ya redactado. Un servidor anterior no lo manda. */
+    val periodo: String? = null,
+    val asistencia: AsistenciaNominaDto? = null,
     val total: Double? = null,
     val totalLetra: String? = null,
     val moneda: String? = null,

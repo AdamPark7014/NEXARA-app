@@ -183,6 +183,7 @@ object NotificationDeepLinkResolver {
         // El aviso de un recibo (`NominaRecibo`, `relatedEntityId` = id del recibo) abre ESE recibo. No se mapea la categoría
         // «nomina»: la comparten otros avisos de nómina que no son de un recibo.
         in RECIBO_ENTITY_TYPES -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.RECIBOS_NOMINA, entityId = entityId)
+        "leaverequest", "leave_request" -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.AUSENCIAS)
         // Antes que la lista de descartes: lo que ya tiene pantalla, a su pantalla.
         in EXTRA_ENTITY_TYPES -> extra(EXTRA_ENTITY_TYPES.getValue(entityType), entityId)
         in NON_CORE_ENTITY_TYPES -> DeepLinkParser.CORE_HOME

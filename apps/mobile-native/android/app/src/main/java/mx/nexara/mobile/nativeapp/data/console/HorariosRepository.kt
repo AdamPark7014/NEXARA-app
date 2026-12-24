@@ -9,6 +9,9 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.HorariosApi
 import mx.nexara.mobile.nativeapp.data.api.HorariosEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MiHorarioDto
+import mx.nexara.mobile.nativeapp.data.api.ProgramarHorarioDto
+import mx.nexara.mobile.nativeapp.data.api.ProgramarHorarioRequest
+import mx.nexara.mobile.nativeapp.data.api.QuitarHorarioRequest
 
 /**
  * Horarios: leer va con la caché sin señal de la app (se ve lo último guardado); cambiar el horario de
@@ -30,6 +33,10 @@ class HorariosRepository(context: Context) {
 
     suspend fun equipo(desde: String, hasta: String): HorariosEquipoDto =
         withContext(Dispatchers.IO) { lectura.equipo(desde, hasta) }
+
+    suspend fun programar(body: ProgramarHorarioRequest): ProgramarHorarioDto = withContext(Dispatchers.IO) { escritura.programar(body) }
+
+    suspend fun quitar(userId: Long, fecha: String) = withContext(Dispatchers.IO) { escritura.quitar(QuitarHorarioRequest(userId, fecha)) }
 
     suspend fun cambiarSalida(userId: Long, fecha: String, hasta: String, motivo: String, extender: Boolean) =
         withContext(Dispatchers.IO) {

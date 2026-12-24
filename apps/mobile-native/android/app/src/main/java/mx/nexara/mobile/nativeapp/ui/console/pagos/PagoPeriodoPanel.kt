@@ -1,0 +1,577 @@
+package mx.nexara.mobile.nativeapp.ui.console.pagos
+
+import android.app.Application
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.AsistenciaNominaDto
+import mx.nexara.mobile.nativeapp.data.api.EquipoPeriodoDto
+import mx.nexara.mobile.nativeapp.data.api.FilaPeriodoDto
+import mx.nexara.mobile.nativeapp.data.api.PersonaPeriodoDto
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.PagosPeriodoRepository
+import mx.nexara.mobile.nativeapp.ui.common.CampoDeComprobante
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
+import mx.nexara.mobile.nativeapp.ui.console.ausencias.CalendarioDeDias
+import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
+import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosNominaRules
+import mx.nexara.mobile.nativeapp.ui.console.recibos.aNx
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+
+/** La persona abierta: su cuenta se carga aparte y su error no tapa la lista. */
+data class PersonaPeriodoUi(
+    val userId: Long,
+    val nombre: String,
+    val datos: PersonaPeriodoDto? = null,
+    val error: String? = null,
+    val enviando: Boolean = false,
+    val errorEnvio: String? = null,
+)
+
+class PagoPeriodoViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = PagosPeriodoRepository(app.applicationContext)
+
+    private val _tipo = MutableStateFlow(PagoPeriodoRules.Tipo.SEMANA)
+    val tipo: StateFlow<PagoPeriodoRules.Tipo> = _tipo
+
+    private val _periodo = MutableStateFlow(PagoPeriodoRules.periodoDe(PagoPeriodoRules.Tipo.SEMANA, HorariosRules.hoy()))
+    val periodo: StateFlow<Periodo> = _periodo
+
+    private val _state = MutableStateFlow(CargaUiState<EquipoPeriodoDto>())
+    val state: StateFlow<CargaUiState<EquipoPeriodoDto>> = _state
+
+    private val _persona = MutableStateFlow<PersonaPeriodoUi?>(null)
+    val persona: StateFlow<PersonaPeriodoUi?> = _persona
+
+    /** Lo que pasó con el último pago: se dice fuera de la hoja, que se cierra al pagar. */
+    private val _aviso = MutableStateFlow<Pair<String, NxTone>?>(null)
+    val aviso: StateFlow<Pair<String, NxTone>?> = _aviso
+
+    fun descartarAviso() { _aviso.value = null }
+
+    fun elegir(tipo: PagoPeriodoRules.Tipo) = cambiar(tipo, PagoPeriodoRules.periodoDe(tipo, HorariosRules.hoy()))
+
+    fun elegirFechas(p: Periodo) = cambiar(PagoPeriodoRules.Tipo.FECHAS, p)
+
+    fun mover(hacia: Int) = cambiar(_tipo.value, PagoPeriodoRules.mover(_tipo.value, _periodo.value, hacia))
+
+    private fun cambiar(tipo: PagoPeriodoRules.Tipo, p: Periodo) {
+        _tipo.value = tipo
+        if (p == _periodo.value) return
+        _periodo.value = p
+        // Otras fechas, otros montos: lo anterior no se queda en pantalla.
+        _state.value = CargaUiState()
+        cargar()
+    }
+
+    fun cargar() {
+        val p = _periodo.value
+        _state.update { it.copy(cargando = !it.hayDatos, refrescando = it.hayDatos, error = null) }
+        viewModelScope.launch {
+            val nuevo = try {
+                CargaUiState(cargando = false, datos = repo.equipo(p))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Con dinero no se deja una cuenta vieja a la vista.
+                CargaUiState(cargando = false, error = e.toUserMessage("No se pudo cargar la nómina"))
+            }
+            if (p == _periodo.value) _state.value = nuevo
+        }
+    }
+
+    fun abrir(fila: FilaPeriodoDto) {
+        val id = fila.userId ?: return
+        _persona.value = PersonaPeriodoUi(id, fila.nombre.orEmpty())
+        cargarPersona()
+    }
+
+    fun cerrar() { if (_persona.value?.enviando != true) _persona.value = null }
+
+    fun cargarPersona() {
+        val abierta = _persona.value ?: return
+        val p = _periodo.value
+        deLaPersona(abierta.userId) { it.copy(error = null) }
+        viewModelScope.launch {
+            try {
+                val datos = repo.persona(abierta.userId, p)
+                if (p == _periodo.value) deLaPersona(abierta.userId) { it.copy(datos = datos) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Si ya estaba la cuenta, se queda con lo que se iba llenando: el servidor revisa el total al pagar.
+                deLaPersona(abierta.userId) { it.copy(error = e.toUserMessage("No se pudo leer la cuenta")) }
+            }
+        }
+    }
+
+    /** Lo ya pagado no se toca: se abren los días que faltan de la misma persona. */
+    fun pagarLoQueFalta(p: Periodo) {
+        elegirFechas(p)
+        _persona.update { it?.let { x -> PersonaPeriodoUi(x.userId, x.nombre) } }
+        cargarPersona()
+    }
+
+    fun pagar(forma: String, total: Long, descontar: Set<String>, ajuste: Long, motivo: String, comprobante: ComprobanteAdjunto?) {
+        val p = _periodo.value
+        val nombre = _persona.value?.nombre.orEmpty()
+        enviar("No se pudo registrar el pago", releer = true) { userId ->
+            val r = repo.pagar(userId, p, forma, HorariosRules.hoy().toString(), total, descontar, ajuste, motivo, comprobante)
+            _aviso.value = r.aviso?.let { it to NxTone.Warning }
+                ?: ("Pago de $nombre registrado. Su recibo ya le llegó para firmar." to NxTone.Success)
+            _persona.value = null
+        }
+    }
+
+    fun emitirRecibo(pagoId: Long) = enviar("No se pudo emitir el recibo", releer = true) {
+        repo.emitirRecibo(pagoId)
+        _aviso.value = RecibosNominaRules.AVISO_RECIBO_ENVIADO to NxTone.Success
+        _persona.value = null
+    }
+
+    fun anular(pagoId: Long, motivo: String) = enviar("No se pudo anular el pago", releer = true) {
+        repo.anular(pagoId, motivo)
+        _aviso.value = "Pago anulado. Esos días se pueden volver a pagar." to NxTone.Success
+        _persona.value = null
+    }
+
+    private fun enviar(fallo: String, releer: Boolean, hacer: suspend (Long) -> Unit) {
+        val abierta = _persona.value ?: return
+        if (abierta.enviando) return
+        deLaPersona(abierta.userId) { it.copy(enviando = true, errorEnvio = null) }
+        viewModelScope.launch {
+            try {
+                hacer(abierta.userId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                deLaPersona(abierta.userId) { it.copy(enviando = false, errorEnvio = e.toUserMessage(fallo)) }
+                // Sin señal no se sabe si el pago entró, y otra persona pudo pagar mientras tanto: se vuelve a leer.
+                if (releer) cargarPersona()
+            }
+            cargar()
+        }
+    }
+
+    private fun deLaPersona(userId: Long, cambio: (PersonaPeriodoUi) -> PersonaPeriodoUi) =
+        _persona.update { if (it?.userId == userId) cambio(it) else it }
+}
+
+/** Pagar semana, quincena, mes o las fechas que se elijan. Solo dirección llega aquí. */
+@Composable
+fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit = {}, vm: PagoPeriodoViewModel = viewModel()) {
+    val tipo by vm.tipo.collectAsState()
+    val periodo by vm.periodo.collectAsState()
+    val state by vm.state.collectAsState()
+    val persona by vm.persona.collectAsState()
+    val aviso by vm.aviso.collectAsState()
+    var eligiendo by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { vm.cargar() }
+
+    NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
+        ) {
+            item(key = "periodo") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NxSegmented(
+                        options = PagoPeriodoRules.Tipo.entries.map { it.texto },
+                        selectedIndex = tipo.ordinal,
+                        onSelect = {
+                            val nuevo = PagoPeriodoRules.Tipo.entries[it]
+                            if (nuevo == PagoPeriodoRules.Tipo.FECHAS) eligiendo = true else vm.elegir(nuevo)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    NxPeriodNavigator(
+                        etiqueta = PagoPeriodoRules.titulo(periodo),
+                        onAnterior = { vm.mover(-1) },
+                        onSiguiente = { vm.mover(1) },
+                        onEtiqueta = { eligiendo = true },
+                    )
+                }
+            }
+            aviso?.let { (texto, tono) ->
+                item(key = "aviso") {
+                    NxAlertBanner(NxAlert(id = "pago-periodo", title = texto, subtitle = null, tone = tono, actionLabel = "Entendido", onAction = vm::descartarAviso))
+                }
+            }
+            val error = state.error
+            val datos = state.datos
+            when {
+                error != null -> item(key = "error") { NxErrorBlock(error, onRetry = vm::cargar) }
+                datos == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 6, itemHeight = 64.dp) }
+                datos.filas.isNullOrEmpty() -> item(key = "vacio") {
+                    NxEmptyState(title = "Nadie en la nómina", subtitle = "Aquí salen las personas con nómina en las fechas que elijas.", icon = IconosModulo.Nomina)
+                }
+                else -> {
+                    item(key = "resumen") {
+                        NxCard {
+                            Text("Por pagar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                            NxDineroText(PagoSemanalRules.pesos(datos.totales?.porPagar), style = MaterialTheme.typography.displaySmall, color = NxColors.Slate)
+                            Text(
+                                "${datos.totales?.personas ?: 0} por pagar, ${datos.totales?.pagadas ?: 0} con pago",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NxColors.Fg2,
+                            )
+                        }
+                    }
+                    val (conPago, sinPago) = datos.filas.partition { it.pagado != null }
+                    val (sinMonto, porPagar) = sinPago.partition { PagoSemanalRules.centavos(it.total) <= 0 }
+                    val (aMedias, pagados) = conPago.partition { PagoPeriodoRules.loQueFalta(periodo, it.pagado) != null }
+                    listOf("Por pagar" to porPagar, "Pagados en parte" to aMedias, "Ya pagados" to pagados, "Sin monto" to sinMonto)
+                        .filter { it.second.isNotEmpty() }
+                        .forEach { (titulo, filas) ->
+                            item(key = titulo) {
+                                NxGrupo(titulo = titulo) {
+                                    filas.forEachIndexed { i, f -> FilaPersona(f, i < filas.lastIndex) { vm.abrir(f) } }
+                                }
+                            }
+                        }
+                }
+            }
+        }
+    }
+
+    if (eligiendo) {
+        HojaFechas(periodo, onCerrar = { eligiendo = false }) {
+            eligiendo = false
+            vm.elegirFechas(it)
+        }
+    }
+    persona?.let { HojaPagarPersona(it, periodo, vm, onVerRecibo) }
+}
+
+@Composable
+private fun FilaPersona(f: FilaPeriodoDto, separador: Boolean, onTocar: () -> Unit) {
+    val recibo = f.pago?.recibo
+    val sugeridos = f.sugeridos ?: 0
+    NxFila(
+        principal = f.nombre.orEmpty(),
+        secundario = f.pagado?.texto ?: if (f.sinSueldo == true) "Sin sueldo capturado" else PagoPeriodoRules.asistenciaCorta(f.asistencia),
+        inicio = { NxAvatar(f.nombre, fotoUrl = f.avatarUrl) },
+        fin = {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                NxDineroText(
+                    PagoSemanalRules.pesos(f.pago?.total ?: f.total),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = NxColors.Slate,
+                )
+                if (recibo != null) {
+                    NxStatusChip(RecibosNominaRules.etiquetaEstado(recibo.estado), RecibosNominaRules.tonoEstado(recibo.estado).aNx())
+                } else if (f.pagado == null && sugeridos > 0) {
+                    Text(
+                        if (sugeridos == 1) "1 descuento" else "$sugeridos descuentos",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                    )
+                }
+            }
+        },
+        onClick = onTocar,
+        separador = separador,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HojaFechas(actual: Periodo, onCerrar: () -> Unit, onElegir: (Periodo) -> Unit) {
+    var desde by remember { mutableStateOf(actual.desde) }
+    var hasta by remember { mutableStateOf<LocalDate?>(actual.hasta) }
+    var mes by remember { mutableStateOf(YearMonth.from(actual.hasta)) }
+    val elegido = Periodo(desde, hasta ?: desde)
+    val muchos = elegido.dias > PagoPeriodoRules.MAX_DIAS
+    NxModalSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column {
+                Text("Elegir fechas", style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
+                Text(
+                    if (hasta == null) "Ahora toca el último día." else "Toca el primer día y luego el último.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Muted,
+                )
+            }
+            CalendarioDeDias(
+                mes = mes,
+                onMes = { mes = it },
+                elegidos = PagoPeriodoRules.diasEntre(elegido.desde, elegido.hasta),
+                onTocar = { dia ->
+                    val (a, b) = PagoPeriodoRules.tocar(desde, hasta, dia)
+                    desde = a
+                    hasta = b
+                },
+            )
+            Text(
+                if (muchos) "Se pagan hasta ${PagoPeriodoRules.MAX_DIAS} días a la vez." else PagoPeriodoRules.titulo(elegido),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (muchos) NxColors.DangerText else NxColors.Fg2,
+            )
+            NxPrimaryButton(if (elegido.dias == 1) "Ver 1 día" else "Ver ${elegido.dias} días", onClick = { onElegir(elegido) }, enabled = !muchos)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HojaPagarPersona(ui: PersonaPeriodoUi, periodo: Periodo, vm: PagoPeriodoViewModel, onVerRecibo: (Long) -> Unit) {
+    NxModalSheet(onDismissRequest = vm::cerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column {
+                Text(ui.nombre, style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
+                Text(PagoPeriodoRules.titulo(periodo), style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+            }
+            val d = ui.datos
+            when {
+                d == null && ui.error != null -> NxErrorBlock(ui.error, onRetry = vm::cargarPersona)
+                d == null -> NxSkeletonList(itemCount = 4, itemHeight = 56.dp)
+                d.pagado != null -> Pagado(ui, d, periodo, vm, onVerRecibo)
+                else -> Cuenta(ui, d, vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Asistencia(a: AsistenciaNominaDto?) {
+    if (a == null) return
+    NxGrupo(titulo = "Asistencia") {
+        val datos = PagoPeriodoRules.asistenciaEnDatos(a)
+        datos.forEachIndexed { i, (nombre, valor) -> DatoDeAsistencia(nombre, valor, i < datos.lastIndex) }
+    }
+}
+
+/** Nombre a la izquierda y valor a la derecha; lo usa también el recibo. */
+@Composable
+internal fun DatoDeAsistencia(nombre: String, valor: String, separador: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(nombre, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+        Text(valor, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
+    }
+    if (separador) HorizontalDivider(Modifier.padding(start = 16.dp), color = NxColors.Border)
+}
+
+@Composable
+private fun Pagado(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, periodo: Periodo, vm: PagoPeriodoViewModel, onVerRecibo: (Long) -> Unit) {
+    val pagado = d.pagado ?: return
+    val pago = if (pagado.tipo == "periodo") d.historial.orEmpty().firstOrNull { it.id == pagado.id } else null
+    val falta = PagoPeriodoRules.loQueFalta(periodo, pagado)
+    var anulando by rememberSaveable { mutableStateOf(false) }
+    var motivo by rememberSaveable { mutableStateOf("") }
+    NxAlertBanner(
+        NxAlert(
+            id = "periodo-pagado",
+            title = pagado.texto.orEmpty(),
+            subtitle = pago?.let {
+                listOfNotNull(
+                    "${PagoSemanalRules.pesos(it.total)}, ${PagoPeriodoRules.forma(it.forma).lowercase()} del ${NxFormat.date(it.fecha)}.",
+                    it.pagadoPor?.takeIf { p -> p.isNotBlank() }?.let { p -> "Lo registró $p." },
+                ).joinToString(" ")
+            } ?: if (pagado.tipo == "semana") "Se pagó en la pestaña «Semana»." else "Se pagó en la lista de pagos.",
+            tone = NxTone.Success,
+        ),
+    )
+    if (falta != null) {
+        NxPrimaryButton("Pagar lo que falta: ${PagoPeriodoRules.titulo(falta)}", onClick = { vm.pagarLoQueFalta(falta) }, enabled = !ui.enviando)
+    }
+    ui.errorEnvio?.let { TextoError(it) }
+    val pagoId = pago?.id
+    if (pagoId != null) {
+        val recibo = pago?.recibo
+        val reciboId = recibo?.id
+        if (reciboId != null) {
+            NxSecondaryButton(
+                "Ver recibo ${recibo?.folio.orEmpty()}",
+                onClick = {
+                    vm.cerrar()
+                    onVerRecibo(reciboId)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            NxSecondaryButton("Emitir recibo", onClick = { vm.emitirRecibo(pagoId) }, loading = ui.enviando && !anulando, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    Asistencia(d.asistencia)
+    if (pagoId != null) {
+        if (anulando) {
+            NxFormTextField(value = motivo, onValueChange = { motivo = it.take(500) }, label = "Por qué se anula", imeAction = ImeAction.Done)
+            Text("Se anulan también su recibo y su póliza. Esos días se pueden volver a pagar.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            NxPrimaryButton("Anular pago", onClick = { vm.anular(pagoId, motivo) }, enabled = motivo.trim().length >= 5, loading = ui.enviando)
+            NxTextButton("No anular", onClick = { anulando = false }, enabled = !ui.enviando, modifier = Modifier.fillMaxWidth())
+        } else {
+            NxTextButton("Anular pago", onClick = { anulando = true }, contentColor = NxColors.DangerText, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun TextoError(texto: String) = Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Cuenta(ui: PersonaPeriodoUi, d: PersonaPeriodoDto, vm: PagoPeriodoViewModel) {
+    val sugeridos = d.sugeridos.orEmpty()
+    var descontar by remember(ui.userId) { mutableStateOf(emptySet<String>()) }
+    var ajustando by rememberSaveable(ui.userId) { mutableStateOf(false) }
+    var resta by rememberSaveable(ui.userId) { mutableStateOf(false) }
+    var importe by rememberSaveable(ui.userId) { mutableStateOf("") }
+    var motivo by rememberSaveable(ui.userId) { mutableStateOf("") }
+    var forma by rememberSaveable(ui.userId) { mutableStateOf("transferencia") }
+    var comprobante by remember(ui.userId) { mutableStateOf<ComprobanteAdjunto?>(null) }
+    val libre = !ui.enviando
+    val ajuste = if (ajustando) (Dinero.parsearCentavos(importe) ?: 0L) * (if (resta) -1 else 1) else 0L
+    val total = PagoPeriodoRules.totalElegido(d.total, sugeridos, descontar, ajuste)
+    val falta = PagoPeriodoRules.faltaParaPagar(total, forma, comprobante != null, ajuste.takeIf { ajustando }, motivo)
+
+    d.avisos.orEmpty().forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
+
+    NxGrupo(titulo = "Conceptos") {
+        d.renglones.orEmpty().forEach { r ->
+            NxFila(
+                principal = r.concepto.orEmpty(),
+                secundario = r.detalle?.takeIf { it.isNotBlank() },
+                fin = { NxDineroText(PagoSemanalRules.pesos(r.importe), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate) },
+                negrita = false,
+            )
+        }
+        NxFila(
+            principal = "Total",
+            fin = { NxDineroText(PagoSemanalRules.pesos(total / 100.0), style = MaterialTheme.typography.titleLarge, color = NxColors.Slate) },
+            separador = false,
+        )
+    }
+
+    if (sugeridos.isNotEmpty()) {
+        NxGrupo(titulo = "Descuentos por decidir", pie = "Marca solo los que quieras descontar.") {
+            sugeridos.forEach { s ->
+                val fecha = s.fecha.orEmpty()
+                val marcado = fecha in descontar
+                val alternar = { descontar = if (marcado) descontar - fecha else descontar + fecha }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = libre, role = Role.Checkbox, onClick = alternar)
+                        .heightIn(min = 56.dp)
+                        .padding(start = 4.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Checkbox(checked = marcado, onCheckedChange = { alternar() }, enabled = libre)
+                    Text(s.concepto.orEmpty(), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                    NxDineroText(PagoSemanalRules.pesos(-(s.monto ?: 0.0)), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                }
+            }
+        }
+    }
+
+    if (ajustando) {
+        NxSegmented(options = listOf("Sumar", "Restar"), selectedIndex = if (resta) 1 else 0, onSelect = { resta = it == 1 }, modifier = Modifier.fillMaxWidth())
+        CampoImporte(valor = importe, onValorChange = { importe = it }, label = "¿Cuánto?", enabled = libre)
+        NxFormTextField(value = motivo, onValueChange = { motivo = it.take(300) }, label = "Motivo del ajuste", imeAction = ImeAction.Done)
+        NxTextButton("Quitar ajuste", onClick = { ajustando = false }, enabled = libre)
+    } else {
+        NxTextButton("Agregar un ajuste", onClick = { ajustando = true }, enabled = libre)
+    }
+
+    Asistencia(d.asistencia)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Cómo se paga", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PagoPeriodoRules.FORMAS.forEach { (clave, texto) ->
+                NxFilterChip(selected = forma == clave, onClick = { forma = clave }, enabled = libre, label = { Text(texto) }, modifier = Modifier.heightIn(min = 48.dp))
+            }
+        }
+    }
+    if (forma != PagoPeriodoRules.EFECTIVO) {
+        CampoDeComprobante(comprobante = comprobante, enabled = libre, onCambio = { comprobante = it }, titulo = "Comprobante")
+    }
+    ui.errorEnvio?.let { TextoError(it) }
+    NxPrimaryButton(
+        "Pagar ${Dinero.pesos(total.coerceAtLeast(0L))}",
+        onClick = { vm.pagar(forma, total, descontar, ajuste, motivo, comprobante.takeIf { forma != PagoPeriodoRules.EFECTIVO }) },
+        enabled = falta == null,
+        loading = ui.enviando,
+    )
+    Text(
+        falta ?: "Queda con fecha de hoy. Se emite su recibo con la firma de Christian y le llega para firmar.",
+        style = MaterialTheme.typography.bodySmall,
+        color = if (falta != null) NxColors.WarningText else NxColors.Muted,
+    )
+}

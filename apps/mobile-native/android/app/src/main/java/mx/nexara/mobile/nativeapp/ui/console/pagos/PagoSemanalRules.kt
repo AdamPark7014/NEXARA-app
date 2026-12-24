@@ -13,7 +13,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 /** Textos y cuentas del pago semanal. Sin Android: se prueba solo. */
 object PagoSemanalRules {
     private val ES = Locale("es", "MX")
-    val FORMAS = listOf("transferencia" to "Transferencia", "efectivo" to "Efectivo", "otro" to "Otro")
+    val FORMAS = listOf("transferencia" to "Transferencia", "deposito" to "Depósito", "efectivo" to "Efectivo", "otro" to "Otro")
 
     fun lunes(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 

@@ -94,4 +94,7 @@ object CoreKeys {
      * módulo de «Más»: la clave solo sirve para que un aviso o una liga del chat abra el recibo.
      */
     const val RECIBOS_NOMINA = "recibos-nomina"
+
+    /** Vacaciones y permisos (`/erp/ausencias`): todo el personal, desde Perfil y Horarios; tampoco es un módulo de «Más». */
+    const val AUSENCIAS = "ausencias"
 }

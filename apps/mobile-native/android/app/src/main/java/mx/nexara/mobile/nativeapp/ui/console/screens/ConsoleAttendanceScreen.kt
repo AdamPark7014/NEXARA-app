@@ -679,6 +679,8 @@ fun ConsoleAttendanceScreen(
     onTerminarActividad: ((Long) -> Unit)? = null,
     /** «Ver mis actividades» desde la hoja del motivo cuando la API dice que sí tiene pendientes. */
     onVerActividades: (() -> Unit)? = null,
+    /** «Vacaciones y permisos», desde Horarios. */
+    onAusencias: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val vm: ConsoleAttendanceViewModel = viewModel()
@@ -752,6 +754,7 @@ fun ConsoleAttendanceScreen(
             TAB_HORARIOS -> mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosPanel(
                 checa = vm.viewMode.canRegisterSelf,
                 gestiona = vm.viewMode.canManageTeam,
+                onAusencias = onAusencias,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
 

@@ -223,6 +223,11 @@ class DeepLinkParserTest {
 
     /** Un recibo de nómina (aviso de «tu recibo está listo» o liga del chat) abre ESE recibo; sin id, la lista. */
     @Test
+    fun vacacionesYPermisosAbreSuPantalla() {
+        assertEquals("console/ausencias", DeepLinkNavigation.consoleRoute(link(module("/erp/ausencias"))))
+    }
+
+    @Test
     fun losRecibosDeNominaAbrenSuDetalle() {
         val uno = module("/erp/recibos-nomina/12")
         assertEquals(PanelId.ERP, uno.panel)
