@@ -504,9 +504,20 @@ jobs:
 
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b
+            # El iPad enseña la fecha junto a la hora: en español y el mismo dia fijo del demo
+            # (NEXARA_DEMO_DIA, viernes 4 de diciembre). El idioma del sistema se aplica al reiniciar.
+            HORA="9:41"
+            if [ "$SLUG" = "ipad-13" ]; then
+              xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array es-MX || echo "::warning::[$SLUG] no se pudo fijar el idioma"
+              xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string es_MX || echo "::warning::[$SLUG] no se pudo fijar la region"
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl boot "$UDID" || true
+              xcrun simctl bootstatus "$UDID" -b
+              HORA="2026-12-04T09:41:00$(date +%z | sed -E 's/(..)$/:\1/')"
+            fi
             # Barra de estado de anuncio: 9:41, bateria llena, WiFi y cobertura completas.
             xcrun simctl status_bar "$UDID" override \
-              --time 9:41 \
+              --time "$HORA" \
               --dataNetwork wifi --wifiMode active --wifiBars 3 \
               --cellularMode active --cellularBars 4 \
               --batteryState discharging --batteryLevel 100 || echo "::warning::[$SLUG] status_bar override fallo"
