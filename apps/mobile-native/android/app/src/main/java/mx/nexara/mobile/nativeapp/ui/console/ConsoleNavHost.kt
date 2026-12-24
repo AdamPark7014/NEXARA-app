@@ -369,8 +369,7 @@ internal object ConsoleRoutes {
         Cotizaciones, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
         Facturas, FacturaDetalle, NuevaFactura, EditarFactura -> CoreExtraModule.FACTURAS.key
         Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
-        // Los recibos llevan la tinta de Nómina (la de Pagos a empleados), aunque no sean un módulo de «Más».
-        Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
+        // Los recibos propios no son un módulo: van sin tinta, igual que en iPhone.
         Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
         Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
         Reuniones, NuevaReunion, EditarReunion, ReunionDetalle -> CoreExtraModule.REUNIONES.key

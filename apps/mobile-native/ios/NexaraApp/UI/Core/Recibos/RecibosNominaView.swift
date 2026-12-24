@@ -122,9 +122,11 @@ struct ReciboFilaLista: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 4) {
-                Text(RecibosNominaRules.dinero(recibo.total))
-                    .font(NxV2Type.cuerpoFuerte)
-                    .monospacedDigit()
+                NxDinero.texto(
+                    RecibosNominaRules.dinero(recibo.total),
+                    fuente: NxV2Type.cuerpoFuerte,
+                    centavos: Font.system(.footnote, weight: .semibold)
+                )
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 NxStatusChip(text: estado.etiqueta, tone: estado.tono)

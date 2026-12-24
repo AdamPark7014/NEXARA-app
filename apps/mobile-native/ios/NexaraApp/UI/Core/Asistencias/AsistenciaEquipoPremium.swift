@@ -127,7 +127,8 @@ struct AsistenciaEquipoHero: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text("con entrada")
-                    .font(NxV2Type.nota)
+                    // 10 como en Android: a 13 tocaba el anillo.
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(NxColors.fg2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

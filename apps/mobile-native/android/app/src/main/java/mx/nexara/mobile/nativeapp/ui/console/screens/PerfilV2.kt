@@ -69,6 +69,13 @@ object PerfilV2Rules {
         }
     }
 
+    /** El puesto como se lee («Directora de operaciones»); un rol técnico («super_admin») nunca se enseña. Igual que iOS `rolLegible`. */
+    fun puestoLegible(rol: String?, esSuperAdmin: Boolean): String {
+        val r = rol?.trim().orEmpty()
+        val tecnico = "_" in r || r.lowercase() in setOf("super administrador", "super admin", "superadmin")
+        return if (r.isNotEmpty() && !tecnico) r else if (esSuperAdmin) "Dirección general" else "Colaborador"
+    }
+
     fun totalMinutos(semana: List<DiaSemana>): Int = semana.sumOf { it.minutos }
 
     /** «32 h esta semana» · «5 h 30 min esta semana» · «Aún sin horas esta semana». */

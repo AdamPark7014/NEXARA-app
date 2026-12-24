@@ -961,6 +961,7 @@ internal fun PersonBoardCard(
                     modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(4.dp).clip(NxShapes.Pill),
                     color = if (v >= 100.0) NxColors.Success else NxColors.Brand,
                     trackColor = NxColors.BorderSubtle,
+                    drawStopIndicator = {},
                 )
             }
             val marcas = EquipoEstado.marcas(user, meId)

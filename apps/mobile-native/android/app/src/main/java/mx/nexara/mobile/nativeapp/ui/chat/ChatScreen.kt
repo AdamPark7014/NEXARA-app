@@ -3780,7 +3780,7 @@ internal fun ChatComposeBar(
                 BarraGrabandoNota(nota, Modifier.weight(1f))
             } else {
                 Box {
-                    ChatBotonCircular(Icons.Default.Add, "Adjuntar o ligar", onAttachClick, enabled = canAttach)
+                    ChatBotonCircular(Icons.Default.Add, "Adjuntar o ligar", onAttachClick, enabled = canAttach, tinte = c.brandText)
                     if (!adjuntarEnHoja) {
                         ChatAdjuntarMenu(
                             expanded = attachMenuExpanded,

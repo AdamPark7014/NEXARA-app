@@ -824,6 +824,7 @@ struct AsistenciasSelectorFecha: View {
                 puedeIrAtras: true,
                 puedeIrAdelante: !esHoy,
                 motivoAdelante: "Hoy es el último día",
+                elegible: true,
                 onAtras: { mover(-1) },
                 onAdelante: { mover(1) }
             )

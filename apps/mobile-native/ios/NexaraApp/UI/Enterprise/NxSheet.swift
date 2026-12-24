@@ -407,6 +407,8 @@ struct NxPeriodNavigator: View {
     var puedeIrAdelante: Bool = true
     var motivoAtras: String? = nil
     var motivoAdelante: String? = nil
+    /// El periodo se puede elegir: lo dice un triangulito junto al título, igual que en Android.
+    var elegible: Bool = false
     let onAtras: () -> Void
     let onAdelante: () -> Void
 
@@ -418,7 +420,15 @@ struct NxPeriodNavigator: View {
     var body: some View {
         HStack(spacing: 0) {
             flecha("chevron.left", activa: puedeIrAtras, nombre: "Periodo anterior", motivo: motivoAtras, accion: onAtras)
-            centro
+            HStack(spacing: 6) {
+                centro
+                if elegible {
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 7, weight: .semibold))
+                        .foregroundStyle(NxColors.brandText)
+                        .accessibilityHidden(true)
+                }
+            }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
             flecha("chevron.right", activa: puedeIrAdelante, nombre: "Periodo siguiente", motivo: motivoAdelante, accion: onAdelante)

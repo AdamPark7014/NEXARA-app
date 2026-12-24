@@ -40,9 +40,9 @@ class ConsoleRoutesCromoTest {
     }
 
     @Test
-    fun `los recibos de nomina llevan la tinta de Nomina y su ruta de detalle lleva el id`() {
-        assertEquals(CoreExtraModule.PAGOS_EMPLEADOS.key, ConsoleRoutes.moduloDe(ConsoleRoutes.Recibos))
-        assertEquals(CoreExtraModule.PAGOS_EMPLEADOS.key, ConsoleRoutes.moduloDe(ConsoleRoutes.ReciboDetalle))
+    fun `los recibos propios van sin tinta de modulo y su ruta de detalle lleva el id`() {
+        assertNull(ConsoleRoutes.moduloDe(ConsoleRoutes.Recibos))
+        assertNull(ConsoleRoutes.moduloDe(ConsoleRoutes.ReciboDetalle))
         assertEquals("console/recibos/12", ConsoleRoutes.reciboDetalle(12))
         assertFalse(ConsoleRoutes.esRaizDeModulo(ConsoleRoutes.Recibos))
     }

@@ -154,6 +154,8 @@ fun AsignarConIaSheet(
         titulo = if (state.paraMi) "Asignarme con IA" else "Asignar con IA",
         subtitulo = if (conPropuestas) "Revisa y corrige lo que haga falta" else null,
         abrirCompleta = true,
+        // Siempre del mismo alto, como en iPhone: no brinca al escribir, al grabar ni al llegar la propuesta.
+        fraccionDeAlto = 0.95f,
         etiquetaAccion = unica?.let { if (it.creacion is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar" },
         onAccion = unica?.let { u -> { vm.crear(u.indice) } },
         accionHabilitada = unica?.let {

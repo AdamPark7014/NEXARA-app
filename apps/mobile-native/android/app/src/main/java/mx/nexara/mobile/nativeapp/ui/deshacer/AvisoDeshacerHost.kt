@@ -210,6 +210,7 @@ private fun Tarjeta(oferta: Deshacer.Oferta) {
                     color = Acento,
                     trackColor = Color.Transparent,
                     modifier = Modifier.fillMaxWidth().heightIn(max = 3.dp),
+                    drawStopIndicator = {},
                 )
             }
         }

@@ -114,6 +114,7 @@ private fun GrupoDeRecibos(titulo: String, recibos: List<ReciboNominaDto>, onAbr
                     }
                 },
                 onClick = r.id?.let { id -> { onAbrir(id) } },
+                flecha = r.id != null,
                 separador = i < recibos.lastIndex,
                 maxLineasSecundario = 1,
             )

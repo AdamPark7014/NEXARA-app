@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -83,9 +82,9 @@ fun PerfilTituloSeccion(texto: String, modifier: Modifier = Modifier) {
         texto,
         modifier = modifier.semantics { heading() },
         fontFamily = InterTight,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        fontWeight = FontWeight.SemiBold,
         color = NxTheme.colors.fg,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
@@ -344,23 +343,14 @@ fun PerfilNumerosPremium(
     if (carga is CargaPerfil.NoAplica) return
     val c = NxTheme.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PerfilTituloSeccion("Mis números")
+        // El mes va a la derecha del título, igual que en iPhone.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PerfilTituloSeccion("Mis números", Modifier.weight(1f))
+            SelectorMesBoton(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Mes anterior", puedeAtras, onAnterior)
+            Text(etiquetaMes, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            SelectorMesBoton(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Mes siguiente", puedeAdelante, onSiguiente)
+        }
         NxTarjetaVidrio(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SelectorMesBoton(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Mes anterior", puedeAtras, onAnterior)
-                Text(
-                    etiquetaMes.replaceFirstChar { it.uppercase() },
-                    Modifier.weight(1f),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = c.fg,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                SelectorMesBoton(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Mes siguiente", puedeAdelante, onSiguiente)
-            }
-            Spacer(Modifier.height(4.dp))
             when (carga) {
                 is CargaPerfil.Cargando -> Row(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -390,8 +380,7 @@ fun PerfilNumerosPremium(
                             detalle,
                             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                             fontSize = 13.sp,
-                            color = c.fg2,
-                            textAlign = TextAlign.Center,
+                            color = c.muted,
                         )
                     }
                 }
@@ -412,7 +401,7 @@ private fun SelectorMesBoton(icono: ImageVector, descripcion: String, habilitado
             .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icono, contentDescription = null, tint = if (habilitado) NxTheme.colors.fg else NxTheme.colors.muted.copy(alpha = 0.45f), modifier = Modifier.size(26.dp))
+        Icon(icono, contentDescription = null, tint = if (habilitado) NxTheme.colors.brandText else NxTheme.colors.muted.copy(alpha = 0.45f), modifier = Modifier.size(26.dp))
     }
 }
 

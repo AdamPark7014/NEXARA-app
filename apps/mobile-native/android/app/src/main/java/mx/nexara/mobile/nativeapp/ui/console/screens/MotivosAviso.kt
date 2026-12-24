@@ -1,13 +1,20 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -22,8 +29,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.CategoriaMotivoDto
@@ -70,7 +79,7 @@ object MotivosAvisoRules {
         }
 
     fun boton(aviso: String): String =
-        if (aviso == SIN_ENTRADA) "Hoy no entro: dejar motivo" else "Dejar motivo"
+        if (aviso == SIN_ENTRADA) "Hoy no entro: dejar motivo" else "No puedo iniciar una actividad: dejar motivo"
 
     fun titulo(aviso: String): String =
         if (aviso == SIN_ENTRADA) "¿Por qué no registras entrada hoy?" else "¿Por qué no tienes una actividad en curso?"
@@ -117,8 +126,8 @@ fun MotivoAvisoFranja(
     val vigente = MotivosAvisoRules.vigente(mios, aviso)
     val objetado = mios.firstOrNull { it.aviso == aviso && it.estado == "objetado" }
 
-    // Sin margen propio: la lista que la pone ya trae el de 16 dp (con el suyo quedaba a 32).
-    NxCard(modifier = modifier) {
+    // Va dentro de la tarjeta de «Mi jornada», debajo de su botón, igual que en iPhone.
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (vigente != null) {
             Text(MotivosAvisoRules.textoVigente(vigente, ::horaCorta), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
         } else {
@@ -130,21 +139,36 @@ fun MotivoAvisoFranja(
                     color = NxColors.Fg2,
                 )
             }
-            NxSecondaryButton(
-                text = MotivosAvisoRules.boton(aviso),
-                onClick = {
-                    error = null
-                    abierta = true
-                    if (catalogo.isEmpty()) {
-                        scope.launch {
-                            runCatching { repo.catalogo()[aviso].orEmpty() }
-                                .onSuccess { catalogo = it }
-                                .onFailure { error = it.toUserMessage("No se pudo cargar la lista de motivos") }
+            // Renglón con flecha y no otro botón grande: el de la tarjeta es «Cerrar mi jornada» o «Registrar entrada».
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(NxColors.Sunken)
+                    .clickable(role = Role.Button) {
+                        error = null
+                        abierta = true
+                        if (catalogo.isEmpty()) {
+                            scope.launch {
+                                runCatching { repo.catalogo()[aviso].orEmpty() }
+                                    .onSuccess { catalogo = it }
+                                    .onFailure { error = it.toUserMessage("No se pudo cargar la lista de motivos") }
+                            }
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            )
+                    .heightIn(min = NxMedidas.Tactil)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    MotivosAvisoRules.boton(aviso),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = NxColors.BrandDark,
+                )
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
+            }
         }
     }
 

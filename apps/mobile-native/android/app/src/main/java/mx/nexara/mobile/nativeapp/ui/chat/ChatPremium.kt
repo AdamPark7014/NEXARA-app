@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.Forward
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
@@ -293,7 +293,7 @@ internal fun ChatCabeceraConversacion(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChatBotonCircular(Icons.AutoMirrored.Filled.ArrowBack, "Volver a las conversaciones", onVolver)
+        ChatBotonCircular(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Volver a las conversaciones", onVolver, tinte = NxTheme.colors.brandText)
         Spacer(Modifier.width(4.dp))
         Row(
             Modifier.weight(1f).padding(end = 4.dp),
