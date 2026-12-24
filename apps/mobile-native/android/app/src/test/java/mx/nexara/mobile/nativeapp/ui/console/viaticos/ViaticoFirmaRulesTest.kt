@@ -18,6 +18,16 @@ class ViaticoFirmaRulesTest {
     }
 
     @Test
+    fun elArquitectoFirmaLosDeSusProyectosPeroNoAsigna() {
+        assertFalse(ViaticoFirmaRules.puedeAsignar(administra = true, rol = " Arquitecto "))
+        assertTrue(ViaticoFirmaRules.puedeAsignar(administra = true, rol = "coord_operaciones"))
+        assertTrue(ViaticoFirmaRules.puedeAsignar(administra = true, rol = null))
+        assertFalse(ViaticoFirmaRules.puedeAsignar(administra = false, rol = "ing_campo"))
+        // Sin el dato de la API no se sabe si el proyecto es suyo: no se le ofrece firmar.
+        assertFalse(ViaticoFirmaRules.lePuedeTocar("arquitecto", 0, 900.0))
+    }
+
+    @Test
     fun administracionNoApruebaNinguno() {
         for (paso in listOf(null, 0, 1, 2)) {
             assertFalse(ViaticoFirmaRules.lePuedeTocar("coord_admin", paso, 900.0))

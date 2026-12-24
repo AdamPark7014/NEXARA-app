@@ -1,5 +1,8 @@
+operaciones/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 operaciones: no pudo entrar
+direccion.operaciones/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 direccion.operaciones: no pudo entrar
+qa.arquitecto/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 qa.arquitecto: no pudo entrar
 
 Un día de trabajo por la API:

@@ -23,7 +23,8 @@ object ViaticoFirmaRules {
         if (loAsigneYo(r, origen, asignadoPorId, miId)) return false
         val primerPaso = (paso ?: 0) < 1
         return when (r) {
-            "coord_admin" -> false
+            // Al arquitecto solo le tocan los de sus proyectos, y eso lo dice la API.
+            "coord_admin", "arquitecto" -> false
             "coord_operaciones" -> primerPaso || (monto ?: 0.0) <= TOPE_PROJECT_MANAGER
             "ceo" -> !primerPaso
             else -> true
@@ -36,6 +37,9 @@ object ViaticoFirmaRules {
         if (r == "ceo" || asignadoPorId == null || miId == null) return false
         return origen.equals("ASIGNACION", ignoreCase = true) && asignadoPorId == miId
     }
+
+    /** Asignar viáticos es de quien los administra; el arquitecto solo firma los de sus proyectos (24-12-2026). */
+    fun puedeAsignar(administra: Boolean, rol: String?): Boolean = administra && rol?.trim()?.lowercase() != "arquitecto"
 
     /** Las mismas palabras que la web (`gestion-viaticos`). */
     const val LO_AUTORIZA_DIRECCION = "Lo autorizan project manager y dirección"

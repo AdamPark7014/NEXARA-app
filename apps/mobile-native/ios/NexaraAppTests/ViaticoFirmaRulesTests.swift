@@ -12,6 +12,15 @@ final class ViaticoFirmaRulesTests: XCTestCase {
         XCTAssertTrue(ViaticoFirmaRules.lePuedeTocar(rol: nil, paso: 0, monto: 900))
     }
 
+    func testElArquitectoFirmaLosDeSusProyectosPeroNoAsigna() {
+        XCTAssertFalse(ViaticoFirmaRules.puedeAsignar(administra: true, rol: " Arquitecto "))
+        XCTAssertTrue(ViaticoFirmaRules.puedeAsignar(administra: true, rol: "coord_operaciones"))
+        XCTAssertTrue(ViaticoFirmaRules.puedeAsignar(administra: true, rol: nil))
+        XCTAssertFalse(ViaticoFirmaRules.puedeAsignar(administra: false, rol: "ing_campo"))
+        // Sin el dato de la API no se sabe si el proyecto es suyo: no se le ofrece firmar.
+        XCTAssertFalse(ViaticoFirmaRules.lePuedeTocar(rol: "arquitecto", paso: 0, monto: 900))
+    }
+
     func testAdministracionNoApruebaNinguno() {
         for paso in [nil, 0, 1, 2] as [Int?] {
             XCTAssertFalse(ViaticoFirmaRules.lePuedeTocar(rol: "coord_admin", paso: paso, monto: 900))

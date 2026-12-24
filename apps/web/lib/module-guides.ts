@@ -320,7 +320,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     id: 'gestion-viaticos',
     summary: `Viáticos de principio a fin, en cinco pasos: por autorizar, por depositar, por comprobar, tickets por revisar y cerrados.`,
     audience: `Todo el personal ve los suyos; project manager, administración, contadora y dirección ven los del equipo.`,
-    how: `Se pide el dinero antes de gastar, sin ticket. Firma primero el project manager y después Dirección. Administración deposita y sube el comprobante de la transferencia. Quien gastó sube sus tickets y administración los revisa. Arriba se ve cuántos hay en cada paso y la pantalla abre en el primero que te toca. API /api/viatics y /api/gestion-viaticos.`,
+    how: `Se pide el dinero antes de gastar, sin ticket. Firma primero el project manager (o el arquitecto, si él lleva el proyecto) y después Dirección. Administración deposita y sube el comprobante de la transferencia. Quien gastó sube sus tickets y administración los revisa. Arriba se ve cuántos hay en cada paso y la pantalla abre en el primero que te toca. API /api/viatics y /api/gestion-viaticos.`,
     steps: [
       `Quien va a gastar: «Solicitar viático», di para qué, cuánto y si es de un proyecto, un servicio u operativo.`,
       `Project manager y Dirección: en «Por autorizar», elige la solicitud y firma o rechaza con su motivo.`,
@@ -334,7 +334,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     id: 'viatics-admin',
     summary: `Viáticos de principio a fin, en cinco pasos: por autorizar, por depositar, por comprobar, tickets por revisar y cerrados.`,
     audience: `Todo el personal ve los suyos; project manager, administración, contadora y dirección ven los del equipo.`,
-    how: `Se pide el dinero antes de gastar, sin ticket. Firma primero el project manager y después Dirección. Administración deposita y sube el comprobante de la transferencia. Quien gastó sube sus tickets y administración los revisa. Arriba se ve cuántos hay en cada paso y la pantalla abre en el primero que te toca. API /api/viatics y /api/gestion-viaticos.`,
+    how: `Se pide el dinero antes de gastar, sin ticket. Firma primero el project manager (o el arquitecto, si él lleva el proyecto) y después Dirección. Administración deposita y sube el comprobante de la transferencia. Quien gastó sube sus tickets y administración los revisa. Arriba se ve cuántos hay en cada paso y la pantalla abre en el primero que te toca. API /api/viatics y /api/gestion-viaticos.`,
     steps: [
       `Quien va a gastar: «Solicitar viático», di para qué, cuánto y si es de un proyecto, un servicio u operativo.`,
       `Project manager y Dirección: en «Por autorizar», elige la solicitud y firma o rechaza con su motivo.`,

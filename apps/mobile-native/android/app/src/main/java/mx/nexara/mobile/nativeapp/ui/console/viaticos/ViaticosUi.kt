@@ -323,7 +323,7 @@ fun estadoDeTarjeta(v: ViaticoDto, enEquipo: Boolean, puedeAutorizar: Boolean): 
         if (v.puedeDecidir?.aprobar == true) return "Te toca a ti" to NxTone.Warning
         if (v.estatus == "Pendiente") {
             if (v.puedeDecidir == null && puedeAutorizar) return "Te toca a ti" to NxTone.Warning
-            return (if (ViaticoCadenaRules.firmas(v.approvalTrail).isEmpty()) "Con project manager" else "Con dirección") to NxTone.Info
+            return ViaticoCadenaRules.conQuien(v) to NxTone.Info
         }
         if (v.estatus == "Aprobado_Coordinador") return "Con dirección" to NxTone.Info
         return when (ViaticosBandejaRules.comprobacion(v)) {

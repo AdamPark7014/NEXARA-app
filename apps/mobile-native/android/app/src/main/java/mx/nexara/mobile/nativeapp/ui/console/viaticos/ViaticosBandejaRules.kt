@@ -91,6 +91,17 @@ object ViaticoCadenaRules {
         if (Regex("aprob|approve", RegexOption.IGNORE_CASE).containsMatchIn(accion)) m["userName"]?.toString() ?: "" else null
     }
 
+    /** El arquitecto al que se espera, por su nombre; vacío si le toca al project manager o a dirección. */
+    private fun arquitectoQueFalta(v: ViaticoDto): String {
+        val espera = v.puedeDecidir?.espera.orEmpty()
+        return if (v.estatus == "Pendiente" && espera !in listOf("", "Project manager", "Dirección")) primerNombre(espera) else ""
+    }
+
+    /** Con quién está uno por autorizar: «Con project manager», «Con dirección» o «Con Paula». */
+    fun conQuien(v: ViaticoDto): String =
+        if (firmas(v.approvalTrail).isNotEmpty() || v.puedeDecidir?.espera == "Dirección") "Con dirección"
+        else "Con " + arquitectoQueFalta(v).ifEmpty { "project manager" }
+
     fun cadena(v: ViaticoDto): List<Paso> {
         val st = v.estatus ?: "Pendiente"
         val firmas = firmas(v.approvalTrail)
@@ -104,7 +115,7 @@ object ViaticoCadenaRules {
         val quien = primerNombre(v.usuario?.nombre)
         val base = listOf(
             "pidio" to (if (quien.isNotEmpty()) "Lo pidió $quien" else "Solicitud"),
-            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { "Project manager" },
+            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { arquitectoQueFalta(v) }.ifEmpty { "Project manager" },
             "direccion" to primerNombre(firmas.getOrNull(1)).ifEmpty { "Dirección" },
             "deposito" to "Depósito",
             "comprobacion" to "Comprobación",

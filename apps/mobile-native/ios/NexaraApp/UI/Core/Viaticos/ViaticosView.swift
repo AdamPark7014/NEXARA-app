@@ -116,7 +116,7 @@ struct ViaticosView: View {
         return MesaViaticosRules.buscar(MesaViaticosRules.porRevisar(mesa.filas), textoBusqueda)
     }
 
-    private var asignar: Bool { enEquipo && ViaticoSesion.administra }
+    private var asignar: Bool { enEquipo && ViaticoFirmaRules.puedeAsignar(administra: ViaticoSesion.administra, rol: ViaticoFirmaRules.miRol) }
 
     private var lista: [Viatico] {
         // El viático que ya sale por su ticket no se repite.

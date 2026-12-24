@@ -7,12 +7,12 @@ import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
-import { firmaPosible, loCubreDireccion, montoQueVa, pasoVigente } from './autorizan-viaticos.js';
+import { firmaPosible, montoQueVa } from './autorizan-viaticos.js';
 import { CAMPOS_PAPEL } from '../gestion-viaticos/mismo-gasto.js';
 import { fotoSinRegistrar, resumenLiquidacion } from './viatico-reparto.js';
 import { pagadoPorNomina, porDepositar, sumaPorNomina } from './pagado-por-nomina.js';
 import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
-import { firmasDeViatico, type MemoriaDeFirmas } from './firma-viatico.js';
+import { aQuienEspera, firmasDeViatico, type MemoriaDeFirmas } from './firma-viatico.js';
 import {
   ETIQUETA_DESTINO,
   RUBROS_GASTO,
@@ -104,7 +104,7 @@ export class PanelGastosService {
         const v = { ...rows[i], companyId };
         const { chain, personas } = await firmasDeViatico(this.prisma, this.reglasAprobacion, v, companyId, memoria);
         const { aprobar, rechazar } = firmaPosible(chain, v, actor, personas);
-        const espera = loCubreDireccion(chain, v.approvalStep ?? 0, v, personas) ? 'Dirección' : (chain[pasoVigente(chain, v.approvalStep)]?.label ?? 'Dirección');
+        const espera = aQuienEspera(chain, v, personas);
         return { ...f, monto: num(montoQueVa(num(v.montoSolicitado), v.approvalTrail)), puedeDecidir: { aprobar, rechazar }, espera };
       }),
     );
@@ -134,6 +134,8 @@ export class PanelGastosService {
       approvalStep: true,
       approvalTrail: true,
       destino: true,
+      proyectoId: true,
+      actividadId: true,
       categoria: true,
       motivo: true,
       origen: true,

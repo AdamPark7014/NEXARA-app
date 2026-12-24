@@ -21,9 +21,10 @@
 import { appUrls } from '../app-urls.js';
 import { esDestinatarioFinanzas } from '../finance-notification-recipient.js';
 import { direccionReal, personasPorRol } from '../piloto/destinatarios.js';
-import { buildApprovalChain, stepRoleAt } from '../rbac/hierarchical-approval.js';
+import { buildApprovalChain } from '../rbac/hierarchical-approval.js';
 import { cadenaDesdeReglas, type FilaRegla } from '../../parametros/reglas-aprobacion.js';
-import { pasoVigente } from '../../viaticos/autorizan-viaticos.js';
+import { conArquitecto, pasoVigente } from '../../viaticos/autorizan-viaticos.js';
+import { arquitectoDelProyecto, type MemoriaDeFirmas } from '../../viaticos/firma-viatico.js';
 import { ROLES } from '../rbac/roles.v2.js';
 import { workDateKey } from '../time/workday.js';
 import { leerFestivos } from '../../festivos/festivos-datos.js';
@@ -262,7 +263,7 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
     ...(await leer('viatico', async () => {
       const filas = (await prisma.viatico.findMany({
         where: { estatus: 'Pendiente', deletedAt: null },
-        select: { id: true, usuarioId: true, companyId: true, fechaSolicitud: true, approvalStep: true, approvalTrail: true, montoSolicitado: true },
+        select: { id: true, usuarioId: true, companyId: true, fechaSolicitud: true, approvalStep: true, approvalTrail: true, montoSolicitado: true, origen: true, asignadoPorId: true, destino: true, proyectoId: true, actividadId: true },
         orderBy: { fechaSolicitud: 'asc' },
         take: tope,
       })) as any[];
@@ -273,22 +274,30 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
         select: { id: true, companyId: true, flujo: true, paso: true, etiqueta: true, tipoAprobador: true, rolKey: true, montoDesde: true, vigenteDesde: true, vigenteHasta: true },
       }) ?? Promise.resolve([])).catch(() => []);
       const lista: Pendiente[] = [];
+      const firmas: MemoriaDeFirmas = new Map();
       for (const f of filas) {
         const desde = desdeDelViatico(f);
         if (!desde) continue;
         const monto = Number(f.montoSolicitado) || 0;
         const propias = reglas.filter((r: any) => r.companyId === f.companyId);
         const fecha = f.fechaSolicitud instanceof Date ? f.fechaSolicitud : new Date(String(f.fechaSolicitud));
-        const chain = propias.length && !Number.isNaN(fecha.getTime())
+        const reglasDelPaso = propias.length && !Number.isNaN(fecha.getTime())
           ? cadenaDesdeReglas(propias, 'viaticos', monto, fecha).chain
           : buildApprovalChain('viaticos', monto);
-        const rol = stepRoleAt(chain, pasoVigente(chain, Number(f.approvalStep) || 0));
+        const chain = conArquitecto(reglasDelPaso, f, await arquitectoDelProyecto(prisma, f, f.companyId, firmas), ahora);
+        const paso = chain[pasoVigente(chain, Number(f.approvalStep) || 0)];
+        // El arquitecto que lleva el proyecto y, si ya tardó, también el project manager que lo puede cubrir.
+        const aprobadores = !paso
+          ? []
+          : paso.personaId
+            ? [paso.personaId, ...(paso.cubre ? await porRol(f.companyId, paso.cubre) : [])]
+            : await porRol(f.companyId, paso.role);
         lista.push({
           fuente: 'viatico',
           id: f.id,
           companyId: f.companyId,
           desde,
-          aprobadores: rol ? await porRol(f.companyId, rol) : [],
+          aprobadores,
           duenoId: f.usuarioId,
           titulo: `Viático #${f.id}`,
           ruta: appUrls.erpFinanceViatics(f.id),

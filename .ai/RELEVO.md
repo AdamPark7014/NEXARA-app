@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 12:38 México (18:38 UTC) · El viático de un proyecto lo firma primero el arquitecto que lo lleva (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»).**
+  - Regla (Adam, 24-12): si el responsable del proyecto es arquitecto, él firma primero y luego dirección. Sin proyecto, o si lo lleva otro puesto, sigue el project manager. Nadie firma lo suyo: si el arquitecto lo pidió o lo asignó, firma el project manager.
+  - Si el arquitecto no contesta en 24 horas, el project manager lo puede cubrir (`HORAS_PARA_CUBRIR_AL_ARQUITECTO`; el plazo lo puse yo). La escalación les reclama a los dos.
+  - Vive en `viaticos/autorizan-viaticos.ts` (`conArquitecto`) y `firma-viatico.ts` (`arquitectoDelProyecto`). Quien lea viáticos con `select` y use la firma tiene que traer `destino`, `proyectoId` y `actividadId`. `puedeDecidir` manda `espera` (a quién se espera) y ahora viene también en `GET viatics/:id`.
+  - El arquitecto ve los viáticos de sus proyectos y los suyos aunque sean de otra área; no asigna, no paga y no regresa decisiones.
+  - Pruebas: `viatico-arquitecto.spec.ts` y las de avisos, escalación, «Te toca decidir», permisos, web, Android e iOS. API 2,078 y web 2,497 en verde; tipos limpios. No se corrieron las suites completas.
+  - Sin migración. Plataformas: Web hecho · API hecho, sin desplegar · Android e iOS hecho, por compilar en la CI de este commit.
 - **2026-12-24 07:10 México (13:10 UTC) · «Corregir» una recepción de mercancía; las horas extra pagadas no se reescriben** (hilo «Corregir errores desde cada módulo»).
   - **Recepción equivocada:** módulo `recepcion` de «Corregir». Saca las piezas con un ajuste (regresa el costo promedio), la orden vuelve a esperarlas, quita la cuenta por pagar sin pago ni factura, revierte la póliza y guarda la recepción completa en `audit_logs` (`recepcion_deshecha`). No se deshace si ya salieron piezas, ya se pagó, ya llegó la factura o el mes contable está cerrado, y dice por qué. Propia: sola en 10 minutos; después la pide. 30 días.
   - `GET stock/por-recibir` agrega `recibidas` (30 días, sin precios); «Recibido hace poco» en web, Android e iPhone.

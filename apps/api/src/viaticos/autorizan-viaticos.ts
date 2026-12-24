@@ -11,6 +11,8 @@
  *  · Cada paso lo firma su rol y nadie se adelanta. Dirección ya no cierra antes de su turno (del 18-12 al 21-12 sí
  *    podía); lo que sí puede en cualquier momento es rechazar, porque frenar un viático nunca saca dinero.
  *  · Nadie autoriza un viático suyo, dirección incluida: lo firma otra persona de dirección.
+ *  · Si el proyecto lo lleva un arquitecto, el primer paso es suyo y no del project manager (Adam, 24-12-2026). Es de
+ *    esa persona, no de su puesto. Si en un día no contesta, el project manager lo puede cubrir.
  *  · Si el paso no lo puede firmar nadie de ese puesto (el viático es de la única persona que lo tiene, o ella misma
  *    lo asignó), lo cubre dirección y esa firma cuenta también como la suya.
  */
@@ -18,9 +20,16 @@ import type { ApprovalStep } from '../common/rbac/approval-policy.js';
 import type { TrailEntry } from '../common/rbac/hierarchical-approval.js';
 
 const DIRECCION = 'ceo';
+const PROJECT_MANAGER = 'coord_operaciones';
+/** Lo que se espera al arquitecto antes de que el project manager pueda cubrirlo. */
+export const HORAS_PARA_CUBRIR_AL_ARQUITECTO = 24;
 /** La gestora de viáticos: los asigna, los atiende y los paga. No firma. */
 export const ADMINISTRACION = 'coord_admin';
 const CERRADOS: readonly string[] = ['Rechazado', 'Aprobado', 'Pagado'];
+
+/** Un paso de la cadena; con `personaId` es de esa persona y no de todo su puesto, y `cubre` es el puesto que puede firmarlo por ella. */
+export type PasoDeFirma = ApprovalStep & { personaId?: number; cubre?: string };
+type PasoLeido = Pick<PasoDeFirma, 'role' | 'personaId' | 'cubre'>;
 
 type Actor = { id?: number | string | null; isSuperAdmin?: boolean; roleKey?: string | null; role?: { orgRoleKey?: string | null } | null };
 
@@ -68,6 +77,41 @@ export function pasoVigente(chain: readonly Pick<ApprovalStep, 'role'>[], paso: 
   return p;
 }
 
+/** Desde cuándo espera la firma en curso: la solicitud, o lo último que se decidió. */
+function esperaDesde(v: { fechaSolicitud?: Date | string | null; approvalTrail?: unknown }): number | null {
+  const fechas = [v.fechaSolicitud, ...(Array.isArray(v.approvalTrail) ? v.approvalTrail.map((e) => (e as TrailEntry | null)?.at) : [])]
+    .map((f) => (f ? new Date(f as string | Date).getTime() : Number.NaN))
+    .filter((t) => !Number.isNaN(t));
+  return fechas.length ? Math.max(...fechas) : null;
+}
+
+/**
+ * La cadena con el arquitecto que lleva el proyecto en el lugar del project manager. Si el viático es suyo o lo asignó
+ * él, no lo puede firmar y se queda el project manager.
+ */
+export function conArquitecto(
+  chain: readonly ApprovalStep[],
+  v: ViaticoPorFirmar & { fechaSolicitud?: Date | string | null; approvalTrail?: unknown },
+  arquitecto: { id: number; nombre?: string | null } | null | undefined,
+  ahora: Date = new Date(),
+): PasoDeFirma[] {
+  if (!arquitecto || Number(v.usuarioId) === arquitecto.id) return [...chain];
+  if (v.origen === 'ASIGNACION' && Number(v.asignadoPorId) === arquitecto.id) return [...chain];
+  const desde = esperaDesde(v);
+  const yaTardo = desde != null && ahora.getTime() - desde >= HORAS_PARA_CUBRIR_AL_ARQUITECTO * 3_600_000;
+  return chain.map((p) =>
+    p.role === PROJECT_MANAGER
+      ? {
+          ...p,
+          role: 'arquitecto' as ApprovalStep['role'],
+          label: arquitecto.nombre?.trim() || 'Arquitecto',
+          personaId: arquitecto.id,
+          ...(yaTardo ? { cubre: PROJECT_MANAGER } : {}),
+        }
+      : p,
+  );
+}
+
 /** Lo que hay que saber de las personas del viático, además del viático mismo. */
 export type PersonasDelViatico = {
   rolDelBeneficiario?: string | null;
@@ -78,13 +122,15 @@ export type PersonasDelViatico = {
 
 /** El paso en curso lo cubre dirección porque nadie de ese puesto puede firmarlo. */
 export function loCubreDireccion(
-  chain: readonly Pick<ApprovalStep, 'role'>[],
+  chain: readonly PasoLeido[],
   paso: number,
   v: ViaticoPorFirmar,
   personas: PersonasDelViatico,
 ): boolean {
-  const rol = chain[pasoVigente(chain, paso)]?.role;
-  if (!rol || rol === DIRECCION) return false;
+  const enCurso = chain[pasoVigente(chain, paso)];
+  const rol = enCurso?.role;
+  // Un paso de una persona concreta la espera a ella: que quien pidió tenga su mismo puesto no cambia nada.
+  if (!rol || rol === DIRECCION || enCurso.personaId) return false;
   if (v.origen === 'ASIGNACION' && v.asignadoPorId != null && personas.rolDeQuienAsigno === rol) return true;
   return personas.rolDelBeneficiario === rol && !personas.hayOtroDelPuesto;
 }
@@ -114,7 +160,7 @@ export type FirmaPosible = { aprobar: boolean; rechazar: boolean; motivo?: strin
 
 /** Si esta persona puede autorizar o rechazar este viático ahora, y si no, por qué. */
 export function firmaPosible(
-  chain: readonly Pick<ApprovalStep, 'role' | 'label'>[],
+  chain: readonly (PasoLeido & Pick<ApprovalStep, 'label'>)[],
   v: ViaticoPorFirmar,
   actor: Actor | null | undefined,
   personas: PersonasDelViatico,
@@ -126,12 +172,19 @@ export function firmaPosible(
   const turno = rolDelTurno(chain, paso, v, personas);
   const esDireccion = rol === DIRECCION;
   // Un viático abierto con la cadena ya recorrida (dato viejo) no se queda atorado: lo cierra dirección.
-  const esMiTurno = turno == null ? esDireccion : turno === rol;
+  const enCurso = chain[paso];
+  const esSuyo = enCurso?.personaId ? enCurso.personaId === yo || enCurso.cubre === rol : turno === rol;
+  const esMiTurno = turno == null ? esDireccion : esSuyo;
   if (Number(v.usuarioId) === yo) {
     return { aprobar: false, rechazar: esMiTurno || esDireccion, motivo: 'Es tu propio viático: lo autoriza otra persona.' };
   }
   if (!esMiTurno) {
-    if (!esDireccion) return { aprobar: false, rechazar: false, motivo: 'Le toca a otra persona de la cadena.' };
+    if (!esDireccion) {
+      const motivo = enCurso?.personaId
+        ? `Le toca a ${enCurso.label}, que lleva el proyecto.${rol === PROJECT_MANAGER ? ' Si en un día no contesta, lo puedes cubrir tú.' : ''}`
+        : 'Le toca a otra persona de la cadena.';
+      return { aprobar: false, rechazar: false, motivo };
+    }
     return { aprobar: false, rechazar: true, motivo: `Primero lo autoriza ${chain[paso]?.label ?? 'el paso anterior'}.` };
   }
   // Quien asignó un viático no lo aprueba; dirección sí puede con lo que asignó (18-12-2026).

@@ -45,6 +45,7 @@ data class ViaticosUiState(
     val delEquipo: List<ViaticoDto> = emptyList(),
     val miUsuarioId: Long? = null,
     val puedeAutorizar: Boolean = false,
+    val puedeAsignar: Boolean = false,
     val puedeDepositar: Boolean = false,
     val revisaTickets: Boolean = false,
     /** Dirección no pide: abre directo en lo del equipo. */
@@ -95,6 +96,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
         ViaticosUiState(
             miUsuarioId = repo.miUsuarioId(),
             puedeAutorizar = repo.administraViaticos(),
+            puedeAsignar = ViaticoFirmaRules.puedeAsignar(repo.administraViaticos(), repo.rolQueFirma()),
             puedeDepositar = repo.administraContabilidad(),
             revisaTickets = repo.revisaTickets(),
             pideViaticos = repo.pideViaticos(),

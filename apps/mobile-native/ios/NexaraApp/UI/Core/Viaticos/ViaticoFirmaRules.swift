@@ -22,7 +22,8 @@ enum ViaticoFirmaRules {
         if loAsigneYo(rol: r, origen: origen, asignadoPorId: asignadoPorId, miId: miId) { return false }
         let primerPaso = (paso ?? 0) < 1
         switch r {
-        case "coord_admin": return false
+        // Al arquitecto solo le tocan los de sus proyectos, y eso lo dice la API.
+        case "coord_admin", "arquitecto": return false
         case "coord_operaciones": return primerPaso || monto <= topeProjectManager
         case "ceo": return !primerPaso
         default: return true
@@ -34,6 +35,11 @@ enum ViaticoFirmaRules {
         guard let r = rol?.trimmingCharacters(in: .whitespaces).lowercased(), r != "ceo",
               let asignadoPorId, let miId else { return false }
         return origen?.uppercased() == "ASIGNACION" && asignadoPorId == miId
+    }
+
+    /// Asignar viáticos es de quien los administra; el arquitecto solo firma los de sus proyectos (24-12-2026).
+    static func puedeAsignar(administra: Bool, rol: String?) -> Bool {
+        administra && rol?.trimmingCharacters(in: .whitespaces).lowercased() != "arquitecto"
     }
 
     /// La clave del rol de quien mira; nil para super admin.

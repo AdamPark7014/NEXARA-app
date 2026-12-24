@@ -115,7 +115,7 @@ export class ServiciosService implements OnModuleInit {
           fechaSolicitud: new Date(),
           ...(v.asignado ? { origen: 'ASIGNACION', asignadoPorId: Number(user.id), asignadoPor: { roleKey: (user as any).roleKey ?? null } } : {}),
         });
-        await this.avisos?.notifyViaticRequested(v.usuarioId, v.id, v.asignado ? `asignado por ${quien}` : quien, v.monto, primero ?? 'coord_operaciones');
+        await this.avisos?.notifyViaticRequested(v.usuarioId, v.id, v.asignado ? `asignado por ${quien}` : quien, v.monto, primero?.rol ?? 'coord_operaciones');
         this.domainEvents?.requestAutoApproval({
           entityType: 'VIATIC',
           entityId: v.id,

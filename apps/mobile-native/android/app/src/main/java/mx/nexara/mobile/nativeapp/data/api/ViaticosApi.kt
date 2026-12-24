@@ -155,6 +155,8 @@ data class DecisionViaticoDto(
     val aprobar: Boolean = false,
     val rechazar: Boolean = false,
     val motivo: String? = null,
+    /** A quién se espera: «Project manager», «Dirección» o el nombre del arquitecto que lleva el proyecto. */
+    val espera: String? = null,
 )
 
 /**

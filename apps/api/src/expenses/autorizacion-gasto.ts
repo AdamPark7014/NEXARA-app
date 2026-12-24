@@ -89,7 +89,9 @@ export function puedeRegresarViatico(
   const entra = actor.esDireccion || ['viatics.manage', 'contabilidad.manage', 'console.admin'].some((p) => permisos.includes(p));
   const no = !entra
     ? 'No tienes permiso para regresar decisiones de viáticos'
-    : motivoParaNoRevertir(
+    : user?.roleKey === 'arquitecto' && !actor.esDireccion
+      ? 'La regresa el project manager o dirección'
+      : motivoParaNoRevertir(
         { estatusPago: viatico.estatus, usuarioId: viatico.usuarioId, createdById: viatico.asignadoPorId ?? null, montoSolicitado: viatico.montoSolicitado },
         actor,
         'viático',

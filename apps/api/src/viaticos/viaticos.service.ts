@@ -2,7 +2,7 @@ import { GestionViaticosService } from '../gestion-viaticos/gestion-viaticos.ser
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, montosEnNumero, topeDeViatico } from './tope-viatico.js';
 import { firmaPosible, loCubreDireccion, montoQueVa, pasoSiguiente, pasoVigente, rolQueFirma } from './autorizan-viaticos.js';
-import { firmaDe, firmasDeViatico, turnoDe, type MemoriaDeFirmas } from './firma-viatico.js';
+import { firmaDe, firmasDeViatico, turnoDe, type MemoriaDeFirmas, type TurnoDeFirma } from './firma-viatico.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -67,6 +67,9 @@ export const VIATIC_CATEGORIES = [
 ] as const;
 
 export type ViaticCategory = (typeof VIATIC_CATEGORIES)[number];
+
+const argumentosDelTurno = (t: TurnoDeFirma): [rol: string, personaId?: number] => (t.personaId ? [t.rol, t.personaId] : [t.rol]);
+const turnoParaAviso = (t: TurnoDeFirma): { role: string; personaId?: number } => ({ role: t.rol, ...(t.personaId ? { personaId: t.personaId } : {}) });
 
 const CEO_NO_REQUEST = new Set<RoleKey>([ROLES.CEO, ROLES.SUPER_ADMIN]);
 
@@ -173,7 +176,7 @@ export class ViaticosService implements OnModuleInit {
       viatico.id,
       viatico.User?.nombre || 'Usuario',
       monto,
-      await this.rolPrimerPaso({ ...viatico, User: undefined }),
+      ...argumentosDelTurno(await this.quienFirmaPrimero({ ...viatico, User: undefined })),
     );
     this.domainEvents.requestAutoApproval({
       entityType: 'VIATIC',
@@ -185,9 +188,9 @@ export class ViaticosService implements OnModuleInit {
     return viatico;
   }
 
-  /** A quién se avisa de un viático nuevo: al puesto que lo firma primero (sin regla guardada, el project manager). */
-  private async rolPrimerPaso(viatico: Parameters<typeof turnoDe>[2]): Promise<string> {
-    return (await turnoDe(this.prisma, this.reglasAprobacion, viatico).catch(() => null)) ?? 'coord_operaciones';
+  /** A quién se avisa de un viático nuevo: a quien lo firma primero (sin regla guardada, el project manager; si un arquitecto lleva el proyecto, él). */
+  private async quienFirmaPrimero(viatico: Parameters<typeof turnoDe>[2]): Promise<TurnoDeFirma> {
+    return (await turnoDe(this.prisma, this.reglasAprobacion, viatico).catch(() => null)) ?? { rol: 'coord_operaciones' };
   }
 
   /**
@@ -252,6 +255,15 @@ export class ViaticosService implements OnModuleInit {
           ],
         },
       };
+      // El arquitecto firma primero los de los proyectos que lleva, los pida quien los pida (24-12-2026), y ve los suyos.
+      if (role === ROLES.ARQUITECTO) {
+        const suyo = { responsableId: Number(currentUser.id) };
+        return {
+          deletedAt: null,
+          ...tenant,
+          OR: [suArea, { usuarioId: currentUser.id }, { proyecto: suyo }, { destino: null, Activity: { project: suyo } }],
+        };
+      }
       // El project manager firma primero los de cualquier área: si solo veía la suya, los demás se quedaban sin firma.
       return role === ROLES.COORD_OPERACIONES
         ? { deletedAt: null, ...tenant, OR: [suArea, { estatus: 'Pendiente' }, { usuarioId: currentUser.id }] }
@@ -476,7 +488,7 @@ export class ViaticosService implements OnModuleInit {
             viatico.id,
             viatico.User.nombre || 'Usuario',
             amount,
-            await this.rolPrimerPaso({ ...viatico, User: undefined }),
+            ...argumentosDelTurno(await this.quienFirmaPrimero({ ...viatico, User: undefined })),
           );
           this.domainEvents.requestAutoApproval({
             entityType: 'VIATIC',
@@ -579,13 +591,13 @@ export class ViaticosService implements OnModuleInit {
           motivo,
         );
         // A quien le toca primero; nunca a quien lo asignó (18-12-2026).
-        const avisar = await this.rolPrimerPaso({ ...viatico, User: undefined, asignadoPor: { roleKey: rolQueFirma(actor) } });
+        const avisar = await this.quienFirmaPrimero({ ...viatico, User: undefined, asignadoPor: { roleKey: rolQueFirma(actor) } });
         await this.notificationHierarchy.notifyViaticRequested(
           usuarioId,
           viatico.id,
           `${beneficiary.nombre} (asignado por ${assignerName})`,
           amount,
-          avisar,
+          ...argumentosDelTurno(avisar),
         );
         this.domainEvents.requestAutoApproval({
           entityType: 'VIATIC',
@@ -1095,7 +1107,8 @@ export class ViaticosService implements OnModuleInit {
       cargo: destinoDeFila(resto),
       ...faltaDepositar(resto, yaPagado),
       // Solo con sesión (la vista del detalle): si te toca regresar la decisión, con la regla de `revertirDecision`.
-      ...(currentUser ? { puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
+      // Y si te toca firmarlo: quien llega desde el aviso no pasó por la lista.
+      ...(currentUser ? { puedeDecidir: await this.puedeDecidir(resto, currentUser, companyId), puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
     };
   }
 
@@ -1103,7 +1116,7 @@ export class ViaticosService implements OnModuleInit {
    * Si quien mira puede autorizar o rechazar este viático ahora, con las mismas reglas que `approveOrReject`
    * (auditoría 19-12): así la pantalla no enseña «Autorizar» a quien el servidor se lo va a negar.
    */
-  async puedeDecidir(viatico: any, actor: any, companyId?: number | null, memoria?: MemoriaDeFirmas): Promise<{ aprobar: boolean; rechazar: boolean; motivo?: string }> {
+  async puedeDecidir(viatico: any, actor: any, companyId?: number | null, memoria?: MemoriaDeFirmas): Promise<{ aprobar: boolean; rechazar: boolean; motivo?: string; espera?: string }> {
     if (!actor?.id || ['Rechazado', 'Aprobado', 'Pagado'].includes(viatico?.estatus)) return { aprobar: false, rechazar: false };
     try {
       return await firmaDe(this.prisma, this.reglasAprobacion, viatico, actor, companyId, memoria);
@@ -1269,7 +1282,7 @@ export class ViaticosService implements OnModuleInit {
           viaticId: id,
           requesterName: avanzado?.User?.nombre ?? 'Un compañero',
           amount: montoQueVa(amount, trail),
-          role: siguiente,
+          ...turnoParaAviso(siguiente),
           companyId: viatico.companyId ?? companyId ?? null,
         })
         .catch(() => undefined);
@@ -1365,7 +1378,7 @@ export class ViaticosService implements OnModuleInit {
           viaticId: id,
           requesterName: updated.User?.nombre ?? 'Un compañero',
           amount: this.amountOf(updated),
-          role: await this.rolPrimerPaso({ ...updated, User: undefined }),
+          ...turnoParaAviso(await this.quienFirmaPrimero({ ...updated, User: undefined })),
           companyId: tenantId,
         })
         ?.catch(() => undefined);
