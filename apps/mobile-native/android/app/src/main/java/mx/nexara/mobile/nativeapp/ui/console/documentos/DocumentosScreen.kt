@@ -84,6 +84,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 
 /** Id de «Nuevo documento» (los reales son > 0). */
 private const val NUEVO = -1L
@@ -342,7 +343,7 @@ private fun EditorDocumento(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
+    Column(Modifier.fillMaxSize().nxFondoDePantalla()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = salir) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
             Column(Modifier.weight(1f)) {

@@ -150,31 +150,23 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertEqual(vacia.claves, [])
     }
 
-    // MARK: Jornada en una línea
+    // MARK: Jornada en una fila
 
-    func testLaJornadaEnUnaLinea() {
-        XCTAssertEqual(
-            Reglas.lineaJornada(enJornada: true, entrada: "08:52", gpsActivo: true),
-            "En jornada · entrada 08:52 · GPS activo"
-        )
-        XCTAssertEqual(
-            Reglas.lineaJornada(enJornada: true, entrada: "08:52", gpsActivo: false),
-            "En jornada · entrada 08:52 · GPS apagado"
-        )
-        XCTAssertEqual(Reglas.lineaJornada(enJornada: true, entrada: nil, gpsActivo: true), "En jornada · GPS activo")
+    func testLaJornadaAbiertaDiceDesdeCuandoYSiElGpsCorre() {
+        let conGps = Reglas.filaJornada(abierta: true, entrada: "08:52", salida: nil, gpsActivo: true)
+        XCTAssertEqual(conGps.titulo, "En jornada desde 08:52")
+        XCTAssertEqual(conGps.detalle, "GPS activo")
+        XCTAssertEqual(Reglas.filaJornada(abierta: true, entrada: "08:52", salida: nil, gpsActivo: false).detalle, "GPS apagado")
         // «—» es el guion de «sin dato» de `ActividadesTexto.hora`: no se pinta como si fuera una hora.
-        XCTAssertEqual(Reglas.lineaJornada(enJornada: true, entrada: "—", gpsActivo: true), "En jornada · GPS activo")
-        XCTAssertEqual(Reglas.lineaJornada(enJornada: false, entrada: nil, gpsActivo: false), "Sin entrada registrada")
-        XCTAssertEqual(Reglas.lineaJornada(enJornada: false, entrada: "08:52", gpsActivo: true), "Sin entrada registrada")
+        XCTAssertEqual(Reglas.filaJornada(abierta: true, entrada: "—", salida: nil, gpsActivo: true).titulo, "En jornada")
+        XCTAssertEqual(Reglas.filaJornada(abierta: true, entrada: nil, salida: nil, gpsActivo: true).titulo, "En jornada")
     }
 
     func testLaJornadaCompletadaDiceDeQueHoraAQueHora() {
-        XCTAssertEqual(
-            Reglas.lineaJornadaCompletada(entrada: "08:52", salida: "17:30"),
-            "Jornada completada · 08:52 – 17:30"
-        )
-        XCTAssertEqual(Reglas.lineaJornadaCompletada(entrada: "08:52", salida: nil), "Jornada completada")
-        XCTAssertEqual(Reglas.lineaJornadaCompletada(entrada: "—", salida: "17:30"), "Jornada completada")
+        let completa = Reglas.filaJornada(abierta: false, entrada: "08:52", salida: "17:30", gpsActivo: false)
+        XCTAssertEqual(completa.titulo, "Jornada completada")
+        XCTAssertEqual(completa.detalle, "08:52 a 17:30")
+        XCTAssertEqual(Reglas.filaJornada(abierta: false, entrada: "—", salida: "17:30", gpsActivo: false).detalle, "Entrada y salida registradas")
     }
 
     func testUnaJornadaAbiertaMasDe24HEsUnOlvidoNoUnCronometro() {

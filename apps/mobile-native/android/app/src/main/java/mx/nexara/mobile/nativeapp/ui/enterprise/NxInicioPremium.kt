@@ -90,16 +90,16 @@ object NxProfundidad {
     const val AlfaCieloOscuro = 0.16f
 
     // ── Vidrio ──
-    const val AlfaVidrioClaro = 0.72f
+    const val AlfaVidrioClaro = 0.89f
     const val AlfaVidrioOscuro = 0.62f
 
     // ── Botón de marca: de arriba abajo, del verde de marca a uno más hondo. Con letra blanca TODA la franja da ≥ 4.5:1. ──
-    val BotonArriba = Color(0xFF17806A)
-    val BotonMedio = Color(0xFF12705D)
-    val BotonAbajo = Color(0xFF0E5A4A)
+    val BotonArriba = Color(0xFF148469)
+    val BotonMedio = Color(0xFF117A62)
+    val BotonAbajo = Color(0xFF0F6E59)
     val BotonLetra = Color.White
-    /** Alto del botón principal del día (56–58): se toca con el pulgar y con guantes. */
-    val BotonAlto: Dp = 58.dp
+    /** Alto del botón principal del día (el mismo de iPhone): se toca con el pulgar y con guantes. */
+    val BotonAlto: Dp = 50.dp
     /** Variante de una fila o una tarjeta chica (como «Registrar entrada» dentro de la jornada). */
     val BotonAltoCompacto: Dp = 48.dp
 
@@ -135,7 +135,35 @@ object NxProfundidad {
  * desplazamiento. Claro y oscuro con su propia intensidad; sin animación.
  */
 @Composable
-fun Modifier.nxFondoProfundo(): Modifier {
+fun Modifier.nxFondoProfundo(): Modifier = if (nxSobreFondoDeLaApp()) this else nxLuzDeFondo()
+
+/** La vista de la ventana cuyo armazón ya pinta la luz de fondo ([NxConFondoDeLaApp]). Un diálogo o una hoja tienen otra vista: ahí no aplica. */
+private val LocalNxVistaConFondo = androidx.compose.runtime.staticCompositionLocalOf<android.view.View?> { null }
+
+@Composable
+private fun nxSobreFondoDeLaApp(): Boolean {
+    val vista = LocalNxVistaConFondo.current
+    return vista != null && vista === androidx.compose.ui.platform.LocalView.current
+}
+
+/** Lo de adentro va sobre la luz de fondo del armazón: cabeceras y pantallas no pintan la suya y no se ve ninguna costura. */
+@Composable
+fun NxConFondoDeLaApp(contenido: @Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalNxVistaConFondo provides androidx.compose.ui.platform.LocalView.current,
+        content = contenido,
+    )
+}
+
+/** El color de fondo de una pantalla: transparente sobre la luz del armazón, la superficie lisa en cualquier otro lado. */
+@Composable
+fun nxColorDeFondo(): Color = if (nxSobreFondoDeLaApp()) Color.Transparent else NxTheme.colors.surface
+
+@Composable
+fun Modifier.nxFondoDePantalla(): Modifier = if (nxSobreFondoDeLaApp()) this else this.background(NxTheme.colors.surface)
+
+@Composable
+internal fun Modifier.nxLuzDeFondo(): Modifier {
     val c = NxTheme.colors
     val base = c.surface
     val marca = (if (c.isDark) NxProfundidad.MarcaOscuro else NxProfundidad.MarcaClaro)
@@ -174,22 +202,35 @@ fun Modifier.nxFondoProfundo(): Modifier {
 fun Modifier.nxVidrio(shape: Shape = NxShapes.Card): Modifier {
     val c = NxTheme.colors
     val relleno = c.card.copy(alpha = if (c.isDark) NxProfundidad.AlfaVidrioOscuro else NxProfundidad.AlfaVidrioClaro)
-    val conSombra = if (c.isDark) {
+    return this
+        .nxSombraTarjeta(shape)
+        .clip(shape)
+        .background(relleno)
+        .border(1.dp, c.borderSubtle, shape)
+}
+
+/** La sombra baja y larga de una tarjeta sobre la página; en oscuro no se ve y manda el filo. */
+@Composable
+fun Modifier.nxSombraTarjeta(shape: Shape = NxShapes.Card): Modifier =
+    if (NxTheme.colors.isDark) {
         this
     } else {
         this.shadow(
-            elevation = 3.dp,
+            elevation = 4.dp,
             shape = shape,
             clip = false,
-            ambientColor = Color.Black.copy(alpha = 0.05f),
-            spotColor = Color.Black.copy(alpha = 0.10f),
+            ambientColor = Color(0xFF0F172A).copy(alpha = 0.06f),
+            spotColor = Color(0xFF0F172A).copy(alpha = 0.12f),
         )
     }
-    return conSombra
-        .clip(shape)
-        .background(relleno)
-        .border(1.dp, c.border, shape)
-}
+
+/** La tarjeta de la maqueta v4 en listas y grupos: fondo de tarjeta, filo fino y sombra baja. */
+@Composable
+fun Modifier.nxTarjeta(shape: Shape = NxShapes.Card): Modifier = this
+    .nxSombraTarjeta(shape)
+    .clip(shape)
+    .background(NxTheme.colors.card)
+    .border(1.dp, NxTheme.colors.borderSubtle, shape)
 
 /** La tarjeta de vidrio: lo que [NxCard] es a la tarjeta lisa. Con [onClick] toda la tarjeta se toca. */
 @Composable
@@ -211,7 +252,7 @@ fun NxTarjetaVidrio(
 
 /**
  * El botón principal del día con el degradado de marca (de [NxProfundidad.BotonArriba] a [NxProfundidad.BotonAbajo]), letra
- * blanca ≥ 4.5:1 en toda la franja, 58 dp de alto (48 con [compacto]), el radio único de botón, un filo de luz arriba y una
+ * blanca ≥ 4.5:1 en toda la franja, 50 dp de alto (48 con [compacto]), el radio único de botón, un filo de luz arriba y una
  * sombra verde baja. Mismo contrato que [NxPrimaryButton]: se hunde al presionar, `loading` lo cambia por el indicador, y
  * apagado queda en gris legible (no en un verde pálido). Uno solo por zona.
  */
@@ -270,13 +311,13 @@ fun NxBotonMarca(
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = NxProfundidad.BotonLetra)
             Spacer(Modifier.width(10.dp))
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(if (compacto) 18.dp else 22.dp))
-            Spacer(Modifier.width(if (compacto) 8.dp else 10.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            fontSize = if (compacto) 15.sp else 17.sp,
+            fontSize = if (compacto) 15.sp else 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             textAlign = TextAlign.Center,
@@ -356,8 +397,8 @@ fun NxCabeceraMarca(
             Text(
                 saludo,
                 fontFamily = InterTight,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
+                fontSize = 30.sp,
+                lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,
                 color = c.fg,
                 maxLines = 1,

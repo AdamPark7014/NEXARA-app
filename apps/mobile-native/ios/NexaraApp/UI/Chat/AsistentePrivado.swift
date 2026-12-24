@@ -763,7 +763,7 @@ struct ChatRedactorSencillo: View {
         HStack(alignment: .bottom, spacing: 6) {
             TextField("", text: $texto, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
                 .lineLimit(1...5)
-                .font(NxV2Type.cuerpo)
+                .font(NxV2Type.lectura)
                 .foregroundStyle(NxColors.fg)
                 .tint(NxColors.brand)
                 .padding(.horizontal, 14)

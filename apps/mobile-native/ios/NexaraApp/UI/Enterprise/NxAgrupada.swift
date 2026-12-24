@@ -13,24 +13,28 @@ import UIKit
 // MARK: Tipografía por nivel (Dynamic Type)
 
 enum NxV2Type {
-    /// Título grande de pantalla raíz (34 con la letra por omisión).
-    static let pantalla = NxFont.titulo(34, relativeTo: .largeTitle)
+    // Escala de la maqueta v4 que Adam aprobó el 21-12 («Exacto de eso hablo»), puesta el 24-12-2026: título 30, sección 19,
+    // fila 15, apoyo 13 y nota 12. Antes el cuerpo iba en 17 y los títulos de fila se partían en dos renglones.
+    /// Título grande de pantalla raíz (30 con la letra por omisión).
+    static let pantalla = NxFont.titulo(30, relativeTo: .largeTitle)
     /// Título de bloque protagonista (22).
     static let titulo = NxFont.titulo(22, relativeTo: .title2)
-    /// Encabezado de sección (17 seminegrita).
-    static let seccion = Font.system(.headline, weight: .semibold)
-    /// Cuerpo (17).
-    static let cuerpo = Font.system(.body, weight: .regular)
-    static let cuerpoFuerte = Font.system(.body, weight: .semibold)
-    /// Secundario (15).
-    static let secundario = Font.system(.subheadline, weight: .regular)
-    static let secundarioFuerte = Font.system(.subheadline, weight: .semibold)
-    /// Mínimo (13): chips, horas, insignias, pie de las filas.
-    static let nota = Font.system(.footnote, weight: .regular)
-    static let notaFuerte = Font.system(.footnote, weight: .semibold)
+    /// Encabezado de sección (19, Inter Tight).
+    static let seccion = NxFont.titulo(19, relativeTo: .title3)
+    /// Lo que se lee de corrido (16): los mensajes del chat y del asistente.
+    static let lectura = Font.system(.callout, weight: .regular)
+    /// Cuerpo y título de fila (15).
+    static let cuerpo = Font.system(.subheadline, weight: .regular)
+    static let cuerpoFuerte = Font.system(.subheadline, weight: .semibold)
+    /// Secundario (13).
+    static let secundario = Font.system(.footnote, weight: .regular)
+    static let secundarioFuerte = Font.system(.footnote, weight: .semibold)
+    /// Mínimo (12): horas, insignias, pie de las filas.
+    static let nota = Font.system(.caption, weight: .regular)
+    static let notaFuerte = Font.system(.caption, weight: .semibold)
     /// Cifra protagonista (usa `.monospacedDigit()` al pintarla).
     static let cifra = NxFont.titulo(22, relativeTo: .title2)
-    static let cifraGrande = NxFont.titulo(34, relativeTo: .largeTitle)
+    static let cifraGrande = NxFont.titulo(32, relativeTo: .largeTitle)
 }
 
 // MARK: Hápticos
@@ -54,8 +58,7 @@ enum NxHaptics {
 // MARK: Lista agrupada
 
 enum NxAgrupadaMedidas {
-    /// Radio continuo de la lista agrupada: el MISMO de toda tarjeta y botón (`NxRadius.l` = `NxRadius.boton` = 16; Ola 1,
-    /// «un solo radio de tarjeta»; antes 20).
+    /// Radio continuo de la lista agrupada: el mismo de toda tarjeta (`NxRadius.l`, 22 en la maqueta v4).
     static let radio: CGFloat = NxRadius.l
     /// Sangría del separador (alineado con el texto, después del margen).
     static let sangria: CGFloat = 16
@@ -108,6 +111,8 @@ struct NxAgrupada<Content: View>: View {
             NxVidrioFondo(forma: forma)
         } else {
             forma.fill(NxColors.card)
+                .overlay(forma.strokeBorder(NxColors.borderSubtle, lineWidth: 1))
+                .nxSombraTarjeta()
         }
     }
 
@@ -120,8 +125,8 @@ struct NxAgrupada<Content: View>: View {
             VStack(spacing: 0) { content }
                 .environment(\.nxEnLista, true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background { superficie }
                 .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+                .background { superficie }
             if let pie, !pie.isEmpty {
                 Text(pie)
                     .font(NxV2Type.nota)

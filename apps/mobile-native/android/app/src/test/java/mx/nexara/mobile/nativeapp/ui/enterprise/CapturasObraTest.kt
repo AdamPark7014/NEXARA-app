@@ -69,6 +69,7 @@ import mx.nexara.mobile.nativeapp.data.api.WfRolDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AccesosRapidos
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AhoraTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.inicio.MapaAhora
 import mx.nexara.mobile.nativeapp.ui.console.inicio.CeoInicio
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioCeoContenido
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioHeader
@@ -213,12 +214,13 @@ class CapturasObraTest {
         JornadaTarjeta(
             jornada = InicioRules.Jornada.EN_JORNADA, titulo = "Mi jornada", detalle = "Entraste 08:52", loading = false, entradaHabilitada = false,
             onEntrada = {}, onSalida = {}, onComida = {}, onVerJornada = {},
-            compacta = true, lineaCompacta = "En jornada · entrada 08:52 · GPS activo", trabajadoCompacto = "49 min",
+            compacta = true, filaCompacta = "En jornada desde 08:52" to "GPS activo", trabajadoCompacto = "49 min",
         )
         AhoraTarjeta(
             a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {}, onTerminar = {},
-            destino = destino, posicion = posicion,
+            destino = destino,
         )
+        if (destino != null) MapaAhora(destino = destino, posicion = posicion, lugar = "Clínica San José")
         AccesosRapidos(extras = extras, onAbrir = {})
         TuLugarTarjeta(lugar = lugar, periodo = lugar?.periodo ?: "semana", onPeriodo = {}, onAbrir = null)
         Text("Lo que sigue hoy", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)

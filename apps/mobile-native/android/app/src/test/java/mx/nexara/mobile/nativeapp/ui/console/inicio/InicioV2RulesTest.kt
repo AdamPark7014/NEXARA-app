@@ -79,9 +79,12 @@ class InicioV2RulesTest {
 
     @Test
     fun laJornadaEnUnaLinea() {
-        assertEquals("En jornada · entrada 08:52 · GPS activo", InicioV2Rules.lineaJornada(true, "08:52", true))
-        assertEquals("En jornada · entrada 08:52 · GPS apagado", InicioV2Rules.lineaJornada(true, "08:52", false))
-        assertEquals("Sin entrada registrada", InicioV2Rules.lineaJornada(false, null, false))
+        assertEquals("En jornada desde 08:52" to "GPS activo", InicioV2Rules.filaJornada(true, "08:52", null, true))
+        assertEquals("En jornada desde 08:52" to "GPS apagado", InicioV2Rules.filaJornada(true, "08:52", null, false))
+        // «—» es el guion de «sin dato»: no se pinta como si fuera una hora.
+        assertEquals("En jornada" to "GPS activo", InicioV2Rules.filaJornada(true, "—", null, true))
+        assertEquals("Jornada completada" to "08:52 a 17:30", InicioV2Rules.filaJornada(false, "08:52", "17:30", false))
+        assertEquals("Jornada completada" to "Entrada y salida registradas", InicioV2Rules.filaJornada(false, "08:52", null, false))
     }
 
     @Test

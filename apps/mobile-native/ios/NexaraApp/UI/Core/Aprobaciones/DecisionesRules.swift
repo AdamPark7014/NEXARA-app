@@ -313,6 +313,15 @@ enum DecisionesRules {
         [limpio(fila.grupo.titulo), limpio(lineaSecundaria(fila.elemento))].compactMap { $0 }.joined(separator: " · ")
     }
 
+    /// Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo.
+    static func lineaCorta(_ fila: Fila) -> String {
+        let e = fila.elemento
+        let partes = [limpio(e.persona), montoTexto(e.montoCentavos)].compactMap { $0 }
+        return (partes.isEmpty ? [limpio(e.detalle), limpio(fila.grupo.titulo)] : partes + [limpio(fila.grupo.titulo)])
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
     // MARK: Datos
 
     /// `me/decisiones` contesta 403 si la persona no puede decidir nada de esto y 404 en un API anterior: en los dos

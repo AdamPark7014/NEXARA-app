@@ -111,8 +111,7 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
 }
 
 /// Shell de NEXARA Core (rediseño v2): título grande nativo en cada pestaña raíz y
-/// barra inferior NATIVA de 5 destinos con insignias, con la pestaña activa en el verde
-/// de marca (`NxBarraInferior`, una constante reversible). Después del login el personal
+/// barra inferior flotante de 5 destinos con insignias (`NxBarraFlotante`, maqueta v4). Después del login el personal
 /// cae en Inicio. Menú = módulos de Core de `GET me/navigation` filtrados por rol (ver
 /// `CoreNavigation`).
 ///
@@ -161,6 +160,9 @@ struct CoreShellView: View {
         !chrome.barraInferiorOculta && !tecladoVisible
     }
 
+    /// La barra inferior flotante del teléfono: fuera en detalles y formularios, y en pantallas anchas.
+    private var conBarraFlotante: Bool { !conMenuLateral && !chrome.barraInferiorOculta }
+
     /// La campana de la barra superior (en cualquier pantalla del shell) abre la bandeja.
     private var abrirNotificaciones: () -> Void {
         { present(.notifications) }
@@ -182,7 +184,8 @@ struct CoreShellView: View {
                 selectedSystemImage: tab.selectedSystemImage,
                 badge: badgeCount(tab),
                 badgeNoun: tab == .chat ? "sin leer" : "pendientes",
-                badgeNeutra: tab == .actividades
+                badgeNeutra: tab == .actividades,
+                dibujo: tab.dibujo
             )
         }
     }
@@ -222,25 +225,30 @@ struct CoreShellView: View {
                             // de cotización: el `.toolbar(.hidden, for: .tabBar)` de la pantalla de adentro no ganaba al
                             // `.automatic` de aquí afuera. Ahora los dos dicen lo mismo y no hay a quién ganarle.
                             .toolbar(conMenuLateral || chrome.barraInferiorOculta ? Visibility.hidden : Visibility.automatic, for: .tabBar)
-                            // Barra inferior NATIVA. El ícono relleno de la activa lo pone el sistema; el verde, `NxBarraInferior`.
-                            .tabItem {
-                                Label {
-                                    Text(tab.title)
-                                } icon: {
-                                    // El dibujo de color va «original» (sin el tinte de la barra); sin él, el símbolo de siempre.
-                                    if let imagen = NxIconoColor.imagenDePestana(tab.dibujo) {
-                                        Image(uiImage: imagen)
-                                    } else {
-                                        Image(systemName: tab.systemImage)
-                                    }
-                                }
-                                .accessibilityIdentifier("tab-\(tab.rawValue)")
-                            }
-                            .badge(badgeCount(tab))
+                            // La nativa solo aparta el lugar; la que se ve y se toca es `NxBarraFlotante` (maqueta v4, 24-12).
+                            .background(NxBarraNativaInvisible(apartaLugar: conBarraFlotante))
+                            .tabItem { Text(tab.title) }
                             .tag(tab)
                     }
                 }
                 .environment(\.nxDosColumnas, dosColumnas)
+                .overlay(alignment: .bottom) {
+                    if conBarraFlotante && !tecladoVisible {
+                        GeometryReader { geo in
+                            NxBarraFlotante(
+                                items: destinos,
+                                selectedId: selected.rawValue,
+                                areaSegura: geo.safeAreaInsets.bottom,
+                                onSelect: { id in
+                                    if let tab = CoreShellTab(rawValue: id) { selected = tab }
+                                }
+                            )
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            .ignoresSafeArea(.container, edges: .bottom)
+                        }
+                        .transition(.opacity)
+                    }
+                }
                 // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
                 .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
                 .frame(maxWidth: .infinity)

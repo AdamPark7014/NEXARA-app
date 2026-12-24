@@ -92,8 +92,8 @@ struct NxSectionHeader<Trailing: View>: View {
                 // Revisión estricta 07-12: a 17 semibold pesaba igual que el título de una tarjeta; Title 3 en negrita
                 // separa las secciones de su contenido (y crece con el tamaño de letra del sistema).
                 Text(title)
-                    // Ola 1: 17 en negrita (antes Title 3 = 20, un sexto tamaño fuera de la escala de cinco).
-                    .font(Font.system(.headline, weight: .bold))
+                    .font(NxV2Type.seccion)
+                    .tracking(-0.3)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {

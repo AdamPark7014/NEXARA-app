@@ -60,6 +60,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 
 /** El papel es siempre blanco, también en tema oscuro: es como lo recibe el cliente. */
 private val PAPEL = Color.White
@@ -113,7 +114,7 @@ internal fun FichaDocumento(
 
     val f = ficha
     val editable = f != null && DocumentosRules.puedeEditar(f, sesion?.id, sesion?.isSuperAdmin == true)
-    Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
+    Column(Modifier.fillMaxSize().nxFondoDePantalla()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a Documentos") }
             Text(

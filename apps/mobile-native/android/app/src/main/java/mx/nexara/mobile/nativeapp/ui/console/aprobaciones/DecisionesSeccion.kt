@@ -158,8 +158,8 @@ internal fun FilaDeDecision(
     onRevisar: () -> Unit,
     /** La línea bajo el título; en Inicio dice además de qué grupo es. */
     linea: String = DecisionesRules.linea(elemento),
-    /** Inicio: un renglón que al tocarlo sube con sus botones. Con esto la fila no pinta botones. */
-    onSubir: (() -> Unit)? = null,
+    /** El título ya lo pinta el renglón de Inicio: aquí solo el motivo y los botones. */
+    soloAcciones: Boolean = false,
 ) {
     val oscuro = NxTheme.colors.isDark
     // Aprobar algo que no tiene vuelta pregunta antes, con lo que pasa al aprobarlo.
@@ -168,17 +168,9 @@ internal fun FilaDeDecision(
     // La línea de siempre y, si no se puede aprobar aquí, su motivo en texto secundario.
     val secundario = listOfNotNull(
         linea.takeIf { it.isNotBlank() },
-        DecisionesRules.motivoNoSeDecide(elemento).takeIf { onSubir == null },
+        DecisionesRules.motivoNoSeDecide(elemento),
     ).joinToString("\n")
-    NxFila(
-        principal = elemento.titulo,
-        secundario = secundario,
-        inicio = { NxMosaico(tinta, icono, lado = 40.dp, clave = dibujoDeDecision(elemento.clave)) },
-        onClick = onSubir,
-        flecha = false,
-        separador = separador,
-        maxLineasSecundario = if (onSubir == null) 3 else 2,
-        extra = if (onSubir != null || botones == DecisionesRules.Botones.NINGUNO) {
+    val acciones: (@Composable () -> Unit)? = if (botones == DecisionesRules.Botones.NINGUNO) {
             null
         } else {
             {
@@ -222,8 +214,23 @@ internal fun FilaDeDecision(
                     }
                 }
             }
-        },
-    )
+        }
+    if (soloAcciones) {
+        Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+            DecisionesRules.motivoNoSeDecide(elemento)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.fg2) }
+            acciones?.invoke()
+        }
+    } else {
+        NxFila(
+            principal = elemento.titulo,
+            secundario = secundario,
+            inicio = { NxMosaico(tinta, icono, lado = 40.dp, clave = dibujoDeDecision(elemento.clave)) },
+            flecha = false,
+            separador = separador,
+            maxLineasSecundario = 3,
+            extra = acciones,
+        )
+    }
     if (confirmando) {
         AlertDialog(
             onDismissRequest = { confirmando = false },

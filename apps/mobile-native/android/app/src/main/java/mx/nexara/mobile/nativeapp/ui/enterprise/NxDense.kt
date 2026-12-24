@@ -297,17 +297,17 @@ fun NxSegmented(
             val on = i == selectedIndex
             Box(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = NxMedidas.AltoChip)
                     .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (on) c.fg else c.card)
-                    .border(1.dp, if (on) Color.Transparent else c.borderSubtle, androidx.compose.foundation.shape.CircleShape)
+                    .border(1.dp, if (on) Color.Transparent else c.border, androidx.compose.foundation.shape.CircleShape)
                     .selectable(selected = on, role = Role.Tab) { onSelect(i) }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (on) c.surface else c.fg,
                     maxLines = 1,

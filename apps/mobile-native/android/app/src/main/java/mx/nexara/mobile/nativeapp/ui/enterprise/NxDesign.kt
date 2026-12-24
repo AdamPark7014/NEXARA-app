@@ -84,7 +84,7 @@ object NxShapes {
     /** Antes era el del principal; ahora es el mismo de todos ([Boton]). */
     val BotonPrincipal = Boton
     /** Radio único de tarjeta, grupo de filas y hoja. */
-    val Card = RoundedCornerShape(20.dp)
+    val Card = RoundedCornerShape(22.dp)
     val Pill = RoundedCornerShape(percent = 50)
 }
 
@@ -97,16 +97,16 @@ object NxMedidas {
     val EntreTarjetas = 12.dp
 
     /** Entre secciones. */
-    val EntreSecciones = 24.dp
+    val EntreSecciones = 20.dp
 
     /** Objetivo táctil mínimo en Android. */
     val Tactil = 48.dp
 
     /** Alto visible de un chip de filtro (el área táctil sigue en [Tactil]). */
-    val AltoChip = 36.dp
+    val AltoChip = 34.dp
 
     /** Alto del botón primario. */
-    val AltoBoton = 54.dp
+    val AltoBoton = 50.dp
 
     /** Ancho del degradado al borde de un carrusel de chips. */
     val DegradadoCarrusel = 24.dp
@@ -308,9 +308,8 @@ internal fun NxFilaDeCabecera(
     divisor: Boolean = true,
     acciones: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    // Bajo la tinta suave va siempre la superficie de la pantalla: la tinta de una vertiente puede traer transparencia.
-    val fondo = if (LocalNxModulo.current != null) NxTheme.acentoSuave else NxColors.Surface
-    Column(modifier.background(NxColors.Surface).background(fondo)) {
+    // Sobre la luz de fondo de la app la cabecera es transparente (maqueta v4); en una ventana aparte lleva la superficie lisa.
+    Column(modifier.nxFondoDePantalla()) {
         Row(
             Modifier
                 .windowInsetsPadding(WindowInsets.statusBars)
@@ -352,7 +351,7 @@ internal fun NxFilaDeCabecera(
             )
             acciones?.invoke(this)
         }
-        if (divisor) HorizontalDivider(color = if (LocalNxModulo.current != null) Color.Transparent else NxColors.Border, thickness = 1.dp)
+        if (divisor) HorizontalDivider(color = NxColors.BorderSubtle, thickness = 1.dp)
     }
 }
 
@@ -411,13 +410,10 @@ fun NxFilterChip(
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val c = NxTheme.colors
-    // Sin marco gris: el chip apagado es un relleno hundido. Con el marco de 1 px los chips
-    // pesaban como campos de formulario y la fila de filtros se leía como una botonera.
-    // El elegido lleva el acento del módulo (la tinta de Cotizaciones, de Gastos…; verde de marca fuera de un módulo).
-    // Igual que en iOS (24-12-2026): el elegido va lleno en el acento con letra blanca, para que se distinga de un vistazo.
-    val fondo = if (selected) NxTheme.acento else nxRelleno()
-    val borde = Color.Transparent
-    val texto = if (selected) Color.White else c.fg
+    // Maqueta v4 (24-12-2026), igual que iPhone y en todos los módulos: pastilla de tarjeta con filo fino; la elegida, en tinta.
+    val fondo = if (selected) c.fg else c.card
+    val borde = if (selected) Color.Transparent else c.border
+    val texto = if (selected) c.surface else c.fg
     val fuente = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
@@ -438,7 +434,7 @@ fun NxFilterChip(
     ) {
         Row(
             modifier = Modifier
-                // Alto FIJO de 36 (el área táctil de 48 la da la caja de afuera): con alto mínimo cada chip medía distinto (37 a 42) según su texto.
+                // Alto FIJO de 34 (el área táctil de 48 la da la caja de afuera): con alto mínimo cada chip medía distinto (37 a 42) según su texto.
                 // `required`: el mínimo de 48 que baja de la caja no la estira; la caja la centra.
                 .requiredHeight(NxMedidas.AltoChip)
                 .clip(NxShapes.Pill)
@@ -451,7 +447,7 @@ fun NxFilterChip(
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides if (enabled) texto else c.fg4,
                 androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                 ),
             ) {
                 leadingIcon?.invoke()
@@ -531,7 +527,7 @@ fun Modifier.nxSangrado(margen: Dp): Modifier =
 // ── Encabezado de sección ───────────────────────────────────────────────────
 
 /**
- * Encabezado de sección: título 17 seminegrita y, si hace falta, subtítulo 13 en gris de apoyo.
+ * Encabezado de sección: título 19 seminegrita y, si hace falta, subtítulo 13 en gris de apoyo.
  * Un contador va DENTRO del texto («Pendientes · 6»), nunca como número suelto a la derecha.
  */
 @Composable
@@ -549,7 +545,7 @@ fun NxSectionTitle(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
                 color = NxColors.Slate,
                 modifier = Modifier.semantics { heading() },
             )

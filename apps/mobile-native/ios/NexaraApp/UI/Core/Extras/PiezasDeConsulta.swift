@@ -164,15 +164,15 @@ extension View {
 }
 
 /// Chip para ELEGIR (categoría, nivel, método…) con el mismo dibujo que el chip de filtro del sistema
-/// (`NxFilterPill`): píldora de 36 pt visibles con 44 de toque; elegido = `brandSoft` + `brandText` +
-/// borde `brand`; sin elegir = superficie + borde `border`. `fondoActivo` y `textoActivo` se conservan
+/// (`NxFilterPill`): píldora de 36 pt visibles con 44 de toque; elegido = tinta llena;
+/// sin elegir = tarjeta + borde `border`. `fondoActivo` y `textoActivo` se conservan
 /// por compatibilidad con quien los pasa, pero ya no cambian el dibujo: hay un solo chip.
 struct ChipDeFiltroMaterial: View {
     let texto: String
     let seleccionado: Bool
-    /// Ignorado: el elegido siempre es `brandSoft`.
+    /// Ignorado: el elegido siempre va en tinta.
     var fondoActivo: Color = NxColors.brandSoft
-    /// Ignorado: el elegido siempre es `brandText`.
+    /// Ignorado: el elegido siempre va en tinta.
     var textoActivo: Color = NxColors.brandText
     /// Alto del chip dibujado; el área de toque nunca baja de 44.
     var alto: CGFloat = NxMetrics.chipHeight
@@ -186,12 +186,12 @@ struct ChipDeFiltroMaterial: View {
             Text(texto)
                 .font(.system(size: 13, weight: seleccionado ? .semibold : .medium))
                 .lineLimit(1)
-                .foregroundStyle(seleccionado ? NxColors.brandText : NxColors.fg2)
+                .foregroundStyle(seleccionado ? NxColors.surface : NxColors.fg2)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: llenaAncho ? .infinity : nil)
                 .frame(height: alto)
-                .background(seleccionado ? NxColors.brandSoft : NxColors.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(seleccionado ? NxColors.brand : NxColors.borderStrong, lineWidth: 1))
+                .background(seleccionado ? NxColors.fg : NxColors.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(seleccionado ? Color.clear : NxColors.border, lineWidth: 1))
                 .padding(.vertical, max(0, (NxMetrics.minTap - alto) / 2))
                 .contentShape(Rectangle())
         }

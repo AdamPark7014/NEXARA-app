@@ -279,9 +279,7 @@ struct NxFechaCampo: View {
 
 // MARK: Chip de filtro de Material 3
 
-/// `FilterChip` de Material 3 con el tema de Android: 32 de alto, radio 8,
-/// contorno #CBD5E1 sin elegir; elegido, relleno #CFECE4 sin contorno y letra
-/// #0F5F4F. Texto 14 SemiBold; icono opcional de 18 a la izquierda (de marca).
+/// El chip de filtro de la app (el mismo dibujo que `NxFilterPill`) con un ícono opcional a la izquierda.
 struct NxFiltroChipM3: View {
     let label: String
     var systemImage: String? = nil
@@ -294,26 +292,20 @@ struct NxFiltroChipM3: View {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(selected ? NxColors.brandSobreSuave : NxColors.brandText)
+                        .foregroundStyle(selected ? NxColors.surface : NxColors.brandText)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                 }
                 Text(label)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(selected ? NxColors.brandSobreSuave : NxColors.muted)
+                    .font(Font.system(.footnote, weight: .semibold))
+                    .foregroundStyle(selected ? NxColors.surface : NxColors.fg2)
                     .lineLimit(1)
             }
             .padding(.leading, systemImage == nil ? 16 : 8)
             .padding(.trailing, 16)
-            .frame(height: 36)
-            .background(
-                selected ? NxColors.brandSoft2 : Color.clear,
-                in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(selected ? Color.clear : NxColors.borderStrong, lineWidth: 1)
-            )
+            .frame(height: NxMetrics.chipHeight)
+            .background(selected ? NxColors.fg : NxColors.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? Color.clear : NxColors.border, lineWidth: 1))
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
         }

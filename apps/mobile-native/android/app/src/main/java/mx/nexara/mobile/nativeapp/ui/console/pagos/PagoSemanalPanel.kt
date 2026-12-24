@@ -91,6 +91,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 
 /** El detalle abierto: se carga aparte y su error no tapa la lista. */
 data class DetallePagoUi(
@@ -274,10 +275,10 @@ fun PagosEmpleadosConSemana(veLista: Boolean = true, puedePagar: Boolean = false
     val vistas = listOfNotNull("Pagar".takeIf { puedePagar }, "Semana", "Lista de pagos".takeIf { veLista })
     var vista by rememberSaveable { mutableStateOf(vistas.first()) }
     if (vistas.size == 1) {
-        PagoSemanalPanel(Modifier.fillMaxSize().background(NxColors.Surface), onVerRecibo = onVerRecibo)
+        PagoSemanalPanel(Modifier.fillMaxSize().nxFondoDePantalla(), onVerRecibo = onVerRecibo)
         return
     }
-    Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
+    Column(Modifier.fillMaxSize().nxFondoDePantalla()) {
         // Vistas del módulo: pestañas de subrayado, lo único fijo además de la barra de título.
         NxTabs(
             options = vistas,

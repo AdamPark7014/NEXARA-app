@@ -305,6 +305,12 @@ object DecisionesRules {
     /** «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata. */
     fun lineaEnInicio(e: Elemento): String = listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
 
+    /** Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo. */
+    fun lineaCorta(e: Elemento): String {
+        val partes = listOfNotNull(e.persona?.trim()?.takeIf { it.isNotEmpty() }, e.montoCentavos?.let { Dinero.pesos(it) })
+        return (partes.ifEmpty { listOfNotNull(e.detalle) } + e.grupo).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
     // ── Decidir ──────────────────────────────────────────────────────────────
 
     fun motivoValido(motivo: String?): Boolean = (motivo?.trim()?.length ?: 0) >= MINIMO_MOTIVO

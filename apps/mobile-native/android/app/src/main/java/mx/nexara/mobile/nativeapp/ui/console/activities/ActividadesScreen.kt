@@ -139,6 +139,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
@@ -284,7 +285,7 @@ fun ActividadesScreen(
         runCatching { prefs.edit().putString(VISTA_KEY, v).apply() }
     }
 
-    Box(Modifier.fillMaxSize().background(NxColors.Surface)) {
+    Box(Modifier.fillMaxSize().nxFondoDePantalla()) {
         Column(Modifier.fillMaxSize()) {
             // Cumpleaños y aniversarios de hoy: una línea; sin nada que celebrar no ocupa lugar.
             CelebracionesBanner(
@@ -1097,7 +1098,7 @@ private fun MisActividadesContent(
         modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+            modifier = Modifier.fillMaxSize().nxFondoDePantalla(),
             contentPadding = PaddingValues(
                 start = NxMedidas.MargenLateral,
                 end = NxMedidas.MargenLateral,

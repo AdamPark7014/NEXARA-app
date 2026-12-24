@@ -71,8 +71,8 @@ final class TeTocaDecidirModelo: ObservableObject {
     }
 }
 
-/// La más importante con sus botones y las siguientes como renglones que, al tocarlos, suben para decidirse; «Ver las N» abre
-/// todas ahí mismo. No pinta nada si no hay qué decidir.
+/// Renglones compactos con su botón «Aprobar»; al tocar uno se abre ahí mismo para leerlo completo o rechazarlo, y «Ver las N»
+/// los enseña todos. No pinta nada si no hay qué decidir.
 struct TeTocaDecidirSeccion: View {
     @ObservedObject var modelo: TeTocaDecidirModelo
     /// Lo que este Inicio ya enseña en otra parte.
@@ -83,6 +83,7 @@ struct TeTocaDecidirSeccion: View {
     /// Se decidió algo: quien pinta otras cifras de lo mismo las relee.
     var onDecidida: () -> Void = {}
 
+    @Environment(\.accessibilityReduceMotion) private var reducir
     @State private var abierta = false
     @State private var elegida: String?
     @State private var rechazando: DecisionesRules.Fila?
@@ -101,7 +102,7 @@ struct TeTocaDecidirSeccion: View {
                         .padding(.horizontal, 4)
                         .accessibilityIdentifier("te-toca-decidir-aviso")
                 }
-                if !lista.isEmpty { filas(ordenadas(lista)) }
+                if !lista.isEmpty { filas(lista) }
             }
             .accessibilityIdentifier("te-toca-decidir")
             .sheet(item: $rechazando) { fila in
@@ -121,12 +122,6 @@ struct TeTocaDecidirSeccion: View {
                 )
             }
         }
-    }
-
-    /// La que se subió tocando su renglón va primero; sin elegir, manda el orden.
-    private func ordenadas(_ lista: [DecisionesRules.Fila]) -> [DecisionesRules.Fila] {
-        guard let elegida, let primera = lista.first(where: { $0.id == elegida }) else { return lista }
-        return [primera] + lista.filter { $0.id != elegida }
     }
 
     private func cabecera(_ lista: [DecisionesRules.Fila]) -> some View {
@@ -149,12 +144,15 @@ struct TeTocaDecidirSeccion: View {
         .padding(.horizontal, 4)
     }
 
+    /// Maqueta v4 (24-12-2026): renglones de una línea con su botón a la derecha. Tocar el renglón lo abre ahí mismo con todo
+    /// su detalle y los dos botones (aprobar y rechazar); volver a tocarlo lo cierra.
     private func filas(_ lista: [DecisionesRules.Fila]) -> some View {
         let visibles = abierta ? lista : Array(lista.prefix(DecisionesRules.enInicio))
         return NxAgrupada {
             ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, fila in
                 if indice > 0 { NxAgrupadaDivisor() }
-                if indice == 0 {
+                renglon(fila)
+                if elegida == fila.id {
                     FilaDeDecision(
                         grupo: fila.grupo,
                         elemento: fila.elemento,
@@ -162,6 +160,7 @@ struct TeTocaDecidirSeccion: View {
                         enCamino: modelo.decidiendo == fila.id,
                         linea: DecisionesRules.lineaEnInicio(fila),
                         abre: abre,
+                        soloAcciones: true,
                         onAprobar: { aprobar(fila) },
                         onRechazar: {
                             modelo.quitarError()
@@ -169,38 +168,62 @@ struct TeTocaDecidirSeccion: View {
                         },
                         onRevisar: { revisar(fila) }
                     )
-                } else {
-                    renglon(fila)
+                    .transition(.opacity)
                 }
             }
         }
+        .animation(reducir ? nil : .snappy(duration: 0.22), value: elegida)
     }
 
     private func renglon(_ fila: DecisionesRules.Fila) -> some View {
-        Button {
-            if modelo.decidiendo == nil { elegida = fila.id }
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                GlifoDeDecision(clave: fila.grupo.clave)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(DecisionesRules.tituloElemento(fila.elemento))
-                        .font(NxV2Type.cuerpoFuerte)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                    Text(DecisionesRules.lineaEnInicio(fila))
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.fg2)
-                        .lineLimit(2)
+        let botones = DecisionesRules.botones(grupo: fila.grupo, elemento: fila.elemento, abre: abre)
+        let abierto = elegida == fila.id
+        return HStack(spacing: 8) {
+            Button {
+                guard modelo.decidiendo == nil else { return }
+                NxHaptics.tick()
+                elegida = abierto ? nil : fila.id
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    GlifoDeDecision(clave: fila.grupo.clave)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(DecisionesRules.tituloElemento(fila.elemento))
+                            .font(NxV2Type.cuerpoFuerte)
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(abierto ? nil : 1)
+                        Text(abierto ? DecisionesRules.lineaEnInicio(fila) : DecisionesRules.lineaCorta(fila))
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(abierto ? nil : 1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
             }
-            .multilineTextAlignment(.leading)
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, NxSpacing.m)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(DecisionesRules.etiquetaVoz(fila.elemento))
+            .accessibilityHint(abierto ? "Cierra el detalle" : "Abre el detalle para aprobar o rechazar")
+            .accessibilityAddTraits(.isButton)
+            if !abierto { accionRapida(fila, botones) }
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("La sube para decidirla")
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+    }
+
+    /// Lo que se decide sin más, desde el renglón. Lo que no tiene vuelta o se decide abriéndolo solo lleva su flecha.
+    @ViewBuilder
+    private func accionRapida(_ fila: DecisionesRules.Fila, _ botones: DecisionesRules.Botones) -> some View {
+        if modelo.decidiendo == fila.id {
+            ProgressView().controlSize(.small).frame(width: 60)
+        } else if let principal = botones.principal, fila.elemento.confirmar == nil {
+            NxBotonDeFila(titulo: principal, habilitado: modelo.decidiendo == nil) { aprobar(fila) }
+                .accessibilityLabel("\(principal) \(DecisionesRules.tituloElemento(fila.elemento))")
+        } else {
+            NxChevronMaqueta()
+        }
     }
 
     private func aprobar(_ fila: DecisionesRules.Fila) {

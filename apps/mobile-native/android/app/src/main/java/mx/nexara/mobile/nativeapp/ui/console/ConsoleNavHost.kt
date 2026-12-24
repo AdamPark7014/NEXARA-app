@@ -125,6 +125,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxLuzDeFondo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import mx.nexara.mobile.nativeapp.ui.shared.NotificationsScreen
@@ -946,9 +947,12 @@ fun ConsoleNavHost(
     }
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo) {
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
     Scaffold(
-        containerColor = NxColors.Surface,
-        modifier = Modifier.nestedScroll(cabeceraEstado.conexion),
+        // La luz de fondo es una sola, detrás de la cabecera y de la pantalla (maqueta v4).
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.nxLuzDeFondo().nestedScroll(cabeceraEstado.conexion),
         topBar = {
           Column {
             if (escritorio) {
@@ -1793,6 +1797,7 @@ fun ConsoleNavHost(
             }
         }
         }
+    }
     }
     }
     }

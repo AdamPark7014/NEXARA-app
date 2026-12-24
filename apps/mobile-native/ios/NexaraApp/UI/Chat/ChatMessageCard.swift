@@ -299,7 +299,7 @@ struct ChatMessageCard: View {
                 }
                 if !textoBurbuja.isEmpty {
                     Text(ChatMarkup.attributed(textoBurbuja, primary: primaryText, mention: accent))
-                        .font(NxV2Type.cuerpo)
+                        .font(NxV2Type.lectura)
                         .tint(accent)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -576,7 +576,7 @@ struct ChatMessageCard: View {
         } label: {
             HStack(spacing: 4) {
                 Text(reaction.emoji)
-                    .font(NxV2Type.cuerpo)
+                    .font(NxV2Type.lectura)
                 Text("\(reaction.count)")
                     .font(NxV2Type.notaFuerte)
                     .monospacedDigit()
@@ -678,13 +678,13 @@ struct ChatPendienteBurbuja: View {
                             .foregroundStyle(NxColors.brandText)
                             .accessibilityHidden(true)
                         Text("Nota de voz · \(ChatV2Rules.reloj(milisegundos: pendiente.duracionMs))")
-                            .font(NxV2Type.cuerpo)
+                            .font(NxV2Type.lectura)
                             .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
                     }
                 } else {
                     Text(pendiente.texto)
-                        .font(NxV2Type.cuerpo)
+                        .font(NxV2Type.lectura)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }

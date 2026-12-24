@@ -4,9 +4,17 @@ import android.app.Application
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
@@ -45,7 +55,10 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.FilaDeDecision
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.HojaDeRechazoDecision
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.dibujoDeDecision
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -144,8 +157,8 @@ class TeTocaDecidirViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * La más importante con sus botones y las siguientes como renglones que, al tocarlos, suben para decidirse; «Ver las N» abre todas
- * ahí mismo. No pinta nada si no hay qué decidir. [sin]: lo que este Inicio ya enseña en otra parte.
+ * Maqueta v4 (24-12-2026, igual que iOS): renglones de una línea con su botón a la derecha. Tocar el renglón lo abre ahí mismo con todo
+ * su detalle y los dos botones (aprobar y rechazar); volver a tocarlo lo cierra. «Ver las N» abre todas. No pinta nada si no hay qué decidir. [sin]: lo que este Inicio ya enseña en otra parte.
  */
 @Composable
 internal fun TeTocaDecidirSeccion(
@@ -164,7 +177,7 @@ internal fun TeTocaDecidirSeccion(
     var rechazando by remember { mutableStateOf<DecisionesRules.Elemento?>(null) }
 
     val lista = remember(state.grupos, sin) { DecisionesRules.paraInicio(state.grupos, sin) }
-    val primera = lista.firstOrNull { it.llave == elegida } ?: lista.firstOrNull()
+    val primera = lista.firstOrNull()
     val aviso = state.error?.takeIf { rechazando == null } ?: state.aviso
     if (primera == null && aviso == null) return
 
@@ -201,30 +214,44 @@ internal fun TeTocaDecidirSeccion(
             )
         }
         if (primera != null) {
-            val resto = lista.filter { it.llave != primera.llave }
-            val siguientes = if (abierta) resto else resto.take(DecisionesRules.EN_INICIO - 1)
-            NxGrupo {
-                (listOf(primera) + siguientes).forEachIndexed { i, elemento ->
-                    FilaDeDecision(
+            val visibles = if (abierta) lista else lista.take(DecisionesRules.EN_INICIO)
+            NxGrupo(vidrio = true) {
+                visibles.forEachIndexed { i, elemento ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), color = c.borderSubtle, thickness = 0.5.dp)
+                    val botones = DecisionesRules.botones(elemento, abre)
+                    val abiertaAqui = elegida == elemento.llave
+                    val bloqueada = !DecisionesRules.puedeDecidir(enLinea, state.decidiendo != null)
+                    val aprobar = {
+                        vm.decidir(elemento, aprobar = true) {
+                            elegida = null
+                            onDecidida()
+                        }
+                    }
+                    RenglonDeDecision(
                         elemento = elemento,
-                        separador = i < siguientes.size,
-                        botones = DecisionesRules.botones(elemento, abre),
+                        abierto = abiertaAqui,
+                        conBoton = botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null,
                         enCamino = state.decidiendo == elemento.llave,
-                        bloqueada = !DecisionesRules.puedeDecidir(enLinea, state.decidiendo != null),
-                        linea = DecisionesRules.lineaEnInicio(elemento),
-                        onAprobar = {
-                            vm.decidir(elemento, aprobar = true) {
-                                elegida = null
-                                onDecidida()
-                            }
-                        },
-                        onRechazar = {
-                            vm.limpiarError()
-                            rechazando = elemento
-                        },
-                        onRevisar = { onRevisar(elemento) },
-                        onSubir = if (i == 0) null else ({ if (state.decidiendo == null) elegida = elemento.llave }),
+                        bloqueada = bloqueada,
+                        onAprobar = aprobar,
+                        onTocar = { if (state.decidiendo == null) elegida = if (abiertaAqui) null else elemento.llave },
                     )
+                    if (abiertaAqui) {
+                        FilaDeDecision(
+                            elemento = elemento,
+                            separador = false,
+                            botones = botones,
+                            enCamino = state.decidiendo == elemento.llave,
+                            bloqueada = bloqueada,
+                            soloAcciones = true,
+                            onAprobar = aprobar,
+                            onRechazar = {
+                                vm.limpiarError()
+                                rechazando = elemento
+                            },
+                            onRevisar = { onRevisar(elemento) },
+                        )
+                    }
                 }
             }
         }
@@ -245,6 +272,52 @@ internal fun TeTocaDecidirSeccion(
             },
             onCerrar = { rechazando = null },
         )
+    }
+}
+
+/** Un renglón de «Te toca decidir»: dibujo, título y una línea; a la derecha lo que se decide sin más, o la flecha de lo que hay que abrir. */
+@Composable
+internal fun RenglonDeDecision(
+    elemento: DecisionesRules.Elemento,
+    abierto: Boolean,
+    conBoton: Boolean,
+    enCamino: Boolean,
+    bloqueada: Boolean,
+    onAprobar: () -> Unit,
+    onTocar: () -> Unit,
+) {
+    val c = NxTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = if (abierto) "Cierra el detalle" else "Abre el detalle para aprobar o rechazar", role = Role.Button, onClick = onTocar)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        NxIconoTintado(dibujoDeDecision(elemento.clave))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(elemento.titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = if (abierto) 4 else 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (abierto) DecisionesRules.lineaEnInicio(elemento) else DecisionesRules.lineaCorta(elemento),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                maxLines = if (abierto) 6 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        when {
+            abierto -> Unit
+            enCamino -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.brandText)
+            conBoton -> NxBotonDeFila(
+                DecisionesRules.textoAccion(elemento),
+                onClick = onAprobar,
+                habilitado = !bloqueada,
+                modifier = Modifier.semantics { contentDescription = "${DecisionesRules.textoAccion(elemento)} ${elemento.titulo}" },
+            )
+            else -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

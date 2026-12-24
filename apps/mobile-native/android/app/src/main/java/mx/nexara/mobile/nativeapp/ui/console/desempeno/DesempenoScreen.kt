@@ -86,6 +86,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 
 /**
  * Desempeño por rango contra lo planeado (12.3), como `/erp/desempeno` de la web: «Campo y soporte» y
@@ -456,7 +457,7 @@ private fun DetallePersona(
     }
     val d = datos
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+        modifier = Modifier.fillMaxSize().nxFondoDePantalla(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

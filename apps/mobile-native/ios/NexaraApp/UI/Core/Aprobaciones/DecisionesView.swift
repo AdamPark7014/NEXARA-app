@@ -147,6 +147,8 @@ struct FilaDeDecision: View {
     var linea: String?
     /// Qué puede abrir «Revisar» desde donde está la fila.
     var abre: Set<DecisionesRules.Destino> = [.cotizacion]
+    /// El título ya lo pinta el renglón de Inicio: aquí solo el motivo y los botones.
+    var soloAcciones = false
     let onAprobar: () -> Void
     let onRechazar: () -> Void
     /// Abre lo que no es una cotización (esa la abre la propia fila).
@@ -160,6 +162,14 @@ struct FilaDeDecision: View {
         let secundario = linea ?? DecisionesRules.lineaSecundaria(elemento)
 
         VStack(alignment: .leading, spacing: NxSpacing.s) {
+            if soloAcciones {
+                if let motivoNo = botones.motivoNo {
+                    Text(motivoNo)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
             HStack(alignment: .center, spacing: 12) {
                 GlifoDeDecision(clave: grupo.clave)
                 VStack(alignment: .leading, spacing: 2) {
@@ -185,11 +195,13 @@ struct FilaDeDecision: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(DecisionesRules.etiquetaVoz(elemento))
+            }
 
             if botones.hayAccion { acciones(botones) }
         }
         .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, NxSpacing.m)
+        .padding(.top, soloAcciones ? 0 : NxSpacing.m)
+        .padding(.bottom, NxSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .alert(DecisionesRules.tituloElemento(elemento), isPresented: $confirmando) {
             Button("Cancelar", role: .cancel) {}

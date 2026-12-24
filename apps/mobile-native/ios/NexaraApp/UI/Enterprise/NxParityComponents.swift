@@ -24,8 +24,8 @@ enum NxType {
     static let headlineSmall = NxFont.titulo(22, relativeTo: .title2)
     /// 22 SemiBold: título de pantalla (mismo que `headlineSmall`; un solo escalón).
     static let titleLarge = NxFont.titulo(22, relativeTo: .title2)
-    /// 17 SemiBold: encabezado de sección.
-    static let titleMedium = Font.system(.headline, weight: .semibold)
+    /// 18 Inter Tight: encabezado de sección.
+    static let titleMedium = NxFont.titulo(18, relativeTo: .headline)
     /// 15 SemiBold: título de tarjeta y de fila.
     static let titleSmall = Font.system(.subheadline, weight: .semibold)
     /// 15 normal: cuerpo.
@@ -137,8 +137,9 @@ private struct NxCardSurfaceModifier: ViewModifier {
                     .fill(fill)
                     .overlay(
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(NxColors.bordeDeTarjeta, lineWidth: 1)
+                            .strokeBorder(NxColors.borderSubtle, lineWidth: 1)
                     )
+                    .nxSombraTarjeta()
             }
         }
     }
@@ -761,7 +762,7 @@ struct NxFilterBar<Content: View>: View {
 }
 
 /// Chip de filtro ÚNICO (SISTEMA-APPS): píldora de 36 pt visibles con área táctil de 44; elegido =
-/// relleno `brand-soft`, texto `brand-text` y borde `brand`; sin elegir = superficie y borde `border`.
+/// tinta llena; sin elegir = tarjeta y borde `border`.
 /// El recuento va sin paréntesis («Todos 10»). `color` pone un punto de estado delante.
 struct NxFilterPill: View {
     let label: String
@@ -778,25 +779,18 @@ struct NxFilterPill: View {
         self.onClick = onClick
     }
 
-    /// La tinta del módulo en que vive la pantalla (`nxAcentoModulo`): el chip activo la toma; fuera de un módulo, el verde.
-    @Environment(\.nxAcentoModulo) private var acento
-
-    // Revisión a ojo 06-12: sin borde gris (piel de web). Sin elegir, el relleno gris del sistema; elegida, el tono
-    // suave de marca con letra de marca. El oscuro sale solo (`tertiarySystemFill` se adapta).
-    // Revisión estricta 07-12: el tono suave elegido casi no se distinguía del gris; elegida va en verde lleno con
-    // letra blanca (4.9:1), como el chip activo de cualquier app del sistema. Ola 1 (19-12): dentro de un módulo va en SU
-    // tinta (identidad de módulo), no siempre en el verde.
-    private var fondo: Color { selected ? (acento ?? NxColors.brand) : Color(uiColor: .tertiarySystemFill) }
-    private var tinta: Color { selected ? .white : NxColors.fg }
+    // Maqueta v4 (24-12): un solo chip en toda la app, el elegido en tinta y los demás en blanco con un filo fino.
+    private var fondo: Color { selected ? NxColors.fg : NxColors.card }
+    private var tinta: Color { selected ? NxColors.surface : NxColors.fg2 }
 
     var body: some View {
         Button(action: onClick) {
             HStack(alignment: .center, spacing: 6) {
                 if let color {
-                    Circle().fill(selected ? Color.white : color).frame(width: 8, height: 8)
+                    Circle().fill(color).frame(width: 8, height: 8)
                 }
                 Text(label)
-                    .font(Font.system(.footnote, weight: selected ? .semibold : .medium))
+                    .font(Font.system(.footnote, weight: .semibold))
                     .foregroundStyle(tinta)
                     .lineLimit(1)
                 if let count {
@@ -810,6 +804,7 @@ struct NxFilterPill: View {
             .padding(.horizontal, 14)
             .frame(minHeight: NxMetrics.chipHeight)
             .background(fondo, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? Color.clear : NxColors.border, lineWidth: 1))
             .animation(.snappy(duration: 0.2), value: selected)
             // Área táctil de 44 pt aunque la píldora se vea de 36.
             .frame(minHeight: NxMetrics.minTap)
@@ -867,13 +862,13 @@ struct NxSegmented: View {
                 let on = i == selectedIndex
                 Button { onSelect(i) } label: {
                     Text(label)
-                        .font(Font.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(on ? NxColors.surface : NxColors.fg)
+                        .font(Font.system(.footnote, weight: .semibold))
+                        .foregroundStyle(on ? NxColors.surface : NxColors.fg2)
                         .lineLimit(1)
                         .padding(.horizontal, 14)
-                        .frame(height: 36)
+                        .frame(height: NxMetrics.chipHeight)
                         .background(on ? NxColors.fg : NxColors.card, in: Capsule())
-                        .overlay(Capsule().strokeBorder(on ? Color.clear : NxColors.borderSubtle, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(on ? Color.clear : NxColors.border, lineWidth: 1))
                         .frame(minHeight: NxMetrics.minTap)
                         .contentShape(Capsule())
                 }
@@ -934,7 +929,7 @@ struct NxSearchField: View {
             }
         }
         .frame(minHeight: 44)
-        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .contentShape(Rectangle())
         .onTapGesture { if enabled { focused = true } }
         .disabled(!enabled)
@@ -1666,8 +1661,7 @@ struct NxFondoReticula: View {
     var paso: CGFloat = 24
 
     var body: some View {
-        NxColors.surface
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
+        // Maqueta v4 (24-12-2026): la misma luz suave de Inicio arriba de todas las pantallas.
+        NxFondoProfundo()
     }
 }
