@@ -102,10 +102,10 @@ class CotizacionesAccionesTest {
     }
 
     @Test
-    fun `el pie dice que se hace aqui y que se afina en la computadora`() {
+    fun `el pie dice que se hace aqui y no manda a la computadora`() {
         val pie = CotizacionesRules.limite()
         assertTrue(pie.contains("creas borradores"))
         assertTrue(pie.contains("ganadas y las perdidas"))
-        assertTrue(pie.contains("computadora"))
+        assertFalse(pie.contains("computadora"))
     }
 }

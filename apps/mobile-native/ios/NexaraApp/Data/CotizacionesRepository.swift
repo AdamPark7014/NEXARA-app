@@ -568,9 +568,11 @@ struct CotizacionDetalle: Decodable, Hashable {
     var opcionesCrudas: AsistenteJson? = nil
     /// Los anexos del PDF: los propios y, solo de lectura, los del levantamiento.
     var planos: [PlanoCotizacion]? = nil
+    /// Los del segmento sin tocar, para «Restablecer».
+    var terminosBase: CotizacionTerminos? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case autorizacion, margen, objetivo, alcanceBloques, planos
+        case autorizacion, margen, objetivo, alcanceBloques, planos, terminosBase
         case salesClientId
         case marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
         case marginMode, iepsTotal, retentionTotal, marginSubtotalAmount
@@ -647,6 +649,7 @@ struct CotizacionDetalle: Decodable, Hashable {
         alcanceBloques = CotizacionLectura.lista(c, .alcanceBloques, AsistenteJson.self)
         items = CotizacionLectura.lista(c, .items, CotizacionPartida.self)
         planos = CotizacionLectura.lista(c, .planos, PlanoCotizacion.self)
+        terminosBase = CotizacionLectura.objeto(c, .terminosBase, CotizacionTerminos.self)
         autorizacion = CotizacionLectura.objeto(c, .autorizacion, CotizacionAutorizacion.self)
         margen = CotizacionLectura.objeto(c, .margen, CotizacionMargenMinimo.self)
     }

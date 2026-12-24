@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,7 +63,7 @@ private fun MosaicoDePlano(icono: ImageVector) =
     NxMosaico(ModulosRules.tintaDe(CoreExtraModule.COTIZACIONES.key, NxTheme.colors.isDark), icono, lado = 40.dp)
 
 /**
- * Los planos y anexos que salen en el PDF, «Agregar un paquete» y «Asignar folio» a un borrador viejo. iOS:
+ * Los planos y anexos que salen en el PDF, «Agregar un paquete», los términos, lo que hoy cuesta distinto y «Asignar folio» a un borrador viejo. iOS:
  * `PlanosCotizacionView.swift`. Lo que cambia algo solo sale en un borrador; ver los anexos se puede siempre.
  */
 @Composable
@@ -75,7 +77,18 @@ internal fun PlanosYPaquetes(cotizacion: CotizacionDetalleDto, onHecho: (String)
     var agregando by rememberSaveable { mutableStateOf(false) }
     var eligiendoPaquete by rememberSaveable { mutableStateOf(false) }
     var editando by remember { mutableStateOf<PlanoCotizacionDto?>(null) }
+    var terminos by rememberSaveable { mutableStateOf(false) }
     var abierto by remember { mutableStateOf<Pair<String, File>?>(null) }
+    // Es un aviso: si no llega, no se enseña nada (como la web).
+    var costos by remember(id) { mutableStateOf<List<Double>>(emptyList()) }
+    LaunchedEffect(id, cotizacion.updatedAt) {
+        try {
+            costos = repo.costosDeHoy(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
 
     fun abrir(p: PlanoCotizacionDto) = envio.enviar("No se pudo abrir el archivo") {
         val archivo = withContext(Dispatchers.IO) { downloadAuthedToCache(contexto, p.url.orEmpty(), Reglas.nombreDeArchivo(p)) }
@@ -101,6 +114,9 @@ internal fun PlanosYPaquetes(cotizacion: CotizacionDetalleDto, onHecho: (String)
                 )
             }
         }
+        TerminosCotizacionRules.avisoDeCostos(costos)?.let { (titulo, detalle) ->
+            NxGrupo { NxFila(principal = titulo, secundario = detalle, inicio = { MosaicoDePlano(Icons.Outlined.TrendingUp) }, separador = false) }
+        }
         if (planos.isNotEmpty() || editable) {
             NxGrupo(titulo = "Planos y anexos") {
                 planos.forEachIndexed { i, p ->
@@ -124,13 +140,22 @@ internal fun PlanosYPaquetes(cotizacion: CotizacionDetalleDto, onHecho: (String)
                 }
             }
         }
-        if (Reglas.admitePaquetes(cotizacion)) {
+        if (editable) {
             NxGrupo {
+                if (Reglas.admitePaquetes(cotizacion)) {
+                    NxFila(
+                        principal = "Agregar un paquete",
+                        secundario = "Partidas ya armadas, como «Cámara bala instalada»",
+                        inicio = { MosaicoDePlano(Icons.Outlined.Inventory2) },
+                        onClick = { eligiendoPaquete = true },
+                        flecha = false,
+                    )
+                }
                 NxFila(
-                    principal = "Agregar un paquete",
-                    secundario = "Partidas ya armadas, como «Cámara bala instalada»",
-                    inicio = { MosaicoDePlano(Icons.Outlined.Inventory2) },
-                    onClick = { eligiendoPaquete = true },
+                    principal = "Editar los términos",
+                    secundario = "Forma de pago, alcance, entrega, garantía y vigencia",
+                    inicio = { MosaicoDePlano(Icons.Outlined.Gavel) },
+                    onClick = { terminos = true },
                     flecha = false,
                     separador = false,
                 )
@@ -164,6 +189,9 @@ internal fun PlanosYPaquetes(cotizacion: CotizacionDetalleDto, onHecho: (String)
             onHecha = { eligiendoPaquete = false; onHecho(Reglas.AVISO_PAQUETE) },
             onCerrar = { eligiendoPaquete = false },
         )
+    }
+    if (terminos) {
+        HojaTerminos(cotizacion, repo, onHecha = { aviso -> terminos = false; onHecho(aviso) }, onCerrar = { terminos = false })
     }
     abierto?.let { (titulo, archivo) -> DocumentoDialog(archivo = archivo, titulo = titulo, onClose = { abierto = null }) }
 }

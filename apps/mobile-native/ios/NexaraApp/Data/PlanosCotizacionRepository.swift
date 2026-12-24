@@ -60,6 +60,13 @@ extension CotizacionesRepository {
         _ = try await ApiClient.shared.postJSON("cotizaciones/\(id)/paquetes", body: Cuerpo(clave: clave, cantidad: cantidad), soloEnLinea: true)
     }
 
+    /// Cuánto cambió hoy en CT cada partida que cambió, en fracción (`0.12` = 12 % más cara).
+    func costosDeHoy(id: Int) async throws -> [Double] {
+        struct Costo: Decodable { var diferencia: Double? }
+        let data = try await ApiClient.shared.get("cotizaciones/\(id)/costos-de-hoy")
+        return try JSONDecoder().decode([String: Costo].self, from: data).values.compactMap(\.diferencia)
+    }
+
     /// Le da folio con nomenclatura a un borrador viejo; el anterior queda en sus versiones.
     func refoliar(id: Int) async throws {
         try await CoreRepository.requireOnline()

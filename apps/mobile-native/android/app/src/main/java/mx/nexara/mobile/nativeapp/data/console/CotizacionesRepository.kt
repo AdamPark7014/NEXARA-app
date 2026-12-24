@@ -254,6 +254,9 @@ class CotizacionesRepository internal constructor(
     suspend fun agregarPaquete(id: Long, clave: String, cantidad: Int) =
         withContext(Dispatchers.IO) { apiSinCola.agregarPaquete(id, AgregarPaqueteBody(clave, cantidad)).close() }
 
+    suspend fun costosDeHoy(id: Long): List<Double> =
+        withContext(Dispatchers.IO) { apiSinCola.costosDeHoy(id).values.mapNotNull { it.diferencia } }
+
     suspend fun refoliar(id: Long) = withContext(Dispatchers.IO) { apiSinCola.refoliar(id).close() }
 
     suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {

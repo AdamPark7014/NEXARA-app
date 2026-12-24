@@ -305,6 +305,8 @@ struct EditarCotizacionCuerpo: Encodable, Equatable {
     var objetivo: String? = nil
     var alcanceBloques: [AsistenteJson]? = nil
     var opciones: AsistenteJson? = nil
+    /// Los términos reescritos, con su título (`TerminosCotizacionRules.escribir`).
+    var note: String? = nil
 }
 
 /// `POST cotizaciones/:id/send`.

@@ -169,6 +169,10 @@ interface CotizacionesApi {
     @POST("cotizaciones/{id}/paquetes")
     suspend fun agregarPaquete(@Path("id") id: Long, @Body body: AgregarPaqueteBody): ResponseBody
 
+    /** Partidas que hoy cuestan distinto en CT, por su id. Las que no cambiaron no vienen. */
+    @GET("cotizaciones/{id}/costos-de-hoy")
+    suspend fun costosDeHoy(@Path("id") id: Long): Map<String, CostoDeHoyDto>
+
     /** Le da folio con nomenclatura a un borrador viejo; el anterior queda en sus versiones. */
     @POST("cotizaciones/{id}/refoliar")
     suspend fun refoliar(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): ResponseBody
@@ -469,6 +473,8 @@ data class EditarCotizacionBody(
     val objetivo: String? = null,
     val alcanceBloques: List<Map<String, Any?>>? = null,
     val opciones: Map<String, Any?>? = null,
+    /** Los términos reescritos, con su título (`TerminosCotizacionRules.escribir`). */
+    val note: String? = null,
 )
 
 /** `POST cotizaciones/:id/send`. */
@@ -838,6 +844,10 @@ data class CotizacionDetalleDto(
     val terminos: CotizacionTerminosDto? = null,
     val participantes: List<CotizacionParticipanteDto>? = null,
     val actividades: List<CotizacionActividadDto>? = null,
+    /** Los del segmento sin tocar, para «Restablecer». */
+    val terminosBase: CotizacionTerminosDto? = null,
+    /** Tiempo de entrega capturado a la antigua; las condiciones comerciales lo pisan si traen el suyo. */
+    val deliveryTime: String? = null,
     /** Los anexos del PDF: los propios y, solo de lectura, los del levantamiento. */
     val planos: List<PlanoCotizacionDto>? = null,
     /** Lo que salió de la cotización una vez ganada: su proyecto, su factura y su cobro (`hiloDe`). Alimenta las etapas de la ficha. */
@@ -910,5 +920,8 @@ data class PaqueteCotizacionDto(
 )
 
 data class PartidaDePaqueteDto(val name: String? = null)
+
+/** [diferencia]: fracción contra el costo guardado (`0.12` = 12 % más caro hoy). */
+data class CostoDeHoyDto(val diferencia: Double? = null)
 
 data class AgregarPaqueteBody(val clave: String, val cantidad: Int)

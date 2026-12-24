@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - «Nueva cotización» (espejo de `NuevaCotizacionScreen.kt` / `NuevaCotizacionViewModel.kt` de Android)
 //
 // Cliente → partidas (con búsqueda en lo que la empresa ya cotizó) → guardar el borrador, con la revisión opcional. Un flujo
-// corto para el teléfono: los planos se agregan después en su ficha y los términos se afinan en la computadora. El folio, los totales
+// corto para el teléfono: los planos y los términos se cambian después en su ficha. El folio, los totales
 // y la vigencia los pone el servidor; los totales en vivo salen de `cotizaciones/vista-previa` (la app no suma nada).
 //
 // Se presenta como hoja a toda altura desde «Cotizaciones» (botón «Nueva» de la barra). Con algo capturado, cerrar pide

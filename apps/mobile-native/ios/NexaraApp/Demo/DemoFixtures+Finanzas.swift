@@ -31,6 +31,9 @@ private final class FinDemoEstado {
     /// Los anexos que se subieron en esta sesión y las partidas que puso cada paquete.
     var planos: [Int: [DemoJSON]] = [:]
     var deAnexo = 0
+    /// Los términos y la personalización que se guardaron en esta sesión.
+    var notas: [Int: String] = [:]
+    var opciones: [Int: DemoJSON] = [:]
     var paquetes: [Int: [String: [FinPartida]]] = [:]
 }
 
@@ -127,6 +130,8 @@ extension DemoStore {
         estado.motivosDePerdida = [:]
         estado.creadas = []
         estado.planos = [:]
+        estado.notas = [:]
+        estado.opciones = [:]
         estado.paquetes = [:]
     }
 
@@ -503,6 +508,12 @@ extension DemoStore {
             }
             return finRespuesta(dj(["id": id]))
         }
+        if method == "GET", parts.count == 3, parts[2] == "costos-de-hoy" { return finRespuesta(dj([:])) }
+        if method == "PUT", parts.count == 2, json["note"] != nil || (json["opciones"] != nil && json["items"] == nil) {
+            if let nota = json["note"] as? String { estado.notas[id] = nota }
+            if let opciones = json["opciones"] as? DemoJSON { estado.opciones[id] = opciones }
+            return finRespuesta(dj(["id": id]))
+        }
         guard method == "POST", parts.count >= 3, ["planos", "paquetes", "refoliar"].contains(parts[2]) else { return nil }
         guard semilla.estado == "BORRADOR" else {
             return finFallo(400, "Esta cotización ya salió al cliente: edítala para crear una versión nueva.")
@@ -761,17 +772,34 @@ extension DemoStore {
             .folding(options: .diacriticInsensitive, locale: Locale(identifier: "es_MX"))
             .replacingOccurrences(of: " ", with: "")
         let siglas = finParticipantes(s).compactMap { $0["siglas"] as? String }.joined(separator: " / ")
-        let condiciones: [DemoJSON] = [
-            dj(["clave": "VIGENCIA", "titulo": "Vigencia",
-                "texto": "Esta propuesta es válida por \(s.vigenciaDias) días naturales a partir de su fecha de emisión.",
-                "personalizado": false]),
-            dj(["clave": "PAGO", "titulo": "Forma de pago",
+        // Como el servidor: los del segmento, encima lo reescrito en `note`, y las condiciones de la personalización.
+        let personalizacion = FinDemoEstado.shared.opciones[s.id] ?? dj(["condiciones": dj([
+            "tiempoEntrega": "De 10 a 15 días hábiles después de recibir el anticipo.",
+            "garantia": "Un año en equipos contra defectos de fábrica y 90 días en mano de obra.",
+        ])])
+        let delSegmento: [DemoJSON] = [
+            dj(["clave": "pago", "titulo": "Forma de pago",
                 "texto": "50 % de anticipo para iniciar y 50 % contra entrega, por transferencia.", "personalizado": false]),
-            dj(["clave": "ENTREGA", "titulo": "Tiempo de entrega",
-                "texto": "De 10 a 15 días hábiles después de recibir el anticipo.", "personalizado": s.segmento == "OBRA"]),
-            dj(["clave": "GARANTIA", "titulo": "Garantía",
-                "texto": "Un año en equipos contra defectos de fábrica y 90 días en mano de obra.", "personalizado": false]),
         ]
+        let reescritos = (FinDemoEstado.shared.notas[s.id] ?? "").components(separatedBy: "\n\n")
+        var condiciones: [DemoJSON] = []
+        for (clave, titulo) in [("pago", "Forma de pago"), ("alcance", "Alcance de la cotización"), ("noIncluye", "No incluye"),
+                                ("disponibilidad", "Disponibilidad"), ("otras", "Otras condiciones")] {
+            let propio = reescritos.first { $0.hasPrefix("\(titulo):") }
+                .map { String($0.dropFirst(titulo.count + 1)).trimmingCharacters(in: .whitespacesAndNewlines) }
+            let base = delSegmento.first { ($0["clave"] as? String) == clave }?["texto"] as? String
+            let texto = propio ?? base ?? ""
+            if !texto.isEmpty { condiciones.append(dj(["clave": clave, "titulo": titulo, "texto": texto, "personalizado": propio != nil])) }
+        }
+        let comerciales = personalizacion["condiciones"] as? DemoJSON ?? [:]
+        for (clave, campo, titulo) in [("entrega", "tiempoEntrega", "Tiempo de entrega"), ("garantia", "garantia", "Garantía")] {
+            if let texto = comerciales[campo] as? String, !texto.isEmpty {
+                condiciones.append(dj(["clave": clave, "titulo": titulo, "texto": texto, "personalizado": false]))
+            }
+        }
+        condiciones.append(dj(["clave": "vigencia", "titulo": "Vigencia",
+                               "texto": "Esta propuesta es válida por \(s.vigenciaDias) días naturales a partir de su fecha de emisión.",
+                               "personalizado": false]))
         detalle["folioBase"] = finFolio(s)
         detalle["quoteNumber"] = "COT-\(s.id)"
         detalle["cadenaParticipantes"] = siglas
@@ -816,6 +844,8 @@ extension DemoStore {
         }
         detalle["totalesPorGrupo"] = totales
         detalle["terminos"] = dj(["modalidad": "ESTANDAR", "titulo": "Términos y condiciones", "lineas": [String](), "partes": condiciones])
+        detalle["terminosBase"] = dj(["modalidad": "ESTANDAR", "titulo": "Términos y condiciones", "lineas": [String](), "partes": delSegmento])
+        detalle["opciones"] = personalizacion
         detalle["participantes"] = finParticipantes(s)
         detalle["planos"] = FinDemoEstado.shared.planos[s.id] ?? []
         return detalle

@@ -2,7 +2,7 @@ import SwiftUI
 
 private typealias Reglas = PlanosCotizacionRules
 
-/// Los planos y anexos que salen en el PDF, «Agregar un paquete» y «Asignar folio» a un borrador viejo. Android:
+/// Los planos y anexos que salen en el PDF, «Agregar un paquete», los términos, lo que hoy cuesta distinto y «Asignar folio» a un borrador viejo. Android:
 /// `PlanosCotizacion.kt`. Lo que cambia algo solo sale en un borrador; ver los anexos se puede siempre.
 struct PlanosYPaquetes: View {
     let cotizacionId: Int
@@ -11,19 +11,22 @@ struct PlanosYPaquetes: View {
     let onHecho: (String) -> Void
 
     private enum Hoja: Identifiable {
-        case agregar, paquete
+        case agregar, paquete, terminos
         case plano(PlanoCotizacion)
 
         var id: String {
             switch self {
             case .agregar: return "agregar"
             case .paquete: return "paquete"
+            case .terminos: return "terminos"
             case .plano(let p): return "plano-\(p.url ?? "")"
             }
         }
     }
 
     @State private var hoja: Hoja?
+    /// Es un aviso: si no llega, no se enseña nada (como la web).
+    @State private var costos: [Double] = []
     /// Se abre al cerrarse la hoja: dos presentaciones a la vez no caben.
     @State private var porAbrir: PlanoCotizacion?
     @StateObject private var envio = EnvioPersonal()
@@ -34,9 +37,13 @@ struct PlanosYPaquetes: View {
         let planos = Reglas.lista(cotizacion.planos)
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             if cotizacion.necesitaRefolio == true { refolio }
+            if let a = TerminosCotizacionRules.avisoDeCostos(costos) { avisoDeCostos(a.titulo, a.detalle) }
             if editable || !planos.isEmpty { anexos(planos, editable: editable) }
-            if Reglas.admitePaquetes(cotizacion) { paquete }
+            if editable { paqueteYTerminos }
             if let e = envio.error { ErrorEnHoja(texto: e) }
+        }
+        .task(id: cotizacion.updatedAt) {
+            if let c = try? await CotizacionesRepository.shared.costosDeHoy(id: cotizacionId) { costos = c }
         }
         .modifier(ChatAttachmentPresenter(viewer: visor, uploading: false))
         .sheet(item: $hoja, onDismiss: {
@@ -49,6 +56,10 @@ struct PlanosYPaquetes: View {
                 HojaAgregarPlano(cotizacionId: cotizacionId, yaHay: planos.count, onCerrar: { hoja = nil }) { cerrar(con: Reglas.avisoSubido) }
             case .paquete:
                 HojaPaquete(cotizacionId: cotizacionId, cotizacion: cotizacion, onCerrar: { hoja = nil }) { cerrar(con: Reglas.avisoPaquete) }
+            case .terminos:
+                HojaTerminos(cotizacionId: cotizacionId, cotizacion: cotizacion, onCerrar: { hoja = nil }) {
+                    cerrar(con: TerminosCotizacionRules.avisoGuardado)
+                }
             case .plano(let p):
                 HojaDePlano(
                     cotizacionId: cotizacionId,
@@ -113,16 +124,35 @@ struct PlanosYPaquetes: View {
         }
     }
 
-    private var paquete: some View {
+    private func avisoDeCostos(_ titulo: String, _ detalle: String) -> some View {
         NxAgrupada {
-            NxFila(
-                titulo: "Agregar un paquete",
-                subtitulo: "Partidas ya armadas, como «Cámara bala instalada»",
-                onClick: { hoja = .paquete }
-            ) {
-                NuevaCotizacionMosaico(clave: CoreExtraModule.cotizaciones.rawValue, simbolo: "shippingbox")
+            NxFila(titulo: titulo, subtitulo: detalle) {
+                NuevaCotizacionMosaico(clave: CoreExtraModule.cotizaciones.rawValue, simbolo: "chart.line.uptrend.xyaxis")
             } trailing: { EmptyView() }
-            .accessibilityIdentifier("cotizacion-agregar-paquete")
+        }
+    }
+
+    private var paqueteYTerminos: some View {
+        NxAgrupada {
+            if Reglas.admitePaquetes(cotizacion) {
+                NxFila(
+                    titulo: "Agregar un paquete",
+                    subtitulo: "Partidas ya armadas, como «Cámara bala instalada»",
+                    onClick: { hoja = .paquete }
+                ) {
+                    NuevaCotizacionMosaico(clave: CoreExtraModule.cotizaciones.rawValue, simbolo: "shippingbox")
+                } trailing: { EmptyView() }
+                .accessibilityIdentifier("cotizacion-agregar-paquete")
+                NxAgrupadaDivisor()
+            }
+            NxFila(
+                titulo: "Editar los términos",
+                subtitulo: "Forma de pago, alcance, entrega, garantía y vigencia",
+                onClick: { hoja = .terminos }
+            ) {
+                NuevaCotizacionMosaico(clave: CoreExtraModule.cotizaciones.rawValue, simbolo: "doc.plaintext")
+            } trailing: { EmptyView() }
+            .accessibilityIdentifier("cotizacion-terminos")
         }
     }
 }
