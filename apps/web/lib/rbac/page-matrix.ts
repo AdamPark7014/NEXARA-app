@@ -233,6 +233,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/reuniones',
     '/erp/calendar',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     // Diseña y planea proyectos: expedientes y base de conocimiento técnica.
     // `url-matrix` ya se las concedía; era esta capa la que las negaba.
     '/erp/documents',
@@ -272,6 +273,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/reuniones',
     '/erp/executive',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/architecture',
     '/erp/companies',
     '/erp/calendar',
@@ -353,6 +355,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/chat',
     '/erp/reuniones',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/companies',
     '/erp/calendar',
     '/erp/documents',
@@ -421,6 +424,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/chat',
     '/erp/reuniones',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/companies',
     '/erp/calendar',
     '/erp/documents',
@@ -469,6 +473,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // Planifica servicios y da seguimiento a proyectos: aprueba viáticos y OT,
     // y necesita expedientes y procedimientos. `section-views` ya lo asume.
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/documents',
     '/erp/documents/**',
     '/erp/kb',
@@ -605,6 +610,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // personal interno. Aprobaciones y KB corresponden a su nivel (tier 70).
     '/erp/calendar',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/documents',
@@ -707,6 +713,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/finance/viatics',
     // Autoriza permisos, vacaciones e incidencias del personal.
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/calendar',
@@ -745,6 +752,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/finance/**',
     // Autoriza gastos y comprobaciones (tier 60, ya contemplado en section-views).
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/calendar',

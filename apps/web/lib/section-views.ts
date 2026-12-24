@@ -1334,8 +1334,9 @@ const ERP_VIATICS_APPROVERS = new Set<RoleKey>([
 
 /** Roles que pueden solicitar (CEO / dueño nunca pide; solo aprueba). */
 const ERP_VIATICS_REQUESTERS = new Set<RoleKey>([
-  // El project manager y la contadora ya pedían desde las apps; en la web no podían (24-12-2026).
+  // El project manager, el supervisor general y la contadora ya pedían desde las apps; en la web no podían (24-12-2026).
   ROLES.COORD_OPERACIONES,
+  ROLES.DIR_OPERACIONES,
   ROLES.CONTABILIDAD,
   ROLES.ADMINISTRATIVO,
   ROLES.COORD_ADMIN,

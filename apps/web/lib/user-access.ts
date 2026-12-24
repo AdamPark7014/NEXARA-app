@@ -126,7 +126,8 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
   if (esExterna(user) && resolveV2RoleKey(user) !== ROLES.RH && esRutaDeAsistenciaOComida(pathname)) return false;
 
   // Coordinación administrativa lleva Contabilidad, pero no sueldos: la API le niega la pre-nómina (`module-policy`).
-  if (/^\/erp\/contabilidad\/pre-nomina(\/|$)/.test(pathname) && resolveV2RoleKey(user) === ROLES.COORD_ADMIN) return false;
+  // Lo mismo con el costo por proyecto, que lleva sueldos dentro (`costos-acceso`), y con «Quién cambió qué».
+  if (/^\/erp\/(contabilidad\/(pre-nomina|auditoria)|costos\/por-proyecto)(\/|$)/.test(pathname) && resolveV2RoleKey(user) === ROLES.COORD_ADMIN) return false;
 
   // El Inicio de cuadros es el menú de Core: lo abre cualquier persona interna; no enseña datos, solo sus módulos.
   if (esInicioDeCuadros(pathname)) return resolveV2RoleKey(user) !== ROLES.CLIENTE;

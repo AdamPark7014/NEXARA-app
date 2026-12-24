@@ -23,6 +23,7 @@ import { MenuFila } from "@/components/mesa-contable/piezas";
 import { exportToExcel } from "@/lib/export-excel";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
 import { useUser } from "@/components/UserContext";
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -201,6 +202,8 @@ export default function HrPage() {
   const { user } = useUser();
   const router = useRouter();
   const cfg = useMemo(() => getHrSectionConfig(user), [user]);
+  /** Aprobar o rechazar un permiso pide `hr.approve.leave` en la API; a RH le salían los botones y le contestaba que no. */
+  const decidePermisos = cfg.canEdit && (Boolean(user?.isSuperAdmin) || hasPermission(user, PERMISSIONS.HR_APPROVE_LEAVE));
 
   const [items, setItems] = useState<HrEmpleado[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -799,7 +802,7 @@ export default function HrPage() {
         <Tag size="sm" dot variant={l.status === "APPROVED" ? "positive" : l.status === "REJECTED" ? "danger" : l.status === "CANCELLED" ? "neutral" : "warning"}>
           {LEAVE_STATUS_LABEL[l.status] ?? "Sin estado"}
         </Tag>
-        {l.status === "PENDING" && cfg.canEdit && (
+        {l.status === "PENDING" && decidePermisos && (
           <>
             <Button size="sm" variant="primary" loading={busyId === `leave-${l.id}`} onClick={() => void approveLeave(l)}>Aprobar</Button>
             <Button size="sm" variant="ghost" onClick={() => rejectLeave(l)}>Rechazar</Button>

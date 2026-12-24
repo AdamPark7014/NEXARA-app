@@ -16,7 +16,10 @@ import { PERMISSIONS } from '../common/permissions.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { assertFeature } from '../common/tenant/plan-features.js';
 import { CompanyApiKeysService } from './company-api-keys.service.js';
+import { soloDireccion } from './solo-direccion.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+const SOLO_DIRECCION = 'Las llaves de acceso las maneja Dirección.';
 
 @Controller('company/api-keys')
 @UseGuards(AuthGuard('jwt'), RbacGuard)
@@ -28,13 +31,15 @@ export class CompanyApiKeysController {
 
   @Get('catalog')
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.COMPANY_SETTINGS_MANAGE] })
-  catalog() {
+  catalog(@CurrentUser() user: any) {
+    soloDireccion(user, SOLO_DIRECCION);
     return this.service.listCatalog();
   }
 
   @Get()
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.COMPANY_SETTINGS_MANAGE] })
-  async list(@CurrentCompanyId() companyId: number | null) {
+  async list(@CurrentCompanyId() companyId: number | null, @CurrentUser() user: any) {
+    soloDireccion(user, SOLO_DIRECCION);
     const id = requireCompanyId(companyId);
     const company = await this.prisma.companyProfile.findUnique({
       where: { id },
@@ -51,6 +56,7 @@ export class CompanyApiKeysController {
     @CurrentUser() user: any,
     @Body() body: { name: string; scopes?: string[]; expiresAt?: string | null },
   ) {
+    soloDireccion(user, SOLO_DIRECCION);
     const id = requireCompanyId(companyId);
     const company = await this.prisma.companyProfile.findUnique({
       where: { id },
@@ -65,7 +71,8 @@ export class CompanyApiKeysController {
 
   @Delete(':id')
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.COMPANY_SETTINGS_MANAGE] })
-  revoke(@CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+  revoke(@CurrentCompanyId() companyId: number | null, @CurrentUser() user: any, @Param('id', ParseIntPipe) id: number) {
+    soloDireccion(user, SOLO_DIRECCION);
     return this.service.revoke(id, requireCompanyId(companyId));
   }
 }

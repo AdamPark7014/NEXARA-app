@@ -251,7 +251,7 @@ export default function InvoicingPage() {
 
   useEffect(() => {
     if (!token) return;
-    void apiFetch("accounting/banking/accounts", token)
+    void apiFetch("accounting/invoices/cuentas-de-cobro", token)
       .then((data) => setBankAccounts(Array.isArray(data) ? data : []))
       .catch(() => setBankAccounts([]));
   }, [token]);

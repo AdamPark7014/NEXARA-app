@@ -10,6 +10,7 @@ describe("quién autoriza viáticos en la bandeja", () => {
 
   it("el project manager autoriza y también pide los suyos, como en las apps (24-12-2026)", () => {
     expect(getErpViaticsAdminSectionConfig({ id: 8, roleKey: "coord_operaciones" } as never).canCreate).toBe(true);
+    expect(getErpViaticsAdminSectionConfig({ id: 9, roleKey: "dir_operaciones" } as never).canCreate).toBe(true);
   });
 
   it("un ingeniero de campo no autoriza", () => {

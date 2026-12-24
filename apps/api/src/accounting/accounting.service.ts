@@ -2990,6 +2990,15 @@ export class AccountingService {
     });
   }
 
+  /** Lo mínimo para elegir la cuenta de un cobro: ni saldo, ni número, ni CLABE. */
+  async cuentasDeCobro(companyId?: number | null) {
+    return this.prisma.bankAccount.findMany({
+      where: { isActive: true, ...companyWhere(requireCompanyId(companyId)) },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, bankName: true, currency: true },
+    });
+  }
+
   async updateBankAccount(
     id: number,
     dto: Partial<{

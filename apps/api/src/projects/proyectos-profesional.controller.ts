@@ -55,6 +55,7 @@ import {
 } from './dto/proyecto-profesional.dto.js';
 import { MontosPorProyecto, OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 import { ProyectoVisibleGuard } from '../common/visibilidad/proyecto-visible.guard.js';
+import { EditaElProyecto, EditaElProyectoGuard } from './edita-el-proyecto.guard.js';
 import { whereProyectosVisibles } from '../common/visibilidad/visibilidad.js';
 
 const DOCS_SUBDIR = 'project-docs';
@@ -69,7 +70,7 @@ function nombreEnDisco(original: string): string {
 // Quién ve qué (Adam, 16-12-2026): el proyecto lo abren quien lo lleva, su equipo y dirección general; el dinero
 // lo ve quien lo lleva (responsable, quien cotizó, quien vendió) o quien tiene «Ver precios».
 @Controller('proyectos')
-@UseGuards(RbacGuard, ProyectoVisibleGuard)
+@UseGuards(RbacGuard, ProyectoVisibleGuard, EditaElProyectoGuard)
 @UseInterceptors(OcultarMontosInterceptor)
 @MontosPorProyecto()
 export class ProyectosProfesionalController {
@@ -185,7 +186,7 @@ export class ProyectosProfesionalController {
 
   /** En qué otros proyectos está una persona antes de sumarla a este, y el atraso que causaría sacarla de allá. */
   @Get(':id/ocupacion/:userId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   ocupacionDePersona(
     @Param('id', ParseIntPipe) id: number,
     @Param('userId', ParseIntPipe) userId: number,
@@ -196,7 +197,7 @@ export class ProyectosProfesionalController {
   }
 
   @Put(':id/planeacion')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   guardarPlaneacion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: GuardarPlaneacionDto,
@@ -207,7 +208,7 @@ export class ProyectosProfesionalController {
 
   /** Reparto del plan por persona: quien lleva el proyecto ajusta lo que el sistema repartió parejo (punto 3.5). */
   @Put(':id/planeacion/reparto')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   guardarReparto(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: GuardarRepartoDto,
@@ -217,31 +218,33 @@ export class ProyectosProfesionalController {
   }
 
   @Get(':id/actividades-sin-proyecto')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   actividadesSinProyecto(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
     return this.proyectos.actividadesSinProyecto(id, companyId);
   }
 
   @Post(':id/ligar-actividades')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   ligarActividades(@Param('id', ParseIntPipe) id: number, @Body() dto: LigarActividadesProyectoDto, @CurrentCompanyId() companyId: number | null) {
     return this.proyectos.ligarActividades(id, dto.activityIds, companyId);
   }
 
+  /** Quien ve al cliente le abre su proyecto (Adam, 17-12-2026), aunque no administre actividades. */
   @Post()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
-  crear(
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CLIENTS_VIEW, PERMISSIONS.SALES_VIEW] })
+  async crear(
     @Body() dto: CrearProyectoProfesionalDto,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    await this.proyectos.assertPuedeAbrirleProyecto(dto.clientId, this.actor(user));
     return this.proyectos.crear(dto, this.actor(user), companyId);
   }
 
   /** Acepta `versionEsperada` (edición simultánea): el 409 lo contesta `FiltroEdicionSimultanea` con su cuerpo completo. */
   @Patch(':id')
   @UseFilters(FiltroEdicionSimultanea)
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   actualizar(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActualizarProyectoProfesionalDto,
@@ -253,7 +256,7 @@ export class ProyectosProfesionalController {
 
   /** Misma regla que `/operational-projects/:id/status`; devuelve el proyecto completo. */
   @Patch(':id/estado')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   async cambiarEstado(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CambiarEstadoProyectoDto,
@@ -269,7 +272,7 @@ export class ProyectosProfesionalController {
   // ---------------------------------------------------------------------------
 
   @Post(':id/hitos')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   agregarHito(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ProjectMilestoneInputDto,
@@ -280,7 +283,7 @@ export class ProyectosProfesionalController {
   }
 
   @Patch(':id/hitos/:hitoId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   actualizarHito(
     @Param('id', ParseIntPipe) id: number,
     @Param('hitoId', ParseIntPipe) hitoId: number,
@@ -292,7 +295,7 @@ export class ProyectosProfesionalController {
   }
 
   @Delete(':id/hitos/:hitoId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   borrarHito(
     @Param('id', ParseIntPipe) id: number,
     @Param('hitoId', ParseIntPipe) hitoId: number,
@@ -321,7 +324,7 @@ export class ProyectosProfesionalController {
 
   /** Crea de una vez las actividades de las etapas elegidas, cada una con su periodo. */
   @Post(':id/programar-actividades')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   programarActividades(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ProgramarActividadesDto,
@@ -336,7 +339,7 @@ export class ProyectosProfesionalController {
   // ---------------------------------------------------------------------------
 
   @Post(':id/alcance')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   agregarAlcance(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ProjectScopeItemInputDto,
@@ -346,13 +349,13 @@ export class ProyectosProfesionalController {
   }
 
   @Post(':id/alcance/importar-cotizacion')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   importarAlcance(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
     return this.proyectos.importarAlcanceDeCotizacion(id, companyId);
   }
 
   @Patch(':id/alcance/:itemId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   actualizarAlcance(
     @Param('id', ParseIntPipe) id: number,
     @Param('itemId', ParseIntPipe) itemId: number,
@@ -363,7 +366,7 @@ export class ProyectosProfesionalController {
   }
 
   @Delete(':id/alcance/:itemId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   borrarAlcance(
     @Param('id', ParseIntPipe) id: number,
     @Param('itemId', ParseIntPipe) itemId: number,
@@ -377,7 +380,7 @@ export class ProyectosProfesionalController {
   // ---------------------------------------------------------------------------
 
   @Post(':id/requerimientos')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   agregarRequerimiento(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ProjectRequirementInputDto,
@@ -388,7 +391,7 @@ export class ProyectosProfesionalController {
   }
 
   @Patch(':id/requerimientos/:reqId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   actualizarRequerimiento(
     @Param('id', ParseIntPipe) id: number,
     @Param('reqId', ParseIntPipe) reqId: number,
@@ -400,7 +403,7 @@ export class ProyectosProfesionalController {
   }
 
   @Delete(':id/requerimientos/:reqId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   borrarRequerimiento(
     @Param('id', ParseIntPipe) id: number,
     @Param('reqId', ParseIntPipe) reqId: number,
@@ -414,7 +417,7 @@ export class ProyectosProfesionalController {
   // ---------------------------------------------------------------------------
 
   @Post(':id/equipo')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   agregarMiembro(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ProjectMemberInputDto,
@@ -425,7 +428,7 @@ export class ProyectosProfesionalController {
   }
 
   @Patch(':id/equipo/:userId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   actualizarMiembro(
     @Param('id', ParseIntPipe) id: number,
     @Param('userId', ParseIntPipe) userId: number,
@@ -436,7 +439,7 @@ export class ProyectosProfesionalController {
   }
 
   @Delete(':id/equipo/:userId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   quitarMiembro(
     @Param('id', ParseIntPipe) id: number,
     @Param('userId', ParseIntPipe) userId: number,
@@ -450,7 +453,7 @@ export class ProyectosProfesionalController {
   // ---------------------------------------------------------------------------
 
   @Post(':id/documentos')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   @UseInterceptors(
     FilesInterceptor('files', 10, {
       storage: diskStorage({
@@ -479,7 +482,7 @@ export class ProyectosProfesionalController {
   }
 
   @Delete(':id/documentos/:docId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   borrarDocumento(
     @Param('id', ParseIntPipe) id: number,
     @Param('docId', ParseIntPipe) docId: number,

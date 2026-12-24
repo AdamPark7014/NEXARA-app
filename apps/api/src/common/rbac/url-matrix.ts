@@ -210,6 +210,8 @@ export const COTIZACIONES_CORE_URL_RULES: UrlRule[] = [
   { path: '/erp/documentos/**', scope: 'write' },
   { path: '/api/documentos', methods: ['GET', 'POST'], scope: 'write' },
   { path: '/api/documentos/**', methods: ['GET', 'POST', 'PATCH', 'DELETE'], scope: 'write' },
+  // Elegir a qué cliente o ticket de servicio va un documento o una cotización: solo nombres y folios.
+  { path: '/api/servicios/opciones', methods: ['GET'], scope: 'read' },
 ];
 
 /**
@@ -556,6 +558,25 @@ export const USERS_ASSIGNABLE_URL_RULES: UrlRule[] = [
   { path: '/api/users/assignable', methods: ['GET'], scope: 'read' },
 ];
 
+/**
+ * «¿No está el proyecto? Créalo aquí», en el formulario de actividad y en «Asignar con IA»: quien ya puede dar de alta
+ * un proyecto completo también crea el mínimo (nombre y cliente).
+ */
+export const ALTA_RAPIDA_PROYECTO_URL_RULE: UrlRule = {
+  path: '/api/operational-projects/alta-rapida',
+  methods: ['POST'],
+  scope: 'write',
+};
+
+/**
+ * La actividad de un paso (levantamiento, planos…) desde la ficha del proyecto, y sus indicaciones. `EditaElProyectoGuard`
+ * solo deja a quien lleva el proyecto.
+ */
+export const ACTIVIDAD_DEL_PROYECTO_URL_RULES: UrlRule[] = [
+  { path: '/api/operational-projects/*/activities', methods: ['POST'], scope: 'write' },
+  { path: '/api/operational-projects/*/pasos/*/indicaciones', methods: ['POST'], scope: 'write' },
+];
+
 /** Proyectos operativos OPS (`/ops/projects`). Distinto de `/api/projects` (Studio). */
 export const OPS_OPERATIONAL_PROJECTS_URL_RULES: UrlRule[] = [
   { path: '/api/operational-projects/**', scope: 'write' },
@@ -610,6 +631,13 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/me/incidencias', methods: ['GET'], scope: 'read' },
   { path: '/api/me/incidencias/*', methods: ['GET'], scope: 'read' },
   { path: '/api/me/incidencias/*/version', methods: ['POST'], scope: 'write' },
+  // «Revisar con IA» en la ficha de la actividad: el controlador lo limita a quien revisa evidencia o asigna. Sin esta
+  // fila le contestaba 403 a todos los jefes.
+  { path: '/api/ai/revision/actividad/*', methods: ['POST'], scope: 'read' },
+  // «Tu lugar» del Inicio: cada quien pregunta por el suyo; a quien no se mide le contesta `sinLugar`.
+  { path: '/api/desempeno/mi-lugar', methods: ['GET'], scope: 'read' },
+  // La ficha del vehículo pregunta si puede enseñar «Costos»; a quien no le toca se le contesta que no, sin error.
+  { path: '/api/costos/acceso', methods: ['GET'], scope: 'read' },
   // Llamadas y videollamadas (16-12-2026): todo el personal llama y contesta, como el chat. Cada quien ve solo las
   // suyas; la config y las cuentas clave las cambia dirección (`esDireccion` en el servicio). `StaffOnlyGuard`
   // deja fuera al portal del cliente, que tiene sus propias rutas.
@@ -845,6 +873,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     ...COTIZACIONES_CORE_URL_RULES,
     ...CCTV_DISENOS_URL_RULES,
     ...PROYECTOS_CORE_URL_RULES,
+    ALTA_RAPIDA_PROYECTO_URL_RULE,
+    ...ACTIVIDAD_DEL_PROYECTO_URL_RULES,
     ...MEETINGS_LEAD_URL_RULES,
     ...ACTIVITY_SUPERIOR_URL_RULES,
     // Revisa el uniforme en la entrada de su gente (el servicio decide a quién).
@@ -1003,6 +1033,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/users/profile/**', scope: 'write' },
     { path: '/api/company/**', scope: 'write' },
     { path: '/api/accounting/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
+    // Quien liga un pago con su gasto también lo desliga si se equivocó.
+    { path: '/api/accounting/workspace/mesa/vinculos/*', methods: ['DELETE'], scope: 'write' },
     { path: '/api/procurement/**', scope: 'approve' },
     { path: '/api/viaticos/**', scope: 'approve' },
     { path: '/api/viatics/**', scope: 'approve' },
@@ -1053,6 +1085,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     ...COTIZACIONES_CORE_URL_RULES,
     ...CCTV_DISENOS_URL_RULES,
     ...PROYECTOS_CORE_URL_RULES,
+    ALTA_RAPIDA_PROYECTO_URL_RULE,
+    ...ACTIVIDAD_DEL_PROYECTO_URL_RULES,
     ...MEETINGS_STAFF_URL_RULES,
     ...CORE_OLA1_URL_RULES,
     { path: '/erp', scope: 'read' },
@@ -1103,6 +1137,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/smart-quote/**', methods: ['GET', 'POST', 'PUT'], scope: 'write' },
     { path: '/api/ventas/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
     { path: '/api/accounting/invoices/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
+    // Descartar un borrador que hizo mal. El servicio solo deja borradores y canceladas, sin pagos y en un mes abierto.
+    { path: '/api/accounting/invoices/*', methods: ['DELETE'], scope: 'write' },
     { path: '/api/procurement/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
     { path: '/api/inventories/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
     { path: '/api/warehouse/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
@@ -1553,7 +1589,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/activities/*/incidencias/**', methods: ['PATCH'], scope: 'write' },
     { path: '/api/activities/*/recomendaciones', methods: ['POST'], scope: 'write' },
     { path: '/api/activities/*/recomendaciones/*', methods: ['PATCH'], scope: 'write' },
-    { path: '/api/equipos-catalogo', methods: ['GET'], scope: 'read' },
+    { path: '/api/equipos-catalogo', methods: ['GET', 'POST'], scope: 'write' },
+    { path: '/api/activity-evidence/*/evidencia.zip', methods: ['GET'], scope: 'read' },
     // Lo que pide el formulario de asignar: la lista de proyectos (sin montos, `OcultarMontosInterceptor`) y el kit de la persona.
     { path: '/api/operational-projects', methods: ['GET'], scope: 'read' },
     { path: '/api/tool-requests/kits/users', methods: ['GET'], scope: 'read' },
@@ -1622,6 +1659,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // CONTABILIDAD
   // ─────────────────────────────────────────────────────────────────
   [ROLES.CONTABILIDAD]: [
+    ...KPIS_EQUIPO_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...REPORTES_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,

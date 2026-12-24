@@ -1230,6 +1230,12 @@ describe('cada puesto llega a su objeto de trabajo', () => {
     );
   });
 
+  it('quien abre Aprobaciones abre «Cuando no esté», que está dentro (24-12-2026: a todos los regresaba al Inicio)', () => {
+    for (const rol of Object.values(ROLES)) {
+      expect([rol, canOpenPage(rol, '/erp/approvals/cuando-no-este')]).toEqual([rol, canOpenPage(rol, '/erp/approvals')]);
+    }
+  });
+
   it('arquitecto valida los cierres: aprobaciones + supervision OPS', () => {
     expect(canOpenPage(ROLES.ARQUITECTO, '/erp/approvals')).toBe(true);
     expect(visibleModules(ROLES.ARQUITECTO)).toEqual(

@@ -20,7 +20,7 @@ const FINANCE_LINKS = [
   { id: "viatics", label: "Viáticos", href: "/erp/finance/viatics" },
   { id: "expenses", label: "Gastos", href: "/erp/finance/expenses" },
   { id: "payments", label: "Nómina", href: "/erp/finance/employee-payments", moduleId: "employee-payments" },
-  { id: "prenomina", label: "Pre-nómina", href: "/erp/finance/prenomina" },
+  { id: "prenomina", label: "Pre-nómina", href: "/erp/finance/prenomina", moduleId: "employee-payments" },
 ] as const;
 
 export default function FinanceModuleRail() {

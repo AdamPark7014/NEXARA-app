@@ -219,9 +219,14 @@ export default function SettingsPage() {
           items={[
             { href: "/erp/settings/reglas", title: "Reglas de la empresa", description: "Horario, radios, fotos y avisos que usan web y apps", icon: "📏" },
             { href: "/erp/settings/llamadas", title: "Llamadas y videollamadas", description: "Encender, a quién le suena cada área y la IA que contesta", icon: "📞" },
-            { href: "/erp/settings/billing", title: "Plan y facturación", description: "Plan contratado, usuarios incluidos y pagos", icon: "💳" },
-            { href: "/erp/settings/webhooks", title: "Avisos automáticos (webhooks)", description: "Envía eventos a otros sistemas en tiempo real", icon: "🔗" },
-            { href: "/erp/settings/api-keys", title: "Claves de acceso (API)", description: "Conexiones de otros sistemas con NEXARA", icon: "🔑" },
+            // La API solo se los contesta a dirección.
+            ...(user?.isSuperAdmin
+              ? [
+                  { href: "/erp/settings/billing", title: "Plan y facturación", description: "Plan contratado, usuarios incluidos y pagos", icon: "💳" },
+                  { href: "/erp/settings/webhooks", title: "Avisos automáticos (webhooks)", description: "Envía eventos a otros sistemas en tiempo real", icon: "🔗" },
+                  { href: "/erp/settings/api-keys", title: "Claves de acceso (API)", description: "Conexiones de otros sistemas con NEXARA", icon: "🔑" },
+                ]
+              : []),
             { href: "/erp/companies", title: "Empresas", description: "Razones sociales y quién tiene acceso a cada una", icon: "🏛️" },
             ...(user?.isSuperAdmin ? [{ href: "/erp/control", title: "Centro de control", description: "Lo que Nexara encontró, hizo sola y espera tu decisión", icon: "🎛️" }] : []),
           ]}
