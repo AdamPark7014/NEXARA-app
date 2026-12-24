@@ -241,7 +241,7 @@ struct TeTocaDecidirSuelta: View {
             )
             .padding(.top, 16)
         }
-        .frame(maxWidth: 720, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .task { await modelo.cargar() }
         .onChange(of: scenePhase) { _, fase in
             if fase == .active { Task { await modelo.refrescar() } }
