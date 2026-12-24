@@ -1643,6 +1643,38 @@ struct MoreAvisoDesactualizado: View {
     }
 }
 
+/// Lo que contestó el servidor a lo que se acaba de hacer (Android `MoreAviso`). No dice que los datos sean viejos: no lo son.
+struct MoreAviso: View {
+    let mensaje: String
+    var onCerrar: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(mensaje)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let onCerrar {
+                Button(action: onCerrar) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .nxTapTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ocultar el aviso")
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 4)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// Chip de semáforo con su palabra; el color solo acompaña (Android `MoreChipSemaforo`).
 struct MoreChipSemaforo: View {
     let semaforo: CoreExtrasSemaforo

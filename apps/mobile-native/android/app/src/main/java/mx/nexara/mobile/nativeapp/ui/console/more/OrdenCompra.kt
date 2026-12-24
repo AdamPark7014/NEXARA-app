@@ -227,7 +227,7 @@ fun OrdenCompraBloque(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
     var comparando by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        estado.aviso?.let { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) }
+        estado.aviso?.let { MoreAviso(it, onCerrar = vm::descartarAviso) }
         NxGrupo {
             NxFila(
                 principal = "Nueva orden de compra",

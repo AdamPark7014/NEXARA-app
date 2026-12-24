@@ -78,11 +78,22 @@ fun MoreAvisoDesactualizado(
     mensaje: String,
     onCerrar: () -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = Cinta(mensaje, onCerrar, modifier, desactualizado = true)
+
+/** Lo que contestó el servidor a lo que se acaba de hacer. No dice que los datos sean viejos: no lo son. */
+@Composable
+fun MoreAviso(
+    mensaje: String,
+    onCerrar: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Cinta(mensaje, onCerrar, modifier, desactualizado = false)
+
+@Composable
+private fun Cinta(mensaje: String, onCerrar: () -> Unit, modifier: Modifier, desactualizado: Boolean) {
     NxCard(
         modifier = modifier,
-        color = NxColors.WarningSoft,
-        borderColor = NxColors.Warning.copy(alpha = 0.35f),
+        color = if (desactualizado) NxColors.WarningSoft else NxColors.InfoSoft,
+        borderColor = if (desactualizado) NxColors.Warning.copy(alpha = 0.35f) else NxColors.BorderSubtle,
         contentPadding = PaddingValues(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
     ) {
         Row(
@@ -90,25 +101,31 @@ fun MoreAvisoDesactualizado(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                Icons.Default.CloudOff,
-                contentDescription = null,
-                tint = NxColors.WarningText,
-                modifier = Modifier.size(20.dp),
-            )
-            Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
-                Text(
-                    "Sigues viendo lo último que se pudo cargar",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = NxColors.Slate,
+            if (desactualizado) {
+                Icon(
+                    Icons.Default.CloudOff,
+                    contentDescription = null,
+                    tint = NxColors.WarningText,
+                    modifier = Modifier.size(20.dp),
                 )
-                Text(mensaje, style = MaterialTheme.typography.labelSmall, color = NxColors.WarningText)
+            }
+            Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
+                if (desactualizado) {
+                    Text(
+                        "Sigues viendo lo último que se pudo cargar",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = NxColors.Slate,
+                    )
+                    Text(mensaje, style = MaterialTheme.typography.labelSmall, color = NxColors.WarningText)
+                } else {
+                    Text(mensaje, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                }
             }
             IconButton(onClick = onCerrar, modifier = Modifier.size(NxMedidas.Tactil)) {
                 Icon(
                     Icons.Default.Close,
                     contentDescription = "Ocultar el aviso",
-                    tint = NxColors.WarningText,
+                    tint = if (desactualizado) NxColors.WarningText else NxColors.Muted,
                     modifier = Modifier.size(18.dp),
                 )
             }

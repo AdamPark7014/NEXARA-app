@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -293,6 +296,26 @@ internal fun AsistenciaListaHoy(
             corregir()
         }
     }
+}
+
+/** Bajo «Corregir mi jornada»: salir antes, faltar o vacaciones se piden donde la persona ve su día. */
+@Composable
+internal fun FilaPedirPermiso(onClick: () -> Unit) {
+    HorizontalDivider(color = NxTheme.colors.borderSubtle)
+    NxFilaMaqueta(
+        titulo = "Pedir permiso o vacaciones",
+        subtitulo = "Salir antes, unas horas o varios días",
+        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        izquierda = { NxIconoTintado("asistencia") },
+        derecha = {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = NxTheme.colors.muted,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+    )
 }
 
 /** «Esta semana»: horas, días con jornada y entrada promedio, con «Ver historial». */

@@ -155,7 +155,7 @@ struct OrdenCompraBloque: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             if let aviso = modelo.aviso {
-                MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil }
+                MoreAviso(mensaje: aviso) { modelo.aviso = nil }
             }
             NxFormGroup {
                 NxFila(titulo: "Nueva orden de compra", subtitulo: "Con proveedor y precios", chevron: true, onClick: { abrir(.nueva) })

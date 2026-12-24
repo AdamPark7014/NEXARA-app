@@ -87,7 +87,7 @@ describe("Contabilidad · ¿Qué hay que hacer hoy?", () => {
     expect(await screen.findByText("por facturar")).toBeInTheDocument();
     expect(screen.queryByText(/nómina/i)).toBeNull();
     expect(screen.queryByRole("link", { name: "Pago al personal" })).toBeNull();
-    expect(screen.getByText(/No incluye los pagos al personal/)).toBeInTheDocument();
+    expect(await screen.findByText(/No incluye los pagos al personal/)).toBeInTheDocument();
   });
 
   it("lo que no está en los atajos queda a la mano, con su contador", async () => {

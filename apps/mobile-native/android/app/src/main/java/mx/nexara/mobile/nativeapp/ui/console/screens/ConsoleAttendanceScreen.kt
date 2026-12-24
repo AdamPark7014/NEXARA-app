@@ -724,7 +724,7 @@ fun ConsoleAttendanceScreen(
     onTerminarActividad: ((Long) -> Unit)? = null,
     /** «Ver mis actividades» desde la hoja del motivo cuando la API dice que sí tiene pendientes. */
     onVerActividades: (() -> Unit)? = null,
-    /** «Vacaciones y permisos», desde Horarios. */
+    /** «Vacaciones y permisos», desde «Hoy» y Horarios. */
     onAusencias: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -846,6 +846,7 @@ fun ConsoleAttendanceScreen(
                     soloLoMio = vm.viewMode.canRegisterSelf && (tab == TAB_MIA || !vm.viewMode.canManageTeam),
                     onComidas = { tab = TAB_COMIDAS },
                     onHistorial = { if (pestanas.any { it.first == TAB_SEMANA }) tab = TAB_SEMANA else verHistorial = true },
+                    onAusencias = onAusencias,
                     onAbrir = { url -> openExternalUrl(context, url) },
                 )
             }
@@ -1053,6 +1054,7 @@ private fun EquipoTab(
     soloLoMio: Boolean,
     onComidas: () -> Unit,
     onHistorial: () -> Unit,
+    onAusencias: (() -> Unit)?,
     onAbrir: (String) -> Unit,
 ) {
     val esHoy = state.fecha == hoyIso()
@@ -1167,7 +1169,10 @@ private fun EquipoTab(
                         gpsActivo = state.gpsActivo,
                         onDetenerGps = vm::detenerGpsManual,
                         clave = state.misChecadas.size,
-                        corregir = { corregir(true) },
+                        corregir = {
+                            corregir(true)
+                            if (onAusencias != null) FilaPedirPermiso(onAusencias)
+                        },
                     )
                 }
                 if (state.semana.isNotEmpty()) item(key = "mi-semana") { HistorialSemanaCard(state.semana, onHistorial = onHistorial) }

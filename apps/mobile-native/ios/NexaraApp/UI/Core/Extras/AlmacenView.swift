@@ -115,7 +115,7 @@ struct AlmacenView: View {
                     if ordenes.visible { OrdenCompraBloque(modelo: ordenes) }
 
                     if let aviso = conteo.aviso {
-                        MoreAvisoDesactualizado(mensaje: aviso) { conteo.aviso = nil }
+                        MoreAviso(mensaje: aviso) { conteo.aviso = nil }
                     }
                     if let resumen = conteo.resumen, let aviso = ResumenAlmacenReglas.avisoDeConteo(resumen) {
                         ConteoBloque(modelo: conteo, resumen: resumen, aviso: aviso, niveles: estado.datos?.niveles ?? []) {
@@ -124,7 +124,7 @@ struct AlmacenView: View {
                     }
 
                     if let aviso = avisoBorrado {
-                        MoreAvisoDesactualizado(mensaje: aviso) { avisoBorrado = nil }
+                        MoreAviso(mensaje: aviso) { avisoBorrado = nil }
                     }
 
                     if vista == .movimientos {

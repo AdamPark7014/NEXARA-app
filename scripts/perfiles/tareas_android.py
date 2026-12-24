@@ -26,7 +26,7 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
 REUNION = lambda titulo: MODULO("Reuniones") + [
     ("toca", r"^Nueva reunión$"), ("toca", r"^Extraordinaria$"), ("escribe", r"^Título", titulo), ("abajo", r"^Convocar$"), ("ve", titulo)]
 COMPRA = lambda que: MODULO("Almacén") + [
-    ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("ve", que)]
+    ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 
 TAREAS = {
     "qa.campo": [
@@ -37,12 +37,13 @@ TAREAS = {
             ("escribe", r"^¿Por qué la necesitas\?$", "Fijar canaleta"), ("toca", r"^¿Cuándo la regresas\?$"), ("si", r"^(Aceptar|Listo|OK)$"),
             ("abajo", r"^Pedir préstamo$"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
-        ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"[Pp]ermiso"), ("ve", r"Motivo|motivo|Desde")]),
-        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Cerrar mi jornada$"), ("si", r"^(Cerrar jornada|Cerrar mi jornada|Sí, cerrar|Registrar salida)$"), ("toca", r"[Rr]eabrir|[Dd]eshacer|por error"), ("si", r"^(Reabrir|Sí, reabrir|Deshacer)"), ("ve", r"En jornada")]),
+        ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
+        ("Subir la evidencia de una actividad", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^(Foto de inicio|Tomar foto|Evidencias?)"), ("toca", r"^Tomar foto"), ("toca", r"^(Usar esta foto|Enviar esta foto)$"), ("ve", r"1 de \d|Foto de inicio lista|Enviada")]),
+        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), ("toca", r"^(Tomar foto|Capturar)"), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"^Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],
     "qa.soporte": [
         ("Pedir un viático", VIATICO("Pasaje a la bodega")),
-        ("Asignarse una actividad", [("toca", r"^Actividades$"), ("toca", r"^Asignarme una actividad$"), ("ve", r"Crear mi actividad|¿Qué vas a hacer|Título")]),
+        ("Asignarse una actividad", [("toca", r"^Actividades$"), ("toca", r"^Asignarme una actividad$"), ("toca", r"^Operativo$"), ("ve", r"Crear mi actividad|¿Qué")]),
     ],
     "qa.diseno": [
         ("Iniciar una actividad", iniciar("Lámina de accesos")),
@@ -50,11 +51,12 @@ TAREAS = {
     ],
     "operaciones": [
         ("Iniciar una actividad", iniciar("Revisar material")),
-        ("Autorizar un viático", MODULO("Aprobaciones") + [("toca", r"^Autorizar Gasolina"), ("si", r"^(Autorizar|Sí, autorizar)$"), ("no", r"^Autorizar Gasolina")]),
-        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^AN-0001"), ("toca", r"^Aprobar"), ("si", r"^(Aprobar|Sí, aprobar|Confirmar)$"), ("no", r"^AN-0001 · Instalar")]),
+        ("Autorizar un viático", MODULO("Aprobaciones") + [("toca", r"^Autorizar Gasolina"), ("no", r"^Autorizar Gasolina")]),
+        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^AN-0001"), ("toca", r"^Aprobar"), ("no", r"^AN-0001 · Instalar")]),
         ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("ve", r"Probar enlaces")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("ve", r"Taller Roble")]),
         ("Pedir una compra", COMPRA("Canaleta")),
+        ("Abrir un proyecto", MODULO("Proyectos") + [("toca", r"^Nuevo proyecto$|^Nuevo$"), ("toca", r"^Elige el cliente$"), ("toca", r"^Colegio Montebello"), ("escribe", r"^Nombre del proyecto$", "Red del auditorio"), ("abajo", r"^Crear proyecto$"), ("ve", r"Red del auditorio")]),
         ("Convocar una reunión", REUNION("Cierre de obra")),
     ],
     "direccion.operaciones": [
@@ -67,24 +69,27 @@ TAREAS = {
         ("Pedir un viático", VIATICO("Copias de planos")),
     ],
     "lizeth.antonio": [
-        ("Aprobar un vehículo", MODULO("Aprobaciones") + [("toca", r"^Aprobar Chevrolet"), ("si", r"^(Aprobar|Sí, aprobar)$"), ("no", r"^Aprobar Chevrolet")]),
+        ("Aprobar un vehículo", MODULO("Aprobaciones") + [("toca", r"^Aprobar Chevrolet"), ("no", r"^Aprobar Chevrolet")]),
         ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar REQ-")]),
-        ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("ve", r"Ford Ranger")]),
+        ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Agregar$"), ("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("ve", r"Ford Ranger")]),
     ],
     "tere.garcia": [
-        ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("si", r"^(Aprobar|Sí, aprobar)$"), ("no", r"^Aprobar Permiso")]),
+        ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("no", r"^Aprobar Permiso")]),
         ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
+        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$|^Registrar incidencia$"), ("ve", r"[Qq]uién|Persona")]),
         ("Dar de alta a una persona", MODULO("Usuarios") + [("toca", r"^Dar de alta$"), ("ve", r"^Nombre")]),
     ],
     "administracion.ventas": [
         ("Iniciar una cotización asignada", iniciar("Cotizar accesos")),
-        ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("si", r"^(Aprobar|Sí, aprobar)$"), ("no", r"^Aprobar Escalera")]),
+        ("Aprobar una herramienta", MODULO("Aprobaciones") + [("toca", r"^Aprobar Escalera"), ("no", r"^Aprobar Escalera")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Papeleria Sol"), ("abajo", r"^Guardar$"), ("ve", r"Papeleria Sol")]),
         ("Pedir una compra", COMPRA("Patch cord")),
+        ("Empezar una cotización", MODULO("Cotizaciones") + [("toca", r"^Nueva cotización$|^Nueva$"), ("escribe", r"^Qué vas a cotizar$", "Camaras para bodega"), ("abajo", r"^Crear, iniciar y cotizar$"), ("ve", r"Partidas|Cliente|Concepto")]),
+        ("Guardar una factura en borrador", MODULO("Facturación") + [("toca", r"^Nueva factura$|^Nueva$"), ("escribe", r"^Razón social del cliente$", "Taller Roble"), ("toca", r"^Agregar concepto$"), ("ve", r"Descripción|Concepto")]),
     ],
     "gerencia": [
-        ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("si", r"^(Autorizar|Sí, autorizar)$"), ("no", r"^Autorizar Papelería")]),
+        ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
     ],
@@ -95,7 +100,7 @@ TAREAS = {
 }
 
 
-def hallar(patron, ultimo=False, vueltas=5):
+def hallar(patron, ultimo=False, vueltas=9):
     """Busca en lo que se ve y, si no está, baja. Con `ultimo`, el que quede más abajo en la pantalla."""
     antes = None
     for _ in range(vueltas):

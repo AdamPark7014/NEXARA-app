@@ -344,6 +344,14 @@ struct AsistenciaMiDiaView: View {
                     ubicacion
                 }
                 corregir(comoFila: true)
+                NxAgrupadaDivisor()
+                NavigationLink {
+                    AusenciasView().nxBrandNavBar(title: "Vacaciones y permisos")
+                } label: {
+                    NxFilaMaqueta(.dibujo("asistencia"), titulo: "Pedir permiso o vacaciones", subtitulo: "Salir antes, unas horas o varios días")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("asistencia-pedir-permiso")
             }
         }
     }

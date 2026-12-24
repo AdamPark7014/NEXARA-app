@@ -255,7 +255,7 @@ struct ViaticosView: View {
         .nxScreenBackground()
         // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
         // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
-        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || actual == .mios)) {
+        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || actual == .mios || actual == .equipo)) {
             if asignar { asignando = true } else { pidiendo = true }
         }
         .avisoSnackbar($mensaje, abajo: NxSpacing.screenH)

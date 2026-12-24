@@ -162,7 +162,7 @@ describe("una sola burbuja: el asistente primero y tus chats dentro (Adam, 16-12
     estadoAsistente.mockResolvedValue(ENCENDIDO);
     const uno = render(<ChatBurbuja token="t" userId={1} nombre="Ana" sinLeer={0} />);
     expect(await screen.findByTestId("chat")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Chats" }).getAttribute("aria-pressed")).toBe("true");
+    expect((await screen.findByRole("button", { name: "Chats" })).getAttribute("aria-pressed")).toBe("true");
     uno.unmount();
 
     sessionStorage.setItem("nx-chat-burbuja-abierta", "asistente");

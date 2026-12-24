@@ -355,7 +355,7 @@ fun ViaticosScreen(
 
         // Pedir (o asignar): el «+» de la barra, como en iPhone.
         val asignar = enEquipo && state.puedeAsignar
-        if (enEquipo && asignar || actual == Pestana.MIOS) {
+        if (enEquipo || actual == Pestana.MIOS) {
             MoreFab(
                 text = if (asignar) "Asignar viático" else "Pedir viático",
                 onClick = if (asignar) onAsignarViatico else onNuevoViatico,
