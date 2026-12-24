@@ -168,6 +168,12 @@ export const CORE_RECURSOS_PATHS: PageRule[] = [
  */
 export const MIS_RECIBOS_PAGE_PATHS: PageRule[] = ['/erp/recibos-nomina', '/erp/recibos-nomina/**'];
 
+/**
+ * «Mis incidencias» (24-12-2026): cada quien ve lo que le registraron y cuenta su versión; quien lleva gente consulta lo
+ * de ellos. Qué ve cada uno lo decide el API (`me/incidencias`).
+ */
+export const MIS_INCIDENCIAS_PAGE_PATHS: PageRule[] = ['/erp/mis-incidencias', '/erp/mis-incidencias/**'];
+
 /** Vacaciones y permisos: todo el personal pide y ve lo suyo; qué más ve o decide cada quien lo dice el API (`ausencias`). */
 export const AUSENCIAS_PAGE_PATHS: PageRule[] = ['/erp/ausencias'];
 
@@ -208,7 +214,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.ARQUITECTO]: [
     ...SUPERVISION_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/ops/**',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -247,7 +253,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/desempeno/**',
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/erp',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -328,7 +334,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/desempeno/**',
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/erp',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -395,7 +401,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...SUPERVISION_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/erp',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -439,7 +445,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/ops/**',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -471,7 +477,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.ING_CAMPO]: [
     ...SUPERVISION_PAGE_PATHS,
     ...SERVICIOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/ops/**',
     '/ops/chat',
     ...CORE_OLA1_PAGE_PATHS,
@@ -489,7 +495,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.ING_SOPORTE]: [
     ...SUPERVISION_PAGE_PATHS,
     ...SERVICIOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     ...VIDEOVIGILANCIA_CORE_PATHS,
     '/ops/my-activities',
     '/ops/my-activities/**',
@@ -531,7 +537,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...SUPERVISION_PAGE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     ...VIDEOVIGILANCIA_CORE_PATHS,
     '/ops/my-activities',
     '/ops/my-activities/**',
@@ -571,7 +577,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...VENTAS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/crm/**',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -607,7 +613,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     // 07-11: cotiza (`ROLES_QUE_COTIZAN` y la API ya se lo daban; la web lo rebotaba).
     ...COTIZACIONES_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/crm/**',
     ...CLIENTES_CORE_PATHS,
     // 17-11: /crm/projects ahora abre el listado único (maestro OperationalProject).
@@ -625,7 +631,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── LÍDER DISEÑO — Studio + material comercial (CRM) + cuenta ERP ─────
   [ROLES.LIDER_DISENO]: [
     ...SUPERVISION_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     // Daniela también es personal Core: la API ya le da estas páginas (`CORE_OLA1_URL_RULES`)
     // desde dad8869a; sin ellas aquí, la web Core-only le bloqueaba pizarra y asistencias.
     ...CORE_OLA1_PAGE_PATHS,
@@ -647,7 +653,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.DISENADOR]: [
     ...SUPERVISION_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/studio/**',
     '/crm/quotes/**',
     '/crm/products/**',
@@ -671,7 +677,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     // 18-12-2026 (Adam): supervisa «tipo Christian»: qué hace cada quien ahora (solo lectura; espejo de url-matrix).
     '/erp/actividades/ahora',
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/erp',
     '/erp/dashboard',
     '/erp/chat',
@@ -700,7 +706,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...GESTION_VIATICOS_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     // Mesa contable: abrir la cotización que se factura (solo el detalle, sin sumarle el módulo al
     // menú; la API se la deja en lectura) y la ficha del cliente para completar sus datos fiscales.
     '/erp/cotizaciones/*',

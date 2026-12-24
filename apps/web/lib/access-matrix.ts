@@ -726,8 +726,8 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
     group: "Personas", visible: true,
   },
   fines: {
-    id: "fines", panel: PANELS.HR, routePanel: PANELS.ERP, path: "/hr/fines",
-    label: "Multas y sanciones", description: "Sanciones administrativas del personal",
+    id: "fines", panel: PANELS.HR, routePanel: PANELS.ERP, path: "/hr/incidencias",
+    label: "Incidencias y sanciones", description: "Lo que pasó con cada quien y qué procede",
     icon: "⚠️", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.HR_SPECIALIST],
     group: "Personas", visible: true,
   },

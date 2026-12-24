@@ -6,6 +6,12 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { HrService } from './hr.service.js';
 import { HrController } from './hr.controller.js';
 import { IncidenciasPersonalService } from './incidencias/incidencias-personal.service.js';
+import { IncidenciasHechosService } from './incidencias/incidencias-hechos.service.js';
+import { IncidenciasSolasService } from './incidencias/incidencias-solas.service.js';
+import { IncidenciasTableroService } from './incidencias/incidencias-tablero.service.js';
+import { MisIncidenciasController } from './incidencias/mis-incidencias.controller.js';
+import { MeModule } from '../me/me.module.js';
+import { AttendanceModule } from '../attendance/attendance.module.js';
 import { IncidenciasPersonalController } from './incidencias/incidencias-personal.controller.js';
 import { ExpedienteService } from './expediente/expediente.service.js';
 import { ExpedienteController } from './expediente/expediente.controller.js';
@@ -24,10 +30,13 @@ import { ArchivosRhService } from './archivos/archivos-rh.service.js';
 import { ArchivosRhController } from './archivos/archivos-rh.controller.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, AprobacionesModule, NotificationsModule],
+  imports: [PrismaModule, AuthModule, AprobacionesModule, NotificationsModule, MeModule, AttendanceModule],
   providers: [
     HrService,
     IncidenciasPersonalService,
+    IncidenciasHechosService,
+    IncidenciasSolasService,
+    IncidenciasTableroService,
     ExpedienteService,
     PersonalImportService,
     RhAlertasService,
@@ -40,6 +49,7 @@ import { ArchivosRhController } from './archivos/archivos-rh.controller.js';
   controllers: [
     HrController,
     IncidenciasPersonalController,
+    MisIncidenciasController,
     ExpedienteController,
     PersonalImportController,
     RhSolicitudesController,

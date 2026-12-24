@@ -20,25 +20,24 @@ describe("pestañas de Recursos Humanos", () => {
     sesion.user = { id: 2, roleKey: "rh", nombre: "Persona Demo" };
   });
 
-  it("Recursos Humanos ve las seis", () => {
+  it("Recursos Humanos ve las cinco", () => {
     render(<HrModuleRail />);
 
     expect(pestañas()).toEqual([
       "Plantilla",
       "Organigrama",
       "Indicadores",
-      "Multas y sanciones",
-      "Bitácora de incidencias",
+      "Incidencias y sanciones",
       "Prenómina",
     ]);
   });
 
-  it("Coordinación Administrativa no ve las dos secciones que no puede abrir", () => {
+  it("Coordinación Administrativa no ve lo que no puede abrir", () => {
     sesion.user = { id: 3, roleKey: "coord_admin", nombre: "Persona Demo" };
 
     render(<HrModuleRail />);
 
-    expect(pestañas()).toEqual(["Plantilla", "Organigrama", "Indicadores", "Multas y sanciones"]);
+    expect(pestañas()).toEqual(["Plantilla", "Organigrama", "Indicadores"]);
   });
 
   it("marca la sección en la que se está", () => {

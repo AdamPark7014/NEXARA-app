@@ -24,7 +24,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser } from "@/components/UserContext";
-import { sinActividades } from "@/lib/platform-accounts";
+import { sinActividades, sinChecador } from "@/lib/platform-accounts";
 import { useTheme } from "@/components/ThemeContext";
 import CompanySwitcher from "@/components/CompanySwitcher";
 import { cargarContextoAlta } from "@/lib/delegated-users-api";
@@ -227,6 +227,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
   /** «Mis recibos de nómina» vive en el menú de la cuenta, con la cuenta de los que esperan su firma. */
   const puedeRecibos = panel === "erp" && Boolean(user) && canUserAccessPath(user, "/erp/recibos-nomina");
   const puedeAusencias = panel === "erp" && Boolean(user) && canUserAccessPath(user, "/erp/ausencias");
+  const puedeMisIncidencias = panel === "erp" && Boolean(user) && canUserAccessPath(user, "/erp/mis-incidencias") && !sinChecador(user);
   const recibosPorFirmar = useRecibosPendientes(user?.token, puedeRecibos);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [serverNav, setServerNav] = useState<MeNavigation | null>(null);
@@ -1215,6 +1216,20 @@ export default function AppShell({ panel, children }: AppShellProps) {
                   ) : null}
                 </Link>
               ) : null}
+              {puedeMisIncidencias ? (
+                <Link
+                  href="/erp/mis-incidencias"
+                  role="menuitem"
+                  onClick={() => setUserMenuOpen(false)}
+                  className={styles.userMenuItem}
+                  title="Lo que quedó registrado a tu nombre y en qué va"
+                >
+                  <span className={styles.userMenuItemIcon} aria-hidden="true">
+                    <ShellIcon name="alert" size={18} />
+                  </span>
+                  Mis incidencias
+                </Link>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"
@@ -1602,6 +1617,19 @@ export default function AppShell({ panel, children }: AppShellProps) {
                             {recibosPorFirmar}
                           </span>
                         ) : null}
+                      </Link>
+                    ) : null}
+                    {puedeMisIncidencias ? (
+                      <Link
+                        href="/erp/mis-incidencias"
+                        role="menuitem"
+                        onClick={() => setCuentaOpen(false)}
+                        className={styles.userMenuItem}
+                      >
+                        <span className={styles.userMenuItemIcon} aria-hidden="true">
+                          <ShellIcon name="alert" size={18} />
+                        </span>
+                        Mis incidencias
                       </Link>
                     ) : null}
                     <Link
@@ -2002,6 +2030,7 @@ const SLUG_FRASES: Record<string, string> = {
   "cuentas-por-pagar": "Por pagar",
   "cuando-no-este": "Cuando no esté",
   "recibos-nomina": "Mis recibos de nómina",
+  "mis-incidencias": "Mis incidencias",
   "mis-vehiculos": "Mis vehículos",
   ausencias: "Vacaciones y permisos",
 };

@@ -718,7 +718,7 @@ export function adaptModulePresentation(
   }
 
   if (module.id === 'fines') {
-    return { ...module, label: 'Multas y sanciones', description: 'Sanciones administrativas del personal.' };
+    return { ...module, label: 'Incidencias y sanciones', description: 'Lo que pasó con cada quien y qué procede.' };
   }
 
   if (module.id === 'kpis-hr') {

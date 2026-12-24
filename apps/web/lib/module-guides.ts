@@ -405,15 +405,15 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
   'fines': {
     id: 'fines',
-    summary: `Multas y faltas administrativas con estatus de pago canónico.`,
-    audience: `RH / admin.`,
-    how: `Antes 'Pagado' vs 'Pagada' partía reportes; ahora la API normaliza al escribir y tolera historial.`,
+    summary: `Lo que pasó con cada quien (retardos, faltas, herramienta sin entregar) y qué procede.`,
+    audience: `Recursos Humanos decide; un descuento solo lo autoriza Dirección. Cada quien ve las suyas en «Mis incidencias».`,
+    how: `Llegan solas desde Asistencia, Almacén y Actividades. Las leves se quedan en el expediente y a la tercera en 30 días alguien decide.`,
     steps: [
-      `Alta de multa`,
-      `Marca pagada cuando aplique`,
-      `Revisa KPIs de pagadas`,
+      `Abre la que está por decidir y lee la versión de la persona`,
+      `Elige qué procede: registro, amonestación, descuento o cargo por pérdida`,
+      `Si es descuento, Dirección lo autoriza y entra a la nómina de esa semana`,
     ],
-    connects: `hr, employee-payments`,
+    connects: `hr, attendance, erp-almacen, employee-payments`,
   },
   'orgchart': {
     id: 'orgchart',

@@ -71,6 +71,11 @@ export const COMO_SE_DECIDE: Partial<Record<GrupoDecision['clave'], { accion: st
     aprobar: { metodo: 'POST', ruta: 'users/bajas/{id}/aprobar', cuerpo: {} },
     rechazar: { metodo: 'POST', ruta: 'users/bajas/{id}/rechazar', cuerpo: {}, campoMotivo: 'motivo' },
   },
+  incidencias: {
+    accion: 'Autorizar',
+    aprobar: { metodo: 'POST', ruta: 'hr/incidencias/{id}/direccion', cuerpo: { accion: 'autorizar' } },
+    rechazar: { metodo: 'POST', ruta: 'hr/incidencias/{id}/direccion', cuerpo: { accion: 'rechazar' }, campoMotivo: 'motivo' },
+  },
   motivos: {
     accion: 'Aceptar',
     aprobar: { metodo: 'POST', ruta: 'attendance/motivos-aviso/{id}/decidir', cuerpo: { decision: 'aceptar' } },
@@ -330,6 +335,42 @@ export function deOrdenesCompra(filas: any[]): GrupoExtra {
       monto: Number(o.totalAmount) || null,
       fecha: iso(o.createdAt),
       href: `/erp/procurement?tab=orders&id=${o.id}`,
+      aprobable: true,
+    })),
+  ];
+}
+
+/**
+ * Lo que espera por una incidencia: a RH, las que nadie ha decidido (se abren, porque hay que leer qué pasó); a dirección,
+ * los descuentos propuestos. El día no trabajado lo calcula la nómina al autorizar.
+ */
+export function deIncidencias(filas: any[], papel: 'DIRECCION' | 'RH' | null): GrupoExtra {
+  if (papel !== 'DIRECCION') {
+    return [
+      { clave: 'incidencias', titulo: 'Incidencias por decidir', importe: null, href: '/erp/hr/incidencias?ver=POR_DECIDIR' },
+      filas.map((f) => ({
+        id: f.id,
+        titulo: f.concepto,
+        detalle: juntar(dia(f.fecha), f.version ? 'Ya escribió su versión' : f.versionPedidaAt ? 'Se le pidió su versión' : null),
+        persona: nombre(f.user),
+        monto: null,
+        fecha: iso(f.createdAt),
+        href: `/erp/hr/incidencias?id=${f.id}`,
+        aprobable: false,
+      })),
+    ];
+  }
+  const total = filas.reduce((s, x) => s + (num(x.montoPropuesto) ?? 0), 0);
+  return [
+    { clave: 'incidencias', titulo: 'Descuentos por autorizar', importe: total || null, href: '/erp/hr/incidencias?ver=CON_DIRECCION' },
+    filas.map((f) => ({
+      id: f.id,
+      titulo: f.concepto,
+      detalle: juntar(f.causaDescuento === 'DIA_NO_TRABAJADO' ? `El ${dia(f.fecha)} no trabajó: se descuenta ese día` : 'Adeudo', f.decisionNota),
+      persona: nombre(f.user),
+      monto: num(f.montoPropuesto),
+      fecha: iso(f.decididaAt),
+      href: `/erp/hr/incidencias?id=${f.id}`,
       aprobable: true,
     })),
   ];

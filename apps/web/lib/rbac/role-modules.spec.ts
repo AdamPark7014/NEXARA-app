@@ -542,7 +542,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-videovigilancia',
     'expenses-admin',
     'exports',
-    'fines',
     'hr',
     'kb',
     'kpis-equipo',
@@ -997,7 +996,7 @@ const MIN_MODULES: Partial<Record<RoleKey, number>> = {
   arquitecto: 40,
   dir_admin: 45,
   dir_operaciones: 55,
-  coord_admin: 35,
+  coord_admin: 34, // sin «Incidencias y sanciones» (24-12-2026): la API ya le negaba las multas y abre el tablero de RH
   lider_diseno: 18,
   disenador: 17,
   ceo: 90,

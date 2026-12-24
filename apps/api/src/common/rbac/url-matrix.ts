@@ -590,6 +590,12 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/me/recibos-nomina', methods: ['GET'], scope: 'read' },
   { path: '/api/me/recibos-nomina/**', methods: ['GET'], scope: 'read' },
   { path: '/api/me/recibos-nomina/*/firmar', methods: ['POST'], scope: 'write' },
+  // Mis incidencias (24-12-2026): cada quien ve las suyas y escribe su versión; su jefe consulta las de su gente. Lo
+  // decide `IncidenciasTableroService`, no la matriz.
+  { path: '/erp/mis-incidencias', scope: 'read' },
+  { path: '/api/me/incidencias', methods: ['GET'], scope: 'read' },
+  { path: '/api/me/incidencias/*', methods: ['GET'], scope: 'read' },
+  { path: '/api/me/incidencias/*/version', methods: ['POST'], scope: 'write' },
   // Llamadas y videollamadas (16-12-2026): todo el personal llama y contesta, como el chat. Cada quien ve solo las
   // suyas; la config y las cuentas clave las cambia dirección (`esDireccion` en el servicio). `StaffOnlyGuard`
   // deja fuera al portal del cliente, que tiene sus propias rutas.

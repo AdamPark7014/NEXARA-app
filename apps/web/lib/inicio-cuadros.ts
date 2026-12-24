@@ -143,6 +143,10 @@ export function regresoDeCuadros(
   // La ficha del cliente final es de Comercial: regresa a su lista, no a Operativo.
   if (/^\/erp\/operativo\/clientes\/\d+/.test(pathname ?? "")) return { href: "/erp/operativo?area=comercial&vista=clientes", label: "Clientes finales", alInicio: false };
   const ruta = String(pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+  // Las hojas y las multas de antes se abren desde Incidencias; la propia, desde su lista.
+  if (/^\/erp\/mis-incidencias\/\d+$/.test(ruta)) return { href: "/erp/mis-incidencias", label: "Mis incidencias", alInicio: false };
+  const incidencias = /^\/erp\/hr\/(fines|medidas|cargos-perdida)(\/|$)/.test(ruta) ? modulos.find((m) => m.url === "/erp/hr/incidencias") : undefined;
+  if (incidencias) return { href: incidencias.url, label: incidencias.label, alInicio: false };
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
   const padre = modulos
     .filter((m) => m.url && ruta.startsWith(`${m.url}/`))
@@ -180,6 +184,7 @@ export const FRASE_DE_MODULO: Readonly<Record<string, string>> = {
   "erp-organigrama": "Quién reporta a quién",
   orgchart: "Quién reporta a quién",
   approvals: "Lo que esperas decidir",
+  fines: "Qué pasó y qué procede",
   chat: "Equipo y clientes",
   settings: "Parámetros",
 };

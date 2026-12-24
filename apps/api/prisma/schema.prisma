@@ -3921,6 +3921,12 @@ enum NotificationType {
   /// Alguien pide corregir algo que ya no puede deshacer solo (24-12-2026), y la respuesta.
   CORRECCION_SOLICITADA
   CORRECCION_RESUELTA
+  /// RH pide la versión de la persona antes de decidir una incidencia (24-12-2026), la respuesta y cómo quedó.
+  INCIDENCIA_VERSION_PEDIDA
+  INCIDENCIA_VERSION_RECIBIDA
+  INCIDENCIA_RESUELTA
+  /// Resumen para RH: incidencias que llegaron solas y esperan decisión.
+  INCIDENCIAS_POR_DECIDIR
 }
 
 model Notification {
@@ -9870,19 +9876,48 @@ model IncidenciaPersonal {
   estado           EstadoIncidenciaPersonal  @default(REGISTRADA)
   semanaNomina     String?                   @db.VarChar(20)
   nominaDescuentoId Int?
-  creadoPorId      Int
+  /// null = llegó sola.
+  creadoPorId      Int?
   createdAt        DateTime                  @default(now())
   updatedAt        DateTime                  @updatedAt
+  /// Quién la levantó: RH | ASISTENCIA | ALMACEN | ACTIVIDADES (24-12-2026).
+  origen           String                    @default("RH") @db.VarChar(12)
+  /// Qué pasó cuando llegó sola: RETARDO | SIN_CHECADA | UNIFORME | HERRAMIENTA_TARDE | NO_CUMPLIDA.
+  asunto           String?                   @db.VarChar(20)
+  /// Una sola por hecho (`SIN_CHECADA:12:2026-12-24`, `HERRAMIENTA_TARDE:345`).
+  clave            String?                   @db.VarChar(80)
+  referenciaId     Int?
+  /// Qué procede: SOLO_REGISTRO | LLAMADA_ATENCION | DESCUENTO | JUSTIFICADA | SIN_EFECTO; null = por decidir.
+  decision         String?                   @db.VarChar(20)
+  decisionNota     String?                   @db.VarChar(500)
+  /// null con decisión = la puso el sistema (regla de reincidencia, o se corrigió en su módulo).
+  decididaPorId    Int?
+  decididaAt       DateTime?
+  medidaId         Int?
+  /// Descuento propuesto; pasa a `monto` hasta que dirección lo autoriza.
+  montoPropuesto   Decimal?                  @db.Decimal(12, 2)
+  /// DIA_NO_TRABAJADO | ADEUDO (lo permitido por el art. 110 LFT; una pérdida va por `CargoPorPerdida`).
+  causaDescuento   String?                   @db.VarChar(20)
+  /// PENDIENTE | AUTORIZADO
+  direccion        String?                   @db.VarChar(12)
+  direccionPorId   Int?
+  direccionAt      DateTime?
+  /// La versión de la persona, antes de decidir.
+  versionPedidaAt  DateTime?
+  version          String?                   @db.Text
+  versionAt        DateTime?
 
   company         CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Restrict)
   user            User           @relation("IncidenciaPersonalUser", fields: [userId], references: [id])
   autorizadoPor   User?          @relation("IncidenciaAutorizadaPor", fields: [autorizadoPorId], references: [id], onDelete: SetNull)
-  creadoPor       User           @relation("IncidenciaCreadaPor", fields: [creadoPorId], references: [id])
+  creadoPor       User?          @relation("IncidenciaCreadaPor", fields: [creadoPorId], references: [id], onDelete: SetNull)
   nominaDescuento NominaDescuento? @relation(fields: [nominaDescuentoId], references: [id], onDelete: SetNull)
 
+  @@unique([companyId, clave])
   @@index([companyId, semanaNomina])
   @@index([companyId, userId])
   @@index([companyId, tipo])
+  @@index([companyId, fecha])
   @@index([nominaDescuentoId])
   @@map("incidencias_personal")
 }

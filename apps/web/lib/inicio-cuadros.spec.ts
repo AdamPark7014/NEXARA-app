@@ -84,6 +84,11 @@ describe("Inicio de cuadros", () => {
     // Sin módulo a la vista (no lo lleva su rol), al Inicio.
     expect(regresoDeCuadros("/erp/cotizaciones/7", modulos).alInicio).toBe(true);
     expect(regresoDeCuadros(null, modulos).alInicio).toBe(true);
+    // Las hojas y las multas de antes se abren desde Incidencias; la propia, desde su lista.
+    const rh = [...modulos, { url: "/erp/hr", label: "Plantilla" }, { url: "/erp/hr/incidencias", label: "Incidencias y sanciones" }];
+    expect(regresoDeCuadros("/erp/hr/medidas", rh)).toEqual({ href: "/erp/hr/incidencias", label: "Incidencias y sanciones", alInicio: false });
+    expect(regresoDeCuadros("/erp/hr/12", rh).label).toBe("Plantilla");
+    expect(regresoDeCuadros("/erp/mis-incidencias/12", modulos).href).toBe("/erp/mis-incidencias");
   });
 
   it("agrupa los módulos por familia, como la app, y los busca sin acentos", () => {

@@ -30,6 +30,7 @@ import { AiModule } from '../ai/ai.module.js';
     MotivosAvisoService,
   ],
   // El GPS de jornada completa con su primer punto la entrada que llegó sin ubicación.
-  exports: [AttendanceService],
+  // Incidencias justifica una falta con la misma regla y los mismos avisos que Asistencia.
+  exports: [AttendanceService, AttendanceJustificationsService],
 })
 export class AttendanceModule {}

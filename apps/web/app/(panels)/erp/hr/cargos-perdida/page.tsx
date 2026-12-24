@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUser } from "@/components/UserContext";
 import { apiRequest } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
+import { abrirIncidencia, cuandoFue } from "@/lib/incidencias-rh";
 import { ETIQUETAS_RH } from "@/lib/hr-etiquetas";
 import { contar } from "@/lib/plural";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
@@ -51,6 +52,28 @@ export default function CargosPerdidaPage() {
     descargo: "",
     evidenciaUrl: "",
   });
+  /** La incidencia de la que nace el cargo (`?incidencia=`): trae a la persona, los hechos y su versión. */
+  const [origen, setOrigen] = useState<{ id: number; dice: string } | null>(null);
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("incidencia"));
+    if (!token || !permitido || !Number.isSafeInteger(id) || id <= 0) return;
+    let vivo = true;
+    abrirIncidencia(token, id, "rh")
+      .then((d) => {
+        if (!vivo) return;
+        setOrigen({ id, dice: `${d.titulo} · ${d.persona.nombre} · ${cuandoFue(d.fecha)}` });
+        setForm((f) => ({
+          ...f,
+          userId: f.userId || String(d.persona.id),
+          hechos: f.hechos || [d.titulo, ...d.hechos.map((h) => [h.dia, h.titulo, h.texto].filter(Boolean).join(", "))].join(". "),
+          descargo: f.descargo || (d.version?.texto ?? ""),
+        }));
+      })
+      .catch((e) => vivo && setError(formatApiError(e, "No se pudo abrir la incidencia.")));
+    return () => {
+      vivo = false;
+    };
+  }, [token, permitido]);
 
   const auth = useCallback(
     (path: string, init?: RequestInit) =>
@@ -113,12 +136,14 @@ export default function CargosPerdidaPage() {
           montoTotal: Number(form.montoTotal),
           hechos: form.hechos,
           actividadId: form.actividadId ? Number(form.actividadId) : undefined,
+          incidenciaId: origen?.id,
           descargo: form.descargo,
           evidenciaUrl: form.evidenciaUrl || undefined,
         }),
       });
       if (!res.ok) throw new Error(await res.text());
       setOk("Cargo por pérdida (multa interna) registrado en borrador. Sube la conformidad firmada.");
+      setOrigen(null);
       setForm({ userId: "", montoTotal: "", hechos: "", actividadId: "", descargo: "", evidenciaUrl: "" });
       await cargar();
     } catch (e) {
@@ -137,7 +162,7 @@ export default function CargosPerdidaPage() {
   if (!token) return <Alert tone="info">Inicia sesión para continuar.</Alert>;
   if (!permitido) return <Alert tone="danger" role="alert">Solo RH o dirección pueden consultar esta información.</Alert>;
   const faltaParaRegistrar =
-    !form.userId || form.hechos.trim().length < 10 || !form.actividadId || !form.evidenciaUrl.trim() || !form.descargo.trim() || Number(form.montoTotal) <= 0;
+    !form.userId || form.hechos.trim().length < 10 || (!form.actividadId && !origen) || !form.evidenciaUrl.trim() || !form.descargo.trim() || Number(form.montoTotal) <= 0;
   return (
     <div className={s.page}>
       <PageHeader
@@ -188,6 +213,11 @@ export default function CargosPerdidaPage() {
       <Card>
         <CardHead title="Registrar cargo" subtitle="Queda en borrador hasta que subas la conformidad firmada y lo mandes a dirección." />
         <div className={s.form}>
+          {origen ? (
+            <div className={s.ancho}>
+              <Alert tone="info">De la incidencia: {origen.dice}. Queda ligado a ella.</Alert>
+            </div>
+          ) : null}
           <Field label="Persona" required>
             <Select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
               <option value="">Elige…</option>
@@ -202,7 +232,7 @@ export default function CargosPerdidaPage() {
               <Textarea rows={4} value={form.hechos} onChange={(e) => setForm({ ...form, hechos: e.target.value })} />
             </Field>
           </div>
-          <Field label="Número de la actividad" required hint="El número que aparece en la dirección de la actividad, por ejemplo 482.">
+          <Field label="Número de la actividad" required={!origen} optional={Boolean(origen)} hint="El número que aparece en la dirección de la actividad, por ejemplo 482.">
             <Input inputMode="numeric" value={form.actividadId} onChange={(e) => setForm({ ...form, actividadId: e.target.value })} />
           </Field>
           <Field label="Evidencia" required hint={form.evidenciaUrl ? "Evidencia guardada. Puedes cambiarla." : "La foto del daño o el documento."}>

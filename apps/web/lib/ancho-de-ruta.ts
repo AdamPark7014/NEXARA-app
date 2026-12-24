@@ -16,6 +16,7 @@ const EN_COLUMNA: readonly string[] = [
   "/erp/documentos",
   "/erp/supervision",
   "/erp/hr/incidencias",
+  "/erp/mis-incidencias",
   "/erp/hr/fines",
   "/erp/approvals",
   "/erp/contabilidad",

@@ -18,8 +18,8 @@ describe("pestañas que unen Personas", () => {
 
   it("Incidencias y sanciones en un solo lugar", () => {
     permitidos = new Set(["hr", "fines"]);
-    render(<PestanasPersonas grupo="incidencias" activa="bitacora" />);
-    expect(screen.getByRole("link", { name: "Multas y sanciones" }).getAttribute("href")).toBe("/erp/hr/fines");
+    render(<PestanasPersonas grupo="incidencias" activa="incidencias" />);
+    expect(screen.getByRole("link", { name: "Multas de antes" }).getAttribute("href")).toBe("/erp/hr/fines");
   });
 
   it("si solo puede abrir una, no pinta pestañas", () => {

@@ -21,7 +21,7 @@ const NOMBRE: Readonly<Record<string, string>> = {
   "erp-videovigilancia": "Diseño de cámaras",
   "employee-payments": "Nómina y pagos",
   invoicing: "Facturar",
-  fines: "Sanciones",
+  fines: "Incidencias",
 };
 
 const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();

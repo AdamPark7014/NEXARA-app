@@ -2,6 +2,7 @@ import { PERMISSIONS } from '../common/permissions.js';
 import { checkUrlAccess } from '../common/rbac/url-matrix.js';
 import type { RoleKey } from '../common/rbac/roles.v2.js';
 import { esContadora, esGestora } from '../gestion-viaticos/gestion-viaticos.helpers.js';
+import { papelEnIncidencias } from '../hr/incidencias/incidencias-reglas.js';
 
 /**
  * Un módulo sale en el menú solo si quien entra puede LEER su lista (07-12-2026).
@@ -83,8 +84,18 @@ export const LECTURA_POR_MODULO: LecturaDeModulo[] = [
     fuente: 'UsersController.listRoles',
   },
   {
-    pagina: '/erp/hr/fines',
+    // «Incidencias y sanciones» en la web abre el tablero, no la tabla de multas de antes (24-12-2026). Las apps siguen
+    // en la suya hasta que lo lleven.
+    pagina: '/erp/hr/incidencias',
     web: ['fines'],
+    app: [],
+    url: '/api/hr/incidencias/tablero',
+    fuente: 'IncidenciasPersonalController.verTablero',
+    regla: (quien) => papelEnIncidencias(quien) !== null,
+  },
+  {
+    pagina: '/erp/hr/fines',
+    web: [],
     app: ['fines'],
     url: '/api/fines',
     fuente: 'FinesController.findAll',
