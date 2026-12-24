@@ -11,43 +11,63 @@ import {
   crearClienteFinal,
   hoyMexico,
   listarAsignables,
+  archivarClienteFinal,
   listarClientesFinales,
+  parecidosDeClienteFinal,
+  type ClienteFinalParecido,
   type PersonaAsignable,
   type TipoOperativo,
 } from "@/lib/operativo-api";
-import s from "../operativo.module.css";
+import AvisoParecido from "./AvisoParecido";
+import s from "./formularios.module.css";
 
 const NUEVO = "__nuevo__";
 
 /** Alta de una venta suelta (comercial) o de una tarea interna. Solo lo indispensable; lo demás se llena en la actividad. */
-export default function NuevaActividad({ tipo, onCerrar, onCreada }: { tipo: TipoOperativo; onCerrar: () => void; onCreada: () => void }) {
+export default function NuevaActividad({
+  tipo,
+  cliente,
+  onCerrar,
+  onCreada,
+}: {
+  tipo: TipoOperativo;
+  /** Desde la ficha de un cliente: ya viene elegido. */
+  cliente?: { id: number; nombre: string };
+  onCerrar: () => void;
+  onCreada: () => void;
+}) {
   const { token, user } = useUser();
   const comercial = tipo === "comercial";
   const [titulo, setTitulo] = useState("");
-  const [clienteId, setClienteId] = useState<string>("");
+  const [clienteId, setClienteId] = useState<string>(cliente ? String(cliente.id) : "");
   const [clienteNuevo, setClienteNuevo] = useState("");
   const [responsableId, setResponsableId] = useState<string>(user?.id ? String(user.id) : "");
   const [fecha, setFecha] = useState(hoyMexico());
   const [nota, setNota] = useState("");
-  const [personas, setPersonas] = useState<PersonaAsignable[]>([]);
-  const [clientes, setClientes] = useState<Array<{ id: number; nombre: string }>>([]);
+  const [personas, setPersonas] = useState<PersonaAsignable[] | null>(null);
+  const [clientes, setClientes] = useState<Array<{ id: number; nombre: string }>>(cliente ? [cliente] : []);
+  const [parecidos, setParecidos] = useState<ClienteFinalParecido[] | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
     listarAsignables(token)
-      .then(setPersonas)
+      .then((lista) => {
+        setPersonas(lista);
+        // Quien no lleva actividades propias (no viene en la lista) tiene que elegir a alguien.
+        if (lista.length) setResponsableId((id) => (lista.some((x) => String(x.id) === id) ? id : ""));
+      })
       .catch(() => setPersonas([]));
     if (comercial)
       listarClientesFinales(token)
         .then((c) => setClientes(c.map(({ id, nombre }) => ({ id, nombre }))))
-        .catch(() => setClientes([]));
+        .catch(() => setError("No se pudo traer la lista de clientes finales. Cierra y vuelve a abrir."));
   }, [token, comercial]);
 
   // Sin lista de personas (no gestionas actividades) la venta o la tarea es tuya.
   const yo = user?.id ? { id: user.id, nombre: "Yo" } : null;
-  const opcionesPersona = personas.length ? personas : yo ? [yo] : [];
+  const opcionesPersona = personas === null ? [] : personas.length ? personas : yo ? [yo] : [];
 
   const falta =
     titulo.trim().length < 4
@@ -56,21 +76,43 @@ export default function NuevaActividad({ tipo, onCerrar, onCreada }: { tipo: Tip
         ? "elige el cliente final"
         : comercial && clienteId === NUEVO && clienteNuevo.trim().length < 2
           ? "escribe el nombre del cliente"
-          : !responsableId
-            ? "elige quién la lleva"
-            : !fecha
-              ? "pon la fecha"
-              : null;
+          : personas === null
+            ? "espera a que cargue quién la puede llevar"
+            : !responsableId
+              ? "elige quién la lleva"
+              : !fecha
+                ? "pon la fecha"
+                : null;
 
-  const guardar = async () => {
-    if (!token || falta) return;
+  /** `usar`: el que ya existía en lugar del nuevo. `aunque`: se parece a otro, pero es otro. */
+  const guardar = async ({ usar, aunque = false }: { usar?: ClienteFinalParecido; aunque?: boolean } = {}) => {
+    if (!token || falta || guardando) return;
     setGuardando(true);
     setError(null);
     try {
       let clienteFinalId: number | null = null;
       if (comercial) {
-        clienteFinalId = clienteId === NUEVO ? (await crearClienteFinal(token, { nombre: clienteNuevo.trim() })).id : Number(clienteId);
-        if (clienteId === NUEVO) setClienteId(String(clienteFinalId));
+        let elegido = clienteId === NUEVO ? null : { id: Number(clienteId), nombre: "" };
+        if (!elegido) {
+          const nombre = clienteNuevo.trim();
+          if (usar) {
+            if (usar.archivado) await archivarClienteFinal(token, usar.id, false);
+            elegido = usar;
+          } else {
+            const hay = aunque ? [] : await parecidosDeClienteFinal(token, { nombre }).catch(() => []);
+            if (hay.length) {
+              setParecidos(hay);
+              return;
+            }
+            elegido = await crearClienteFinal(token, { nombre });
+          }
+          // Si la venta falla, el cliente ya quedó: al reintentar no se da de alta otra vez.
+          const listo = elegido;
+          setClientes((c) => (c.some((x) => x.id === listo.id) ? c : [listo, ...c]));
+          setClienteId(String(listo.id));
+          setParecidos(null);
+        }
+        clienteFinalId = elegido.id;
       }
       const r = await crearActividadOperativa(token, {
         tipo,
@@ -98,7 +140,7 @@ export default function NuevaActividad({ tipo, onCerrar, onCreada }: { tipo: Tip
         <>
           {falta ? <span className={s.pista}>Falta: {falta}</span> : <span className={s.pista} />}
           <Button onClick={onCerrar}>Cancelar</Button>
-          <Button variant="primary" loading={guardando} disabled={Boolean(falta) || guardando} onClick={() => void guardar()}>
+          <Button variant="primary" loading={guardando} disabled={Boolean(falta) || Boolean(parecidos)} onClick={() => void guardar()}>
             {comercial ? "Crear venta" : "Crear tarea"}
           </Button>
         </>
@@ -121,7 +163,7 @@ export default function NuevaActividad({ tipo, onCerrar, onCreada }: { tipo: Tip
       {comercial ? (
         <>
           <Field label="Cliente final" required>
-            <Select value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
+            <Select value={clienteId} onChange={(e) => (setParecidos(null), setClienteId(e.target.value))}>
               <option value="">Elige un cliente</option>
               <option value={NUEVO}>+ Cliente nuevo</option>
               {clientes.map((c) => (
@@ -133,15 +175,23 @@ export default function NuevaActividad({ tipo, onCerrar, onCreada }: { tipo: Tip
           </Field>
           {clienteId === NUEVO ? (
             <Field label="Nombre del cliente nuevo" required hint="El teléfono y el correo se agregan después en su ficha.">
-              <Input value={clienteNuevo} maxLength={160} onChange={(e) => setClienteNuevo(e.target.value)} />
+              <Input value={clienteNuevo} maxLength={200} onChange={(e) => (setParecidos(null), setClienteNuevo(e.target.value))} />
             </Field>
+          ) : null}
+          {parecidos ? (
+            <AvisoParecido
+              parecidos={parecidos}
+              ocupado={guardando}
+              onUsar={(p) => void guardar({ usar: p })}
+              onCrearOtro={() => void guardar({ aunque: true })}
+            />
           ) : null}
         </>
       ) : null}
       <div className={s.dosCampos}>
         <Field label="Quién la lleva" required>
-          <Select value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
-            <option value="">Elige</option>
+          <Select value={personas === null ? "" : responsableId} disabled={personas === null} onChange={(e) => setResponsableId(e.target.value)}>
+            <option value="">{personas === null ? "Cargando…" : "Elige"}</option>
             {opcionesPersona.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.id === user?.id && p.nombre !== "Yo" ? `${p.nombre} (yo)` : p.nombre}

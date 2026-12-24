@@ -6,6 +6,7 @@ import { isValidElement, useEffect, useRef, useState, type ComponentType, type C
 import { createPortal } from "react-dom";
 import ModuloTile from "@/components/ui/ModuloTile";
 import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
+import { useAreaActiva } from "@/lib/area-activa";
 import { moduloDeRuta } from "@/lib/modulo-de-ruta";
 import { rotuloDeRuta } from "@/lib/rotulo-de-ruta";
 import s from "./base.module.css";
@@ -79,7 +80,10 @@ export function PageHead({
   const crumbs = Array.isArray(breadcrumbs) && !isValidElement(breadcrumbs) ? (breadcrumbs as PageHeadCrumb[]) : null;
   // Cada pantalla de módulo lleva el mosaico y la tinta de su módulo (dirección v2); el hero y lo que no es de ningún módulo, no.
   const ruta = usePathnameSeguro();
-  const moduloId = moduloDeRuta(ruta);
+  const deLaRuta = moduloDeRuta(ruta);
+  // Comercial y Operativo comparten dirección: el ícono es el del área que la pantalla anunció.
+  const areaActiva = useAreaActiva();
+  const moduloId = deLaRuta === "erp-operativo" && areaActiva?.clave === "comercial" ? areaActiva.clave : deLaRuta;
   // «Recursos · Vehículos»: lo dice la ruta. El `eyebrow` de la página cuenta donde no hay módulo o cuando lleva un enlace para volver.
   const rotulo = area ?? (isValidElement(eyebrow) ? eyebrow : (rotuloDeRuta(ruta) ?? eyebrow));
   const hayAcciones = Boolean(tertiaryActions || secondaryActions || actions || primaryAction);

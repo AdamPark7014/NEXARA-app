@@ -8,7 +8,7 @@ describe('OperativoService.resumen', () => {
       salesLead: { count: jest.fn().mockResolvedValue(4) },
     };
     const r = await new OperativoService(prisma as never).resumen(1);
-    expect(r).toEqual({ comercialAbiertas: 3, tareasAbiertas: 2, clientesFinales: 9, prospectos: 4 });
+    expect(r).toEqual({ comercialAbiertas: 3, tareasAbiertas: 2, clientesFinales: 9, clientesArchivados: 9, prospectos: 4 });
     expect(prisma.salesLead.count).toHaveBeenCalledWith({ where: { companyId: 1, status: { in: ['NEW', 'NURTURING', 'QUALIFIED'] } } });
   });
 });

@@ -281,8 +281,8 @@ export function remapLegacySlugs(pathname: string): string {
   }
   // Recursos de Core en español: sin el atajo, los alias `almacen`→`warehouse`,
   // `herramientas`→`tools`, `vehiculos`→`vehicles` y el remapeo de `organigrama` los sacaban
-  // de su página (308 a rutas de OPS/RH que en Core rebotan).
-  if (/^\/erp\/(almacen|vehiculos|organigrama)(\/|$)/.test(pathname)) {
+  // de su página (308 a rutas de OPS/RH que en Core rebotan). `operativo/clientes/12` es la ficha del cliente final.
+  if (/^\/erp\/(almacen|vehiculos|organigrama|operativo)(\/|$)/.test(pathname)) {
     return pathname;
   }
 

@@ -48,6 +48,8 @@ describe('normalizeLegacyPath · bookmarks viejos → ruta canónica', () => {
   it('Documentos de Core se queda en /erp/documentos (no se traduce a la ruta retirada)', () => {
     expect(normalizeLegacyPath('/erp/documentos')).toBe('/erp/documentos');
     expect(normalizeLegacyPath('/erp/documentos/12')).toBe('/erp/documentos/12');
+    // La ficha del cliente final: `clientes` se volvía `clients` y no abría.
+    expect(normalizeLegacyPath('/erp/operativo/clientes/12')).toBe('/erp/operativo/clientes/12');
     expect(normalizeLegacyPath('/erp/documentos/nuevo')).toBe('/erp/documentos/nuevo');
   });
 

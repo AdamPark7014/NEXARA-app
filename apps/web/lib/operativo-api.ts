@@ -25,7 +25,7 @@ export type ActividadOperativa = {
   cotizacion: { id: number; folio: string; total: number; estado: string } | null;
 };
 
-export type ResumenOperativo = { comercialAbiertas: number; tareasAbiertas: number; clientesFinales: number; prospectos?: number };
+export type ResumenOperativo = { comercialAbiertas: number; tareasAbiertas: number; clientesFinales: number; clientesArchivados?: number; prospectos?: number };
 
 export type ClienteFinalFila = {
   id: number;
@@ -37,7 +37,14 @@ export type ClienteFinalFila = {
   updatedAt: string;
   ventas: number;
   cotizaciones: number;
+  /** Lo más reciente con él. Las cotizaciones que esta persona no puede ver no cuentan. */
+  ultimo?: UltimoMovimiento | null;
 };
+
+export type UltimoMovimiento = { que: "venta" | "cotizacion"; fecha: string; estado: string };
+
+/** Uno que ya existe y se parece al que se quiere dar de alta. */
+export type ClienteFinalParecido = { id: number; nombre: string; contacto: string | null; archivado: boolean; porque: string; seguro: boolean };
 
 export type ClienteFinalFicha = {
   id: number;
@@ -48,9 +55,21 @@ export type ClienteFinalFicha = {
   rfc: string | null;
   notas: string | null;
   archivadoAt: string | null;
-  actividades: Array<{ id: number; anNumber: string | null; titulo: string; estatus: string; abierta: boolean; fechaEntregaEsperada: string | null; responsable: PersonaCorta | null }>;
-  cotizaciones: Array<{ id: number; quoteNumber: string; projectName: string | null; status: string; total: number; issueDate: string | null }>;
-  documentos: Array<{ id: number; folio: string; titulo: string; tipo: string; estado: string; createdAt: string }>;
+  createdAt: string;
+  actividades: Array<{
+    id: number;
+    anNumber: string | null;
+    titulo: string;
+    estatus: string;
+    abierta: boolean;
+    /** `false`: cancelada. Se ve, pero no cuenta como venta. */
+    cuenta?: boolean;
+    fechaEntregaEsperada: string | null;
+    fechaFinalizacion?: string | null;
+    responsable: PersonaCorta | null;
+  }>;
+  cotizaciones: Array<{ id: number; quoteNumber: string; projectName: string | null; status: string; total: number; issueDate: string | null; sentAt?: string | null }>;
+  documentos: Array<{ id: number; folio: string; titulo: string; tipo: string; estado: string; createdAt: string; emitidoAt?: string | null }>;
 };
 
 export type ClienteFinalDatos = { nombre: string; contacto?: string; telefono?: string; correo?: string; rfc?: string; notas?: string };
@@ -84,6 +103,9 @@ export const listarClientesFinales = (token: string, f: { buscar?: string; archi
   erpFetch<ClienteFinalFila[]>(`operativo/clientes${qs({ buscar: f.buscar?.trim(), archivados: f.archivados ? "1" : undefined })}`, token);
 
 export const obtenerClienteFinal = (token: string, id: number) => erpFetch<ClienteFinalFicha>(`operativo/clientes/${id}`, token);
+
+export const parecidosDeClienteFinal = (token: string, f: { nombre: string; rfc?: string }) =>
+  erpFetch<ClienteFinalParecido[]>(`operativo/clientes/parecidos${qs({ nombre: f.nombre.trim(), rfc: f.rfc?.trim() })}`, token);
 
 export const crearClienteFinal = (token: string, datos: ClienteFinalDatos) =>
   erpFetch<{ id: number; nombre: string }>("operativo/clientes", token, { method: "POST", body: JSON.stringify(datos) });
@@ -199,4 +221,38 @@ export function diaCorto(iso: string): string {
   const f = new Date(iso);
   if (Number.isNaN(f.getTime())) return "";
   return new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" }).format(f).replace(/\./g, "");
+}
+
+const COTIZACION_EN_PALABRAS: Record<string, string> = {
+  DRAFT: "cotización en borrador",
+  SENT: "cotización enviada",
+  APPROVED: "cotización ganada",
+  REJECTED: "cotización perdida",
+  EXPIRED: "cotización vencida",
+};
+
+/** «última venta 12 dic», «cotización enviada 10 dic»: lo más reciente, dicho en su renglón. */
+export function loUltimo(u: UltimoMovimiento | null | undefined): string | null {
+  if (!u) return null;
+  return `${u.que === "venta" ? "última venta" : (COTIZACION_EN_PALABRAS[u.estado] ?? "cotización")} ${diaCorto(u.fecha)}`;
+}
+
+/** «desde octubre», y con el año si no es este. */
+export function desdeCuando(iso: string, ahora = new Date()): string {
+  const f = new Date(iso);
+  if (Number.isNaN(f.getTime())) return "";
+  const parte = (o: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat("es-MX", { ...o, timeZone: "America/Mexico_City" }).format(d);
+  const mes = parte({ month: "long" }, f);
+  const anio = parte({ year: "numeric" }, f);
+  return anio === parte({ year: "numeric" }, ahora) ? `desde ${mes}` : `desde ${mes} de ${anio}`;
+}
+
+const TITULOS = new Set(["dr", "dra", "lic", "ing", "arq", "sr", "sra", "de", "del", "la", "las", "el", "los", "y"]);
+
+/** Dos letras para su cuadro: «Consultorio Dra. Méndez» → CM. */
+export function iniciales(nombre: string): string {
+  const todas = nombre.trim().split(/\s+/).filter(Boolean);
+  const utiles = todas.filter((p) => !TITULOS.has(p.toLowerCase().replace(/\./g, "")));
+  const p = utiles.length ? utiles : todas;
+  return (p.length > 1 ? p[0][0] + p[1][0] : (p[0] ?? "").slice(0, 2)).toUpperCase();
 }

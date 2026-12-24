@@ -140,6 +140,8 @@ export function regresoDeCuadros(
   modulos: ReadonlyArray<{ url: string; label: string }>,
 ): RegresoDeCuadros {
   const inicio: RegresoDeCuadros = { href: INICIO_DE_CUADROS, label: "Inicio", alInicio: true };
+  // La ficha del cliente final es de Comercial: regresa a su lista, no a Operativo.
+  if (/^\/erp\/operativo\/clientes\/\d+/.test(pathname ?? "")) return { href: "/erp/operativo?area=comercial&vista=clientes", label: "Clientes finales", alInicio: false };
   const ruta = String(pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
   const padre = modulos

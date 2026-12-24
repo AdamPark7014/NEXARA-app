@@ -1,8 +1,6 @@
 /* Operativo: renglones grandes y tocables; en el teléfono se apilan sin apretarse. */
 
-.lista,
-.rejilla,
-.mini {
+.lista {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -26,9 +24,7 @@
   background: var(--ui-hover);
 }
 
-.fila:focus-visible,
-.cliente:focus-visible,
-.miniFila:focus-visible {
+.fila:focus-visible {
   outline: none;
   box-shadow: var(--ui-ring);
 }
@@ -87,162 +83,6 @@
   font-weight: var(--ui-fw-medium);
 }
 
-/* Clientes finales: tarjetas en rejilla. */
-.rejilla {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-  padding: 16px;
-}
-
-.cliente {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  align-items: center;
-  width: 100%;
-  min-height: 88px;
-  padding: 14px 16px;
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cliente:hover {
-  border-color: var(--ui-border-strong);
-  background: var(--ui-hover);
-}
-
-.clienteTexto {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.clienteNombre {
-  overflow: hidden;
-  font-weight: var(--ui-fw-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.clienteTexto .secundario {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.clienteCifras {
-  display: flex;
-  grid-column: 2;
-  gap: 12px;
-  color: var(--ui-fg-2);
-  font-size: var(--ui-fs-meta);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Cajones */
-.pista {
-  flex: 1;
-  color: var(--ui-fg-3);
-  font-size: var(--ui-fs-meta);
-}
-
-.dosCampos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.datos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 16px;
-  margin: 0;
-}
-
-.dato {
-  min-width: 0;
-}
-
-.dato[data-ancho] {
-  grid-column: 1 / -1;
-}
-
-.dato dt {
-  color: var(--ui-fg-3);
-  font-size: var(--ui-fs-meta);
-}
-
-.dato dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.seccion {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.seccionTitulo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--ui-fs-label);
-  font-weight: var(--ui-fw-semibold);
-}
-
-.cuenta {
-  color: var(--ui-fg-3);
-  font-weight: var(--ui-fw-regular);
-  font-variant-numeric: tabular-nums;
-}
-
-.mini {
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: var(--ui-radius-md);
-}
-
-.mini > li + li {
-  border-top: 1px solid var(--ui-border-subtle);
-}
-
-.miniFila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 12px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.miniFila:hover {
-  background: var(--ui-hover);
-}
-
-.miniTitulo {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.miniLado {
-  flex-shrink: 0;
-  color: var(--ui-fg-2);
-  font-size: var(--ui-fs-meta);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (max-width: 640px) {
   .fila {
     align-items: flex-start;
@@ -254,16 +94,6 @@
     flex-direction: column-reverse;
     align-items: flex-end;
     gap: 6px;
-  }
-
-  .rejilla {
-    grid-template-columns: 1fr;
-    padding: 12px;
-  }
-
-  .dosCampos,
-  .datos {
-    grid-template-columns: 1fr;
   }
 }
 

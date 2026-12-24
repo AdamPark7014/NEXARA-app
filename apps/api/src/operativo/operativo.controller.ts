@@ -23,8 +23,8 @@ export class OperativoController {
   }
 
   @Get('actividades')
-  actividades(@CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
-    return this.service.actividades(companyId, q);
+  actividades(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
+    return this.service.actividades(this.actor(req), companyId, q);
   }
 
   @Post('actividades')
@@ -33,8 +33,14 @@ export class OperativoController {
   }
 
   @Get('clientes')
-  clientes(@CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
-    return this.service.clientes(companyId, q);
+  clientes(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
+    return this.service.clientes(this.actor(req), companyId, q);
+  }
+
+  /** `?nombre=&rfc=`: ¿ya existe? Va antes de `clientes/:id`. */
+  @Get('clientes/parecidos')
+  clientesParecidos(@CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
+    return this.service.clientesParecidos(companyId, q);
   }
 
   @Post('clientes')
@@ -43,8 +49,8 @@ export class OperativoController {
   }
 
   @Get('clientes/:id')
-  cliente(@CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
-    return this.service.cliente(companyId, id);
+  cliente(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.cliente(this.actor(req), companyId, id);
   }
 
   @Patch('clientes/:id')
@@ -85,6 +91,7 @@ export class OperativoController {
       roleKey: req?.rbac?.role ?? u.roleKey ?? null,
       isSuperAdmin: Boolean(u.isSuperAdmin || u.superadmin),
       permissions: Array.isArray(u.permissions) ? u.permissions : null,
+      accesos: Array.isArray(u.accesos) ? u.accesos : null,
     };
   }
 }

@@ -52,7 +52,7 @@ describe("Cotizaciones: a dónde lleva mandarla", () => {
   it("abre la pantalla de su destino", () => {
     expect(rutaDelDestino({ destino: "PROYECTO", proyectoId: 7 })).toBe("/erp/proyectos/7");
     expect(rutaDelDestino({ destino: "SERVICIO", servicioClienteId: 3 })).toBe("/erp/servicios");
-    expect(rutaDelDestino({ destino: "OPERATIVO", clienteFinalId: 4 })).toBe("/erp/operativo");
+    expect(rutaDelDestino({ destino: "OPERATIVO", clienteFinalId: 4 })).toBe("/erp/operativo?area=comercial&vista=clientes&cliente=4");
     expect(rutaDelDestino({ destino: null })).toBe("/erp/cotizaciones");
   });
 });

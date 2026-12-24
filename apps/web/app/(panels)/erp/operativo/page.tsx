@@ -10,22 +10,19 @@ import { canUserAccessPath } from "@/lib/user-access";
 import {
   filtrarProspectos,
   listarActividadesOperativas,
-  listarClientesFinales,
   listarProspectos,
   pesos,
   resumenOperativo,
   textoEntrega,
   type ActividadOperativa,
-  type ClienteFinalFila,
   type EstadoLista,
   type ProspectosRespuesta,
   type ResumenOperativo,
   type TipoOperativo,
 } from "@/lib/operativo-api";
 import ActividadesHoy from "./_componentes/ActividadesHoy";
-import FichaClienteFinal from "./_componentes/FichaClienteFinal";
+import ClientesFinales from "./_componentes/ClientesFinales";
 import NuevaActividad from "./_componentes/NuevaActividad";
-import NuevoClienteFinal from "./_componentes/NuevoClienteFinal";
 import ListaProspectos from "./_componentes/Prospectos";
 import TrasladosHoy from "./_componentes/TrasladosHoy";
 import s from "./operativo.module.css";
@@ -78,14 +75,10 @@ export default function OperativoPage() {
   const [buscarYa, setBuscarYa] = useState("");
   const [resumen, setResumen] = useState<ResumenOperativo | null>(null);
   const [filas, setFilas] = useState<ActividadOperativa[] | null>(null);
-  const [clientes, setClientes] = useState<ClienteFinalFila[] | null>(null);
   const [prospectos, setProspectos] = useState<ProspectosRespuesta | null>(null);
-  const [archivados, setArchivados] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nueva, setNueva] = useState<TipoOperativo | null>(null);
-  const [nuevoCliente, setNuevoCliente] = useState(false);
-  const [ficha, setFicha] = useState<number | null>(null);
 
   // `?vista=traslados` (desde el Inicio u otro módulo) abre esa pestaña; `?area=comercial`, la primera de esa área.
   useEffect(() => {
@@ -115,7 +108,8 @@ export default function OperativoPage() {
   const cargar = useCallback(async () => {
     if (!token) return;
     // Actividades y Traslados cargan lo suyo (pizarra y traslados del equipo).
-    if (esDeHoy(vista)) {
+    // Clientes finales también: tiene su propia pantalla.
+    if (esDeHoy(vista) || vista === "clientes") {
       setCargando(false);
       return;
     }
@@ -125,14 +119,13 @@ export default function OperativoPage() {
       if (vista === "prospectos") {
         // Son pocos y llegan completos: la búsqueda filtra en pantalla, sin otro viaje al servidor.
         setProspectos(await listarProspectos(token));
-      } else if (vista === "clientes") setClientes(await listarClientesFinales(token, { buscar: buscarServidor, archivados }));
-      else setFilas(await listarActividadesOperativas(token, { tipo: vista, estado, buscar: buscarServidor }));
+      } else setFilas(await listarActividadesOperativas(token, { tipo: vista, estado, buscar: buscarServidor }));
     } catch (e) {
       setError(formatApiError(e, "No se pudo cargar Operativo"));
     } finally {
       setCargando(false);
     }
-  }, [token, vista, estado, buscarServidor, archivados]);
+  }, [token, vista, estado, buscarServidor]);
 
   useEffect(() => {
     void cargar();
@@ -153,23 +146,18 @@ export default function OperativoPage() {
     setError(null);
     setCargando(!esDeHoy(v));
     if (v !== "comercial" && v !== "tarea") setFilas(null);
-    if (v !== "clientes") setClientes(null);
     if (v !== "prospectos") setProspectos(null);
     // La dirección sigue a la sección: recargar o volver con la flecha regresa a la misma.
     window.history.replaceState(window.history.state, "", `${window.location.pathname}?area=${areaDeVista(v)}&vista=${v}`);
   };
 
   const prospectosVisibles = useMemo(() => filtrarProspectos(prospectos?.filas ?? [], buscarYa), [prospectos, buscarYa]);
-  const lista = vista === "prospectos" ? (prospectos ? prospectosVisibles : null) : vista === "clientes" ? clientes : filas;
+  const lista = vista === "prospectos" ? (prospectos ? prospectosVisibles : null) : filas;
   const vacio = !cargando && !error && (lista?.length ?? 0) === 0;
   const tieneBusqueda = Boolean(buscarYa.trim());
 
   const accionPrincipal =
-    vista === "prospectos" || esDeHoy(vista) ? undefined : vista === "clientes" ? (
-      <Button variant="primary" onClick={() => setNuevoCliente(true)}>
-        Nuevo cliente final
-      </Button>
-    ) : (
+    vista === "prospectos" || vista === "clientes" || esDeHoy(vista) ? undefined : (
       <Button variant="primary" onClick={() => setNueva(vista)}>
         {TEXTO[vista].nueva}
       </Button>
@@ -179,42 +167,42 @@ export default function OperativoPage() {
     if (tieneBusqueda) return { title: "Nada con esa búsqueda", description: vista === "prospectos" ? "Prueba con otro nombre, correo o teléfono." : "Prueba con otro nombre o folio." };
     if (vista === "prospectos")
       return { title: "Sin prospectos esperando", description: "Cuando alguien escriba desde el sitio aparecerá aquí. Si ya es cliente, lo mandas directo a su proyecto o a su servicio." };
-    if (vista === "clientes")
-      return archivados
-        ? { title: "Sin clientes archivados", description: "Los clientes que archives quedan aquí y se pueden reactivar." }
-        : { title: "Sin clientes finales", description: "Quien te compra algo suelto, sin proyecto ni póliza de servicio." };
-    if (esDeHoy(vista)) return { title: "", description: "" };
+    if (esDeHoy(vista) || vista === "clientes") return { title: "", description: "" };
     const t = TEXTO[vista];
     return { title: t.vacioTitulo, description: estado === "abiertas" ? t.vacioAbiertas : t.vacioTerminadas };
-  }, [tieneBusqueda, vista, archivados, estado]);
+  }, [tieneBusqueda, vista, estado]);
+
+  const franja =
+    area === "comercial" ? (
+      <FranjaVertiente<SeccionComercial>
+        clave="comercial"
+        activa={SECCION_DE_VISTA[vista] ?? "clientes"}
+        onElegir={(id) => cambiarVista(VISTA_DE_COMERCIAL[id])}
+        secciones={seccionesDeComercial(user, {
+          aqui: "operativo",
+          cuentas: { prospectos: resumen?.prospectos, ventas: resumen?.comercialAbiertas, clientes: resumen?.clientesFinales },
+        })}
+      />
+    ) : (
+      <FranjaVertiente<Vista>
+        clave="operativo"
+        activa={vista}
+        onElegir={cambiarVista}
+        secciones={[
+          ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
+          { id: "traslados", label: "Traslados" },
+          { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
+        ]}
+      />
+    );
+
+  if (vista === "clientes")
+    return <ClientesFinales franja={franja} cuentas={{ vigentes: resumen?.clientesFinales, archivados: resumen?.clientesArchivados }} onCambio={() => void cargarResumen()} />;
 
   return (
     <>
       <ModulePage
-        franja={
-          area === "comercial" ? (
-            <FranjaVertiente<SeccionComercial>
-              clave="comercial"
-              activa={SECCION_DE_VISTA[vista] ?? "clientes"}
-              onElegir={(id) => cambiarVista(VISTA_DE_COMERCIAL[id])}
-              secciones={seccionesDeComercial(user, {
-                aqui: "operativo",
-                cuentas: { prospectos: resumen?.prospectos, ventas: resumen?.comercialAbiertas, clientes: resumen?.clientesFinales },
-              })}
-            />
-          ) : (
-            <FranjaVertiente<Vista>
-              clave="operativo"
-              activa={vista}
-              onElegir={cambiarVista}
-              secciones={[
-                ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
-                { id: "traslados", label: "Traslados" },
-                { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
-              ]}
-            />
-          )
-        }
+        franja={franja}
         title={TITULO[vista] ?? "Operativo"}
         area={area === "comercial" ? `Comercial · ${TITULO[vista]}` : "Operativo · Interno"}
         description={
@@ -236,7 +224,7 @@ export default function OperativoPage() {
               search={
                 <SearchInput
                   placeholder={
-                    vista === "prospectos" ? "Buscar por nombre, correo o teléfono" : vista === "clientes" ? "Buscar cliente, contacto o teléfono" : "Buscar por título, folio o cliente"
+                    vista === "prospectos" ? "Buscar por nombre, correo o teléfono" : "Buscar por título, folio o cliente"
                   }
                   aria-label="Buscar"
                   value={buscar}
@@ -244,17 +232,7 @@ export default function OperativoPage() {
                 />
               }
               end={
-                vista === "prospectos" ? null : vista === "clientes" ? (
-                  <Segmented<"activos" | "archivados">
-                    ariaLabel="Clientes activos o archivados"
-                    value={archivados ? "archivados" : "activos"}
-                    onChange={(v) => setArchivados(v === "archivados")}
-                    items={[
-                      { id: "activos", label: "Activos" },
-                      { id: "archivados", label: "Archivados" },
-                    ]}
-                  />
-                ) : (
+                vista === "prospectos" ? null : (
                   <Segmented<EstadoLista>
                     ariaLabel="Abiertas o terminadas"
                     value={estado}
@@ -274,7 +252,7 @@ export default function OperativoPage() {
         loading={!esDeHoy(vista) && cargando && !lista}
         empty={!esDeHoy(vista) && vacio}
         emptyState={{ ...vacioTexto, tone: "neutral", action: tieneBusqueda ? undefined : accionPrincipal }}
-        listLabel={vista === "actividades" ? "Actividades de hoy" : vista === "traslados" ? "Traslados de hoy" : vista === "prospectos" ? "Prospectos" : vista === "clientes" ? "Clientes finales" : vista === "comercial" ? "Ventas" : "Tareas"}
+        listLabel={vista === "actividades" ? "Actividades de hoy" : vista === "traslados" ? "Traslados de hoy" : vista === "prospectos" ? "Prospectos" : vista === "comercial" ? "Ventas" : "Tareas"}
       >
         {vista === "actividades" ? (
           <ActividadesHoy />
@@ -282,24 +260,6 @@ export default function OperativoPage() {
           <TrasladosHoy />
         ) : vista === "prospectos" ? (
           <ListaProspectos filas={prospectosVisibles} puedes={prospectos?.puedes ?? { proyecto: false, servicio: false }} onMandado={refrescar} />
-        ) : vista === "clientes" ? (
-          <ul className={s.rejilla} aria-busy={cargando || undefined}>
-            {(clientes ?? []).map((c) => (
-              <li key={c.id}>
-                <button type="button" className={s.cliente} onClick={() => setFicha(c.id)}>
-                  <Avatar name={c.nombre} size={40} />
-                  <span className={s.clienteTexto}>
-                    <span className={s.clienteNombre}>{c.nombre}</span>
-                    <span className={s.secundario}>{[c.contacto, c.telefono].filter(Boolean).join(" · ") || "Sin contacto"}</span>
-                  </span>
-                  <span className={s.clienteCifras}>
-                    <span>{c.ventas === 1 ? "1 venta" : `${c.ventas} ventas`}</span>
-                    {c.cotizaciones ? <span>{c.cotizaciones === 1 ? "1 cotización" : `${c.cotizaciones} cotizaciones`}</span> : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
         ) : (
           <ul className={s.lista} aria-busy={cargando || undefined}>
             {(filas ?? []).map((a) => (
@@ -317,28 +277,6 @@ export default function OperativoPage() {
             setNueva(null);
             setEstado("abiertas");
             refrescar();
-          }}
-        />
-      ) : null}
-      {nuevoCliente ? (
-        <NuevoClienteFinal
-          onCerrar={() => setNuevoCliente(false)}
-          onCreado={(c) => {
-            setNuevoCliente(false);
-            refrescar();
-            setFicha(c.id);
-          }}
-        />
-      ) : null}
-      {ficha != null ? (
-        <FichaClienteFinal
-          id={ficha}
-          onCerrar={() => setFicha(null)}
-          onCambio={refrescar}
-          onNuevaVenta={() => {
-            setFicha(null);
-            setVista("comercial");
-            setNueva("comercial");
           }}
         />
       ) : null}
