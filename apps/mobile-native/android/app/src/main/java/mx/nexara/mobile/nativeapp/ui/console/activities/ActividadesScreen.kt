@@ -108,7 +108,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIcons
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -273,6 +275,17 @@ fun ActividadesScreen(
         }
     }
 
+    /** «Qué hace cada quien»: solo a quien la API le contesta (dirección, Luis y Tere). */
+    val veEnCurso = QueHaceCadaQuienRules.ve(user?.roleKey, user?.isSuperAdmin == true)
+    var enCursoAbierto by remember { mutableStateOf(false) }
+    if (enCursoAbierto) {
+        QueHaceCadaQuienPantalla(
+            repo = repo,
+            onCerrar = { enCursoAbierto = false },
+            onAbrir = { id -> enCursoAbierto = false; onOpenActivity(id, null) },
+        )
+    }
+
     fun cambiarVista(v: String) {
         vista = v
         runCatching { prefs.edit().putString(VISTA_KEY, v).apply() }
@@ -317,6 +330,7 @@ fun ActividadesScreen(
                     porRevisar = porRevisar,
                     onOpenActivity = onOpenActivity,
                     ligarRepo = repo,
+                    onEnCurso = if (veEnCurso) ({ enCursoAbierto = true }) else null,
                 )
             }
         }
@@ -375,6 +389,8 @@ internal fun TeamBoardContent(
     onOpenActivity: (Long, String?) -> Unit = { _, _ -> },
     /** Con esto cada persona trae «de qué es» lo que hace y se puede ligar (Adam, 17-12-2026). */
     ligarRepo: CoreActivitiesRepository? = null,
+    /** Abre «Qué hace cada quien» (solo con «Hoy»); null = la fila no se pinta. */
+    onEnCurso: (() -> Unit)? = null,
 ) {
     var ligando by remember { mutableStateOf<TeamBoardOpenActivityDto?>(null) }
     ligando?.let { a ->
@@ -466,6 +482,18 @@ internal fun TeamBoardContent(
                         if (paraAtender.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 ParaAtenderHoy(grupos = paraAtender, meId = meId, onOpenPerson = onOpenPerson)
+                            }
+                        }
+                        if (onEnCurso != null && rango == BoardRange.HOY) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                NxGrupo {
+                                    NxFila(
+                                        principal = "Qué hace cada quien",
+                                        secundario = "Quién tiene una actividad corriendo ahora y si ya se pasó del tiempo",
+                                        onClick = onEnCurso,
+                                        separador = false,
+                                    )
+                                }
                             }
                         }
                         // Equipo: su encabezado y, pegados a la lista que filtran, los chips (sin recuento; las

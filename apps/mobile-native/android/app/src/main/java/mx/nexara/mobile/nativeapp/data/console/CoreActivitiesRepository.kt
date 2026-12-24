@@ -345,6 +345,9 @@ class CoreActivitiesRepository(context: Context) {
     /** Operativo › Traslados: los traslados de hoy de la gente a cargo. */
     suspend fun trasladosDeHoy(): mx.nexara.mobile.nativeapp.data.api.TrasladosDeHoyDto = api.trasladosDeHoy()
 
+    /** «Qué hace cada quien»: la gente con una actividad corriendo ahora. */
+    suspend fun actividadesEnCurso(): mx.nexara.mobile.nativeapp.data.api.PanelEnCursoDto = api.actividadesEnCurso()
+
     suspend fun opcionesParaLigar(activityId: Long): mx.nexara.mobile.nativeapp.data.api.LigarOpcionesDto =
         api.opcionesParaLigar(activityId)
 

@@ -106,6 +106,34 @@ class CapturasActividadesTest {
         guardar("actividades-equipo.png")
     }
 
+    private fun enCurso() = mx.nexara.mobile.nativeapp.data.api.PanelEnCursoDto(
+        enCurso = listOf(
+            mx.nexara.mobile.nativeapp.data.api.FilaEnCursoDto(104, 7, "Javier Morales Ortega", "Javier está instalando cámaras en el estacionamiento norte de Planta Centro", "PROYECTO", "campo", 95.0, 60.0, true),
+            mx.nexara.mobile.nativeapp.data.api.FilaEnCursoDto(105, 8, "Sofía Martínez Ruiz", "Sofía está haciendo una cotización", "OPERATIVO", "administrativa", 20.0, null, false),
+        ),
+        cuenta = mx.nexara.mobile.nativeapp.data.api.CuentaEnCursoDto(personas = 2, campo = 1, administrativas = 1),
+    )
+
+    @Test
+    fun queHaceCadaQuien() {
+        pantalla { QueHaceCadaQuienVista(enCurso(), cargando = false, error = null, onRefresh = {}, onAbrir = {}) }
+        guardar("actividades-que-hace-cada-quien.png")
+    }
+
+    @Test
+    fun queHaceCadaQuienOscuro() {
+        pantalla(oscuro = true) { QueHaceCadaQuienVista(enCurso(), cargando = false, error = "Sin conexión.", onRefresh = {}, onAbrir = {}) }
+        guardar("actividades-que-hace-cada-quien-oscuro.png")
+    }
+
+    @Test
+    fun pizarraConQueHaceCadaQuien() {
+        pantalla {
+            TeamBoardContent(users = equipo(), meId = 99L, loading = false, error = null, onRefresh = {}, onOpenPerson = {}, onEnCurso = {})
+        }
+        guardar("actividades-equipo-en-curso.png")
+    }
+
     @Test
     fun pruebaDelContenedor() {
         pantalla {

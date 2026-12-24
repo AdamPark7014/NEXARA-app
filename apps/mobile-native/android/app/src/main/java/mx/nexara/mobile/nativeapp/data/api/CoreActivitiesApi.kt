@@ -1587,6 +1587,10 @@ interface CoreActivitiesApi {
     @GET("me/board/traslados")
     suspend fun trasladosDeHoy(): TrasladosDeHoyDto
 
+    /** «Qué hace cada quien»: quién tiene una actividad corriendo. Solo dirección, Luis y Tere; a los demás, 403. */
+    @GET("actividades-panel/en-curso")
+    suspend fun actividadesEnCurso(): PanelEnCursoDto
+
     /** Lo que asignó quien consulta en el rango. Se lee crudo: el API está en obra. */
     @GET("me/board/asignadas-por-mi")
     suspend fun boardAsignadasPorMi(
@@ -1735,6 +1739,30 @@ data class DestinoPropuestoDto(
     val cliente: String? = null,
     val porque: String? = null,
     val texto: String? = null,
+)
+
+// ── «Qué hace cada quien» (GET actividades-panel/en-curso) ─────────────
+
+data class PanelEnCursoDto(
+    val enCurso: List<FilaEnCursoDto>? = null,
+    val cuenta: CuentaEnCursoDto? = null,
+)
+
+data class CuentaEnCursoDto(val personas: Int = 0, val campo: Int = 0, val administrativas: Int = 0)
+
+/** Una persona con el reloj corriendo. La frase y si ya se pasó del estimado los decide la API. */
+data class FilaEnCursoDto(
+    val userId: Long,
+    val actividadId: Long,
+    val nombre: String? = null,
+    val frase: String? = null,
+    /** PROYECTO · SERVICIO · OPERATIVO */
+    val vertiente: String? = null,
+    /** campo · administrativa */
+    val clase: String? = null,
+    val minutos: Double? = null,
+    val estimadoMin: Double? = null,
+    val pasada: Boolean? = null,
 )
 
 // ── Traslados del equipo (GET me/board/traslados, maqueta «Traslados en vivo») ─────────────
