@@ -131,19 +131,15 @@ enum ChatV2Rules {
         silenciado ? "Silenciaste \(nombre)" : "Reactivaste \(nombre)"
     }
 
-    /// Una sola fuente por cifra: los mensajes sin leer de toda la lista (lo mismo que suma la pestaña Chat).
+    /// Una sola fuente por cifra: las CONVERSACIONES con algo sin leer, igual en la insignia de la pestaña, en el filtro
+    /// «No leídos» y en Android (como WhatsApp).
     static func totalSinLeer(_ canales: [ChatChannelRow]) -> Int {
-        canales.reduce(0) { $0 + max(0, $1.unreadCount) }
+        ChatListFiltering.count(canales, .noLeidos, [])
     }
 
-    /// La cifra de cada filtro. «No leídos» cuenta MENSAJES (igual que la insignia de la pestaña); si solo hay
-    /// conversaciones marcadas sin mensajes por contar, cuenta esas conversaciones.
+    /// La cifra de cada filtro.
     static func conteoDeFiltro(_ filtro: ChatListFilter, canales: [ChatChannelRow], favoritos: Set<Int64>) -> Int {
-        if filtro == .noLeidos {
-            let mensajes = totalSinLeer(canales)
-            if mensajes > 0 { return mensajes }
-        }
-        return ChatListFiltering.count(canales, filtro, favoritos)
+        ChatListFiltering.count(canales, filtro, favoritos)
     }
 
     /// «OP» para «operaciones»: las dos primeras letras o números del nombre; «#» si no tiene ninguna.

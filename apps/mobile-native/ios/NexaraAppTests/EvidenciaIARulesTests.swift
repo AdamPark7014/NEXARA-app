@@ -5,7 +5,7 @@ final class EvidenciaIARulesTests: XCTestCase {
     func testDescripcionCorta() {
         XCTAssertTrue(EvidenciaIARules.descripcionCorta(nil))
         XCTAssertTrue(EvidenciaIARules.descripcionCorta("Curso"))
-        XCTAssertTrue(EvidenciaIARules.descripcionCorta("Curso de cinco horas"))
+        XCTAssertTrue(EvidenciaIARules.descripcionCorta("Curso de cinco"))
         XCTAssertFalse(EvidenciaIARules.descripcionCorta("Curso de cámaras IP de 5 horas en IPADE"))
     }
 

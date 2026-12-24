@@ -80,7 +80,7 @@ class InicioV2RulesTest {
     @Test
     fun laJornadaEnUnaLinea() {
         assertEquals("En jornada · entrada 08:52 · GPS activo", InicioV2Rules.lineaJornada(true, "08:52", true))
-        assertEquals("En jornada · entrada 08:52", InicioV2Rules.lineaJornada(true, "08:52", false))
+        assertEquals("En jornada · entrada 08:52 · GPS apagado", InicioV2Rules.lineaJornada(true, "08:52", false))
         assertEquals("Sin entrada registrada", InicioV2Rules.lineaJornada(false, null, false))
     }
 

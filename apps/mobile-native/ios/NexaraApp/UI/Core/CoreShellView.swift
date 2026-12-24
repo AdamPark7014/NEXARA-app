@@ -716,7 +716,7 @@ struct CoreShellView: View {
                 await inicio.load(enabled: true)
             }
             if modules.contains(.chat), let canales = try? await ChatRepository.shared.listChannels() {
-                chatUnread = canales.reduce(0) { $0 + max(0, ConsoleHelpers.mapInt($1, "unreadCount")) }
+                chatUnread = ChatV2Rules.totalSinLeer(canales.map { ChatChannelRow(raw: $0) })
             }
             try? await Task.sleep(nanoseconds: 45_000_000_000)
         }

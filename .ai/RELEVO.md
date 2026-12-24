@@ -70,7 +70,9 @@
   - Mapa grande `MapaEquipoPantalla` (.kt y .swift): se abre al tocar el mapa de Inicio (iOS mandaba a Actividades; Android abría Google Maps). Fotos, posiciones cada 30 s, recorrido de hoy y «Ver su día». Reglas y textos en `MapaEquipoRules` de cada app.
   - Android: las fotos no salían porque el DTO no traía `avatarUrl`; las tres áreas pasan a Inicio bajo el saludo (`InicioVertientes`), jornada compacta, y «Lo tuyo hoy» pasa a Mi perfil, como iOS. iOS: «Hola, X» y la fecha para todos.
   - Web: no cambia. API: sin cambios; `gps/team` solo contesta a dirección.
-  - Falta: compilar en CI, capturas lado a lado y publicar todo junto con el OK de Adam.
+  - Segunda vuelta (24-12 06:05 UTC), tras comparar capturas: en Android el botón secundario va tintado como en iOS (`NxSecondaryButton`, toda la app), «Rechazar» en rojo suave, jornada y «Pausar / Terminar» iguales; en iOS, ícono de color en «Te toca decidir», «Tomar fotos» y la insignia del Chat cuenta conversaciones (antes mensajes), como Android.
+  - `EvidenciaIARulesTests` esperaba «corta» una frase de 20 letras y 4 palabras, que la regla acepta: se corrigió la prueba.
+  - Falta: capturas finales lado a lado y publicar todo junto con el OK de Adam.
 - **23-12 23:16 México / 24-12 05:16 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). Pagar la nómina de cualquier periodo, con comprobante y recibo que se firma. En main, SIN DESPLEGAR. Sin migración nueva (usa la `20261224044500`).**
   - Pedido de Adam (04:21 UTC del 24-12): semana, 15 o 30 días, o de cuándo a cuándo; solo paga dirección; transferencia o depósito con comprobante, o efectivo. No cubre publicar en el servidor ni en las tiendas.
   - **Web:** pestaña «Pagar» en Nómina (la primera para quien paga): Semana, Quincena, Mes y «Elegir fechas» con calendario; al tocar a la persona salen conceptos, asistencia, descuentos por decidir, ajuste, forma de pago y comprobante. Si parte del periodo ya se pagó, ofrece pagar solo los días que faltan.

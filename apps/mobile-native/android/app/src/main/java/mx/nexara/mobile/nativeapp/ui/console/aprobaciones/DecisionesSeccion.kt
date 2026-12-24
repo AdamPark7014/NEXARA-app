@@ -197,6 +197,7 @@ internal fun FilaDeDecision(
                                 text = "Rechazar",
                                 onClick = onRechazar,
                                 enabled = !bloqueada,
+                                contentColor = NxTheme.colors.dangerText,
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = ALTO_BOTON_DECISION)

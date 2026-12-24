@@ -82,7 +82,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -286,8 +286,8 @@ internal fun AhoraTarjeta(
     }
     val acciones: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
-            // Ola 2 (punto 1): UNA acción principal, la que toca ahora, a todo lo ancho; «Pausar» y «Terminar actividad» son de texto (la
-            // secundaria con contorno de antes pesaba casi como la principal y la tarjeta tenía tres botones).
+            // Ola 2 (punto 1): UNA acción principal, la que toca ahora, a todo lo ancho; «Pausar» y «Terminar» van tintados y más bajos,
+            // lado a lado, como en iOS.
             // Fase 0 del Inicio premium: el principal del día con el degradado de marca y 58 dp (antes, tinta plana de 56).
             NxBotonMarca(
                 text = InicioRules.etiquetaCorta(accion),
@@ -304,27 +304,28 @@ internal fun AhoraTarjeta(
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     // Con letra grande (o el teléfono acostado) las dos de texto se apilan: ninguna se corta.
                     val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
-                    val pausar: @Composable () -> Unit = {
-                        NxTextButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, contentColor = c.fg2)
+                    val pausar: @Composable (Modifier) -> Unit = {
+                        NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, compacto = true, modifier = it)
                     }
-                    val terminar: @Composable () -> Unit = {
-                        NxTextButton(
-                            text = "Terminar actividad",
+                    val terminar: @Composable (Modifier) -> Unit = {
+                        NxSecondaryButton(
+                            text = "Terminar",
                             onClick = { onTerminar?.invoke() },
                             enabled = motivo == null,
                             icon = Icons.Outlined.TaskAlt,
-                            modifier = Modifier.semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
+                            compacto = true,
+                            modifier = it.semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
                         )
                     }
                     if (apilar) {
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (pausable) pausar()
-                            if (conTerminar) terminar()
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (pausable) pausar(Modifier.fillMaxWidth())
+                            if (conTerminar) terminar(Modifier.fillMaxWidth())
                         }
                     } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            if (pausable) pausar()
-                            if (conTerminar) terminar()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (pausable) pausar(Modifier.weight(1f))
+                            if (conTerminar) terminar(Modifier.weight(1f))
                         }
                     }
                     // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error. Una sola línea («Faltan 3 de 4 pasos»); los
