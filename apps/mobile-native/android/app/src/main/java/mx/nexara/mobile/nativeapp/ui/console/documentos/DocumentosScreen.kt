@@ -65,6 +65,7 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaDeEleccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -72,6 +73,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
@@ -180,22 +182,22 @@ fun DocumentosScreen() {
         isRefreshing = cargando && filas != null,
         onRefresh = { recarga++ },
         cabeceraFija = {
-            NxTabs(
-                options = Cuales.entries.map { it.etiqueta },
-                selectedIndex = pestana,
-                onSelect = {
-                    pestana = it
-                    limite = DocumentosRules.DE_UN_JALON
+            // Una sola fila, igual que en iPhone: de quién son y, tras una raya, su estado (tocar el elegido lo quita); la
+            // búsqueda, detrás de la lupa del final.
+            NxEncabezadoDeModulo(
+                modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 6.dp),
+                pastillas = Cuales.entries.mapIndexed { i, c ->
+                    NxPastilla(etiqueta = c.etiqueta, seleccionada = i == pestana, onClick = {
+                        pestana = i
+                        limite = DocumentosRules.DE_UN_JALON
+                    })
+                } + Estado.entries.filter { it != Estado.TODOS }.mapIndexed { i, e ->
+                    NxPastilla(etiqueta = e.etiqueta, seleccionada = e == estado, grupoNuevo = i == 0, onClick = { estado = if (e == estado) Estado.TODOS else e })
                 },
+                consulta = buscar,
+                onConsulta = { buscar = it },
+                placeholderBusqueda = "Buscar por folio, asunto o destinatario",
             )
-            Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar por folio, asunto o destinatario")
-                NxSegmented(
-                    options = Estado.entries.map { it.etiqueta },
-                    selectedIndex = Estado.entries.indexOf(estado),
-                    onSelect = { estado = Estado.entries[it] },
-                )
-            }
         },
     ) {
         LazyColumn(
@@ -344,8 +346,8 @@ private fun EditorDocumento(
     }
 
     Column(Modifier.fillMaxSize().nxFondoDePantalla()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = salir) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+        // Sin flecha propia: la de la barra (y el gesto) pasa por `salir`, con su aviso de cambios sin guardar.
+        Row(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = 4.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
                     when {
@@ -442,7 +444,7 @@ private fun EditorDocumento(
 
         // Acciones fijas abajo: a una mano, sin que el teclado las tape.
         Column(
-            Modifier.fillMaxWidth().background(NxColors.Card).padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (editable) {

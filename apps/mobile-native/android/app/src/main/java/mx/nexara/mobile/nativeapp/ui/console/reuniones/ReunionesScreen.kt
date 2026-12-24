@@ -2,10 +2,8 @@ package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,13 +38,13 @@ import mx.nexara.mobile.nativeapp.llamadas.LlamadaEnCurso
 import mx.nexara.mobile.nativeapp.reuniones.GrabacionActiva
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCifrasCompactas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
@@ -52,6 +52,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
@@ -257,6 +258,19 @@ internal fun ReunionesPantalla(
     acciones: AccionesReuniones,
     pie: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
 ) {
+    // «Grabar» y «Nueva reunión» en la barra, igual que en iPhone: lo primero que se ve es la agenda.
+    if (acciones.grabar != null || acciones.nueva != null) {
+        NxCabeceraAcciones {
+            acciones.grabar?.let {
+                IconButton(onClick = it, enabled = !grabando) {
+                    Icon(Icons.Filled.Mic, contentDescription = if (grabando) "Grabando" else "Grabar", tint = if (grabando) NxTheme.colors.muted else NxTheme.colors.brandText)
+                }
+            }
+            acciones.nueva?.let {
+                IconButton(onClick = it) { Icon(Icons.Filled.Add, contentDescription = "Nueva reunión", tint = NxTheme.colors.brandText) }
+            }
+        }
+    }
     NxScreenScaffold(
         isRefreshing = s.refrescando,
         onRefresh = acciones.refrescar,
@@ -301,7 +315,7 @@ internal fun ReunionesPantalla(
                 }
             }
             when (viendo.vista) {
-                VistaReuniones.AGENDA -> agenda(s, instante, enLlamada, grabando, acciones)
+                VistaReuniones.AGENDA -> agenda(s, instante, enLlamada, acciones)
                 VistaReuniones.MINUTAS -> minutas(s, viendo, acciones)
                 VistaReuniones.LLAMADAS -> llamadas(
                     s = llamadas,
@@ -319,20 +333,9 @@ internal fun ReunionesPantalla(
     }
 }
 
-private fun LazyListScope.agenda(s: ReunionesUiState, instante: Instant, enLlamada: Boolean, grabando: Boolean, acciones: AccionesReuniones) {
+private fun LazyListScope.agenda(s: ReunionesUiState, instante: Instant, enLlamada: Boolean, acciones: AccionesReuniones) {
     val agenda = s.tablero?.agenda.orEmpty()
     val ahora = s.tablero?.ahora.orEmpty()
-    if (acciones.grabar != null || acciones.nueva != null) {
-        item(key = "botones") {
-            // Con letra grande uno se parte en dos renglones: los dos quedan del mismo alto.
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                acciones.grabar?.let {
-                    NxSecondaryButton(text = if (grabando) "Grabando" else "Grabar", onClick = it, enabled = !grabando, icon = Icons.Filled.Mic, modifier = Modifier.weight(1f).fillMaxHeight())
-                }
-                acciones.nueva?.let { NxPrimaryButton(text = "Nueva reunión", onClick = it, icon = Icons.Filled.Add, modifier = Modifier.weight(1.3f).fillMaxHeight()) }
-            }
-        }
-    }
     ahora.forEach { a -> item(key = "ahora-${a.id}") { AhoraTarjeta(a, instante, s.ocupado, enLlamada, acciones.ahora) } }
     if (s.convoca) {
         ReunionesTablero.avisoDeOtrosDias(s.tablero?.cifras?.minutasPorAprobar, agenda)?.let { texto ->

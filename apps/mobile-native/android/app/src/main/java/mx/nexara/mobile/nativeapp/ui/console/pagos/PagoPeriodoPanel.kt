@@ -1,19 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
 import android.app.Application
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.NoteAdd
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.MutableState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,13 +11,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +72,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCifrasCompactas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -79,11 +82,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -236,6 +241,7 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     val persona by vm.persona.collectAsState()
     val aviso by vm.aviso.collectAsState()
     var eligiendo by rememberSaveable { mutableStateOf(false) }
+    var eligiendoTipo by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.cargar() }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
@@ -245,22 +251,26 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
         ) {
             item(key = "periodo") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NxSegmented(
-                        options = PagoPeriodoRules.Tipo.entries.map { it.texto },
-                        selectedIndex = tipo.ordinal,
-                        onSelect = {
-                            val nuevo = PagoPeriodoRules.Tipo.entries[it]
-                            if (nuevo == PagoPeriodoRules.Tipo.FECHAS) eligiendo = true else vm.elegir(nuevo)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                // «Semana · 30 nov – 6 dic ▾»: el tipo de periodo y las fechas se eligen en el mismo lugar, sin otra fila de botones.
+                Box(contentAlignment = Alignment.Center) {
                     NxPeriodNavigator(
-                        etiqueta = PagoPeriodoRules.titulo(periodo),
+                        etiqueta = if (tipo == PagoPeriodoRules.Tipo.FECHAS) PagoPeriodoRules.titulo(periodo) else "${tipo.texto} · ${PagoPeriodoRules.titulo(periodo)}",
                         onAnterior = { vm.mover(-1) },
                         onSiguiente = { vm.mover(1) },
-                        onEtiqueta = { eligiendo = true },
+                        onEtiqueta = { eligiendoTipo = true },
                     )
+                    DropdownMenu(expanded = eligiendoTipo, onDismissRequest = { eligiendoTipo = false }) {
+                        PagoPeriodoRules.Tipo.entries.forEach { t ->
+                            DropdownMenuItem(
+                                text = { Text(if (t == PagoPeriodoRules.Tipo.FECHAS) "Elegir fechas" else t.texto) },
+                                onClick = {
+                                    eligiendoTipo = false
+                                    if (t == PagoPeriodoRules.Tipo.FECHAS) eligiendo = true else vm.elegir(t)
+                                },
+                                trailingIcon = if (t == tipo) ({ Icon(Icons.Outlined.Check, contentDescription = "Elegido", modifier = Modifier.size(18.dp)) }) else null,
+                            )
+                        }
+                    }
                 }
             }
             aviso?.let { (texto, tono) ->
@@ -278,15 +288,13 @@ fun PagoPeriodoPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                 }
                 else -> {
                     item(key = "resumen") {
-                        NxCard {
-                            Text("Por pagar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                            NxDineroText(PagoSemanalRules.pesos(datos.totales?.porPagar), style = MaterialTheme.typography.displaySmall, color = NxColors.Slate)
-                            Text(
-                                "${datos.totales?.personas ?: 0} por pagar, ${datos.totales?.pagadas ?: 0} con pago",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NxColors.Fg2,
-                            )
-                        }
+                        NxCifrasCompactas(
+                            listOf(
+                                NxMetric("porPagar", "por pagar", PagoSemanalRules.pesos(datos.totales?.porPagar)),
+                                NxMetric("personas", if (datos.totales?.personas == 1) "persona" else "personas", "${datos.totales?.personas ?: 0}"),
+                                NxMetric("pagadas", "con pago", "${datos.totales?.pagadas ?: 0}"),
+                            ),
+                        )
                     }
                     val (conPago, sinPago) = datos.filas.partition { it.pagado != null }
                     val (sinMonto, porPagar) = sinPago.partition { PagoSemanalRules.centavos(it.total) <= 0 }

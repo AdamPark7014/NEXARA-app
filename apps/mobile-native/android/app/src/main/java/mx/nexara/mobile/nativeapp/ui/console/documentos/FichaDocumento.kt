@@ -115,8 +115,7 @@ internal fun FichaDocumento(
     val f = ficha
     val editable = f != null && DocumentosRules.puedeEditar(f, sesion?.id, sesion?.isSuperAdmin == true)
     Column(Modifier.fillMaxSize().nxFondoDePantalla()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a Documentos") }
+        Row(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = 4.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 f?.folio?.trim()?.ifEmpty { null } ?: "Documento",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),

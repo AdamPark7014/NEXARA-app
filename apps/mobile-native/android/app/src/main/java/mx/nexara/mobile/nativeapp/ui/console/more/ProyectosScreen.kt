@@ -37,8 +37,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -123,19 +128,44 @@ fun ProyectosScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Como la web: la lista de proyectos o los clientes de proyecto con lo que tienen abierto.
-            // «Obra» (tiempos de obra) solo para quien la abre en la web.
-            if (clientes.isNotEmpty() || vm.veObra) {
-                item(key = "vista") {
-                    NxSegmented(
-                        options = listOfNotNull("Proyectos", "Clientes · ${clientes.size}", "Obra".takeIf { vm.veObra }),
-                        selectedIndex = if (verObra) 2 else if (verClientes) 1 else 0,
-                        onSelect = {
-                            verObra = it == 2
-                            vm.verClientes(it == 1)
-                        },
-                    )
-                }
+            // Una sola fila, igual que en iPhone: el cliente elegido, los estados con su conteo y, tras una raya, las otras dos
+            // vistas: los clientes de proyecto y «Obra» (tiempos de obra, solo para quien la abre en la web).
+            item(key = "filtros") {
+                val enLista = !verObra && !verClientes
+                NxEncabezadoDeModulo(
+                    pastillas = buildList {
+                        cliente?.let { c ->
+                            add(NxPastilla(etiqueta = "${c.nombre} · Quitar", seleccionada = enLista, onClick = { vm.elegirCliente(null) }))
+                        }
+                        ProyectosRules.Filtro.entries.forEachIndexed { i, opcion ->
+                            add(
+                                NxPastilla(
+                                    etiqueta = opcion.etiqueta,
+                                    conteo = conteos[opcion],
+                                    seleccionada = enLista && opcion == filtro,
+                                    grupoNuevo = i == 0 && cliente != null,
+                                    onClick = {
+                                        verObra = false
+                                        vm.verClientes(false)
+                                        vm.cambiarFiltro(opcion)
+                                    },
+                                ),
+                            )
+                        }
+                        if (clientes.isNotEmpty()) {
+                            add(
+                                NxPastilla(etiqueta = "Clientes", conteo = clientes.size, seleccionada = verClientes && !verObra, grupoNuevo = true, onClick = {
+                                    verObra = false
+                                    vm.verClientes(true)
+                                }),
+                            )
+                        }
+                        if (vm.veObra) add(NxPastilla(etiqueta = "Obra", seleccionada = verObra, grupoNuevo = clientes.isEmpty(), onClick = { verObra = true }))
+                    },
+                    consulta = consulta.takeIf { enLista && todos.size > 6 },
+                    onConsulta = vm::buscar,
+                    placeholderBusqueda = "Proyecto, cliente o responsable",
+                )
             }
 
             if (verObra) {
@@ -189,32 +219,6 @@ fun ProyectosScreen(
                     )
                 } } }
                 return@LazyColumn
-            }
-
-            // Ola 2 (punto 6): UNA fila de filtros: el cliente elegido (con «Quitar») y, tras una raya, los estados con su conteo; la
-            // búsqueda detrás de la lupa del final (solo con más de seis proyectos).
-            item(key = "filtros") {
-                NxEncabezadoDeModulo(
-                    pastillas = buildList {
-                        cliente?.let { c ->
-                            add(NxPastilla(etiqueta = "${c.nombre} · Quitar", seleccionada = true, onClick = { vm.elegirCliente(null) }))
-                        }
-                        ProyectosRules.Filtro.entries.forEachIndexed { i, opcion ->
-                            add(
-                                NxPastilla(
-                                    etiqueta = opcion.etiqueta,
-                                    conteo = conteos[opcion],
-                                    seleccionada = opcion == filtro,
-                                    grupoNuevo = i == 0 && cliente != null,
-                                    onClick = { vm.cambiarFiltro(opcion) },
-                                ),
-                            )
-                        }
-                    },
-                    consulta = consulta.takeIf { todos.size > 6 },
-                    onConsulta = vm::buscar,
-                    placeholderBusqueda = "Proyecto, cliente o responsable",
-                )
             }
 
             state.avisoRefresco?.let { aviso ->
@@ -288,56 +292,63 @@ fun ProyectosScreen(
 }
 
 /**
- * Un proyecto, igual que en iOS: nombre y UN chip de estado («Retrasado 6 días»), cliente y responsable, la barra de avance con su
- * número y una línea con el plazo y el próximo hito. El avance desconocido no se pinta como cero.
+ * Un proyecto, igual que en iOS (lista de la maqueta v4): nombre con su avance a la derecha, el estado en su color con el cliente y
+ * el responsable, la barra delgada y una línea con el plazo y el próximo hito. El avance desconocido no se pinta como cero.
  */
 @Composable
 private fun FilaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean, separador: Boolean, onOpen: (Long) -> Unit) {
-    val tono = when (ProyectosRules.saludDe(proyecto)) {
-        ProyectosRules.Salud.RETRASADO -> NxTone.Danger
-        ProyectosRules.Salud.EN_RIESGO -> NxTone.Warning
-        ProyectosRules.Salud.EN_TIEMPO, ProyectosRules.Salud.TERMINADO -> NxTone.Success
-        ProyectosRules.Salud.PLANEADO -> NxTone.Info
-        else -> NxTone.Neutral
+    val c = NxTheme.colors
+    val tinta = when (ProyectosRules.saludDe(proyecto)) {
+        ProyectosRules.Salud.RETRASADO -> c.dangerText
+        ProyectosRules.Salud.EN_RIESGO -> c.warningText
+        ProyectosRules.Salud.EN_TIEMPO, ProyectosRules.Salud.TERMINADO -> c.successText
+        else -> c.muted
     }
     val avance = ProyectosRules.avancePct(proyecto)
-    val c = NxTheme.colors
     Column(
         Modifier
             .fillMaxWidth()
             .then(if (resaltado) Modifier.background(c.brandSoft) else Modifier)
             .then(proyecto.id?.let { id -> Modifier.clickable(role = Role.Button) { onOpen(id) } } ?: Modifier)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Text(
                 proyecto.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = c.fg,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            NxStatusChip(ProyectosRules.etiquetaChip(proyecto), tono)
+            if (avance != null) {
+                Text(
+                    "$avance %",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.fg,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = "Avance $avance %" },
+                )
+            }
         }
         Text(
-            ProyectosRules.contextoTexto(proyecto),
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(ProyectosRules.etiquetaChip(proyecto)) }
+                append(" · ")
+                append(ProyectosRules.contextoTexto(proyecto))
+            },
             style = MaterialTheme.typography.bodySmall,
+            fontSize = 13.sp,
             color = c.muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (avance != null) {
-            Row(
-                Modifier.clearAndSetSemantics { contentDescription = "Avance $avance %" },
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(c.border)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(avance / 100f).clip(CircleShape).background(NxTheme.acento))
-                }
-                Text("$avance %", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = c.fg2)
+            Box(Modifier.padding(vertical = 3.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(c.border)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(avance / 100f).clip(CircleShape).background(NxTheme.acento))
             }
         } else {
             Text(ProyectosRules.avanceTexto(proyecto), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
@@ -346,7 +357,7 @@ private fun FilaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean, sep
             Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
-    if (separador) HorizontalDivider(Modifier.padding(start = 16.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+    if (separador) HorizontalDivider(Modifier.padding(start = 14.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
 }
 
 /** Un cliente de proyecto: nombre, lo que tiene abierto y si algo va en riesgo. Tocarlo filtra la lista. */

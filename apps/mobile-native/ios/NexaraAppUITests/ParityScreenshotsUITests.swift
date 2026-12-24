@@ -2044,6 +2044,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         numero = 339
         capturar("nomina-pagar")
         for periodo in ["Quincena", "Mes"] {
+            // El tipo de periodo se elige en el menú de las fechas.
+            _ = tocarSiExiste([app.buttons["nomina-periodo"]], timeout: 4)
             if tocarSiExiste(textoTocable(periodo), timeout: 4, pausa: 1.5) {
                 capturar("nomina-pagar-\(periodo.lowercased())")
             } else {

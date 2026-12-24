@@ -96,30 +96,33 @@ struct PagoPeriodoView: View {
 
     private var selector: some View {
         VStack(spacing: NxSpacing.s) {
-            NxSegmented(
-                options: PagoPeriodoReglas.Tipo.allCases.map { $0.rawValue },
-                selectedIndex: PagoPeriodoReglas.Tipo.allCases.firstIndex(of: tipo) ?? 0,
-                onSelect: { i in
-                    let nuevo = PagoPeriodoReglas.Tipo.allCases[i]
-                    if nuevo == .fechas {
-                        hoja = .fechas
-                    } else {
-                        cambiar(nuevo, PagoPeriodoReglas.periodo(nuevo, dia: AttendanceClock.dayString(NxClock.now)))
-                    }
-                }
-            )
             NxPeriodNavigator(
-                titulo: PagoPeriodoReglas.titulo(periodo),
+                titulo: tipo == .fechas ? PagoPeriodoReglas.titulo(periodo) : "\(tipo.rawValue) · \(PagoPeriodoReglas.titulo(periodo))",
                 elegible: true,
                 onAtras: { cambiar(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: -1)) },
                 onAdelante: { cambiar(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: 1)) }
             )
-            // Tocar las fechas (entre las dos flechas) abre «Fechas», igual que en Android.
+            // «Semana · 30 nov – 6 dic ▾»: el tipo de periodo y las fechas se eligen en el mismo lugar, igual que en Android.
             .overlay {
-                Button { hoja = .fechas } label: { Color.clear.contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, NxMetrics.minTap)
-                    .accessibilityLabel("Elegir fechas")
+                Menu {
+                    ForEach(PagoPeriodoReglas.Tipo.allCases, id: \.rawValue) { t in
+                        Button {
+                            if t == .fechas {
+                                hoja = .fechas
+                            } else {
+                                cambiar(t, PagoPeriodoReglas.periodo(t, dia: AttendanceClock.dayString(NxClock.now)))
+                            }
+                        } label: {
+                            let nombre = t == .fechas ? "Elegir fechas" : t.rawValue
+                            if t == tipo { Label(nombre, systemImage: "checkmark") } else { Text(nombre) }
+                        }
+                    }
+                } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .padding(.horizontal, NxMetrics.minTap)
+                .accessibilityLabel("Elegir periodo")
+                .accessibilityIdentifier("nomina-periodo")
             }
         }
     }
@@ -161,20 +164,11 @@ struct PagoPeriodoView: View {
                 systemImage: PagosRules.iconoVacio
             )
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Por pagar").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
-                NxDinero.texto(
-                    HorariosReglas.pesos(d.totales?.porPagar),
-                    fuente: NxFont.titulo(28, relativeTo: .title),
-                    centavos: NxFont.titulo(19, relativeTo: .title)
-                ).foregroundStyle(NxColors.fg)
-                Text("\(d.totales?.personas ?? 0) por pagar, \(d.totales?.pagadas ?? 0) con pago")
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.fg2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCard()
-            .accessibilityElement(children: .combine)
+            NxCifrasCompactas(cifras: [
+                NxCifraCompacta(id: "porPagar", valor: HorariosReglas.pesos(d.totales?.porPagar), etiqueta: "por pagar"),
+                NxCifraCompacta(id: "personas", valor: "\(d.totales?.personas ?? 0)", etiqueta: d.totales?.personas == 1 ? "persona" : "personas"),
+                NxCifraCompacta(id: "pagadas", valor: "\(d.totales?.pagadas ?? 0)", etiqueta: "con pago"),
+            ])
             let sinPago = filas.filter { $0.pagado == nil }
             let conPago = filas.filter { $0.pagado != nil }
             grupo("Por pagar", sinPago.filter { HorariosReglas.centavos($0.total) > 0 })

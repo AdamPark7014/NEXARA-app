@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
-import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,10 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
@@ -35,6 +35,9 @@ import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
@@ -252,12 +255,16 @@ internal fun LazyListScope.seccionEmpresa(
     hayPorAprobar: Boolean,
     onCorregido: (() -> Unit)? = null,
 ) {
+    // «5 abiertos · 1 vencido» en una línea sobre los filtros; en rojo solo si algo se pasó de fecha.
     if (resumen != null) {
         item(key = "empresa-resumen") {
-            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Préstamos de toda la empresa", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                Text(resumen, style = MaterialTheme.typography.titleMedium, color = if (hayVencidos) NxColors.DangerText else NxColors.Slate)
-            }
+            Text(
+                resumen,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (hayVencidos) NxColors.DangerText else NxColors.Muted,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
     item(key = "empresa-encabezado") {
@@ -339,36 +346,35 @@ private fun TarjetaPrestamoEmpresa(
 ) {
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.takeIf { HerramientasRules.estaAbierto(prestamo) }
     FilaDeHerramienta {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Dos líneas, igual que en iPhone: la pieza con su plazo a la derecha, y quién la trae con su identificación.
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    HerramientasRules.tituloPrestamo(prestamo),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NxColors.Slate,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (plazo != null) {
+                    NxStatusChip(plazo, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx())
+                } else {
+                    NxStatusChip(HerramientasRules.etiquetaEstadoEmpresa(prestamo.status), HerramientasRules.tonoEstado(prestamo.status).nx())
+                }
+            }
             Text(
-                HerramientasRules.tituloPrestamo(prestamo),
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                HerramientasRules.personaDe(prestamo),
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Slate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                HerramientasRules.identificacionPrestamo(prestamo),
-                style = MaterialTheme.typography.bodySmall,
+                "${HerramientasRules.personaDe(prestamo)} · ${HerramientasRules.identificacionPrestamo(prestamo)}",
+                fontSize = 13.sp,
                 color = NxColors.Muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            FilaDeChips {
-                NxStatusChip(
-                    HerramientasRules.etiquetaEstadoEmpresa(prestamo.status),
-                    HerramientasRules.tonoEstado(prestamo.status).nx(),
-                )
-                plazo?.let { NxStatusChip(it, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx()) }
+            // Con plazo a la derecha, el estado se dice aquí junto al proyecto.
+            listOfNotNull(HerramientasRules.etiquetaEstadoEmpresa(prestamo.status).takeIf { plazo != null }, para).joinToString(" · ").ifEmpty { null }?.let {
+                Text(it, fontSize = 13.sp, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            para?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
             listOfNotNull(
                 prestamo.damageDescription?.trim()?.takeIf { it.isNotEmpty() },
                 prestamo.adminNotes?.trim()?.takeIf { it.isNotEmpty() },
@@ -393,29 +399,27 @@ private fun TarjetaPrestamoEmpresa(
                     color = NxColors.DangerText,
                 )
             }
-            MoreBotonContorno(
-                onClick = when (hecha) {
-                    HerramientasRules.AccionAlmacen.ENTREGAR -> onEntregar
-                    HerramientasRules.AccionAlmacen.RECIBIR -> onRecibir
-                    HerramientasRules.AccionAlmacen.NUEVO_CODIGO -> onOtroCodigo
-                },
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) {
-                Text(hecha.etiqueta, color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
-            }
         }
-        if (onAvisar != null || onOtraFecha != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (accion != null || onAvisar != null || onOtraFecha != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                onOtraFecha?.let {
+                    TextButton(onClick = it, enabled = !enviando) { Text("Otra fecha", fontWeight = FontWeight.SemiBold) }
+                }
                 onAvisar?.let {
-                    TextButton(onClick = it, enabled = !enviando && !avisado, modifier = Modifier.heightIn(min = AlturaToque)) {
+                    TextButton(onClick = it, enabled = !enviando && !avisado) {
                         Text(if (avisado) "Ya se le avisó" else "Avisarle", fontWeight = FontWeight.SemiBold)
                     }
                 }
-                onOtraFecha?.let {
-                    TextButton(onClick = it, enabled = !enviando, modifier = Modifier.heightIn(min = AlturaToque)) {
-                        Text("Otra fecha", fontWeight = FontWeight.SemiBold)
-                    }
+                accion?.let { hecha ->
+                    NxBotonDeFila(
+                        hecha.etiqueta,
+                        onClick = when (hecha) {
+                            HerramientasRules.AccionAlmacen.ENTREGAR -> onEntregar
+                            HerramientasRules.AccionAlmacen.RECIBIR -> onRecibir
+                            HerramientasRules.AccionAlmacen.NUEVO_CODIGO -> onOtroCodigo
+                        },
+                        habilitado = !enviando,
+                    )
                 }
             }
         }

@@ -53,11 +53,12 @@ struct ProyectosView: View {
         let pastillasDeGrupo = ProyectosRules.gruposConPastilla(clientes)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if veObra {
-                    NxSegmented(options: ["Proyectos", "Clientes", "Obra"], selection: $vista)
-                } else if !clientes.isEmpty {
-                    NxSegmented(options: ["Proyectos", "Clientes"], selection: $vista)
-                }
+                // Una sola fila, igual que en Android: el cliente elegido, los estados con su conteo y las otras dos vistas.
+                NxEncabezadoDeModulo(
+                    pastillas: pastillasDeCliente + pastillasDeEstado(conteos) + pastillasDeVista(clientes.count),
+                    consulta: vista == 0 && todos.count > 6 ? $consulta : nil,
+                    placeholder: "Proyecto, cliente o responsable"
+                )
                 if vista == 2 {
                     TiemposDeObraView(proyectos: todos, vuelta: vueltaDeObra)
                 } else if vista == 1 {
@@ -86,19 +87,6 @@ struct ProyectosView: View {
                         .buttonStyle(NxPressableStyle())
                     }
                 } else {
-                NxEncabezadoDeModulo(
-                    pastillas: pastillasDeCliente + ProyectosRules.Filtro.allCases.map { opcion in
-                        PastillaDeConsulta(
-                            etiqueta: opcion.etiqueta,
-                            conteo: conteos[opcion],
-                            seleccionada: opcion == filtro,
-                            onClick: { filtro = opcion }
-                        )
-                    },
-                    consulta: todos.count > 6 ? $consulta : nil,
-                    placeholder: "Proyecto, cliente o responsable"
-                )
-
                 if let aviso = estado.avisoDesactualizado {
                     MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
                 }
@@ -168,7 +156,26 @@ struct ProyectosView: View {
     /// El cliente elegido en «Clientes», primero en la fila y con cómo quitarlo.
     private var pastillasDeCliente: [PastillaDeConsulta] {
         guard let cliente else { return [] }
-        return [PastillaDeConsulta(etiqueta: "\(cliente.nombre) · Quitar", seleccionada: true, onClick: { self.cliente = nil })]
+        return [PastillaDeConsulta(etiqueta: "\(cliente.nombre) · Quitar", seleccionada: vista == 0, onClick: { self.cliente = nil })]
+    }
+
+    private func pastillasDeEstado(_ conteos: [ProyectosRules.Filtro: Int]) -> [PastillaDeConsulta] {
+        ProyectosRules.Filtro.allCases.map { opcion in
+            PastillaDeConsulta(etiqueta: opcion.etiqueta, conteo: conteos[opcion], seleccionada: vista == 0 && opcion == filtro) {
+                filtro = opcion
+                vista = 0
+            }
+        }
+    }
+
+    /// Los clientes de proyecto y «Obra» (tiempos de obra, solo para quien la abre en la web).
+    private func pastillasDeVista(_ clientes: Int) -> [PastillaDeConsulta] {
+        var lista: [PastillaDeConsulta] = []
+        if clientes > 0 {
+            lista.append(PastillaDeConsulta(etiqueta: "Clientes", conteo: clientes, seleccionada: vista == 1) { vista = 1 })
+        }
+        if veObra { lista.append(PastillaDeConsulta(etiqueta: "Obra", seleccionada: vista == 2) { vista = 2 }) }
+        return lista
     }
 
     @ViewBuilder
@@ -215,52 +222,69 @@ struct ProyectosView: View {
     }
 }
 
-/// Un proyecto en una tarjeta compacta: nombre con UN chip de estado (todos lo llevan), cliente y
-/// responsable, barra de avance PLANA de un color con su número («33 %») y una línea con el plazo y el
-/// próximo hito. El porcentaje desconocido no se pinta como cero. Si el aviso abrió este proyecto, la
-/// tarjeta ES la señal: borde de marca.
+/// Un proyecto, igual que en Android (lista de la maqueta v4): nombre con su avance a la derecha, el estado en su color con el
+/// cliente y el responsable, la barra delgada y una línea con el plazo y el próximo hito. El avance desconocido no se pinta como
+/// cero. Si el aviso abrió este proyecto, la fila va marcada.
 private struct TarjetaDeProyecto: View {
     let proyecto: ProyectoResumenFila
     var resaltado = false
 
+    private var tinta: Color {
+        switch ProyectosRules.salud(proyecto.resumen?.salud) {
+        case .retrasado: return NxColors.dangerText
+        case .enRiesgo: return NxColors.warningText
+        case .enTiempo, .terminado: return NxColors.successText
+        default: return NxColors.muted
+        }
+    }
+
     var body: some View {
-        let tono = ProyectosRules.tono(ProyectosRules.salud(proyecto.resumen?.salud))
         let avance = proyecto.resumen?.avance?.porcentaje
-        let fechas = ProyectosRules.lineaDeFechas(proyecto)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(proyecto.title)
-                    .font(NxType.titleSmall)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: ProyectosRules.etiquetaChip(proyecto), tone: tono)
-                    .fixedSize()
+                if let avance {
+                    Text("\(avance) %")
+                        .font(.system(size: 15, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(NxColors.fg)
+                        .accessibilityLabel("Avance \(avance) %")
+                }
             }
-            Text(proyecto.contextoTexto)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+            (Text(ProyectosRules.etiquetaChip(proyecto)).foregroundColor(tinta).fontWeight(.medium)
+                + Text(" · \(proyecto.contextoTexto)").foregroundColor(NxColors.muted))
+                .font(.system(size: 13))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let avance {
-                NxProgressBar(valor: Double(avance) / 100)
+                NxProgressBar(valor: Double(avance) / 100, mostrarNumero: false, altura: 4)
+                    .padding(.vertical, 3)
+                    .accessibilityHidden(true)
             } else {
                 Text(proyecto.resumen?.avance?.texto ?? "Sin avance que calcular")
-                    .font(NxType.bodySmall)
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if let fechas {
+            if let fechas = ProyectosRules.lineaDeFechas(proyecto) {
                 Text(fechas)
-                    .font(NxType.bodySmall)
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .nxCard(padding: NxSpacing.screenH, highlight: resaltado ? NxColors.brand : nil)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(resaltado ? NxColors.brandSoft : Color.clear)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
@@ -270,23 +294,9 @@ private struct TarjetaDeCliente: View {
     let cliente: ProyectosRules.ClienteDeProyecto
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                Text(cliente.nombre)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if cliente.enRiesgo > 0 {
-                    NxStatusChip(text: "En riesgo", tone: .warning).fixedSize()
-                }
-            }
-            Text(ProyectosRules.resumenCliente(cliente))
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        NxFilaMaqueta(.ninguna, titulo: cliente.nombre, subtitulo: ProyectosRules.resumenCliente(cliente)) {
+            if cliente.enRiesgo > 0 { NxStatusChip(text: "En riesgo", tone: .warning).fixedSize() }
         }
-        .nxCard(padding: NxSpacing.screenH)
         .accessibilityElement(children: .combine)
     }
 }
