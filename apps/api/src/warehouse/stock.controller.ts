@@ -365,6 +365,20 @@ export class StockController {
     return this.service.createLot(dto, companyId);
   }
 
+  @Patch('lots/:id')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.STOCK_MANAGE] })
+  updateLot(@CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() dto: any) {
+    return this.service.updateLot(id, dto ?? {}, companyId);
+  }
+
+  @Delete('lots/:id')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.STOCK_MANAGE] })
+  deleteLot(@CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.deleteLot(id, companyId);
+  }
+
   @Get('lots')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.STOCK_VIEW] })

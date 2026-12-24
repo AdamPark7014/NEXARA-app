@@ -20,10 +20,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.AlmacenDto
 import mx.nexara.mobile.nativeapp.data.api.LoteDto
-import mx.nexara.mobile.nativeapp.data.api.LoteRequest
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AlmacenExtrasRepository
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.usuarios.Confirmar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -39,7 +39,7 @@ import retrofit2.HttpException
 internal fun Throwable.mensajeDeChoque(choque: String, fallo: String): String =
     if ((this as? HttpException)?.code() == 409) choque else toUserMessage(fallo)
 
-/** Los lotes, con lo que caduca antes arriba. Quien opera el almacén registra uno nuevo. */
+/** Los lotes, con lo que caduca antes arriba. Quien opera el almacén registra uno nuevo o corrige el suyo tocándolo. */
 @Composable
 internal fun HojaLotes(registra: Boolean, onCerrar: () -> Unit) {
     val contexto = LocalContext.current
@@ -47,7 +47,7 @@ internal fun HojaLotes(registra: Boolean, onCerrar: () -> Unit) {
     var lotes by remember { mutableStateOf<List<LoteDto>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var vuelta by remember { mutableIntStateOf(0) }
-    var nuevo by remember { mutableStateOf(false) }
+    var abierto by remember { mutableStateOf<LoteDto?>(null) }
     LaunchedEffect(vuelta) {
         error = null
         try {
@@ -58,15 +58,15 @@ internal fun HojaLotes(registra: Boolean, onCerrar: () -> Unit) {
             error = e.toUserMessage("No se pudieron cargar los lotes")
         }
     }
-    if (nuevo) {
-        HojaNuevoLote(repo, onCerrar = { nuevo = false }) {
-            nuevo = false
+    abierto?.let { l ->
+        HojaLote(repo, l, onCerrar = { abierto = null }) {
+            abierto = null
             vuelta++
         }
     }
     NxSheet(onDismiss = onCerrar, titulo = "Lotes y caducidad", fraccionDeAlto = 0.92f) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (registra) NxSecondaryButton("Nuevo lote", onClick = { nuevo = true }, modifier = Modifier.fillMaxWidth())
+            if (registra) NxSecondaryButton("Nuevo lote", onClick = { abierto = LoteDto() }, modifier = Modifier.fillMaxWidth())
             val lista = lotes
             error?.let { NxErrorBlock(message = it, onRetry = { vuelta++ }) }
             when {
@@ -86,6 +86,7 @@ internal fun HojaLotes(registra: Boolean, onCerrar: () -> Unit) {
                                 principal = l.product?.name?.trim()?.ifEmpty { null } ?: l.product?.sku ?: "Producto sin nombre",
                                 secundario = LotesRules.detalle(l).ifEmpty { null },
                                 maxLineasSecundario = 2,
+                                onClick = if (registra) ({ abierto = l }) else null,
                                 separador = i < filas.lastIndex,
                                 extra = {
                                     Text(
@@ -108,48 +109,64 @@ internal fun HojaLotes(registra: Boolean, onCerrar: () -> Unit) {
 }
 
 @Composable
-private fun HojaNuevoLote(repo: AlmacenExtrasRepository, onCerrar: () -> Unit, onGuardado: () -> Unit) {
+private fun HojaLote(repo: AlmacenExtrasRepository, antes: LoteDto, onCerrar: () -> Unit, onGuardado: () -> Unit) {
     val alcance = rememberCoroutineScope()
-    var producto by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var numero by remember { mutableStateOf("") }
-    var fabricado by remember { mutableStateOf("") }
-    var caduca by remember { mutableStateOf("") }
-    var notas by remember { mutableStateOf("") }
+    val corrige = antes.id != null
+    val productoDeAntes = antes.product?.id?.let { it to (antes.product.name?.trim()?.ifEmpty { null } ?: antes.product.sku ?: "Producto sin nombre") }
+    var producto by remember { mutableStateOf(productoDeAntes) }
+    var numero by remember { mutableStateOf(antes.lotNumber.orEmpty()) }
+    var fabricado by remember { mutableStateOf(antes.manufacturingDate.orEmpty().take(10)) }
+    var caduca by remember { mutableStateOf(antes.expirationDate.orEmpty().take(10)) }
+    var notas by remember { mutableStateOf(antes.notes.orEmpty()) }
+    var preguntaBorrar by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var guardando by remember { mutableStateOf(false) }
     var eligiendo by remember { mutableStateOf(false) }
     var preguntaSalir by remember { mutableStateOf(false) }
-    val sucio = producto != null || listOf(numero, fabricado, caduca, notas).any { it.isNotBlank() }
+    val sucio = producto != productoDeAntes || numero != antes.lotNumber.orEmpty() || notas != antes.notes.orEmpty() ||
+        fabricado != antes.manufacturingDate.orEmpty().take(10) || caduca != antes.expirationDate.orEmpty().take(10)
 
-    fun guardar() {
-        val falta = LotesRules.falta(numero, producto?.first, fabricado, caduca)
-        val elegido = producto
-        if (falta != null || elegido == null || guardando) {
-            error = falta
-            return
-        }
+    fun enviar(fallo: String, accion: suspend () -> Unit) {
+        if (guardando) return
         guardando = true
         error = null
         alcance.launch {
             try {
-                repo.nuevoLote(
-                    LoteRequest(
-                        lotNumber = numero.trim(),
-                        productId = elegido.first,
-                        expirationDate = caduca.ifBlank { null },
-                        manufacturingDate = fabricado.ifBlank { null },
-                        notes = notas.trim().ifEmpty { null },
-                    ),
-                )
+                accion()
                 onGuardado()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                error = e.mensajeDeChoque("Ya hay un lote con ese número", "No se pudo registrar el lote")
+                error = e.mensajeDeChoque("Ya hay un lote con ese número", fallo)
             } finally {
                 guardando = false
             }
         }
+    }
+
+    fun guardar() {
+        val falta = LotesRules.falta(numero, producto?.first, fabricado, caduca)
+        val elegido = producto
+        if (falta != null || elegido == null) {
+            error = falta
+            return
+        }
+        enviar("No se pudo guardar el lote") {
+            repo.guardarLote(antes.id, LotesRules.cuerpo(numero, elegido.first, fabricado, caduca, notas, corrige))
+        }
+    }
+
+    if (preguntaBorrar) {
+        Confirmar(
+            titulo = "¿Borrar este lote?",
+            texto = "Se quita de la lista. Si ya tiene movimientos, el servidor no lo deja borrar.",
+            accion = "Borrar",
+            onSi = {
+                preguntaBorrar = false
+                antes.id?.let { id -> enviar("No se pudo borrar el lote") { repo.borrarLote(id) } }
+            },
+            onNo = { preguntaBorrar = false },
+        )
     }
 
     if (preguntaSalir) PreguntaSalir(onSalir = onCerrar, onSeguir = { preguntaSalir = false })
@@ -162,7 +179,7 @@ private fun HojaNuevoLote(repo: AlmacenExtrasRepository, onCerrar: () -> Unit, o
     }
     NxSheet(
         onDismiss = { if (!guardando) { if (sucio) preguntaSalir = true else onCerrar() } },
-        titulo = "Nuevo lote",
+        titulo = if (corrige) "Corregir lote" else "Nuevo lote",
         abrirCompleta = true,
         etiquetaAccion = "Guardar",
         onAccion = { guardar() },
@@ -178,6 +195,7 @@ private fun HojaNuevoLote(repo: AlmacenExtrasRepository, onCerrar: () -> Unit, o
             DatePickerField(label = "Fabricación (opcional)", value = fabricado, onValueChange = { fabricado = it; error = null })
             DatePickerField(label = "Caducidad (opcional)", value = caduca, onValueChange = { caduca = it; error = null })
             NxFormTextField(value = notas, onValueChange = { notas = it.take(300) }, label = "Notas (opcional)", readOnly = guardando)
+            if (corrige) NxSecondaryButton("Borrar lote", onClick = { preguntaBorrar = true }, modifier = Modifier.fillMaxWidth(), enabled = !guardando)
         }
     }
 }

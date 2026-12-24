@@ -5,6 +5,7 @@ import java.time.temporal.ChronoUnit
 import mx.nexara.mobile.nativeapp.data.api.AlmacenDto
 import mx.nexara.mobile.nativeapp.data.api.AlmacenRequest
 import mx.nexara.mobile.nativeapp.data.api.LoteDto
+import mx.nexara.mobile.nativeapp.data.api.LoteRequest
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 
 /** Lotes, presentaciones y almacenes. Espejo de `LotesReglas.swift`. */
@@ -54,6 +55,18 @@ object LotesRules {
             hecho != null && vence != null && vence < hecho -> "La caducidad no puede ser antes de la fabricación"
             else -> null
         }
+    }
+
+    /** Al corregir ([corrige]), lo que se dejó vacío viaja como texto vacío: así se quita. En un alta no viaja. */
+    fun cuerpo(numero: String, producto: Long, fabricado: String, caduca: String, notas: String, corrige: Boolean): LoteRequest {
+        val opcional = { v: String -> v.trim().let { if (it.isEmpty() && !corrige) null else it } }
+        return LoteRequest(
+            lotNumber = numero.trim(),
+            productId = producto,
+            expirationDate = opcional(caduca),
+            manufacturingDate = opcional(fabricado),
+            notes = opcional(notas),
+        )
     }
 
     /** «Bodega Norte» propone «BODEGA», el mismo código que arma la web. */

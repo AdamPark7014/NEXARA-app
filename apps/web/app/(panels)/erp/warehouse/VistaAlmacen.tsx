@@ -90,6 +90,8 @@ import {
   downloadStockMovementSlipPdf,
   listLots,
   createLot,
+  updateLot,
+  deleteLot,
   getStockValuation,
   getInventoryInsights,
   getCycleCount,
@@ -337,6 +339,8 @@ export function VistaAlmacen({
   const [lotsLoading, setLotsLoading] = useState(false);
   const [showLotForm, setShowLotForm] = useState(false);
   const [lotForm, setLotForm] = useState({ ...LOTE_VACIO });
+  /** El lote que se corrige; sin él, el formulario es un alta. */
+  const [loteAbierto, setLoteAbierto] = useState<LotRow | null>(null);
   const [savingLot, setSavingLot] = useState(false);
   const [lotSaveErr, setLotSaveErr] = useState<string | null>(null);
 
@@ -809,10 +813,43 @@ export function VistaAlmacen({
   }, [token]);
 
   const abrirNuevoLote = () => {
+    setLoteAbierto(null);
     setLotForm({ ...LOTE_VACIO });
     setLotSaveErr(null);
     setShowLotForm(true);
   };
+
+  const corregirLote = (l: LotRow) => {
+    setLoteAbierto(l);
+    setLotForm({
+      ...LOTE_VACIO,
+      lotNumber: l.lotNumber,
+      productId: l.product ? String(l.product.id) : "",
+      manufacturingDate: String(l.manufacturingDate ?? "").slice(0, 10),
+      expirationDate: String(l.expirationDate ?? "").slice(0, 10),
+      notes: l.notes ?? "",
+    });
+    setLotSaveErr(null);
+    setShowLotForm(true);
+  };
+
+  const pedirBorrarLote = (l: LotRow) =>
+    setConfirmar({
+      title: "Borrar lote",
+      message: `¿Borrar el lote «${l.lotNumber}»? Se quita de la lista. Si ya tiene movimientos no se puede borrar: corrige sus datos.`,
+      confirmLabel: "Borrar",
+      fn: async () => {
+        if (!token) return;
+        try {
+          await deleteLot(token, l.id);
+          setLots((prev) => prev.filter((x) => x.id !== l.id));
+          setShowLotForm(false);
+          toast.success("Lote borrado");
+        } catch (e) {
+          toast.error(formatApiError(e, "No se pudo borrar el lote"));
+        }
+      },
+    });
 
   const saveLot = async () => {
     if (!token || !lotForm.lotNumber.trim() || !lotForm.productId) {
@@ -822,6 +859,19 @@ export function VistaAlmacen({
     setSavingLot(true);
     setLotSaveErr(null);
     try {
+      if (loteAbierto) {
+        const corregido = await updateLot(token, loteAbierto.id, {
+          lotNumber: lotForm.lotNumber.trim(),
+          productId: Number(lotForm.productId),
+          expirationDate: lotForm.expirationDate,
+          manufacturingDate: lotForm.manufacturingDate,
+          notes: lotForm.notes.trim(),
+        });
+        setLots((prev) => prev.map((x) => (x.id === corregido.id ? corregido : x)));
+        setShowLotForm(false);
+        toast.success("Lote corregido");
+        return;
+      }
       const created = await createLot(token, {
         lotNumber: lotForm.lotNumber.trim(),
         productId: Number(lotForm.productId),
@@ -834,7 +884,7 @@ export function VistaAlmacen({
       setLotForm({ ...LOTE_VACIO });
       toast.success("Lote registrado");
     } catch (e) {
-      setLotSaveErr(formatApiError(e, "No se pudo crear el lote"));
+      setLotSaveErr(formatApiError(e, "No se pudo guardar el lote"));
     } finally {
       setSavingLot(false);
     }
@@ -1439,6 +1489,20 @@ export function VistaAlmacen({
       },
     },
     { key: "notes", label: "Notas", render: (l) => (l.notes ? <span className={s.meta}>{l.notes}</span> : sinDato) },
+    ...(puede.mover
+      ? [
+          {
+            key: "corregir",
+            label: "",
+            width: 110,
+            render: (l: LotRow) => (
+              <Button variant="ghost" size="sm" onClick={() => corregirLote(l)} aria-label={`Corregir el lote ${l.lotNumber}`}>
+                Corregir
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   const valuationColumns: Column<ValuationRow>[] = [
@@ -2390,7 +2454,7 @@ export function VistaAlmacen({
           before={
             showLotForm ? (
               <form onSubmit={(e) => { e.preventDefault(); void saveLot(); }}>
-                <FormSection title="Nuevo lote" description="Trazabilidad por lote, con aviso cuando se acerca la fecha de caducidad.">
+                <FormSection title={loteAbierto ? "Corregir lote" : "Nuevo lote"} description="Trazabilidad por lote, con aviso cuando se acerca la fecha de caducidad.">
                   <FieldGrid>
                     <Field label="Número de lote" required>
                       <Input value={lotForm.lotNumber} onChange={(e) => setLotForm((f) => ({ ...f, lotNumber: e.target.value }))} placeholder="LOTE-2026-001" autoFocus />
@@ -2418,7 +2482,8 @@ export function VistaAlmacen({
                   )}
                   <div className={s.acciones}>
                     <Button variant="secondary" onClick={() => { setShowLotForm(false); setLotSaveErr(null); }}>Cancelar</Button>
-                    <Button type="submit" variant="primary" loading={savingLot}>Crear lote</Button>
+                    {loteAbierto ? <Button variant="ghost" onClick={() => pedirBorrarLote(loteAbierto)} disabled={savingLot}>Borrar lote</Button> : null}
+                    <Button type="submit" variant="primary" loading={savingLot}>{loteAbierto ? "Guardar" : "Crear lote"}</Button>
                   </div>
                 </FormSection>
               </form>

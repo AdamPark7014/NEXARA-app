@@ -5,6 +5,7 @@ import Foundation
 
 struct LoteDeAlmacen: Decodable, Hashable, Identifiable {
     struct Producto: Decodable, Hashable {
+        var id: Int?
         var sku: String?
         var name: String?
     }
@@ -17,10 +18,10 @@ struct LoteDeAlmacen: Decodable, Hashable, Identifiable {
     var product: Producto?
 }
 
-struct LoteCuerpo: Encodable {
+struct LoteCuerpo: Encodable, Equatable {
     let lotNumber: String
     let productId: Int
-    /// AAAA-MM-DD.
+    /// AAAA-MM-DD. Al corregir, un texto vacío quita lo que había.
     var expirationDate: String?
     var manufacturingDate: String?
     var notes: String?
@@ -66,8 +67,17 @@ final class AlmacenExtrasRepository {
         try ApiClient.decodeList(try await api.get("stock/lots"))
     }
 
-    func nuevoLote(_ cuerpo: LoteCuerpo) async throws {
-        _ = try await api.postJSON("stock/lots", body: cuerpo, soloEnLinea: true)
+    /// Sin `id` es un alta.
+    func guardarLote(_ id: Int?, _ cuerpo: LoteCuerpo) async throws {
+        if let id {
+            _ = try await api.patchJSON("stock/lots/\(id)", body: cuerpo, soloEnLinea: true)
+        } else {
+            _ = try await api.postJSON("stock/lots", body: cuerpo, soloEnLinea: true)
+        }
+    }
+
+    func borrarLote(_ id: Int) async throws {
+        try await api.delete("stock/lots/\(id)")
     }
 
     func almacenes() async throws -> [AlmacenFicha] {

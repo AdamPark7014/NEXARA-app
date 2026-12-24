@@ -62,4 +62,16 @@ class LotesRulesTest {
         assertEquals("Escribe cuántas piezas trae", LotesRules.faltaPresentacion("Caja", 0.0))
         assertNull(LotesRules.faltaPresentacion("Caja", 12.0))
     }
+
+    @Test
+    fun `al corregir lo vacio viaja para quitarse y en un alta no`() {
+        val alta = LotesRules.cuerpo(" L-1 ", 2, "", "2027-01-10", " ", corrige = false)
+        assertEquals("L-1", alta.lotNumber)
+        assertNull(alta.manufacturingDate)
+        assertNull(alta.notes)
+        val correccion = LotesRules.cuerpo("L-1", 2, "", "2027-01-10", " ", corrige = true)
+        assertEquals("", correccion.manufacturingDate)
+        assertEquals("", correccion.notes)
+        assertEquals("2027-01-10", correccion.expirationDate)
+    }
 }

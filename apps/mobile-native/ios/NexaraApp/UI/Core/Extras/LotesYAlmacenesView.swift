@@ -1,19 +1,24 @@
 import SwiftUI
 
-/// Los lotes, con lo que caduca antes arriba. Quien opera el almacén registra uno nuevo. Espejo de `LotesYAlmacenes.kt`.
+/// Los lotes, con lo que caduca antes arriba. Quien opera el almacén registra uno nuevo o corrige el suyo tocándolo. Espejo de `LotesYAlmacenes.kt`.
 struct HojaLotes: View {
     let registra: Bool
     let onCerrar: () -> Void
 
+    private struct Abierto: Identifiable {
+        let id = UUID()
+        var lote: LoteDeAlmacen?
+    }
+
     @State private var lotes: [LoteDeAlmacen]?
     @State private var error: String?
-    @State private var nuevo = false
+    @State private var abierto: Abierto?
 
     var body: some View {
         NxSheet(title: "Lotes y caducidad", cancelLabel: "Cerrar", size: .completa, onCancel: onCerrar) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if registra {
-                    NxSecondaryButton("Nuevo lote", fullWidth: true) { nuevo = true }
+                    NxSecondaryButton("Nuevo lote", fullWidth: true) { abierto = Abierto() }
                 }
                 if let error { NxErrorBlock(message: error, onRetry: { Task { await cargar() } }) }
                 if let lotes {
@@ -24,9 +29,9 @@ struct HojaLotes: View {
             }
         }
         .task { await cargar() }
-        .sheet(isPresented: $nuevo) {
-            HojaNuevoLote(onCerrar: { nuevo = false }) {
-                nuevo = false
+        .sheet(item: $abierto) { a in
+            HojaLote(antes: a.lote, onCerrar: { abierto = nil }) {
+                abierto = nil
                 Task { await cargar() }
             }
         }
@@ -44,7 +49,15 @@ struct HojaLotes: View {
             NxFormGroup(header: LotesReglas.resumen(filas, hoy: hoy)) {
                 ForEach(filas) { lote in
                     if lote.id != filas.first?.id { NxInsetDivider() }
-                    renglon(lote, LotesReglas.caducidad(lote.expirationDate, hoy: hoy))
+                    if registra {
+                        Button { abierto = Abierto(lote: lote) } label: {
+                            renglon(lote, LotesReglas.caducidad(lote.expirationDate, hoy: hoy))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Corregir o borrar")
+                    } else {
+                        renglon(lote, LotesReglas.caducidad(lote.expirationDate, hoy: hoy))
+                    }
                 }
             }
         }
@@ -71,6 +84,7 @@ struct HojaLotes: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, NxSpacing.m)
         .padding(.vertical, NxSpacing.s)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -86,26 +100,46 @@ struct HojaLotes: View {
     }
 }
 
-private struct HojaNuevoLote: View {
+private struct HojaLote: View {
+    let antes: LoteDeAlmacen?
     let onCerrar: () -> Void
     let onGuardado: () -> Void
 
     @State private var producto: Int?
-    @State private var nombre = ""
-    @State private var numero = ""
-    @State private var fabricado = ""
-    @State private var caduca = ""
-    @State private var notas = ""
+    @State private var nombre: String
+    @State private var numero: String
+    @State private var fabricado: String
+    @State private var caduca: String
+    @State private var notas: String
+    @State private var preguntaBorrar = false
     @State private var error: String?
     @State private var guardando = false
     @State private var eligiendo = false
     @State private var preguntaSalir = false
 
-    private var sucio: Bool { producto != nil || ![numero, fabricado, caduca, notas].allSatisfy(\.isEmpty) }
+    init(antes: LoteDeAlmacen?, onCerrar: @escaping () -> Void, onGuardado: @escaping () -> Void) {
+        self.antes = antes
+        self.onCerrar = onCerrar
+        self.onGuardado = onGuardado
+        _producto = State(initialValue: antes?.product?.id)
+        _nombre = State(initialValue: antes?.product?.name?.nilSiVacio ?? antes?.product?.sku?.nilSiVacio ?? "Producto sin nombre")
+        _numero = State(initialValue: antes?.lotNumber ?? "")
+        _fabricado = State(initialValue: String((antes?.manufacturingDate ?? "").prefix(10)))
+        _caduca = State(initialValue: String((antes?.expirationDate ?? "").prefix(10)))
+        _notas = State(initialValue: antes?.notes ?? "")
+    }
+
+    private var sucio: Bool {
+        producto != antes?.product?.id
+            || numero != (antes?.lotNumber ?? "")
+            || notas != (antes?.notes ?? "")
+            || fabricado != String((antes?.manufacturingDate ?? "").prefix(10))
+            || caduca != String((antes?.expirationDate ?? "").prefix(10))
+    }
 
     var body: some View {
         NxSheet(
-            title: "Nuevo lote",
+            title: antes == nil ? "Nuevo lote" : "Corregir lote",
             actionLabel: "Guardar",
             actionEnabled: sucio && !guardando,
             actionLoading: guardando,
@@ -124,6 +158,9 @@ private struct HojaNuevoLote: View {
                 NxFechaCampo(label: "Fabricación (opcional)", value: $fabricado, fondoEtiqueta: NxColors.elevada)
                 NxFechaCampo(label: "Caducidad (opcional)", value: $caduca, fondoEtiqueta: NxColors.elevada)
                 CampoDelineado(etiqueta: "Notas (opcional)", texto: $notas, maxLargo: 300)
+                if antes != nil {
+                    NxSecondaryButton("Borrar lote", fullWidth: true) { preguntaBorrar = true }
+                }
             }
             .disabled(guardando)
         }
@@ -142,6 +179,12 @@ private struct HojaNuevoLote: View {
         } message: {
             Text("Se pierde lo que escribiste.")
         }
+        .alert("¿Borrar este lote?", isPresented: $preguntaBorrar) {
+            Button("Borrar", role: .destructive) { Task { await borrar() } }
+            Button("Volver", role: .cancel) {}
+        } message: {
+            Text("Se quita de la lista. Si ya tiene movimientos, el servidor no lo deja borrar.")
+        }
     }
 
     @MainActor
@@ -151,18 +194,26 @@ private struct HojaNuevoLote: View {
         guard error == nil, let producto else { return }
         guardando = true
         defer { guardando = false }
-        let nota = notas.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try await AlmacenExtrasRepository.shared.nuevoLote(LoteCuerpo(
-                lotNumber: numero.trimmingCharacters(in: .whitespacesAndNewlines),
-                productId: producto,
-                expirationDate: caduca.isEmpty ? nil : caduca,
-                manufacturingDate: fabricado.isEmpty ? nil : fabricado,
-                notes: nota.isEmpty ? nil : nota
+            try await AlmacenExtrasRepository.shared.guardarLote(antes?.id, LotesReglas.cuerpo(
+                numero: numero, producto: producto, fabricado: fabricado, caduca: caduca, notas: notas, corrige: antes != nil
             ))
             onGuardado()
         } catch {
-            self.error = LotesReglas.mensaje(error, choque: "Ya hay un lote con ese número", fallo: "No se pudo registrar el lote")
+            self.error = LotesReglas.mensaje(error, choque: "Ya hay un lote con ese número", fallo: "No se pudo guardar el lote")
+        }
+    }
+
+    @MainActor
+    private func borrar() async {
+        guard !guardando, let id = antes?.id else { return }
+        guardando = true
+        defer { guardando = false }
+        do {
+            try await AlmacenExtrasRepository.shared.borrarLote(id)
+            onGuardado()
+        } catch {
+            self.error = error.toUserMessage(fallback: "No se pudo borrar el lote")
         }
     }
 }

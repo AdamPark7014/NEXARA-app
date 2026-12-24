@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.data.api
 
 import okhttp3.ResponseBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -14,6 +15,12 @@ interface AlmacenExtrasApi {
 
     @POST("stock/lots")
     suspend fun nuevoLote(@Body body: LoteRequest): ResponseBody
+
+    @PATCH("stock/lots/{id}")
+    suspend fun corregirLote(@Path("id") id: Long, @Body body: LoteRequest): ResponseBody
+
+    @DELETE("stock/lots/{id}")
+    suspend fun borrarLote(@Path("id") id: Long): ResponseBody
 
     @GET("warehouse")
     suspend fun almacenes(): List<AlmacenDto>
@@ -44,12 +51,12 @@ data class LoteDto(
     val product: ProductoDeLoteDto? = null,
 )
 
-data class ProductoDeLoteDto(val sku: String? = null, val name: String? = null)
+data class ProductoDeLoteDto(val id: Long? = null, val sku: String? = null, val name: String? = null)
 
 data class LoteRequest(
     val lotNumber: String,
     val productId: Long,
-    /** AAAA-MM-DD. */
+    /** AAAA-MM-DD. Al corregir, un texto vacío quita lo que había. */
     val expirationDate: String? = null,
     val manufacturingDate: String? = null,
     val notes: String? = null,

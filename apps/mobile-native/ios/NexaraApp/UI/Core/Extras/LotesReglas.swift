@@ -67,6 +67,18 @@ enum LotesReglas {
         return nil
     }
 
+    /// Al corregir, lo que se dejó vacío viaja como texto vacío: así se quita. En un alta no viaja.
+    static func cuerpo(numero: String, producto: Int, fabricado: String, caduca: String, notas: String, corrige: Bool) -> LoteCuerpo {
+        let vacio: String? = corrige ? "" : nil
+        return LoteCuerpo(
+            lotNumber: limpio(numero) ?? "",
+            productId: producto,
+            expirationDate: limpio(caduca) ?? vacio,
+            manufacturingDate: limpio(fabricado) ?? vacio,
+            notes: limpio(notas) ?? vacio
+        )
+    }
+
     /// «Bodega Norte» propone «BODEGA», el mismo código que arma la web.
     static func codigo(_ nombre: String) -> String {
         let base = (limpio(nombre) ?? "").uppercased().prefix(6)

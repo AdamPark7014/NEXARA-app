@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '@prisma/client';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
@@ -31,6 +31,12 @@ import { clasificarCodigo, variantesDeBusqueda } from './codigo-barras.js';
 import { contarEs } from '../common/contar-es.js';
 
 const COGS_MOVEMENT_TYPES = new Set(['DISPATCH', 'SCRAP', 'PRODUCTION_OUT']);
+
+/** El número de lote es único por empresa: que el choque se entienda. */
+function loteRepetido(e: unknown): never {
+  if ((e as { code?: string })?.code === 'P2002') throw new ConflictException('Ya hay un lote con ese número');
+  throw e;
+}
 
 @Injectable()
 export class WarehouseService {
@@ -1229,18 +1235,76 @@ export class WarehouseService {
       where: { id: dto.productId, ...companyWhere(tenantId) },
     });
     if (!product) throw new NotFoundException('Producto no encontrado');
-    return this.prisma.lot.create({
-      data: {
-        lotNumber: dto.lotNumber.trim(),
-        productId: dto.productId,
-        expirationDate: dto.expirationDate ? new Date(dto.expirationDate) : null,
-        manufacturingDate: dto.manufacturingDate ? new Date(dto.manufacturingDate) : null,
-        supplierId: dto.supplierId ?? null,
-        notes: dto.notes?.trim() || null,
-        companyId: tenantId,
-      },
-      include: { product: true },
+    const lotNumber = String(dto.lotNumber ?? '').trim();
+    if (!lotNumber) throw new BadRequestException('Escribe el número de lote');
+    return this.prisma.lot
+      .create({
+        data: {
+          lotNumber,
+          productId: dto.productId,
+          expirationDate: dto.expirationDate ? new Date(dto.expirationDate) : null,
+          manufacturingDate: dto.manufacturingDate ? new Date(dto.manufacturingDate) : null,
+          supplierId: dto.supplierId ?? null,
+          notes: dto.notes?.trim() || null,
+          companyId: tenantId,
+        },
+        include: { product: true },
+      })
+      .catch(loteRepetido);
+  }
+
+  private async loteConUso(id: number, companyId?: number | null) {
+    const lote = await this.prisma.lot.findFirst({
+      where: { id, ...companyWhere(requireCompanyId(companyId)) },
+      include: { _count: { select: { movements: true, lotStocks: true, qualityInspections: true } } },
     });
+    if (!lote) throw new NotFoundException('Ese lote ya no existe');
+    const { movements, lotStocks, qualityInspections } = lote._count;
+    return { lote, usado: movements + lotStocks + qualityInspections > 0 };
+  }
+
+  /** Corrige lo que se capturó mal. Un texto vacío quita la fecha o la nota; lo que no viene se queda igual. */
+  async updateLot(
+    id: number,
+    dto: { lotNumber?: string; productId?: number; expirationDate?: string | null; manufacturingDate?: string | null; notes?: string | null },
+    companyId?: number | null,
+  ) {
+    const { lote, usado } = await this.loteConUso(id, companyId);
+    const fecha = (v: string | null | undefined, antes: Date | null) => {
+      if (v === undefined) return antes;
+      if (!v) return null;
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) throw new BadRequestException('Esa fecha no es válida');
+      return d;
+    };
+    const lotNumber = dto.lotNumber === undefined ? lote.lotNumber : String(dto.lotNumber ?? '').trim();
+    if (!lotNumber) throw new BadRequestException('Escribe el número de lote');
+    const manufacturingDate = fecha(dto.manufacturingDate, lote.manufacturingDate);
+    const expirationDate = fecha(dto.expirationDate, lote.expirationDate);
+    if (manufacturingDate && expirationDate && expirationDate < manufacturingDate) {
+      throw new BadRequestException('La caducidad no puede ser antes de la fabricación');
+    }
+    const productId = dto.productId === undefined ? lote.productId : Number(dto.productId);
+    if (productId !== lote.productId) {
+      if (usado) throw new BadRequestException('Ese lote ya tiene movimientos: su producto no se puede cambiar');
+      const producto = await this.prisma.product.findFirst({ where: { id: productId, ...companyWhere(lote.companyId) }, select: { id: true } });
+      if (!producto) throw new NotFoundException('Producto no encontrado');
+    }
+    return this.prisma.lot
+      .update({
+        where: { id },
+        data: { lotNumber, productId, manufacturingDate, expirationDate, notes: dto.notes === undefined ? lote.notes : dto.notes?.trim() || null },
+        include: { product: { select: { id: true, name: true, sku: true } } },
+      })
+      .catch(loteRepetido);
+  }
+
+  /** Solo el que se registró por error: uno con movimientos es historia del almacén. */
+  async deleteLot(id: number, companyId?: number | null) {
+    const { lote, usado } = await this.loteConUso(id, companyId);
+    if (usado) throw new BadRequestException('Ese lote ya tiene movimientos y no se puede borrar. Corrige sus datos.');
+    await this.prisma.lot.delete({ where: { id: lote.id } });
+    return { ok: true };
   }
 
   async listLots(productId?: number, companyId?: number | null) {

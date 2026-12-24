@@ -365,6 +365,19 @@ export async function createLot(
   return stockRequest<LotRow>("stock/lots", token, { method: "POST", body: JSON.stringify(payload) }, "No se pudo crear el lote");
 }
 
+/** Al corregir, un texto vacío quita la fecha o la nota. */
+export async function updateLot(
+  token: string,
+  id: number,
+  payload: { lotNumber: string; productId: number; expirationDate: string; manufacturingDate: string; notes: string },
+) {
+  return stockRequest<LotRow>(`stock/lots/${id}`, token, { method: "PATCH", body: JSON.stringify(payload) }, "No se pudo corregir el lote");
+}
+
+export async function deleteLot(token: string, id: number) {
+  return stockRequest<{ ok: boolean }>(`stock/lots/${id}`, token, { method: "DELETE" }, "No se pudo borrar el lote");
+}
+
 export type ValuationRow = StockLevelRow & { totalValue: number; availableQty: number };
 
 export async function getStockValuation(token: string, warehouseId?: number) {

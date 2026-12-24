@@ -26,7 +26,12 @@ class AlmacenExtrasRepository(context: Context) {
 
     suspend fun lotes(): List<LoteDto> = withContext(Dispatchers.IO) { api.lotes() }
 
-    suspend fun nuevoLote(body: LoteRequest) = withContext(Dispatchers.IO) { api.nuevoLote(body).close() }
+    /** Sin [id] es un alta. */
+    suspend fun guardarLote(id: Long?, body: LoteRequest) = withContext(Dispatchers.IO) {
+        (if (id == null) api.nuevoLote(body) else api.corregirLote(id, body)).close()
+    }
+
+    suspend fun borrarLote(id: Long) = withContext(Dispatchers.IO) { api.borrarLote(id).close() }
 
     suspend fun almacenes(): List<AlmacenDto> = withContext(Dispatchers.IO) { api.almacenes() }
 

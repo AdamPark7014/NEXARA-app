@@ -258,6 +258,8 @@ final class ApiClient {
         if path.hasSuffix("/pausar") || path.hasSuffix("/reanudar") || path.hasSuffix("/por-codigo") {
             return true
         }
+        // Corregir o borrar un lote del almacén: el servidor lo niega si ya tiene movimientos, y eso se tiene que ver.
+        if path.hasPrefix("stock/lots/") { return true }
         // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría en el
         // teléfono. El guardia de la sala revisa el texto en el momento de mandarlo.
         if path.hasPrefix("servicios/caja/") || path == "chat/guardia-cliente" { return true }

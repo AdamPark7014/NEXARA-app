@@ -49,4 +49,15 @@ final class LotesReglasTests: XCTestCase {
         XCTAssertEqual(LotesReglas.faltaPresentacion(nombre: "Caja", piezas: 0), "Escribe cuántas piezas trae")
         XCTAssertNil(LotesReglas.faltaPresentacion(nombre: "Caja", piezas: 12))
     }
+
+    func testAlCorregirLoVacioViajaParaQuitarseYEnUnAltaNo() {
+        XCTAssertEqual(
+            LotesReglas.cuerpo(numero: " L-1 ", producto: 2, fabricado: "", caduca: "2027-01-10", notas: " ", corrige: false),
+            LoteCuerpo(lotNumber: "L-1", productId: 2, expirationDate: "2027-01-10", manufacturingDate: nil, notes: nil)
+        )
+        XCTAssertEqual(
+            LotesReglas.cuerpo(numero: "L-1", producto: 2, fabricado: "", caduca: "2027-01-10", notas: " ", corrige: true),
+            LoteCuerpo(lotNumber: "L-1", productId: 2, expirationDate: "2027-01-10", manufacturingDate: "", notes: "")
+        )
+    }
 }
