@@ -28,6 +28,10 @@ private final class FinDemoEstado {
     var pasadas: [Int: (destinatarioId: Int, nota: String)] = [:]
     /// Las que se crearon en esta sesión con «Nueva cotización» (`POST cotizaciones`).
     var creadas: [FinCotizacionSemilla] = []
+    /// Los anexos que se subieron en esta sesión y las partidas que puso cada paquete.
+    var planos: [Int: [DemoJSON]] = [:]
+    var deAnexo = 0
+    var paquetes: [Int: [String: [FinPartida]]] = [:]
 }
 
 private struct FinPartida {
@@ -57,7 +61,7 @@ private struct FinCotizacionSemilla {
     let revision: Int
     let actividadId: Int?
     var rechazo: String?
-    let partidas: [FinPartida]
+    var partidas: [FinPartida]
 }
 
 private struct FinAprobacionSemilla {
@@ -99,7 +103,8 @@ extension DemoStore {
         switch parts.first ?? "" {
         case "cotizaciones":
             if let nueva = finRutaNuevaCotizacion(method: method, parts: parts, query: query, json: json) { return nueva }
-            return finRutaCotizaciones(method: method, parts: parts, json: json)
+            return finRutaPlanos(method: method, parts: parts, json: json, body: body)
+                ?? finRutaCotizaciones(method: method, parts: parts, json: json)
         case "expenses":
             return finRutaGastos(method: method, parts: parts, json: json, body: body)
         case "workflow":
@@ -121,6 +126,8 @@ extension DemoStore {
         estado.estadosDeCotizacion = [:]
         estado.motivosDePerdida = [:]
         estado.creadas = []
+        estado.planos = [:]
+        estado.paquetes = [:]
     }
 
     private func finRespuesta(_ payload: Any, status: Int = 200) -> DemoReply {
@@ -174,7 +181,10 @@ extension DemoStore {
 
     /// Las semillas, con lo que cambió de estado en esta sesión.
     private var finCotizaciones: [FinCotizacionSemilla] {
-        (FinDemoEstado.shared.creadas + finSemillasDeCotizacion).map { semilla -> FinCotizacionSemilla in
+        (FinDemoEstado.shared.creadas + finSemillasDeCotizacion).map { base -> FinCotizacionSemilla in
+            var semilla = base
+            let puestos = FinDemoEstado.shared.paquetes[base.id] ?? [:]
+            for clave in puestos.keys.sorted() { semilla.partidas += puestos[clave] ?? [] }
             guard let nuevo = FinDemoEstado.shared.estadosDeCotizacion[semilla.id] else { return semilla }
             var cambiada = semilla
             cambiada.estado = nuevo
@@ -467,6 +477,57 @@ extension DemoStore {
         return finRespuesta(dj(["id": id, "quoteNumber": finFolio(semilla)]), status: 201)
     }
 
+    /// cotizaciones/paquetes · :id/planos · :id/planos/quitar · :id/paquetes · :id/refoliar, y el orden de los anexos.
+    private func finRutaPlanos(method: String, parts: [String], json: DemoJSON, body: Data?) -> DemoReply? {
+        let clave = "camara-bala-instalada"
+        let delPaquete = [
+            FinPartida(grupo: "EQUIPOS", nombre: "Cámara bala 2 MP exterior IP67", unidad: "pza", cantidad: 1, precio: 592.42, costo: 410),
+            FinPartida(grupo: "MANO_DE_OBRA", nombre: "Instalación de cámara puesta a punto", unidad: "serv", cantidad: 1, precio: 1_000, costo: 600),
+        ]
+        if method == "GET", parts.count == 2, parts[1] == "paquetes" {
+            return finRespuesta([dj([
+                "clave": clave,
+                "titulo": "Cámara bala instalada",
+                "descripcion": "Cámara bala, balún, adaptador de corriente, caja de conexiones e instalación puesta a punto.",
+                "partidas": delPaquete.map { dj(["name": $0.nombre]) },
+            ])])
+        }
+        guard parts.count >= 2, let id = Int(parts[1]), let semilla = finCotizaciones.first(where: { $0.id == id }) else { return nil }
+        let estado = FinDemoEstado.shared
+        if method == "PUT", parts.count == 2, let orden = json["planos"] as? [DemoJSON] {
+            let previos = estado.planos[id] ?? []
+            estado.planos[id] = orden.compactMap { nuevo in
+                guard var p = previos.first(where: { ($0["url"] as? String) == (nuevo["url"] as? String) }) else { return nil }
+                p["nombre"] = nuevo["nombre"] as? String ?? "Anexo"
+                return p
+            }
+            return finRespuesta(dj(["id": id]))
+        }
+        guard method == "POST", parts.count >= 3, ["planos", "paquetes", "refoliar"].contains(parts[2]) else { return nil }
+        guard semilla.estado == "BORRADOR" else {
+            return finFallo(400, "Esta cotización ya salió al cliente: edítala para crear una versión nueva.")
+        }
+        if parts[2] == "paquetes" {
+            guard (json["clave"] as? String) == clave else { return finFallo(400, "Ese paquete no existe.") }
+            let n = Double(json["cantidad"] as? Int ?? 1)
+            estado.paquetes[id, default: [:]][clave] = delPaquete.map {
+                FinPartida(grupo: $0.grupo, nombre: $0.nombre, unidad: $0.unidad, cantidad: n, precio: $0.precio, costo: $0.costo)
+            }
+        } else if parts[2] == "planos", parts.count == 4 {
+            let url = json["url"] as? String
+            estado.planos[id]?.removeAll { ($0["url"] as? String) == url }
+        } else if parts[2] == "planos" {
+            estado.deAnexo += 1
+            estado.planos[id, default: []].append(dj([
+                "url": "/uploads/cotizaciones-planos/demo-\(estado.deAnexo).jpg",
+                "nombre": multipartFields(body)["nombre"] ?? "Anexo",
+                "tipo": "imagen",
+                "origen": "cotizacion",
+            ]))
+        }
+        return finRespuesta(dj(["id": id]))
+    }
+
     private func finRutaCotizaciones(method: String, parts: [String], json: DemoJSON) -> DemoReply? {
         // cotizaciones/:id/marcar-enviada · aprobar · ganar · rechazar, con las transiciones del API.
         if method == "POST", parts.count >= 3, let id = Int(parts[1]),
@@ -756,6 +817,7 @@ extension DemoStore {
         detalle["totalesPorGrupo"] = totales
         detalle["terminos"] = dj(["modalidad": "ESTANDAR", "titulo": "Términos y condiciones", "lineas": [String](), "partes": condiciones])
         detalle["participantes"] = finParticipantes(s)
+        detalle["planos"] = FinDemoEstado.shared.planos[s.id] ?? []
         return detalle
     }
 

@@ -3,7 +3,7 @@ import Foundation
 // MARK: - «Nueva cotización» desde el iPhone (espejo de `NuevaCotizacionRules.kt` de Android)
 //
 // Un flujo corto (cliente → partidas → guardar, con revisión opcional) que deja un BORRADOR con folio. Los textos y
-// las plantillas van en `TextosCotizacionRules`; los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla: el folio, los
+// las plantillas van en `TextosCotizacionRules`; los planos y los paquetes se agregan en su ficha (`PlanosCotizacionView`); los términos se siguen afinando en la computadora; aquí no se rehace ninguna regla: el folio, los
 // totales, la vigencia y quién puede enviarla los decide el servidor (`POST cotizaciones`).
 //
 // Valores por omisión: se leen de `GET cotizaciones/valores-por-omision` para que un borrador hecho en el teléfono y otro

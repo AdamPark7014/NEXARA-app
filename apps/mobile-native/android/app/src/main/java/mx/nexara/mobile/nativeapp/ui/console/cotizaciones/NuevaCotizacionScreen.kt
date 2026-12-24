@@ -95,7 +95,7 @@ private enum class Hoja { NINGUNA, CLIENTE, PARTIDA, REVISOR, EDITAR, CONDICION,
  * «Nueva cotización» (dirección v2, punto 7: «Nueva» en la barra). Lo más rápido primero: dictar o escribir lo que pide el cliente y que la IA arme las
  * partidas con los precios que la empresa ya usó (`cotizaciones/interpretar`); después cliente, partidas (buscar, a mano o tocar una para cambiarla),
  * condiciones (margen, anticipo, vigencia, IVA) y guardar el borrador con la revisión opcional. Se puede empezar desde una plantilla y los textos los
- * redacta la IA o se escriben (`TextosCotizacion.kt`); los planos y los términos se afinan en la computadora. Los totales, el folio y la vigencia los calcula el servidor; la app no suma nada.
+ * redacta la IA o se escriben (`TextosCotizacion.kt`); los planos se agregan después en su ficha y los términos se afinan en la computadora. Los totales, el folio y la vigencia los calcula el servidor; la app no suma nada.
  */
 @Composable
 fun NuevaCotizacionScreen(

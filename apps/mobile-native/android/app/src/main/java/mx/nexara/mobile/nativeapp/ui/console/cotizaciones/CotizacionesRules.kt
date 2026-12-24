@@ -660,7 +660,7 @@ object CotizacionesRules {
 
     /** Qué hace y qué no hace esta pantalla: desde el teléfono se crea el borrador y se consulta; afinar la propuesta es de la computadora. */
     fun limite(): String =
-        "Aquí creas borradores, consultas, los mandas al cliente y marcas las ganadas y las perdidas. Los términos y los planos se afinan desde la computadora."
+        "Aquí creas borradores, consultas, los mandas al cliente y marcas las ganadas y las perdidas. Los términos se afinan desde la computadora."
 
     /** La empresa todavía no tiene cotizaciones: se dice qué sigue, con el camino a la vista. */
     fun vacioSinRegistros(esDireccion: Boolean): String =

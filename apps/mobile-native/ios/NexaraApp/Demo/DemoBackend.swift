@@ -1109,7 +1109,7 @@ extension DemoStore {
     }
 
     /// Campos de texto de un `multipart/form-data` (las fotos se ignoran).
-    private func multipartFields(_ body: Data?) -> [String: String] {
+    func multipartFields(_ body: Data?) -> [String: String] {
         guard let body, !body.isEmpty else { return [:] }
         let text = String(decoding: body, as: UTF8.self)
         guard let regex = try? NSRegularExpression(

@@ -673,6 +673,13 @@ struct CotizacionDetalleView: View {
 
         ParticipantesDeCotizacion(cotizacion: cotizacion)
 
+        PlanosYPaquetes(cotizacionId: cotizacionId, cotizacion: cotizacion) { hecho in
+            aviso = hecho
+            historialVersion += 1
+            onCambio()
+            Task { await cargar(refresco: true) }
+        }
+
         otrasAcciones(cotizacion)
 
         PlantillaYVersiones(cotizacionId: cotizacionId, cambio: cotizacion.updatedAt) { aviso = $0 }

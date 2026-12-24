@@ -179,10 +179,11 @@ struct CampoDeArchivo: View {
     let pista: String
     @Binding var archivo: ComprobanteAdjunto?
     let habilitado: Bool
+    var quitar = "Quitar comprobante"
     @State private var camara = false
 
     var body: some View {
-        ComprobanteCampo(titulo: titulo, pista: pista, adjunto: $archivo, habilitado: habilitado, onTomarFoto: { camara = true })
+        ComprobanteCampo(titulo: titulo, pista: pista, adjunto: $archivo, habilitado: habilitado, quitar: quitar, onTomarFoto: { camara = true })
             .fullScreenCover(isPresented: $camara) {
                 GeoPhotoCaptureView(
                     title: titulo,

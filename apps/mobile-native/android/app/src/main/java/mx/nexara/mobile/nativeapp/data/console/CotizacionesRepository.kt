@@ -4,10 +4,17 @@ import android.content.Context
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCompaneroDto
+import mx.nexara.mobile.nativeapp.data.api.AgregarPaqueteBody
 import mx.nexara.mobile.nativeapp.data.api.EstadoCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.OrdenarPlanosBody
+import mx.nexara.mobile.nativeapp.data.api.PaqueteCotizacionDto
+import mx.nexara.mobile.nativeapp.data.api.PlanoOrdenadoBody
+import mx.nexara.mobile.nativeapp.data.api.QuitarPlanoBody
 import mx.nexara.mobile.nativeapp.data.api.GanarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.PasarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.RechazarCotizacionBody
@@ -36,6 +43,7 @@ import mx.nexara.mobile.nativeapp.data.api.MarcarEnviadaBody
 import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionElegido
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionRules
@@ -230,6 +238,23 @@ class CotizacionesRepository internal constructor(
     suspend fun archivarPlantilla(id: Long) = withContext(Dispatchers.IO) { apiSinCola.archivarPlantilla(id).close() }
 
     suspend fun versiones(id: Long): List<CotizacionVersionDto> = withContext(Dispatchers.IO) { apiSinCola.versiones(id) }
+
+    /** Usa la espera larga: un plano de varios megas con mala señal no cabe en la normal. */
+    suspend fun subirPlano(id: Long, archivo: ComprobanteAdjunto, nombre: String) = withContext(Dispatchers.IO) {
+        apiIa.subirPlano(id, archivo.parte("file"), nombre.toRequestBody("text/plain; charset=utf-8".toMediaType())).close()
+    }
+
+    suspend fun quitarPlano(id: Long, url: String) = withContext(Dispatchers.IO) { apiSinCola.quitarPlano(id, QuitarPlanoBody(url)).close() }
+
+    suspend fun ordenarPlanos(id: Long, planos: List<PlanoOrdenadoBody>) =
+        withContext(Dispatchers.IO) { apiSinCola.ordenarPlanos(id, OrdenarPlanosBody(planos)).close() }
+
+    suspend fun paquetes(): List<PaqueteCotizacionDto> = withContext(Dispatchers.IO) { apiSinCola.paquetes() }
+
+    suspend fun agregarPaquete(id: Long, clave: String, cantidad: Int) =
+        withContext(Dispatchers.IO) { apiSinCola.agregarPaquete(id, AgregarPaqueteBody(clave, cantidad)).close() }
+
+    suspend fun refoliar(id: Long) = withContext(Dispatchers.IO) { apiSinCola.refoliar(id).close() }
 
     suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {
         apiSinCola.pedirRevision(id, PedirRevisionBody(userId, nota?.trim()?.takeIf { it.isNotEmpty() })).close()

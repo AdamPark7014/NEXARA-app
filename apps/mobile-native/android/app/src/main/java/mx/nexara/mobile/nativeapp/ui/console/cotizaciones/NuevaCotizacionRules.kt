@@ -16,7 +16,7 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
  * «Nueva cotización» desde el teléfono: un flujo corto (cliente → partidas → guardar, con revisión opcional) que deja un BORRADOR con folio.
- * Los textos y las plantillas van en `TextosCotizacionRules`; los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla:
+ * Los textos y las plantillas van en `TextosCotizacionRules`; los planos y los paquetes se agregan en su ficha (`PlanosCotizacion.kt`); los términos se siguen afinando en la computadora; aquí no se rehace ninguna regla:
  * el folio, los totales, la vigencia y quién puede enviarla los decide el servidor (`POST cotizaciones`).
  *
  * **Valores por omisión.** Se leen de la API (`GET cotizaciones/valores-por-omision`, API v2) para que un borrador hecho en el teléfono y otro hecho

@@ -209,6 +209,13 @@ fun CotizacionDetalleScreen(
 
                 participantesDeCotizacion(cotizacion)
 
+                item(key = "planos-paquetes") {
+                    PlanosYPaquetes(cotizacion) { aviso ->
+                        vm.refrescar()
+                        alcance.launch { snackbar.showSnackbar(aviso) }
+                    }
+                }
+
                 val otras = CotizacionSeguimientoRules.acciones(cotizacion, vm.puedeAsignar)
                 if (otras.isNotEmpty()) {
                     item(key = "otras-acciones") {

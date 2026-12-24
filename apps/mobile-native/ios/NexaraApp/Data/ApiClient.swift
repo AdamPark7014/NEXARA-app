@@ -358,6 +358,8 @@ final class ApiClient {
         }
         // Marcar revisada, pasar a un compañero y retomar como borrador (`PUT cotizaciones/:id`): cambian a quién le toca
         // y en qué estado está; encoladas llegarían sobre una cotización que ya cambió.
+        // Subir un plano va en multipart, que no trae `soloEnLinea`.
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/planos") { return true }
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/revisar") || path.hasSuffix("/asignar") {
             return true
         }

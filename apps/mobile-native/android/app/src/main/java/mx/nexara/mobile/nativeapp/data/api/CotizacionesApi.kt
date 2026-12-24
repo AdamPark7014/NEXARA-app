@@ -1,10 +1,14 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -143,6 +147,31 @@ interface CotizacionesApi {
     /** Cada edición sobre una enviada deja una. */
     @GET("cotizaciones/{id}/versiones")
     suspend fun versiones(@Path("id") id: Long): List<CotizacionVersionDto>
+
+    // ── Planos y anexos, paquetes y folio ───────────────────────────────────
+
+    /** Sube un plano o anexo propio (imagen o PDF). Una que ya salió contesta 400. */
+    @Multipart
+    @POST("cotizaciones/{id}/planos")
+    suspend fun subirPlano(@Path("id") id: Long, @Part file: MultipartBody.Part, @Part("nombre") nombre: RequestBody): ResponseBody
+
+    @POST("cotizaciones/{id}/planos/quitar")
+    suspend fun quitarPlano(@Path("id") id: Long, @Body body: QuitarPlanoBody): ResponseBody
+
+    /** Solo reordena y renombra los que ya están. */
+    @PUT("cotizaciones/{id}")
+    suspend fun ordenarPlanos(@Path("id") id: Long, @Body body: OrdenarPlanosBody): ResponseBody
+
+    @GET("cotizaciones/paquetes")
+    suspend fun paquetes(): List<PaqueteCotizacionDto>
+
+    /** Pone las partidas de N paquetes; si ya estaba, las reemplaza con la cantidad nueva. */
+    @POST("cotizaciones/{id}/paquetes")
+    suspend fun agregarPaquete(@Path("id") id: Long, @Body body: AgregarPaqueteBody): ResponseBody
+
+    /** Le da folio con nomenclatura a un borrador viejo; el anterior queda en sus versiones. */
+    @POST("cotizaciones/{id}/refoliar")
+    suspend fun refoliar(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): ResponseBody
 
     // ── «Nueva cotización» ──────────────────────────────────────────────────
 
@@ -646,7 +675,7 @@ data class CotizacionResumenDto(
     val folio: String? = null,
     /** El folio sigue la nomenclatura de RH (`NEX-LJ75100126-0007…`); los viejos no. */
     val conNomenclatura: Boolean? = null,
-    /** Borrador viejo sin nomenclatura: en la web se le puede dar folio nuevo. */
+    /** Borrador viejo sin nomenclatura: se le puede asignar uno nuevo desde su ficha. */
     val necesitaRefolio: Boolean? = null,
     val folioNomenclatura: String? = null,
     val folioConsecutivo: Int? = null,
@@ -809,6 +838,8 @@ data class CotizacionDetalleDto(
     val terminos: CotizacionTerminosDto? = null,
     val participantes: List<CotizacionParticipanteDto>? = null,
     val actividades: List<CotizacionActividadDto>? = null,
+    /** Los anexos del PDF: los propios y, solo de lectura, los del levantamiento. */
+    val planos: List<PlanoCotizacionDto>? = null,
     /** Lo que salió de la cotización una vez ganada: su proyecto, su factura y su cobro (`hiloDe`). Alimenta las etapas de la ficha. */
     val hilo: CotizacionHiloDto? = null,
     /** `PROYECTO` · `SERVICIO` · `OPERATIVO`; null = todavía es borrador sin destino. */
@@ -836,6 +867,8 @@ data class CotizacionItemGuardadoDto(
     val retention: String? = null,
     val laborHours: String? = null,
     val laborRate: String? = null,
+    /** De qué paquete salió; al volver a agregarlo, esta partida se reemplaza. */
+    val paqueteClave: String? = null,
 )
 
 data class CotizacionHiloDto(
@@ -852,3 +885,30 @@ data class CotizacionHiloFacturaDto(val estado: String? = null, val id: Long? = 
 
 /** `estado`: `PENDIENTE` · `PARCIAL` · `PAGADA`. */
 data class CotizacionHiloCobroDto(val estado: String? = null)
+
+/** Un plano o anexo. [origen] `actividad` = viene del levantamiento y se cambia en la actividad. */
+data class PlanoCotizacionDto(
+    val url: String? = null,
+    val nombre: String? = null,
+    /** `pdf` · `imagen`. */
+    val tipo: String? = null,
+    val origen: String? = null,
+)
+
+data class QuitarPlanoBody(val url: String)
+
+data class PlanoOrdenadoBody(val url: String, val nombre: String)
+
+data class OrdenarPlanosBody(val planos: List<PlanoOrdenadoBody>)
+
+/** Un conjunto de partidas ya armado («Cámara bala instalada»). */
+data class PaqueteCotizacionDto(
+    val clave: String? = null,
+    val titulo: String? = null,
+    val descripcion: String? = null,
+    val partidas: List<PartidaDePaqueteDto>? = null,
+)
+
+data class PartidaDePaqueteDto(val name: String? = null)
+
+data class AgregarPaqueteBody(val clave: String, val cantidad: Int)
