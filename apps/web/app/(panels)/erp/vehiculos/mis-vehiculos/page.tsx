@@ -167,14 +167,20 @@ export default function MisVehiculosPage() {
         <div className={s.dos}>
           <div className={s.columna}>
             {activa ? (
-              <LoQueTraigo
-                a={activa}
-                onCapturar={(modo) => capturar(activa, modo)}
-                onMasTiempo={() => setDialogo("tiempo")}
-                onReportar={() => setDialogo("reportar")}
-                onSoltar={() => soltar(activa.id, activa.vehiculo.nombre, true)}
-                onCorregido={cargar}
-              />
+              <>
+                <LoQueTraigo
+                  a={activa}
+                  onCapturar={(modo) => capturar(activa, modo)}
+                  onMasTiempo={() => setDialogo("tiempo")}
+                  onReportar={() => setDialogo("reportar")}
+                  onSoltar={() => soltar(activa.id, activa.vehiculo.nombre, true)}
+                />
+                {activa.origen === "solicitud" && !activa.requiereSalida ? (
+                  <div>
+                    <Corregir modulo="vehiculo" registro={activa.id} tamano="sm" onHecho={cargar} />
+                  </div>
+                ) : null}
+              </>
             ) : disponibles.length ? (
               <section className={s.columna} aria-label="Los puedes tomar ahora">
                 <h2 className={s.subtitulo}>Los puedes tomar ahora</h2>
@@ -243,14 +249,12 @@ function LoQueTraigo({
   onMasTiempo,
   onReportar,
   onSoltar,
-  onCorregido,
 }: {
   a: AsignacionActiva;
   onCapturar: (modo: "salida" | "devolucion") => void;
   onMasTiempo: () => void;
   onReportar: () => void;
   onSoltar: () => void;
-  onCorregido: () => Promise<void>;
 }) {
   const afuera = !a.requiereSalida;
   const tarde = Boolean(afuera && a.fin && new Date(a.fin).getTime() < Date.now());
@@ -290,7 +294,6 @@ function LoQueTraigo({
       <div className={s.sigue}>
         {afuera ? (
           <>
-            {a.origen === "solicitud" ? <Corregir modulo="vehiculo" registro={a.id} onHecho={onCorregido} /> : null}
             <Button iconStart={<ReportProblemOutlinedIcon aria-hidden />} onClick={onReportar}>
               Reportar problema
             </Button>
