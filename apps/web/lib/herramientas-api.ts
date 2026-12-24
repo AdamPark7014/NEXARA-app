@@ -85,6 +85,9 @@ export const moverDevolucion = (token: string, id: number, dia: string) =>
 export const recordarDevolucion = (token: string, id: number) =>
   erpFetch<{ ok: true; avisado: string | null }>(`tool-requests/${id}/recordar`, token, { method: "POST" });
 
+/** Sacar una pieza del kit de alguien. */
+export const regresarKitAlAlmacen = (token: string, asignacionId: number) =>
+  erpFetch<{ ok: boolean }>(`tool-requests/kits/${asignacionId}/regresar`, token, { method: "POST" });
 export const personasParaKit = (token: string) => erpFetch<PersonaParaKit[]>("tool-requests/kits/personas", token);
 
 // ── Textos ──────────────────────────────────────────────────────────

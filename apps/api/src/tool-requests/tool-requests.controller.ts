@@ -345,6 +345,21 @@ export class ToolRequestsController {
     );
   }
 
+  /** Sacarla del kit de alguien: vuelve al almacén y queda disponible. */
+  @Post('kits/:assignmentId/regresar')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async regresarKit(
+    @CurrentUser() user: any,
+    @Param('assignmentId', ParseIntPipe) assignmentId: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.toolRequestsService.regresarKit(
+      assignmentId,
+      { id: user.id, email: user.email, isSuperAdmin: user.isSuperAdmin, permissions: user.permissions },
+      companyId,
+    );
+  }
+
   // ===== REVISIÓN PERIÓDICA DEL KIT =====
 
   /** Kits con revisión vencida (o por vencer con `porVencer=true`). */

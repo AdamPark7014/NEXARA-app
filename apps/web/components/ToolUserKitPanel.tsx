@@ -31,7 +31,8 @@ import { Socket } from 'socket.io-client';
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { buscarHerramientaPorCodigo } from '@/lib/almacen-api';
 import { formatApiError } from '@/lib/erp-api';
-import { personasParaKit, type PersonaParaKit } from '@/lib/herramientas-api';
+import { toast } from './Toast';
+import { personasParaKit, regresarKitAlAlmacen, type PersonaParaKit } from '@/lib/herramientas-api';
 import { ATRIBUTO_CAMPO_LECTOR, useLectorDeCodigos } from '@/lib/lector-codigos';
 import EtiquetasHerramientaDialog from '@/components/almacen/EtiquetasHerramientaDialog';
 import type { HerramientaEtiquetable } from '@/lib/etiquetas-herramienta';
@@ -117,6 +118,7 @@ const ToolUserKitPanel: React.FC = () => {
   const [resolvingSubmit, setResolvingSubmit] = useState(false);
   // Etiquetas del kit de una persona: las herramientas y a quién pertenecen.
   const [etiquetas, setEtiquetas] = useState<{ de: string; herramientas: HerramientaEtiquetable[] } | null>(null);
+  const [regresando, setRegresando] = useState<number | null>(null);
   const [avisoLector, setAvisoLector] = useState<string | null>(null);
 
 
@@ -296,6 +298,24 @@ const ToolUserKitPanel: React.FC = () => {
       setErrorDeCarga(false);
     } finally {
       setResolvingSubmit(false);
+    }
+  };
+
+  /** Se asignó por error o ya no la ocupa: sale de su kit y vuelve a estar disponible. */
+  const regresar = async (row: UserKitRow) => {
+    if (!user?.token || regresando) return;
+    const ok = window.confirm(`¿Regresar ${row.inventoryItem.toolName} al almacén? Sale del kit de ${row.user.nombre} y queda disponible para alguien más.`);
+    if (!ok) return;
+    setRegresando(row.id);
+    try {
+      await regresarKitAlAlmacen(user.token, row.id);
+      toast.success(`${row.inventoryItem.toolName} regresó al almacén`);
+      await fetchRows();
+    } catch (err) {
+      setError(formatApiError(err, 'No se pudo regresar al almacén'));
+      setErrorDeCarga(false);
+    } finally {
+      setRegresando(null);
     }
   };
 
@@ -583,6 +603,18 @@ const ToolUserKitPanel: React.FC = () => {
                                 <StatusBadge label={row.isActive ? 'Activa' : 'Cerrada'} tone={row.isActive ? 'success' : 'neutral'} size="sm" dot />
                                 <span>Reemplazos: {row.replacementCount}</span>
                                 {row.inventoryItem.codigoInterno ? <code className={claseMono}>{row.inventoryItem.codigoInterno}</code> : null}
+                                {row.isActive ? (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    loading={regresando === row.id}
+                                    disabled={row.events?.some((e) => e.resolution === 'PENDING')}
+                                    title={row.events?.some((e) => e.resolution === 'PENDING') ? 'Primero resuelve el daño que reportó' : undefined}
+                                    onClick={() => void regresar(row)}
+                                  >
+                                    Regresar al almacén
+                                  </Button>
+                                ) : null}
                               </div>
                             </div>
                             {serialSrc ? (

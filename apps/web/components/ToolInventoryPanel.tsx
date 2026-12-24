@@ -541,7 +541,9 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
   );
 
   // Lo que alguien trae se recibe o se quita del kit; cambiarle el estado a mano lo dejaría en dos lugares.
-  const laTraeAlguien = editTarget?.poseedor?.tipo === 'PRESTAMO' || editTarget?.poseedor?.tipo === 'KIT';
+  // Una pieza de kit en reparación sí se mueve a mano: al marcarla «Disponible» vuelve al kit de su dueño.
+  const kitEnReparacion = editTarget?.poseedor?.tipo === 'KIT' && editTarget.status === 'IN_REPAIR';
+  const laTraeAlguien = editTarget?.poseedor?.tipo === 'PRESTAMO' || (editTarget?.poseedor?.tipo === 'KIT' && !kitEnReparacion);
   const buscando = query.trim().length > 0;
   // Sin herramientas no hay nada que esconder: el alta se enseña sola.
   const mostrarAlta = inventariar && !compacto && (altaAbierta || (!loading && items.length === 0 && !buscando && !error));
@@ -665,7 +667,9 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                   fullWidth
                   hint={
                     laTraeAlguien
-                      ? `La trae ${editTarget.poseedor?.persona.nombre}: ${editTarget.poseedor?.tipo === 'KIT' ? 'es de su kit' : 'recíbela en «Préstamos»'} y aquí cambia sola.`
+                      ? `La trae ${editTarget.poseedor?.persona.nombre}: ${editTarget.poseedor?.tipo === 'KIT' ? 'es de su kit, regrésala desde «Kits»' : 'recíbela en «Préstamos»'} y aquí cambia sola.`
+                      : kitEnReparacion
+                        ? `Ya reparada, elige «${STATUS_LABEL.AVAILABLE}» y vuelve al kit de ${editTarget.poseedor?.persona.nombre}.`
                       : '«Retirada» la saca del inventario activo'
                   }
                 >

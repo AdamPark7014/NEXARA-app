@@ -1539,16 +1539,57 @@ export class ToolRequestsService {
     const tenantId = requireCompanyId(companyId);
     const existing = await (this.prisma as any).toolInventoryItem.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      select: { id: true, companyId: true },
+      select: { id: true, companyId: true, status: true },
     });
     assertCompanyAccess(existing, tenantId, 'Herramienta de inventario');
+    // Solo estos campos: el cuerpo llega tal cual del cliente y no debe poder mover la pieza de empresa ni de dueño.
+    const cambios: Record<string, unknown> = {};
+    for (const [campo, nombre] of [['toolName', 'el nombre'], ['model', 'el modelo'], ['serialNumber', 'el número de serie']] as const) {
+      if (data[campo] === undefined) continue;
+      const texto = String(data[campo] ?? '').trim();
+      if (!texto) throw new BadRequestException(`Escribe ${nombre} de la herramienta`);
+      cambios[campo] = texto;
+    }
+    for (const campo of ['panoramicPhotoUrl', 'serialPhotoUrl', 'codigoInterno', 'barcode', 'retiredReason'] as const) {
+      if (data[campo] !== undefined) cambios[campo] = data[campo];
+    }
+    if (data.status !== undefined && data.status !== existing.status) {
+      cambios.status = await this.estatusPermitido(id, existing.status, data.status, tenantId);
+    }
     return (this.prisma as any).toolInventoryItem.update({
       where: { id },
-      data: {
-        ...data,
-        updatedById: currentUserId,
-      },
+      data: { ...cambios, updatedById: currentUserId },
     });
+  }
+
+  /**
+   * A qué estado puede pasar la pieza cuando alguien lo cambia a mano. Lo que anda fuera cambia solo al recibirla;
+   * si no, el inventario diría «disponible» de algo que trae una persona. Una pieza de kit ya reparada vuelve a su kit.
+   */
+  private async estatusPermitido(id: number, actual: string, pedido: string, tenantId: number): Promise<string> {
+    if (!['AVAILABLE', 'ASSIGNED', 'IN_REPAIR', 'RETIRED'].includes(pedido)) {
+      throw new BadRequestException('Ese estado no existe');
+    }
+    const [prestamo, kit] = await Promise.all([
+      (this.prisma as any).toolRequest.findFirst({
+        where: { inventoryItemId: id, status: { in: ['APPROVED', 'IN_USE'] }, ...companyWhere(tenantId) },
+        select: { usuario: { select: { nombre: true } } },
+      }),
+      (this.prisma as any).toolKitAssignment.findFirst({
+        where: { inventoryItemId: id, isActive: true, ...companyWhere(tenantId) },
+        select: { user: { select: { nombre: true } } },
+      }),
+    ]);
+    if (prestamo) {
+      throw new BadRequestException(`La tiene ${prestamo.usuario?.nombre ?? 'alguien'} en préstamo: recíbela y aquí cambia sola`);
+    }
+    if (kit) {
+      if (pedido === 'IN_REPAIR') return pedido;
+      if (actual === 'IN_REPAIR' && pedido !== 'RETIRED') return 'ASSIGNED';
+      throw new BadRequestException(`Es del kit de ${kit.user?.nombre ?? 'alguien'}: primero regrésala al almacén`);
+    }
+    if (pedido === 'ASSIGNED') throw new BadRequestException('Para que alguien la tenga, asígnala en su kit o préstala');
+    return pedido;
   }
 
   async replaceInventoryItem(
@@ -1866,6 +1907,40 @@ export class ToolRequestsService {
 
       return assignment;
     });
+  }
+
+  /** Saca una pieza del kit de alguien y la regresa al almacén: se asignó por error, o la persona ya no la ocupa. */
+  async regresarKit(
+    assignmentId: number,
+    currentUser: { id: number; email?: string | null; isSuperAdmin?: boolean; permissions?: string[] },
+    companyId?: number | null,
+  ) {
+    const tenantId = requireCompanyId(companyId);
+    const { asignacion, puedeGestionar } = await this.asignacionParaRevision(assignmentId, currentUser, tenantId);
+    if (!puedeGestionar) {
+      throw new BadRequestException('Solo quien administra herramientas las regresa al almacén');
+    }
+    if (!asignacion.isActive) throw new BadRequestException('Esa herramienta ya no está en su kit');
+    const reporte = await (this.prisma as any).toolKitEvent.findFirst({
+      where: { assignmentId, resolution: 'PENDING' },
+      select: { id: true },
+    });
+    if (reporte) throw new BadRequestException('Tiene un daño reportado sin resolver: resuélvelo antes de regresarla');
+
+    await (this.prisma as any).$transaction(async (tx: any) => {
+      // Dos toques a la vez: solo el primero la cierra.
+      const cerradas = await tx.toolKitAssignment.updateMany({
+        where: { id: assignmentId, isActive: true },
+        data: { isActive: false, returnedAt: new Date(), proximaInspeccion: null },
+      });
+      if (!cerradas.count) throw new BadRequestException('Esa herramienta ya no está en su kit');
+      // En reparación se queda en reparación: regresa al almacén cuando la marquen como reparada.
+      await tx.toolInventoryItem.updateMany({
+        where: { id: asignacion.inventoryItemId, status: 'ASSIGNED' },
+        data: { status: 'AVAILABLE', updatedById: currentUser.id },
+      });
+    });
+    return { ok: true, id: assignmentId };
   }
 
   // ===== REVISIÓN PERIÓDICA DEL KIT =====
@@ -2255,6 +2330,9 @@ export class ToolRequestsService {
             assignedById: currentUser.id,
             isActive: true,
             notes: data.notes || `Reemplazo por incidente #${event.id}`,
+            // El reemplazo se revisa igual que la pieza que sustituye.
+            inspeccionCadaDias: event.assignment.inspeccionCadaDias ?? null,
+            proximaInspeccion: proximaInspeccion(new Date(), event.assignment.inspeccionCadaDias),
             companyId: tenantId,
           },
         });
