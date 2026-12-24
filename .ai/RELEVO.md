@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 22:05 México / 24-12 04:05 UTC (claude-code, nube, hilo «Llevar la app Android a 10»). Android: main no compilaba desde 163eb45; corregido el error que marcó la CI.**
+  - `ChatPremium.kt`: `ChatBotonNuevo` había quedado entre el comentario con `@Composable` de `ChatBotonMarca` y su función, así que una llevaba la anotación dos veces («This annotation is not repeatable»). Cada una vuelve a tener la suya. No cambia nada en pantalla.
+  - Falta: ver en verde el trabajo «Android · assembleDebug» de la CI (la nube no tiene SDK de Android).
+  - Plataformas: Android corregido, por confirmar en la CI; web, API e iOS no aplican.
 - **23-12 22:10 México / 24-12 04:10 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). El Chat va con el estilo de listas v4 en web, Android e iOS. En main, SIN DESPLEGAR.**
   - Adam: «CONTINUA». Maqueta aprobada: `09-chat-a.png`. Primera parte 163eb45; esta cierra la web y pone en las tres plataformas los mismos dibujos de color.
   - Lista en tarjeta redondeada con divisiones, Nexi en su propia tarjeta, botón «Nuevo» de tinta, vista previa de un renglón, hora verde con pendientes y canales «# nombre».

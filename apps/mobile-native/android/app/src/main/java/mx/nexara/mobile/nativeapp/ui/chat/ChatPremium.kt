@@ -551,8 +551,6 @@ internal fun ChatPildoraAsistente(onClick: () -> Unit, modifier: Modifier = Modi
     }
 }
 
-/** El botón redondo con el degradado de marca (el «+» de nueva conversación): 40 dp visibles, 48 tocables. */
-@Composable
 /** «Nuevo»: píldora de tinta con lápiz, como la maqueta de Chat aprobada (estilo de listas v4, 21-12-2026). */
 @Composable
 internal fun ChatBotonNuevo(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -575,6 +573,7 @@ internal fun ChatBotonNuevo(onClick: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
+/** El botón redondo con el degradado de marca (el «+» de nueva conversación): 40 dp visibles, 48 tocables. */
 @Composable
 internal fun ChatBotonMarca(icono: ImageVector, descripcion: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
