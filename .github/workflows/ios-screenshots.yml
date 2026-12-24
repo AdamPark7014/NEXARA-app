@@ -449,7 +449,11 @@ jobs:
           ejecutar_tests() {
             local intento="$1"
             shift
+            local bitacora="$LOGS_DIR/$SLUG-intento$intento.log"
             rm -rf "$RESULT"
+            # Si la app se traba, que quede dicho dónde (`sample` del hilo principal): sin eso solo se ve «Timed out».
+            python3 "$GITHUB_WORKSPACE/scripts/ios-trabas.py" vigilar NexaraApp "$bitacora" "$LOGS_DIR/trabas-$SLUG" &
+            local vigia=$!
             (
               cd "$IOS_DIR" || exit 99
               xcodebuild test \
@@ -462,8 +466,11 @@ jobs:
                 -parallel-testing-enabled NO \
                 -enableCodeCoverage NO \
                 "$@"
-            ) 2>&1 | tee "$LOGS_DIR/$SLUG-intento$intento.log" | $PRETTY
-            return "${PIPESTATUS[0]}"
+            ) 2>&1 | tee "$bitacora" | $PRETTY
+            local estado="${PIPESTATUS[0]}"
+            kill "$vigia" 2>/dev/null
+            python3 "$GITHUB_WORKSPACE/scripts/ios-trabas.py" resumen "$LOGS_DIR/trabas-$SLUG"
+            return "$estado"
           }
 
           # Adjuntos del .xcresult -> PNG numerados en $SALIDA.

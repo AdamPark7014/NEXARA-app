@@ -1819,6 +1819,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         if pestanaDeReuniones("Minutas") { capturar("reuniones-minutas") }
         if pestanaDeReuniones("Llamadas") {
             capturar("reuniones-llamadas")
+            XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "reunion-fila-")).count, 0,
+                           "En «Llamadas» siguen los renglones de la pestaña anterior")
             if tocarSiExiste([identificador("llamada-fila-800")], timeout: 5, pausa: 1.5) {
                 capturar("reuniones-llamada")
                 cerrarHoja()
@@ -1900,7 +1902,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", nombre)).firstMatch], timeout: 5)
         }
         capturar("reunion-quienes-estan")
-        _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Grabar con")).firstMatch], timeout: 4, pausa: 3)
+        _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label == %@", "Empezar a grabar")).firstMatch], timeout: 4, pausa: 3)
         if buscar([identificador("reunion-concluir")], timeout: 10) != nil {
             capturar("reunion-grabando")
         } else {
