@@ -21,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       dispositivos:
-        description: "Clases de pantalla separadas por coma: 6.9 (iPhone Pro Max) y/o 6.5. Vacio = 6.9,6.5"
+        description: "Clases de pantalla separadas por coma: 6.9 (iPhone Pro Max), 6.5 y/o 13 (iPad 13 pulgadas). Vacio = 6.9,6.5,13"
         required: false
-        default: "6.9,6.5"
+        default: "6.9,6.5,13"
   push:
     tags:
       - "ios-screenshots-*"
@@ -63,7 +63,7 @@ jobs:
       # `inputs` solo existe en workflow_dispatch; en el push de un tag valen las dos clases.
       # Paridad (push a main): solo 6.9, que es con el que se compara.
       MODO: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'paridad' || 'tienda' }}
-      CLASES: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && '6.9' || (github.event_name == 'workflow_dispatch' && inputs.dispositivos) || '6.9,6.5' }}
+      CLASES: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && '6.9' || (github.event_name == 'workflow_dispatch' && inputs.dispositivos) || '6.9,6.5,13' }}
       SUITE: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'NexaraAppUITests/ParityScreenshotsUITests' || 'NexaraAppUITests/StoreScreenshotsUITests' }}
       DEST: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'docs/ios-paridad' || 'docs/store/ios-screenshots' }}
 
@@ -131,8 +131,8 @@ jobs:
             echo "::error::No hay ningun runtime de iOS para el simulador, ni tras intentar descargarlo"
             exit 1
           fi
-          echo "::group::Tipos de dispositivo iPhone disponibles"
-          xcrun simctl list devicetypes | grep 'iPhone' || true
+          echo "::group::Tipos de dispositivo iPhone e iPad disponibles"
+          xcrun simctl list devicetypes | grep -E 'iPhone|iPad' || true
           echo "::endgroup::"
 
       - name: Instalar XcodeGen
@@ -218,6 +218,12 @@ jobs:
                           pro.append((int(m.group(1)), nombre))
                   pro.sort(reverse=True)
                   orden = [nombre for _, nombre in pro]
+              elif clase == "13":
+                  # iPad de 13": 2064x2752 (iPad Pro 13" M4 en adelante) o 2048x2732 (iPad Pro 12.9").
+                  # App Store Connect lo pide en cuanto la app declara iPad (TARGETED_DEVICE_FAMILY 1,2).
+                  orden = [n for n in sorted(tipos, reverse=True) if re.fullmatch(r"iPad Pro 13-inch \(M\d+\)", n)]
+                  orden += [n for n in sorted(tipos, reverse=True)
+                            if re.fullmatch(r"iPad Pro \(12\.9-inch\) \((?:6|5|4|3)th generation\)(?: \(\w+\))?", n)]
               elif clase == "6.5":
                   # 1284x2778 (14 Plus, 13/12 Pro Max) o 1242x2688 (11 Pro Max, XS Max).
                   orden = [n for n in ("iPhone 14 Plus", "iPhone 13 Pro Max", "iPhone 12 Pro Max",
@@ -466,7 +472,8 @@ jobs:
             case "$CLASE" in
               6.9) SLUG=iphone-69 ;;
               6.5) SLUG=iphone-65 ;;
-              *) echo "::warning::Clase de pantalla desconocida '$CLASE' (usa 6.9 o 6.5)"; continue ;;
+              13) SLUG=ipad-13 ;;
+              *) echo "::warning::Clase de pantalla desconocida '$CLASE' (usa 6.9, 6.5 o 13)"; continue ;;
             esac
             RESULT="$RESULTS_DIR/$SLUG.xcresult"
             RAW="$GITHUB_WORKSPACE/build/raw/$SLUG"
@@ -584,6 +591,7 @@ jobs:
             case "$SLUG" in
               iphone-69) ESPERADOS="1320x2868 1290x2796 1260x2736" ;;
               iphone-65) ESPERADOS="1284x2778 1242x2688" ;;
+              ipad-13) ESPERADOS="2064x2752 2048x2732" ;;
               *) ESPERADOS="" ;;
             esac
             FILES=("$DIR"*.png)
@@ -663,6 +671,15 @@ jobs:
         with:
           name: ios-capturas-iphone-65
           path: build/ios-capturas/iphone-65/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Subir capturas iPad 13 pulgadas
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-capturas-ipad-13
+          path: build/ios-capturas/ipad-13/
           if-no-files-found: ignore
           retention-days: 30
 

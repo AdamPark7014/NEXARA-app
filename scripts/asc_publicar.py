@@ -103,7 +103,10 @@ def preparar(version: str, build: str, novedades: str) -> None:
 CAPTURAS = {
     "iphone-69": ("APP_IPHONE_67", {(1320, 2868), (1290, 2796), (1260, 2736)}),
     "iphone-65": ("APP_IPHONE_65", {(1284, 2778), (1242, 2688)}),
+    # iPad 13" (Apple lo exige si la build declara iPad). Opcional mientras se publique solo iPhone (`soloIphone`).
+    "ipad-13": ("APP_IPAD_PRO_3GEN_129", {(2064, 2752), (2048, 2732)}),
 }
+OPCIONALES = {"ipad-13"}
 RAIZ_CAPTURAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "store", "ios-screenshots")
 
 
@@ -112,6 +115,8 @@ def leer_capturas(raiz: str) -> dict[str, list[tuple[str, bytes]]]:
     out: dict[str, list[tuple[str, bytes]]] = {}
     for slug, (tipo, medidas) in CAPTURAS.items():
         rutas = sorted(glob.glob(os.path.join(raiz, slug, "*.png")))
+        if not rutas and slug in OPCIONALES:
+            continue
         if not 1 <= len(rutas) <= 10:
             raise SystemExit(f"{slug}: se esperaban de 1 a 10 capturas y hay {len(rutas)}")
         out[tipo] = []
