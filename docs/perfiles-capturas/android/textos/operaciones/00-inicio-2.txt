@@ -1,3 +1,5 @@
+Semana
+Mes
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 3 en campo. Toca para abrir el mapa.
@@ -9,10 +11,10 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 15:49, GPS activo, llevas 5 min
-En jornada desde 15:49
+En jornada desde 16:35, GPS activo, llevas 7 min
+En jornada desde 16:35
 GPS activo
-5 min
+7 min
 hoy
 Comida
 Terminar jornada
@@ -29,9 +31,6 @@ Cargar gasolina
 ¿Qué sigue?
 Retomar AN-0004
 Revisar material de la semana
-Abrir
-1 evidencia de tu equipo espera
-Apruébalas en lote. A las 24 horas le suben a tu jefe.
 Abrir
 Inicio
 Inicio

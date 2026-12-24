@@ -25,12 +25,12 @@ Vehículos
 Vehículos
 Reuniones
 Reuniones
-Facturación
-Facturación
 Gastos
 Gastos
 Viáticos
 Viáticos
+Facturación
+Facturación
 Favoritos
 Listo
 Aprobaciones, favorito

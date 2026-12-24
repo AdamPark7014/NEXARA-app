@@ -31,14 +31,14 @@ Vehículos
 Vehículos
 Reuniones
 Reuniones
-Facturación
-Facturación
 Gastos
 Gastos
 Nómina
 Nómina
 Viáticos
 Viáticos
+Facturación
+Facturación
 Usuarios
 Usuarios
 Centro de control

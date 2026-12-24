@@ -3,15 +3,8 @@ Controlador de arrastre
 Pedir préstamo
 Cancelar
 ¿Qué herramienta?
-Escribe el nombre, el modelo o la serie.
+Escribe el nombre, el modelo o la serie. Solo salen las que están libres.
 Buscar herramienta
 Buscar herramienta
-Seleccionar fecha
-¿Cuándo la regresas?
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-¿Por qué la necesitas?
 Elige la herramienta.
 Pedir préstamo

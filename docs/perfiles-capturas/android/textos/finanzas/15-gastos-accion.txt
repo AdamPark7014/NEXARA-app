@@ -1,0 +1,29 @@
+Cerrar hoja
+Controlador de arrastre
+Registrar un gasto
+Cancelar
+$
+¿Cuánto?
+Pesos, con IVA incluido.
+¿En qué se gastó?
+Categoría
+Renta
+Servicios
+Suscripciones
+Material
+Publicidad
+Equipo
+Nómina
+Impuestos
+Otro
+¿Cuándo?
+Hoy
+Ayer
+22 dic
+21 dic
+Seleccionar fecha
+Otra fecha
+Se repite cada mes
+Foto del ticket
+Captura cuánto se gastó
+Registrar gasto

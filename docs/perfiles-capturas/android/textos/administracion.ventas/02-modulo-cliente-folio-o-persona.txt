@@ -29,12 +29,12 @@ Vehículos
 Vehículos
 Reuniones
 Reuniones
-Facturación
-Facturación
 Gastos
 Gastos
 Viáticos
 Viáticos
+Facturación
+Facturación
 Favoritos
 Editar
 Aprobaciones, 1 por aprobar, favorito
@@ -45,8 +45,8 @@ Cotizaciones, favorito
 Cotizaciones
 Folio, PDF y envío
 Módulos
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Inicio
 Inicio
