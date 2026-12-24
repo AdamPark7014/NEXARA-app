@@ -1,27 +1,15 @@
-import Foundation
+import Combine
 import SwiftUI
 import UIKit
 
-/// El motor de «Grabar reunión» (Adam, 20-12-2026): une la grabadora (`GrabadoraReunion`), la cola de subida de partes
-/// y la minuta, como `useMotorGrabacion.ts` de la web.
+/// Graba una reunión y la concluye: une la grabadora (`GrabadoraReunion`) con la cola que sube las partes. La minuta y sus notas las
+/// pregunta la reunión que se está viendo (`ReunionDetalleModelo`), como en Android y en la web.
 ///
-/// - Cada parte de ~20 s se guarda en el teléfono y sube sola, EN ORDEN; si no hay señal reintenta (3 s, 6 s… hasta 30 s)
-///   y despierta en cuanto vuelve la red. Un rechazo del servidor que no se arregla reintentando (409, 413…) tira esa
-///   parte con un aviso. Lo que no alcanzó a subir queda en disco y se retoma al volver a abrir la grabación.
-/// - Cada 6 s pregunta cómo va (notas en vivo y partes recibidas); al terminar espera a que suban las partes, concluye y
-///   pregunta cada 4 s hasta que la minuta está lista.
-/// - Mantiene la pantalla encendida mientras graba (`isIdleTimerDisabled`). El audio sigue con la pantalla bloqueada
-///   gracias al modo de fondo `audio` de la app; una llamada o Siri cortan la grabación y se retoma con un toque.
-///
-/// En el modo demostración no abre el micrófono: corre el reloj con una onda de muestra y habla con el servidor demo.
+/// Mantiene la pantalla encendida mientras graba. El audio sigue con la pantalla bloqueada gracias al modo de fondo `audio` de la
+/// app; una llamada o Siri cortan la grabación y se retoma con un toque. En la demostración no abre el micrófono.
 @MainActor
 final class MotorGrabacionReunion: ObservableObject {
     enum Fase: Equatable {
-        /// Revisando permiso y lo que ya hay de esta reunión.
-        case preparando
-        case sinPermiso
-        /// No se puede grabar (la IA no está disponible, hay una llamada en curso…).
-        case noDisponible(String)
         case grabando
         /// La persona pausó.
         case pausada
@@ -29,170 +17,81 @@ final class MotorGrabacionReunion: ObservableObject {
         case interrumpida
         /// Terminó de grabar y espera a que suban las partes.
         case subiendo
-        /// Quedaron partes sin subir (sin señal) y la persona decidió dejarlo para después.
-        case sinConcluir
-        /// Concluida: el servidor arma la minuta.
         case concluyendo
-        case lista
+        /// El servidor ya la tiene: escribe la minuta.
+        case concluida
+        /// Se dejó para después, o el servidor no la quiso concluir. Lo que falta sigue en el teléfono.
+        case sinConcluir
+        /// El micrófono no abrió.
         case fallo(String)
+
+        /// Ocupa el teléfono: no se puede empezar otra.
+        var activa: Bool {
+            switch self {
+            case .grabando, .pausada, .interrumpida, .subiendo, .concluyendo: return true
+            case .concluida, .sinConcluir, .fallo: return false
+            }
+        }
     }
 
-    private struct ParteEnCola: Equatable {
-        let numero: Int
-        let inicioMs: Int
-        let duracionMs: Int
-        let archivo: URL
-    }
-
-    @Published private(set) var fase: Fase = .preparando
+    @Published private(set) var fase: Fase
     @Published private(set) var transcurridoMs = 0
-    @Published private(set) var nivel = 0.06
-    @Published private(set) var enCola = 0
+    @Published private(set) var nivel = 0.0
+    /// Lleva unos segundos sin oír nada.
+    @Published private(set) var sinSonido = false
+    /// Al concluir no hubo señal: se reintenta solo.
     @Published private(set) var sinRed = false
-    @Published private(set) var avisoParte: String?
-    @Published private(set) var estado: GrabacionEstado?
-    @Published private(set) var notas: [GrabacionNota] = []
-    @Published private(set) var avance: GrabacionReglas.Avance = .subiendo
-    /// Partes que ya estaban sin subir de una grabación anterior (se avisa una vez).
-    @Published private(set) var recuperadas = 0
-    /// La persona ya pidió terminar: un fallo se reintenta con `terminar()` (no hay nada más que grabar).
-    @Published private(set) var concluyo = false
+    @Published private(set) var aviso: String?
 
     let reunionId: Int
+    let cola: ColaDePartes
     private let repo = ReunionesRepository.shared
-    private var grabadora: GrabadoraReunion?
-    private var pendientes: [ParteEnCola] = []
-    private var colaTarea: Task<Void, Never>?
-    private var reloj: Task<Void, Never>?
-    private var consulta: Task<Void, Never>?
-    private var reintentoSolicitado = false
-    private var abandonoEspera = false
-    private var yaTermino = false
-    private var preparada = false
     private let esDemo = DemoMode.isActive
+    private var grabadora: GrabadoraReunion?
+    private var reloj: Task<Void, Never>?
+    private var callada: Date?
 
-    init(reunionId: Int) {
+    /// Empieza a grabar donde se quedaron el servidor y el teléfono. El permiso ya se pidió.
+    init(reunionId: Int, servidor: GrabacionEstado?) {
         self.reunionId = reunionId
-    }
-
-    var grabandoOPausada: Bool {
-        switch fase {
-        case .grabando, .pausada, .interrumpida: return true
-        default: return false
-        }
-    }
-
-    // MARK: Preparar
-
-    /// Revisa permiso y estado, recupera lo que quedó sin subir y empieza a grabar.
-    func preparar() async {
-        guard !preparada else { return }
-        preparada = true
-        avisoParte = nil
-
+        cola = ColaDePartes(reunionId: reunionId)
+        fase = .grabando
+        // En la demostración no hay micrófono: se avisa que empezó, para que se vea lo que se va anotando.
         if esDemo {
-            fase = .grabando
-            arrancarReloj()
-            return
+            Task { [repo] in try? await repo.subirParte(reunionId: reunionId, parte: 1, inicioMs: 0, duracionMs: 60_000, audio: Data()) }
+        } else {
+            abrirMicrofono(servidor)
         }
+        if case .fallo = fase { return }
+        UIApplication.shared.isIdleTimerDisabled = true
+        arrancarReloj()
+    }
 
-        if LlamadasCentro.shared.activa {
-            fase = .noDisponible("Hay una llamada en curso. Cuélgala para grabar la reunión.")
-            return
-        }
-
-        // Lo que el servidor ya tiene de esta reunión (si no hay señal, se graba igual y se sube después).
-        var servidor: GrabacionEstado?
-        do {
-            servidor = try await repo.grabacion(reunionId: reunionId)
-        } catch {
-            servidor = nil
-        }
-        if let servidor {
-            estado = servidor
-            if !servidor.disponible {
-                fase = .noDisponible("La grabación con IA no está disponible por ahora. Inténtalo más tarde.")
-                return
-            }
-            if servidor.existe {
-                switch servidor.estado {
-                case "LISTA":
-                    fase = .lista
-                    return
-                case "CONCLUYENDO":
-                    fase = .concluyendo
-                    arrancarConsultaFinal()
-                    return
-                case "ERROR":
-                    fase = .lista
-                    return
-                default:
-                    break
-                }
-            }
-        }
-
-        // Permiso del micrófono.
-        switch GrabadoraReunion.permiso() {
-        case .negado:
-            fase = .sinPermiso
-            preparada = false
-            return
-        case .noPreguntado:
-            let concedido = await GrabadoraReunion.pedirPermiso()
-            if !concedido {
-                fase = .sinPermiso
-                preparada = false
-                return
-            }
-        case .concedido:
-            break
-        }
-
-        // Lo que quedó sin subir de la vez anterior, y desde dónde se sigue.
+    private func abrirMicrofono(_ servidor: GrabacionEstado?) {
         let carpeta = GrabadoraReunion.carpeta(reunionId: reunionId)
         let enDisco = PartesEnDisco.leer(carpeta: carpeta)
-        for parte in enDisco {
-            pendientes.append(ParteEnCola(numero: parte.datos.numero, inicioMs: parte.datos.inicioMs, duracionMs: parte.datos.duracionMs, archivo: parte.archivo))
-        }
-        recuperadas = enDisco.count
-        enCola = pendientes.count
         let base = GrabacionReglas.continuar(
-            servidorUltima: servidor?.existe == true ? (servidor?.ultima ?? 0) : 0,
-            servidorDuracionMs: servidor?.existe == true ? (servidor?.duracionMs ?? 0) : 0,
-            enDisco: enDisco.map(\.datos)
+            servidorUltima: servidor?.ultima ?? 0, servidorDuracionMs: servidor?.duracionMs ?? 0, enDisco: enDisco.map(\.datos)
         )
-
         let g = GrabadoraReunion(carpeta: carpeta, baseParte: base.baseParte, baseMs: base.baseMs)
-        g.onParte = { [weak self] parte in self?.encolar(parte) }
+        g.onParte = { [weak self] p in
+            self?.cola.agregar([.init(datos: .init(numero: p.numero, inicioMs: p.inicioMs, duracionMs: p.duracionMs), archivo: p.archivo)])
+        }
         g.onInterrupcion = { [weak self] in
             guard let self, self.fase == .grabando else { return }
             self.fase = .interrumpida
             NxHaptics.rechazo()
         }
         g.onPuedeRetomar = { [weak self] in self?.reanudar() }
-        grabadora = g
         do {
             try g.iniciar()
         } catch {
-            grabadora = nil
             fase = .fallo("No se pudo abrir el micrófono. Revisa que no haya una llamada ni otra app grabando.")
-            preparada = false
             return
         }
+        grabadora = g
         transcurridoMs = g.totalMs
-        fase = .grabando
-        UIApplication.shared.isIdleTimerDisabled = true
-        arrancarReloj()
-        arrancarConsulta()
-        arrancarCola()
-    }
-
-    /// Después de ir a Ajustes y dar el permiso.
-    func reintentarPermiso() async {
-        preparada = false
-        fase = .preparando
-        await preparar()
+        cola.agregar(enDisco.map { .init(datos: $0.datos, archivo: $0.archivo) })
     }
 
     // MARK: Pausa y reanudar
@@ -201,115 +100,81 @@ final class MotorGrabacionReunion: ObservableObject {
         guard fase == .grabando else { return }
         grabadora?.pausar()
         fase = .pausada
-        nivel = 0.06
         NxHaptics.tick()
     }
 
     func reanudar() {
         guard fase == .pausada || fase == .interrumpida else { return }
-        if esDemo {
-            fase = .grabando
-            return
-        }
         do {
             try grabadora?.continuar()
             fase = .grabando
+            aviso = nil
             NxHaptics.tick()
         } catch {
             // El micrófono sigue ocupado: se queda donde estaba y se dice por qué.
             fase = .interrumpida
-            avisoParte = "El micrófono sigue ocupado. Cuando termine la llamada, toca «Seguir grabando»."
+            aviso = "El micrófono sigue ocupado. Cuando termine la llamada, toca «Reanudar»."
         }
     }
 
     // MARK: Terminar
 
-    /// «Terminar y generar minuta»: cierra la grabación, espera a que suba todo, concluye y espera la minuta.
-    /// Se puede repetir si algo falla: no vuelve a tocar el micrófono.
+    /// «Concluir y escribir la minuta»: cierra la grabación, espera a que suba todo y concluye.
     func terminar() async {
-        guard !yaTermino else { return }
-        switch fase {
-        case .grabando, .pausada, .interrumpida, .sinConcluir, .fallo: break
-        default: return
-        }
-        yaTermino = true
-        defer { yaTermino = false }
-        concluyo = true
-        abandonoEspera = false
-        avisoParte = nil
+        guard [.grabando, .pausada, .interrumpida].contains(fase) else { return }
         fase = .subiendo
-        consulta?.cancel()
-        consulta = nil
+        soltarMicrofono()
+        // Con la pantalla apagada, iOS da unos segundos más para acabar de subir.
+        let permiso = UIApplication.shared.beginBackgroundTask(withName: "Subir la reunión")
+        defer { UIApplication.shared.endBackgroundTask(permiso) }
+        await cola.esperar()
+        guard fase == .subiendo else { return } // se dejó para después
+        fase = .concluyendo
+        while fase == .concluyendo {
+            do {
+                _ = try await repo.concluirGrabacion(reunionId: reunionId)
+                PartesEnDisco.borrar(carpeta: GrabadoraReunion.carpeta(reunionId: reunionId))
+                fase = .concluida
+            } catch {
+                if case ApiError.http(let codigo, _) = error, GrabacionReglas.esRechazoDefinitivo(codigo: codigo) {
+                    aviso = error.toUserMessage(fallback: "No se pudo concluir la grabación")
+                    fase = .sinConcluir
+                    return
+                }
+                sinRed = true
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
+    }
+
+    /// Para donde esté: lo grabado que no subió queda en el teléfono y se retoma desde la reunión.
+    func dejarParaDespues() {
+        guard fase.activa else { return }
+        fase = .sinConcluir
+        soltarMicrofono()
+        cola.detener()
+    }
+
+    private func soltarMicrofono() {
         reloj?.cancel()
         reloj = nil
         if let g = grabadora {
             g.detener()
             transcurridoMs = g.totalMs
         }
-        UIApplication.shared.isIdleTimerDisabled = false
-        nivel = 0.06
-
-        // Que suba todo lo que falta, en orden. Sin señal se espera; «Dejar para después» lo suelta.
-        reintentoSolicitado = true
-        while (!pendientes.isEmpty || colaTarea != nil) && !abandonoEspera && !Task.isCancelled {
-            arrancarCola()
-            try? await Task.sleep(nanoseconds: 500_000_000)
-        }
-        if Task.isCancelled { return }
-        if abandonoEspera, !pendientes.isEmpty {
-            fase = .sinConcluir
-            return
-        }
-
-        fase = .concluyendo
-        avance = .subiendo
-        do {
-            if esDemo || estado?.estado != "ERROR" {
-                estado = try await repo.concluirGrabacion(reunionId: reunionId)
-            } else {
-                estado = try await repo.regenerarMinuta(reunionId: reunionId)
-            }
-        } catch {
-            fase = .fallo(error.toUserMessage(fallback: "No se pudo concluir la grabación. Inténtalo de nuevo."))
-            return
-        }
-        PartesEnDisco.borrar(carpeta: GrabadoraReunion.carpeta(reunionId: reunionId))
-        await esperarMinuta()
-    }
-
-    /// Suelta la espera de las partes sin subir (sin señal): quedan en el teléfono y se retoman al volver.
-    func dejarParaDespues() {
-        abandonoEspera = true
-    }
-
-    /// Reintenta subir ya, sin esperar el siguiente turno.
-    func reintentarSubida() {
-        reintentoSolicitado = true
-        arrancarCola()
-    }
-
-    /// Para todo lo que corre (al cerrar la pantalla). Lo que no subió queda en disco.
-    func salir() {
-        reloj?.cancel()
-        consulta?.cancel()
-        colaTarea?.cancel()
-        reloj = nil
-        consulta = nil
-        colaTarea = nil
-        grabadora?.detener()
         grabadora = nil
+        nivel = 0
+        sinSonido = false
         UIApplication.shared.isIdleTimerDisabled = false
-        if grabandoOPausada { fase = .pausada }
     }
 
-    // MARK: Reloj y consulta
+    // MARK: Reloj
 
     private func arrancarReloj() {
-        reloj?.cancel()
         reloj = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 200_000_000)
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.pulso()
             }
         }
@@ -320,145 +185,60 @@ final class MotorGrabacionReunion: ObservableObject {
             guard fase == .grabando else { return }
             transcurridoMs += 200
             nivel = 0.25 + 0.6 * abs(sin(Double(transcurridoMs) / 700))
-            return
+        } else if let g = grabadora {
+            g.pulso()
+            transcurridoMs = g.totalMs
+            escuchar(fase == .grabando ? g.decibeles() : nil)
         }
-        guard let g = grabadora else { return }
-        g.pulso()
-        transcurridoMs = g.totalMs
-        nivel = fase == .grabando ? g.nivel() : 0.06
         if fase == .grabando, transcurridoMs >= GrabacionReglas.maxMs {
             NxHaptics.exito()
             Task { await terminar() }
         }
     }
 
-    private func arrancarConsulta() {
-        consulta?.cancel()
-        consulta = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                await self.consultarUnaVez()
-                try? await Task.sleep(nanoseconds: UInt64(GrabacionReglas.consultaGrabandoSegundos) * 1_000_000_000)
-            }
+    private func escuchar(_ decibeles: Double?) {
+        nivel = decibeles.map { GrabacionReglas.nivel(decibeles: $0) } ?? 0
+        guard let decibeles, decibeles <= GrabacionReglas.decibelesDeSilencio else {
+            (callada, sinSonido) = (nil, false)
+            return
         }
+        let desde = callada ?? Date()
+        callada = desde
+        sinSonido = GrabacionReglas.sinSonido(msSeguidos: Int(Date().timeIntervalSince(desde) * 1000))
+    }
+}
+
+/// La grabación de este teléfono: sigue aunque se salga de la reunión (a ver otra, o a otro módulo).
+@MainActor
+final class GrabacionReunionActiva: ObservableObject {
+    static let shared = GrabacionReunionActiva()
+
+    @Published private(set) var motor: MotorGrabacionReunion?
+    /// La del motor, aparte: quien solo pregunta si se está grabando no se repinta con el cronómetro.
+    @Published private(set) var fase: MotorGrabacionReunion.Fase?
+
+    private var sigue: AnyCancellable?
+    private var sesion: AnyCancellable?
+
+    var activa: Bool { fase?.activa == true }
+
+    private init() {
+        // Al cerrar sesión se suelta el micrófono; lo que no subió queda guardado.
+        sesion = SessionStore.shared.$currentUser.dropFirst().filter { $0 == nil }.sink { [weak self] _ in self?.soltar() }
     }
 
-    /// Estado y notas nuevas; sin señal no pasa nada, la siguiente consulta lo vuelve a intentar.
-    private func consultarUnaVez() async {
-        guard let e = try? await repo.grabacion(reunionId: reunionId, notasDesde: notas.count), e.existe else { return }
-        estado = e
-        if !e.notas.isEmpty {
-            notas = GrabacionReglas.juntarNotas(previas: notas, nuevas: e.notas, desde: e.notasDesde)
-        }
+    /// Regresa por qué no se pudo, o `nil` si ya está grabando.
+    func iniciar(reunionId: Int, servidor: GrabacionEstado?) -> String? {
+        if activa { return motor?.reunionId == reunionId ? nil : "Ya estás grabando otra reunión. Termínala primero." }
+        if LlamadasCentro.shared.activa { return "Hay una llamada en curso. Cuélgala para grabar la reunión." }
+        let nuevo = MotorGrabacionReunion(reunionId: reunionId, servidor: servidor)
+        sigue = nuevo.$fase.removeDuplicates().sink { [weak self] f in self?.fase = f }
+        motor = nuevo
+        return nil
     }
 
-    // MARK: Cola de partes
-
-    private func encolar(_ parte: GrabadoraReunion.ParteLista) {
-        pendientes.append(ParteEnCola(numero: parte.numero, inicioMs: parte.inicioMs, duracionMs: parte.duracionMs, archivo: parte.archivo))
-        pendientes.sort { $0.numero < $1.numero }
-        enCola = pendientes.count
-        arrancarCola()
-    }
-
-    private func arrancarCola() {
-        guard colaTarea == nil, !pendientes.isEmpty else { return }
-        colaTarea = Task { [weak self] in
-            await self?.vaciarCola()
-            guard let self else { return }
-            self.colaTarea = nil
-            // Si entró otra parte mientras terminaba, sigue.
-            if !self.pendientes.isEmpty, !Task.isCancelled { self.arrancarCola() }
-        }
-    }
-
-    private func vaciarCola() async {
-        var espera = GrabacionReglas.esperaInicialSegundos
-        while !Task.isCancelled, let parte = pendientes.first {
-            guard let datos = try? Data(contentsOf: parte.archivo), !datos.isEmpty else {
-                quitar(parte)
-                continue
-            }
-            do {
-                try await repo.subirParte(
-                    reunionId: reunionId,
-                    parte: parte.numero,
-                    inicioMs: parte.inicioMs,
-                    duracionMs: parte.duracionMs,
-                    audio: datos
-                )
-                quitar(parte)
-                sinRed = false
-                espera = GrabacionReglas.esperaInicialSegundos
-            } catch {
-                if let api = error as? ApiError, case .http(let codigo, _) = api, GrabacionReglas.esRechazoDefinitivo(codigo: codigo) {
-                    quitar(parte)
-                    avisoParte = codigo == 409
-                        ? "La grabación ya estaba cerrada: una parte del audio no se pudo agregar."
-                        : api.toUserMessage(fallback: "El servidor rechazó una parte de la grabación.")
-                    continue
-                }
-                sinRed = true
-                await esperar(segundos: espera)
-                espera = GrabacionReglas.esperaSiguiente(espera)
-            }
-        }
-    }
-
-    private func quitar(_ parte: ParteEnCola) {
-        pendientes.removeAll { $0.numero == parte.numero }
-        try? FileManager.default.removeItem(at: parte.archivo)
-        enCola = pendientes.count
-    }
-
-    /// Espera entre reintentos; se corta si vuelve la señal o si la persona toca «Reintentar».
-    private func esperar(segundos: Int) async {
-        var restantes = segundos
-        var estabaSinRed = !NetworkMonitor.shared.isOnline
-        while restantes > 0, !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-            let enLinea = NetworkMonitor.shared.isOnline
-            if reintentoSolicitado || (estabaSinRed && enLinea) {
-                reintentoSolicitado = false
-                return
-            }
-            estabaSinRed = !enLinea
-            restantes -= 1
-        }
-    }
-
-    // MARK: La minuta
-
-    private func arrancarConsultaFinal() {
-        Task { await esperarMinuta() }
-    }
-
-    /// Pregunta cada 4 s hasta que la minuta esté lista (o falle, o tarde demasiado).
-    private func esperarMinuta() async {
-        fase = .concluyendo
-        let intentos = max(1, GrabacionReglas.esperaMaximaMinutaSegundos / GrabacionReglas.consultaConcluyendoSegundos)
-        for _ in 0..<intentos {
-            if Task.isCancelled { return }
-            if let e = try? await repo.grabacion(reunionId: reunionId), e.existe {
-                estado = e
-                avance = GrabacionReglas.avance(e)
-                switch avance {
-                case .lista:
-                    fase = .lista
-                    NxHaptics.exito()
-                    return
-                case .fallo(let motivo):
-                    fase = .fallo(motivo)
-                    return
-                default:
-                    break
-                }
-            } else if esDemo {
-                fase = .lista
-                return
-            }
-            try? await Task.sleep(nanoseconds: UInt64(GrabacionReglas.consultaConcluyendoSegundos) * 1_000_000_000)
-        }
-        fase = .fallo("La minuta tarda más de lo normal. Puedes cerrar esta pantalla: se sigue armando y la verás en la reunión.")
+    func soltar() {
+        motor?.dejarParaDespues()
+        (sigue, motor, fase) = (nil, nil, nil)
     }
 }

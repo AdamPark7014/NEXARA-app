@@ -48,6 +48,8 @@ final class DemoStore: @unchecked Sendable {
     /// Instante de referencia del demo (hoy 09:41 de México, ver `DemoClock`): las horas de los datos son
     /// relativas a él y es también el «ahora» de toda la app mientras dura el demo.
     var epoch = DemoClock.now
+    /// Qué vuelta del demo es. Con el reloj en las 09:41, `epoch` es el mismo en todas las de un día.
+    private(set) var vuelta = 0
 
     // Asistencia propia
     var myEntry: Date?
@@ -134,6 +136,7 @@ final class DemoStore: @unchecked Sendable {
 
     /// Solo se llama con el candado tomado (o desde `init`).
     private func seed() {
+        vuelta += 1
         epoch = DemoClock.reiniciar()
         // La persona de la demo ya entró hoy (jornada abierta): ver `entradaInicial()` en DemoFixtures+Attendance.
         myEntry = entradaInicial()

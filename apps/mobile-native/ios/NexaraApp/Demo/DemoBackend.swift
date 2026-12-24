@@ -195,32 +195,14 @@ extension DemoStore {
                 })
             }
             if isGet, parts.count == 2, parts[1] == "activas" { return reply([DemoJSON]()) }
-            // Prender o apagar la videollamada de una reunión (`DemoFixtures+Reuniones`).
-            if method == "POST", parts.count == 4, parts[1] == "reuniones", parts[3] == "videollamada", let id = Int(parts[2]) {
-                return reply(routeVideollamadaReunion(id: id, json: json))
-            }
-            // Invitar a un cliente y mandarle su resumen (`DemoFixtures+Reuniones`).
-            if isGet, parts.count == 2, parts[1] == "clientes-invitables" { return reply(fxClientesInvitables()) }
-            if parts.count == 4, parts[1] == "reuniones", let id = Int(parts[2]) {
-                if method == "POST", parts[3] == "clientes" {
-                    let r = routeInvitarCliente(id: id, json: json)
-                    return reply(r.payload, status: r.status)
-                }
-                if isGet, parts[3] == "resumen-cliente" {
-                    guard let r = fxResumenCliente(id: id) else { return reply(dj(["message": "No es una llamada de cliente."]), status: 404) }
-                    return reply(r)
-                }
-            }
-            if method == "POST", parts.count == 3, parts[2] == "resumen-cliente", let id = Int(parts[1]) {
-                let r = routeResumenCliente(id: id, json: json)
-                return reply(r.payload, status: r.status)
-            }
+            // El historial y lo que toca a una reunión (`DemoFixtures+Reuniones`).
+            if let r = routeLlamadasDeReuniones(method: method, parts: parts, json: json) { return reply(r.payload, status: r.status) }
             // La llamada de muestra ya trae sus notas; aquí no se graba nada.
             if isGet, parts.count == 3, parts[2] == "grabacion" { return reply(dj(["notas": [DemoJSON]()])) }
             return reply(dj(["message": "En la demostración no se marca a nadie."]), status: 409)
         case "reuniones":
-            // Reuniones y «Mis acuerdos» (`DemoFixtures+Reuniones`); el acta llega como PDF.
-            let r = routeReuniones(method: method, parts: parts, json: json)
+            // Reuniones, sus acuerdos y sus lecciones (`DemoFixtures+Reuniones`); la minuta en PDF llega como binario.
+            let r = routeReuniones(method: method, parts: parts, query: query, json: json)
             if let binario = r.binario { return DemoReply(status: r.status, data: binario) }
             return reply(r.payload, status: r.status)
         case "grabaciones-reuniones":

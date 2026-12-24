@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
 import mx.nexara.mobile.nativeapp.data.api.AcuerdoParaGuardarRequest
 import mx.nexara.mobile.nativeapp.data.api.EdicionMinutaRequest
+import mx.nexara.mobile.nativeapp.data.api.EditarAcuerdoRequest
 import mx.nexara.mobile.nativeapp.data.api.MinutaDto
 import mx.nexara.mobile.nativeapp.data.api.NotasGuardadasDto
 import mx.nexara.mobile.nativeapp.data.api.NuevoAcuerdoRequest
@@ -32,6 +33,8 @@ object MinutaRules {
         /** Lo que se oyó («Luis», «el de compras») cuando la IA no pudo ligarlo a una persona. */
         val textoResponsable: String? = null,
         val candidatos: List<ReferenciaMinutaDto> = emptyList(),
+        /** Empresa o proyecto del que salió. */
+        val asunto: String? = null,
     ) {
         /** Un acuerdo marcado necesita responsable (regla del API); lección y riesgo no. */
         val faltaResponsable: Boolean get() = incluir && tipo == "ACUERDO" && responsableId == null
@@ -53,6 +56,7 @@ object MinutaRules {
                     crearActividad = true,
                     textoResponsable = a.textoResponsable?.trim()?.ifEmpty { null },
                     candidatos = a.responsableCandidatos.orEmpty(),
+                    asunto = a.asunto?.trim()?.ifEmpty { null },
                 ),
             )
         }
@@ -64,6 +68,31 @@ object MinutaRules {
             add(Propuesta(incluir = false, tipo = "RIESGO", descripcion = if (mitigacion.isEmpty()) riesgo else "$riesgo (mitigación: $mitigacion)"))
         }
     }
+
+    /** Uno que la IA no encontró y se agrega a mano, en el asunto que se está viendo. */
+    fun acuerdoAMano(asunto: String? = null): Propuesta = Propuesta(incluir = true, tipo = "ACUERDO", descripcion = "", crearActividad = true, asunto = asunto)
+
+    /** Lo primero que impide aprobar: en cuál acuerdo está y qué decirle a quien aprueba. `null` si ya se puede. */
+    fun loQueFalta(lista: List<Propuesta>): Pair<Int, String>? {
+        val i = lista.indexOfFirst { it.incluir && it.tipo == "ACUERDO" && (it.descripcion.isBlank() || it.faltaResponsable) }
+        if (i < 0) return null
+        return i to if (lista[i].descripcion.isBlank()) "Hay un acuerdo sin texto. Escríbelo o quítalo." else "Falta a quién le toca este acuerdo. Asígnalo o quítalo."
+    }
+
+    /** «David · vie 18 dic · prioridad alta»; `null` si falta a quién le toca. */
+    fun lineaDe(p: Propuesta, nombre: String?): String? {
+        if (p.responsableId == null || nombre.isNullOrBlank()) return null
+        return listOfNotNull(
+            ReunionesTablero.primerNombre(nombre),
+            ReunionesTablero.diaCorto(p.fechaCompromiso).ifEmpty { "sin fecha" },
+            "prioridad alta".takeIf { p.prioridad == "alta" },
+        ).joinToString(" · ")
+    }
+
+    /** Entre quienes dudó la IA: van primero al elegir. */
+    fun quiza(p: Propuesta): Set<Long> = p.candidatos.mapNotNull { it.id }.filterTo(LinkedHashSet()) { it != p.responsableId }
+
+    fun loQueDijeron(p: Propuesta): String? = p.textoResponsable?.takeIf { p.responsableId == null }?.let { "En la reunión dijeron «$it»" }
 
     val PRIORIDADES = listOf("alta", "media", "baja")
     val PRIORIDAD_ETIQUETA = mapOf("alta" to "Alta", "media" to "Media", "baja" to "Baja")
@@ -84,16 +113,6 @@ object MinutaRules {
             )
         }
 
-    /** «Falta responsable en 2 acuerdos» o `null` si no falta nada. */
-    fun avisoFaltantes(lista: List<Propuesta>): String? {
-        val n = lista.count { it.faltaResponsable }
-        return when (n) {
-            0 -> null
-            1 -> "Falta elegir al responsable de 1 acuerdo."
-            else -> "Falta elegir al responsable de $n acuerdos."
-        }
-    }
-
     /** Lo que dice el botón de guardar: «Guardar 3 acuerdos y crear 2 actividades». */
     fun textoGuardar(lista: List<Propuesta>): String {
         val cuerpos = cuerposParaGuardar(lista)
@@ -107,9 +126,9 @@ object MinutaRules {
 
     /** Lo que falta para registrar un acuerdo, lección o riesgo a mano; `null` si se puede (misma regla que el API). */
     fun errorDeAcuerdoManual(tipo: String, descripcion: String, responsableId: Long?): String? = when {
-        descripcion.isBlank() -> "Escribe qué se acordó."
+        descripcion.isBlank() -> if (tipo == "ACUERDO") "Escribe qué se acordó." else "Escríbelo para guardarlo."
         descripcion.trim().length > 4000 -> "El texto es muy largo."
-        tipo == "ACUERDO" && responsableId == null -> "Un acuerdo necesita responsable."
+        tipo == "ACUERDO" && responsableId == null -> "Un acuerdo necesita a alguien a cargo."
         else -> null
     }
 
@@ -124,8 +143,15 @@ object MinutaRules {
         )
     }
 
-    /** Estados a los que puede pasar quien conduce un acuerdo (en el orden del flujo). */
-    val ESTADOS_ACUERDO = listOf("PENDIENTE", "EN_PROCESO", "CUMPLIDO", "CANCELADO")
+    /** Corregir uno guardado. El día no se puede dejar vacío desde aquí: sin él, se queda el que tenía. */
+    fun cuerpoDeCorreccion(tipo: String, descripcion: String, responsableId: Long?, fecha: String): EditarAcuerdoRequest {
+        val acuerdo = tipo == "ACUERDO"
+        return EditarAcuerdoRequest(
+            descripcion = descripcion.trim(),
+            responsableId = responsableId.takeIf { acuerdo },
+            fechaCompromiso = fecha.ifBlank { null }.takeIf { acuerdo },
+        )
+    }
 
     // ── Editar la minuta ──────────────────────────────────────────────────────────────────────────
 
@@ -209,6 +235,34 @@ object MinutaRules {
             if (vistos.size >= tope) break
         }
         return vistos.take(tope)
+    }
+
+    // ── Notas por tramo ──────────────────────────────────────────────────────────────────────────
+
+    /** Un renglón marcado de un tramo: «Acuerdo · Pedir el rack · David, vie 18 dic». */
+    data class Marca(val tipo: String, val texto: String, val dato: String? = null)
+
+    /** Lo que NEXARA anotó en unos minutos de la reunión. */
+    data class Tramo(val rango: String, val temas: List<Pair<String, List<String>>>, val marcas: List<Marca>) {
+        val vacio: Boolean get() = temas.isEmpty() && marcas.isEmpty()
+    }
+
+    fun tramos(notas: List<NotasGuardadasDto>): List<Tramo> = notas.map { g ->
+        fun sueltas(tipo: String, l: List<String>?) = l.orEmpty().filter { it.isNotBlank() }.map { Marca(tipo, it.trim()) }
+        val n = g.notas
+        Tramo(
+            rango = if (g.inicioMs != null && g.finMs != null) "${duracionLegible(g.inicioMs)} a ${duracionLegible(g.finMs)}" else "Parte ${g.desde ?: 1} a ${g.hasta ?: g.desde ?: 1}",
+            temas = n?.temas.orEmpty().filter { !it.titulo.isNullOrBlank() }.map { t -> t.titulo.orEmpty().trim() to t.puntos.orEmpty().filter { it.isNotBlank() } },
+            marcas = sueltas("Decisión", n?.decisiones) +
+                n?.acuerdos.orEmpty().filter { !it.que.isNullOrBlank() }.map { a ->
+                    val dato = listOfNotNull(
+                        a.responsable?.trim()?.ifEmpty { null } ?: "sin responsable",
+                        ReunionesTablero.diaCorto(ReunionesTablero.claveDia(a.fecha)).ifEmpty { null },
+                        "prioridad alta".takeIf { a.prioridad == "alta" },
+                    ).joinToString(" · ")
+                    Marca("Acuerdo", a.que.orEmpty().trim(), dato)
+                } + sueltas("Pendiente", n?.pendientes) + sueltas("Riesgo", n?.riesgos),
+        )
     }
 
     // ── Textos de la grabación ────────────────────────────────────────────────────────────────────

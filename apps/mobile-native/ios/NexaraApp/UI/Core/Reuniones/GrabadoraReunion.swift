@@ -200,11 +200,11 @@ final class GrabadoraReunion: NSObject {
         }
     }
 
-    /// Altura de la onda (0.06 a 1) con lo que capta el micrófono ahora.
-    func nivel() -> Double {
-        guard let grabadora, grabadora.isRecording else { return 0.06 }
+    /// Lo que capta el micrófono ahora (−160 silencio, 0 máximo).
+    func decibeles() -> Double {
+        guard let grabadora, grabadora.isRecording else { return -160 }
         grabadora.updateMeters()
-        return GrabacionReglas.nivel(decibeles: Double(grabadora.averagePower(forChannel: 0)))
+        return Double(grabadora.averagePower(forChannel: 0))
     }
 
     // MARK: Partes
@@ -310,6 +310,12 @@ enum PartesEnDisco {
             }
         }
         return partes.sorted { $0.datos.numero < $1.datos.numero }
+    }
+
+    /// Cuántas quedaron, sin tocar nada: se puede preguntar mientras se graba.
+    static func cuantas(carpeta: URL) -> Int {
+        let archivos = (try? FileManager.default.contentsOfDirectory(at: carpeta, includingPropertiesForKeys: nil)) ?? []
+        return archivos.filter { GrabacionReglas.leerNombreDeParte($0.lastPathComponent) != nil }.count
     }
 
     /// Borra la carpeta de una reunión (ya se concluyó o se descartó).

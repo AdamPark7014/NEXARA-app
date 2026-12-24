@@ -50,7 +50,7 @@ object MoreHubRules {
         CoreExtraModule.KPIS_EQUIPO -> "Contra lo planeado, por semana o mes"
         CoreExtraModule.APROBACIONES -> "Esperan tu aprobación"
         CoreExtraModule.SUPERVISION -> "Plan de mañana y cierre del día"
-        CoreExtraModule.REUNIONES -> "Actas y acuerdos que te tocan"
+        CoreExtraModule.REUNIONES -> "Agenda, minutas y llamadas"
         CoreExtraModule.ALMACEN -> when {
             rol.direccion -> "Existencias y bajo mínimo"
             rol.operaAlmacen -> "Escanea y registra movimientos"

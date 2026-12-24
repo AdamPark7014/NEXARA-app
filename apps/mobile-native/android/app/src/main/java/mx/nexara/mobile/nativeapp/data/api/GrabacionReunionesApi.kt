@@ -1,7 +1,6 @@
 package mx.nexara.mobile.nativeapp.data.api
 
 import okhttp3.MultipartBody
-import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -11,7 +10,6 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
-import retrofit2.http.Streaming
 
 /**
  * Grabación de juntas con notas en vivo y minuta con IA. Espejo de `meetings/grabacion.controller.ts` y de
@@ -24,6 +22,7 @@ import retrofit2.http.Streaming
  * | Concluir y escribir la minuta    | `POST …/concluir` · `POST …/regenerar` · `POST …/texto` |
  * | Corregir la minuta a mano        | `PUT …/minuta`                                    |
  * | Acuerdos → actividades           | `POST …/acuerdos`                                 |
+ * | Aprobar y repartir               | `POST …/aprobar` · `POST …/aprobar/deshacer` (10 s) |
  * | Mandar la minuta por correo      | `POST …/enviar`                                   |
  * | Transcripción y borrar           | `GET …/transcripcion` · `DELETE …`                |
  *
@@ -62,16 +61,19 @@ interface GrabacionReunionesApi {
     @POST("grabaciones-reuniones/{id}/acuerdos")
     suspend fun confirmarAcuerdos(@Path("id") id: Long, @Body cuerpo: ConfirmarAcuerdosRequest): AcuerdosGuardadosDto
 
+    /** «Aprobar y repartir»: el servidor reparte 10 segundos después; mientras, se puede deshacer. */
+    @POST("grabaciones-reuniones/{id}/aprobar")
+    suspend fun aprobar(@Path("id") id: Long, @Body cuerpo: AprobarMinutaRequest): EstadoGrabacionDto
+
+    @POST("grabaciones-reuniones/{id}/aprobar/deshacer")
+    suspend fun deshacerAprobacion(@Path("id") id: Long): EstadoGrabacionDto
+
     /** Manda el PDF de la minuta por correo a los convocados que tienen correo. */
     @POST("grabaciones-reuniones/{id}/enviar")
     suspend fun enviar(@Path("id") id: Long): EnviadosDto
 
     @DELETE("grabaciones-reuniones/{id}")
     suspend fun borrar(@Path("id") id: Long): OkDto
-
-    @Streaming
-    @GET("grabaciones-reuniones/{id}/pdf")
-    suspend fun pdfMinuta(@Path("id") id: Long): ResponseBody
 }
 
 data class ParteSubidaDto(val ok: Boolean? = null, val parte: Int? = null)
@@ -129,7 +131,7 @@ data class TemaMinutaDto(
     val asunto: String? = null,
 )
 
-data class AsuntoMinutaDto(val nombre: String? = null, val resumen: String? = null)
+data class AsuntoMinutaDto(val nombre: String? = null, val resumen: String? = null, val minutos: Int? = null)
 
 data class AcuerdoMinutaDto(
     val descripcion: String? = null,
@@ -139,6 +141,8 @@ data class AcuerdoMinutaDto(
     val fechaCompromiso: String? = null,
     /** alta · media · baja */
     val prioridad: String? = null,
+    /** Empresa o proyecto del que salió; ausente en minutas anteriores al 16-12-2026. */
+    val asunto: String? = null,
 )
 
 data class RiesgoMinutaDto(val riesgo: String? = null, val mitigacion: String? = null)
@@ -206,9 +210,18 @@ data class EstadoGrabacionDto(
     val error: String? = null,
     val usdIa: Double? = null,
     val acuerdosConfirmadosAt: String? = null,
+    /** Aprobada y por repartirse a esta hora. Hasta entonces se puede deshacer. */
+    val repartirAt: String? = null,
+    val aprobadaPor: ReferenciaMinutaDto? = null,
+    val reparto: RepartoDto? = null,
     /** Solo si se pidió `textoDesde`: el texto de las partes ya transcritas. */
     val textos: List<TextoParteDto>? = null,
 )
+
+data class ResultadoRepartoDto(val guardados: Int? = null, val actividades: Int? = null, val enviados: Int? = null, val errores: List<String>? = null)
+
+/** Cómo salió «Aprobar y repartir». `incompleto`: el servidor se reinició a la mitad. */
+data class RepartoDto(val correo: Boolean? = null, val resultado: ResultadoRepartoDto? = null, val incompleto: Boolean? = null)
 
 // ── Pedidos ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -237,5 +250,7 @@ data class AcuerdoParaGuardarRequest(
 )
 
 data class ConfirmarAcuerdosRequest(val acuerdos: List<AcuerdoParaGuardarRequest>)
+
+data class AprobarMinutaRequest(val acuerdos: List<AcuerdoParaGuardarRequest>, val correo: Boolean)
 
 data class AcuerdosGuardadosDto(val guardados: Int? = null, val actividades: Int? = null, val errores: List<String>? = null)

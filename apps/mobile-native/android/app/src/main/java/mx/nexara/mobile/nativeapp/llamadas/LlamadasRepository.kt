@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.EnviarResumenRequest
 import mx.nexara.mobile.nativeapp.data.api.InvitarClienteRequest
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
+import mx.nexara.mobile.nativeapp.data.api.LlamadaHistorialDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadasApi
 import mx.nexara.mobile.nativeapp.data.api.LlamarRequest
 import mx.nexara.mobile.nativeapp.data.api.PasarRequest
@@ -40,6 +41,9 @@ class LlamadasRepository(context: Context) {
 
     suspend fun activo(): Boolean = withContext(Dispatchers.IO) { runCatching { api.estado().activo == true }.getOrDefault(false) }
 
+    /** Como [activo], pero `null` si no se pudo saber: sin señal no se dice que están apagadas. */
+    suspend fun encendidas(): Boolean? = withContext(Dispatchers.IO) { runCatching { api.estado().activo == true }.getOrNull() }
+
     /** ¿Las llamadas llevan minuta? (Parámetros › Llamadas). Si no se sabe, no se graba. */
     suspend fun minuta(): Boolean = withContext(Dispatchers.IO) { runCatching { api.estado().minuta == true }.getOrDefault(false) }
     suspend fun activas(): List<LlamadaDto> = withContext(Dispatchers.IO) { api.activas() }
@@ -59,6 +63,10 @@ class LlamadasRepository(context: Context) {
         withContext(Dispatchers.IO) { api.invitarCliente(id, InvitarClienteRequest(clienteId)) }
     suspend fun invitarClienteAReunion(meetingId: Long, clienteId: Long): ClienteInvitadoDto =
         withContext(Dispatchers.IO) { api.invitarClienteAReunion(meetingId, InvitarClienteRequest(clienteId)) }
+    /** Las llamadas propias (dirección, todas), de 30 en 30; [antesDe] el id de la última que ya se tiene. */
+    suspend fun historial(antesDe: Long? = null): List<LlamadaHistorialDto> = withContext(Dispatchers.IO) { api.historial(antesDe) }
+    /** «Timbrarle otra vez» a quien le falta entrar a la videollamada de la reunión. */
+    suspend fun timbrar(meetingId: Long, userId: Long) = withContext(Dispatchers.IO) { api.timbrar(meetingId, SumarRequest(userId)) }
     suspend fun admitir(id: Long, participanteId: Long, pasa: Boolean): LlamadaDto =
         withContext(Dispatchers.IO) { api.admitir(id, participanteId, AdmitirRequest(pasa)) }
 

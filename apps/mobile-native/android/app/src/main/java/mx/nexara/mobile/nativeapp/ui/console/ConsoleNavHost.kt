@@ -220,13 +220,19 @@ internal object ConsoleRoutes {
 
     /** Marca en la lista (y en la ficha) de facturas: algo cambió y toca releer. */
     const val FACTURAS_CHANGED_KEY = "facturas_cambiaron"
-    const val ReunionDetalle = "console/reuniones/{id}"
+    const val ReunionDetalle = "console/reuniones/{id}?grabar={grabar}"
+
+    /** Con [grabar], empieza a grabarla al abrir (se acaba de crear con «Grabar»). */
+    fun reunionDetalle(id: Long, grabar: Boolean = false): String = if (grabar) "console/reuniones/$id?grabar=true" else "console/reuniones/$id"
 
     /**
      * «Nueva reunión» desde el teléfono. Sin «/» para no chocar con [ReunionDetalle] (`console/reuniones/{id}`), mismo motivo que
      * [NuevaCotizacion].
      */
     const val NuevaReunion = "console/reuniones-nueva"
+    const val EditarReunion = "console/reuniones-editar/{id}"
+
+    fun editarReunion(id: Long): String = "console/reuniones-editar/$id"
 
     /** Marca en la lista de Reuniones: se creó o cambió una (o terminó una grabación) y toca releerla. */
     const val REUNIONES_CHANGED_KEY = "reuniones_cambiaron"
@@ -367,7 +373,7 @@ internal object ConsoleRoutes {
         Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
         Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
         Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
-        Reuniones, NuevaReunion, ReunionDetalle -> CoreExtraModule.REUNIONES.key
+        Reuniones, NuevaReunion, EditarReunion, ReunionDetalle -> CoreExtraModule.REUNIONES.key
         else -> CoreExtraModule.entries.firstOrNull { forExtra(it) == ruta }?.key
     }
 
@@ -386,7 +392,7 @@ internal object ConsoleRoutes {
         ActivityDetail, ActivityHistorial, ProyectoHistorial, VehiculoHistorial,
         NewActivity, Formatos, BoardPerson,
         ClientDetail, NewClient,
-        ProyectoDetalle, ReunionDetalle, NuevaReunion, ArchivoProyectos,
+        ProyectoDetalle, ReunionDetalle, NuevaReunion, EditarReunion, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
         FacturaDetalle, NuevaFactura, EditarFactura,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
@@ -796,6 +802,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.EditarFactura -> "Editar borrador"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
         ConsoleRoutes.NuevaReunion -> "Nueva reunión"
+        ConsoleRoutes.EditarReunion -> "Editar la reunión"
         ConsoleRoutes.Almacen -> "Almacén"
         ConsoleRoutes.Herramientas -> "Herramientas"
         ConsoleRoutes.Cotizaciones -> "Cotizaciones"
@@ -1322,9 +1329,14 @@ fun ConsoleNavHost(
                     .collectAsState()
                 if (CoreExtraModule.REUNIONES in extras) {
                     ReunionesScreen(
-                        onOpenReunion = { id -> navController.navigate("console/reuniones/$id") { launchSingleTop = true } },
-                        // «Nueva reunión»: quien puede conducir convoca desde el teléfono (el FAB solo sale para esos roles).
+                        onOpenReunion = { id -> navController.navigate(ConsoleRoutes.reunionDetalle(id)) { launchSingleTop = true } },
+                        // «Nueva reunión» y «Grabar» solo salen a quien puede convocar.
                         onNueva = { navController.navigate(ConsoleRoutes.NuevaReunion) { launchSingleTop = true } },
+                        onGrabar = { id ->
+                            entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = true
+                            navController.navigate(ConsoleRoutes.reunionDetalle(id, grabar = true)) { launchSingleTop = true }
+                        },
+                        onAbrirActividad = { actividad -> openActivity(actividad, null) },
                         recargar = recargar,
                         onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
                     )
@@ -1337,10 +1349,26 @@ fun ConsoleNavHost(
                             // La lista se relee y la reunión recién creada se abre en su ficha (sin dejar el formulario en la pila).
                             runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
                                 .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
-                            navController.navigate("console/reuniones/$id") {
+                            navController.navigate(ConsoleRoutes.reunionDetalle(id)) {
                                 popUpTo(ConsoleRoutes.NuevaReunion) { inclusive = true }
                                 launchSingleTop = true
                             }
+                        },
+                        onSalir = { navController.popBackStack() },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.EditarReunion, style = NxNavAnimStyle.Modal) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull()
+                if (CoreExtraModule.REUNIONES in extras && id != null) {
+                    NuevaReunionScreen(
+                        editarId = id,
+                        onCreada = {
+                            // Cambió: se releen la ficha de donde se vino y la lista.
+                            navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                            navController.popBackStack()
                         },
                         onSalir = { navController.popBackStack() },
                     )
@@ -1376,9 +1404,15 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
+                val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.REUNIONES_CHANGED_KEY, false).collectAsState()
                 if (CoreExtraModule.REUNIONES in extras && id != null) {
                     ReunionDetalleScreen(
                         reunionId = id,
+                        grabarAlAbrir = entry.arguments?.getString("grabar") == "true",
+                        onEditar = { navController.navigate(ConsoleRoutes.editarReunion(id)) { launchSingleTop = true } },
+                        onAbrirActividad = { actividad -> openActivity(actividad, null) },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
                         // Cerrar, cancelar, convocar gente o terminar una grabación cambian la lista: se vuelve a leer al regresar.
                         onCambio = {
                             runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }

@@ -156,24 +156,42 @@ enum ReunionesAccionesRules {
         var destinoId: Int?
         var convocados: Set<Int> = []
         var invitados: [ReunionInvitadoCuerpo] = []
+        /// Es videollamada: a su hora les suena a todos en su app.
+        var video = false
+        /// «Avisarles en su teléfono».
+        var avisar = true
     }
 
     static func borradorNuevo(ahora: Date = NxClock.now) -> Borrador {
-        Borrador(tipo: tipoSugerido(ahora), fecha: NxHoraMexico.hoy(ahora))
+        var b = Borrador(tipo: tipoSugerido(ahora), fecha: NxHoraMexico.hoy(ahora))
+        b.hora = horaPorOmision
+        return b
     }
+
+    static let horaPorOmision = "10:00"
+    static let faltaHoraDeVideo = "Una videollamada necesita hora: a esa hora les suena."
 
     static let maxTitulo = 200
     static let maxAgenda = 4000
 
-    /// Por qué todavía no se puede guardar; `nil` si ya se puede.
+    /// Lo primero que está mal, con palabras sencillas; `nil` si ya se puede guardar.
     static func motivoSinGuardar(_ b: Borrador, esNueva: Bool) -> String? {
-        if b.fecha.trimmingCharacters(in: .whitespaces).isEmpty { return "Elige la fecha" }
-        if !b.hora.isEmpty, !horaValida(b.hora) { return "La hora no es válida" }
+        let titulo = b.titulo.trimmingCharacters(in: .whitespacesAndNewlines)
+        if esNueva, !tipos.contains(where: { $0.clave == b.tipo }) { return "Elige el tipo de reunión." }
+        if !esNueva, titulo.isEmpty { return "Ponle un título." }
+        if titulo.count > maxTitulo { return "El título es muy largo." }
+        if b.fecha.trimmingCharacters(in: .whitespaces).isEmpty { return "Elige el día de la reunión." }
+        if !b.hora.isEmpty, !horaValida(b.hora) { return "La hora no es válida. Usa el formato 24 horas, por ejemplo 16:30." }
+        if b.video, b.hora.isEmpty { return faltaHoraDeVideo }
         if !deQueEsCompleto(destino: b.destino, id: b.destinoId) {
-            return b.destino == "PROYECTO" ? "Elige el proyecto de esta reunión" : "Elige el cliente de esta reunión"
+            return "Elige de cuál \(b.destino == "PROYECTO" ? "proyecto" : "cliente") es, o déjala interna."
         }
-        if esNueva, !tipos.contains(where: { $0.clave == b.tipo }) { return "Elige el tipo de reunión" }
         return nil
+    }
+
+    /// ¿Es un día que ya pasó? Se avisa pero se deja convocar: la junta de ayer que se anota hoy.
+    static func esDeDiaPasado(_ fecha: String, hoy: String = NxHoraMexico.hoy()) -> Bool {
+        !ReunionesTablero.diaCorto(fecha).isEmpty && fecha < hoy
     }
 
     /// Lo que se manda a `POST reuniones`: el título y la hora en blanco se toman del tipo (como en la web).
@@ -187,22 +205,39 @@ enum ReunionesAccionesRules {
             horaInicio: horaValida(b.hora) ? b.hora : nil,
             agenda: agenda.isEmpty ? nil : String(agenda.prefix(maxAgenda)),
             asistentes: b.convocados.isEmpty ? nil : b.convocados.sorted(),
-            deQueEs: cuerpoDeQueEs(destino: b.destino, id: b.destinoId)
+            deQueEs: cuerpoDeQueEs(destino: b.destino, id: b.destinoId),
+            avisar: b.avisar
         )
     }
 
-    /// Lo que se manda a `PATCH reuniones/:id` al editar.
-    static func cuerpoEdicion(_ b: Borrador) -> ReunionCambioCuerpo {
-        let titulo = b.titulo.trimmingCharacters(in: .whitespacesAndNewlines)
-        let agenda = b.agenda.trimmingCharacters(in: .whitespacesAndNewlines)
-        return ReunionCambioCuerpo(
-            titulo: titulo.isEmpty ? nil : String(titulo.prefix(maxTitulo)),
-            fecha: b.fecha,
-            horaInicio: horaValida(b.hora) ? b.hora : nil,
-            agenda: String(agenda.prefix(maxAgenda)),
-            estado: nil,
-            deQueEs: cuerpoDeQueEs(destino: b.destino, id: b.destinoId)
+    /// «Grabar»: la que está pasando ahora mismo, con quienes están.
+    static func paraGrabar(presentes: Set<Int>, ahora: Date = NxClock.now) -> ReunionNuevaCuerpo {
+        ReunionNuevaCuerpo(
+            tipo: tipoSugerido(ahora), titulo: nil, fecha: NxHoraMexico.hoy(ahora), horaInicio: hora(de: ahora), agenda: nil,
+            asistentes: presentes.sorted(), deQueEs: nil
         )
+    }
+
+    /// Lo que se manda a `PATCH reuniones/:id` al editar. Lo que se dejó vacío va vacío (borra), no se omite.
+    static func cuerpoEdicion(_ b: Borrador, porVenir: Bool) -> ReunionCambioCuerpo {
+        ReunionCambioCuerpo(
+            titulo: String(b.titulo.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxTitulo)),
+            fecha: b.fecha,
+            horaInicio: horaValida(b.hora) ? b.hora : "",
+            agenda: String(b.agenda.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxAgenda)),
+            estado: nil,
+            deQueEs: cuerpoDeQueEs(destino: b.destino, id: b.destinoId),
+            avisar: porVenir && b.avisar
+        )
+    }
+
+    /// Si cambió quiénes van, la lista completa para el servidor (`nil` si es la misma). Quien ya estaba conserva su palomita;
+    /// a quien se suma a una que ya pasó se le cuenta que estuvo.
+    static func nuevaLista(_ r: ReunionDetalle, elegidos: Set<Int>, porVenir: Bool) -> [ReunionAsistenciaCuerpo]? {
+        var antes: [Int: Bool] = [:]
+        for a in r.asistentes ?? [] { if let id = a.userId { antes[id] = a.asistio ?? false } }
+        if Set(antes.keys) == elegidos { return nil }
+        return elegidos.sorted().map { ReunionAsistenciaCuerpo(userId: $0, asistio: antes[$0] ?? !porVenir) }
     }
 
     /// El borrador que sale de una reunión que ya existe.
@@ -216,6 +251,7 @@ enum ReunionesAccionesRules {
         b.destino = actual.destino
         b.destinoId = actual.id
         b.convocados = Set((r.asistentes ?? []).compactMap { $0.userId })
+        b.video = r.videollamada == true
         b.invitados = (r.invitadosExternos ?? []).compactMap { i -> ReunionInvitadoCuerpo? in
             guard let nombre = i.nombre?.nilSiVacio else { return nil }
             return ReunionInvitadoCuerpo(nombre: nombre, empresa: i.empresa?.nilSiVacio, puesto: i.puesto?.nilSiVacio, correo: i.correo?.nilSiVacio)
@@ -269,15 +305,6 @@ enum ReunionesAccionesRules {
         return String(junto.prefix(maximo))
     }
 
-    /// Por qué no se puede agregar este invitado; `nil` si se puede.
-    static func motivoInvitado(nombre: String, correo: String, existentes: [ReunionInvitadoCuerpo]) -> String? {
-        if limpiar(nombre, maximo: 120).isEmpty { return "Escribe el nombre" }
-        let c = correo.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !c.isEmpty, !correoValido(c) { return "El correo no es válido" }
-        if existentes.count >= maxInvitados { return "Máximo \(maxInvitados) invitados de fuera" }
-        return nil
-    }
-
     /// El invitado listo para guardar (límites de la API: nombre y empresa 120, puesto 80, correo 160).
     static func invitado(nombre: String, empresa: String, puesto: String, correo: String) -> ReunionInvitadoCuerpo {
         func opcional(_ t: String, _ maximo: Int) -> String? {
@@ -292,14 +319,35 @@ enum ReunionesAccionesRules {
         )
     }
 
-    /// Agrega sin repetir (mismo nombre y empresa, como lo hace la API).
-    static func agregar(_ nuevo: ReunionInvitadoCuerpo, a lista: [ReunionInvitadoCuerpo]) -> [ReunionInvitadoCuerpo] {
-        lista.contains(where: { $0.id == nuevo.id }) ? lista : lista + [nuevo]
+    /// Un invitado mientras se escribe, en su propia tarjeta.
+    struct InvitadoEditable: Identifiable, Equatable {
+        var id = UUID()
+        var nombre = ""
+        var empresa = ""
+        var puesto = ""
+        var correo = ""
+
+        var vacio: Bool { [nombre, empresa, puesto, correo].allSatisfy { $0.nilSiVacio == nil } }
     }
 
-    /// «Arturo · Arta Producciones».
-    static func lineaDeInvitado(_ i: ReunionInvitadoCuerpo) -> String {
-        [i.nombre, i.empresa, i.puesto].compactMap { $0?.nilSiVacio }.joined(separator: " · ")
+    /// Qué le falta a un invitado, o `nil` si está bien. Misma regla que la API (`normalizarInvitados`).
+    static func errorDeInvitado(_ i: InvitadoEditable) -> String? {
+        let nombre = i.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        let correo = i.correo.trimmingCharacters(in: .whitespacesAndNewlines)
+        if nombre.isEmpty { return "Escribe el nombre de quien viene." }
+        if nombre.count > 120 { return "El nombre es muy largo." }
+        if !correo.isEmpty, !correoValido(correo) { return "El correo de \(nombre) no es válido." }
+        return nil
+    }
+
+    /// Lo que sí se manda: sin tarjetas vacías ni repetidos (mismo nombre y empresa).
+    static func invitadosParaEnviar(_ lista: [InvitadoEditable]) -> [ReunionInvitadoCuerpo] {
+        var vistos = Set<String>()
+        return lista.compactMap { i in
+            guard i.nombre.nilSiVacio != nil else { return nil }
+            let limpio = invitado(nombre: i.nombre, empresa: i.empresa, puesto: i.puesto, correo: i.correo)
+            return vistos.insert("\(limpio.nombre)|\(limpio.empresa ?? "")".lowercased()).inserted ? limpio : nil
+        }
     }
 
     // MARK: Pasar lista
@@ -318,45 +366,21 @@ enum ReunionesAccionesRules {
         }
     }
 
+    /// Tras elegir personas: las que ya estaban conservan su marca; quien se suma al pasar lista es porque sí estuvo.
+    static func renglones(_ lista: [RenglonDeLista], elegidos: Set<Int>, equipo: [ReunionPersona]) -> [RenglonDeLista] {
+        let siguen = lista.filter { elegidos.contains($0.id) }
+        let conocidos = equipo.filter { p in elegidos.contains(p.id) && !siguen.contains { $0.id == p.id } }
+            .map { RenglonDeLista(id: $0.id, nombre: $0.nombre, asistio: true) }
+        let sinNombre = elegidos.subtracting(siguen.map(\.id)).subtracting(conocidos.map(\.id)).sorted()
+            .map { RenglonDeLista(id: $0, nombre: "Persona \($0)", asistio: true) }
+        return siguen + conocidos + sinNombre
+    }
+
     static func cuerpoDeLista(_ renglones: [RenglonDeLista]) -> [ReunionAsistenciaCuerpo] {
         renglones.map { ReunionAsistenciaCuerpo(userId: $0.id, asistio: $0.asistio) }
     }
 
-    /// «4 de 6 asistieron».
-    static func resumenDeLista(_ renglones: [RenglonDeLista]) -> String {
-        let n = renglones.filter(\.asistio).count
-        return "\(n) de \(renglones.count) \(n == 1 && renglones.count == 1 ? "asistió" : "asistieron")"
-    }
-
-    // MARK: Qué se ofrece en una reunión
-
-    /// Lo que quien conduce puede hacer en una reunión, según su estado. La API vuelve a revisar todo.
-    struct Acciones: Equatable {
-        var grabar: Bool
-        var editar: Bool
-        var pasarLista: Bool
-        var registrarAcuerdo: Bool
-        var cerrar: Bool
-        var cancelar: Bool
-        var videollamada: Bool
-    }
-
-    static func acciones(estado: String?, puedeConducir: Bool) -> Acciones {
-        guard puedeConducir else {
-            return Acciones(grabar: false, editar: false, pasarLista: false, registrarAcuerdo: false, cerrar: false, cancelar: false, videollamada: false)
-        }
-        let programada = estado == "PROGRAMADA"
-        let cancelada = estado == "CANCELADA"
-        return Acciones(
-            grabar: !cancelada,
-            editar: programada,
-            pasarLista: !cancelada,
-            registrarAcuerdo: !cancelada,
-            cerrar: programada,
-            cancelar: programada,
-            videollamada: !cancelada
-        )
-    }
+    // MARK: La sala
 
     /// El enlace de la sala para compartir (`https://nexara.com.mx/sala/<código>`).
     static func enlaceDeSala(_ codigo: String?) -> String? {
@@ -376,9 +400,23 @@ enum ReunionesAccionesRules {
 
     /// Un ACUERDO necesita responsable (regla de la API: un acuerdo sin dueño es un deseo).
     static func motivoAcuerdo(tipo: String, descripcion: String, responsableId: Int?) -> String? {
-        if descripcion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe qué se acordó" }
-        if tipo == "ACUERDO", responsableId == nil { return "Elige quién se encarga" }
+        let texto = descripcion.trimmingCharacters(in: .whitespacesAndNewlines)
+        if texto.isEmpty { return tipo == "ACUERDO" ? "Escribe qué se acordó." : "Escríbelo para guardarlo." }
+        if texto.count > maxAcuerdo { return "El texto es muy largo." }
+        if tipo == "ACUERDO", responsableId == nil { return "Un acuerdo necesita a alguien a cargo." }
         return nil
+    }
+
+    static let maxAcuerdo = 4000
+
+    /// Corregir uno guardado. El día no se puede dejar vacío desde aquí: sin él, se queda el que tenía.
+    static func correccion(tipo: String, descripcion: String, responsableId: Int?, fecha: String) -> ReunionAcuerdoCambio {
+        let esAcuerdo = tipo == "ACUERDO"
+        return ReunionAcuerdoCambio(
+            descripcion: descripcion.trimmingCharacters(in: .whitespacesAndNewlines),
+            responsableId: esAcuerdo ? responsableId : nil,
+            fechaCompromiso: esAcuerdo && !fecha.isEmpty ? fecha : nil
+        )
     }
 
     static func cuerpoAcuerdo(tipo: String, descripcion: String, responsableId: Int?, fecha: String, comoActividad: Bool) -> ReunionAcuerdoCuerpo {
@@ -386,20 +424,11 @@ enum ReunionesAccionesRules {
         let dueno = esAcuerdo ? responsableId : nil
         return ReunionAcuerdoCuerpo(
             tipo: tipo,
-            descripcion: String(descripcion.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000)),
+            descripcion: String(descripcion.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxAcuerdo)),
             responsableId: dueno,
             fechaCompromiso: esAcuerdo && !fecha.isEmpty ? fecha : nil,
             crearActividad: esAcuerdo && dueno != nil && comoActividad ? true : nil
         )
-    }
-
-    /// Quien conduce puede mover cualquier acuerdo abierto: pendiente → en proceso → cumplido, o cancelarlo.
-    static func estadosParaCambiar(_ a: AcuerdoReunion) -> [(estado: String, boton: String)] {
-        switch a.estado {
-        case "PENDIENTE": return [("EN_PROCESO", "Empezar"), ("CUMPLIDO", "Cumplido"), ("CANCELADO", "Cancelar")]
-        case "EN_PROCESO": return [("CUMPLIDO", "Marcar cumplido"), ("CANCELADO", "Cancelar")]
-        default: return []
-        }
     }
 }
 
@@ -412,9 +441,6 @@ enum GrabacionReglas {
     /// Una junta puede durar hasta 3 horas (`MAX_MS` de la web); 10 minutos antes se avisa.
     static let maxMs = 3 * 60 * 60 * 1000
     static let avisoAntesMs = 10 * 60 * 1000
-    /// Cada cuánto se pregunta cómo va la grabación (6 s grabando, 4 s mientras se arma la minuta).
-    static let consultaGrabandoSegundos = 6
-    static let consultaConcluyendoSegundos = 4
     /// Una parte más corta que esto es solo ruido del corte: no se sube.
     static let minParteMs = 400
     /// Una parte no pasa de 15 minutos (tope de la API); las nuestras son de 20 s.
@@ -422,9 +448,6 @@ enum GrabacionReglas {
     /// Esperas entre reintentos de una parte que no pudo subir: 3 s, 6 s, 12 s… hasta 30 s.
     static let esperaInicialSegundos = 3
     static let esperaMaximaSegundos = 30
-    /// Cuánto se espera la minuta antes de decir «tarda más de lo normal» (~10 min).
-    static let esperaMaximaMinutaSegundos = 10 * 60
-
     static func esperaSiguiente(_ actual: Int) -> Int { min(actual * 2, esperaMaximaSegundos) }
 
     /// Un rechazo del servidor que no se arregla reintentando (la grabación ya concluyó, el archivo no sirve, no hay
@@ -439,19 +462,43 @@ enum GrabacionReglas {
         return 0.06 + 0.94 * normal
     }
 
-    /// «1:05:09» / «12:03».
+    /// «1:05:09» / «02:03».
     static func reloj(ms: Int) -> String {
         let total = max(0, ms) / 1000
         let h = total / 3600
         let m = (total % 3600) / 60
         let s = total % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
     }
 
     /// Falta poco para el tope de 3 horas.
     static func porLlegarAlTope(ms: Int) -> Bool { ms >= maxMs - avisoAntesMs }
 
     static func minutosQueFaltan(ms: Int) -> Int { max(0, (maxMs - ms + 59_999) / 60_000) }
+
+    /// «Faltan 8 min para el tope de 3 horas…»; nada mientras sobra tiempo.
+    static func avisoDeTope(ms: Int) -> String? {
+        guard porLlegarAlTope(ms: ms) else { return nil }
+        let min = minutosQueFaltan(ms: ms)
+        return min == 0
+            ? "Se acaba el tiempo: la junta se concluye en unos segundos."
+            : "Faltan \(min) min para el tope de 3 horas; después se concluye sola."
+    }
+
+    /// Cinco segundos seguidos con el micrófono en cero = no se está oyendo nada.
+    static func sinSonido(msSeguidos: Int) -> Bool { msSeguidos >= 5_000 }
+
+    /// Por debajo de esto el micrófono no capta ni el ruido del cuarto: está tapado o lo tiene otra app.
+    static let decibelesDeSilencio = -100.0
+
+    static func textoPendientes(_ n: Int) -> String { n == 1 ? "1 parte por subir" : "\(n) partes por subir" }
+
+    /// Cada cuántos segundos se pregunta cómo va mientras se ve la reunión; `nil` = no hace falta preguntar.
+    static func cadaCuantoPreguntar(grabandoAqui: Bool, concluyendo: Bool, enOtroLado: Bool) -> TimeInterval? {
+        if concluyendo { return 4 }
+        if grabandoAqui { return 6 }
+        return enOtroLado ? 15 : nil
+    }
 
     // MARK: Partes en disco
 
@@ -484,64 +531,30 @@ enum GrabacionReglas {
         return (max(servidorUltima, ultimaLocal), max(servidorDuracionMs, finLocal))
     }
 
-    // MARK: Estado de la grabación
-
-    /// Qué paso va mientras se arma la minuta.
-    enum Avance: Equatable {
-        case subiendo
-        case transcribiendo
-        case armando
-        case lista
-        case fallo(String)
-    }
-
-    static func avance(_ e: GrabacionEstado) -> Avance {
-        switch e.estado {
-        case "LISTA": return .lista
-        case "ERROR":
-            return .fallo(e.error?.nilSiVacio ?? "No se pudo armar la minuta.")
-        default:
-            if e.total > 0, e.listas < e.total { return .transcribiendo }
-            if e.pendientes > 0 { return .subiendo }
-            return .armando
-        }
-    }
-
-    static func textoDeAvance(_ a: Avance) -> String {
-        switch a {
-        case .subiendo: return "Subiendo el audio…"
-        case .transcribiendo: return "Pasando el audio a texto…"
-        case .armando: return "Armando la minuta…"
-        case .lista: return "La minuta está lista"
-        case .fallo(let motivo): return motivo
-        }
-    }
+    // MARK: Notas en vivo
 
     /// Junta las notas nuevas a las que ya se tienen (la API manda solo las nuevas desde `desde`).
     static func juntarNotas(previas: [GrabacionNota], nuevas: [GrabacionNota], desde: Int) -> [GrabacionNota] {
         Array(previas.prefix(max(0, desde))) + nuevas
     }
 
-    /// Lo que se lleva en vivo: cuántos temas, decisiones y acuerdos van.
-    struct Resumen: Equatable {
-        var temas: Int
-        var decisiones: Int
-        var acuerdos: Int
-        var pendientes: Int
-    }
-
-    static func resumen(_ notas: [GrabacionNota]) -> Resumen {
-        Resumen(
-            temas: Set(notas.flatMap(\.temas).map { $0.lowercased() }).count,
-            decisiones: notas.reduce(0) { $0 + $1.decisiones.count },
-            acuerdos: notas.reduce(0) { $0 + $1.acuerdos.count },
-            pendientes: notas.reduce(0) { $0 + $1.pendientes.count }
-        )
-    }
-
-    /// Los últimos acuerdos anotados (para enseñar «lo que se lleva»).
-    static func ultimosAcuerdos(_ notas: [GrabacionNota], maximo: Int = 3) -> [String] {
-        Array(notas.flatMap(\.acuerdos).suffix(maximo))
+    /// Lo que NEXARA va entendiendo, de lo más nuevo a lo más viejo y sin repetir: «Acuerdo: mandar la cotización (Luis)».
+    static func renglonesEnVivo(_ notas: [GrabacionNota], tope: Int = 12) -> [String] {
+        var vistos = Set<String>()
+        var renglones: [String] = []
+        func agregar(_ que: String, _ texto: String, _ extra: String? = nil) {
+            guard let t = texto.nilSiVacio else { return }
+            let renglon = "\(que): \(t)" + (extra?.nilSiVacio.map { " (\($0))" } ?? "")
+            if vistos.insert(renglon).inserted { renglones.append(renglon) }
+        }
+        for n in notas.reversed() {
+            n.decisiones.forEach { agregar("Decisión", $0) }
+            n.detalleAcuerdos.forEach { agregar("Acuerdo", $0.que, $0.responsable) }
+            n.detalleTemas.forEach { agregar("Tema", $0.titulo) }
+            n.pendientes.forEach { agregar("Pendiente", $0) }
+            n.riesgos.forEach { agregar("Riesgo", $0) }
+        }
+        return Array(renglones.prefix(tope))
     }
 
     /// Pegar una transcripción o notas: la web pide al menos 15 palabras.
@@ -552,6 +565,10 @@ enum GrabacionReglas {
     }
 
     static func textoSuficiente(_ texto: String) -> Bool { palabras(texto) >= minPalabrasParaTexto }
+
+    static func errorDeTexto(_ texto: String) -> String? {
+        textoSuficiente(texto) ? nil : "Pega un poco más: la minuta necesita al menos \(minPalabrasParaTexto) palabras (llevas \(palabras(texto)))."
+    }
 }
 
 // MARK: - Minuta
@@ -563,19 +580,6 @@ enum MinutaReglas {
         ReunionClave(clave: "media", nombre: "Media"),
         ReunionClave(clave: "baja", nombre: "Baja"),
     ]
-
-    static let estadoDeTema: [String: String] = [
-        "decidido": "Decidido", "en_seguimiento": "En seguimiento", "abierto": "Abierto", "informativo": "Informativo",
-    ]
-
-    static let estadoPrevio: [String: String] = [
-        "cumplido": "Cumplido", "en_proceso": "En proceso", "sin_avance": "Sin avance", "bloqueado": "Bloqueado",
-        "cancelado": "Cancelado", "sin_mencion": "No se mencionó",
-    ]
-
-    static func etiquetaDePrioridad(_ clave: String) -> String {
-        prioridades.first(where: { $0.clave == clave })?.nombre ?? "Media"
-    }
 
     // MARK: Renglones ↔ texto
 
@@ -657,10 +661,9 @@ enum MinutaReglas {
     static func asuntos(_ m: MinutaIA) -> [MinutaAsunto] {
         var vistos = Set<String>()
         var lista: [MinutaAsunto] = []
-        let candidatos = m.asuntos + m.temas.compactMap { t -> MinutaAsunto? in
-            guard let a = t.asunto?.nilSiVacio else { return nil }
-            return MinutaAsunto(nombre: a, resumen: "")
-        }
+        // Las minutas viejas no traen `asuntos`: se sacan de sus temas y de sus acuerdos.
+        let sueltos = m.temas.map(\.asunto) + m.acuerdos.map(\.asunto)
+        let candidatos = m.asuntos + sueltos.compactMap { a in a?.nilSiVacio.map { MinutaAsunto(nombre: $0, resumen: "") } }
         for a in candidatos where !vistos.contains(a.nombre.lowercased()) {
             vistos.insert(a.nombre.lowercased())
             lista.append(a)
@@ -683,6 +686,49 @@ enum MinutaReglas {
         var comoActividad: Bool
         var textoResponsable: String?
         var candidatos: [PersonaAsignable]
+        /// Empresa o proyecto del que salió.
+        var asunto: String? = nil
+    }
+
+    /// Uno que la IA no encontró y se agrega a mano, en el asunto que se está viendo.
+    static func acuerdoAMano(id: Int, asunto: String? = nil) -> Propuesta {
+        Propuesta(
+            id: id, incluir: true, tipo: "ACUERDO", descripcion: "", responsableId: nil, fecha: "", prioridad: "media",
+            comoActividad: true, textoResponsable: nil, candidatos: [], asunto: asunto
+        )
+    }
+
+    /// Lo primero que impide aprobar: en cuál acuerdo está y qué decirle a quien aprueba. `nil` si ya se puede.
+    static func loQueFalta(_ lista: [Propuesta]) -> (indice: Int, texto: String)? {
+        func sinTexto(_ p: Propuesta) -> Bool { p.descripcion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard let i = lista.firstIndex(where: { $0.incluir && $0.tipo == "ACUERDO" && (sinTexto($0) || faltaResponsable($0)) }) else { return nil }
+        return (i, sinTexto(lista[i]) ? "Hay un acuerdo sin texto. Escríbelo o quítalo." : "Falta a quién le toca este acuerdo. Asígnalo o quítalo.")
+    }
+
+    /// «David · vie 18 dic · prioridad alta»; `nil` si falta a quién le toca.
+    static func lineaDe(_ p: Propuesta, nombre: String?) -> String? {
+        guard p.responsableId != nil, let nombre = nombre?.nilSiVacio else { return nil }
+        return [
+            ReunionesTablero.primerNombre(nombre),
+            ReunionesTablero.diaCorto(p.fecha).nilSiVacio ?? "sin fecha",
+            p.prioridad == "alta" ? "prioridad alta" : nil,
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Entre quienes dudó la IA: van primero al elegir.
+    static func quiza(_ p: Propuesta) -> [Int] { p.candidatos.map(\.id).filter { $0 != p.responsableId } }
+
+    static func loQueDijeron(_ p: Propuesta) -> String? {
+        guard p.responsableId == nil, let dicho = p.textoResponsable else { return nil }
+        return "En la reunión dijeron «\(dicho)»"
+    }
+
+    /// Lo que dice el botón de guardar: «Guardar 3 y crear 2 actividades».
+    static func textoGuardar(_ lista: [Propuesta]) -> String {
+        let cuerpos = cuerposParaGuardar(lista)
+        guard !cuerpos.isEmpty else { return "Guardar" }
+        let n = cuerpos.filter(\.crearActividad).count
+        return "Guardar \(cuerpos.count)" + (n == 0 ? "" : n == 1 ? " y crear 1 actividad" : " y crear \(n) actividades")
     }
 
     /// Los acuerdos vienen marcados (y con actividad); las lecciones y los riesgos se ofrecen sin marcar
@@ -693,7 +739,7 @@ enum MinutaReglas {
             lista.append(Propuesta(
                 id: lista.count, incluir: true, tipo: "ACUERDO", descripcion: a.descripcion,
                 responsableId: a.responsable?.id, fecha: a.fechaCompromiso ?? "", prioridad: a.prioridad,
-                comoActividad: true, textoResponsable: a.textoResponsable, candidatos: a.candidatos
+                comoActividad: true, textoResponsable: a.textoResponsable, candidatos: a.candidatos, asunto: a.asunto
             ))
         }
         for l in m.lecciones {
@@ -725,22 +771,13 @@ enum MinutaReglas {
                 let esAcuerdo = p.tipo == "ACUERDO"
                 return MinutaAcuerdoCuerpo(
                     tipo: p.tipo,
-                    descripcion: String(p.descripcion.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000)),
+                    descripcion: String(p.descripcion.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ReunionesAccionesRules.maxAcuerdo)),
                     responsableId: esAcuerdo ? p.responsableId : nil,
                     fechaCompromiso: esAcuerdo && !p.fecha.isEmpty ? p.fecha : nil,
                     prioridad: p.prioridad,
                     crearActividad: esAcuerdo && p.responsableId != nil && p.comoActividad
                 )
             }
-    }
-
-    /// Por qué todavía no se puede guardar; `nil` si ya.
-    static func motivoSinGuardarAcuerdos(_ lista: [Propuesta]) -> String? {
-        let marcadas = lista.filter(\.incluir)
-        if marcadas.isEmpty { return "Marca al menos un renglón" }
-        let sin = marcadas.filter(faltaResponsable).count
-        if sin > 0 { return sin == 1 ? "Falta elegir quién se encarga de 1 acuerdo" : "Falta elegir quién se encarga de \(sin) acuerdos" }
-        return nil
     }
 
     /// «Se guardaron 3 acuerdos y se crearon 2 actividades.»
@@ -752,19 +789,55 @@ enum MinutaReglas {
         return texto
     }
 
-    /// El responsable con el que la IA se quedó, o el que mejor coincide con lo que dijo (solo si hay uno).
-    static func responsableSugerido(_ p: Propuesta) -> PersonaAsignable? {
-        guard p.responsableId == nil, p.candidatos.count == 1 else { return nil }
-        return p.candidatos.first
+    // MARK: Notas por tramo
+
+    /// Un renglón marcado de un tramo: «Acuerdo · Pedir el rack · David · vie 18 dic».
+    struct Marca: Hashable {
+        var tipo: String
+        var texto: String
+        var dato: String? = nil
     }
 
-    // MARK: Enviar
+    /// Lo que NEXARA anotó en unos minutos de la reunión.
+    struct Tramo: Hashable {
+        var rango: String
+        var temas: [GrabacionNota.Tema]
+        var marcas: [Marca]
 
-    static func textoDeEnvio(enviados: Int) -> String {
-        switch enviados {
-        case 0: return "No se envió a nadie: ninguno de los convocados tiene correo."
-        case 1: return "La minuta se envió a 1 persona."
-        default: return "La minuta se envió a \(enviados) personas."
+        var vacio: Bool { temas.isEmpty && marcas.isEmpty }
+    }
+
+    static func tramos(_ notas: [GrabacionNota]) -> [Tramo] {
+        notas.map { n in
+            func sueltas(_ tipo: String, _ lista: [String]) -> [Marca] { lista.map { Marca(tipo: tipo, texto: $0) } }
+            let desde = n.desde ?? 1
+            let rango: String
+            if let inicio = n.inicioMs, let fin = n.finMs {
+                rango = "\(duracionLegible(ms: inicio)) a \(duracionLegible(ms: fin))"
+            } else {
+                rango = "Parte \(desde) a \(n.hasta ?? desde)"
+            }
+            let acuerdos = n.detalleAcuerdos.map { a in
+                Marca(tipo: "Acuerdo", texto: a.que, dato: [
+                    a.responsable ?? "sin responsable",
+                    ReunionesTablero.diaCorto(ReunionesTablero.claveDia(a.fecha)).nilSiVacio,
+                    a.prioridad == "alta" ? "prioridad alta" : nil,
+                ].compactMap { $0 }.joined(separator: " · "))
+            }
+            return Tramo(
+                rango: rango,
+                temas: n.detalleTemas,
+                marcas: sueltas("Decisión", n.decisiones) + acuerdos + sueltas("Pendiente", n.pendientes) + sueltas("Riesgo", n.riesgos)
+            )
         }
+    }
+
+    /// «1 h 05 min», «12 min», «45 s»: lo que lleva grabado o lo que duró.
+    static func duracionLegible(ms: Int?) -> String {
+        let total = max(0, ms ?? 0) / 1000
+        let h = total / 3600
+        let m = (total % 3600) / 60
+        if h > 0 { return "\(h) h \(String(format: "%02d", m)) min" }
+        return m > 0 ? "\(m) min" : "\(total) s"
     }
 }

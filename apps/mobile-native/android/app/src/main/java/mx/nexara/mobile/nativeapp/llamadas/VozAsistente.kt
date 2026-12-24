@@ -16,6 +16,7 @@ internal class VozAsistente(app: Context) {
     private var lista = false
     /** El teléfono no trae voz en español: solo se lee. */
     private var muda = false
+    val sinVoz: Boolean get() = muda
     private var alTerminar: (() -> Unit)? = null
     /** Lo que quedó por decir mientras el teléfono preparaba la voz. */
     private var pendiente: String? = null

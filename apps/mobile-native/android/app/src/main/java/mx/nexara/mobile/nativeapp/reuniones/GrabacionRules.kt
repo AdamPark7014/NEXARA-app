@@ -35,38 +35,12 @@ object GrabacionRules {
 
     /**
      * Cada cuánto preguntar al servidor mientras se mira la pantalla de la reunión (como la web: 6 s grabando, 4 s
-     * mientras escribe la minuta); `null` = no hace falta preguntar.
+     * mientras escribe la minuta) o la graba otra persona ([enOtroLado]); `null` = no hace falta preguntar.
      */
-    fun intervaloDeConsultaMs(grabandoAqui: Boolean, concluyendo: Boolean): Long? = when {
+    fun intervaloDeConsultaMs(grabandoAqui: Boolean, concluyendo: Boolean, enOtroLado: Boolean = false): Long? = when {
         concluyendo -> 4_000L
         grabandoAqui -> 6_000L
+        enOtroLado -> 15_000L
         else -> null
-    }
-
-    /** Qué hacer con lo que el servidor dice de la grabación de esta reunión. */
-    enum class Situacion {
-        /** Nunca se ha grabado. */
-        SIN_GRABACION,
-
-        /** Quedó grabando (la app se cerró o se salió antes de terminar): se puede seguir o concluir con lo que hay. */
-        RETOMAR,
-
-        /** Todo subido; el servidor escribe la minuta. */
-        ESCRIBIENDO,
-        LISTA,
-        ERROR,
-
-        /** El servidor no tiene la grabación activada (no hay transcriptor o IA configurada). */
-        NO_DISPONIBLE,
-    }
-
-    fun situacion(disponible: Boolean?, existe: Boolean?, estado: String?): Situacion = when {
-        disponible == false -> Situacion.NO_DISPONIBLE
-        existe != true -> Situacion.SIN_GRABACION
-        estado == "GRABANDO" -> Situacion.RETOMAR
-        estado == "CONCLUYENDO" -> Situacion.ESCRIBIENDO
-        estado == "LISTA" -> Situacion.LISTA
-        estado == "ERROR" -> Situacion.ERROR
-        else -> Situacion.SIN_GRABACION
     }
 }

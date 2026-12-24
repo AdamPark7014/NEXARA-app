@@ -114,6 +114,7 @@ struct ReunionPersona: Identifiable, Hashable {
     let id: Int
     let nombre: String
     var puesto: String? = nil
+    var avatarUrl: String? = nil
 }
 
 // MARK: - Cuerpos que se mandan
@@ -131,6 +132,8 @@ struct ReunionNuevaCuerpo: Encodable {
     var agenda: String?
     var asistentes: [Int]?
     var deQueEs: ReunionDeQueEsCuerpo?
+    /// Avisar a los convocados en su teléfono.
+    var avisar: Bool? = nil
 }
 
 struct ReunionCambioCuerpo: Encodable {
@@ -140,6 +143,8 @@ struct ReunionCambioCuerpo: Encodable {
     var agenda: String?
     var estado: String?
     var deQueEs: ReunionDeQueEsCuerpo?
+    /// Avisar del cambio de día u hora, o de que se canceló.
+    var avisar: Bool? = nil
 }
 
 struct ReunionInvitadoCuerpo: Encodable, Hashable, Identifiable {
@@ -156,7 +161,15 @@ struct ReunionAsistenciaCuerpo: Encodable, Hashable {
     var asistio: Bool
 }
 
-struct ReunionAcuerdoCuerpo: Encodable {
+/// Corregir un acuerdo guardado (`PATCH reuniones/:id/acuerdos/:agId`): lo que no va, no cambia.
+struct ReunionAcuerdoCambio: Encodable, Equatable {
+    var estado: String? = nil
+    var descripcion: String? = nil
+    var responsableId: Int? = nil
+    var fechaCompromiso: String? = nil
+}
+
+struct ReunionAcuerdoCuerpo: Encodable, Equatable {
     var tipo: String
     var descripcion: String
     var responsableId: Int?
@@ -214,6 +227,8 @@ struct MinutaAcuerdo: Hashable {
     var fechaCompromiso: String?
     /// alta · media · baja
     var prioridad: String
+    /// Empresa o proyecto del que salió (minutas desde el 16-12-2026).
+    var asunto: String? = nil
 }
 
 struct MinutaRiesgo: Hashable {
@@ -243,6 +258,8 @@ struct MinutaParticipante: Hashable {
 struct MinutaAsunto: Hashable {
     var nombre: String
     var resumen: String
+    /// Cuántos minutos de la junta se le fueron.
+    var minutos: Int? = nil
 }
 
 struct MinutaIA: Hashable {
@@ -296,7 +313,7 @@ struct MinutaIA: Hashable {
         asuntos = ReunionLectura.objetos(m["asuntos"]).compactMap { f -> MinutaAsunto? in
             let nombre = ReunionLectura.texto(f["nombre"])
             guard !nombre.isEmpty else { return nil }
-            return MinutaAsunto(nombre: nombre, resumen: ReunionLectura.texto(f["resumen"]))
+            return MinutaAsunto(nombre: nombre, resumen: ReunionLectura.texto(f["resumen"]), minutos: ReunionLectura.entero(f["minutos"]).flatMap { $0 > 0 ? $0 : nil })
         }
         decisiones = ReunionLectura.textos(m["decisiones"])
         acuerdos = ReunionLectura.objetos(m["acuerdos"]).compactMap { f -> MinutaAcuerdo? in
@@ -309,7 +326,8 @@ struct MinutaIA: Hashable {
                 responsable: ReunionLectura.persona(f["responsable"]),
                 candidatos: ((f["responsableCandidatos"] as? [Any]) ?? []).compactMap { ReunionLectura.persona($0) },
                 fechaCompromiso: ReunionLectura.textoOpcional(f["fechaCompromiso"]).map { String($0.prefix(10)) },
-                prioridad: ["alta", "media", "baja"].contains(prioridad) ? prioridad : "media"
+                prioridad: ["alta", "media", "baja"].contains(prioridad) ? prioridad : "media",
+                asunto: ReunionLectura.textoOpcional(f["asunto"])
             )
         }
         pendientes = ReunionLectura.textos(m["pendientes"])
@@ -345,7 +363,26 @@ struct MinutaIA: Hashable {
 
 /// Lo que la IA lleva anotado de un tramo de la junta (notas en vivo).
 struct GrabacionNota: Hashable {
+    struct Tema: Hashable {
+        var titulo: String
+        var puntos: [String]
+    }
+
+    struct Acuerdo: Hashable {
+        var que: String
+        var responsable: String?
+        var fecha: String?
+        var prioridad: String?
+    }
+
+    /// De qué parte a qué parte, y de qué minuto a qué minuto.
+    var desde: Int?
+    var hasta: Int?
+    var inicioMs: Int?
+    var finMs: Int?
     var palabras: Int
+    var detalleTemas: [Tema]
+    var detalleAcuerdos: [Acuerdo]
     var temas: [String]
     var decisiones: [String]
     var acuerdos: [String]
@@ -354,14 +391,82 @@ struct GrabacionNota: Hashable {
     var riesgos: [String]
 
     init(mapa f: [String: Any]) {
+        desde = ReunionLectura.entero(f["desde"])
+        hasta = ReunionLectura.entero(f["hasta"])
+        inicioMs = ReunionLectura.entero(f["inicioMs"])
+        finMs = ReunionLectura.entero(f["finMs"])
         palabras = ReunionLectura.entero(f["palabras"]) ?? 0
         let n = ReunionLectura.objeto(f["notas"]) ?? [:]
-        temas = ReunionLectura.objetos(n["temas"]).compactMap { ReunionLectura.textoOpcional($0["titulo"]) }
+        detalleTemas = ReunionLectura.objetos(n["temas"]).compactMap { t -> Tema? in
+            guard let titulo = ReunionLectura.textoOpcional(t["titulo"]) else { return nil }
+            return Tema(titulo: titulo, puntos: ReunionLectura.textos(t["puntos"]))
+        }
+        detalleAcuerdos = ReunionLectura.objetos(n["acuerdos"]).compactMap { a -> Acuerdo? in
+            guard let que = ReunionLectura.textoOpcional(a["que"]) else { return nil }
+            return Acuerdo(
+                que: que,
+                responsable: ReunionLectura.textoOpcional(a["responsable"]),
+                fecha: ReunionLectura.textoOpcional(a["fecha"]),
+                prioridad: ReunionLectura.textoOpcional(a["prioridad"])
+            )
+        }
+        temas = detalleTemas.map(\.titulo)
         decisiones = ReunionLectura.textos(n["decisiones"])
-        acuerdos = ReunionLectura.objetos(n["acuerdos"]).compactMap { ReunionLectura.textoOpcional($0["que"]) }
+        acuerdos = detalleAcuerdos.map(\.que)
         pendientes = ReunionLectura.textos(n["pendientes"])
         preguntas = ReunionLectura.textos(n["preguntas"])
         riesgos = ReunionLectura.textos(n["riesgos"])
+    }
+}
+
+/// Cómo salió «Aprobar y repartir». `incompleto`: el servidor se reinició a la mitad.
+struct RepartoMinuta: Hashable {
+    struct Resultado: Hashable {
+        var guardados: Int
+        var actividades: Int
+        var enviados: Int
+        var errores: [String]
+    }
+
+    var correo: Bool
+    var resultado: Resultado?
+    var incompleto: Bool
+
+    init(correo: Bool, resultado: Resultado?, incompleto: Bool = false) {
+        self.correo = correo
+        self.resultado = resultado
+        self.incompleto = incompleto
+    }
+
+    init(mapa m: [String: Any]) {
+        correo = ReunionLectura.booleano(m["correo"]) ?? false
+        incompleto = ReunionLectura.booleano(m["incompleto"]) ?? false
+        resultado = ReunionLectura.objeto(m["resultado"]).map { r in
+            Resultado(
+                guardados: ReunionLectura.entero(r["guardados"]) ?? 0,
+                actividades: ReunionLectura.entero(r["actividades"]) ?? 0,
+                enviados: ReunionLectura.entero(r["enviados"]) ?? 0,
+                errores: ReunionLectura.textos(r["errores"])
+            )
+        }
+    }
+}
+
+/// `GET reuniones/:id/minuta`: la minuta para quien ve la reunión y no la conduce.
+struct MinutaParaLeer: Hashable {
+    var existe: Bool
+    /// GRABANDO · CONCLUYENDO · LISTA · ERROR
+    var estado: String
+    var minuta: MinutaIA?
+    var acuerdosConfirmadosAt: String?
+    var aprobadaPor: String?
+
+    init(mapa m: [String: Any]) {
+        existe = ReunionLectura.booleano(m["existe"]) ?? false
+        estado = ReunionLectura.texto(m["estado"]).uppercased()
+        minuta = ReunionLectura.objeto(m["minuta"]).map { MinutaIA(mapa: $0) }
+        acuerdosConfirmadosAt = ReunionLectura.textoOpcional(m["acuerdosConfirmadosAt"])
+        aprobadaPor = ReunionLectura.persona(m["aprobadaPor"])?.nombre.nilSiVacio
     }
 }
 
@@ -389,6 +494,10 @@ struct GrabacionEstado: Hashable {
     var error: String?
     /// Cuándo se confirmaron los acuerdos de la minuta; `nil` si aún no.
     var acuerdosConfirmadosAt: String?
+    /// Aprobada y por repartirse a esta hora. Hasta entonces se puede deshacer.
+    var repartirAt: String?
+    var aprobadaPor: String?
+    var reparto: RepartoMinuta?
 
     static let sinGrabacion = GrabacionEstado(mapa: ["disponible": true, "existe": false])
 
@@ -410,6 +519,9 @@ struct GrabacionEstado: Hashable {
         minutaAt = ReunionLectura.textoOpcional(m["minutaAt"])
         error = ReunionLectura.textoOpcional(m["error"])
         acuerdosConfirmadosAt = ReunionLectura.textoOpcional(m["acuerdosConfirmadosAt"])
+        repartirAt = ReunionLectura.textoOpcional(m["repartirAt"])
+        aprobadaPor = ReunionLectura.persona(m["aprobadaPor"])?.nombre.nilSiVacio
+        reparto = ReunionLectura.objeto(m["reparto"]).map { RepartoMinuta(mapa: $0) }
     }
 }
 
@@ -455,7 +567,10 @@ extension ReunionesRepository {
             let nombre = ReunionLectura.texto(fila["nombre"])
             guard !nombre.isEmpty else { continue }
             vistas.insert(id)
-            lista.append(ReunionPersona(id: id, nombre: nombre, puesto: ReunionLectura.textoOpcional(fila["puesto"])))
+            lista.append(ReunionPersona(
+                id: id, nombre: nombre, puesto: ReunionLectura.textoOpcional(fila["puesto"]),
+                avatarUrl: ReunionLectura.textoOpcional(fila["avatarUrl"])
+            ))
         }
         if let yo = SessionStore.shared.currentUser, let miId = Int(yo.id), !vistas.contains(miId) {
             lista.append(ReunionPersona(id: miId, nombre: yo.nombre, puesto: nil))
@@ -502,26 +617,20 @@ extension ReunionesRepository {
     }
 
     /// `PUT reuniones/:id/asistencia`: reemplaza la lista completa (convocados y quién asistió). Solo en línea.
-    func pasarLista(reunionId: Int, _ asistentes: [ReunionAsistenciaCuerpo]) async throws {
-        struct Cuerpo: Encodable { let asistentes: [ReunionAsistenciaCuerpo] }
+    /// Con `avisar`, a quien se suma le llega que lo convocaron.
+    func pasarLista(reunionId: Int, _ asistentes: [ReunionAsistenciaCuerpo], avisar: Bool? = nil) async throws {
+        struct Cuerpo: Encodable { let asistentes: [ReunionAsistenciaCuerpo]; let avisar: Bool? }
         try await CoreRepository.requireOnline()
-        let data = try await ApiClient.shared.putJSON("reuniones/\(reunionId)/asistencia", body: Cuerpo(asistentes: asistentes))
+        let data = try await ApiClient.shared.putJSON("reuniones/\(reunionId)/asistencia", body: Cuerpo(asistentes: asistentes, avisar: avisar))
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// `POST reuniones/:id/acuerdos`: un acuerdo, lección o riesgo a mano. Solo en línea.
-    func registrarAcuerdo(reunionId: Int, _ cuerpo: ReunionAcuerdoCuerpo) async throws {
+    func registrarAcuerdo(reunionId: Int, _ cuerpo: ReunionAcuerdoCuerpo) async throws -> AcuerdoReunion {
         try await CoreRepository.requireOnline()
         let data = try await ApiClient.shared.postJSON("reuniones/\(reunionId)/acuerdos", body: cuerpo)
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
-    }
-
-    /// `PATCH reuniones/:id/acuerdos/:agId`: quien conduce cambia el estado de un acuerdo. Solo en línea.
-    func cambiarAcuerdo(reunionId: Int, acuerdoId: Int, estado: String) async throws {
-        struct Cuerpo: Encodable { let estado: String }
-        try await CoreRepository.requireOnline()
-        let data = try await ApiClient.shared.patchJSON("reuniones/\(reunionId)/acuerdos/\(acuerdoId)", body: Cuerpo(estado: estado))
-        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        return try ApiClient.decodeOne(data)
     }
 
     /// `POST llamadas/reuniones/:id/videollamada`: prende o apaga la sala de la reunión. Solo en línea.

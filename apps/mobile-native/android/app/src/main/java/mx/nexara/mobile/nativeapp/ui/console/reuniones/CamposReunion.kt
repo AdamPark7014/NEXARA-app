@@ -179,6 +179,15 @@ internal fun HojaPersonas(
     error: String? = null,
     onReintentar: (() -> Unit)? = null,
     sinPersonas: String = "No hay a quién elegir.",
+    subtitulo: String? = null,
+    /** Lo que dice el botón con tantas elegidas. */
+    etiqueta: (Int) -> String = { "Listo ($it)" },
+    guardando: Boolean = false,
+    /** Por qué no se puede seguir sin nadie elegido; sin texto, sí se puede. */
+    motivoSinNadie: String? = null,
+    nota: String? = null,
+    /** Van primero, bajo «Quizá»: entre quienes se dudó. */
+    quiza: List<PersonaBreveDto> = emptyList(),
 ) {
     var busqueda by remember { mutableStateOf("") }
     var marcadas by remember { mutableStateOf(elegidas) }
@@ -189,10 +198,15 @@ internal fun HojaPersonas(
     NxSheet(
         onDismiss = onDismiss,
         titulo = titulo,
+        subtitulo = subtitulo,
         fraccionDeAlto = 0.85f,
-        etiquetaAccion = if (varias) "Listo (${marcadas.size})" else null,
+        etiquetaAccion = if (varias) etiqueta(marcadas.size) else null,
         onAccion = if (varias) ({ onConfirmar(marcadas) }) else null,
+        accionHabilitada = marcadas.isNotEmpty() || motivoSinNadie == null,
+        accionCargando = guardando,
+        motivoDeshabilitada = motivoSinNadie.takeIf { marcadas.isEmpty() },
     ) {
+        nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
         NxSearchField(value = busqueda, onValueChange = { busqueda = it }, placeholder = "Buscar por nombre")
         when {
             cargando && personas.isEmpty() -> Text("Cargando al equipo…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
@@ -207,29 +221,37 @@ internal fun HojaPersonas(
                 modifier = Modifier.padding(vertical = 16.dp),
             )
             else -> LazyColumn(Modifier.weight(1f, fill = false)) {
-                items(lista, key = { it.id ?: 0L }) { p ->
-                    val id = p.id ?: return@items
-                    val marcada = id in marcadas
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NxMedidas.Tactil)
-                            .clickable(role = Role.Checkbox) {
-                                if (varias) marcadas = if (marcada) marcadas - id else marcadas + id else onConfirmar(setOf(id))
-                            }
-                            .padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        NxAvatar(nombre = p.nombre.orEmpty(), fotoUrl = p.avatarUrl, lado = 36.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(p.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            p.email?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        }
-                        if (marcada) Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxColors.Brand, modifier = Modifier.size(22.dp))
-                    }
+                val tocar: (Long) -> Unit = { id -> if (varias) marcadas = if (id in marcadas) marcadas - id else marcadas + id else onConfirmar(setOf(id)) }
+                val primero = quiza.takeIf { busqueda.isBlank() }.orEmpty()
+                if (primero.isNotEmpty()) {
+                    item(key = "quiza") { Rotulo("Quizá") }
+                    items(primero, key = { "q${it.id}" }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
+                    item(key = "los-demas") { Rotulo("Todo el equipo") }
                 }
+                items(lista.filter { p -> primero.none { it.id == p.id } }, key = { it.id ?: 0L }) { p -> FilaPersona(p, p.id in marcadas, tocar) }
             }
         }
+    }
+}
+
+@Composable
+private fun Rotulo(texto: String) {
+    Text(texto, style = MaterialTheme.typography.labelLarge, color = NxColors.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+}
+
+@Composable
+private fun FilaPersona(p: PersonaBreveDto, marcada: Boolean, onTocar: (Long) -> Unit) {
+    val id = p.id ?: return
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil).clickable(role = Role.Checkbox) { onTocar(id) }.padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NxAvatar(nombre = p.nombre.orEmpty(), fotoUrl = p.avatarUrl, lado = 36.dp)
+        Column(Modifier.weight(1f)) {
+            Text(p.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            p.email?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        if (marcada) Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxColors.Brand, modifier = Modifier.size(22.dp))
     }
 }

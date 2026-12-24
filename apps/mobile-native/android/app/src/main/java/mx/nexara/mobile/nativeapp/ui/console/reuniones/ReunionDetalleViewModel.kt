@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,11 +15,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.AcuerdoDto
+import mx.nexara.mobile.nativeapp.data.api.AprobarMinutaRequest
 import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
-import mx.nexara.mobile.nativeapp.data.api.EstadoGrabacionDto
 import mx.nexara.mobile.nativeapp.data.api.ConfirmarAcuerdosRequest
+import mx.nexara.mobile.nativeapp.data.api.EditarAcuerdoRequest
+import mx.nexara.mobile.nativeapp.data.api.EstadoGrabacionDto
 import mx.nexara.mobile.nativeapp.data.api.InvitadoExternoRequest
+import mx.nexara.mobile.nativeapp.data.api.MinutaParaLeerDto
 import mx.nexara.mobile.nativeapp.data.api.NotasGuardadasDto
 import mx.nexara.mobile.nativeapp.data.api.NuevoAcuerdoRequest
 import mx.nexara.mobile.nativeapp.data.api.ResumenClienteDto
@@ -36,24 +41,36 @@ import mx.nexara.mobile.nativeapp.reuniones.GrabacionActiva
 import mx.nexara.mobile.nativeapp.reuniones.GrabacionRules
 import mx.nexara.mobile.nativeapp.reuniones.GrabacionServicio
 import mx.nexara.mobile.nativeapp.reuniones.SubidorPartes
+import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import retrofit2.HttpException
 
 /** Lo que se está haciendo ahora: una sola acción a la vez (el doble toque no manda dos veces). */
 enum class AccionReunion {
-    VIDEO, CERRAR, CANCELAR, LISTA, ACUERDO, ACUERDO_ESTADO, INVITADOS, CONCLUIR, REGENERAR, BORRAR, ENVIAR,
-    GUARDAR_ACUERDOS, EDITAR_MINUTA, TEXTO, TRANSCRIPCION, PDF, CLIENTE, RESUMEN,
+    VIDEO, CERRAR, CANCELAR, LISTA, ACUERDO, ACUERDO_ESTADO, ACTIVIDAD, INVITADOS, CONCLUIR, REGENERAR, BORRAR, ENVIAR,
+    GUARDAR_ACUERDOS, APROBAR, DESHACER, EDITAR_MINUTA, TEXTO, TRANSCRIPCION, PDF, CLIENTE, RESUMEN;
+
+    /** Solo se mira: la lista de reuniones no cambia. */
+    val soloLee: Boolean get() = this == TRANSCRIPCION || this == PDF
 }
 
 data class ReunionDetalleUiState(
     val cargando: Boolean = true,
     val reunion: ReunionDetalleDto? = null,
     val error: String? = null,
-    /** Convoca, graba y cierra (esconde botones; el servidor decide de verdad). */
+    /** La conduce: lo dice el servidor (`acceso`); a uno anterior se le cree al rol. Aquí solo esconde botones. */
     val puedeConducir: Boolean = false,
     val miId: Long? = null,
-    // Acta y minuta en PDF
+    /** Borrar la grabación: solo las cuentas de Dirección. */
+    val puedeBorrar: Boolean = false,
+    /** Hoy en México. */
+    val hoy: String = "",
+    // La hoja en PDF
     val pdf: File? = null,
-    val tituloPdf: String = "Acta de la reunión",
+    /** La minuta para quien no conduce. */
+    val leer: MinutaParaLeerDto? = null,
+    /** Todavía no se sabe si hay minuta. */
+    val buscandoMinuta: Boolean = true,
     // Videollamada
     val videollamadasActivas: Boolean = false,
     /** Los clientes que quien mira puede invitar (vacío: no se le ofrece) y lo que contestó el servidor al invitar. */
@@ -74,6 +91,11 @@ data class ReunionDetalleUiState(
     /** Se están subiendo las partes que quedaron en el teléfono (sin señal se queda reintentando). */
     val subiendoPartes: Boolean = false,
     val propuestas: List<MinutaRules.Propuesta> = emptyList(),
+    /** Aprobada y por repartirse: los segundos que quedan para arrepentirse (0: ya se está repartiendo). */
+    val quedan: Int? = null,
+    val tardada: Boolean = false,
+    /** Lo que impide aprobar y en cuál acuerdo. */
+    val falta: Pair<Int, String>? = null,
     val transcripcion: String? = null,
     /** Personas del equipo para elegir responsables y participantes (se piden al abrir la hoja). */
     val personas: List<PersonaBreveDto> = emptyList(),
@@ -81,10 +103,15 @@ data class ReunionDetalleUiState(
     val errorPersonas: String? = null,
     // Acciones
     val ocupado: AccionReunion? = null,
+    /** El acuerdo que se está moviendo. */
+    val moviendo: Long? = null,
+    /** Sube con cada cambio guardado: la lista de reuniones se entera. */
+    val cambios: Int = 0,
     val mensaje: String? = null,
     val avisoError: String? = null,
 ) {
-    val grabando: Boolean get() = ocupado != null
+    /** Un servidor anterior al 24-12-2026: guarda los acuerdos, pero no sabe aprobar ni deshacer. */
+    val servidorAnterior: Boolean get() = reunion != null && reunion.acceso == null
 }
 
 class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
@@ -98,6 +125,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     private var vigia: Job? = null
     private var subiendoDeAntes: Job? = null
     private var trabajo: Job? = null
+    private var cuenta: Job? = null
 
     // ── Carga ────────────────────────────────────────────────────────────────────────────────────
 
@@ -105,14 +133,19 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         if (id == reunionId && _state.value.reunion != null) return
         id = reunionId
         val sesion = AuthRepository(contexto).loadSession()
-        val conduce = puedeConducirDeSesion(contexto)
-        _state.update { ReunionDetalleUiState(cargando = true, puedeConducir = conduce, miId = sesion?.id) }
+        _state.update {
+            ReunionDetalleUiState(cargando = true, miId = sesion?.id, puedeBorrar = PorRol.puedeBorrarDefinitivo(sesion), hoy = CoreActivityKinds.todayInMexico())
+        }
         viewModelScope.launch {
             try {
                 val r = repo.reunion(reunionId)
-                _state.update { it.copy(cargando = false, reunion = r) }
-                if (conduce) cargarDeConductor(reunionId)
+                val conduce = r.acceso?.conducir ?: puedeConducirDeSesion(contexto)
+                _state.update { it.copy(cargando = false, reunion = r, puedeConducir = conduce) }
+                if (conduce) cargarDeConductor(reunionId) else seguirLectura(reunionId)
                 cargarLlamadas(reunionId, r)
+                if (conduce) cargarPersonas()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 _state.update { it.copy(cargando = false, error = e.toUserMessage("No se pudo abrir la reunión")) }
             }
@@ -120,6 +153,40 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun reintentar() { id?.let { val r = it; id = null; cargar(r) } }
+
+    /** Al volver de editarla, o de corregir su cierre: se relee sin vaciar la pantalla. */
+    fun refrescar() {
+        val reunionId = id ?: return
+        viewModelScope.launch {
+            refrescarReunion()
+            if (_state.value.puedeConducir) consultarGrabacion(reunionId) else leerMinuta(reunionId)
+            _state.value.reunion?.let { cargarLlamadas(reunionId, it) }
+        }
+    }
+
+    /** Quien no conduce la lee; mientras NEXARA la escribe se vuelve a preguntar de vez en cuando. */
+    private fun seguirLectura(reunionId: Long) {
+        vigia?.cancel()
+        vigia = viewModelScope.launch {
+            leerMinuta(reunionId)
+            while (isActive && _state.value.leer?.let { it.existe == true && it.estado != "LISTA" && it.estado != "ERROR" } == true) {
+                delay(LEER_CADA_MS)
+                leerMinuta(reunionId)
+                if (_state.value.leer?.estado == "LISTA") refrescarReunion()
+            }
+        }
+    }
+
+    private suspend fun leerMinuta(reunionId: Long) {
+        try {
+            val v = repo.minutaParaLeer(reunionId)
+            _state.update { it.copy(leer = v, buscandoMinuta = false, errorGrabacion = null) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            _state.update { it.copy(buscandoMinuta = false, errorGrabacion = if (it.leer == null) e.toUserMessage("No se pudo ver la minuta") else null) }
+        }
+    }
 
     /** Lo que solo ve quien conduce: si hay grabación, si las videollamadas están encendidas y qué quedó en el teléfono. */
     private fun cargarDeConductor(reunionId: Long) {
@@ -138,7 +205,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
             when (r.estado) {
                 "CANCELADA" -> Unit
                 "REALIZADA" -> llamadas.resumenDeReunion(reunionId)?.takeIf { it.terminada == true }?.let { v -> _state.update { it.copy(resumenCliente = v) } }
-                else -> llamadas.clientesInvitables().let { c -> _state.update { it.copy(clientesInvitables = c) } }
+                else -> if (r.medio != "LLAMADA") llamadas.clientesInvitables().let { c -> _state.update { it.copy(clientesInvitables = c) } }
             }
         }
     }
@@ -210,28 +277,123 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
             val notas = if (primera) e.notas.orEmpty() else MinutaRules.juntarNotas(ahora.notas, e.notas.orEmpty(), e.notasDesde ?: ahora.notas.size)
             val textos = MinutaRules.juntarTextos(ahora.textos, e.textos.orEmpty())
             val llegoMinuta = e.estado == "LISTA" && e.minuta != null
-            val propuestas = if (llegoMinuta && ahora.propuestas.isEmpty() && e.acuerdosConfirmadosAt == null) MinutaRules.propuestasDe(e.minuta!!) else ahora.propuestas
-            _state.update {
-                it.copy(grabacion = e, grabacionNegada = false, errorGrabacion = null, notas = notas, textos = textos, propuestas = propuestas)
-            }
+            _state.update { it.copy(grabacionNegada = false, errorGrabacion = null, buscandoMinuta = false, notas = notas, textos = textos) }
+            recibir(e)
             if (llegoMinuta && previo.grabacion?.estado != "LISTA" && previo.grabacion != null) {
                 // La minuta se acaba de escribir: la reunión puede haber cambiado (título, estado, acuerdos).
                 refrescarReunion()
-                _state.update { it.copy(mensaje = "La minuta está lista") }
+                _state.update { it.copy(mensaje = "La minuta está lista", cambios = it.cambios + 1) }
             }
         } catch (e: Throwable) {
             val status = (e as? HttpException)?.code()
             if (status == 403 || status == 404) {
-                _state.update { it.copy(grabacionNegada = true, errorGrabacion = null) }
+                _state.update { it.copy(grabacionNegada = true, errorGrabacion = null, buscandoMinuta = false) }
             } else if (primera || _state.value.grabacion == null) {
-                _state.update { it.copy(errorGrabacion = e.toUserMessage("No se pudo ver la grabación")) }
+                _state.update { it.copy(errorGrabacion = e.toUserMessage("No se pudo ver la minuta"), buscandoMinuta = false) }
             }
         }
     }
 
     fun reintentarGrabacion() {
         val r = id ?: return
-        viewModelScope.launch { consultarGrabacion(r, primera = true) }
+        _state.update { it.copy(errorGrabacion = null, buscandoMinuta = true) }
+        viewModelScope.launch { if (_state.value.puedeConducir) consultarGrabacion(r, primera = true) else leerMinuta(r) }
+    }
+
+    /**
+     * Lo que dice el servidor de la grabación. El borrador que se corrige es el de esa minuta: si se volvió a escribir, empieza
+     * de nuevo; si solo se fue a ver otra reunión, sigue como se dejó.
+     */
+    private fun recibir(e: EstadoGrabacionDto) {
+        val clave = "$id:${e.minutaAt.orEmpty()}"
+        val m = e.minuta.takeIf { e.existe == true && e.estado == "LISTA" }
+        val porAprobar = m != null && e.acuerdosConfirmadosAt == null
+        _state.update {
+            it.copy(
+                grabacion = e,
+                propuestas = when {
+                    !porAprobar -> emptyList()
+                    clave == claveBorrador && it.propuestas.isNotEmpty() -> it.propuestas
+                    else -> borradores[clave] ?: MinutaRules.propuestasDe(m!!)
+                },
+                falta = if (porAprobar) it.falta else null,
+            )
+        }
+        if (porAprobar) claveBorrador = clave else borradores.remove(clave)
+        when {
+            e.repartirAt == null && e.acuerdosConfirmadosAt == null -> dejarDeContar() // se deshizo, aquí o en otro lado
+            e.repartirAt != null && cuenta?.isActive != true -> contar()
+        }
+    }
+
+    private var claveBorrador: String? = null
+
+    // ── Aprobar y repartir ───────────────────────────────────────────────────────────────────────
+
+    /** Con algo sin asignar no se aprueba: se dice cuál y se abre. */
+    fun aprobar(correo: Boolean) {
+        val reunionId = id ?: return
+        val lista = _state.value.propuestas
+        val falta = MinutaRules.loQueFalta(lista)
+        _state.update { it.copy(falta = falta) }
+        if (falta != null) return
+        ejecutar(AccionReunion.APROBAR) {
+            try {
+                recibir(grabaciones.aprobar(reunionId, AprobarMinutaRequest(MinutaRules.cuerposParaGuardar(lista), correo)))
+            } catch (e: HttpException) {
+                // Alguien más la aprobó mientras tanto: se enseña como quedó.
+                runCatching { grabaciones.estado(reunionId) }.getOrNull()?.takeIf { it.acuerdosConfirmadosAt != null || it.repartirAt != null }?.let(::recibir)
+                throw e
+            }
+        }
+    }
+
+    fun deshacerAprobacion() {
+        val reunionId = id ?: return
+        ejecutar(AccionReunion.DESHACER, exito = "Sigue por aprobar") {
+            try {
+                recibir(grabaciones.deshacerAprobacion(reunionId))
+            } catch (e: HttpException) {
+                runCatching { grabaciones.estado(reunionId) }.getOrNull()?.let(::recibir)
+                throw e
+            }
+        }
+    }
+
+    fun descartarFalta() = _state.update { it.copy(falta = null) }
+
+    private fun dejarDeContar() {
+        cuenta?.cancel()
+        cuenta = null
+        _state.update { it.copy(quedan = null, tardada = false) }
+    }
+
+    /** Los segundos para arrepentirse los cuenta este teléfono (su hora puede no ser la del servidor); después se pregunta cómo salió. */
+    private fun contar() {
+        val reunionId = id ?: return
+        cuenta?.cancel()
+        cuenta = viewModelScope.launch {
+            for (n in PanelReunion.SEGUNDOS_PARA_DESHACER downTo 1) {
+                _state.update { it.copy(quedan = n, tardada = false) }
+                delay(1_000)
+            }
+            _state.update { it.copy(quedan = 0) }
+            var vueltas = 0
+            while (isActive) {
+                delay(if (vueltas < VUELTAS_SEGUIDAS) 1_500 else 5_000)
+                vueltas += 1
+                if (vueltas == VUELTAS_SEGUIDAS) _state.update { it.copy(tardada = true) }
+                val e = runCatching { grabaciones.estado(reunionId) }.getOrNull() ?: continue
+                val deshecha = e.repartirAt == null && e.acuerdosConfirmadosAt == null
+                val lista = e.acuerdosConfirmadosAt != null && (e.reparto?.resultado != null || e.reparto?.incompleto == true)
+                if (!deshecha && !lista) continue
+                cuenta = null
+                _state.update { it.copy(quedan = null, tardada = false, cambios = it.cambios + 1) }
+                recibir(e)
+                refrescarReunion()
+                break
+            }
+        }
     }
 
     private fun vigilar(reunionId: Long) {
@@ -252,11 +414,13 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
                 val concluyendo = _state.value.grabacion?.estado == "CONCLUYENDO" ||
                     (propia && (a.fase == GrabacionActiva.Fase.CONCLUYENDO || a.fase == GrabacionActiva.Fase.CONCLUIDA) && _state.value.grabacion?.estado != "LISTA")
                 val grabandoAqui = propia && (a.fase == GrabacionActiva.Fase.GRABANDO || a.fase == GrabacionActiva.Fase.PAUSADA)
-                val cada = GrabacionRules.intervaloDeConsultaMs(grabandoAqui, concluyendo) ?: continue
+                val enOtroLado = !propia && _state.value.let { it.reunion?.enCurso == true && it.grabacion?.estado == "GRABANDO" }
+                val cada = GrabacionRules.intervaloDeConsultaMs(grabandoAqui, concluyendo, enOtroLado) ?: continue
                 val ahora = System.currentTimeMillis()
                 if (ahora - ultima >= cada) {
                     ultima = ahora
                     consultarGrabacion(reunionId)
+                    if (enOtroLado) refrescarReunion()
                 }
             }
         }
@@ -300,8 +464,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.CONCLUIR) {
             subirPendientesYEsperar(reunionId)
-            val e = grabaciones.concluir(reunionId)
-            _state.update { it.copy(grabacion = e, propuestas = emptyList()) }
+            recibir(grabaciones.concluir(reunionId))
             consultarGrabacion(reunionId)
         }
     }
@@ -318,11 +481,12 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Pasa texto pegado o dictado en lugar de audio («pegar la transcripción»). */
-    fun minutaDesdeTexto(texto: String) {
+    fun minutaDesdeTexto(texto: String, alTerminar: () -> Unit) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.TEXTO, exito = "Listo, se está escribiendo la minuta") {
-            val e = grabaciones.desdeTexto(reunionId, texto)
-            _state.update { it.copy(grabacion = e, propuestas = emptyList(), notas = emptyList(), textos = emptyList()) }
+            recibir(grabaciones.desdeTexto(reunionId, texto))
+            _state.update { it.copy(notas = emptyList(), textos = emptyList()) }
+            alTerminar()
             consultarGrabacion(reunionId)
         }
     }
@@ -330,8 +494,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     fun regenerar() {
         val reunionId = id ?: return
         ejecutar(AccionReunion.REGENERAR, exito = "Escribiendo la minuta otra vez…") {
-            val e = grabaciones.regenerar(reunionId)
-            _state.update { it.copy(grabacion = e, propuestas = emptyList()) }
+            recibir(grabaciones.regenerar(reunionId))
             consultarGrabacion(reunionId)
         }
     }
@@ -351,8 +514,17 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     // ── Minuta ───────────────────────────────────────────────────────────────────────────────────
 
     fun cambiarPropuesta(indice: Int, cambio: (MinutaRules.Propuesta) -> MinutaRules.Propuesta) {
-        _state.update { s -> s.copy(propuestas = s.propuestas.mapIndexed { i, p -> if (i == indice) cambio(p) else p }) }
+        _state.update { s -> s.copy(propuestas = s.propuestas.mapIndexed { i, p -> if (i == indice) cambio(p) else p }, falta = s.falta?.takeIf { it.first != indice }) }
+        guardarBorrador()
     }
+
+    fun agregarPropuesta(p: MinutaRules.Propuesta) {
+        _state.update { it.copy(propuestas = it.propuestas + p) }
+        guardarBorrador()
+    }
+
+    /** Lo corregido sin aprobar no se pierde al ver otra reunión. */
+    private fun guardarBorrador() { claveBorrador?.let { borradores[it] = _state.value.propuestas } }
 
     fun guardarPropuestas() {
         val reunionId = id ?: return
@@ -369,7 +541,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
                 if ((r.actividades ?: 0) > 0) append(" y se crearon ${r.actividades} actividades")
                 if (errores.isNotEmpty()) append(". No se pudo: ${errores.joinToString("; ")}")
             }
-            _state.update { it.copy(mensaje = texto, avisoError = if (errores.isNotEmpty()) texto else null, propuestas = emptyList()) }
+            _state.update { it.copy(mensaje = texto, avisoError = if (errores.isNotEmpty()) texto else null) }
             consultarGrabacion(reunionId)
             refrescarReunion()
         }
@@ -378,8 +550,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     fun editarMinuta(cuerpo: mx.nexara.mobile.nativeapp.data.api.EdicionMinutaRequest, alTerminar: () -> Unit) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.EDITAR_MINUTA, exito = "Cambios guardados") {
-            val e = grabaciones.editarMinuta(reunionId, cuerpo)
-            _state.update { it.copy(grabacion = e) }
+            recibir(grabaciones.editarMinuta(reunionId, cuerpo))
             alTerminar()
         }
     }
@@ -402,19 +573,12 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cerrarTranscripcion() = _state.update { it.copy(transcripcion = null) }
 
-    fun verActa() {
+    /** La hoja de la reunión; con [asunto], solo lo de esa empresa o proyecto. */
+    fun verPdf(asunto: String? = null) {
         val r = id ?: return
         ejecutar(AccionReunion.PDF) {
-            val f = repo.acta(r)
-            _state.update { it.copy(pdf = f, tituloPdf = "Acta de la reunión") }
-        }
-    }
-
-    fun verMinutaPdf() {
-        val r = id ?: return
-        ejecutar(AccionReunion.PDF) {
-            val f = grabaciones.pdfMinuta(r)
-            _state.update { it.copy(pdf = f, tituloPdf = "Minuta de la reunión") }
+            val f = repo.acta(r, asunto)
+            _state.update { it.copy(pdf = f) }
         }
     }
 
@@ -470,10 +634,11 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     /** «Corregirlo»: se quita el aviso del guardia y se vuelve al texto. */
     fun corregirResumen() = _state.update { it.copy(resumenGuardia = null) }
 
-    fun cerrarReunion(notas: String?) {
+    /** «Marcar como realizada», con las notas que ya tenga. */
+    fun cerrarReunion() {
         val reunionId = id ?: return
-        ejecutar(AccionReunion.CERRAR, exito = "Reunión marcada como realizada") {
-            val r = repo.cerrar(reunionId, notas)
+        ejecutar(AccionReunion.CERRAR, exito = "Quedó como realizada") {
+            val r = repo.cerrar(reunionId, _state.value.reunion?.notas)
             _state.update { it.copy(reunion = r) }
         }
     }
@@ -486,41 +651,67 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun pasarLista(asistencia: Map<Long, Boolean>) {
+    fun pasarLista(asistencia: Map<Long, Boolean>, alTerminar: () -> Unit) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.LISTA, exito = "Lista guardada") {
             repo.pasarLista(reunionId, asistencia)
+            alTerminar()
             refrescarReunion()
         }
     }
 
-    fun guardarInvitados(invitados: List<InvitadoExternoRequest>) {
+    fun guardarInvitados(invitados: List<InvitadoExternoRequest>, alTerminar: () -> Unit) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.INVITADOS, exito = "Invitados guardados") {
             repo.guardarInvitados(reunionId, invitados)
+            alTerminar()
             refrescarReunion()
         }
     }
 
-    fun agregarAcuerdo(cuerpo: NuevoAcuerdoRequest) {
+    fun agregarAcuerdo(cuerpo: NuevoAcuerdoRequest, alTerminar: () -> Unit) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.ACUERDO) {
             val a = repo.agregarAcuerdo(reunionId, cuerpo)
-            val tipo = MinutaRules.TIPO_ETIQUETA[cuerpo.tipo] ?: "Acuerdo"
-            _state.update {
-                it.copy(
-                    mensaje = "$tipo registrado" + if (a.activity?.id != null) " y asignado como actividad" else "",
-                    avisoError = a.avisoActividad,
-                )
-            }
+            val listo = if (a.activity?.id != null) "Acuerdo guardado y ya es actividad" else "${MinutaRules.TIPO_ETIQUETA[cuerpo.tipo] ?: "Acuerdo"} en la reunión"
+            _state.update { it.copy(mensaje = listo, avisoError = a.avisoActividad) }
+            alTerminar()
             refrescarReunion()
         }
     }
 
-    fun cambiarEstadoAcuerdo(acuerdoId: Long, estado: String) {
+    /** Lo propio va por su ruta: quien no conduce solo mueve lo suyo. */
+    fun moverAcuerdo(a: AcuerdoDto, o: AcuerdosRules.Opcion) {
         val reunionId = id ?: return
-        ejecutar(AccionReunion.ACUERDO_ESTADO) {
-            repo.editarAcuerdo(reunionId, acuerdoId, mx.nexara.mobile.nativeapp.data.api.EditarAcuerdoRequest(estado = estado))
+        val acuerdo = a.id ?: return
+        val estado = o.estado ?: return
+        sobreUno(acuerdo, AccionReunion.ACUERDO_ESTADO, o.listo) {
+            if (_state.value.puedeConducir) repo.editarAcuerdo(reunionId, acuerdo, EditarAcuerdoRequest(estado = estado)) else repo.cambiarMiAcuerdo(acuerdo, estado)
+        }
+    }
+
+    fun crearActividad(a: AcuerdoDto) {
+        val reunionId = id ?: return
+        val acuerdo = a.id ?: return
+        sobreUno(acuerdo, AccionReunion.ACTIVIDAD) {
+            val aviso = repo.actividadParaAcuerdo(reunionId, acuerdo).avisoActividad
+            _state.update { if (aviso == null) it.copy(mensaje = "Ya es actividad") else it.copy(avisoError = aviso) }
+        }
+    }
+
+    fun corregirAcuerdo(acuerdoId: Long, cuerpo: EditarAcuerdoRequest, alTerminar: () -> Unit) {
+        val reunionId = id ?: return
+        sobreUno(acuerdoId, AccionReunion.ACUERDO, "Quedó corregido") {
+            repo.editarAcuerdo(reunionId, acuerdoId, cuerpo)
+            alTerminar()
+        }
+    }
+
+    private fun sobreUno(acuerdoId: Long, accion: AccionReunion, listo: String? = null, bloque: suspend () -> Unit) {
+        if (_state.value.ocupado != null) return
+        _state.update { it.copy(moviendo = acuerdoId) }
+        ejecutar(accion, exito = listo) {
+            bloque()
             refrescarReunion()
         }
     }
@@ -529,12 +720,8 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.cargandoPersonas) return
         _state.update { it.copy(cargandoPersonas = true, errorPersonas = null) }
         viewModelScope.launch {
-            runCatching { repo.personas() }
-                .onSuccess { l ->
-                    val yo = AuthRepository(contexto).loadSession()?.let { PersonaBreveDto(id = it.id, nombre = "${it.nombre} (yo)", email = it.email) }
-                    val todas = (listOfNotNull(yo) + l.filter { p -> p.id != null && p.id != yo?.id }).sortedBy { it.nombre.orEmpty().lowercase() }
-                    _state.update { it.copy(cargandoPersonas = false, personas = todas) }
-                }
+            runCatching { repo.equipo(AuthRepository(contexto).loadSession()) }
+                .onSuccess { l -> _state.update { it.copy(cargandoPersonas = false, personas = l) } }
                 .onFailure { e -> _state.update { it.copy(cargandoPersonas = false, errorPersonas = e.toUserMessage("No se pudo cargar al equipo")) } }
         }
     }
@@ -542,7 +729,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     fun descartarMensaje() = _state.update { it.copy(mensaje = null) }
     fun descartarAviso() = _state.update { it.copy(avisoError = null) }
 
-    /** Avisa que algo impidió empezar (permiso del micrófono negado, por ejemplo). */
+    /** Avisa que el teléfono no pudo con algo (no trae voz en español, por ejemplo). */
     fun avisar(texto: String) = _state.update { it.copy(avisoError = texto) }
 
     private fun mensajeDeFallo(accion: AccionReunion): String = when (accion) {
@@ -551,7 +738,10 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         AccionReunion.CANCELAR -> "No se pudo cancelar la reunión"
         AccionReunion.LISTA -> "No se pudo guardar la lista"
         AccionReunion.ACUERDO -> "No se pudo registrar"
-        AccionReunion.ACUERDO_ESTADO -> "No se pudo cambiar el acuerdo"
+        AccionReunion.ACUERDO_ESTADO -> "No se pudo actualizar el acuerdo"
+        AccionReunion.ACTIVIDAD -> "No se pudo crear la actividad"
+        AccionReunion.APROBAR -> "No se pudo aprobar la minuta"
+        AccionReunion.DESHACER -> "No se pudo deshacer"
         AccionReunion.INVITADOS -> "No se pudieron guardar los invitados"
         AccionReunion.CONCLUIR -> "No se pudo concluir la grabación"
         AccionReunion.REGENERAR -> "No se pudo escribir la minuta otra vez"
@@ -572,12 +762,22 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         trabajo = viewModelScope.launch {
             try {
                 bloque()
-                _state.update { it.copy(ocupado = null, mensaje = exito ?: it.mensaje) }
+                _state.update { it.copy(ocupado = null, moviendo = null, mensaje = exito ?: it.mensaje, cambios = if (accion.soloLee) it.cambios else it.cambios + 1) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(ocupado = null, avisoError = e.toUserMessage(mensajeDeFallo(accion))) }
+                _state.update { it.copy(ocupado = null, moviendo = null, avisoError = e.toUserMessage(mensajeDeFallo(accion))) }
             }
         }
+    }
+
+    private companion object {
+        const val LEER_CADA_MS = 15_000L
+
+        /** Vueltas preguntando seguido cómo salió el reparto antes de decir que va lento. */
+        const val VUELTAS_SEGUIDAS = 20
+
+        /** Los borradores a medio corregir, por reunión y minuta. Viven mientras la app esté abierta. */
+        val borradores = ConcurrentHashMap<String, List<MinutaRules.Propuesta>>()
     }
 }

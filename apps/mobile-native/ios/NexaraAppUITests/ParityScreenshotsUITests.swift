@@ -1669,39 +1669,50 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
-    private func abrirReunionDemo(_ titulo: String) -> Bool {
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
-        despejarAlertas()
-        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos"),
-              tocarRenglonDelHub("modulos-reuniones", "Reuniones") else {
-            omitir("\(titulo): no se abrió «Reuniones»")
-            return false
-        }
-        Thread.sleep(forTimeInterval: 1.2)
-        let tarjeta = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", titulo)).firstMatch
-        for _ in 0..<4 where !(tarjeta.exists && tarjeta.isHittable) {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        guard tocarSiExiste([tarjeta], timeout: 6, pausa: 1.5) else {
-            omitir("\(titulo): no hay tarjeta")
+    /// Abre «Reuniones» desde «Módulos» y se queda en la agenda.
+    private func abrirReuniones(rol: String? = nil, tema: String? = nil) -> Bool {
+        if let tema { app.launchEnvironment["NEXARA_DEMO_TEMA"] = tema }
+        guard abrirModulo("reuniones", "Reuniones", rol: rol) else { return false }
+        guard buscar([identificador("reunion-ahora")], timeout: 10) != nil else {
+            omitir("reuniones: no cargó la agenda")
             return false
         }
         return true
     }
 
+    private func pestanaDeReuniones(_ nombre: String) -> Bool { tocarSiExiste(textoTocable(nombre), timeout: 6, pausa: 1.5) }
+
+    /// Baja hasta que se vea y lo toca.
+    private func bajarYTocar(_ id: String, pausa: TimeInterval = 1.5) -> Bool {
+        let elemento = identificador(id)
+        _ = buscar([elemento], timeout: 6)
+        for _ in 0..<6 where !(elemento.exists && elemento.isHittable) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        guard tocarSiExiste([elemento], timeout: 2, pausa: pausa) else {
+            omitir("\(id): no está")
+            return false
+        }
+        return true
+    }
+
+    private func abrirReunionDemo(_ id: Int, en pestana: String) -> Bool {
+        guard abrirReuniones(), pestana == "Agenda" || pestanaDeReuniones(pestana) else { return false }
+        return bajarYTocar("reunion-fila-\(id)")
+    }
+
+    private func cerrarHoja() {
+        _ = tocarSiExiste(textoTocable("Cancelar") + textoTocable("Cerrar"), timeout: 3, pausa: 1.2)
+    }
+
     func testReunionInvitarCliente() throws {
         numero = 171
-        guard abrirReunionDemo("Planeación de la semana") else { cerrarRecorrido(); return }
-        let invitar = app.descendants(matching: .any).matching(identifier: "reunion-invitar-cliente").firstMatch
-        guard tocarSiExiste([invitar], timeout: 8, pausa: 1.2) else {
-            omitir("reunion-invitar-cliente: no está el botón")
-            cerrarRecorrido()
-            return
-        }
-        tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grupo Alameda")).firstMatch])
+        guard abrirReunionDemo(9043, en: "Agenda") else { cerrarRecorrido(); return }
+        guard bajarYTocar("reunion-invitar-cliente") else { cerrarRecorrido(); return }
+        tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Hotel Casa Azul")).firstMatch])
         capturar("reunion-invitar-cliente")
-        let mandar = app.buttons.matching(NSPredicate(format: "label == %@", "Invitar a Grupo Alameda")).firstMatch
+        let mandar = app.buttons.matching(NSPredicate(format: "label == %@", "Invitar a Hotel Casa Azul")).firstMatch
         if tocarSiExiste([mandar], timeout: 5, pausa: 1.5) {
             capturar("reunion-cliente-invitado")
         } else {
@@ -1712,7 +1723,7 @@ final class ParityScreenshotsUITests: XCTestCase {
 
     func testReunionResumenParaElCliente() throws {
         numero = 173
-        guard abrirReunionDemo("Llamada con Grupo Alameda") else { cerrarRecorrido(); return }
+        guard abrirReunionDemo(9034, en: "Minutas") else { cerrarRecorrido(); return }
         let revisar = app.descendants(matching: .any).matching(identifier: "reunion-resumen-cliente").firstMatch
         guard buscar([revisar], timeout: 8) != nil else {
             omitir("reunion-resumen-cliente: no salió el resumen")
@@ -1791,25 +1802,132 @@ final class ParityScreenshotsUITests: XCTestCase {
     }
 
     func testReunionConVideollamada() throws {
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
-        despejarAlertas()
         numero = 156
-        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos"),
-              tocarRenglonDelHub("modulos-reuniones", "Reuniones") else {
-            omitir("reunion-videollamada: no se abrió «Reuniones»")
+        if abrirReunionDemo(9043, en: "Agenda") { capturar("reunion-con-videollamada") }
+        cerrarRecorrido()
+    }
+
+    // MARK: - Reuniones (capturas 400 en adelante; 440 en adelante, en oscuro)
+
+    /// La agenda con lo que está pasando, las minutas, las llamadas y los acuerdos que siguen abiertos.
+    func testReunionesListas() throws {
+        numero = 399
+        guard abrirReuniones() else { cerrarRecorrido(); return }
+        capturar("reuniones-agenda")
+        deslizarYCapturar("reuniones-agenda-abajo")
+        subirAlPrincipio()
+        if pestanaDeReuniones("Minutas") { capturar("reuniones-minutas") }
+        if pestanaDeReuniones("Llamadas") {
+            capturar("reuniones-llamadas")
+            if tocarSiExiste([identificador("llamada-fila-800")], timeout: 5, pausa: 1.5) {
+                capturar("reuniones-llamada")
+                cerrarHoja()
+            }
+        }
+        let abiertos = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "acuerdos abiertos")).firstMatch
+        if tocarSiExiste([abiertos], timeout: 5, pausa: 1.5) { capturar("reuniones-acuerdos-abiertos") } else { omitir("acuerdos abiertos: no está la cifra") }
+        cerrarRecorrido()
+    }
+
+    /// Una minuta por aprobar: lo que se dijo, a quién le toca, aprobar, deshacer y la aprobada.
+    func testReunionPorAprobar() throws {
+        numero = 409
+        guard abrirReunionDemo(9038, en: "Minutas") else { cerrarRecorrido(); return }
+        guard buscar([identificador("reunion-aprobar")], timeout: 10) != nil else {
+            omitir("reunion-por-aprobar: no salió «Aprobar y repartir»")
             cerrarRecorrido()
             return
         }
-        Thread.sleep(forTimeInterval: 1.2)
-        let tarjeta = app.descendants(matching: .any).matching(identifier: "reunion-tarjeta").firstMatch
-        let porTitulo = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Planeación de la semana")).firstMatch
-        guard tocarSiExiste([porTitulo, tarjeta], timeout: 8) else {
-            omitir("reunion-videollamada: no hay tarjeta")
+        capturar("reunion-por-aprobar")
+        deslizarYCapturar("reunion-por-aprobar-abajo")
+        // Falta decir a quién le toca uno: al aprobar se abre solo.
+        if tocarSiExiste([identificador("reunion-aprobar")], timeout: 4, pausa: 1.5) { capturar("reunion-a-quien-le-toca") }
+        _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fernanda Cruz")).firstMatch], timeout: 5, pausa: 1.5)
+        if tocarSiExiste([identificador("reunion-aprobar")], timeout: 4, pausa: 1), buscar([identificador("reunion-deshacer")], timeout: 4) != nil {
+            capturar("reunion-repartiendo")
+            _ = tocarSiExiste([identificador("reunion-deshacer")], timeout: 2, pausa: 1.5)
+            if tocarSiExiste([identificador("reunion-aprobar")], timeout: 6) {
+                // Los 10 segundos para arrepentirse y lo que tarda en repartirse.
+                Thread.sleep(forTimeInterval: 14)
+                subirAlPrincipio()
+                capturar("reunion-aprobada")
+                deslizarYCapturar("reunion-aprobada-abajo")
+            }
+        } else {
+            omitir("reunion-repartiendo: no empezó la cuenta")
+        }
+        cerrarRecorrido()
+    }
+
+    /// Las hojas de una reunión: la minuta completa, editarla, pasar lista, los invitados y un acuerdo a mano.
+    func testReunionHojas() throws {
+        numero = 419
+        guard abrirReunionDemo(9038, en: "Minutas") else { cerrarRecorrido(); return }
+        if bajarYTocar("reunion-minuta-completa") {
+            capturar("reunion-minuta-completa")
+            cerrarHoja()
+        }
+        if bajarYTocar("reunion-editar-minuta") {
+            capturar("reunion-editar-minuta")
+            cerrarHoja()
+        }
+        if bajarYTocar("reunion-datos") { capturar("reunion-datos") }
+        if bajarYTocar("reunion-pasar-lista") {
+            capturar("reunion-pasar-lista")
+            cerrarHoja()
+        }
+        if bajarYTocar("reunion-invitados") {
+            capturar("reunion-invitados")
+            cerrarHoja()
+        }
+        cerrarRecorrido()
+    }
+
+    /// Grabar la que está pasando y convocar una nueva.
+    func testReunionGrabarYConvocar() throws {
+        numero = 429
+        guard abrirReuniones() else { cerrarRecorrido(); return }
+        if tocarSiExiste([identificador("reuniones-nueva")], timeout: 5, pausa: 1.5) {
+            capturar("reunion-nueva")
+            deslizarYCapturar("reunion-nueva-abajo")
+        }
+        guard abrirReuniones(), tocarSiExiste([identificador("reuniones-grabar")], timeout: 5, pausa: 1.5) else {
+            omitir("reunion-quienes-estan: no está «Grabar»")
             cerrarRecorrido()
             return
         }
-        Thread.sleep(forTimeInterval: 1.2)
-        capturar("reunion-con-videollamada")
+        for nombre in ["Mariana López", "Diego Ramírez"] {
+            _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", nombre)).firstMatch], timeout: 5)
+        }
+        capturar("reunion-quienes-estan")
+        _ = tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Grabar con")).firstMatch], timeout: 4, pausa: 3)
+        if buscar([identificador("reunion-concluir")], timeout: 10) != nil {
+            capturar("reunion-grabando")
+        } else {
+            omitir("reunion-grabando: no empezó a grabar")
+        }
+        cerrarRecorrido()
+    }
+
+    /// Lo mismo en oscuro, y como la ve alguien de campo (no convoca ni conduce).
+    func testReunionesOscuroYDeCampo() throws {
+        numero = 439
+        if abrirReuniones(tema: "oscuro") {
+            capturar("oscuro-reuniones-agenda")
+            if pestanaDeReuniones("Llamadas") { capturar("oscuro-reuniones-llamadas") }
+            if pestanaDeReuniones("Minutas") {
+                capturar("oscuro-reuniones-minutas")
+                if bajarYTocar("reunion-fila-9038") {
+                    capturar("oscuro-reunion-por-aprobar")
+                    deslizarYCapturar("oscuro-reunion-por-aprobar-abajo")
+                }
+            }
+        }
+        app.launchEnvironment["NEXARA_DEMO_TEMA"] = nil
+        if abrirReuniones(rol: "personal") {
+            capturar("campo-reuniones-agenda")
+            if pestanaDeReuniones("Minutas"), bajarYTocar("reunion-fila-9035") { capturar("campo-reunion-aprobada") }
+        }
         cerrarRecorrido()
     }
 

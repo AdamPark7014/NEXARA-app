@@ -1,12 +1,6 @@
 package mx.nexara.mobile.nativeapp.llamadas
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color as AColor
 import android.os.Looper
-import android.view.Gravity
-import android.view.View
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -30,7 +24,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -49,11 +42,13 @@ import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.TurnoDto
 import mx.nexara.mobile.nativeapp.ui.chat.ChatCabeceraTitulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.AccionesDatos
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.DatosReunion
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.HojaInvitarCliente
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.HojaResumenCliente
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ResumenClienteBloque
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleUiState
-import mx.nexara.mobile.nativeapp.ui.console.reuniones.VideollamadaBloque
+import mx.nexara.mobile.nativeapp.ui.enterprise.CapturaConVentanas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCoreTopAppBarColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
@@ -431,15 +426,16 @@ class CapturasLlamadasTest {
     @Composable
     private fun bloqueReunion() {
         Column(Modifier.fillMaxSize().background(NxTheme.colors.surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            VideollamadaBloque(
+            DatosReunion(
                 ReunionDetalleDto(id = 8, titulo = "Avance de obra Clínica Norte", estado = "PROGRAMADA", videollamada = true, salaCodigo = "K7P-42Q"),
-                conduce = true,
                 s = ReunionDetalleUiState(
+                    puedeConducir = true,
                     clientesInvitables = clientes,
                     videollamadasActivas = true,
                     invitacion = ClienteInvitadoDto(cliente = "Clínica Norte", enSala = true, porCorreo = true),
                 ),
-                onEntrar = {}, onAlternar = {}, onCopiar = {}, onCompartir = {}, onInvitarCliente = {},
+                porVenir = true,
+                acciones = AccionesDatos({}, {}, {}, {}, {}, {}, {}, {}, {}),
             )
             ResumenClienteBloque(resumen, carril = null) {}
         }
@@ -547,46 +543,6 @@ class CapturasLlamadasTest {
             compose.mainClock.advanceTimeBy(400)
             shadowOf(Looper.getMainLooper()).idle()
         }
-        val base = compose.activity.window.decorView.rootView
-        val ancho = base.width
-        val alto = base.height
-        val bitmap = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888)
-        val lienzo = Canvas(bitmap)
-        base.draw(lienzo)
-        for ((vista, p) in ventanasEncima(base)) {
-            if (vista.width == 0 || vista.height == 0) continue
-            if (p.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0) {
-                lienzo.drawColor(AColor.argb((p.dimAmount * 255).toInt(), 0, 0, 0))
-            }
-            val h = p.gravity and Gravity.HORIZONTAL_GRAVITY_MASK
-            val v = p.gravity and Gravity.VERTICAL_GRAVITY_MASK
-            val x = when {
-                vista.width >= ancho -> 0
-                h == Gravity.CENTER_HORIZONTAL -> (ancho - vista.width) / 2 + p.x
-                h == Gravity.RIGHT || h == Gravity.END -> ancho - vista.width - p.x
-                else -> p.x
-            }
-            val y = when {
-                vista.height >= alto -> 0
-                v == Gravity.CENTER_VERTICAL -> (alto - vista.height) / 2 + p.y
-                v == Gravity.BOTTOM -> alto - vista.height - p.y
-                else -> p.y
-            }
-            lienzo.save()
-            lienzo.translate(x.toFloat(), y.toFloat())
-            vista.draw(lienzo)
-            lienzo.restore()
-        }
-        val dir = File("build/capturas/llamadas").apply { mkdirs() }
-        File(dir, nombre).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun ventanasEncima(base: View): List<Pair<View, WindowManager.LayoutParams>> {
-        val clase = Class.forName("android.view.WindowManagerGlobal")
-        val global = clase.getMethod("getInstance").invoke(null)
-        val vistas = clase.getDeclaredField("mViews").apply { isAccessible = true }.get(global) as List<View>
-        val params = clase.getDeclaredField("mParams").apply { isAccessible = true }.get(global) as List<WindowManager.LayoutParams>
-        return vistas.zip(params).filter { it.first !== base }
+        CapturaConVentanas.guardar(compose.activity, File("build/capturas/llamadas", nombre))
     }
 }

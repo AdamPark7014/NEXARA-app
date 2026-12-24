@@ -445,7 +445,7 @@ enum ModulosRules {
         case .control:
             return "Estado y avisos del sistema"
         case .reuniones:
-            return "Actas y acuerdos que te tocan"
+            return "Agenda, minutas y llamadas"
         case .usuarios:
             return "Cuentas, puestos y último acceso"
         case .servicios:

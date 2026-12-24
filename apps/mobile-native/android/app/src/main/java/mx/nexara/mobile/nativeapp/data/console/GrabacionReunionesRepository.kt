@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.AprobarMinutaRequest
 import mx.nexara.mobile.nativeapp.data.api.ConfirmarAcuerdosRequest
 import mx.nexara.mobile.nativeapp.data.api.AcuerdosGuardadosDto
 import mx.nexara.mobile.nativeapp.data.api.EdicionMinutaRequest
@@ -18,7 +19,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Grabación de la junta y su minuta. Todo SIN cola sin conexión: la subida de audio la reintenta el motor
@@ -69,16 +69,14 @@ class GrabacionReunionesRepository(private val context: Context) {
     suspend fun confirmarAcuerdos(id: Long, cuerpo: ConfirmarAcuerdosRequest): AcuerdosGuardadosDto =
         withContext(Dispatchers.IO) { api.confirmarAcuerdos(id, cuerpo) }
 
+    /** «Aprobar y repartir»: el servidor guarda, crea las actividades y manda el correo 10 segundos después. */
+    suspend fun aprobar(id: Long, cuerpo: AprobarMinutaRequest): EstadoGrabacionDto = withContext(Dispatchers.IO) { api.aprobar(id, cuerpo) }
+
+    suspend fun deshacerAprobacion(id: Long): EstadoGrabacionDto = withContext(Dispatchers.IO) { api.deshacerAprobacion(id) }
+
     suspend fun enviar(id: Long): Int = withContext(Dispatchers.IO) { api.enviar(id).enviados ?: 0 }
 
     suspend fun borrar(id: Long) = withContext(Dispatchers.IO) { api.borrar(id) }
-
-    /** Baja el PDF de la minuta a la caché (se reemplaza en cada descarga) para el visor. */
-    suspend fun pdfMinuta(id: Long): File = withContext(Dispatchers.IO) {
-        val destino = File(File(context.cacheDir, "actas").apply { mkdirs() }, "minuta-reunion-$id.pdf")
-        api.pdfMinuta(id).use { cuerpo -> destino.outputStream().use { salida -> cuerpo.byteStream().copyTo(salida) } }
-        destino
-    }
 
     private companion object {
         const val ESPERA_SEGUNDOS = 120L

@@ -127,6 +127,38 @@ struct ResumenEnviadoDto: Decodable, Equatable {
     let carril: String?
 }
 
+struct PersonaHistorial: Decodable, Hashable {
+    var userId: Int? = nil
+    var foto: String? = nil
+    var nombre: String? = nil
+    /// CLIENTE si es el cliente que llamó.
+    var rol: String? = nil
+    var estado: String? = nil
+}
+
+/// Una llamada del historial, con quién estuvo y en qué va su minuta.
+struct LlamadaHistorial: Decodable, Hashable, Identifiable {
+    var id: Int
+    /// INTERNA · CLIENTE · REUNION
+    var origen: String? = nil
+    var carril: String? = nil
+    var estado: String? = nil
+    var video: Bool? = nil
+    var motivo: String? = nil
+    var ticketFolio: String? = nil
+    var cliente: String? = nil
+    var meetingId: Int? = nil
+    var inicio: String? = nil
+    var contestadaAt: String? = nil
+    var duracionSeg: Int? = nil
+    /// Si fue la videollamada de una reunión, su título.
+    var reunion: String? = nil
+    var minuta: String? = nil
+    /// Quien mira estuvo en ella (o le sonó).
+    var yo: Bool? = nil
+    var personas: [PersonaHistorial]? = nil
+}
+
 final class LlamadasRepository {
     static let shared = LlamadasRepository()
     private let api = ApiClient.shared
@@ -135,9 +167,12 @@ final class LlamadasRepository {
     private struct Vacio: Encodable {}
 
     /// ¿Está encendido el módulo? Cualquier fallo = no (no se muestran botones de llamar).
-    func activo() async -> Bool {
+    func activo() async -> Bool { await encendidas() == true }
+
+    /// Igual, pero `nil` si no se pudo saber (sin señal): así no se dice que están apagadas.
+    func encendidas() async -> Bool? {
         guard let data = try? await api.get("llamadas/estado"),
-              let e = try? JSONDecoder().decode(LlamadasEstadoDto.self, from: data) else { return false }
+              let e = try? JSONDecoder().decode(LlamadasEstadoDto.self, from: data) else { return nil }
         return e.activo == true
     }
 
@@ -210,6 +245,17 @@ final class LlamadasRepository {
     func admitir(_ id: Int64, participanteId: Int64, pasa: Bool) async throws -> LlamadaDto {
         struct Cuerpo: Encodable { let pasa: Bool }
         return try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/\(id)/invitados/\(participanteId)", body: Cuerpo(pasa: pasa)))
+    }
+
+    /// Las que ya fueron, de la más nueva a la más vieja; `antesDe` es el id de la última que se tiene.
+    func historial(antesDe: Int? = nil) async throws -> [LlamadaHistorial] {
+        try ApiClient.decodeList(try await api.get("llamadas/historial", query: antesDe.map { ["antesDe": String($0)] } ?? [:]))
+    }
+
+    /// «Timbrarle otra vez» a un convocado que no ha entrado a la videollamada de su reunión.
+    func timbrar(reunionId: Int, userId: Int) async throws {
+        struct Cuerpo: Encodable { let userId: Int }
+        _ = try await api.postJSON("llamadas/reuniones/\(reunionId)/timbrar", body: Cuerpo(userId: userId))
     }
 
     /// Una parte (~1 min) del audio de la llamada, para su minuta.
