@@ -282,7 +282,10 @@ struct HojaDeIncidenciaRh: View {
 
     private var hoy: String { NxHoraMexico.hoy() }
     private var puede: IncidenciaDetalle.Puede? { detalle?.puede }
-    private var mia: Bool { detalle?.persona?.id != nil && detalle?.persona?.id == session.currentUser?.id }
+    private var mia: Bool {
+        guard let persona = detalle?.persona?.id, let yo = session.currentUser.flatMap({ Int($0.id) }) else { return false }
+        return persona == yo
+    }
     private var elegida: OpcionIncidencia? { clave.flatMap { c in detalle?.opciones?.first { $0.clave == c } } }
 
     private var falta: String? {
