@@ -22,6 +22,12 @@ extension DemoStore {
             regresar["modo"] = "directo"
             regresar["campos"] = [DemoJSON]()
             return fxCorrecciones(titulo: "Permiso", opciones: [regresar])
+        case "kit":
+            var revision = fxOpcionCorreccion(clave: "quitar-revision", titulo: "La última revisión está mal", boton: "Quitar revisión", hora: "")
+            revision["detalle"] = "Se quita para que la registres otra vez."
+            revision["modo"] = "directo"
+            revision["campos"] = [DemoJSON]()
+            return fxCorrecciones(titulo: "Multímetro", opciones: [revision])
         default:
             return fxCorrecciones(titulo: "Corregir", opciones: [])
         }

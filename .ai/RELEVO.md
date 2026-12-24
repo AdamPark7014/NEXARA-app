@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 03:59 México (24-12 09:59 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · Corregir un daño mal resuelto y una revisión equivocada en los kits, y aviso a la persona.**
+  Desde la pieza del kit, «Corregir» regresa a pendiente el último daño dictaminado (quita la multa; si hubo reemplazo, recupera su herramienta y la otra vuelve al almacén) y quita la última revisión (la próxima se recalcula). Una multa pagada no se toca; una que dirección ya aprobó solo la quita dirección; lo del propio kit se pide.
+  También: quien ve corregido algo suyo sin haberlo pedido ahora recibe aviso con quién y por qué, en todos los módulos (faltaba). Sin migración.
+  Pruebas: 133 recorridos contra API y base reales, `correcciones`, `tool-requests` y `notifications` 374 de 374, web 89 de 89, tipos limpios.
+  Web y API: hecho, SIN desplegar. Android e iOS: hecho, falta compilar en CI y capturas.
 - **24-12-2026 03:00 México (24-12 09:00 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Proyectos completos desde el teléfono.**
   Las dos apps dan de alta un proyecto con el «+» (cliente del padrón o alta rápida con aviso de parecidos, tipo, nombre sugerido, fechas, quién lo lleva y cotización de origen) y al crearlo abren su ficha. «Editar el plan» en la ficha cambia datos, etapas, requerimientos, alcance, equipo (avisa en qué otros proyectos está la persona) y documentos; si otro lo cambió a la vez, avisa y conserva lo escrito. Solo para quien lleva el proyecto y tiene `activities.manage`; nada se encola sin señal. iPhone: en «Mi equipo» se liga la actividad de cada persona a su cliente o proyecto, como en Android.
   Web y API: no cambian. Android e iOS: hecho. Pendiente en las dos: reparto del plan, programar y ligar actividades en lote.

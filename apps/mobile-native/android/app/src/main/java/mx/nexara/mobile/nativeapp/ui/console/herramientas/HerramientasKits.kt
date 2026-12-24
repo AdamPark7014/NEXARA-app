@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,6 +40,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaDeEleccion
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
@@ -196,6 +199,7 @@ internal fun HojasDeKits(
                         pieza?.let { onCambiar(HojaDeKits.Editar(it)) }
                     },
                     onRegresar = { vm.regresarKit(asignacion, cerrar) },
+                    onCorregido = { vm.refrescar() },
                     onCerrar = cerrar,
                 )
             }
@@ -250,11 +254,13 @@ private fun HojaPiezaDeKit(
     onResolver: (KitEventoDto) -> Unit,
     onEditar: () -> Unit,
     onRegresar: () -> Unit,
+    onCorregido: () -> Unit,
     onCerrar: () -> Unit,
 ) {
+    var corregidas by remember(asignacion.id) { mutableIntStateOf(0) }
     var revisiones by remember(asignacion.id) { mutableStateOf<List<RevisionKitDto>>(emptyList()) }
     var confirmando by remember(asignacion.id) { mutableStateOf(false) }
-    LaunchedEffect(asignacion.id) { revisiones = cargarRevisiones() }
+    LaunchedEffect(asignacion.id, corregidas) { revisiones = cargarRevisiones() }
     val reportes = KitsDeEmpresa.reportesPendientes(asignacion)
     val nombre = asignacion.user?.nombre?.trim()?.ifEmpty { null } ?: "la persona"
 
@@ -333,6 +339,16 @@ private fun HojaPiezaDeKit(
                     }
                 }
             }
+
+            CorregirBoton(
+                modulo = ModuloCorreccion.KIT,
+                registro = asignacion.id.toString(),
+                version = reportes.size,
+                onHecho = {
+                    corregidas++
+                    onCorregido()
+                },
+            )
 
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
 

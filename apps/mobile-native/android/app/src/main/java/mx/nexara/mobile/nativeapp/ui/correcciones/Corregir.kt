@@ -71,6 +71,7 @@ object ModuloCorreccion {
     const val ACTIVIDAD = "actividad"
     const val VEHICULO = "vehiculo"
     const val HERRAMIENTA = "herramienta"
+    const val KIT = "kit"
     const val TICKET = "ticket"
     const val REUNION = "reunion"
     const val PERMISO = "permiso"

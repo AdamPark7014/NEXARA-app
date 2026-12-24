@@ -1794,7 +1794,35 @@ export class ToolRequestsService {
       orderBy: [{ userId: 'asc' }, { assignedAt: 'desc' }],
     });
 
-    return this.conCodigosDeKit(assignments);
+    return this.conCorregible(this.conCodigosDeKit(assignments));
+  }
+
+  /** `corregible`: la pieza tiene un daño dictaminado o una revisión, y la web le pone el botón «Corregir». */
+  private async conCorregible(asignaciones: any[]) {
+    const activas = asignaciones.filter((a) => a.isActive);
+    if (!activas.length) return asignaciones;
+    const [revisadas, reemplazos] = await Promise.all([
+      this.prisma.toolKitInspection.findMany({
+        where: { assignmentId: { in: activas.map((a) => a.id) } },
+        distinct: ['assignmentId'],
+        select: { assignmentId: true },
+      }),
+      this.prisma.toolKitEvent.findMany({
+        where: { replacementItemId: { in: activas.map((a) => a.inventoryItemId) }, resolution: { not: 'PENDING' } },
+        select: { replacementItemId: true, assignment: { select: { userId: true } } },
+      }),
+    ]);
+    const conRevision = new Set(revisadas.map((r) => r.assignmentId));
+    const deReemplazo = new Set(reemplazos.map((r) => `${r.replacementItemId}:${r.assignment.userId}`));
+    return asignaciones.map((a) => ({
+      ...a,
+      corregible: Boolean(
+        a.isActive &&
+          (conRevision.has(a.id) ||
+            deReemplazo.has(`${a.inventoryItemId}:${a.userId}`) ||
+            (a.events ?? []).some((e: any) => e.resolution !== 'PENDING')),
+      ),
+    }));
   }
 
   async assignKitItem(
