@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.OpenInNew
@@ -191,22 +192,26 @@ internal fun GlifoCanal.icono(): ImageVector = when (this) {
  */
 @Composable
 internal fun ChatBaldosaCanal(ch: ChatChannelDto, lado: Dp, modifier: Modifier = Modifier) {
-    val forma = RoundedCornerShape(lado * 0.30f)
+    // Estilo de listas v4 (maqueta de Chat aprobada 21-12-2026): círculo; el glifo va en su color sobre un tinte suave.
+    val forma = CircleShape
     val glifo = remember(ch.kind, ch.name, ch.slug) { ChatGlifos.glifo(ch) }
     val base = remember(ch.icono, ch.iconoColor, glifo) { ChatGlifos.colorDelCanal(ch) }
-    val degradado = remember(base) { Brush.linearGradient(listOf(Color(base), Color(ChatGlifos.oscurecer(base, 0.24f)))) }
+    val soloGlifo = ch.fotoUrl.isNullOrBlank() && ch.icono.isNullOrBlank()
+    val degradado = remember(base, soloGlifo) {
+        if (soloGlifo) Brush.linearGradient(listOf(Color(base).copy(alpha = 0.14f), Color(base).copy(alpha = 0.14f)))
+        else Brush.linearGradient(listOf(Color(base), Color(ChatGlifos.oscurecer(base, 0.24f))))
+    }
     Box(
         modifier
             .size(lado)
             .clip(forma)
-            .background(degradado, forma)
-            .border(1.dp, BaldosaBrillo, forma),
+            .background(degradado, forma),
         contentAlignment = Alignment.Center,
     ) {
         when {
             !ch.fotoUrl.isNullOrBlank() -> AvatarFoto(url = ch.fotoUrl, modifier = Modifier.size(lado))
             !ch.icono.isNullOrBlank() -> Text(ch.icono, fontSize = (lado.value * 0.5f).sp)
-            else -> Icon(glifo.icono(), contentDescription = null, tint = Color.White, modifier = Modifier.size(lado * 0.5f))
+            else -> Icon(glifo.icono(), contentDescription = null, tint = Color(base), modifier = Modifier.size(lado * 0.46f))
         }
     }
 }
@@ -558,6 +563,29 @@ internal fun ChatPildoraAsistente(onClick: () -> Unit, modifier: Modifier = Modi
 }
 
 /** El botón redondo con el degradado de marca (el «+» de nueva conversación): 40 dp visibles, 48 tocables. */
+@Composable
+/** «Nuevo»: píldora de tinta con lápiz, como la maqueta de Chat aprobada (estilo de listas v4, 21-12-2026). */
+@Composable
+internal fun ChatBotonNuevo(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    Box(
+        modifier
+            .heightIn(min = NxMedidas.Tactil)
+            .clip(NxShapes.Pill)
+            .clickable(role = Role.Button, onClickLabel = "Nueva conversación", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.height(40.dp).clip(NxShapes.Pill).background(c.fg, NxShapes.Pill).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Outlined.Edit, contentDescription = null, tint = c.surface, modifier = Modifier.size(18.dp))
+            Text("Nuevo", color = c.surface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
 @Composable
 internal fun ChatBotonMarca(icono: ImageVector, descripcion: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(

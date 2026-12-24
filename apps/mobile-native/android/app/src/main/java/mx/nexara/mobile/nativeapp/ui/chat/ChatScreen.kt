@@ -2965,7 +2965,7 @@ fun ChatScreen(
         if (state.asistenteEstado?.privado == true) {
             ChatPildoraAsistente(onClick = { vm.abrirAsistente() })
         }
-        ChatBotonMarca(Icons.Filled.Add, "Nueva conversación", onClick = { showNewConversation = true })
+        ChatBotonNuevo(onClick = { showNewConversation = true })
     }
     // La búsqueda queda oculta bajo el título y se revela al jalar la lista hacia abajo.
     val listaState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = 1)
@@ -2998,14 +2998,6 @@ fun ChatScreen(
                     // Búsqueda y filtros viajan CON la lista (la cabecera fija es solo la barra de título).
                     item(key = "buscar") {
                       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (state.channels.isNotEmpty()) {
-                            Text(
-                                if (state.channels.size == 1) "1 conversación" else "${state.channels.size} conversaciones",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NxTheme.colors.muted,
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                            )
-                        }
                         // Búsqueda: filtra la lista al escribir; «Buscar» en el teclado busca dentro de los mensajes.
                         ChatSearchField(
                             value = listQuery,
@@ -3551,7 +3543,7 @@ internal fun FilaCanal(
                         // mismo borde derecho y el nombre no se corta a la mitad (antes compartía el hueco con un Spacer).
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                ch.name,
+                                if (directo) ch.name else "# ${ch.name}",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
                                 color = c.fg,

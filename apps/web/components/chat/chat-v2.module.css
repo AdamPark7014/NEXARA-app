@@ -459,9 +459,10 @@
 .mono {
   width: 40px;
   height: 40px;
-  border-radius: 8px;
-  background: var(--t, var(--ui-neutral));
-  color: #fff;
+  /* Estilo de listas v4 (maqueta de Chat aprobada 21-12-2026): círculo, su color sobre un tinte suave. */
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t, var(--ui-neutral)) 14%, transparent);
+  color: var(--t, var(--ui-neutral));
   display: grid;
   place-items: center;
   /* Las iniciales del canal son marca, como el «#» del canal vacío: van con la fuente de títulos (capataz 06-12:
@@ -3282,4 +3283,25 @@ button.cvTema:hover {
   .filaOn:hover .filaMain {
     background: transparent;
   }
+}
+
+/* «Nuevo»: píldora de tinta con lápiz (estilo de listas v4, como las apps). */
+.nuevoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-fg, #0b1220);
+  color: var(--ui-surface, #fff);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.nuevoBtn:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
 }

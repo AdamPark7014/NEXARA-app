@@ -109,7 +109,7 @@ struct ChatV2FilaCanal: View {
             avatar
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(canal.name)
+                    Text(canal.isDirect ? canal.name : "# \(canal.name)")
                         .font(hayNoLeidos ? NxV2Type.cuerpoFuerte : NxV2Type.cuerpo)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
@@ -184,7 +184,7 @@ struct ChatV2FilaCanal: View {
                 }
             }
             Text(previaTexto)
-                .lineLimit(2)
+                .lineLimit(1)
                 .multilineTextAlignment(.leading)
         }
         .font(NxV2Type.secundario)
@@ -205,8 +205,16 @@ struct ChatV2FilaCanal: View {
                     .background(NxTokens.Light.fg3, in: Capsule())
                     .accessibilityHidden(true)
             } else {
-                NxCountBadge(count: canal.unreadCount)
+                // Verde de la marca, como la maqueta de Chat aprobada (21-12-2026).
+                Text(canal.unreadCount > 99 ? "99+" : "\(canal.unreadCount)")
+                    .font(NxV2Type.notaFuerte)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 22, minHeight: 22)
+                    .background(NxColors.brand, in: Capsule())
                     .fixedSize()
+                    .accessibilityHidden(true)
             }
         } else if canal.unread {
             Circle()

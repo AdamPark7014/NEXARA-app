@@ -153,11 +153,10 @@ class CapturasChatTest {
             onAvatar = {},
             acciones = {
                 ChatPildoraAsistente(onClick = {})
-                ChatBotonMarca(Icons.Filled.Add, "Nueva conversación", onClick = {})
+                ChatBotonNuevo(onClick = {})
             },
         )
         Column(Modifier.weight(1f).padding(horizontal = NxMedidas.MargenLateral).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-            androidx.compose.material3.Text("${canales.size} conversaciones", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
             ChatSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje", onClear = {}, onSearch = {}, modifier = Modifier.fillMaxWidth())
             ChatFilterRow(
                 selected = ChatListFilter.TODOS,

@@ -67,13 +67,15 @@ struct ChatCuadroCanal: View {
             }
         }
         .frame(width: lado, height: lado)
-        .clipShape(RoundedRectangle(cornerRadius: lado * 0.27, style: .continuous))
+        .clipShape(Circle())
         .accessibilityHidden(true)
         .task(id: canal.fotoUrl) { await cargar() }
     }
 
     private var fondo: Color {
         if !canal.icono.isEmpty, let c = ChatIconoCanal.color(canal.iconoColor) { return c }
+        // El glifo trae su propio tinte suave (estilo de listas v4): debajo va la tarjeta, no un color lleno.
+        if foto == nil, case .glifo = ChatGlifoRules.contenido(canal: canal, hayFoto: false) { return NxColors.card }
         return NxTintas.dePersona(canal.name)
     }
 

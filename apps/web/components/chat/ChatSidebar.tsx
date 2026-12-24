@@ -201,7 +201,10 @@ export default function ChatSidebar({
           </span>
           <span className={styles.filaTxt}>
             <span className={styles.filaNombre}>
-              <span>{c.name}</span>
+              <span>
+                {c.kind === "DIRECT" ? null : <span aria-hidden="true"># </span>}
+                {c.name}
+              </span>
               {c.kind === "PRIVATE" ? <ChatIcon name="lock" size={12} /> : null}
               {c.supervised ? <span className={styles.supTag}>Sup</span> : null}
               {c.muted ? <ChatIcon name="bellOff" size={13} /> : null}
@@ -290,14 +293,14 @@ export default function ChatSidebar({
           <button
             ref={menuBtnRef}
             type="button"
-            className={`${styles.iconBtn} ${styles.iconBtnLine} ${styles.tipLeft}`}
+            className={styles.nuevoBtn}
             aria-label="Nuevo mensaje"
-            data-tip="Nuevo mensaje"
             aria-haspopup="menu"
             aria-expanded={menuAbierto}
             onClick={() => setMenuAbierto((v) => !v)}
           >
-            <ChatIcon name="pencil" size={16} />
+            <ChatIcon name="pencil" size={15} />
+            <span aria-hidden="true">Nuevo</span>
           </button>
           {menuAbierto ? (
             <div ref={menuRef} className={styles.menu} role="menu" aria-label="Nuevo mensaje">

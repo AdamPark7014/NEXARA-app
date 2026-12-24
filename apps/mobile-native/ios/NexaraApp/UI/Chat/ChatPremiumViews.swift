@@ -94,20 +94,15 @@ struct ChatBotonNuevo: View {
     let accion: () -> Void
 
     var body: some View {
+        // Estilo de listas v4 (maqueta 09 aprobada 21-12-2026): píldora de tinta «Nuevo» con lápiz.
         Button(action: accion) {
-            Image(systemName: "square.and.pencil")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(width: 40, height: 40)
-                .background(
-                    LinearGradient(
-                        colors: [NxColors.rgb(NxProfundidad.botonArriba), NxColors.rgb(NxProfundidad.botonAbajo)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    in: Circle()
-                )
-                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+            Label("Nuevo", systemImage: "pencil")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(NxColors.surface)
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .background(NxColors.fg, in: Capsule())
+                .frame(minHeight: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -216,12 +211,18 @@ struct ChatGlifoCanal: View {
 
     var body: some View {
         if let simbolo = ChatGlifoRules.simbolo(tipo) {
+            // Ícono de color sobre su tinte suave, como los módulos (estilo de listas v4, 21-12-2026).
             Image(systemName: simbolo)
                 .font(.system(size: lado * 0.4, weight: .semibold))
-                .foregroundStyle(Color.white)
+                .foregroundStyle(fondo)
                 .frame(width: lado, height: lado)
-                .background(fondo)
+                .background(tinte)
         }
+    }
+
+    private var tinte: Color {
+        let par = ChatGlifoRules.degradado(tipo) ?? (arriba: 0x64748B, abajo: 0x475569)
+        return NxColors.rgb(par.arriba).opacity(0.14)
     }
 
     private var fondo: LinearGradient {

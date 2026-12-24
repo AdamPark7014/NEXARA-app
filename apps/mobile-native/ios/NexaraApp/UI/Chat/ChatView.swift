@@ -145,7 +145,6 @@ struct ChatView: View {
 
     private var contenidoLista: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ChatConteoConversaciones(total: store.channels.count)
             ChatV2FranjaConexion(horaDeActualizacion: store.ultimaActualizacion)
             NxSearchField(text: $listQuery, placeholder: "Buscar conversación o mensaje")
                 .onSubmit { launchMessageSearch() }
