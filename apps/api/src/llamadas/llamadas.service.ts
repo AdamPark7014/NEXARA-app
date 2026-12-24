@@ -26,6 +26,7 @@ import { PushDispatchService } from '../devices/push-dispatch.service.js';
 import { ClaudeService } from '../ai/claude/claude.service.js';
 import { TranscriptorService } from '../ai/voz/transcriptor.service.js';
 import { GrabacionService } from '../meetings/grabacion.service.js';
+import { estadoMinuta } from '../meetings/tablero.js';
 import { esDireccion, type Alcanzador } from '../me/equipo-alcance.js';
 import { ROLES } from '../common/rbac/roles.v2.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
@@ -65,6 +66,8 @@ export type Actor = Alcanzador & { nombre?: string | null };
 const TIMBRE_INTERNA_S = 45;
 /** Las reuniones suenan 60 s; quien no contestó puede entrar después desde la reunión. */
 const TIMBRE_REUNION_S = 60;
+/** A quien rechazó la reunión no se le vuelve a timbrar enseguida. */
+const DESCANSO_TIMBRE_MS = 45_000;
 const MAX_PARTICIPANTES = 12;
 const MAX_INVITADOS = 20;
 const ACTIVAS = ['RECEPCION', 'SONANDO', 'EN_CURSO'];
@@ -103,6 +106,7 @@ export class LlamadasService implements OnModuleDestroy {
   private readonly logger = new Logger('Llamadas');
   /** Timbres en memoria (el barrido de cada minuto cubre los que se pierdan al reiniciar). */
   private readonly timbres = new Map<number, NodeJS.Timeout>();
+  private readonly apagados = new Set<NodeJS.Timeout>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -116,6 +120,8 @@ export class LlamadasService implements OnModuleDestroy {
   onModuleDestroy() {
     for (const t of this.timbres.values()) clearTimeout(t);
     this.timbres.clear();
+    for (const t of this.apagados) clearTimeout(t);
+    this.apagados.clear();
   }
 
   // ── Configuración ────────────────────────────────────────────────────
@@ -285,6 +291,8 @@ export class LlamadasService implements OnModuleDestroy {
     if (llamada.estado === 'SONANDO') {
       await this.prisma.llamada.update({ where: { id }, data: { estado: 'EN_CURSO', contestadaAt: ahora } });
       this.quitarTimbre(id);
+      // A los demás les sigue sonando un rato (es su reunión), pero no para siempre.
+      this.apagarTimbreEn(id, TIMBRE_REUNION_S);
     }
     // De un cliente contesta uno: a los demás de la tanda se les deja de sonar.
     if (llamada.origen === 'CLIENTE') {
@@ -386,6 +394,7 @@ export class LlamadasService implements OnModuleDestroy {
       },
     });
     await this.sonar(llamada, [userId], { de: quien, nota });
+    this.apagarTimbreEn(id, TIMBRE_REUNION_S);
     this.avisarSala(id, 'llamada:cambio');
     return this.vista(id, actor.id, false);
   }
@@ -431,11 +440,14 @@ export class LlamadasService implements OnModuleDestroy {
       },
       orderBy: { id: 'desc' },
       take: 30,
-      include: { participantes: { select: { userId: true, nombre: true, rol: true, estado: true } } },
+      include: {
+        participantes: { select: { userId: true, nombre: true, rol: true, estado: true } },
+        meeting: { select: { titulo: true, notas: true, grabacion: { select: { id: true, estado: true, acuerdosConfirmadosAt: true, repartirAt: true, iniciadaAt: true } } } },
+      },
     });
     const ids = [...new Set(filas.flatMap((f) => f.participantes.map((p) => p.userId)).filter((x): x is number => x != null))];
-    const nombres = new Map(
-      (await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true } })).map((u) => [u.id, u.nombre]),
+    const gente = new Map(
+      (await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true, avatarUrl: true } })).map((u) => [u.id, u]),
     );
     const clientes = await this.nombresCliente(filas);
     return filas.map((f) => ({
@@ -448,22 +460,30 @@ export class LlamadasService implements OnModuleDestroy {
       ticketFolio: f.ticketFolio,
       cliente: f.servicioClienteId ? clientes.get(f.servicioClienteId) ?? null : null,
       meetingId: f.meetingId,
+      reunion: f.origen === 'REUNION' ? f.meeting?.titulo ?? null : null,
+      // En qué va la minuta de esta llamada (todas llevan). Sin partes de audio no se sabe si se cortó: dice «escribiendo».
+      minuta: f.meeting ? estadoMinuta(f.meeting, null) : null,
+      yo: f.participantes.some((p) => p.userId === actor.id),
       inicio: f.createdAt,
       contestadaAt: f.contestadaAt,
       terminadaAt: f.terminadaAt,
       duracionSeg: f.contestadaAt && f.terminadaAt ? Math.round((+f.terminadaAt - +f.contestadaAt) / 1000) : null,
       personas: f.participantes.map((p) => ({
-        nombre: p.userId ? nombres.get(p.userId) ?? '—' : p.nombre ?? 'Invitado',
+        userId: p.userId,
+        foto: p.userId ? gente.get(p.userId)?.avatarUrl ?? null : null,
+        nombre: p.userId ? gente.get(p.userId)?.nombre ?? '—' : p.nombre ?? 'Invitado',
         rol: p.rol,
         estado: p.estado,
       })),
     }));
   }
 
-  /** Sala de espera: alguien de dentro deja pasar (o no) a un invitado del link. */
+  /**
+   * Sala de espera: deja pasar (o no) a un invitado del link quien está dentro, o quien conduce y dirección desde la
+   * pantalla de Reuniones, si ya hay alguien del equipo dentro que lo reciba.
+   */
   async admitir(actor: Actor, id: number, participanteId: number, pasa: boolean) {
-    const { yo } = await this.miParticipacion(actor, id);
-    if (yo.estado !== 'DENTRO') throw new ForbiddenException('Solo quien está en la reunión deja pasar.');
+    if (!(await this.atiendeLaSala(actor, id))) throw new ForbiddenException('Solo quien está en la reunión deja pasar.');
     const p = await this.prisma.llamadaParticipante.findFirst({
       where: { id: participanteId, llamadaId: id, rol: 'INVITADO', estado: 'ESPERANDO' },
     });
@@ -475,6 +495,51 @@ export class LlamadasService implements OnModuleDestroy {
     if (pasa) await this.anotarInvitado(id, p.nombre ?? 'Invitado', p.empresa);
     this.avisarSala(id, 'llamada:cambio');
     return this.vista(id, actor.id, false);
+  }
+
+  /** ¿Puede timbrar o dejar pasar? Quien está dentro; quien conduce y dirección, si hay equipo dentro. */
+  private async atiendeLaSala(actor: Actor, llamadaId: number): Promise<boolean> {
+    const l = await this.prisma.llamada.findUnique({
+      where: { id: llamadaId },
+      select: {
+        estado: true,
+        origen: true,
+        iniciadaPorId: true,
+        meeting: { select: { facilitadorId: true } },
+        participantes: { where: { estado: 'DENTRO', userId: { not: null } }, select: { userId: true } },
+      },
+    });
+    if (!l || !ACTIVAS.includes(l.estado)) throw new NotFoundException('Esa reunión ya no está en curso.');
+    if (l.participantes.some((p) => p.userId === actor.id)) return true;
+    const conduce = l.origen === 'REUNION' && (l.meeting?.facilitadorId === actor.id || esDireccion(actor));
+    return conduce && l.participantes.length > 0;
+  }
+
+  /** «Timbrarle otra vez» a un convocado que no ha entrado a la videollamada. */
+  async timbrar(actor: Actor, companyId: number, meetingId: number, cuerpo: { userId?: unknown }) {
+    await this.exigirActivo(companyId);
+    const r = await this.prisma.operationalMeeting.findFirst({
+      where: { id: meetingId, companyId, videollamada: true },
+      select: { titulo: true, facilitadorId: true, asistentes: { select: { userId: true } }, llamada: true },
+    });
+    if (!r?.llamada || !ACTIVAS.includes(r.llamada.estado)) throw new BadRequestException('Esta videollamada no está en curso.');
+    if (!(await this.atiendeLaSala(actor, r.llamada.id))) throw new ForbiddenException('Solo quien está en la reunión, quien la conduce o dirección vuelve a timbrar.');
+    const userId = Number(cuerpo?.userId);
+    const convocado = r.facilitadorId === userId || r.asistentes.some((a) => a.userId === userId);
+    const persona = convocado ? await this.prisma.user.findFirst({ where: { id: userId, isActive: true }, select: { id: true, nombre: true } }) : null;
+    if (!persona || userId === actor.id) throw new BadRequestException('Esa persona no está convocada a la reunión.');
+    const p = await this.prisma.llamadaParticipante.findFirst({ where: { llamadaId: r.llamada.id, userId }, orderBy: { id: 'desc' } });
+    if (p?.estado === 'DENTRO') throw new BadRequestException(`${persona.nombre} ya está dentro.`);
+    if (p?.estado === 'SONANDO') throw new BadRequestException(`A ${persona.nombre} le está sonando ahora.`);
+    if (p?.estado === 'RECHAZO' && Date.now() - +p.updatedAt < DESCANSO_TIMBRE_MS) throw new BadRequestException(`${persona.nombre} acaba de decir que no. Espera un momento.`);
+    if ((await this.ocupados(companyId)).has(userId)) throw new BadRequestException(`${persona.nombre} está en otra llamada.`);
+    const datos = { estado: 'SONANDO', nota: r.titulo.slice(0, 300), invitadoPorId: actor.id, salioAt: null };
+    if (p) await this.prisma.llamadaParticipante.update({ where: { id: p.id }, data: datos });
+    else await this.prisma.llamadaParticipante.create({ data: { ...datos, llamadaId: r.llamada.id, userId, rol: 'PERSONAL' } });
+    await this.sonar(r.llamada, [userId], { de: actor.nombre ?? 'Reunión', nota: r.titulo, titulo: `Te esperan: ${r.titulo}` });
+    this.apagarTimbreEn(r.llamada.id, TIMBRE_REUNION_S);
+    this.avisarSala(r.llamada.id, 'llamada:cambio');
+    return { ok: true };
   }
 
   /** Reunión con videollamada: activa el timbre a la hora y el link para los de fuera. */
@@ -529,6 +594,8 @@ export class LlamadasService implements OnModuleDestroy {
     }
     if (llamada.estado !== 'EN_CURSO') {
       await this.prisma.llamada.update({ where: { id: llamada.id }, data: { estado: 'EN_CURSO', contestadaAt: new Date() } });
+      this.quitarTimbre(llamada.id);
+      this.apagarTimbreEn(llamada.id, TIMBRE_REUNION_S);
     }
     await this.marcarAsistio(r.id, actor.id);
     this.avisarSala(llamada.id, 'llamada:cambio');
@@ -932,6 +999,30 @@ export class LlamadasService implements OnModuleDestroy {
     this.timbres.delete(id);
   }
 
+  /**
+   * En una llamada que ya empezó, a quien no contestó se le deja de timbrar. Antes solo se apagaba el timbre de las
+   * que nadie contestaba: en una reunión, al que no entraba le seguía sonando hasta que terminaba.
+   */
+  private apagarTimbreEn(id: number, segundos: number) {
+    const t = setTimeout(() => {
+      this.apagados.delete(t);
+      this.apagarRezagados(id, segundos).catch((e) => this.logger.warn(`Timbre ${id}: ${(e as Error).message}`));
+    }, segundos * 1000);
+    t.unref?.();
+    this.apagados.add(t);
+  }
+
+  private async apagarRezagados(id: number, segundos: number) {
+    const filas = await this.prisma.llamadaParticipante.findMany({
+      where: { llamadaId: id, estado: 'SONANDO', updatedAt: { lte: new Date(Date.now() - segundos * 1000 + 1500) }, llamada: { estado: 'EN_CURSO' } },
+      select: { id: true, userId: true },
+    });
+    if (!filas.length) return;
+    await this.prisma.llamadaParticipante.updateMany({ where: { id: { in: filas.map((f) => f.id) }, estado: 'SONANDO' }, data: { estado: 'NO_CONTESTO' } });
+    this.cancelar(id, filas.map((f) => f.userId!).filter(Boolean), 'sin-respuesta');
+    this.avisarSala(id, 'llamada:cambio');
+  }
+
   /** Quién ya está dentro de otra llamada en curso: a esa persona no le suena. */
   private async ocupados(companyId: number): Promise<Set<number>> {
     const filas = await this.prisma.llamadaParticipante.findMany({
@@ -967,6 +1058,14 @@ export class LlamadasService implements OnModuleDestroy {
           await this.siguienteTanda(l.id, l.tanda);
         }
       }
+      // Timbres de una llamada en curso que se perdieron con un reinicio.
+      const rezagados = await this.prisma.llamadaParticipante.findMany({
+        where: { estado: 'SONANDO', updatedAt: { lt: new Date(ahora - (TIMBRE_REUNION_S + 5) * 1000) }, llamada: { estado: 'EN_CURSO' } },
+        select: { llamadaId: true },
+        distinct: ['llamadaId'],
+        take: 100,
+      });
+      for (const r of rezagados) await this.apagarRezagados(r.llamadaId, TIMBRE_REUNION_S);
       // Llamadas en curso sin nadie dentro (todos cerraron la app): se terminan a los 2 min.
       const huerfanas = await this.prisma.llamada.findMany({
         where: {
@@ -1147,7 +1246,7 @@ export class LlamadasService implements OnModuleDestroy {
 
   // ── Avisos ───────────────────────────────────────────────────────────
 
-  private async sonar(llamada: Llamada, userIds: number[], info: { de: string; nota: string | null }) {
+  private async sonar(llamada: Llamada, userIds: number[], info: { de: string; nota: string | null; titulo?: string }) {
     const payload = {
       id: llamada.id,
       origen: llamada.origen,
@@ -1158,7 +1257,7 @@ export class LlamadasService implements OnModuleDestroy {
       ticketFolio: llamada.ticketFolio,
       meetingId: llamada.meetingId,
     };
-    const titulo = llamada.origen === 'REUNION' ? `Empieza: ${info.nota ?? 'reunión'}` : `${llamada.video ? 'Videollamada' : 'Llamada'} de ${info.de}`;
+    const titulo = info.titulo ? info.titulo : llamada.origen === 'REUNION' ? `Empieza: ${info.nota ?? 'reunión'}` : `${llamada.video ? 'Videollamada' : 'Llamada'} de ${info.de}`;
     const cuerpo = llamada.origen === 'REUNION' ? 'Toca para entrar a la videollamada' : info.nota ?? 'Toca para contestar';
     for (const uid of userIds) {
       this.realtime.emitToUser(uid, 'llamada:entrante', payload);

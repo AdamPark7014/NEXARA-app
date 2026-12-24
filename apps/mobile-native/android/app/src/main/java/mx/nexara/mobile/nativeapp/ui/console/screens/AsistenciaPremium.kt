@@ -306,7 +306,7 @@ internal fun EquipoHeroPremium(
                         color = c.fg,
                         maxLines = 1,
                     )
-                    Text("con entrada", style = MaterialTheme.typography.labelSmall, color = c.fg2, maxLines = 1)
+                    Text("con entrada", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = c.fg2, maxLines = 1)
                 }
             }
         }

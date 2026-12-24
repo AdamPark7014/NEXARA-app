@@ -1,0 +1,318 @@
+/* Documentos (maqueta del 24-12-2026). Solo tokens --ui-*; claro y oscuro salen solos. */
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filtros > :last-child {
+  flex: 1 1 240px;
+  max-width: 320px;
+}
+
+.columna {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mas100 {
+  justify-self: center;
+}
+
+/* La hoja pide un poco más que un panel de datos. */
+@media (min-width: 1200px) {
+  div.maestro[data-detalle] {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* ─── Renglón ──────────────────────────────────────────────────────────── */
+
+.fila {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.folio {
+  display: grid;
+  gap: 2px;
+  font-family: var(--ui-font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+}
+
+.folio > :last-child {
+  color: var(--ui-fg-3);
+}
+
+.texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.texto > b {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ui-fg);
+}
+
+.deQue {
+  display: flex;
+  min-width: 0;
+  margin-top: 5px;
+}
+
+@container lista (max-width: 520px) {
+  .fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .folio {
+    display: flex;
+    gap: 10px;
+    align-self: center;
+  }
+
+  .texto {
+    grid-area: 2 / 1 / auto / span 2;
+  }
+
+  .estado {
+    grid-area: 1 / 2;
+  }
+}
+
+/* ─── Panel y pantalla del documento ───────────────────────────────────── */
+
+.panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.panel > * {
+  min-width: 0;
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+h2.subtitulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-3);
+  cursor: pointer;
+}
+
+.mas:hover,
+.mas[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.datos > div {
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-surface-2);
+}
+
+.datos dt {
+  font-family: var(--ui-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.datos dd {
+  margin: 3px 0 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.datos a {
+  color: inherit;
+  text-decoration-color: var(--ui-border-strong);
+  text-underline-offset: 3px;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botones > * {
+  flex: 1 1 100px;
+  justify-content: center;
+}
+
+.pista {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-3);
+}
+
+/* Su propia pantalla (teléfono, un enlace, o uno que no se puede cambiar). */
+.suelto {
+  max-width: 760px;
+  margin: 0 auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+}
+
+/* ─── Editor ───────────────────────────────────────────────────────────── */
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.formulario {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface);
+}
+
+.formulario > * {
+  min-width: 0;
+}
+
+.dosCampos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 16px;
+}
+
+.destinos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cuerpo {
+  min-height: 300px;
+  font-family: var(--ui-font);
+  line-height: 1.55;
+}
+
+.previa {
+  position: sticky;
+  top: calc(var(--nx-topbar-alto, 64px) + 16px);
+  display: grid;
+  gap: 14px;
+  max-height: calc(100dvh - var(--nx-topbar-alto, 64px) - 32px);
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-tarjeta-radio);
+  background: var(--ui-surface-2);
+}
+
+.guardado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+
+.guardado[data-mal] {
+  color: var(--ui-danger-text);
+}
+
+/* Al terminar de escribir en el teléfono, el botón está ahí y no hasta arriba. */
+.pie {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .previa {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .pie {
+    display: grid;
+    gap: 8px;
+  }
+
+  .filtros > :last-child {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .formulario,
+  .previa,
+  .panel {
+    padding: 16px;
+  }
+}

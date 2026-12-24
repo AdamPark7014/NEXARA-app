@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Button from "@/components/ui/Button";
+import { Button, Field, Input, Textarea } from "@/components/base";
 import { toast } from "@/components/Toast";
+import Modal from "@/components/ui/Modal";
 import { formatApiError } from "@/lib/erp-api";
 import { aRenglones, edicionDe, editarMinuta, type EstadoGrabacion, type Minuta } from "@/lib/grabacion-api";
-import s from "./reuniones.module.css";
+import s from "./_piezas/tablero.module.css";
 
 const LISTAS = [
   ["loMasImportante", "Lo más importante"],
@@ -42,8 +43,7 @@ export default function EditarMinuta({
   const [guardando, setGuardando] = useState(false);
   const sinResumen = !resumen.trim();
 
-  const cambiarTema = (i: number, cambio: Partial<(typeof temas)[number]>) =>
-    setTemas((prev) => prev.map((t, j) => (j === i ? { ...t, ...cambio } : t)));
+  const cambiarTema = (i: number, cambio: Partial<(typeof temas)[number]>) => setTemas((prev) => prev.map((t, j) => (j === i ? { ...t, ...cambio } : t)));
 
   const guardar = async () => {
     setGuardando(true);
@@ -66,88 +66,62 @@ export default function EditarMinuta({
     }
   };
 
+  const sucio =
+    resumen !== inicial.resumenEjecutivo ||
+    LISTAS.some(([k]) => listas[k] !== inicial[k].join("\n")) ||
+    JSON.stringify(temas) !== JSON.stringify(inicial.temas.map((x) => ({ ...x, puntos: x.puntos.join("\n") })));
+
   return (
-    <form
-      className={s.minuta}
-      aria-label="Corregir la minuta"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!sinResumen) void guardar();
-      }}
+    <Modal
+      open
+      onClose={onCancelar}
+      dirty={sucio}
+      size="lg"
+      title="Editar la minuta"
+      description="Lo que guardes es lo que sale en el PDF y en el correo. En las listas, un renglón por punto."
+      footer={
+        <Button variant="primary" loading={guardando} disabled={sinResumen} onClick={() => void guardar()}>
+          Guardar
+        </Button>
+      }
     >
-      <div className={s.minutaHead}>
-        <div>
-          <p className={s.minutaTitle}>Corregir la minuta</p>
-          <p className={s.hint} style={{ margin: 0 }}>
-            Lo que guardes aquí es lo que sale en el PDF y en el correo. En las listas, un renglón por línea.
-          </p>
-        </div>
-        <div className={s.minutaActions}>
-          <Button type="submit" variant="primary" loading={guardando} disabled={sinResumen}>
-            Guardar cambios
-          </Button>
-          <Button type="button" variant="ghost" onClick={onCancelar} disabled={guardando}>
-            Cancelar
-          </Button>
-        </div>
+      <div className={s.campos}>
+        <Field label="Resumen" error={sinResumen ? "El resumen no puede quedar vacío." : null}>
+          <Textarea rows={5} value={resumen} onChange={(e) => setResumen(e.target.value)} />
+        </Field>
+        {LISTAS.map(([clave, titulo]) =>
+          inicial[clave].length || clave === "loMasImportante" || clave === "proximosPasos" ? (
+            <Field key={clave} label={titulo}>
+              <Textarea
+                rows={Math.min(8, Math.max(3, listas[clave].split("\n").length + 1))}
+                value={listas[clave]}
+                onChange={(e) => setListas((prev) => ({ ...prev, [clave]: e.target.value }))}
+              />
+            </Field>
+          ) : null,
+        )}
+        {temas.map((t, i) => (
+          <fieldset key={i} className={`${s.elegir} ${s.tema}`}>
+            <legend>Tema {i + 1}</legend>
+            <Field label="Título">
+              <Input value={t.titulo} onChange={(e) => cambiarTema(i, { titulo: e.target.value })} />
+            </Field>
+            <Field label="Qué se planteó">
+              <Textarea rows={2} value={t.resumen} onChange={(e) => cambiarTema(i, { resumen: e.target.value })} />
+            </Field>
+            <Field label="Puntos">
+              <Textarea
+                rows={Math.min(8, Math.max(3, t.puntos.split("\n").length + 1))}
+                value={t.puntos}
+                onChange={(e) => cambiarTema(i, { puntos: e.target.value })}
+              />
+            </Field>
+            <Field label="Cómo quedó">
+              <Textarea rows={2} value={t.conclusion} onChange={(e) => cambiarTema(i, { conclusion: e.target.value })} />
+            </Field>
+          </fieldset>
+        ))}
       </div>
-
-      <label className={s.campoMinuta}>
-        <span className={s.bloqueTitle}>Resumen ejecutivo</span>
-        <textarea
-          className={s.input}
-          rows={5}
-          value={resumen}
-          onChange={(e) => setResumen(e.target.value)}
-          aria-invalid={sinResumen || undefined}
-        />
-        {sinResumen ? <span className={s.hint}>El resumen no puede quedar vacío.</span> : null}
-      </label>
-
-      {LISTAS.map(([clave, titulo]) =>
-        inicial[clave].length || clave === "loMasImportante" || clave === "proximosPasos" ? (
-          <label key={clave} className={s.campoMinuta}>
-            <span className={s.bloqueTitle}>{titulo}</span>
-            <textarea
-              className={s.input}
-              rows={Math.min(8, Math.max(3, listas[clave].split("\n").length + 1))}
-              value={listas[clave]}
-              onChange={(e) => setListas((prev) => ({ ...prev, [clave]: e.target.value }))}
-            />
-          </label>
-        ) : null,
-      )}
-
-      {temas.map((t, i) => (
-        <fieldset key={i} className={s.temaEdicion}>
-          <legend className={s.bloqueTitle}>Tema {i + 1}</legend>
-          <input className={s.input} aria-label={`Título del tema ${i + 1}`} value={t.titulo} onChange={(e) => cambiarTema(i, { titulo: e.target.value })} />
-          <textarea
-            className={s.input}
-            rows={2}
-            aria-label={`Planteamiento del tema ${i + 1}`}
-            placeholder="Qué se planteó"
-            value={t.resumen}
-            onChange={(e) => cambiarTema(i, { resumen: e.target.value })}
-          />
-          <textarea
-            className={s.input}
-            rows={Math.min(8, Math.max(3, t.puntos.split("\n").length + 1))}
-            aria-label={`Puntos del tema ${i + 1}`}
-            placeholder="Puntos, uno por línea"
-            value={t.puntos}
-            onChange={(e) => cambiarTema(i, { puntos: e.target.value })}
-          />
-          <textarea
-            className={s.input}
-            rows={2}
-            aria-label={`Cómo quedó el tema ${i + 1}`}
-            placeholder="Cómo quedó"
-            value={t.conclusion}
-            onChange={(e) => cambiarTema(i, { conclusion: e.target.value })}
-          />
-        </fieldset>
-      ))}
-    </form>
+    </Modal>
   );
 }

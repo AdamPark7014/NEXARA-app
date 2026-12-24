@@ -30,6 +30,7 @@ import {
   Stat,
   StatRow,
   useConDetalle,
+  useFilaAbierta,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
@@ -108,7 +109,8 @@ export default function VehiculosPage() {
   const activo = FILTROS_VEHICULOS.find((f) => f.id === filtro)!;
   const visibles = useMemo(() => encontrados.filter(activo.pasa), [encontrados, activo]);
   /** El que se ve al lado: el elegido aunque un filtro lo esconda; si no, el primero de la lista. */
-  const abierto = conDetalle ? (datos?.vehiculos.find((v) => v.id === elegido) ?? visibles[0] ?? null) : null;
+  const { abierta, retener } = useFilaAbierta({ activo: conDetalle, todas: datos?.vehiculos ?? [], visibles, elegida: elegido, filtro: [filtro, buscar].join("|"), siSaleDeLaLista: "suelta" });
+  const abierto = conDetalle ? (datos?.vehiculos.find((v) => v.id === elegido) ?? abierta) : null;
 
   const tarde = (datos?.vehiculos ?? []).filter((v) => v.atrasado).length;
   const solicitudes = acceso.gestiona ? (datos?.solicitudes ?? []) : [];
@@ -219,7 +221,10 @@ export default function VehiculosPage() {
         <MaestroDetalle
           etiqueta="El vehículo elegido"
           className={s.maestro}
-          detalle={abierto ? <PanelVehiculo key={abierto.id} v={abierto} flotilla={datos.vehiculos} acceso={acceso} onCambio={cargar} /> : null}
+          detalle={abierto ? <PanelVehiculo key={abierto.id} v={abierto} flotilla={datos.vehiculos} acceso={acceso} onCambio={() => {
+            retener(abierto);
+            return cargar();
+          }} /> : null}
         >
           <div className={s.columna}>
             <Solicitudes solicitudes={solicitudes} resaltada={resaltada} onCambio={cargar} />

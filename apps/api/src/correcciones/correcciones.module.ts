@@ -4,6 +4,7 @@ import { ActivityEvidenceModule } from '../activities/evidence/activity-evidence
 import { AttendanceModule } from '../attendance/attendance.module.js';
 import { LunchBreaksModule } from '../attendance/lunch/lunch-breaks.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { DocumentosModule } from '../documentos/documentos.module.js';
 import { HrModule } from '../hr/hr.module.js';
 import { MeModule } from '../me/me.module.js';
 import { MeetingsModule } from '../meetings/meetings.module.js';
@@ -17,6 +18,7 @@ import { CorreccionesService } from './correcciones.service.js';
 import { ActividadCorregible } from './modulos/actividad.js';
 import { AsistenciaCorregible } from './modulos/asistencia.js';
 import { ComidaCorregible } from './modulos/comida.js';
+import { DocumentoCorregible } from './modulos/documento.js';
 import { ExtraCorregible } from './modulos/extra.js';
 import { HerramientaCorregible } from './modulos/herramienta.js';
 import { KitCorregible } from './modulos/kit.js';
@@ -42,6 +44,7 @@ import { PersonasCorreccionService } from './personas.service.js';
     ServiciosModule,
     MeetingsModule,
     HrModule,
+    DocumentosModule,
   ],
   controllers: [CorreccionesController],
   providers: [
@@ -57,6 +60,7 @@ import { PersonasCorreccionService } from './personas.service.js';
     ReunionCorregible,
     PermisoCorregible,
     ExtraCorregible,
+    DocumentoCorregible,
   ],
 })
 export class CorreccionesModule {}

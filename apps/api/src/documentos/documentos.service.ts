@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { generarDocumentoPdf } from './documento-pdf.js';
@@ -15,6 +16,25 @@ import {
 export type ActorDocumentos = { id: number; isSuperAdmin?: boolean };
 
 const autor = { select: { id: true, nombre: true, avatarUrl: true, puesto: true } } as const;
+
+/** Un borrador lo cambia quien lo hizo o Dirección. */
+const puedeCambiarlo = (actor: ActorDocumentos, autorId: number) => autorId === actor.id || Boolean(actor.isSuperAdmin);
+
+type FiltrosDocumentos = { estado?: unknown; buscar?: unknown; proyectoId?: unknown; clienteFinalId?: unknown; mios?: unknown };
+
+/** Lo que comparten la lista y sus contadores. */
+function filtro(company: number, q: FiltrosDocumentos, actorId: number | null): Prisma.DocumentoWhereInput {
+  const buscar = typeof q.buscar === 'string' ? q.buscar.trim().slice(0, 80) : '';
+  return {
+    companyId: company,
+    deletedAt: null,
+    ...(q.estado === 'BORRADOR' || q.estado === 'EMITIDO' ? { estado: q.estado } : {}),
+    ...(Number(q.proyectoId) ? { proyectoId: Number(q.proyectoId) } : {}),
+    ...(Number(q.clienteFinalId) ? { clienteFinalId: Number(q.clienteFinalId) } : {}),
+    ...((q.mios === '1' || q.mios === 'true') && actorId ? { createdById: actorId } : {}),
+    ...(buscar ? { OR: (['folio', 'titulo', 'destinatario'] as const).map((campo) => ({ [campo]: { contains: buscar, mode: 'insensitive' as const } })) } : {}),
+  };
+}
 
 /**
  * Clientes y tickets de la vertiente Servicios viven en `servicio_clientes` / `servicio_tickets` (hilo Servicios).
@@ -44,34 +64,15 @@ export class DocumentosService {
 
   async listar(
     companyId: number | null,
-    q: { destino?: unknown; estado?: unknown; buscar?: unknown; proyectoId?: unknown; clienteFinalId?: unknown; mios?: unknown },
+    q: FiltrosDocumentos & { destino?: unknown; limite?: unknown },
     /** Quien pide la lista: con `mios=1` solo salen los suyos (Documentos › Míos). */
     actorId: number | null = null,
   ) {
-    const company = requireCompanyId(companyId);
     const destino = String(q.destino ?? '').toUpperCase() as DestinoDocumento;
-    const buscar = typeof q.buscar === 'string' ? q.buscar.trim().slice(0, 80) : '';
     const filas = await this.prisma.documento.findMany({
-      where: {
-        companyId: company,
-        deletedAt: null,
-        ...(DESTINOS_DOCUMENTO.includes(destino) ? { destino } : {}),
-        ...(q.estado === 'BORRADOR' || q.estado === 'EMITIDO' ? { estado: q.estado } : {}),
-        ...(Number(q.proyectoId) ? { proyectoId: Number(q.proyectoId) } : {}),
-        ...(Number(q.clienteFinalId) ? { clienteFinalId: Number(q.clienteFinalId) } : {}),
-        ...((q.mios === '1' || q.mios === 'true') && actorId ? { createdById: actorId } : {}),
-        ...(buscar
-          ? {
-              OR: [
-                { folio: { contains: buscar, mode: 'insensitive' as const } },
-                { titulo: { contains: buscar, mode: 'insensitive' as const } },
-                { destinatario: { contains: buscar, mode: 'insensitive' as const } },
-              ],
-            }
-          : {}),
-      },
+      where: { ...filtro(requireCompanyId(companyId), q, actorId), ...(DESTINOS_DOCUMENTO.includes(destino) ? { destino } : {}) },
       orderBy: { updatedAt: 'desc' },
-      take: 100,
+      take: Math.min(Math.max(Number(q.limite) || 100, 1), 1000),
       select: {
         id: true,
         folio: true,
@@ -86,13 +87,34 @@ export class DocumentosService {
         proyecto: { select: { id: true, title: true } },
         clienteFinal: { select: { id: true, nombre: true } },
         servicioClienteId: true,
+        servicioCliente: { select: { nombre: true } },
       },
     });
     const autores = await this.autores(filas.map((f) => f.createdById));
-    return filas.map(({ createdById, ...f }) => ({ ...f, autor: autores.get(createdById) ?? null }));
+    return filas.map(({ createdById, servicioCliente, ...f }) => ({
+      ...f,
+      servicio: servicioCliente?.nombre ?? null,
+      autor: autores.get(createdById) ?? null,
+    }));
   }
 
-  async uno(companyId: number | null, id: number) {
+  /** Cuántos hay de cada destino con los mismos filtros de la lista (menos el destino): los contadores de las pestañas. */
+  async resumen(companyId: number | null, q: FiltrosDocumentos, actorId: number | null) {
+    const { mios: _todos, ...resto } = q;
+    const where = filtro(requireCompanyId(companyId), resto, actorId);
+    const [grupos, mios] = await Promise.all([
+      this.prisma.documento.groupBy({ by: ['destino'], where, _count: { _all: true } }),
+      actorId ? this.prisma.documento.count({ where: { ...where, createdById: actorId } }) : 0,
+    ]);
+    const destinos = Object.fromEntries(DESTINOS_DOCUMENTO.map((d) => [d, grupos.find((g) => g.destino === d)?._count._all ?? 0])) as Record<
+      DestinoDocumento,
+      number
+    >;
+    return { todos: Object.values(destinos).reduce((a, n) => a + n, 0), mios, destinos };
+  }
+
+  /** Con `actor` dice además qué puede hacer con él quien lo abre: de ahí salen los botones. */
+  async uno(companyId: number | null, id: number, actor?: ActorDocumentos) {
     const company = requireCompanyId(companyId);
     const d = await this.prisma.documento.findFirst({
       where: { id, companyId: company, deletedAt: null },
@@ -101,7 +123,14 @@ export class DocumentosService {
     if (!d) throw new NotFoundException('Documento no encontrado');
     const autores = await this.autores([d.createdById]);
     const servicio = d.servicioClienteId ? await nombreServicio(this.prisma, company, d.servicioClienteId, d.servicioTicketId).catch(() => null) : null;
-    return { ...d, autor: autores.get(d.createdById) ?? null, servicio };
+    const suyo = Boolean(actor && puedeCambiarlo(actor, d.createdById));
+    const borrador = d.estado === 'BORRADOR';
+    return {
+      ...d,
+      autor: autores.get(d.createdById) ?? null,
+      servicio,
+      ...(actor ? { acceso: { editar: suyo && borrador, emitir: suyo && borrador, eliminar: suyo && borrador, corregir: suyo && !borrador } } : {}),
+    };
   }
 
   async crear(actor: ActorDocumentos, companyId: number | null, cuerpo: DocumentoEntrada) {
@@ -140,6 +169,30 @@ export class DocumentosService {
     const company = requireCompanyId(companyId);
     await this.borradorPropio(actor, company, id);
     return this.prisma.documento.update({ where: { id }, data: { estado: 'EMITIDO', emitidoAt: new Date() }, select: { id: true, estado: true, emitidoAt: true } });
+  }
+
+  /** Emitido por error (`correcciones/modulos/documento.ts` decide quién y hasta cuándo): queda en `audit_logs` con el motivo. */
+  async regresarABorrador(company: number, id: number, p: { motivo: string; porId: number }) {
+    await this.prisma.$transaction(async (tx) => {
+      const antes = await tx.documento.findFirst({ where: { id, companyId: company, deletedAt: null }, select: { emitidoAt: true } });
+      const { count } = await tx.documento.updateMany({
+        where: { id, companyId: company, deletedAt: null, estado: 'EMITIDO' },
+        data: { estado: 'BORRADOR', emitidoAt: null },
+      });
+      if (!count) throw new BadRequestException('El documento ya no está emitido');
+      await tx.auditLog.create({
+        data: {
+          entityType: 'documento',
+          entityId: id,
+          action: 'emision_deshecha',
+          previousData: { estado: 'EMITIDO', emitidoAt: antes?.emitidoAt?.toISOString() ?? null },
+          changes: { motivo: p.motivo },
+          userId: p.porId,
+          companyId: company,
+          source: 'correccion',
+        },
+      });
+    });
   }
 
   async eliminar(actor: ActorDocumentos, companyId: number | null, id: number) {
@@ -236,7 +289,7 @@ export class DocumentosService {
     const d = await this.prisma.documento.findFirst({ where: { id, companyId: company, deletedAt: null } });
     if (!d) throw new NotFoundException('Documento no encontrado');
     if (d.estado !== 'BORRADOR') throw new BadRequestException('El documento ya se emitió: ya no se cambia. Haz uno nuevo.');
-    if (d.createdById !== actor.id && !actor.isSuperAdmin) throw new ForbiddenException('Solo quien lo hizo puede cambiar este borrador.');
+    if (!puedeCambiarlo(actor, d.createdById)) throw new ForbiddenException('Solo quien lo hizo puede cambiar este borrador.');
     return d;
   }
 

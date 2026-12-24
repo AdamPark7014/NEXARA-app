@@ -7,6 +7,7 @@
  */
 import { buildApiUrl } from "@/lib/api-base";
 import type { EstadoGrabacion, NotasGuardadas } from "@/lib/grabacion-api";
+import type { EstadoMinuta } from "@/lib/meetings-api";
 
 async function pedir<T>(token: string | null, path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(buildApiUrl(path), {
@@ -120,7 +121,12 @@ export type FilaHistorial = {
   contestadaAt: string | null;
   terminadaAt: string | null;
   duracionSeg: number | null;
-  personas: Array<{ nombre: string; rol: RolParticipante; estado: EstadoParticipante }>;
+  /** Si fue la videollamada de una reunión, su título. */
+  reunion?: string | null;
+  minuta?: EstadoMinuta | null;
+  /** Quien mira estuvo en ella (o le sonó). */
+  yo?: boolean;
+  personas: Array<{ userId?: number | null; foto?: string | null; nombre: string; rol: RolParticipante; estado: EstadoParticipante }>;
 };
 
 // ── Personal ─────────────────────────────────────────────────────────
@@ -147,6 +153,8 @@ export const llamadasApi = {
       `/llamadas/reuniones/${meetingId}/videollamada`,
       post({ activa }),
     ),
+  /** «Timbrarle otra vez» a un convocado que no ha entrado. */
+  timbrar: (t: string, meetingId: number, userId: number) => pedir<{ ok: true }>(t, `/llamadas/reuniones/${meetingId}/timbrar`, post({ userId })),
   entrarReunion: (t: string, meetingId: number) => pedir<Llamada>(t, `/llamadas/reuniones/${meetingId}/entrar`, post()),
   /** Una parte (~1 min) del audio mezclado de la llamada, para la minuta. */
   subirParte: (t: string, id: number, parte: number, meta: { inicioMs: number; duracionMs: number }, audio: Blob) => {

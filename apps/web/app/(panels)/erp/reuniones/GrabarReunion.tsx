@@ -1,16 +1,14 @@
 "use client";
 
-import Button from "@/components/ui/Button";
-import InlineAlert from "@/components/ui/InlineAlert";
-import { duracionLegible } from "@/lib/voz-api";
+import { Alert, Field, LinkButton, Segmented, Select, Switch } from "@/components/base";
+import { contar } from "@/lib/plural";
 import { nombreMicrofono } from "@/lib/microfono";
 import { FUENTES_AUDIO, llamadaDisponible } from "@/lib/fuente-audio";
 import { useMotor } from "@/components/reuniones/GrabacionProvider";
 import { AVISO_MS, SILENCIO_MS } from "@/components/reuniones/useMotorGrabacion";
 import NotasEnVivo from "./NotasEnVivo";
-import OndaVoz from "./OndaVoz";
 import TranscripcionEnVivo from "./TranscripcionEnVivo";
-import s from "./reuniones.module.css";
+import s from "./_piezas/tablero.module.css";
 
 /**
  * La junta en curso en la pantalla de Reuniones: «Grabando · 12:34», pausa y «Concluir reunión», el
@@ -47,7 +45,7 @@ export default function GrabarReunion() {
   } = motor;
 
   if (!grabadora.soportado) {
-    return <InlineAlert variant="warning" message="Este navegador no puede grabar audio. Usa Chrome, Edge o Safari actualizados." />;
+    return <Alert tone="warning">Este navegador no puede grabar audio. Usa Chrome, Edge o Safari actualizados.</Alert>;
   }
 
   const minutos = Math.floor(grabadora.transcurrido / 60_000);
@@ -60,89 +58,38 @@ export default function GrabarReunion() {
   const mudo = enVivo && fuente === "mic" && grabadora.silencioMs >= SILENCIO_MS;
   const previaActiva = escuchar && dictado.escuchando;
 
+  // Reloj, pausa y concluir viven en la islita (Adam, 11-12-2026: «quita el panel de arriba»). Aquí solo el audio, el
+  // texto y las notas de la reunión en curso.
   return (
-    <section className={s.rec} aria-label="Audio y texto de la grabación">
-      {/* Reloj, pausa y concluir viven en la islita (Adam, 11-12-2026: «quita el panel de arriba»). Aquí solo el
-          audio, el texto y las notas de la junta en curso. */}
-      <h2 className={s.recTitle} style={{ margin: 0 }}>
-        {sesion.titulo} · audio y texto
-      </h2>
-      <p className={s.recMeta}>
+    <section className={s.seccion} style={{ gap: 14 }} aria-label="Audio y texto de la grabación">
+      <p className={s.pista}>
         {concluyendo
           ? enCola
-            ? `Subiendo lo último de la grabación (${enCola} ${enCola === 1 ? "parte" : "partes"})…`
-            : "Guardando la grabación para escribir la minuta…"
-          : `${etiqueta} · ${minutos} ${minutos === 1 ? "minuto grabado" : "minutos grabados"} · ${minutosEnTexto} ya en texto · sigue grabando aunque cambies de módulo, pestaña o aplicación`}
-        {!concluyendo && enCola > 1 ? ` · ${enCola} partes por subir` : ""}
+            ? `Subiendo lo último de la grabación (${contar(enCola, "parte")}).`
+            : "Guardando la grabación para escribir la minuta."
+          : `${etiqueta} · ${contar(minutos, "minuto grabado", "minutos grabados")}, ${minutosEnTexto} ya en texto. Sigue aunque cambies de módulo, pestaña o aplicación.`}
+        {!concluyendo && enCola > 1 ? ` Faltan ${enCola} partes por subir.` : ""}
       </p>
 
-      {grabadora.micCaido ? (
-        <InlineAlert variant="warning" message="El micrófono se desconectó. Lo estoy reabriendo; lo que ya se grabó está a salvo." />
-      ) : null}
+      {grabadora.micCaido ? <Alert tone="warning">El micrófono se desconectó y se está reabriendo. Lo que ya se grabó está a salvo.</Alert> : null}
       {mudo && !grabadora.micCaido ? (
-        <InlineAlert
-          variant="warning"
-          message={`No te escucho con «${nombreMicrofono(grabadora.microfono?.label)}». Elige otro micrófono o revisa que no esté silenciado.`}
-        />
+        <Alert tone="warning">No se oye nada con «{nombreMicrofono(grabadora.microfono?.label)}». Elige otro micrófono o revisa que no esté silenciado.</Alert>
       ) : null}
-      {grabadora.grabando && !concluyendo && llamadaDisponible() ? (
-        <div className={s.micro} role="radiogroup" aria-label="Qué se graba">
-          <span className={s.fieldLabel} style={{ margin: 0 }}>Qué se graba</span>
-          {FUENTES_AUDIO.map((f) => (
-            <Button
-              key={f.valor}
-              size="sm"
-              variant={fuente === f.valor ? "primary" : "secondary"}
-              role="radio"
-              aria-checked={fuente === f.valor}
-              disabled={cambiandoMic}
-              onClick={() => void cambiarFuente(f.valor)}
-            >
-              {f.etiqueta}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      {fuente !== "mic" && !concluyendo ? (
-        <p className={s.hint} style={{ margin: 0 }}>
-          {fuente === "llamada"
-            ? "Se graba el audio de la pestaña o pantalla que compartiste. Tu micrófono no entra."
-            : "Se graban juntos tu micrófono y el audio de la llamada."}
-        </p>
-      ) : null}
-      {aviso ? <InlineAlert variant="info" message={aviso} /> : null}
-      {grabadora.grabando && !concluyendo && microfonos.length && fuente !== "llamada" ? (
-        <label className={s.micro}>
-          <span className={s.fieldLabel} style={{ margin: 0 }}>Micrófono</span>
-          <select
-            className={s.input}
-            value={grabadora.microfono?.deviceId ?? ""}
-            disabled={cambiandoMic}
-            onChange={(e) => void cambiarMicrofono(e.target.value)}
-            aria-invalid={mudo || undefined}
-          >
-            {!microfonos.some((m) => m.deviceId === grabadora.microfono?.deviceId) ? (
-              <option value={grabadora.microfono?.deviceId ?? ""}>{nombreMicrofono(grabadora.microfono?.label)}</option>
-            ) : null}
-            {microfonos.map((m) => (
-              <option key={m.deviceId} value={m.deviceId}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-
       {sinRed ? (
-        <InlineAlert
-          variant="warning"
-          message={`Sin conexión con el servidor: ${enCola} ${enCola === 1 ? "parte espera" : "partes esperan"} y se suben solas al volver la red. No cierres esta pestaña.`}
-        />
+        <Alert tone="warning">
+          Sin conexión con el servidor: {contar(enCola, "parte espera", "partes esperan")} y se {enCola === 1 ? "sube sola" : "suben solas"} al volver la red.
+          No cierres esta pestaña.
+        </Alert>
       ) : null}
       {grabadora.transcurrido >= AVISO_MS && !concluyendo ? (
-        <InlineAlert variant="warning" message="Faltan menos de 10 minutos para el máximo de 3 horas: al llegar, la reunión se concluye sola." />
+        <Alert tone="warning">Faltan menos de 10 minutos para el máximo de 3 horas. Al llegar, la reunión se concluye sola.</Alert>
       ) : null}
-      {error || grabadora.error ? <InlineAlert variant="danger" message={(grabadora.error ?? error) as string} /> : null}
+      {error || grabadora.error ? (
+        <Alert tone="danger" role="alert">
+          {grabadora.error ?? error}
+        </Alert>
+      ) : null}
+      {aviso ? <Alert tone="info">{aviso}</Alert> : null}
 
       {grabadora.grabando || textos.length ? (
         <TranscripcionEnVivo
@@ -158,24 +105,64 @@ export default function GrabarReunion() {
       <NotasEnVivo notas={notas} grabando={grabadora.grabando && !concluyendo} />
 
       {!concluyendo ? (
-        <div className={s.recFoot}>
-          <div style={{ display: "grid", gap: 6 }}>
-            <p className={s.hint} style={{ margin: 0 }}>
-              {vistaPrevia && dictado.soportado
-                ? "La vista previa usa el reconocimiento de voz de tu navegador; la minuta se hace con el texto de nuestro servidor y el audio se borra en cuanto se transcribe."
-                : "La voz se pasa a texto en nuestro servidor y el audio se borra en cuanto se transcribe."}
-            </p>
-            {dictado.soportado ? (
-              <label className={s.interruptor}>
-                <input type="checkbox" role="switch" checked={vistaPrevia} onChange={(e) => cambiarVistaPrevia(e.target.checked)} />
-                Vista previa del navegador
-              </label>
+        <details className={s.plegable}>
+          <summary>Micrófono y ajustes</summary>
+          <div className={s.campos}>
+            {grabadora.grabando && llamadaDisponible() ? (
+              <Field
+                label="Qué se graba"
+                hint={
+                  fuente === "llamada"
+                    ? "El audio de la pestaña o pantalla que compartiste. Tu micrófono no entra."
+                    : fuente === "ambos"
+                      ? "Tu micrófono y el audio de la llamada, juntos."
+                      : undefined
+                }
+              >
+                <Segmented
+                  items={FUENTES_AUDIO.map((f) => ({ id: f.valor, label: f.etiqueta }))}
+                  value={fuente}
+                  onChange={(f) => {
+                    if (!cambiandoMic) void cambiarFuente(f);
+                  }}
+                  ariaLabel="Qué se graba"
+                />
+              </Field>
             ) : null}
+            {grabadora.grabando && microfonos.length && fuente !== "llamada" ? (
+              <Field label="Micrófono">
+                <Select
+                  value={grabadora.microfono?.deviceId ?? ""}
+                  disabled={cambiandoMic}
+                  onChange={(e) => void cambiarMicrofono(e.target.value)}
+                  aria-invalid={mudo || undefined}
+                >
+                  {!microfonos.some((m) => m.deviceId === grabadora.microfono?.deviceId) ? (
+                    <option value={grabadora.microfono?.deviceId ?? ""}>{nombreMicrofono(grabadora.microfono?.label)}</option>
+                  ) : null}
+                  {microfonos.map((m) => (
+                    <option key={m.deviceId} value={m.deviceId}>
+                      {m.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : null}
+            {dictado.soportado ? (
+              <Switch
+                label="Ver el texto al momento, con el reconocimiento de voz del navegador"
+                checked={vistaPrevia}
+                onChange={(e) => cambiarVistaPrevia(e.target.checked)}
+              />
+            ) : null}
+            <p className={s.pista}>La minuta se hace con el texto de nuestro servidor. El audio se borra en cuanto se transcribe.</p>
           </div>
-          <Button size="sm" variant="ghost" onClick={descartar}>
-            Detener sin concluir
-          </Button>
-        </div>
+        </details>
+      ) : null}
+      {!concluyendo ? (
+        <span>
+          <LinkButton onClick={descartar}>Detener sin concluir</LinkButton>
+        </span>
       ) : null}
     </section>
   );

@@ -25,10 +25,10 @@ export default function NotasEnVivo({ notas, grabando }: { notas: NotasGuardadas
 
   return (
     <div className={s.notas}>
-      <p className={s.notasTitle}>Notas en vivo</p>
+      {grabando ? <h3 className={s.notasTitle}>Notas en vivo</h3> : null}
       {notas.length === 0 ? (
         <p className={s.hint} style={{ margin: 0 }}>
-          {grabando ? "Las primeras notas aparecen a los ~4 minutos de junta." : "Esta reunión no tiene notas por tramo."}
+          {grabando ? "Las primeras notas aparecen a los cuatro minutos, más o menos." : "Esta reunión no tiene notas por tramo."}
         </p>
       ) : (
         <ol className={s.tramos}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOCUMENTO_VACIO, faltaParaGuardar, ligaDe } from "./documentos-api";
+import { DOCUMENTO_VACIO, bloquesDelCuerpo, conSigno, enterEnVineta, faltaParaGuardar, ligaDe } from "./documentos-api";
 import { rutaDelDestino } from "./cotizacion-destino-api";
 import { hoyMexico, textoEntrega } from "./operativo-api";
 
@@ -54,5 +54,29 @@ describe("Cotizaciones: a dónde lleva mandarla", () => {
     expect(rutaDelDestino({ destino: "SERVICIO", servicioClienteId: 3 })).toBe("/erp/servicios");
     expect(rutaDelDestino({ destino: "OPERATIVO", clienteFinalId: 4 })).toBe("/erp/operativo");
     expect(rutaDelDestino({ destino: null })).toBe("/erp/cotizaciones");
+  });
+});
+
+describe("escribir un documento sin saberse los signos", () => {
+  it("Apartado y Viñeta se ponen, se cambian y se quitan", () => {
+    expect(conSigno("Garantía", 3, 3, "## ")).toEqual({ texto: "## Garantía", inicio: 11, fin: 11 });
+    expect(conSigno("## Garantía", 5, 5, "- ").texto).toBe("- Garantía");
+    expect(conSigno("## Garantía", 5, 5, "## ").texto).toBe("Garantía");
+    expect(conSigno("Intro\nuno\n\ndos\nfin", 6, 13, "- ").texto).toBe("Intro\n- uno\n\n- dos\nfin");
+    expect(conSigno("", 0, 0, "- ")).toEqual({ texto: "- ", inicio: 2, fin: 2 });
+  });
+  it("Enter sigue la viñeta y, en una vacía, la termina", () => {
+    expect(enterEnVineta("- uno", 5, 5)).toEqual({ texto: "- uno\n- ", inicio: 8, fin: 8 });
+    expect(enterEnVineta("- uno\n- ", 8, 8)).toEqual({ texto: "- uno\n", inicio: 6, fin: 6 });
+    expect(enterEnVineta("un párrafo", 4, 4)).toBeNull();
+  });
+  it("la hoja lee lo mismo que el PDF", () => {
+    expect(bloquesDelCuerpo("Hola\nqué tal\n\n## Alcance\n- uno\n• dos\nfin")).toEqual([
+      { tipo: "parrafo", texto: "Hola qué tal" },
+      { tipo: "titulo", texto: "Alcance" },
+      { tipo: "vineta", texto: "uno" },
+      { tipo: "vineta", texto: "dos" },
+      { tipo: "parrafo", texto: "fin" },
+    ]);
   });
 });

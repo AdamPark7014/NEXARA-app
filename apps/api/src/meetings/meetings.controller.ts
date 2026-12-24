@@ -15,6 +15,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import type { Response } from 'express';
 import { MeetingsService } from './meetings.service.js';
+import { TableroReunionesService } from './tablero.service.js';
 import { ReunionVisibleGuard } from './visibilidad.js';
 import { ActaIaService } from './acta-ia.service.js';
 import { GrabacionService } from './grabacion.service.js';
@@ -49,6 +50,7 @@ export class MeetingsController {
     private readonly service: MeetingsService,
     private readonly actaIa: ActaIaService,
     private readonly grabacion: GrabacionService,
+    private readonly tableroReuniones: TableroReunionesService,
   ) {}
 
   // ── Rutas literales ───────────────────────────────────────────────────
@@ -81,7 +83,19 @@ export class MeetingsController {
     return this.service.overdueAgreements(companyId, user);
   }
 
+  /** Todos los que siguen abiertos: los propios y los de las reuniones que se pueden ver. */
+  @Get('acuerdos/abiertos')
+  abiertos(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.tableroReuniones.acuerdosAbiertos(user, companyId);
+  }
+
   // ── Reuniones ─────────────────────────────────────────────────────────
+
+  /** Cifras del día, lo que está pasando ahora y la agenda. Literal: va antes que `:id`. */
+  @Get('tablero')
+  tablero(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.tableroReuniones.tablero(user, companyId);
+  }
 
   @Get()
   list(
@@ -116,6 +130,7 @@ export class MeetingsController {
       facilitadorId?: number | null;
       asistentes?: number[];
       deQueEs?: { destino?: string; id?: number | null };
+      avisar?: boolean;
     },
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
@@ -124,8 +139,14 @@ export class MeetingsController {
   }
 
   @Get(':id')
-  get(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
-    return this.service.get(id, companyId);
+  get(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.service.get(id, companyId, user);
+  }
+
+  /** La minuta para leer: todo el que ve la reunión. Grabar, corregir y aprobar van en `/grabaciones-reuniones`. */
+  @Get(':id/minuta')
+  minuta(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+    return this.grabacion.minutaParaLeer(id, companyId);
   }
 
   /**
@@ -170,10 +191,12 @@ export class MeetingsController {
       facilitadorId?: number | null;
       estado?: MeetingStatus;
       deQueEs?: { destino?: string; id?: number | null };
+      avisar?: boolean;
     },
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.update(id, body ?? {}, companyId);
+    return this.service.update(id, body ?? {}, companyId, Number(user?.id) || null);
   }
 
   /** Cierra la junta y guarda la minuta. */
@@ -203,10 +226,11 @@ export class MeetingsController {
   @Put(':id/asistencia')
   attendance(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { asistentes: Array<{ userId: number; asistio?: boolean }> },
+    @Body() body: { asistentes: Array<{ userId: number; asistio?: boolean }>; avisar?: boolean },
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.setAttendance(id, body?.asistentes ?? [], companyId);
+    return this.service.setAttendance(id, body?.asistentes ?? [], companyId, { avisar: body?.avisar === true, actorId: Number(user?.id) || null });
   }
 
   @Put(':id/invitados')
@@ -236,6 +260,17 @@ export class MeetingsController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.service.addAgreement(id, body, companyId, Number(user?.id) || null);
+  }
+
+  /** «Crear actividad» en un acuerdo guardado sin ella. */
+  @Post(':id/acuerdos/:agreementId/actividad')
+  actividadParaAcuerdo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('agreementId', ParseIntPipe) agreementId: number,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.service.actividadParaAcuerdo(id, agreementId, companyId, Number(user?.id) || null);
   }
 
   @Patch(':id/acuerdos/:agreementId')

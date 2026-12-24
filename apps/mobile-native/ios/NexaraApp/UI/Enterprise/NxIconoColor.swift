@@ -28,7 +28,7 @@ enum NxIconoColor {
         "erp-cotizaciones": "cotizaciones", "erp-documentos": "documentos", "erp-ventas": "ventas",
         "erp-servicios": "servicios", "servicios": "servicios", "erp-operativo": "operativo", "operativo": "operativo",
         "comercial": "comercial", "erp-almacen": "almacen", "erp-herramientas": "herramientas",
-        "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "invoicing": "factura", "viatics": "maleta",
+        "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "invoicing": "factura", "erp-control": "control", "viatics": "maleta",
         "erp-pagos-empleados": "pagos", "erp-aprobaciones": "aprobaciones", "supervision": "actividades", "users": "usuarios",
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio": "inicio", "tab-actividades": "actividades", "tab-chat": "chat",
@@ -39,7 +39,7 @@ enum NxIconoColor {
     static let nombres: Set<String> = [
         "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
         "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
-        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial",
+        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial", "control",
     ]
 
     static func tiene(_ clave: String?) -> Bool { clave.map { dibujo($0) != nil } ?? false }
@@ -121,6 +121,8 @@ enum NxIconoColor {
             l(morado, 3, [(6, 18), (6, 15), (6.6, 11.58), (8.34, 8.57), (11, 6.34), (14.26, 5.15), (17.74, 5.15), (21, 6.34), (23.66, 8.57), (25.4, 11.58), (26, 15), (26, 18)]); r(3.5, 15, 6.5, 10, morado, 3); r(22, 15, 6.5, 10, morado, 3); l(teal, 2.2, [(25, 25), (25, 26), (24.1, 28.1), (22, 29), (19, 29)]); c(18, 29, 2, teal)
         case "operativo":
             c(5.5, 26, 2.2, teal); c(10.5, 27, 1.5, teal); c(15, 26, 1.5, teal); c(20, 15, 8, naranja); p(naranja, [(13, 18.5), (27, 18.5), (20, 29)]); c(20, 15, 3.2, .white)
+        case "control":
+            r(3, 4, 26, 24, tinta, 4.5); r(8, 10, 16, 2.4, gris, 1.2); c(13, 11.2, 3.2, teal); r(8, 19.6, 16, 2.4, gris, 1.2); c(20, 20.8, 3.2, amarillo)
         case "comercial":
             l(azul, 3, [(3, 5), (7, 5), (10, 19), (25, 19), (28, 9), (9, 9)]); p(azulCl, [(10.5, 9), (27, 9), (24.6, 17), (12.2, 17)]); c(12, 25, 2.6, naranja); c(23, 25, 2.6, naranja)
         default:

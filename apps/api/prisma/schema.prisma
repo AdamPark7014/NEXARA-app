@@ -8460,8 +8460,13 @@ model MeetingRecording {
   /// Gasto de IA acumulado de esta reunión.
   usdIa       Float     @default(0)
   tokensIa    Int       @default(0)
-  /// Cuándo se confirmaron los acuerdos propuestos (ya no se vuelven a proponer).
+  /// Cuándo se confirmaron los acuerdos propuestos (ya no se vuelven a proponer): la minuta quedó aprobada.
   acuerdosConfirmadosAt DateTime?
+  /// «Aprobar y repartir» (24-12-2026): se reparte a esta hora, 10 s después de aprobar; deshacer la quita.
+  repartirAt    DateTime?
+  /// Lo que se va a repartir (acuerdos revisados, si va el correo) y, ya repartida, el resultado.
+  reparto       Json?
+  aprobadaPorId Int?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
