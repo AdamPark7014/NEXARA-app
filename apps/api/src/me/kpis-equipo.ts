@@ -1904,9 +1904,9 @@ function sumaTotales(
   const noOk = jornadas.filter((j) => j.uniformeOk === false).length;
   const minutosLaborados = conJornada.reduce((s, d) => s + d.minutosLaborados, 0);
   const minutosProductivos = conJornada.reduce((s, d) => s + d.minutosProductivos, 0);
-  // Un día sin decisión, o rechazado, no aporta minutos pagables. Pendiente es solo lo
-  // que nadie ha mirado: lo rechazado ya se miró y la respuesta fue que no.
-  const pendientes = conJornada.filter((d) => (d.minutosExtra ?? 0) > 0 && d.extraEstado == null);
+  // Un día sin decisión, o rechazado, no aporta minutos pagables. Pendiente es lo que nadie ha mirado y lo que se
+  // regresó a pendiente (fila PENDIENTE); lo rechazado ya se miró y la respuesta fue que no.
+  const pendientes = conJornada.filter((d) => (d.minutosExtra ?? 0) > 0 && (d.extraEstado ?? 'PENDIENTE') === 'PENDIENTE');
   // Asistencia puntual: cada día laborable que debía checar cuenta; los sin checada, como no.
   const laborablesConJornada = conJornada.filter((d) => d.laborable);
   const esperados = laborablesConJornada.length + dias.filter((d) => d.sinChecada).length;

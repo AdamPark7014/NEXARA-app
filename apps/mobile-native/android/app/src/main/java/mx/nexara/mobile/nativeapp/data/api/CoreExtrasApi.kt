@@ -31,6 +31,10 @@ interface CoreExtrasApi {
         @Query("hasta") hasta: String,
     ): KpisEquipoDto
 
+    /** El jefe decide el tiempo extra de un día. A la nómina solo llega lo aprobado. */
+    @retrofit2.http.POST("me/kpis/horas-extra")
+    suspend fun decidirHorasExtra(@retrofit2.http.Body body: DecidirExtraBody)
+
     @GET("proyectos")
     suspend fun proyectos(): List<ProyectoResumenDto>
 
@@ -180,7 +184,20 @@ data class KpiPersonaFilaDto(
      * (`KpisEquipoRules.confianza`). `Any?` para aceptar las dos formas sin tumbar la respuesta.
      */
     val confianza: Any? = null,
+    /** Los días de tiempo extra que quien mira puede decidir. Una API anterior no lo manda. */
+    val extraPorDecidir: List<KpiExtraPorDecidirDto>? = null,
 )
+
+data class KpiExtraPorDecidirDto(
+    /** `AAAA-MM-DD`. */
+    val fecha: String? = null,
+    val minutos: Int? = null,
+    val entrada: String? = null,
+    val salida: String? = null,
+)
+
+/** `estado` = `APROBADO` · `RECHAZADO`; `minutos` = lo que se autoriza (o lo que se rechazó). */
+data class DecidirExtraBody(val userId: Long, val fecha: String, val minutos: Int, val estado: String)
 
 data class KpiPersonaDto(
     val id: Long? = null,

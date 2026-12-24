@@ -417,6 +417,14 @@ struct KpiHorarioRef: Decodable, Hashable {
     }
 }
 
+/// Un día de tiempo extra que espera decisión (`fecha` en `AAAA-MM-DD`).
+struct KpiExtraPorDecidir: Decodable, Hashable {
+    var fecha: String?
+    var minutos: Int?
+    var entrada: String?
+    var salida: String?
+}
+
 struct KpiPersonaFila: Decodable, Identifiable, Hashable {
     var persona: KpiPersonaRef?
     var horario: KpiHorarioRef?
@@ -426,10 +434,12 @@ struct KpiPersonaFila: Decodable, Identifiable, Hashable {
     /// Confianza del índice si el API ya la manda por persona (`alta` · `media` · `baja`, o
     /// un objeto con `nivel`). Mientras no, las reglas la calculan como la web.
     var confianza: KpiTextoFlexible?
+    /// Los días de tiempo extra que quien mira puede decidir. Una API anterior no lo manda.
+    var extraPorDecidir: [KpiExtraPorDecidir] = []
 
     var id: Int { persona?.id ?? 0 }
 
-    private enum CodingKeys: String, CodingKey { case persona, horario, totales, semaforo, motivos, confianza }
+    private enum CodingKeys: String, CodingKey { case persona, horario, totales, semaforo, motivos, confianza, extraPorDecidir }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -439,6 +449,7 @@ struct KpiPersonaFila: Decodable, Identifiable, Hashable {
         semaforo = (try? c.decode(String.self, forKey: .semaforo)) ?? "sin_datos"
         motivos = (try? c.decode([String].self, forKey: .motivos)) ?? []
         confianza = try? c.decode(KpiTextoFlexible.self, forKey: .confianza)
+        extraPorDecidir = (try? c.decode([KpiExtraPorDecidir].self, forKey: .extraPorDecidir)) ?? []
     }
 }
 
@@ -1023,6 +1034,21 @@ final class CoreExtrasRepository {
         } catch {
             throw ApiError.decoding(error)
         }
+    }
+
+    private struct DecisionDeExtra: Encodable {
+        let userId: Int
+        let fecha: String
+        let minutos: Int
+        let estado: String
+    }
+
+    /// El jefe decide el tiempo extra de un día. `minutos` = lo que se autoriza (o lo que se rechazó).
+    func decidirHorasExtra(userId: Int, fecha: String, minutos: Int, aprobar: Bool) async throws {
+        _ = try await api.postJSON(
+            "me/kpis/horas-extra",
+            body: DecisionDeExtra(userId: userId, fecha: fecha, minutos: minutos, estado: aprobar ? "APROBADO" : "RECHAZADO")
+        )
     }
 
     /// `GET proyectos`.

@@ -17,6 +17,7 @@ struct KpisEquipoView: View {
     /// 0 = el periodo en curso; 1 = el anterior; 2 = el de antes…
     @State private var atras = 0
     @State private var consulta = ""
+    @State private var extra: ExtraPorAbrir?
 
     private var periodo: DesempenoPeriodo { DesempenoPeriodo(rango: rango, atras: atras) }
 
@@ -26,6 +27,7 @@ struct KpisEquipoView: View {
         let totalPersonas = datos?.personas.count ?? 0
         let porCumplimiento = KpisEquipoRules.ordenaPorCumplimiento(datos?.personas ?? [])
         let periodoActual = periodo
+        let extraPorDecidir = HorasExtraRules.cuantos(HorasExtraRules.pendientes(datos?.personas ?? []))
         VStack(spacing: 0) {
             cabeceraFija(periodoActual)
             ScrollView {
@@ -44,6 +46,10 @@ struct KpisEquipoView: View {
 
                     if let datos {
                         ResumenDelEquipo(datos: datos)
+
+                        if extraPorDecidir > 0 {
+                            NxSecondaryButton(HorasExtraRules.boton(extraPorDecidir), fullWidth: true) { extra = ExtraPorAbrir(persona: nil) }
+                        }
 
                         if totalPersonas > 6 {
                             NxSearchField(text: $consulta, placeholder: "Buscar a alguien del equipo")
@@ -73,7 +79,11 @@ struct KpisEquipoView: View {
                             }
                         } else {
                             NxAgrupadaLista(personas) { fila in
-                                TarjetaDePersonaKpi(fila: fila) { Task { await cargar() } }
+                                TarjetaDePersonaKpi(
+                                    fila: fila,
+                                    onCorregido: { Task { await cargar() } },
+                                    onAprobarExtra: { extra = ExtraPorAbrir(persona: fila.id) }
+                                )
                             }
                         }
 
@@ -90,6 +100,12 @@ struct KpisEquipoView: View {
             .refreshable { await cargar() }
         }
         .nxScreenBackground()
+        .sheet(item: $extra) { e in
+            HorasExtraHoja(filas: datos?.personas ?? [], solo: e.persona) { cambio in
+                extra = nil
+                if cambio { Task { await cargar() } }
+            }
+        }
         .task(id: "\(rango.rawValue)-\(atras)") {
             // Cambiar de periodo es pedir otra cosa, no refrescar la misma: se
             // descarta lo anterior para que no se lea como si fuera del nuevo.
@@ -360,10 +376,12 @@ private struct FilasDeDatosKpi: View {
 private struct TarjetaDePersonaKpi: View {
     let fila: KpiPersonaFila
     let onCorregido: () -> Void
+    let onAprobarExtra: () -> Void
     @State private var abierta = false
 
     var body: some View {
         let semaforo = CoreExtrasSemaforo(fila.semaforo)
+        let porDecidir = HorasExtraRules.cuantos(HorasExtraRules.pendientes([fila]))
         let nombre = fila.persona?.nombre.nilSiVacio ?? "Sin nombre"
         let totales = fila.totales
         let conIndice = totales?.traeCumplimiento == true
@@ -426,6 +444,9 @@ private struct TarjetaDePersonaKpi: View {
                         etiqueta: "Tiempo extra",
                         valor: "\(KpisEquipoRules.horas(totales?.minutosExtra)) · \(KpisEquipoRules.extraPie(totales))"
                     )
+                    if porDecidir > 0 {
+                        NxSecondaryButton(HorasExtraRules.boton(porDecidir), fullWidth: true) { onAprobarExtra() }
+                    }
                     if let id = fila.persona?.id, (totales?.minutosExtra ?? 0) > 0 {
                         CorregirBoton(
                             modulo: .extra,
@@ -622,7 +643,7 @@ private struct SupuestosKpi: View {
 /// cual. Sin ellos (un API anterior), se calculan aquí con los mismos cortes y la confianza
 /// de la web (provisional con menos de 10 entregas).
 enum KpisEquipoRules {
-    static let limite = "Aprobar horas extra y descargar el Excel se hace desde la computadora. Aquí puedes regresar a pendiente una que se decidió por error."
+    static let limite = "El Excel se descarga desde la computadora. Un extra que se decidió por error se regresa a pendiente en la tarjeta de la persona."
     /// La nota de la web bajo la lectura: el índice ayuda, no decide.
     static let notaIndice = "El número lo calcula el sistema con reglas fijas. Es una ayuda para el jefe: ninguna decisión de pago o sanción sale sola de aquí."
 

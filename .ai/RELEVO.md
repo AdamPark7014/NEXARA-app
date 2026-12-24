@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 06:14 México (12:14 UTC) · Horas extra: se aprueban desde Android e iPhone, y lo regresado a pendiente vuelve a contar** (hilo «Igualar la app con la web»).
+  - Desempeño en las dos apps: «Aprobar horas extra · 3 días» abre una hoja con todo el equipo; cada día trae entrada, salida y lo que salió, se ajusta de 15 en 15 minutos, y se aprueba o rechaza. Si una persona tiene varios días, se aprueban juntos. También desde la tarjeta de cada quien.
+  - API: `GET me/kpis/equipo` suma `extraPorDecidir` por persona, solo con lo que quien mira puede decidir (nadie lo suyo; Recursos Humanos solo a quien le reporta; una jornada abierta todavía no). Sin migración. Con el servidor de antes, las apps no enseñan el botón.
+  - Falla corregida (web y apps): un día que se regresaba a pendiente con «Corregir» dejaba de contar como pendiente en Desempeño y en la prenómina.
+  - Probado: 988 pruebas de la API, 3 reglas gemelas por plataforma y recorrido local con dirección, Luis, David, RH y campo. Sin probar en teléfono real.
+  - Plataformas: Web hecho (total corregido; ya aprobaba) · API hecho · Android hecho · iOS hecho (compila en CI).
 - **2026-12-24 06:08 México (12:08 UTC) · Clientes finales, ventas y tareas completos en Android e iPhone** (hilo «Igualar la app con la web»).
   - Operativo en el teléfono ya hace lo de la web: ficha del cliente final (llamar, datos, ventas, cotizaciones, documentos), alta con aviso de repetido, edición, archivar y reactivar; «Nueva venta» y «Nueva tarea» con responsable; abiertas/terminadas y vigentes/archivados; cada tarjeta abre su actividad.
   - Probado: 9 reglas gemelas por plataforma, y contra la API local alta, repetido, parecidos, editar, venta, tarea, archivar y reactivar. Sin probar en teléfono real.

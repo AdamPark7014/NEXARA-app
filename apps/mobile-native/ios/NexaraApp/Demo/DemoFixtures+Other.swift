@@ -544,6 +544,11 @@ extension DemoStore {
         return (nivel, motivos)
     }
 
+    /// Cuadra con `minutosExtraPendientes` y `diasExtraPendientes` de los totales.
+    func kpiExtraPorDecidir(_ c: DemoKpiCuenta, hasta: String) -> [DemoJSON] {
+        c.extra > 0 ? [dj(["fecha": hasta, "minutos": c.extra - c.extra / 2])] : []
+    }
+
     func kpiTotalesJSON(_ c: DemoKpiCuenta, referenciaRitmo: Double?) -> DemoJSON {
         let cumplimiento = kpiCumplimiento(c, referenciaRitmo: referenciaRitmo)
         return dj([
@@ -656,6 +661,7 @@ extension DemoStore {
                 "totales": kpiTotalesJSON(item.cuenta, referenciaRitmo: referencia),
                 "semaforo": semaforo.semaforo,
                 "motivos": semaforo.motivos,
+                "extraPorDecidir": kpiExtraPorDecidir(item.cuenta, hasta: hasta),
             ]))
         }
         let semaforoEquipo = kpiSemaforoDelIndice(

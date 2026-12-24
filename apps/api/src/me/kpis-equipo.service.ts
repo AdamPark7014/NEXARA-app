@@ -5,7 +5,7 @@ import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { workDateColumn, workDateKey, workDayEnd, workDayStart, parseWorkDate } from '../common/time/workday.js';
 import { esMultiDia, periodoDeActividad } from '../activities/actividad-periodo.js';
-import { tiposVisibles } from './equipo-alcance.js';
+import { esDireccion, tiposVisibles } from './equipo-alcance.js';
 import { estatusCerrado, estatusNoCumplida, estimadoParaKpi, minutosPlanDeHoras, tiemposReales } from './pizarra-kpi.js';
 import { minutosTrabajados } from '../activities/sessions/sesiones-trabajo.js';
 import { TeamBoardService } from './team-board.service.js';
@@ -90,7 +90,12 @@ export type KpiPersonaFila = {
   dias?: DiaKpi[];
   /** Los días laborables (y los que trabajó aunque no lo fueran), compactos, para la tabla de actividad por día. */
   actividadPorDia?: ActividadDelDiaFila[];
+  /** Los días con tiempo extra que quien mira puede decidir. Vacío: nada pendiente o no le toca. */
+  extraPorDecidir?: ExtraPorDecidir[];
 };
+
+/** Un día de tiempo extra que espera decisión; las horas de entrada y salida ayudan a decidir. */
+export type ExtraPorDecidir = { fecha: string; minutos: number; entrada: string | null; salida: string | null };
 
 /** Un día de una persona en la tabla «Actividad por día». */
 export type ActividadDelDiaFila = {
@@ -290,7 +295,11 @@ export class KpisEquipoService {
     const referencia = referenciasDelEquipo(calculadas.map((c) => c.totales));
     const personas = calculadas.map(({ u, d, dias, totales }): KpiPersonaFila => {
       const t = conReferencia(totales, referencia);
-      const base = { ...fila(u, d.horario, t), actividadPorDia: actividadPorDiaDe(dias) };
+      const base = {
+        ...fila(u, d.horario, t),
+        actividadPorDia: actividadPorDiaDe(dias),
+        extraPorDecidir: decideExtraDe(viewer, u, scoped) ? extraPorDecidirDe(dias) : [],
+      };
       return opciones.conDias ? { ...base, dias } : base;
     });
 
@@ -1245,6 +1254,32 @@ export class KpisEquipoService {
     }
     return out;
   }
+}
+
+/**
+ * Quién decide el tiempo extra de quién, para no ofrecer un botón que `HorasExtraService` va a rechazar: nadie el suyo, y
+ * Recursos Humanos solo el de quien le reporta (Adam, 29-10 y 30-11-2026).
+ */
+export function decideExtraDe(viewer: Viewer, persona: ScopedPersona, gente: readonly ScopedPersona[]): boolean {
+  if (persona.id === viewer.id) return false;
+  if (esDireccion(viewer) || viewer.roleKey !== 'rh') return true;
+  const jefeDe = new Map(gente.map((g) => [g.id, g.managerId ?? null]));
+  const vistos = new Set<number>([persona.id]);
+  let jefe = persona.managerId ?? null;
+  while (jefe != null && !vistos.has(jefe)) {
+    if (jefe === viewer.id) return true;
+    vistos.add(jefe);
+    jefe = jefeDe.get(jefe) ?? null;
+  }
+  return false;
+}
+
+/** Del más reciente al más viejo. Una jornada que sigue abierta todavía no se decide: aún está sumando. */
+export function extraPorDecidirDe(dias: readonly DiaKpi[]): ExtraPorDecidir[] {
+  return dias
+    .filter((d) => !d.abierta && (d.minutosExtra ?? 0) > 0 && (d.extraEstado ?? 'PENDIENTE') === 'PENDIENTE')
+    .map((d) => ({ fecha: d.fecha, minutos: d.minutosExtra ?? 0, entrada: d.entrada, salida: d.salida }))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 
 /** Plan de una persona en una actividad: su `horasPlan` si se lo pusieron, si no el estimado de la actividad. */

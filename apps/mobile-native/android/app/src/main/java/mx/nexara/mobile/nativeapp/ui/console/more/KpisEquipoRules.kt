@@ -785,12 +785,4 @@ object KpisEquipoRules {
     /** La nota de la web bajo la lectura: el índice ayuda, no decide. */
     const val NOTA_INDICE =
         "El número lo calcula el sistema con reglas fijas. Es una ayuda para el jefe: ninguna decisión de pago o sanción sale sola de aquí."
-
-    /**
-     * Lo que esta pantalla NO hace y la web sí, dicho sin rodeos. Nada de
-     * «disponible pronto»: el Excel y la aprobación de horas extra se firman en
-     * la computadora y punto.
-     */
-    const val LIMITE =
-        "Aprobar horas extra y descargar el Excel se hace desde la computadora. Aquí puedes regresar a pendiente una que se decidió por error."
 }

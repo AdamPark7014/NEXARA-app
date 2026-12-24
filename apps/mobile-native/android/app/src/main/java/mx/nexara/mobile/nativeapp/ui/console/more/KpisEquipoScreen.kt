@@ -43,6 +43,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 
@@ -65,6 +66,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     val rango by vm.rango.collectAsState()
     val consulta by vm.consulta.collectAsState()
+    val extra by vm.extra.collectAsState()
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
@@ -73,6 +75,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
         KpisEquipoRules.ordenar(KpisEquipoRules.filtrar(datos?.personas.orEmpty(), consulta))
     }
     val totalPersonas = datos?.personas?.size ?: 0
+    val extraPorDecidir = remember(datos) { HorasExtraRules.cuantos(HorasExtraRules.pendientes(datos?.personas)) }
 
     NxScreenScaffold(
         isRefreshing = state.refrescando,
@@ -118,6 +121,12 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
             if (datos != null) {
                 item(key = "equipo") { ResumenDelEquipo(datos) }
 
+                if (extraPorDecidir > 0) {
+                    item(key = "extra") {
+                        NxSecondaryButton(text = HorasExtraRules.boton(extraPorDecidir), onClick = { vm.abrirExtra() }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+
                 if (totalPersonas > 6) {
                     item(key = "buscar") {
                         NxSearchField(
@@ -156,7 +165,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
                     }
                 } else {
                     items(personas, key = { it.persona?.id ?: it.hashCode().toLong() }) { fila ->
-                        TarjetaDePersona(fila, onCorregido = vm::refrescar)
+                        TarjetaDePersona(fila, onCorregido = vm::refrescar, onAprobarExtra = vm::abrirExtra)
                     }
                 }
 
@@ -171,6 +180,16 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
             }
 
         }
+    }
+
+    if (extra.abierta) {
+        HojaHorasExtra(
+            personas = HorasExtraRules.pendientes(datos?.personas, extra.decididos, extra.solo),
+            state = extra,
+            onDecidir = { p, d, min, aprobar -> vm.decidirExtra(p, d, min, aprobar) },
+            onAprobarTodo = { vm.aprobarTodo(it) },
+            onCerrar = vm::cerrarExtra,
+        )
     }
 }
 
@@ -220,7 +239,7 @@ private fun ResumenDelEquipo(datos: mx.nexara.mobile.nativeapp.data.api.KpisEqui
  * color.
  */
 @Composable
-private fun TarjetaDePersona(fila: KpiPersonaFilaDto, onCorregido: () -> Unit) {
+private fun TarjetaDePersona(fila: KpiPersonaFilaDto, onCorregido: () -> Unit, onAprobarExtra: (Long) -> Unit) {
     var abierta by rememberSaveable(fila.persona?.id) { mutableStateOf(false) }
     // El chip sigue al índice que se ve (corte 90/75); el semáforo general se explica al abrir.
     val semaforo = KpisEquipoRules.semaforoPersona(fila)
@@ -287,6 +306,10 @@ private fun TarjetaDePersona(fila: KpiPersonaFilaDto, onCorregido: () -> Unit) {
                 }
                 DetalleLinea("Tiempo extra", "${KpisEquipoRules.horas(totales?.minutosExtra)} · ${KpisEquipoRules.extraPie(totales)}")
                 val personaId = fila.persona?.id
+                val porDecidir = HorasExtraRules.cuantos(HorasExtraRules.pendientes(listOf(fila)))
+                if (personaId != null && porDecidir > 0) {
+                    NxSecondaryButton(text = HorasExtraRules.boton(porDecidir), onClick = { onAprobarExtra(personaId) }, modifier = Modifier.fillMaxWidth())
+                }
                 if (personaId != null && (totales?.minutosExtra ?: 0) > 0) {
                     CorregirBoton(
                         modulo = ModuloCorreccion.EXTRA,

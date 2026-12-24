@@ -382,6 +382,7 @@ extension DemoStore {
         case "pedidos-compra":
             return reply(routePedidosCompra(method: method))
         case "kpis":
+            if method == "POST" { return empty() }
             let range = ConsoleHelpersFallback.range(query)
             return reply(fxKpis(desde: range.desde, hasta: range.hasta))
         case "activities":

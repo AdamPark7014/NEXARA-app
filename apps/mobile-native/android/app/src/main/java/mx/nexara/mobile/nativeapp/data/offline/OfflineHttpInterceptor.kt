@@ -196,6 +196,8 @@ class OfflineHttpInterceptor(
             "/operativo/prospectos/",
             // Clientes finales: el servidor dice si ya existe; encolado, saldría repetido o rechazado sin que nadie lo vea.
             "/operativo/clientes",
+            // Horas extra: es dinero, y puede haberlo decidido alguien más o estar ya pagado.
+            "/me/kpis/horas-extra",
             // El plan de mañana y el cierre del día: se mandan ya revisados o se dice que no hay señal.
             "/supervision",
         )

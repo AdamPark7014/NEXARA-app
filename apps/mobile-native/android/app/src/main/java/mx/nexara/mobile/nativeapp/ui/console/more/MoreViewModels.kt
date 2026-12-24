@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.KpiExtraPorDecidirDto
 import mx.nexara.mobile.nativeapp.data.api.KpisEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
@@ -143,7 +144,58 @@ class KpisEquipoViewModel(app: Application) : CargaViewModel<KpisEquipoDto>(app)
 
     fun descripcionRango(hoy: LocalDate = NxReloj.hoy()): String =
         BoardRange.descripcion(_rango.value, hoy)
+
+    // ── Horas extra por aprobar
+
+    private val _extra = MutableStateFlow(HorasExtraUiState())
+    val extra: StateFlow<HorasExtraUiState> = _extra
+
+    /** `persona` null = todo el equipo. */
+    fun abrirExtra(persona: Long? = null) { _extra.value = HorasExtraUiState(abierta = true, solo = persona) }
+
+    /** Al cerrar se vuelven a leer los totales, una sola vez aunque se hayan decidido diez días. */
+    fun cerrarExtra() {
+        val cambio = _extra.value.decididos.isNotEmpty()
+        _extra.update { it.copy(abierta = false) }
+        if (cambio) refrescar()
+    }
+
+    fun decidirExtra(p: HorasExtraRules.Persona, d: KpiExtraPorDecidirDto, minutos: Int, aprobar: Boolean) =
+        mandarExtra(p, listOf(d to minutos), aprobar)
+
+    fun aprobarTodo(p: HorasExtraRules.Persona) =
+        mandarExtra(p, p.dias.map { it to HorasExtraRules.porOmision(it.minutos ?: 0) }, aprobar = true)
+
+    /** Uno por uno: si el tercero falla, los dos primeros ya quedaron y la hoja lo enseña. */
+    private fun mandarExtra(p: HorasExtraRules.Persona, dias: List<Pair<KpiExtraPorDecidirDto, Int>>, aprobar: Boolean) {
+        if (_extra.value.ocupado != null) return
+        viewModelScope.launch {
+            try {
+                for ((d, minutos) in dias) {
+                    val fecha = d.fecha ?: continue
+                    val clave = HorasExtraRules.clave(p.id, fecha)
+                    _extra.update { it.copy(ocupado = clave, error = null, hecho = null) }
+                    repo.decidirHorasExtra(p.id, fecha, minutos, aprobar)
+                    _extra.update { it.copy(decididos = it.decididos + clave, hecho = HorasExtraRules.hecho(p.nombre, fecha, minutos, aprobar)) }
+                }
+            } catch (e: Throwable) {
+                _extra.update { it.copy(error = e.toUserMessage("No se pudo guardar la decisión")) }
+            }
+            _extra.update { it.copy(ocupado = null) }
+        }
+    }
 }
+
+data class HorasExtraUiState(
+    val abierta: Boolean = false,
+    val solo: Long? = null,
+    /** Los días que ya se decidieron en esta hoja (`HorasExtraRules.clave`): dejan de salir sin volver a pedir todo. */
+    val decididos: Set<String> = emptySet(),
+    /** El día que se está guardando. */
+    val ocupado: String? = null,
+    val error: String? = null,
+    val hecho: String? = null,
+)
 
 // ── Proyectos ────────────────────────────────────────────────────────────────
 

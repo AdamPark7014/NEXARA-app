@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CoreExtrasApi
+import mx.nexara.mobile.nativeapp.data.api.DecidirExtraBody
 import mx.nexara.mobile.nativeapp.data.api.KpisEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.data.api.CambiarEstadoProyectoRequest
@@ -34,6 +35,10 @@ class CoreExtrasRepository(context: Context) {
 
     suspend fun kpisEquipo(desde: String, hasta: String): KpisEquipoDto =
         withContext(Dispatchers.IO) { api.kpisEquipo(desde, hasta) }
+
+    suspend fun decidirHorasExtra(userId: Long, fecha: String, minutos: Int, aprobar: Boolean) = withContext(Dispatchers.IO) {
+        api.decidirHorasExtra(DecidirExtraBody(userId, fecha, minutos, if (aprobar) "APROBADO" else "RECHAZADO"))
+    }
 
     suspend fun proyectos(): List<ProyectoResumenDto> =
         withContext(Dispatchers.IO) { api.proyectos() }
