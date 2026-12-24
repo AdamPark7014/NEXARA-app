@@ -16,14 +16,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,8 +70,12 @@ fun ProyectosScreen(
     /** «Archivo» en la barra: lo vencido, que se ve y se reactiva (Adam, 18-12-2026). */
     onArchivo: (() -> Unit)? = null,
 ) {
-    if (onArchivo != null) mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones {
-        mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonArchivo(onArchivo)
+    var nuevo by rememberSaveable { mutableStateOf(false) }
+    if (onArchivo != null || vm.puedeCrear) mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones {
+        onArchivo?.let { mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonArchivo(it) }
+        if (vm.puedeCrear) {
+            IconButton(onClick = { nuevo = true }) { Icon(Icons.Default.Add, contentDescription = "Nuevo proyecto", tint = NxTheme.acentoTexto) }
+        }
     }
     val state by vm.state.collectAsState()
     val filtro by vm.filtro.collectAsState()
@@ -83,6 +94,18 @@ fun ProyectosScreen(
     }
     val conteos = remember(delCliente) { ProyectosRules.conteos(delCliente) }
     val clientes = remember(todos) { ProyectosRules.clientes(todos) }
+
+    if (nuevo) {
+        NuevoProyectoHoja(
+            clienteServicioId = cliente?.id,
+            onCreado = { id ->
+                nuevo = false
+                vm.refrescar()
+                onOpenProyecto(id)
+            },
+            onCerrar = { nuevo = false },
+        )
+    }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
@@ -202,6 +225,8 @@ fun ProyectosScreen(
                             NxEmptyState(
                                 title = "Sin proyectos",
                                 subtitle = "Cuando haya proyectos con tu equipo, aquí ves su avance.",
+                                actionLabel = if (vm.puedeCrear) "Nuevo proyecto" else null,
+                                onAction = { nuevo = true },
                                 icon = IconosModulo.Proyectos,
                             )
                         } else if (consulta.isNotBlank()) {

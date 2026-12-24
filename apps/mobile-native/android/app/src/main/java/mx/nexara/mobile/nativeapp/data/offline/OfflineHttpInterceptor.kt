@@ -140,6 +140,8 @@ class OfflineHttpInterceptor(
         private val SOLO_EN_LINEA = listOf(
             // Pedir una compra: encolada, saldría horas después o dos veces.
             "/me/pedidos-compra",
+            // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió.
+            "/api/proyectos/",
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
             // Reprogramar en lote: la respuesta dice cuáles no se pudieron; encolado, la pantalla no sabría.
             "/no-cumplidas/reprogramar-lote",

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButton
@@ -142,6 +143,9 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Lo que devolvió «Editar el plan»: la ficha se pinta con eso, sin otra vuelta al servidor. */
+    fun actualizado(p: ProyectoDetalleDto) = _state.update { it.copy(proyecto = p) }
+
     fun cambiarEstado(id: Long, estado: String, motivo: String?, fechaDeEntrega: String? = null) {
         if (_state.value.cambiando) return
         _state.update { it.copy(cambiando = true, errorCambio = null) }
@@ -180,6 +184,9 @@ fun ProyectoDetalleScreen(
     /** «Asignar <paso>» abierto (levantamiento, planos…), o null. */
     var pasoAsignando by remember { mutableStateOf<String?>(null) }
     var nuevaActividad by remember { mutableStateOf(false) }
+    /** «Editar el plan» abierto: entero o en un solo grupo (como la página del proyecto en la web). */
+    var editando by rememberSaveable { mutableStateOf(false) }
+    var seccionAEditar by rememberSaveable { mutableStateOf<EdicionProyectoRules.Seccion?>(null) }
     val hoy = remember { NxFormat.hoyMexico().toString() }
     val hoyFecha = remember { NxFormat.hoyMexico() }
 
@@ -230,6 +237,15 @@ fun ProyectoDetalleScreen(
         )
     }
 
+    state.proyecto?.takeIf { editando }?.let { p ->
+        EdicionProyectoHoja(
+            proyecto = p,
+            seccion = seccionAEditar,
+            onCambio = vm::actualizado,
+            onCerrar = { editando = false },
+        )
+    }
+
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = { vm.cargar(proyectoId, refresco = true) }) {
         val p = state.proyecto
         LazyColumn(
@@ -246,6 +262,8 @@ fun ProyectoDetalleScreen(
                     val secciones = ProyectoDetalleRules.secciones(p)
                     val gestiona = ProyectoDetalleRules.gestiona(p)
                     val veDinero = ProyectoDetalleRules.veDinero(p)
+                    // Editar pide lo mismo que cambiar el estado, y además llevar el proyecto.
+                    val puedeEditar = vm.puedeCambiarEstado && gestiona
                     val seccion = secciones.firstOrNull { it.name == seccionNombre } ?: ProyectoDetalleRules.Seccion.RESUMEN
                     item(key = "cabecera") {
                         Cabecera(
@@ -255,6 +273,7 @@ fun ProyectoDetalleScreen(
                             ocupado = state.cambiando,
                             error = state.errorCambio,
                             onAccion = { accionPedida = it },
+                            onEditar = if (puedeEditar) ({ seccionAEditar = null; editando = true }) else null,
                         )
                     }
                     ProyectoDetalleRules.siguientePaso(p)?.takeIf { gestiona }?.let { paso ->
@@ -311,7 +330,16 @@ fun ProyectoDetalleScreen(
                         !state.expediente?.disenos.isNullOrEmpty()
                     if (ProyectoDetalleRules.conteo(p, seccion) == 0 && !conDisenos) {
                         item(key = "vacio-${seccion.name}") {
-                            MoreTarjeta { Text(ProyectoDetalleRules.vacio(seccion), fontSize = 14.sp, color = NxUi.Fg2) }
+                            MoreTarjeta {
+                                Text(ProyectoDetalleRules.vacio(seccion), fontSize = 14.sp, color = NxUi.Fg2)
+                                EdicionProyectoRules.seccionDe(seccion)?.takeIf { puedeEditar }?.let { s ->
+                                    NxSecondaryButton(
+                                        text = s.agregar,
+                                        onClick = { seccionAEditar = s; editando = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
                         }
                     }
                     when (seccion) {
@@ -517,6 +545,8 @@ private fun Cabecera(
     ocupado: Boolean,
     error: String?,
     onAccion: (ProyectoDetalleRules.AccionDeEstado) -> Unit,
+    /** «Editar el plan»; `null` = quien mira no lo lleva. */
+    onEditar: (() -> Unit)? = null,
 ) {
     MoreTarjeta {
         val principal = ProyectoDetalleRules.accionPrincipal(acciones)
@@ -551,6 +581,9 @@ private fun Cabecera(
         val quien = listOfNotNull(p.responsable?.nombre?.let { "$it · Responsable" }, p.client?.name)
         quien.forEach { Text(it, fontSize = 14.sp, color = NxUi.Fg2) }
         principal?.let { a -> NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado) }
+        onEditar?.let {
+            NxSecondaryButton(text = "Editar el plan", onClick = it, icon = Icons.Outlined.Edit, modifier = Modifier.fillMaxWidth())
+        }
         error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
         if (ProyectoDetalleRules.tieneCronologia(p.milestones)) {
             Cronologia(ProyectoDetalleRules.cronologia(p.milestones, hoy, ProyectoDetalleRules.cerrado(p.status)))

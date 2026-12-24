@@ -198,14 +198,17 @@ final class ActivityAdjuntosRepository {
     /// (security-scoped) que hay que abrir y cerrar; con iCloud, el coordinador lo baja
     /// primero si todavía no está en el teléfono. Revisa el tipo y el tamaño ANTES de
     /// cargar los bytes, para avisar sin gastar memoria ni datos.
-    func leer(_ url: URL) async throws -> ActivityAdjuntoArchivo {
+    func leer(
+        _ url: URL,
+        rechazo: (String, Int?) -> String? = { ActivityAdjuntosRules.rechazo(nombre: $0, bytes: $1) }
+    ) async throws -> ActivityAdjuntoArchivo {
         let nombre = url.lastPathComponent
         let acceso = url.startAccessingSecurityScopedResource()
         defer {
             if acceso { url.stopAccessingSecurityScopedResource() }
         }
         let tamano = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
-        if let aviso = ActivityAdjuntosRules.rechazo(nombre: nombre, bytes: tamano) {
+        if let aviso = rechazo(nombre, tamano) {
             throw CoreError.message(aviso)
         }
         var errorCoordinado: NSError?
@@ -220,7 +223,7 @@ final class ActivityAdjuntosRepository {
         case .success(let bytes): data = bytes
         case .failure: throw CoreError.message("No se pudo leer «\(nombre)».")
         }
-        if let aviso = ActivityAdjuntosRules.rechazo(nombre: nombre, bytes: data.count) {
+        if let aviso = rechazo(nombre, data.count) {
             throw CoreError.message(aviso)
         }
         return ActivityAdjuntoArchivo(nombre: nombre, mimeType: ActivityAdjuntosRules.mime(nombre), data: data)

@@ -69,7 +69,10 @@ class ActividadAdjuntosRepository(context: Context) {
      * URI), tamaño y tipo. Lo que no se puede subir se avisa antes de mandar nada; lo demás se
      * copia a la caché (así el reintento tras renovar la sesión puede volver a leerlo).
      */
-    suspend fun preparar(uris: List<Uri>): PreparacionDeSubida = withContext(Dispatchers.IO) {
+    suspend fun preparar(
+        uris: List<Uri>,
+        rechazo: (nombre: String, bytes: Long?) -> String? = ActividadAdjuntosRules::motivoRechazo,
+    ): PreparacionDeSubida = withContext(Dispatchers.IO) {
         val resolver = appContext.contentResolver
         val dir = File(appContext.cacheDir, "adjuntos-subida/${System.nanoTime()}").apply { mkdirs() }
         val listos = mutableListOf<ArchivoPorSubir>()
@@ -94,7 +97,7 @@ class ActividadAdjuntosRepository(context: Context) {
                 // Sin extensión el API no sabe qué es: se toma la del tipo que da Android.
                 MimeTypeMap.getSingleton().getExtensionFromMimeType(tipoUri)?.let { limpio = "$limpio.$it" }
             }
-            ActividadAdjuntosRules.motivoRechazo(limpio, tamano)?.let {
+            rechazo(limpio, tamano)?.let {
                 rechazos += it
                 return@forEachIndexed
             }
@@ -104,7 +107,7 @@ class ActividadAdjuntosRepository(context: Context) {
                 copiado == null -> rechazos += "No se pudo leer «$limpio»."
                 copiado > ActividadAdjuntosRules.MAX_BYTES -> {
                     destino.delete()
-                    rechazos += ActividadAdjuntosRules.motivoRechazo(limpio, copiado).orEmpty()
+                    rechazos += rechazo(limpio, copiado).orEmpty()
                 }
                 else -> {
                     val mime = mimeDeArchivo(limpio).takeIf { it != MIME_GENERICO } ?: tipoUri ?: MIME_GENERICO

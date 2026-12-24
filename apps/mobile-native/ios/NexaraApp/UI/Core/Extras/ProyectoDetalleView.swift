@@ -216,6 +216,8 @@ struct ProyectoDetalleView: View {
     @State private var nuevaActividad = false
     /// «Asignar <paso>» (levantamiento, planos…) abierto, o nil (18-12-2026).
     @State private var pasoAsignando: String?
+    /// «Editar el plan» abierto: entero o en un solo grupo (como la página del proyecto en la web).
+    @State private var editando: EdicionPedida?
     /// Reestructura 3.5: cuánto del plan le toca a cada quien y por día.
     @State private var planeacion = PlaneacionLeida()
     /// 3.1: del lead a proyectos anteriores (`proyectos/:id/expediente` → `flujo`). nil = no se pinta.
@@ -230,6 +232,16 @@ struct ProyectoDetalleView: View {
     private var puedeCambiarEstado: Bool {
         guard let u = SessionStore.shared.currentUser else { return false }
         return u.isSuperAdmin || u.permissions.contains("activities.manage")
+    }
+
+    private struct EdicionPedida: Identifiable {
+        var seccion: EdicionProyectoReglas.Seccion?
+        var id: String { seccion?.titulo ?? "todo" }
+    }
+
+    /// Editar pide lo mismo que cambiar el estado, y además llevar el proyecto.
+    private func puedeEditar(_ p: ProyectoDetalle) -> Bool {
+        puedeCambiarEstado && ProyectoDetalleRules.gestiona(p)
     }
 
     var body: some View {
@@ -271,6 +283,11 @@ struct ProyectoDetalleView: View {
         )) { elegido in
             HojaAsignarPaso(proyectoId: proyectoId, proyecto: proyecto?.title ?? "", paso: elegido.clave) {
                 Task { await cargar() }
+            }
+        }
+        .sheet(item: $editando) { pedida in
+            if let p = proyecto {
+                EdicionProyectoView(proyecto: p, seccion: pedida.seccion) { proyecto = $0 }
             }
         }
         .sheet(isPresented: $nuevaActividad) {
@@ -365,7 +382,16 @@ struct ProyectoDetalleView: View {
         }
         if (p.requirements ?? []).isEmpty, faltan.contains(where: { $0.donde == .requerimientos }) {
             NxAgrupada(titulo: "Requerimientos") {
-                NxFila(titulo: "Faltan los requerimientos del sitio", subtitulo: "Accesos, permisos y horarios. Se capturan en la computadora.")
+                if puedeEditar(p) {
+                    NxFila(
+                        titulo: "Agregar los requerimientos del sitio",
+                        subtitulo: "Accesos, permisos y horarios.",
+                        chevron: true,
+                        onClick: { editando = EdicionPedida(seccion: .requerimientos) }
+                    )
+                } else {
+                    NxFila(titulo: "Faltan los requerimientos del sitio", subtitulo: "Accesos, permisos y horarios.")
+                }
             }
             .id("requerimientos")
         }
@@ -388,7 +414,16 @@ struct ProyectoDetalleView: View {
             .id("equipo")
         } else if faltan.contains(where: { $0.donde == .equipo }) {
             NxAgrupada(titulo: "Equipo") {
-                NxFila(titulo: "Solo está quien lo lleva", subtitulo: "Falta el equipo de trabajo.")
+                if puedeEditar(p) {
+                    NxFila(
+                        titulo: "Sumar gente al equipo",
+                        subtitulo: "Por ahora solo está quien lo lleva.",
+                        chevron: true,
+                        onClick: { editando = EdicionPedida(seccion: .equipo) }
+                    )
+                } else {
+                    NxFila(titulo: "Solo está quien lo lleva", subtitulo: "Falta el equipo de trabajo.")
+                }
             }
             .id("equipo")
         }
@@ -504,6 +539,10 @@ struct ProyectoDetalleView: View {
             }
             if let principal {
                 NxPrimaryButton(principal.etiqueta, loading: ocupado, enabled: !ocupado) { accionPedida = principal }
+            }
+            if puedeEditar(p) {
+                NxSecondaryButton("Editar el plan", systemImage: "pencil", fullWidth: true) { editando = EdicionPedida() }
+                    .accessibilityIdentifier("proyecto-editar-plan")
             }
             if let errorCambio {
                 Text(errorCambio).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)

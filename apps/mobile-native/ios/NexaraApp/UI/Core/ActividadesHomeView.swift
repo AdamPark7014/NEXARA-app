@@ -408,18 +408,23 @@ struct TeamBoardView: View {
                     }
                 }
                 NxAgrupadaLista(visibles) { user in
-                    HStack(alignment: .top, spacing: 0) {
-                        Button { onOpenPerson(user) } label: {
-                            PersonBoardCard(user: user, meId: meId)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(alignment: .top, spacing: 0) {
+                            Button { onOpenPerson(user) } label: {
+                                PersonBoardCard(user: user, meId: meId)
+                            }
+                            .buttonStyle(NxPressableStyle())
+                            // «Escribir» a un toque, igual que en Android.
+                            EquipoEscribirIcono(userId: user.id, nombre: user.nombre)
+                                .padding(.top, 12)
+                                .padding(.trailing, 4)
                         }
-                        .buttonStyle(NxPressableStyle())
-                        // «Escribir» a un toque, igual que en Android.
-                        EquipoEscribirIcono(userId: user.id, nombre: user.nombre)
-                            .padding(.top, 12)
-                            .padding(.trailing, 4)
+                        // Pulsación larga: escribirle o llamarle sin abrir su día.
+                        .equipoContactoMenu(userId: user.id, telefono: user.telefono)
+                        if let abierta = user.openActivities?.first {
+                            LigarDesdeElEquipo(actividad: abierta) { Task { await onRefresh() } }
+                        }
                     }
-                    // Pulsación larga: escribirle o llamarle sin abrir su día.
-                    .equipoContactoMenu(userId: user.id, telefono: user.telefono)
                 }
             }
         }
@@ -880,7 +885,9 @@ private struct PersonBoardCard: View {
                     .accessibilityElement(children: .combine)
                 }
                 // 6.2 y 6.3: dónde vive esa actividad («Proyecto IPADE», «Servicio de TaskUs», «Traslado del proyecto X»).
-                if let lugar = ActividadesEquipo.lugar(user) {
+                // Si ya se sabe de qué cliente es, lo dice el renglón de abajo, que se toca para cambiarlo.
+                if LigarRules.deQuien(cliente: user.openActivities?.first?.cliente, proyecto: user.openActivities?.first?.proyecto) == nil,
+                   let lugar = ActividadesEquipo.lugar(user) {
                     Text(lugar)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(NxColors.muted)

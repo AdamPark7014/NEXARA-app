@@ -150,6 +150,11 @@ class KpisEquipoViewModel(app: Application) : CargaViewModel<KpisEquipoDto>(app)
 class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumenDto>>(app) {
     override val mensajeDeFallo = "No se pudieron cargar los proyectos"
 
+    /** Lo mismo que pide `POST proyectos`; si no lo tiene, ni se ofrece. */
+    val puedeCrear: Boolean by lazy {
+        AuthRepository(getApplication()).loadSession()?.let { u -> u.isSuperAdmin || "activities.manage" in u.permissions } ?: false
+    }
+
     override suspend fun cargar(): List<ProyectoResumenDto> {
         // Actuales y anteriores (2.3, 2.7) se leen aparte: si fallan, la lista de siempre se ve igual.
         runCatching { repo.situacionClientes() }.onSuccess { _situaciones.value = ProyectosRules.situaciones(it) }

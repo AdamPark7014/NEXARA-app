@@ -100,4 +100,11 @@ final class LigarRulesTests: XCTestCase {
                        "De oficina: su pasaje queda en Operativo, sin proyecto ni cliente.")
         XCTAssertLessThan(TrasladoDestinoRules.oficina, 0)
     }
+
+    func testDeQuienEsNoRepiteElNombreYEsNilSinLigar() {
+        XCTAssertEqual(LigarRules.deQuien(cliente: "IPADE", proyecto: "Renovación CCTV"), "IPADE · Renovación CCTV")
+        XCTAssertEqual(LigarRules.deQuien(cliente: "IPADE", proyecto: "IPADE"), "IPADE")
+        XCTAssertEqual(LigarRules.deQuien(cliente: nil, proyecto: " Obra "), "Obra")
+        XCTAssertNil(LigarRules.deQuien(cliente: " ", proyecto: nil))
+    }
 }

@@ -157,6 +157,14 @@ enum LigarRepository {
 // MARK: - Reglas
 
 enum LigarRules {
+    /// «IPADE · Renovación CCTV»: de quién es, o nil si todavía no se liga (Android `deQuienTexto`).
+    static func deQuien(cliente: String?, proyecto: String?) -> String? {
+        let c = (cliente ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let p = (proyecto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let partes = [c, p == c ? "" : p].filter { !$0.isEmpty }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
     enum Destino: String, CaseIterable, Identifiable {
         case proyecto = "PROYECTO", servicio = "SERVICIO", comercial = "COMERCIAL", interno = "INTERNO"
         var id: String { rawValue }

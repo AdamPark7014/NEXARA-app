@@ -20,6 +20,15 @@ struct ProyectosView: View {
     @State private var situacion: [Int: SituacionClienteApi] = [:]
     /// nil = el primer grupo con alguien (`grupoInicial`).
     @State private var verGrupo: ProyectosRules.GrupoDeCliente?
+    @State private var nuevo = false
+    /// El proyecto recién creado: se abre su ficha para sumarle etapas, equipo y alcance.
+    @State private var recienCreado: Int?
+
+    /// Lo mismo que pide `POST proyectos`; si no lo tiene, ni se ofrece.
+    private var puedeCrear: Bool {
+        guard let u = SessionStore.shared.currentUser else { return false }
+        return u.isSuperAdmin || u.permissions.contains("activities.manage")
+    }
 
     private var todos: [ProyectoResumenFila] { estado.datos ?? [] }
 
@@ -112,6 +121,16 @@ struct ProyectosView: View {
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task { if !estado.hayDatos { await cargar() } }
+        .nxAddButton("Nuevo proyecto", visible: puedeCrear) { nuevo = true }
+        .sheet(isPresented: $nuevo) {
+            NuevoProyectoView(clienteServicioId: cliente?.id) { id in
+                recienCreado = id
+                Task { await cargar() }
+            }
+        }
+        .navigationDestination(item: $recienCreado) { id in
+            ProyectoDetalleView(proyectoId: id).nxBrandNavBar(title: "Proyecto")
+        }
         // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -137,8 +156,10 @@ struct ProyectosView: View {
         if todos.isEmpty {
             NxEmptyState(
                 title: "Sin proyectos",
-                subtitle: "Los proyectos se dan de alta desde la computadora; el primero aparecerá aquí.",
-                systemImage: "folder"
+                subtitle: "Cuando haya proyectos con tu equipo, aquí ves su avance.",
+                systemImage: "folder",
+                actionLabel: puedeCrear ? "Nuevo proyecto" : nil,
+                onAction: { nuevo = true }
             )
         } else if !consulta.trimmingCharacters(in: .whitespaces).isEmpty {
             NxEmptyState(

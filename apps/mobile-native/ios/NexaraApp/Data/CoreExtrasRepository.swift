@@ -704,6 +704,7 @@ struct ProyectoRequerimiento: Decodable, Identifiable, Hashable {
     let dueDate: String?
     let responsable: ProyectoRefPersona?
     var completedAt: String? = nil
+    var detalle: String? = nil
 }
 
 struct ProyectoMiembro: Decodable, Identifiable, Hashable {
@@ -767,6 +768,9 @@ struct ProyectoDetalle: Decodable, Hashable {
     var factura: ProyectoFacturaRef? = nil
     /// 438f101: qué papel tiene quien abre la ficha. nil (API vieja) = como antes, todo.
     var miPapel: ProyectoMiPapel? = nil
+    var scopeSummary: String? = nil
+    /// La versión que se cargó: se regresa al guardar la ficha y la API avisa si alguien más la cambió.
+    var updatedAt: String? = nil
 }
 
 /// `GET proyectos/:id` → `miPapel`: sin `gestiona`, ficha de solo lectura y sin plan; sin `veDinero`, sin cotización ni costos.

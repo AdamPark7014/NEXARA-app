@@ -82,6 +82,44 @@ interface CoreExtrasApi {
         @Body cuerpo: CambiarEstadoProyectoRequest,
     ): ProyectoDetalleDto
 
+    // Alta de proyecto (24-12-2026): el cuerpo lo arma `NuevoProyectoRules`.
+    @POST("proyectos")
+    suspend fun crearProyecto(@Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
+
+    /** «¿Ya existe este cliente?» antes de darlo de alta. */
+    @POST("ventas/clientes/parecidos")
+    suspend fun clientesParecidos(@Body cuerpo: Map<String, String>): ClientesParecidosDto
+
+    @POST("ventas/clientes")
+    suspend fun altaDeClienteDeProyecto(@Body cuerpo: okhttp3.RequestBody): SalesClientDto
+
+    // Editar el plan (24-12-2026): `ruta` y el cuerpo los arma `EdicionProyectoRules`; todas contestan el proyecto ya cambiado.
+    @POST("proyectos/{id}/{ruta}")
+    suspend fun agregarAlProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
+
+    @PATCH("proyectos/{id}/{ruta}")
+    suspend fun cambiarDelProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
+
+    @DELETE("proyectos/{id}/{ruta}")
+    suspend fun quitarDelProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String): ProyectoDetalleDto
+
+    @PATCH("proyectos/{id}")
+    suspend fun cambiarFichaDelProyecto(@Path("id") id: Long, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
+
+    /** Hasta 10 archivos de 25 MB; `nombre` solo cuenta cuando va uno. */
+    @retrofit2.http.Multipart
+    @POST("proyectos/{id}/documentos")
+    suspend fun subirDocumentosDelProyecto(
+        @Path("id") id: Long,
+        @retrofit2.http.Part files: List<okhttp3.MultipartBody.Part>,
+        @retrofit2.http.Part("kind") kind: okhttp3.RequestBody,
+        @retrofit2.http.Part("nombre") nombre: okhttp3.RequestBody?,
+    ): ProyectoDetalleDto
+
+    /** En qué otros proyectos está una persona, antes de sumarla a este. */
+    @GET("proyectos/{id}/ocupacion/{userId}")
+    suspend fun ocupacionDePersona(@Path("id") id: Long, @Path("userId") userId: Long): OcupacionDePersonaDto
+
     @GET("stock/levels")
     suspend fun stockLevels(): List<StockLevelDto>
 
@@ -603,6 +641,8 @@ data class ProyectoDetalleDto(
     val factura: ProyectoFacturaDto? = null,
     /** Qué le toca a quien abre la ficha (API 438f101). Nulo = API vieja: la ficha queda como antes. */
     val miPapel: ProyectoMiPapelDto? = null,
+    /** La versión que se cargó: se regresa al guardar la ficha y la API avisa si alguien más la cambió. */
+    val updatedAt: String? = null,
 )
 
 /** `gestiona`: quien lleva el proyecto (responsable, quien lo cotizó o vendió) y dirección. `veDinero`: ellos y la contadora. */
@@ -711,3 +751,25 @@ data class SituacionClienteDto(
     val motivo: String? = null,
     val texto: String? = null,
 )
+
+/** `GET proyectos/:id/ocupacion/:userId`. `puedesTraerla`: solo quien lleva el proyecto o dirección la saca de otro. */
+data class OcupacionDePersonaDto(
+    val puedesTraerla: Boolean? = null,
+    val proyectos: List<OtroProyectoDto>? = null,
+)
+
+/** `seCruza` nulo = falta alguna fecha. `diasDeAtrasoSiSale` nulo = aquel proyecto no tiene plan con qué calcularlo. */
+data class OtroProyectoDto(
+    val proyectoId: Long? = null,
+    val titulo: String? = null,
+    val cliente: String? = null,
+    val inicioPlaneado: String? = null,
+    val finPlaneado: String? = null,
+    val seCruza: Boolean? = null,
+    val actividadesAbiertas: Int? = null,
+    val enEquipo: Boolean? = null,
+    val esResponsable: Boolean? = null,
+    val diasDeAtrasoSiSale: Int? = null,
+)
+
+data class ClientesParecidosDto(val parecidos: List<ClienteParecidoDto>? = null)

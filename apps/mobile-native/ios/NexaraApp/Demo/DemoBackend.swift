@@ -221,7 +221,13 @@ extension DemoStore {
                         : NSNull() as Any,
                 ] as DemoJSON)
             }
-            if isGet, let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
+            if isGet, parts.count == 4, parts[2] == "ocupacion" {
+                return reply(["puedesTraerla": true, "proyectos": [DemoJSON]()] as DemoJSON)
+            }
+            // El alta contesta un proyecto que ya existe en la demostración: así se abre su ficha.
+            if method == "POST", parts.count == 1 { return reply(fxProyectoDetalle(id: 7001)) }
+            // Editar el plan o el estado contesta el proyecto, como la API; la demostración no guarda el cambio.
+            if let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
             return reply(fxProyectos())
         case "stock":
             if isGet, parts.count >= 2, parts[1] == "levels" { return reply(fxStockLevels()) }
