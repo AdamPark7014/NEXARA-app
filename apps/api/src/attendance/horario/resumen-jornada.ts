@@ -212,9 +212,18 @@ export function clasificarMinutosLaborados(
     minutosDescanso: 0,
   };
 
+  // La hora local se pide una vez por cuarto de hora: ninguna zona cambia de desfase dentro de uno. Pedirla por minuto se
+  // llevaba el 80 % del tiempo de Nómina y Desempeño.
+  let cuarto = Number.NaN;
+  let minDelCuarto = 0;
   for (const t of tramos) {
     for (let ms = t.inicio; ms < t.fin; ms += 60_000) {
-      const minLocal = minutoLocalDelDia(new Date(ms), tz);
+      const inicioCuarto = Math.floor(ms / CUARTO_MS) * CUARTO_MS;
+      if (inicioCuarto !== cuarto) {
+        cuarto = inicioCuarto;
+        minDelCuarto = minutoLocalDelDia(new Date(cuarto), tz);
+      }
+      const minLocal = minDelCuarto + Math.floor((ms - cuarto) / 60_000);
       if (minutoEnRango(minLocal, opts.rangoNormal.inicio, opts.rangoNormal.fin)) out.minutosOrdinarios += 1;
       else out.minutosExtra += 1;
       if (minutoEnRangoQueCruza(minLocal, opts.franjaNocturna.inicio, opts.franjaNocturna.fin)) {
@@ -227,13 +236,17 @@ export function clasificarMinutosLaborados(
   return out;
 }
 
+const CUARTO_MS = 15 * 60_000;
+/** Armar un `Intl.DateTimeFormat` cuesta mucho más que usarlo: uno por zona. */
+const formatoHm = new Map<string, Intl.DateTimeFormat>();
+
 function minutoLocalDelDia(instante: Date, tz: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    hour: 'numeric',
-    minute: 'numeric',
-    hourCycle: 'h23',
-  }).formatToParts(instante);
+  let formato = formatoHm.get(tz);
+  if (!formato) {
+    formato = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+    formatoHm.set(tz, formato);
+  }
+  const parts = formato.formatToParts(instante);
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
   return hour * 60 + minute;

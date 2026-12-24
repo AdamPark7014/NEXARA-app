@@ -41,6 +41,11 @@ export type CuentaDePeriodo = {
   sugeridos: Array<{ fecha: string; concepto: string; monto: number }>;
 };
 
+/** «Falta injustificada · LUNES 28/09» viene en mayúsculas del Excel semanal; aquí y en el recibo se lee «lunes 28/09». */
+export function diaEnMinusculas(concepto: string): string {
+  return concepto.replace(/· (LUNES|MARTES|MIÉRCOLES|JUEVES|VIERNES|SÁBADO|DOMINGO)(?= )/, (t) => t.toLowerCase());
+}
+
 /**
  * Suma las semanas del periodo en renglones que cuadran al centavo con el total. `descontar`: las fechas de los descuentos
  * sugeridos (faltas, permisos sin goce) que dirección aceptó al pagar.
@@ -55,7 +60,7 @@ export function cuentaDePeriodo(e: {
 }): CuentaDePeriodo {
   const suma = (f: (x: FilaRespuesta) => number | null) => roundMoney(e.filas.reduce((s, x) => s + (f(x) ?? 0), 0));
   const asistencia = sumarAsistencia(e.filas.map((f) => f.asistencia));
-  const sugeridos = e.filas.flatMap((f) => f.descuentosSugeridos);
+  const sugeridos = e.filas.flatMap((f) => f.descuentosSugeridos.map((s) => ({ ...s, concepto: diaEnMinusculas(s.concepto) })));
   const elegidos = new Set(e.descontar ?? []);
   const adelantados = diasDelRango(e.desde, e.hasta).filter((f) => f >= e.hoy).length;
   const renglones: Renglon[] = [
@@ -84,7 +89,7 @@ export function cuentaDePeriodo(e: {
     renglones.push({ concepto: 'Viáticos', detalle: `${n} ${n === 1 ? 'comprobante' : 'comprobantes'} del periodo`, importe: viaticos });
   }
   for (const d of e.filas.flatMap((f) => f.descuentos)) {
-    if (d.aceptado) renglones.push({ concepto: d.concepto, detalle: 'Descuento', importe: -Math.abs(roundMoney(d.monto)) });
+    if (d.aceptado) renglones.push({ concepto: diaEnMinusculas(d.concepto), detalle: 'Descuento', importe: -Math.abs(roundMoney(d.monto)) });
   }
   for (const s of sugeridos) if (elegidos.has(s.fecha)) renglones.push({ concepto: s.concepto, detalle: 'Un día de sueldo', importe: -Math.abs(roundMoney(s.monto)) });
   for (const a of e.ajustes) renglones.push({ concepto: a.monto >= 0 ? 'Ajuste a favor' : 'Ajuste', detalle: a.motivo, importe: roundMoney(a.monto) });

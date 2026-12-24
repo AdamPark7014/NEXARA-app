@@ -96,7 +96,7 @@ object PagoPeriodoRules {
             "Faltas sin justificar" to "${a.faltasInjustificadas ?: 0}",
             "Faltas justificadas" to "${a.faltasJustificadas ?: 0}",
             "Vacaciones y permisos" to "${(a.vacaciones ?: 0) + (a.permisos ?: 0)}",
-            "Horas trabajadas" to "${HorariosRules.horas(a.minutosTrabajados)} de ${HorariosRules.horas(a.minutosEsperados)}",
+            "Horas trabajadas" to if ((a.minutosTrabajados ?: 0) + (a.minutosEsperados ?: 0) == 0) "Ninguna" else "${HorariosRules.horas(a.minutosTrabajados)} de ${HorariosRules.horas(a.minutosEsperados)}",
             "Horas extra pagadas" to if ((a.minutosExtraAprobados ?: 0) > 0) HorariosRules.horas(a.minutosExtraAprobados) else "Ninguna",
             "Llegó tarde" to cuanto(a.retardos, a.minutosTarde),
             "Salió antes sin permiso" to cuanto(a.salidasAntes, a.minutosAntes),

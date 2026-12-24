@@ -1,4 +1,4 @@
-import { instanteEnFechaLocal, resumenJornada } from './resumen-jornada';
+import { clasificarMinutosLaborados, instanteEnFechaLocal, resumenJornada } from './resumen-jornada';
 
 describe('resumenJornada', () => {
   const tz = 'America/Mexico_City';
@@ -111,5 +111,35 @@ describe('resumenJornada', () => {
     expect(r.capas.planeado.entrada).toBe('10:00');
     expect(r.capas.real.entrada).toBeTruthy();
     expect(r.capas.pagable.laborados).toBe(480);
+  });
+
+  it('la cuenta por cuartos de hora da lo mismo que minuto por minuto, con segundos, medianoche y cambio de horario', () => {
+    const casos: Array<[string, string, string]> = [
+      ['America/Mexico_City', '2026-12-21T13:07:42.350Z', '2026-12-22T09:31:05.000Z'],
+      // Tijuana adelanta el reloj el 8 de marzo de 2026 a las 2:00.
+      ['America/Tijuana', '2026-03-08T04:12:33.000Z', '2026-03-08T17:44:10.000Z'],
+    ];
+    for (const [zona, desde, hasta] of casos) {
+      const inicio = Date.parse(desde);
+      const fin = Date.parse(hasta);
+      let ordinarios = 0;
+      let nocturnos = 0;
+      let total = 0;
+      for (let ms = inicio; ms < fin; ms += 60_000) {
+        const [h, m] = new Date(ms).toLocaleTimeString('en-GB', { timeZone: zona, hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
+        const min = h * 60 + m;
+        total += 1;
+        if (min >= 600 && min < 1080) ordinarios += 1;
+        if (min >= 1320 || min < 360) nocturnos += 1;
+      }
+      const r = clasificarMinutosLaborados([{ inicio, fin }], {
+        rangoNormal: { inicio: '10:00', fin: '18:00' },
+        franjaNocturna: { inicio: '22:00', fin: '06:00' },
+        esFestivo: false,
+        esDiaDescanso: false,
+        tz: zona,
+      });
+      expect(r).toMatchObject({ minutosOrdinarios: ordinarios, minutosExtra: total - ordinarios, minutosNocturnos: nocturnos });
+    }
   });
 });

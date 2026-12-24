@@ -108,7 +108,7 @@ enum PagoPeriodoReglas {
             ("Faltas sin justificar", "\(a.faltasInjustificadas ?? 0)"),
             ("Faltas justificadas", "\(a.faltasJustificadas ?? 0)"),
             ("Vacaciones y permisos", "\((a.vacaciones ?? 0) + (a.permisos ?? 0))"),
-            ("Horas trabajadas", "\(HorariosReglas.horas(a.minutosTrabajados)) de \(HorariosReglas.horas(a.minutosEsperados))"),
+            ("Horas trabajadas", (a.minutosTrabajados ?? 0) + (a.minutosEsperados ?? 0) == 0 ? "Ninguna" : "\(HorariosReglas.horas(a.minutosTrabajados)) de \(HorariosReglas.horas(a.minutosEsperados))"),
             ("Horas extra pagadas", extra > 0 ? HorariosReglas.horas(extra) : "Ninguna"),
             ("Llegó tarde", cuanto(a.retardos, a.minutosTarde)),
             ("Salió antes sin permiso", cuanto(a.salidasAntes, a.minutosAntes)),

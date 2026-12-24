@@ -191,7 +191,7 @@ export function asistenciaEnDatos(a: Asistencia): Array<{ nombre: string; valor:
     { nombre: "Faltas sin justificar", valor: String(a.faltasInjustificadas) },
     { nombre: "Faltas justificadas", valor: String(a.faltasJustificadas) },
     { nombre: "Vacaciones y permisos", valor: String(a.vacaciones + a.permisos) },
-    { nombre: "Horas trabajadas", valor: `${minutosAHorasTexto(a.minutosTrabajados)} de ${minutosAHorasTexto(a.minutosEsperados)}` },
+    { nombre: "Horas trabajadas", valor: a.minutosTrabajados || a.minutosEsperados ? `${minutosAHorasTexto(a.minutosTrabajados)} de ${minutosAHorasTexto(a.minutosEsperados)}` : "Ninguna" },
     { nombre: "Horas extra pagadas", valor: a.minutosExtraAprobados ? minutosAHorasTexto(a.minutosExtraAprobados) : "Ninguna" },
     { nombre: "Llegó tarde", valor: a.retardos ? `${veces(a.retardos, "vez", "veces")}, ${minutosAHorasTexto(a.minutosTarde)}` : "Nunca" },
     { nombre: "Salió antes sin permiso", valor: a.salidasAntes ? `${veces(a.salidasAntes, "vez", "veces")}, ${minutosAHorasTexto(a.minutosAntes)}` : "Nunca" },

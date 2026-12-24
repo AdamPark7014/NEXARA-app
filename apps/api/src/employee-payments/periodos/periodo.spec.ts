@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { filaControl, minutosDeSueldo, diasDeLaSemana, type EntradaDia, type EntradaFila } from '../control-nomina';
 import { dentroDeJornada } from '../control-nomina.service';
-import { cuentaDePeriodo, partirEnSemanas, validarPeriodo } from './periodo-reglas';
+import { cuentaDePeriodo, diaEnMinusculas, partirEnSemanas, validarPeriodo } from './periodo-reglas';
 import { PagosPeriodoService } from './pagos-periodo.service';
 
 const LUNES = '2026-11-16';
@@ -184,4 +184,9 @@ describe('pagar un periodo', () => {
     expect(prisma.nominaPagoPeriodo.updateMany).toHaveBeenCalled();
     expect(prisma.nominaRecibo.updateMany).toHaveBeenCalled();
   });
+});
+
+it('el día del descuento no se lee en mayúsculas', () => {
+  expect(diaEnMinusculas('Falta injustificada · MIÉRCOLES 18/11')).toBe('Falta injustificada · miércoles 18/11');
+  expect(diaEnMinusculas('Préstamo IMSS')).toBe('Préstamo IMSS');
 });

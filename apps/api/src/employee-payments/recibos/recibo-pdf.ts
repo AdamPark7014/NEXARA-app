@@ -117,7 +117,8 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
 
   // ── Partes ───────────────────────────────────────────────────────────────
   const col = (W - 16) / 2;
-  const alto = 68;
+  const altoTitulo = doc.font(fuente(doc, 'titulo')).fontSize(12.5).heightOfString(tituloPeriodo(d.semana, d.fin), { width: col - 28 });
+  const alto = d.numeroEmpleado || altoTitulo > 20 ? 68 : 60;
   tarjeta(doc, M, y, col, alto);
   tarjeta(doc, M + col + 16, y, col, alto);
   rotulo(doc, 'COLABORADOR', M + 14, y + 12);
@@ -132,8 +133,10 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   const x2 = M + col + 16;
   rotulo(doc, 'PERIODO PAGADO', x2 + 14, y + 12);
   doc.font(fuente(doc, 'titulo')).fontSize(12.5).fillColor(C.tinta).text(tituloPeriodo(d.semana, d.fin), x2 + 14, y + 25, { width: col - 28, height: 32 });
-  doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor(C.tenue).text(`${dia(d.semana)} al ${dia(d.fin)} · ${tipoDePago(d.semana, d.fin)}`, x2 + 14, y + 57, { width: col - 28 });
-  y += alto + 16;
+  // Debajo del título, tome uno o dos renglones.
+  const yTipo = Math.min(doc.y + 3, y + 56);
+  doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor(C.tenue).text(`${dia(d.semana)} al ${dia(d.fin)} · ${tipoDePago(d.semana, d.fin)}`, x2 + 14, yTipo, { width: col - 28 });
+  y += alto + 13;
 
   if (d.asistencia) y = asistencia(doc, d.asistencia, M, y, W);
 
@@ -148,17 +151,22 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   const fondo = doc.page.height - doc.page.margins.bottom;
   for (const r of d.renglones) {
     if (y + 36 > fondo - 60) y = hojaNueva(doc);
-    const altoDetalle = r.detalle ? doc.font(fuente(doc, 'texto')).fontSize(7.5).heightOfString(r.detalle, { width: W * 0.65 }) : 0;
-    const altoFila = Math.max(26, 14 + Math.min(altoDetalle, 20) + 5);
-    doc.font(fuente(doc, 'medio')).fontSize(9.5).fillColor(C.texto).text(r.concepto, M + 12, y + 7, { width: W * 0.65 });
+    // Un detalle corto («Un día de sueldo») va en el mismo renglón: varias faltas no deben mandar las firmas a otra hoja.
+    const anchoConcepto = doc.font(fuente(doc, 'medio')).fontSize(9.5).widthOfString(r.concepto);
+    const junto = !!r.detalle && r.importe < 0 && anchoConcepto + 8 + doc.font(fuente(doc, 'texto')).fontSize(7.5).widthOfString(r.detalle) <= W * 0.65;
+    const altoDetalle = r.detalle && !junto ? doc.font(fuente(doc, 'texto')).fontSize(7.5).heightOfString(r.detalle, { width: W * 0.65 }) : 0;
+    const altoFila = altoDetalle ? 20 + Math.min(altoDetalle, 20) + 6 : 20;
+    doc.font(fuente(doc, 'medio')).fontSize(9.5).fillColor(C.texto).text(r.concepto, M + 12, y + (altoDetalle ? 6 : 4.5), { width: W * 0.65 });
     if (r.detalle) {
-      doc.font(fuente(doc, 'texto')).fontSize(7.5).fillColor(C.tenue).text(r.detalle, M + 12, y + 20, { width: W * 0.65, height: 20, ellipsis: true });
+      doc.font(fuente(doc, 'texto')).fontSize(7.5).fillColor(C.tenue);
+      if (junto) doc.text(r.detalle, M + 12 + anchoConcepto + 8, y + 6.5, { lineBreak: false });
+      else doc.text(r.detalle, M + 12, y + 19, { width: W * 0.65, height: 20, ellipsis: true });
     }
     doc
       .font(fuente(doc, r.importe < 0 ? 'medio' : 'semi'))
       .fontSize(9.5)
       .fillColor(r.importe < 0 ? C.rojo : C.texto)
-      .text(r.importe < 0 ? `− ${pdfMoney(Math.abs(r.importe))}` : pdfMoney(r.importe), M + W - 132, y + 7, { width: 120, align: 'right' });
+      .text(r.importe < 0 ? `− ${pdfMoney(Math.abs(r.importe))}` : pdfMoney(r.importe), M + W - 132, y + (altoDetalle ? 6 : 4.5), { width: 120, align: 'right' });
     y += altoFila;
     doc.moveTo(M, y).lineTo(derecha, y).lineWidth(0.5).strokeColor(C.linea).stroke();
   }
@@ -190,7 +198,7 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
       doc.font(fuente(doc, 'texto')).fontSize(8).fillColor(C.tenue).text(`y ${d.pagos.length - 6} pagos más`, M + 12, y);
       y += 14;
     }
-    y += 10;
+    y += 6;
   }
 
   // ── Conformidad y firmas ─────────────────────────────────────────────────
@@ -275,8 +283,8 @@ function asistencia(doc: PDFKit.PDFDocument, a: NonNullable<DatosRecibo['asisten
     ['Faltas sin justificar', String(a.faltasInjustificadas)],
     ['Faltas justificadas', String(a.faltasJustificadas)],
     ['Vacaciones y permisos', fuera || '0'],
-    ['Horas trabajadas', `${horas(a.minutosTrabajados)} de ${horas(a.minutosEsperados)}`],
-    ['Horas extra pagadas', horas(a.minutosExtraAprobados)],
+    ['Horas trabajadas', a.minutosTrabajados || a.minutosEsperados ? `${horas(a.minutosTrabajados)} de ${horas(a.minutosEsperados)}` : 'Ninguna'],
+    ['Horas extra pagadas', a.minutosExtraAprobados ? horas(a.minutosExtraAprobados) : 'Ninguna'],
     ['Llegó tarde', a.retardos ? `${a.retardos} ${a.retardos === 1 ? 'vez' : 'veces'}, ${horas(a.minutosTarde)}` : 'Nunca'],
     ['Salió antes sin permiso', a.salidasAntes ? `${a.salidasAntes} ${a.salidasAntes === 1 ? 'vez' : 'veces'}, ${horas(a.minutosAntes)}` : 'Nunca'],
   ];
