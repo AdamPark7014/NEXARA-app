@@ -43,7 +43,7 @@ struct CotizacionAbiertaSeccion: View {
                 .accessibilityAddTraits(.isHeader)
             let sobre = [a.titulo ?? "", a.cliente ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
             if !sobre.isEmpty {
-                Text(sobre).font(.subheadline).foregroundStyle(NxColors.slate)
+                Text(sobre).font(.subheadline).foregroundStyle(NxColors.fg)
             }
             Text(CotizacionAbiertaReglas.detalle(a)).font(.footnote).foregroundStyle(NxColors.muted)
             if a.puedeEditar == true {
@@ -122,7 +122,7 @@ private struct HojaCotizacionAbierta: View {
                 }
                 Text("Suma antes de IVA: \(NxFormat.mxn(CotizacionAbiertaReglas.suma(partidas)))")
                     .font(.headline)
-                    .foregroundStyle(NxColors.slate)
+                    .foregroundStyle(NxColors.fg)
             }
         }
         .alert("¿Salir sin guardar?", isPresented: $preguntaSalir) {
