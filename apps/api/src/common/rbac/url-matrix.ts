@@ -1515,6 +1515,10 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/activities/*/evidencia-campos', methods: ['PUT'], scope: 'write' },
     { path: '/api/activities/*/herramientas', methods: ['PUT'], scope: 'write' },
     { path: '/api/activities/*/adjuntos', methods: ['POST'], scope: 'write' },
+    { path: '/api/activities/*/incidencias', methods: ['POST'], scope: 'write' },
+    { path: '/api/activities/*/incidencias/**', methods: ['PATCH'], scope: 'write' },
+    { path: '/api/activities/*/recomendaciones', methods: ['POST'], scope: 'write' },
+    { path: '/api/activities/*/recomendaciones/*', methods: ['PATCH'], scope: 'write' },
     { path: '/api/equipos-catalogo', methods: ['GET'], scope: 'read' },
     // Lo que pide el formulario de asignar: la lista de proyectos (sin montos, `OcultarMontosInterceptor`) y el kit de la persona.
     { path: '/api/operational-projects', methods: ['GET'], scope: 'read' },

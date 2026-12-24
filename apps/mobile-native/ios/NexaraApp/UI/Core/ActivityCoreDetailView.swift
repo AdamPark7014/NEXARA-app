@@ -762,6 +762,13 @@ struct ActivityCoreDetailView: View {
                             }
                         }
                     }
+                    IncidenciasSeccion(
+                        activityId: activityId,
+                        puedeGestionar: canManage,
+                        conCostos: session.currentUser?.roleKey?.lowercased() != "rh",
+                        refreshToken: recarga,
+                        onAviso: { snack = $0 }
+                    )
                 }
             }
             .padding(NxSpacing.screenH)

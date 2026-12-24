@@ -478,6 +478,9 @@ extension DemoStore {
         case "ligar":
             let r = routeLigar(method: method, activityId: id, json: json)
             return reply(r.payload, status: r.status)
+        case "incidencias", "recomendaciones":
+            let r = routeIncidencias(method: method, parts: parts, activityId: id, json: json)
+            return reply(r.payload, status: r.status)
         case "acciones":
             return reply(dj([
                 "puedeCancelar": false, "puedePasar": false, "personas": [DemoJSON](),

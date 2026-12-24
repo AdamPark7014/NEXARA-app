@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 06:25 México (12:25 UTC) · Incidencias y recomendaciones en el detalle de la actividad, también en Android e iPhone** (hilo «Igualar la app con la web»).
+  - Las dos apps las enseñan al final del Detalle, como la web: registrar (tipo, severidad o prioridad, qué pasó, horas o costo), resolver con «¿Cómo se resolvió?», reabrir, descartar y deshacer lo descartado (esto último faltaba también en la web). Sin señal no se encolan: avisa y no se pierde lo escrito.
+  - Falla corregida: a Recursos Humanos la web le ponía «Registrar incidencia» y el servidor contestaba 403. Ahora registra y cierra quien reparte el trabajo (`puedeGestionarActividades`) y RH.
+  - Falla corregida: a RH le llegaba el costo estimado y el total de la cotización ligada; ahora salen vacíos y no se le piden (Adam, 18-12: sin precios). Sin migración.
+  - Queda por decidir: quien ejecuta (técnicos, soporte, ventas) solo las lee; hoy no puede reportar «Faltó material» desde su actividad, ni en la web.
+  - Probado: 563 pruebas de incidencias y permisos en la API, 63 de la web, 5 reglas gemelas por plataforma y recorrido local con dirección, Luis, David, RH, ventas, campo y soporte. Sin probar en teléfono real.
+  - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho (compila en CI).
 - **2026-12-24 06:14 México (12:14 UTC) · Horas extra: se aprueban desde Android e iPhone, y lo regresado a pendiente vuelve a contar** (hilo «Igualar la app con la web»).
   - Desempeño en las dos apps: «Aprobar horas extra · 3 días» abre una hoja con todo el equipo; cada día trae entrada, salida y lo que salió, se ajusta de 15 en 15 minutos, y se aprueba o rechaza. Si una persona tiene varios días, se aprueban juntos. También desde la tarjeta de cada quien.
   - API: `GET me/kpis/equipo` suma `extraPorDecidir` por persona, solo con lo que quien mira puede decidir (nadie lo suyo; Recursos Humanos solo a quien le reporta; una jornada abierta todavía no). Sin migración. Con el servidor de antes, las apps no enseñan el botón.

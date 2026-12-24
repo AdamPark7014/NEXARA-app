@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Field, FieldGrid, Input, Select, SkeletonRows, Textarea, type Tone } from "@/components/base";
 import s from "./ActivityIssuesPanel.module.css";
 import { toast } from "@/components/Toast";
+import { useUser } from "@/components/UserContext";
 import {
   INCIDENT_TYPES,
   INCIDENT_TYPE_LABEL,
@@ -58,6 +59,8 @@ export default function ActivityIssuesPanel({
   token: string;
   canManage: boolean;
 }) {
+  // RH mueve actividades pero no ve ni captura precios (Adam, 18-12-2026); la API tampoco se los manda.
+  const conCostos = useUser().user?.roleKey !== "rh";
   const [incidencias, setIncidencias] = useState<Incident[]>([]);
   const [recomendaciones, setRecomendaciones] = useState<Recommendation[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -371,16 +374,18 @@ export default function ActivityIssuesPanel({
                   ))}
                 </Select>
               </Field>
-              <Field label="Costo estimado" optional>
-                <Input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  placeholder="Costo estimado"
-                  value={formRec.costoEstimado}
-                  onChange={(e) => setFormRec({ ...formRec, costoEstimado: e.target.value })}
-                />
-              </Field>
+              {conCostos ? (
+                <Field label="Costo estimado" optional>
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    placeholder="Costo estimado"
+                    value={formRec.costoEstimado}
+                    onChange={(e) => setFormRec({ ...formRec, costoEstimado: e.target.value })}
+                  />
+                </Field>
+              ) : null}
             </FieldGrid>
             <Field label="Qué se recomienda y por qué" required>
               <Textarea
@@ -423,9 +428,13 @@ export default function ActivityIssuesPanel({
                     {r.cotizacion && ` · cotización ${r.cotizacion.quoteNumber}`}
                   </p>
                 </div>
-                {canManage && r.estado === "ABIERTA" && (
-                  <Button size="sm" variant="ghost" onClick={() => cambiarEstadoRec(r, "DESCARTADA")}>
-                    Descartar
+                {canManage && (r.estado === "ABIERTA" || r.estado === "DESCARTADA") && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => cambiarEstadoRec(r, r.estado === "ABIERTA" ? "DESCARTADA" : "ABIERTA")}
+                  >
+                    {r.estado === "ABIERTA" ? "Descartar" : "Reabrir"}
                   </Button>
                 )}
               </li>

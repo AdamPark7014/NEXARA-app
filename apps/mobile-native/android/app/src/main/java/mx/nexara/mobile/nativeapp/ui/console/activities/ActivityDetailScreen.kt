@@ -67,7 +67,7 @@ private val ACTIVITY_TABS = listOf("Detalle", "Evidencias", "Historial")
 /**
  * Detalle de actividad de Core: Detalle · Evidencias · Historial, igual que
  * ActivityDetailShell en la web con `core`. Operación, viáticos, equipo,
- * materiales, incidencias y aprobaciones ya no son pestañas de Core.
+ * materiales y aprobaciones ya no son pestañas de Core; las incidencias van al final del Detalle.
  *
  * Rediseño v2 (`.ai/ui-maquetas/movil-actividad.html`): cabecera con tipo,
  * estado y folio; tarjeta del sitio y tira de datos; lista de pasos de evidencia
@@ -608,6 +608,13 @@ fun ActivityDetailScreen(
                                             onOpenFull = { selectedTab = ACTIVITY_TAB_EVIDENCIAS },
                                         )
                                     }
+                                    IncidenciasSection(
+                                        activityId = detail.id,
+                                        puedeGestionar = canManage,
+                                        conCostos = !user?.roleKey.equals("rh", ignoreCase = true),
+                                        refreshKey = recarga,
+                                        onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
+                                    )
                                 }
                             },
                         )

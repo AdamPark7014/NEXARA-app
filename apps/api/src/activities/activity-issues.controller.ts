@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseIntPipe,
@@ -20,10 +21,25 @@ import {
 } from './activity-issues.service.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { ocultarMontos } from '../common/visibilidad/montos.js';
+import { esRecursosHumanos } from './activity-superiors.js';
+import { puedeGestionarActividades } from './puede-gestionar.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 
 const VER = { anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE] };
+
+/** La misma regla que asignar: quien reparte el trabajo, y Recursos Humanos (Adam, 24-12-2026). */
+function exigirGestion(user: any) {
+  if (!puedeGestionarActividades(user)) {
+    throw new ForbiddenException('Solo quien reparte el trabajo registra o cierra incidencias y recomendaciones');
+  }
+}
+
+/** Recursos Humanos no ve precios ni cotizaciones (Adam, 18-12-2026): el costo estimado le llega en `null`. */
+function sinMontosParaRh<T>(user: any, valor: T): T {
+  return esRecursosHumanos(user) ? ocultarMontos(valor) : valor;
+}
 
 /**
  * Reportes agregados. Va **antes** que los controladores con `:id` en el módulo
@@ -48,15 +64,15 @@ export class ActivityIssuesReportController {
   /** Lo que Ingeniería detectó y Ventas todavía no ha convertido. */
   @Get('recomendaciones-abiertas')
   @RBAC(VER)
-  pending(@CurrentCompanyId() companyId: number | null) {
-    return this.service.pendingRecommendations(companyId);
+  async pending(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return sinMontosParaRh(user, await this.service.pendingRecommendations(companyId));
   }
 }
 
 /**
  * Incidencias de un servicio.
  *
- * Registrarlas va con permiso de gestión: una incidencia explica por qué un
+ * Registrarlas es de quien reparte el trabajo: una incidencia explica por qué un
  * trabajo tardó o no se cerró, y acaba en el reporte que ve Dirección.
  */
 @Controller('activities/:id/incidencias')
@@ -74,7 +90,7 @@ export class ActivityIncidentsController {
   }
 
   @Post()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC(VER)
   add(
     @Param('id', ParseIntPipe) activityId: number,
     @Body()
@@ -88,11 +104,12 @@ export class ActivityIncidentsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    exigirGestion(user);
     return this.service.addIncident(activityId, body, Number(user?.id) || null, companyId);
   }
 
   @Patch(':incidentId/resolver')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC(VER)
   resolve(
     @Param('id', ParseIntPipe) activityId: number,
     @Param('incidentId', ParseIntPipe) incidentId: number,
@@ -100,6 +117,7 @@ export class ActivityIncidentsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    exigirGestion(user);
     return this.service.resolveIncident(
       activityId,
       incidentId,
@@ -110,12 +128,14 @@ export class ActivityIncidentsController {
   }
 
   @Patch(':incidentId/reabrir')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC(VER)
   reopen(
     @Param('id', ParseIntPipe) activityId: number,
     @Param('incidentId', ParseIntPipe) incidentId: number,
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    exigirGestion(user);
     return this.service.reopenIncident(activityId, incidentId, companyId);
   }
 }
@@ -128,15 +148,16 @@ export class ActivityRecommendationsController {
 
   @Get()
   @RBAC(VER)
-  list(
+  async list(
     @Param('id', ParseIntPipe) activityId: number,
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.listRecommendations(activityId, companyId);
+    return sinMontosParaRh(user, await this.service.listRecommendations(activityId, companyId));
   }
 
   @Post()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @RBAC(VER)
   add(
     @Param('id', ParseIntPipe) activityId: number,
     @Body()
@@ -149,12 +170,14 @@ export class ActivityRecommendationsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    exigirGestion(user);
+    if (esRecursosHumanos(user)) delete body?.costoEstimado;
     return this.service.addRecommendation(activityId, body, Number(user?.id) || null, companyId);
   }
 
   @Patch(':recommendationId')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
-  update(
+  @RBAC(VER)
+  async update(
     @Param('id', ParseIntPipe) activityId: number,
     @Param('recommendationId', ParseIntPipe) recommendationId: number,
     @Body()
@@ -164,8 +187,15 @@ export class ActivityRecommendationsController {
       cotizacionId?: number | null;
       costoEstimado?: number | null;
     },
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.updateRecommendation(activityId, recommendationId, body ?? {}, companyId);
+    exigirGestion(user);
+    const cambio = { ...(body ?? {}) };
+    if (esRecursosHumanos(user)) {
+      delete cambio.costoEstimado;
+      delete cambio.cotizacionId;
+    }
+    return sinMontosParaRh(user, await this.service.updateRecommendation(activityId, recommendationId, cambio, companyId));
   }
 }

@@ -202,6 +202,9 @@ class OfflineHttpInterceptor(
             "/supervision",
         )
 
+        /** Incidencias y recomendaciones: avisan por el chat al registrarse; encoladas saldrían repetidas o ya resueltas por otro. */
+        private val INCIDENCIA_DE_ACTIVIDAD = Regex("""/activities/\d+/(incidencias|recomendaciones)(/|$)""")
+
         /**
          * Corregir, quitar, juntar o separar un ticket ya subido, y revisarlo (Adam, 21-12-2026): la API puede negarlo (alguien
          * lo revisó mientras tanto) y cambia cuánto se comprobó. Encolado, la pantalla diría «corregido» de algo que no lo está.
@@ -297,6 +300,7 @@ class OfflineHttpInterceptor(
             if (NOT_QUEUEABLE.any { ruta.contains(it) }) return false
             if (SOLO_EN_LINEA.any { ruta.contains(it) }) return false
             if (CAMBIO_DE_TICKET.containsMatchIn(ruta)) return false
+            if (INCIDENCIA_DE_ACTIVIDAD.containsMatchIn(ruta)) return false
             if (GESTION_DE_SERVICIOS.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
             if (esDecisionDeBandeja(ruta)) return false

@@ -27,6 +27,18 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     }
   });
 
+  it('Tere (RH) registra y cierra incidencias y recomendaciones de una actividad', () => {
+    for (const [ruta, metodo] of [
+      ['/api/activities/584/incidencias', 'POST'],
+      ['/api/activities/584/incidencias/3/resolver', 'PATCH'],
+      ['/api/activities/584/incidencias/3/reabrir', 'PATCH'],
+      ['/api/activities/584/recomendaciones', 'POST'],
+      ['/api/activities/584/recomendaciones/3', 'PATCH'],
+    ]) {
+      expect([ruta, checkUrlAccess(ROLES.RH, ruta, metodo).allowed]).toEqual([ruta, true]);
+    }
+  });
+
   it('Luis y David llegan al mapa y al recorrido de su gente', () => {
     for (const rol of [ROLES.DIR_OPERACIONES, ROLES.COORD_OPERACIONES]) {
       expect(checkUrlAccess(rol, '/api/gps/team', 'GET').allowed).toBe(true);
