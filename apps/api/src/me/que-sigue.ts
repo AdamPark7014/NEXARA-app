@@ -282,10 +282,10 @@ export function armarSugerencias(d: DatosQueSigue): { sugerencias: Sugerencia[];
       clave: 'banco',
       tipo: 'banco',
       titulo,
-      detalle: 'En la Mesa contable.',
+      detalle: 'En Contabilidad.',
       accion: 'abrir',
       href: '/erp/contabilidad',
-      aviso: { title: titulo, message: 'Están en la Mesa contable.' },
+      aviso: { title: titulo, message: 'Están en Contabilidad.' },
     });
   }
 

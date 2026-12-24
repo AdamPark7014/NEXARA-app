@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { DineroController } from './dinero/dinero.controller.js';
 import { DineroService } from './dinero/dinero.service.js';
+import { DeshacerPagoController } from './pagos/deshacer-pago.controller.js';
+import { DeshacerPagoService } from './pagos/deshacer-pago.service.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
@@ -36,6 +38,7 @@ import { PorFacturarService } from './mesa-contable/por-facturar.service.js';
 import { PagosGastosService } from './mesa-contable/pagos-gastos.service.js';
 import { EstadosFinancierosService } from './mesa-contable/estados-financieros.service.js';
 import { RevisionFacturaService } from './mesa-contable/revision-factura.service.js';
+import { HoyContableService } from './mesa-contable/hoy.service.js';
 import { BuzonSatController } from './buzon-sat/buzon-sat.controller.js';
 import { BuzonSatService } from './buzon-sat/buzon-sat.service.js';
 import { PolizaPropuestaService } from './buzon-sat/poliza-propuesta.service.js';
@@ -71,6 +74,7 @@ import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.
     MesaContableController,
     BuzonSatController,
     DineroController,
+    DeshacerPagoController,
   ],
   providers: [
     AccountingService,
@@ -86,12 +90,14 @@ import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.
     PagosGastosService,
     EstadosFinancierosService,
     RevisionFacturaService,
+    HoyContableService,
     BuzonSatService,
     PolizaPropuestaService,
     FacturaIaService,
     E2E4ContabilidadService,
     EstadoCuentaImportService,
     DineroService,
+    DeshacerPagoService,
   ],
   exports: [AccountingService, VendorProjectFinanceService, BuzonSatService, DineroService],
 })

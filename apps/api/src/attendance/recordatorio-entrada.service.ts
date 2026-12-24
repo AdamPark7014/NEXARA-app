@@ -30,7 +30,7 @@ import { reglasInsistenciaDesde } from '../activities/recordatorios-jornada.js';
 
 /** El «buenos días» es la única fila del día: así se sabe a quién ya se saludó. */
 const TIPO = 'ATTENDANCE_ABSENCE';
-const ENTIDAD = 'RecordatorioEntrada';
+export const ENTIDAD_RECORDATORIO = 'RecordatorioEntrada';
 const URL_ASISTENCIA = '/erp/asistencias';
 
 /** Una sola tarjeta por persona en el teléfono: cada aviso reemplaza al anterior y vuelve a sonar. */
@@ -184,7 +184,7 @@ export class RecordatorioEntradaService {
         ? this.prisma.guardia.findMany({ where: { userId: { in: ids }, fecha: hoy }, select: { userId: true } })
         : Promise.resolve([] as Array<{ userId: number }>),
       this.prisma.notification.findMany({
-        where: { userId: { in: ids }, type: TIPO, entityType: ENTIDAD, createdAt: { gte: start } },
+        where: { userId: { in: ids }, type: TIPO, entityType: ENTIDAD_RECORDATORIO, createdAt: { gte: start } },
         select: { userId: true },
       }),
       this.prisma.userPreference.findMany({
@@ -238,7 +238,7 @@ export class RecordatorioEntradaService {
             message,
             icon: 'entrada',
             relatedEntityId: c.id,
-            entityType: ENTIDAD,
+            entityType: ENTIDAD_RECORDATORIO,
             relatedUrl: URL_ASISTENCIA,
             priority: 'high',
             channel: 'attendance',
@@ -262,7 +262,7 @@ export class RecordatorioEntradaService {
             reemplazar: true,
             channel: 'attendance',
             event: TIPO,
-            entityType: ENTIDAD,
+            entityType: ENTIDAD_RECORDATORIO,
             relatedEntityId: c.id,
             category: 'attendance',
             kind: 'event',

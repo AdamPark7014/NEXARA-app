@@ -7,6 +7,7 @@ import { useUser } from "@/components/UserContext";
 import { EVENTO_RESUMEN, getResumen, type Resumen } from "@/lib/mesa-contable";
 import { PERMISSIONS, hasAnyPermission, type UserPermissions } from "@/lib/permissions";
 import { canUsarMesaContable } from "@/lib/mesa-por-correo";
+import { canUserAccessPath } from "@/lib/user-access";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import c from "@/components/mesa-contable/chips.module.scss";
 
@@ -18,7 +19,7 @@ import c from "@/components/mesa-contable/chips.module.scss";
  * contador de `GET /mesa/resumen`. Lo demás (facturas, entradas y salidas, pólizas,
  * proveedores, nómina, costos, presupuestos, informes, bitácora) vive en «Más».
  *
- * Cada chip se filtra por permiso (`hasAnyPermission`): el menú no ofrece puertas que la API
+ * Cada chip se filtra por permiso y por lo que la persona puede abrir: el menú no ofrece puertas que la API
  * cierra con 403. Las rutas no cambian.
  *
  * Dónde se pinta: cada pantalla la pone DEBAJO de su encabezado, como en la maqueta, casi
@@ -57,7 +58,7 @@ const VER_AUDITORIA: string[] = [PERMISSIONS.AUDIT_VIEW];
 export const GRUPOS_CONTABILIDAD: NavGroup[] = [
   {
     id: "dia",
-    label: "Mesa contable",
+    label: "Contabilidad",
     items: [
       { id: "home", label: "Hoy", href: "/erp/contabilidad", exact: true, permissions: VER_CONTABILIDAD },
       {
@@ -109,26 +110,26 @@ export const GRUPOS_CONTABILIDAD: NavGroup[] = [
       { id: "polizas", label: "Cuentas y asientos", href: "/erp/contabilidad/polizas", permissions: VER_CONTABILIDAD },
       { id: "proveedores", label: "Proveedores", href: "/erp/contabilidad/proveedores", permissions: VER_FACTURACION },
       { id: "prenomina", label: "Pago al personal", href: "/erp/contabilidad/pre-nomina", permissions: VER_NOMINA },
-      { id: "proyectos", label: "Costos por proyecto", href: "/erp/contabilidad/proyectos", permissions: VER_CONTABILIDAD },
+      { id: "proyectos", label: "Costos por proyecto", href: "/erp/costos/por-proyecto", permissions: VER_CONTABILIDAD },
+      { id: "horas", label: "Horas sin proyecto", href: "/erp/costos", permissions: VER_CONTABILIDAD },
       { id: "presupuestos", label: "Presupuestos", href: "/erp/contabilidad/presupuestos", permissions: VER_CONTABILIDAD },
       { id: "reportes", label: "Informes", href: "/erp/contabilidad/reportes", permissions: VER_CONTABILIDAD },
+      { id: "descargas", label: "Reportes en Excel", href: "/erp/exports", permissions: VER_FACTURACION },
       { id: "auditoria", label: "Quién cambió qué", href: "/erp/contabilidad/auditoria", permissions: VER_AUDITORIA },
     ],
   },
 ];
 
-/** Lo que no trae la Mesa concedida por persona (`lib/mesa-por-correo.ts`). */
-const FUERA_DE_MESA_POR_CORREO = new Set(["prenomina", "auditoria"]);
-
 export function filtrarGruposContabilidad(
-  user: (UserPermissions & { email?: string | null }) | null | undefined,
+  user: (UserPermissions & Parameters<typeof canUserAccessPath>[0]) | null | undefined,
 ): NavGroup[] {
   // Por correo y no por permiso: su sesión abierta puede traer los permisos de antes de la concesión.
   const porCorreo = canUsarMesaContable(user?.email);
   return GRUPOS_CONTABILIDAD.map((group) => ({
     ...group,
     items: group.items.filter((item) =>
-      porCorreo ? !FUERA_DE_MESA_POR_CORREO.has(item.id) : hasAnyPermission(user, item.permissions),
+      // Solo lo que además abre: un permiso amplio no basta si el guard de la página lo va a regresar.
+      canUserAccessPath(user, item.href) && (porCorreo || hasAnyPermission(user, item.permissions)),
     ),
   })).filter((group) => group.items.length > 0);
 }
@@ -139,7 +140,7 @@ function isActive(pathname: string, item: NavItem) {
 }
 
 /** Contadores de los chips; se refrescan al navegar y cuando una pantalla avisa que cambió algo. */
-function useResumenMesa(activo: boolean, pathname: string): Resumen | null {
+export function useResumenMesa(activo: boolean, pathname: string): Resumen | null {
   const { user, isContextReady } = useUser();
   const token = user?.token ?? "";
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -263,7 +264,7 @@ function ChipsMesa({ pathname }: { pathname: string }) {
   if (primarios.length === 0 && mas.length === 0) return null;
 
   return (
-    <nav aria-label="Mesa contable" className={c.nav} data-fila={enFila ? "true" : undefined} data-scroll-x={enFila ? "" : undefined}>
+    <nav aria-label="Contabilidad" className={c.nav} data-fila={enFila ? "true" : undefined} data-scroll-x={enFila ? "" : undefined}>
       {primarios.map((item) => (
         <Chip key={item.id} item={item} pathname={pathname} resumen={resumen} />
       ))}

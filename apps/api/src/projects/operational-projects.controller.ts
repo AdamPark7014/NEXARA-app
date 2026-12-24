@@ -21,10 +21,11 @@ import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { EditaElProyecto, EditaElProyectoGuard } from './edita-el-proyecto.guard.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 
 @Controller('operational-projects')
-@UseGuards(RbacGuard)
+@UseGuards(RbacGuard, EditaElProyectoGuard)
 @UseInterceptors(OcultarMontosInterceptor)
 export class OperationalProjectsController {
   constructor(
@@ -233,19 +234,23 @@ export class OperationalProjectsController {
   }
 
   @Post(':id/activities')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   createActivity(
     @Param('id', ParseIntPipe) projectId: number,
     @Body() dto: CreateProjectActivityDto,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    // La misma regla que `POST /activities`: sin administrar actividades, uno solo se asigna a sí mismo.
+    if (!user?.isSuperAdmin && !user?.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE) && Number(dto.responsableId) !== Number(user?.id)) {
+      throw new ForbiddenException('Aquí solo puedes ponerte la actividad a ti. Para otra persona, pídesela a su encargado.');
+    }
     return this.operationalProjectsService.createProjectActivity(projectId, dto, user.id, companyId);
   }
 
   /** Qué documentar en un paso (levantamiento, planos…), redactado por la IA para este proyecto. No crea nada. */
   @Post(':id/pasos/:paso/indicaciones')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  @EditaElProyecto()
   indicacionesDePaso(
     @Param('id', ParseIntPipe) projectId: number,
     @Param('paso') paso: string,

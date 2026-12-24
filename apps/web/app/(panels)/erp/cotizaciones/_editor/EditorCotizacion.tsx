@@ -23,6 +23,7 @@ import {
   type RecordStep,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { enlaceSiPuede, type UserAccessInput } from "@/lib/user-access";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { triggerFileDownload } from "@/lib/file-download";
 import { errorSeguidoDe, formatApiError } from "@/lib/erp-api";
@@ -100,7 +101,7 @@ import styles from "./editor.module.css";
  * Pasos de la cotización con lo que de verdad pasó: cuándo se emitió, cuándo salió al cliente y en
  * qué terminó. Lo que no ha pasado queda pendiente, sin fecha inventada.
  */
-function pasosDe(detalle: CotizacionDetalle, version: string): RecordStep[] {
+function pasosDe(detalle: CotizacionDetalle, version: string, user: UserAccessInput | null): RecordStep[] {
   const { estado, sentAt, hilo } = detalle;
   const enBorrador = estado === "BORRADOR";
   const aprobo = [...detalle.participantes].reverse().find((p) => p.rol === "APROBO");
@@ -163,7 +164,7 @@ function pasosDe(detalle: CotizacionDetalle, version: string): RecordStep[] {
       label: "Proyecto",
       hint: proyecto ? proyecto.title : ganada ? "Falta crearlo" : "Aún no existe",
       state: proyecto?.status === "COMPLETED" ? "done" : "pending",
-      href: proyecto ? `/erp/proyectos/${proyecto.id}` : undefined,
+      href: proyecto ? enlaceSiPuede(user, `/erp/proyectos/${proyecto.id}`) : undefined,
     },
     ...pasosDeFacturaYCobro(hilo?.factura, hilo?.cobro, ganada),
   ];
@@ -760,7 +761,7 @@ export default function EditorCotizacion({
     : bloqueada && detalle && detalle.estado !== "ENVIADA"
       ? "retomar"
       : "enviar";
-  const pasos = detalle ? pasosDe(detalle, version) : [];
+  const pasos = detalle ? pasosDe(detalle, version, user) : [];
   const partidasConNombre = doc.partidas.filter((p) => p.name.trim()).length;
   const pendientes =
     detalle?.estado === "BORRADOR"

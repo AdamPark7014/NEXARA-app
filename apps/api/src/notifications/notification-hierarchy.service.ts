@@ -3307,6 +3307,35 @@ export class NotificationHierarchyService {
     }
   }
 
+  /** Se deshizo un cobro o pago: lo saben los mismos que supieron del registro y quien lo había registrado. */
+  async notifyPaymentUndone(
+    actorId: number,
+    p: { paymentId: number; invoiceId: number; invoiceNumber: string; amountLabel: string; esCobro: boolean; registradoPorId: number | null; motivo: string | null },
+  ) {
+    try {
+      const actorName = await this.resolveActorName(actorId);
+      const recipients = new Set(await this.getOperationalOversightRecipientIds(actorId));
+      if (p.registradoPorId) recipients.add(p.registradoPorId);
+      recipients.delete(actorId);
+      const cosa = p.esCobro ? 'cobro' : 'pago';
+      for (const uid of recipients) {
+        await this.notificationsService.createNotification({
+          userId: uid,
+          type: 'PAYMENT_REGISTERED',
+          category: 'erp',
+          title: `Se deshizo un ${cosa}`,
+          message: `${actorName} deshizo el ${cosa} de ${p.amountLabel} de la factura ${p.invoiceNumber}.${p.motivo ? ` Motivo: ${p.motivo}` : ''}`,
+          triggerUserId: actorId,
+          relatedEntityId: p.invoiceId,
+          entityType: 'Invoice',
+          relatedUrl: `/erp/invoicing/${p.invoiceId}`,
+        });
+      }
+    } catch (error) {
+      this.logger.error('notifyPaymentUndone', error);
+    }
+  }
+
   /**
    * Recipientes ejecutivos: superadmins + plataforma + directores comerciales.
    * Para alertas críticas de margen/presupuesto.

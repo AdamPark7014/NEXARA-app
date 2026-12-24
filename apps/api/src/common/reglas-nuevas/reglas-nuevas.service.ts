@@ -155,6 +155,11 @@ export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Olvida los modos leídos: al mover una regla desde el Centro de control se vuelve a leer en vez de esperar 30 s. */
+  olvidarModos(): void {
+    this.modos = null;
+  }
+
   async modo(clave: ClaveRegla, ahora: number = Date.now()): Promise<ModoRegla> {
     const { valores } = await this.lectura(ahora);
     if (!valores) return 'apagada';

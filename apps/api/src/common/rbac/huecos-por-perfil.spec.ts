@@ -18,6 +18,7 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
       '/api/me/activities/584/evidencias',
       '/api/activity-evidence/584/campos',
       '/api/activity-evidence/584/geocerca',
+      '/api/activity-evidence/584/evidencia.zip',
       '/api/gps/team',
       '/api/gps/trajectory',
       '/api/operational-projects',
@@ -46,6 +47,36 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     ]) {
       expect([ruta, checkUrlAccess(ROLES.RH, ruta, metodo).allowed]).toEqual([ruta, true]);
     }
+  });
+
+  it.each([ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.COORD_OPERACIONES, ROLES.ARQUITECTO, ROLES.COORD_ADMIN] as RoleKey[])(
+    '%s crea el proyecto que falta desde la actividad o desde «Asignar con IA»',
+    (rol) => {
+      expect(checkUrlAccess(rol, '/api/operational-projects/alta-rapida', 'POST').allowed).toBe(true);
+    },
+  );
+
+  it.each(JEFES)('%s usa «Revisar con IA» en la actividad', (rol) => {
+    expect(checkUrlAccess(rol, '/api/ai/revision/actividad/584', 'POST').allowed).toBe(true);
+  });
+
+  it('quien cotiza o hace documentos elige a qué servicio van', () => {
+    for (const rol of [ROLES.ARQUITECTO, ROLES.ADMINISTRATIVO, ROLES.COORD_OPERACIONES, ROLES.COORD_ADMIN, ROLES.DIR_OPERACIONES]) {
+      expect([rol, checkUrlAccess(rol, '/api/servicios/opciones', 'GET').allowed]).toEqual([rol, true]);
+    }
+    // Elegir no abre el módulo: el arquitecto sigue sin el panel de Servicios.
+    expect(checkUrlAccess(ROLES.ARQUITECTO, '/api/servicios/panel', 'GET').allowed).toBe(false);
+  });
+
+  it('el rol administrativo factura completo: elige la cuenta del cobro y descarta su borrador, sin abrir bancos', () => {
+    expect(checkUrlAccess(ROLES.ADMINISTRATIVO, '/api/accounting/invoices/cuentas-de-cobro', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(ROLES.ADMINISTRATIVO, '/api/accounting/invoices/31', 'DELETE').allowed).toBe(true);
+    expect(checkUrlAccess(ROLES.ADMINISTRATIVO, '/api/accounting/banking/accounts', 'GET').allowed).toBe(false);
+  });
+
+  it('coordinación administrativa desliga el pago que ligó mal', () => {
+    expect(checkUrlAccess(ROLES.COORD_ADMIN, '/api/accounting/workspace/mesa/vinculos/8', 'DELETE').allowed).toBe(true);
+    expect(checkUrlAccess(ROLES.COORD_ADMIN, '/api/accounting/invoices/31', 'DELETE').allowed).toBe(false);
   });
 
   it('Luis y David llegan al mapa y al recorrido de su gente', () => {
@@ -92,5 +123,25 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
   it.each(JEFES)('%s programa y quita guardias', (rol) => {
     expect(checkUrlAccess(rol, '/api/guardias', 'POST').allowed).toBe(true);
     expect(checkUrlAccess(rol, '/api/guardias/3', 'DELETE').allowed).toBe(true);
+  });
+
+  it.each([ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.ARQUITECTO, ROLES.COORD_ADMIN, ROLES.COORD_OPERACIONES])(
+    '%s crea la actividad de un paso desde la ficha del proyecto que lleva',
+    (rol) => {
+      expect(checkUrlAccess(rol, '/api/operational-projects/3/activities', 'POST').allowed).toBe(true);
+      expect(checkUrlAccess(rol, '/api/operational-projects/3/pasos/levantamiento/indicaciones', 'POST').allowed).toBe(true);
+    },
+  );
+
+  it('la ficha del vehículo pregunta por «Costos» sin que a un técnico le conteste un error', () => {
+    for (const rol of [ROLES.ING_CAMPO, ROLES.ING_SOPORTE, ROLES.LIDER_DISENO, ROLES.RH]) {
+      expect([rol, checkUrlAccess(rol, '/api/costos/acceso', 'GET').allowed]).toEqual([rol, true]);
+      expect([rol, checkUrlAccess(rol, '/api/costos/tarifas', 'GET').allowed]).toEqual([rol, false]);
+    }
+  });
+
+  it.each([ROLES.COORD_VENTAS, ROLES.VENDEDOR, ROLES.DISENADOR, ROLES.CONTABILIDAD])('%s ve Desempeño, como todo el personal', (rol) => {
+    expect(checkUrlAccess(rol, '/api/desempeno', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(rol, '/api/desempeno/mi-lugar', 'GET').allowed).toBe(true);
   });
 });

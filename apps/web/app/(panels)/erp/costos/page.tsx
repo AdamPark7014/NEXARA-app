@@ -1,294 +1,346 @@
 "use client";
 
 /**
- * Costos · Horas sin proyecto (mockup aprobado 01-11-2026).
+ * Costos · Horas sin proyecto (maqueta aprobada del 24-12-2026).
  *
- * El bloqueo del costo por proyecto: casi ninguna hora del reloj dice de qué proyecto es. Aquí se liga
- * lo que quedó suelto, de lo que más pesa hacia abajo, con una sugerencia de las reglas o de la IA.
- * Ligar no toca la actividad y aquí no se enseña dinero. Contrato: `/api/costos/por-ligar`.
+ * El bloqueo del costo por proyecto: casi ninguna hora del reloj dice de qué proyecto es. Aquí se liga lo que quedó
+ * suelto, lo más antiguo primero, con una sugerencia de las reglas o de la IA, y se corrige lo ya ligado. Ligar no toca
+ * la actividad. El dinero solo llega a quien ve costos. Contrato: `/api/costos/por-ligar`.
  */
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
+import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import { useUser } from "@/components/UserContext";
-import { Button, ButtonLink, EmptyState, SkeletonRows } from "@/components/base";
-import { Aviso, Dialogo, Segmentos } from "@/components/mesa-contable/piezas";
-import { Banda, CostosSinRespuesta, Kpi, c, useAccesoCostos } from "@/components/costos/piezas";
-import { formatApiError } from "@/lib/erp-api";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  FilterChip,
+  FilterChips,
+  LinkButton,
+  MaestroDetalle,
+  Segmented,
+  SkeletonRows,
+  Stat,
+  StatRow,
+  useConDetalle,
+} from "@/components/base";
+import ElegirDestino, { type Destino } from "@/components/costos/ElegirDestino";
+import FilaHoras from "@/components/costos/FilaHoras";
+import { CostosSinRespuesta, PaginaCostos, useAccesoCostos } from "@/components/costos/piezas";
+import s from "@/components/costos/horas.module.css";
+import { toast } from "@/components/Toast";
+import Cajon from "@/components/ui/Cajon";
 import {
   deshacerLiga,
-  detalleDeFila,
-  filtrarCandidatos,
   getBandeja,
+  getLigadas,
   horas,
   ligarActividad,
+  nombreDeMes,
   pct,
+  pesos,
   sugerirConIa,
   type Bandeja,
-  type Candidato,
+  type FilaLigada,
   type FilaPorLigar,
+  type Ligadas,
   type Periodo,
-  type TipoLiga,
 } from "@/lib/costos";
+import { formatApiError } from "@/lib/erp-api";
+import { contar } from "@/lib/plural";
+import { useFiltrosEnUrl } from "@/lib/regreso";
+import { canUserAccessPath } from "@/lib/user-access";
 
-const PERIODOS: ReadonlyArray<{ id: Periodo; texto: string }> = [
-  { id: "semana", texto: "7 días" },
-  { id: "mes", texto: "30 días" },
-  { id: "todo", texto: "Todo" },
+const PERIODOS: ReadonlyArray<{ id: Periodo; label: string }> = [
+  { id: "este-mes", label: "Este mes" },
+  { id: "mes-anterior", label: "Mes anterior" },
+  { id: "todo", label: "Todo" },
 ];
+type Ver = "por-ligar" | "ligadas";
 
 export default function HorasSinProyecto() {
-  const { token } = useUser();
+  const { token, user } = useUser();
   const acceso = useAccesoCostos(token);
-  const [periodo, setPeriodo] = useState<Periodo>("todo");
+  const conDetalle = useConDetalle();
+  const [periodo, setPeriodo] = useState<Periodo>("este-mes");
+  const [ver, setVer] = useState<Ver>("por-ligar");
   const [datos, setDatos] = useState<Bandeja | null>(null);
+  const [ligadas, setLigadas] = useState<Ligadas | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [ligadas, setLigadas] = useState<Record<number, string>>({});
-  const [eligiendo, setEligiendo] = useState<FilaPorLigar | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [elegida, setElegida] = useState<number | null>(null);
+  const [cajon, setCajon] = useState(false);
   const [ocupada, setOcupada] = useState<number | null>(null);
   const [sugiriendo, setSugiriendo] = useState(false);
+  const peticion = useRef(0);
+  const enCurso = useRef(false);
+
+  useFiltrosEnUrl({ periodo: periodo === "este-mes" ? null : periodo, ver: ver === "por-ligar" ? null : ver }, (l) => {
+    if (PERIODOS.some((p) => p.id === l.periodo)) setPeriodo(l.periodo as Periodo);
+    if (l.ver === "ligadas") setVer("ligadas");
+  });
 
   const cargar = useCallback(async () => {
     if (!token) return;
+    const n = ++peticion.current;
+    setCargando(true);
     try {
+      const [bandeja, hechas] = await Promise.all([getBandeja(token, periodo), ver === "ligadas" ? getLigadas(token, periodo) : null]);
+      if (n !== peticion.current) return;
+      setDatos(bandeja);
+      if (hechas) setLigadas(hechas);
       setError(null);
-      setDatos(await getBandeja(token, periodo));
-      setLigadas({});
     } catch (e) {
-      setError(formatApiError(e, "No se pudo leer la bandeja."));
+      if (n === peticion.current) setError(formatApiError(e, "No se pudieron leer las horas."));
+    } finally {
+      if (n === peticion.current) setCargando(false);
     }
-  }, [token, periodo]);
+  }, [token, periodo, ver]);
+  const alDia = useRef(cargar);
+  alDia.current = cargar;
 
   useEffect(() => {
     if (acceso?.puedeLigar) void cargar();
   }, [acceso?.puedeLigar, cargar]);
 
-  async function ligar(fila: FilaPorLigar, tipo: TipoLiga, id: number | null, nombre: string) {
-    if (!token) return;
-    setOcupada(fila.activityId);
+  const verLigadas = ver === "ligadas";
+  const filas: ReadonlyArray<FilaPorLigar | FilaLigada> | null = verLigadas ? (ligadas?.filas ?? null) : (datos?.filas ?? null);
+  const abierta = filas?.find((f) => f.activityId === elegida) ?? (conDetalle ? (filas?.[0] ?? null) : null);
+
+  const cambiarPeriodo = (p: Periodo) => {
+    if (p === periodo) return;
+    setPeriodo(p);
+    // Lo del periodo anterior no se enseña bajo el nombre del nuevo.
+    setDatos(null);
+    setLigadas(null);
+    setElegida(null);
+  };
+  const cambiarVer = (v: Ver) => {
+    setVer(v);
+    setElegida(null);
+  };
+  const elegir = (f: FilaPorLigar | FilaLigada) => {
+    setElegida(f.activityId);
+    if (!conDetalle) setCajon(true);
+  };
+
+  async function deshacer(f: FilaPorLigar | FilaLigada) {
+    if (!token || enCurso.current) return;
+    enCurso.current = true;
+    setOcupada(f.activityId);
     try {
-      await ligarActividad(token, fila.activityId, tipo, id);
-      setLigadas((x) => ({ ...x, [fila.activityId]: nombre }));
-      setEligiendo(null);
+      await deshacerLiga(token, f.activityId);
+      toast.success(`«${f.titulo}» regresó a las que faltan.`);
     } catch (e) {
-      setError(formatApiError(e, "No se pudo ligar."));
+      toast.error(formatApiError(e, "No se pudo deshacer."));
     } finally {
+      enCurso.current = false;
       setOcupada(null);
+      void alDia.current();
     }
   }
 
-  async function deshacer(fila: FilaPorLigar) {
-    if (!token) return;
-    setOcupada(fila.activityId);
+  async function ligar(f: FilaPorLigar | FilaLigada, d: Destino) {
+    if (!token || enCurso.current) return;
+    enCurso.current = true;
+    setOcupada(f.activityId);
     try {
-      await deshacerLiga(token, fila.activityId);
-      setLigadas(({ [fila.activityId]: _quitada, ...resto }) => resto);
+      await ligarActividad(token, f.activityId, d.tipo, d.id, "liga" in f);
+      // Se sigue con la de abajo: ligar es ir recorriendo la lista.
+      const i = filas?.findIndex((x) => x.activityId === f.activityId) ?? -1;
+      if (!("liga" in f)) setElegida(filas?.[i + 1]?.activityId ?? filas?.[i - 1]?.activityId ?? null);
+      setCajon(false);
+      toast.success({
+        message: d.tipo === "INTERNA" ? `«${f.titulo}» quedó como trabajo interno.` : `«${f.titulo}» quedó en ${d.nombre}.`,
+        // Una que ya estaba ligada no regresa a la lista de pendientes por un «Deshacer»: vuelve a donde estaba.
+        onUndo: () => ("liga" in f ? void ligar({ ...f, liga: { ...f.liga, tipo: d.tipo, id: d.id } }, { tipo: f.liga.tipo, id: f.liga.id, nombre: f.liga.nombre }) : void deshacer(f)),
+      });
     } catch (e) {
-      setError(formatApiError(e, "No se pudo deshacer."));
+      toast.error(formatApiError(e, "No se pudo ligar."));
     } finally {
+      enCurso.current = false;
       setOcupada(null);
+      void alDia.current();
     }
   }
 
   async function sugerir() {
-    if (!token) return;
+    if (!token || sugiriendo) return;
     setSugiriendo(true);
-    setAviso(null);
     try {
       const r = await sugerirConIa(token, periodo);
-      setAviso(
-        r.consultadas
-          ? `La IA revisó ${r.consultadas === 1 ? "1 actividad" : `${r.consultadas} actividades`} y sugirió ${r.sugeridas}. Tú decides en cada una.`
-          : "Ya no quedan actividades por revisar con IA en este periodo.",
-      );
-      await cargar();
+      if (r.fallo && !r.consultadas) toast.error("La IA no contestó. Las actividades siguen igual; inténtalo en un momento.");
+      else if (!r.consultadas) toast.info("La IA ya revisó todas las de este periodo. Las que quedan se eligen a mano.");
+      else
+        toast.success(
+          `La IA revisó ${contar(r.consultadas, "actividad", "actividades")} y sugirió ${r.sugeridas}. Tú decides en cada una.${
+            r.quedan > 0 ? ` Quedan ${r.quedan} por revisar.` : ""
+          }`,
+        );
+      await alDia.current();
     } catch (e) {
-      setError(formatApiError(e, "La IA no respondió. La bandeja sigue igual."));
+      toast.error(formatApiError(e, "La IA no contestó. Las actividades siguen igual."));
     } finally {
       setSugiriendo(false);
     }
   }
 
-  if (acceso?.sinRespuesta) return <CostosSinRespuesta acceso={acceso} titulo="Costos" />;
-
+  if (acceso?.sinRespuesta) return <CostosSinRespuesta acceso={acceso} titulo="Horas sin proyecto" />;
   if (acceso && !acceso.puedeLigar) {
     return (
-      <div className={c.page}>
-        <Banda acceso={acceso} titulo="Costos" />
+      <PaginaCostos acceso={acceso} titulo="Costos">
         <EmptyState
+          tone="neutral"
           title="Esta sección es de dirección, contabilidad y coordinación"
           description="Si llevas un proyecto, sus costos están en la pestaña Costos de ese proyecto."
         />
-      </div>
+      </PaginaCostos>
     );
   }
 
-  const horasLigadasAhora = (datos?.filas ?? [])
-    .filter((f) => ligadas[f.activityId])
-    .reduce((a, f) => a + f.horas, 0);
   const r = datos?.resumen;
-  const porLigar = r ? Math.max(0, r.horasPorLigar - horasLigadasAhora) : null;
-  const pctAhora = r && r.horasTotal > 0 ? ((r.horasLigadas + horasLigadasAhora) / r.horasTotal) * 100 : null;
-
-  return (
-    <div className={c.page}>
-      <Banda
-        acceso={acceso}
-        titulo="Horas sin proyecto"
-        subtitulo="Cada hora del reloj se le carga a un proyecto, a una cotización o a la oficina. Ligar aquí no cambia la actividad."
-      >
-        <div className={c.kpis}>
-          <Kpi cifra={horas(porLigar)} texto="Horas por ligar" tono={porLigar ? "atencion" : "ok"} />
-          <Kpi cifra={pct(pctAhora == null ? null : Math.round(pctAhora * 10) / 10)} texto="De las horas ya tienen a dónde ir" />
-          <Kpi cifra={horas(r?.horasTotal)} texto="Horas del reloj en el periodo" />
-          <Kpi cifra={r?.conSugerencia ?? "—"} texto="Con sugerencia lista" />
-        </div>
-      </Banda>
-
-      {error ? <Aviso tono="danger" role="alert">{error}</Aviso> : null}
-      {aviso ? <Aviso tono="info">{aviso}</Aviso> : null}
-
-      <div className={c.toolbar}>
-        <Segmentos items={PERIODOS} valor={periodo} onCambio={setPeriodo} etiqueta="Periodo" />
-        {datos?.iaDisponible ? (
-          <Button variant="secondary" size="sm" loading={sugiriendo} onClick={() => void sugerir()}>
-            Sugerir con IA
-          </Button>
-        ) : null}
-      </div>
-
-      <section className={`${c.card} ${c.scroll}`} aria-label="Actividades por ligar">
-        {!datos ? (
-          <SkeletonRows rows={5} />
-        ) : !datos.filas.length ? (
-          <EmptyState title="Nada por ligar en este periodo" description="Todas las horas ya tienen a dónde ir." />
-        ) : (
-          datos.filas.map((f) => {
-            const hecha = ligadas[f.activityId];
-            return (
-              <div key={f.activityId} className={c.fila} data-listo={hecha ? "true" : undefined}>
-                <span>
-                  <Link href={`/erp/actividades/${f.activityId}`}>{f.titulo}</Link>
-                  <small>{[f.cliente, detalleDeFila(f)].filter(Boolean).join(" · ")}</small>
-                </span>
-                <span className={c.der}>{horas(f.horas)}</span>
-                {hecha ? (
-                  <span className={c.sugerida}>
-                    {hecha}
-                    <small>Ligado</small>
-                  </span>
-                ) : f.sugerencia ? (
-                  <span className={c.sugerida}>
-                    {f.sugerencia.nombre}
-                    <small>{f.sugerencia.motivo}</small>
-                  </span>
-                ) : (
-                  <span className={c.sinSugerencia}>
-                    Sin sugerencia
-                    <small>Elige a dónde va</small>
-                  </span>
-                )}
-                <span className={c.acciones}>
-                  {hecha ? (
-                    <Button variant="ghost" size="sm" disabled={ocupada === f.activityId} onClick={() => void deshacer(f)}>
-                      Deshacer
-                    </Button>
-                  ) : (
-                    <>
-                      {f.sugerencia ? (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={ocupada === f.activityId}
-                          onClick={() => void ligar(f, f.sugerencia!.tipo, f.sugerencia!.id, f.sugerencia!.nombre)}
-                        >
-                          Aceptar
-                        </Button>
-                      ) : null}
-                      <Button variant="secondary" size="sm" onClick={() => setEligiendo(f)}>
-                        {f.sugerencia ? "Otro" : "Elegir"}
-                      </Button>
-                    </>
-                  )}
-                </span>
-              </div>
-            );
-          })
-        )}
-      </section>
-
-      {datos && datos.resumen.actividades > datos.filas.length ? (
-        <p className={c.hint}>
-          Se ven las {datos.filas.length} actividades con más horas de {datos.resumen.actividades}. Al ligarlas aparecen las demás.
-        </p>
-      ) : null}
-
-      <ElegirLiga
-        fila={eligiendo}
-        candidatos={datos?.candidatos ?? []}
-        onCerrar={() => setEligiendo(null)}
-        onElegir={(fila, tipo, id, nombre) => void ligar(fila, tipo, id, nombre)}
-      />
-    </div>
+  const mes = nombreDeMes(datos?.mes ?? null);
+  const enMes = mes ? ` en ${mes}` : "";
+  const cargandoCifras = !r && !error;
+  const veDinero = r ? r.costoPorLigar != null : Boolean(acceso?.veTodo);
+  // Un «$0» diría que esas horas no costaron nada: lo que pasa es que nadie de ahí tiene sueldo capturado.
+  const sinSueldos = Boolean(r && !r.costoPorLigar && r.horasSinTarifa);
+  const quedanSinSugerencia = Boolean(datos?.filas.some((f) => !f.sugerencia));
+  const total = verLigadas ? (ligadas?.total ?? 0) : (r?.actividades ?? 0);
+  const panel = (f: FilaPorLigar | FilaLigada, suelto: boolean) => (
+    <ElegirDestino
+      key={`${ver}:${f.activityId}:${"liga" in f ? `${f.liga.tipo}${f.liga.id}` : (f.sugerencia?.id ?? "")}`}
+      f={f}
+      candidatos={datos?.candidatos ?? []}
+      guardando={ocupada === f.activityId}
+      suelto={suelto}
+      puedeCrearProyecto={canUserAccessPath(user, "/erp/proyectos/nuevo")}
+      onLigar={(d) => void ligar(f, d)}
+    />
   );
-}
 
-function ElegirLiga({
-  fila,
-  candidatos,
-  onCerrar,
-  onElegir,
-}: {
-  fila: FilaPorLigar | null;
-  candidatos: readonly Candidato[];
-  onCerrar: () => void;
-  onElegir: (fila: FilaPorLigar, tipo: TipoLiga, id: number | null, nombre: string) => void;
-}) {
-  const [texto, setTexto] = useState("");
-  useEffect(() => setTexto(""), [fila?.activityId]);
-  const lista = filtrarCandidatos(candidatos, texto);
   return (
-    <Dialogo
-      abierto={Boolean(fila)}
-      titulo="¿A dónde va esta actividad?"
-      descripcion={fila?.titulo}
-      onCerrar={onCerrar}
-      acciones={
-        <>
-          <Button variant="ghost" onClick={onCerrar}>
-            Cancelar
-          </Button>
-          <Button variant="secondary" onClick={() => fila && onElegir(fila, "INTERNA", null, "Trabajo interno")}>
-            Es trabajo interno
-          </Button>
-        </>
-      }
-    >
-      <input
-        className={c.buscar}
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        placeholder="Busca un proyecto, cotización o cliente"
-        aria-label="Buscar proyecto o cotización"
-      />
-      <div className={c.opciones}>
-        {lista.map((o) => (
-          <div key={`${o.tipo}:${o.id}`}>
-            <button type="button" className={c.opcion} onClick={() => fila && onElegir(fila, o.tipo, o.id, o.nombre)}>
-              {o.nombre}
-              <small>{[o.tipo === "PROYECTO" ? "Proyecto" : "Cotización", o.cliente].filter(Boolean).join(" · ")}</small>
-            </button>
+    <>
+      <PaginaCostos
+        acceso={acceso}
+        area={`Dinero · costos${mes ? ` de ${mes}` : ""}`}
+        titulo="Horas sin proyecto"
+        subtitulo="Cada hora del reloj se le carga a un proyecto, a una cotización o a la oficina."
+        acciones={
+          <>
+            <Segmented ariaLabel="Periodo" items={[...PERIODOS]} value={periodo} onChange={cambiarPeriodo} />
+            {datos?.iaDisponible && !verLigadas ? (
+              <Button
+                iconStart={<AutoAwesomeOutlinedIcon aria-hidden />}
+                loading={sugiriendo}
+                disabled={!quedanSinSugerencia}
+                title={quedanSinSugerencia ? undefined : "Todas las que faltan ya tienen sugerencia"}
+                onClick={() => void sugerir()}
+              >
+                Sugerir con IA
+              </Button>
+            ) : null}
+          </>
+        }
+        cifras={
+          <StatRow cols={4} ariaLabel="Resumen">
+            <Stat label={mes ? `trabajadas en ${mes}` : "trabajadas en total"} value={horas(r?.horasTotal)} loading={cargandoCifras} icon={<AccessTimeRoundedIcon />} iconTone="info" />
+            <Stat label="ya tienen a dónde ir" value={pct(r?.pctLigado)} loading={cargandoCifras} icon={<CheckRoundedIcon />} iconTone="success" />
+            <Stat
+              label="sin proyecto"
+              value={horas(r?.horasPorLigar)}
+              loading={cargandoCifras}
+              icon={<WarningAmberRoundedIcon />}
+              iconTone="warning"
+              onClick={() => cambiarVer("por-ligar")}
+            />
+            {veDinero ? (
+              <Stat
+                label="costo por ligar"
+                value={sinSueldos ? "—" : pesos(r?.costoPorLigar)}
+                hint={sinSueldos ? "falta capturar los sueldos" : r?.horasSinTarifa ? `sin contar ${horas(r.horasSinTarifa)} de gente sin sueldo capturado` : undefined}
+                loading={cargandoCifras}
+                icon={<PaymentsOutlinedIcon />}
+                iconTone="violet"
+              />
+            ) : (
+              <Stat label="con sugerencia lista" value={r?.conSugerencia ?? "—"} loading={cargandoCifras} icon={<AutoAwesomeOutlinedIcon />} iconTone="violet" />
+            )}
+          </StatRow>
+        }
+        aviso={
+          error ? (
+            <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+              {error}
+            </Alert>
+          ) : null
+        }
+      >
+        <div className={s.cabeza}>
+          <div className={s.titulos}>
+            <h2 className={s.titulo}>{verLigadas ? "Actividades ya ligadas" : "Actividades por ligar"}</h2>
+            <span>{verLigadas ? "Lo último que se ligó, primero" : "La más antigua primero"}</span>
           </div>
-        ))}
-        {!lista.length ? <p className={c.hint}>No hay coincidencias. Si es un trabajo nuevo, primero crea su proyecto.</p> : null}
-      </div>
-      <p className={c.hint}>
-        ¿Es un trabajo nuevo?{" "}
-        <ButtonLink href="/erp/proyectos/nuevo" variant="ghost" size="sm">
-          Crear proyecto
-        </ButtonLink>
-      </p>
-    </Dialogo>
+          {r && (r.ligadasAMano > 0 || verLigadas) ? (
+            <FilterChips ariaLabel="Qué ver">
+              <FilterChip active={!verLigadas} count={r.actividades} dot="warning" onClick={() => cambiarVer("por-ligar")}>
+                Por ligar
+              </FilterChip>
+              <FilterChip active={verLigadas} count={r.ligadasAMano} dot="success" onClick={() => cambiarVer("ligadas")}>
+                Ya ligadas
+              </FilterChip>
+            </FilterChips>
+          ) : null}
+        </div>
+        {!filas ? (
+          error ? null : (
+            <SkeletonRows rows={5} label="Cargando actividades" />
+          )
+        ) : filas.length ? (
+          <MaestroDetalle etiqueta="A dónde va la actividad elegida" detalle={conDetalle && abierta ? panel(abierta, false) : null}>
+            <ul className={s.lista} aria-label={verLigadas ? "Actividades ya ligadas" : "Actividades por ligar"} aria-busy={cargando || undefined}>
+              {filas.map((f) => (
+                <FilaHoras
+                  key={f.activityId}
+                  f={f}
+                  activa={conDetalle && f.activityId === abierta?.activityId}
+                  ocupada={ocupada === f.activityId}
+                  onElegir={() => elegir(f)}
+                  onAceptar={"sugerencia" in f && f.sugerencia ? () => void ligar(f, f.sugerencia!) : undefined}
+                  onDeshacer={"liga" in f ? () => void deshacer(f) : undefined}
+                />
+              ))}
+            </ul>
+            {total > filas.length ? (
+              <p className={s.nota}>
+                {verLigadas
+                  ? `Se ven las ${filas.length} más recientes de ${total}.`
+                  : `Se ven las ${filas.length} más antiguas de ${total}. Al ligarlas aparecen las demás.`}
+              </p>
+            ) : null}
+            <p className={s.nota}>Si llevas un proyecto, sus costos están en la pestaña Costos de ese proyecto.</p>
+          </MaestroDetalle>
+        ) : verLigadas ? (
+          <EmptyState tone="neutral" title={`Nada ligado a mano${enMes}`} action={<Button onClick={() => cambiarVer("por-ligar")}>Ver las que faltan</Button>} />
+        ) : (
+          <EmptyState
+            tone={r?.horasTotal ? "success" : "neutral"}
+            title={r?.horasTotal ? `Nada por ligar${enMes}` : `Sin horas registradas${enMes}`}
+            description={r?.horasTotal ? "Todas las horas ya tienen a dónde ir." : "Aquí llegan las horas del reloj de cada actividad."}
+            action={periodo === "todo" ? undefined : <Button onClick={() => cambiarPeriodo("todo")}>Ver todos los meses</Button>}
+          />
+        )}
+      </PaginaCostos>
+      {!conDetalle && cajon && abierta ? (
+        <Cajon titulo={verLigadas ? "¿A dónde la cambias?" : "¿A dónde va esta actividad?"} onCerrar={() => setCajon(false)}>
+          {panel(abierta, true)}
+        </Cajon>
+      ) : null}
+    </>
   );
 }

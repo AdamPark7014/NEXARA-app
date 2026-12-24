@@ -1,0 +1,92 @@
+/* Centro de control: lo que va dentro de sus paneles laterales. */
+
+h3.rotulo {
+  margin: 0 0 6px;
+  font-family: var(--ui-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ui-fg-3);
+}
+
+.texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ui-fg);
+}
+
+.nota {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+}
+
+.registros {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registros > li {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.registros > li:first-child {
+  border-top: 0;
+}
+
+.registro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.nombre {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ui-fg);
+}
+
+.nombre small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ui-fg-2);
+}
+
+.nombre a {
+  display: inline-block;
+  padding: 4px 0;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ui-border-strong);
+  text-underline-offset: 3px;
+}
+
+.nombre a:hover {
+  text-decoration-color: currentColor;
+}
+
+.nombre a:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.descartar {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 14px;
+}
+
+.botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

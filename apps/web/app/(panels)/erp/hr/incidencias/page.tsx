@@ -1,430 +1,404 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import PageHeader from "@/components/ui/PageHeader";
-import PestanasPersonas from "@/components/personas/PestanasPersonas";
-import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
-import DataTable, { PersonCell, type Column } from "@/components/ui/DataTable";
-import { Alert, Button, Card, CardHead, DateInput, Field, Input, Select, StatusBadge } from "@/components/base";
+import { useRouter } from "next/navigation";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  FilterChip,
+  FilterChips,
+  LinkButton,
+  ListaDeTarjetas,
+  MaestroDetalle,
+  ModulePage,
+  Segmented,
+  SkeletonRows,
+  Stat,
+  StatRow,
+  buttonClass,
+  useConDetalle,
+  useFilaAbierta,
+} from "@/components/base";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import { Ico } from "@/components/cotizaciones/iconos";
+import Bajas from "@/components/incidencias/Bajas";
+import FilaIncidencia from "@/components/incidencias/FilaIncidencia";
+import FormIncidencia from "@/components/incidencias/FormIncidencia";
+import MesANavegar from "@/components/incidencias/MesANavegar";
+import PanelIncidencia from "@/components/incidencias/PanelIncidencia";
+import PasarANomina from "@/components/incidencias/PasarANomina";
+import Personal from "@/components/incidencias/Personal";
+import s from "@/components/incidencias/incidencias.module.css";
+import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
-import { buildApiUrl } from "@/lib/api-base";
-import { lunesDe } from "@/lib/control-nomina";
-import { contar } from "@/lib/plural";
-import s from "./incidencias.module.css";
+import { formatApiError } from "@/lib/erp-api";
+import {
+  RUTA_INCIDENCIAS,
+  cargarTablero,
+  hoyMx,
+  importarIncidencias,
+  nombreDelMes,
+  type ClaveSituacion,
+  type ResultadoImportar,
+  type TableroIncidencias,
+} from "@/lib/incidencias-rh";
+import { contar, palabra } from "@/lib/plural";
+import { useFiltrosEnUrl } from "@/lib/regreso";
 
-type Incidencia = {
-  id: number;
-  userId: number;
-  fecha: string;
-  tipo: string;
-  concepto: string;
-  cantidad?: string | number | null;
-  monto?: string | number | null;
-  estado: string;
-  semanaNomina?: string | null;
-  user?: { id: number; nombre: string; employeeNumber?: string | null; avatarUrl?: string | null };
-};
+type Vista = "incidencias" | "personal" | "bajas";
+type Filtro = "todas" | ClaveSituacion;
+const FILTROS: Array<{ id: ClaveSituacion; nombre: string; punto: "warning" | "info" | "success" }> = [
+  { id: "POR_DECIDIR", nombre: "Por decidir", punto: "warning" },
+  { id: "CON_DIRECCION", nombre: "Con Dirección", punto: "info" },
+  { id: "CERRADA", nombre: "Cerradas", punto: "success" },
+];
+const ES_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const TIPOS = [
-  "FALTA_JUSTIFICADA",
-  "FALTA_INJUSTIFICADA",
-  "RETARDO",
-  "PERMISO_CON_GOCE",
-  "PERMISO_SIN_GOCE",
-  "INCAPACIDAD",
-  "VACACIONES",
-  "HORAS_EXTRA",
-  "BONO",
-  "DESCUENTO",
-  "PRESTAMO",
-  "OTRO",
-] as const;
-
-/** Como se lee en pantalla; el valor que viaja al servidor no cambia. */
-const TIPO_TEXTO: Record<string, string> = {
-  FALTA_JUSTIFICADA: "Falta justificada",
-  FALTA_INJUSTIFICADA: "Falta injustificada",
-  RETARDO: "Retardo",
-  PERMISO_CON_GOCE: "Permiso con goce",
-  PERMISO_SIN_GOCE: "Permiso sin goce",
-  INCAPACIDAD: "Incapacidad",
-  VACACIONES: "Vacaciones",
-  HORAS_EXTRA: "Horas extra",
-  BONO: "Bono",
-  DESCUENTO: "Descuento",
-  PRESTAMO: "Préstamo",
-  OTRO: "Otro",
-};
-
-// Sin `export`: una página de Next solo puede exportar lo suyo (default, metadata…); con otro
-// nombre la compilación de producción falla («is not a valid Page export field»).
-function textoTipo(tipo: string): string {
-  if (TIPO_TEXTO[tipo]) return TIPO_TEXTO[tipo];
-  const limpio = tipo.toLowerCase().replace(/_/g, " ");
-  return limpio.charAt(0).toUpperCase() + limpio.slice(1);
-}
-
-const ESTADO: Record<string, { texto: string; tono: "neutral" | "success" | "danger" }> = {
-  REGISTRADA: { texto: "Registrada", tono: "neutral" },
-  APLICADA: { texto: "En prenómina", tono: "success" },
-  CANCELADA: { texto: "Cancelada", tono: "danger" },
-};
-
-/** «21 nov 2026» a partir del día guardado, sin que la zona horaria lo recorra. */
-function textoDia(fecha: string): string {
-  const dia = String(fecha).slice(0, 10);
-  const d = new Date(`${dia}T12:00:00.000Z`);
-  if (Number.isNaN(d.getTime())) return dia;
-  return d.toLocaleDateString("es-MX", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-}
-
-function isoLocal(d = new Date()) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-export default function HrIncidenciasPage() {
-  const { token, user } = useUser();
-  const puedeEscribir = ["rh", "ceo", "super_admin"].includes(user?.roleKey || "");
-  // Pasar descuentos a la nómina mueve dinero: solo dirección (la API lo exige igual).
-  const puedeAplicar = ["ceo", "super_admin"].includes(user?.roleKey || "") || Boolean((user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin);
-  const [semana, setSemana] = useState(() => lunesDe(isoLocal()));
-  const [rows, setRows] = useState<Incidencia[]>([]);
-  const [personas, setPersonas] = useState<Array<{ id: number; nombre: string }>>([]);
-  const [loading, setLoading] = useState(true);
-  const [ocupado, setOcupado] = useState(false);
+/**
+ * Incidencias y sanciones (maqueta del 24-12-2026). Llegan solas desde Asistencia, Almacén y Actividades; Recursos
+ * Humanos decide qué procede y un descuento solo lo autoriza Dirección.
+ */
+export default function IncidenciasPage() {
+  const { token } = useUser();
+  const router = useRouter();
+  const conDetalle = useConDetalle();
+  const [vista, setVista] = useState<Vista>("incidencias");
+  const [mes, setMes] = useState(() => hoyMx().slice(0, 7));
+  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [elegida, setElegida] = useState<number | null>(null);
+  const [tablero, setTablero] = useState<TableroIncidencias | null>(null);
+  const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
+  const [abierto, setAbierto] = useState<"registrar" | "nomina" | "baja" | null>(null);
+  const [importando, setImportando] = useState(false);
+  const [importado, setImportado] = useState<ResultadoImportar | null>(null);
   const archivo = useRef<HTMLInputElement>(null);
-  const [form, setForm] = useState({
-    userId: "",
-    fecha: isoLocal(),
-    tipo: "RETARDO",
-    concepto: "",
-    cantidad: "",
-    monto: "",
-  });
+  const peticion = useRef(0);
+
+  useFiltrosEnUrl(
+    {
+      vista: vista === "incidencias" ? null : vista,
+      mes: mes === hoyMx().slice(0, 7) ? null : mes,
+      ver: filtro === "todas" ? null : filtro,
+      id: elegida ? String(elegida) : null,
+    },
+    (leidos) => {
+      if (leidos.vista === "personal" || leidos.vista === "bajas") setVista(leidos.vista);
+      if (leidos.mes && ES_MES.test(leidos.mes)) setMes(leidos.mes);
+      if (FILTROS.some((f) => f.id === leidos.ver)) setFiltro(leidos.ver as Filtro);
+      const id = Number(leidos.id);
+      if (Number.isSafeInteger(id) && id > 0) {
+        // Un aviso trae la suya: en el teléfono se abre en su pantalla, porque al lado de la lista no cabe.
+        if (new URLSearchParams(window.location.search).has("id") && window.matchMedia?.("(max-width: 899px)").matches)
+          router.replace(`${RUTA_INCIDENCIAS}/${id}`);
+        else setElegida(id);
+      }
+    },
+  );
 
   const cargar = useCallback(async () => {
     if (!token) return;
-    setError(null);
-    setLoading(true);
-    setRows([]);
+    const n = ++peticion.current;
+    setCargando(true);
     try {
-    const res = await fetch(buildApiUrl(`hr/incidencias?semana=${encodeURIComponent(semana)}`), {
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: "include",
-    });
-    if (!res.ok) throw new Error("No se pudieron cargar las incidencias.");
-    setRows(await res.json());
-    } finally { setLoading(false); }
-  }, [token, semana]);
-
-  useEffect(() => {
-    cargar().catch((e) => setError(e instanceof Error ? e.message : "Error al cargar"));
-  }, [cargar]);
-
-  useEffect(() => {
-    if (!token) return;
-    let cancelado = false;
-    const listarPersonal = async () => {
-      const personas: Array<{ id: number; nombre: string }> = [];
-      for (let page = 1; ; page++) {
-        const res = await fetch(buildApiUrl(`users?limit=100&page=${page}`), {
-          headers: { Authorization: `Bearer ${token}` }, credentials: "include",
-        });
-        if (!res.ok) throw new Error("No se pudo cargar la lista de personas.");
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : data?.data || data?.items || [];
-        const nuevos = list.filter((u: any) => u.id && u.nombre && !personas.some((p) => p.id === u.id));
-        personas.push(...nuevos.map((u: any) => ({ id: u.id, nombre: u.nombre })));
-        if (list.length < 100 || !nuevos.length || (data.total != null && personas.length >= data.total)) break;
-      }
-      if (!cancelado) setPersonas(personas);
-    };
-    void listarPersonal().catch((e) => { if (!cancelado) setError(e instanceof Error ? e.message : "No se pudo cargar la lista de personas."); });
-    return () => { cancelado = true; };
-  }, [token]);
-
-  const totales = useMemo(() => {
-    const map = new Map<string, Record<string, number>>();
-    for (const r of rows) {
-      if (r.estado === "CANCELADA") continue;
-      const nombre = r.user?.nombre || String(r.userId);
-      const cur = map.get(nombre) || {};
-      cur[r.tipo] = (cur[r.tipo] || 0) + 1;
-      map.set(nombre, cur);
+      const r = await cargarTablero(token, mes);
+      if (n !== peticion.current) return;
+      setTablero(r);
+      setError(null);
+    } catch (e) {
+      if (n === peticion.current) setError(formatApiError(e, "No se pudieron cargar las incidencias."));
+    } finally {
+      if (n === peticion.current) setCargando(false);
     }
-    return [...map.entries()];
-  }, [rows]);
+  }, [token, mes]);
+  useEffect(() => void cargar(), [cargar]);
 
-  const ejecutar = async (accion: () => Promise<void>) => {
-    if (ocupado) return;
-    setOcupado(true);
-    setOk(null);
-    try { await accion(); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo completar la acción."); }
-    finally { setOcupado(false); }
+  const todas = useMemo(() => tablero?.incidencias ?? [], [tablero]);
+  const visibles = useMemo(() => todas.filter((i) => filtro === "todas" || i.situacion.clave === filtro), [todas, filtro]);
+  const { abierta, retener } = useFilaAbierta({ activo: conDetalle, todas, visibles, elegida, filtro: `${mes}|${filtro}` });
+  /** La de un aviso puede ser de otro mes: se enseña aunque no esté en la lista. */
+  const idAlLado = conDetalle && elegida && !todas.some((i) => i.id === elegida) && tablero ? elegida : (abierta?.id ?? null);
+
+  const cambiarMes = (m: string) => {
+    setMes(m);
+    setElegida(null);
   };
-
-  const alta = async () => {
-    if (!token) return;
-    setError(null);
-    setOk(null);
-    const res = await fetch(buildApiUrl("hr/incidencias"), {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        userId: Number(form.userId),
-        fecha: form.fecha,
-        tipo: form.tipo,
-        concepto: form.concepto,
-        cantidad: form.cantidad || undefined,
-        monto: form.monto || undefined,
-        semanaNomina: semana,
-      }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(Array.isArray(data.message) ? data.message.join(" ") : data.message || "No se pudo registrar.");
+  const importar = async (f: File) => {
+    if (!token || importando) return;
+    setImportando(true);
+    setImportado(null);
+    try {
+      const r = await importarIncidencias(token, f);
+      if (r.noReconocidas.length) setImportado(r);
+      else toast.success(r.creadas ? `${contar(r.creadas, "incidencia importada", "incidencias importadas")}.` : "El archivo no traía incidencias.");
+      await cargar();
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudo importar el Excel."));
+    } finally {
+      setImportando(false);
     }
-    setForm((f) => ({ ...f, concepto: "", cantidad: "", monto: "" }));
-    setOk("Incidencia registrada.");
-    await cargar();
   };
 
-  const aplicar = async () => {
-    if (!token) return;
-    setError(null);
-    const res = await fetch(buildApiUrl("hr/incidencias/aplicar-semana"), {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ semana }),
-    });
-    if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.message || "No se pudo aplicar a prenómina."); }
-    const out = await res.json();
-    setOk(`Aplicadas ${out.aplicadas} incidencias a prenómina.`);
-    await cargar();
-  };
-
-  const importar = async (file: File) => {
-    if (!token) return;
-    setError(null);
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch(buildApiUrl("hr/incidencias/importar"), {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: "include",
-      body: fd,
-    });
-    if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.message || "No se pudo importar el Excel."); }
-    const out = await res.json();
-    setOk(`Importadas ${out.creadas}. No reconocidas: ${out.noReconocidas?.length || 0}.`);
-    await cargar();
-  };
-
-  const cancelar = async (r: Incidencia) => {
-    setError(null);
-    const res = await fetch(buildApiUrl(`hr/incidencias/${r.id}`), {
-      method: "PATCH",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ estado: "CANCELADA" }),
-    });
-    if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.message || "No se pudo cancelar."); }
-    setOk("Incidencia cancelada.");
-    await cargar();
-  };
-
-  const columnas: Column<Incidencia>[] = [
-    { key: "fecha", label: "Fecha", width: 120, render: (r) => <span className={s.fecha}>{textoDia(r.fecha)}</span> },
-    { key: "persona", label: "Persona", render: (r) => <PersonCell name={r.user?.nombre || `Persona ${r.userId}`} avatarUrl={r.user?.avatarUrl} subtitle={r.user?.employeeNumber || undefined} /> },
-    { key: "tipo", label: "Tipo", width: 170, render: (r) => textoTipo(r.tipo) },
-    { key: "concepto", label: "Concepto", render: (r) => r.concepto },
-    { key: "cantidad", label: "Cantidad", width: 96, align: "right", numeric: true, render: (r) => r.cantidad ?? "—" },
-    { key: "monto", label: "Monto", width: 110, align: "right", numeric: true, render: (r) => r.monto ?? "—" },
-    {
-      key: "estado",
-      label: "Estado",
-      width: 130,
-      render: (r) => {
-        const e = ESTADO[r.estado] ?? { texto: textoTipo(r.estado), tono: "neutral" as const };
-        return <StatusBadge label={e.texto} tone={e.tono} size="sm" dot />;
-      },
-    },
-    ...(puedeEscribir
-      ? [{
-          key: "acciones",
-          label: "",
-          width: 100,
-          render: (r: Incidencia) =>
-            r.estado === "REGISTRADA" ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={ocupado}
-                onClick={() =>
-                  setConfirmar({
-                    title: "Cancelar la incidencia",
-                    message: `${textoTipo(r.tipo)} de ${r.user?.nombre ?? "esta persona"} deja de contar para la prenómina. Queda en la lista como cancelada.`,
-                    confirmLabel: "Cancelar incidencia",
-                    danger: true,
-                    fn: () => ejecutar(() => cancelar(r)),
-                  })
-                }
-              >
-                Cancelar
-              </Button>
-            ) : null,
-        } satisfies Column<Incidencia>]
-      : []),
+  const acceso = tablero?.acceso;
+  const c = tablero?.cifras;
+  const mesDicho = nombreDelMes(mes);
+  const vistas = [
+    { id: "incidencias" as const, label: "Incidencias" },
+    { id: "personal" as const, label: "Personal" },
+    ...(acceso?.bajas ? [{ id: "bajas" as const, label: "Bajas" }] : []),
   ];
-  const faltaParaRegistrar = !form.userId || !form.fecha || form.concepto.trim().length < 2;
 
   return (
-    <div className={s.page}>
-      <PageHeader
-        title="Incidencias de personal"
-        subtitle="Entrada única para faltas, permisos, descuentos y extras. Alimenta la prenómina semanal."
-        density="ops"
-        actions={
+    <>
+      <ModulePage
+        card={false}
+        area={`Recursos Humanos · ${mesDicho}`}
+        title="Incidencias y sanciones"
+        secondaryActions={
           <>
-            <input
-              ref={archivo}
-              className="ui-sr-only"
-              type="file"
-              accept=".xlsx"
-              aria-label="Archivo de Excel con incidencias"
-              tabIndex={-1}
-              disabled={!puedeEscribir || ocupado}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void ejecutar(() => importar(f));
-                e.target.value = "";
-              }}
-            />
-            <Button variant="secondary" disabled={!puedeEscribir || ocupado} onClick={() => archivo.current?.click()}>
-              Importar Excel
-            </Button>
-            {puedeAplicar ? (
-              <Button variant="primary" disabled={ocupado || loading} onClick={() => void ejecutar(aplicar)}>
-                Aplicar a prenómina
-              </Button>
-            ) : null}
+            <Segmented ariaLabel="Qué ver" items={vistas} value={vista} onChange={setVista} />
+            <Desplegable
+              etiqueta="Más opciones"
+              tituloBoton="Más opciones"
+              claseBoton={buttonClass("secondary", { icon: true })}
+              boton={<Ico nombre="more" size={18} />}
+            >
+              {(cerrar) => (
+                <>
+                  <OpcionDeMenu
+                    icono={<Ico nombre="file" size={16} />}
+                    onClick={() => {
+                      cerrar();
+                      archivo.current?.click();
+                    }}
+                  >
+                    Importar de Excel
+                  </OpcionDeMenu>
+                  {acceso?.autoriza ? (
+                    <OpcionDeMenu
+                      icono={<Ico nombre="send" size={16} />}
+                      onClick={() => {
+                        cerrar();
+                        setAbierto("nomina");
+                      }}
+                    >
+                      Pasar una semana a la nómina
+                    </OpcionDeMenu>
+                  ) : null}
+                  <OpcionDeMenu icono={<Ico nombre="pencil" size={16} />} href="/erp/hr/medidas">
+                    Medidas disciplinarias
+                  </OpcionDeMenu>
+                  <OpcionDeMenu icono={<Ico nombre="layers" size={16} />} href="/erp/hr/cargos-perdida">
+                    Cargos por pérdida
+                  </OpcionDeMenu>
+                  {acceso?.autoriza ? (
+                    <OpcionDeMenu icono={<Ico nombre="clock" size={16} />} href="/erp/hr/fines">
+                      Multas de antes
+                    </OpcionDeMenu>
+                  ) : null}
+                </>
+              )}
+            </Desplegable>
           </>
         }
-      />
-      <PestanasPersonas grupo="incidencias" activa="bitacora" />
-
-
-      <div className={s.semana}>
-        <Field label="Semana" hint="Se toma el lunes de la semana que elijas.">
-          <DateInput
-            disabled={loading || ocupado}
-            value={semana}
-            onChange={(e) => setSemana(lunesDe(e.target.value || isoLocal()))}
-          />
-        </Field>
-      </div>
-
-      {error ? (
-        <Alert
-          tone="danger"
-          role="alert"
-          action={
-            <Button size="sm" variant="secondary" disabled={loading} onClick={() => cargar().catch((e) => setError(e.message))}>
-              Reintentar
+        primaryAction={
+          vista === "bajas" ? (
+            <Button variant="primary" iconStart={<AddRoundedIcon aria-hidden />} onClick={() => setAbierto("baja")}>
+              Registrar baja
             </Button>
-          }
-        >
-          {error}
-        </Alert>
-      ) : null}
-      {ok ? (
-        <Alert tone="success" role="status" onDismiss={() => setOk(null)}>
-          {ok}
-        </Alert>
-      ) : null}
-      {!puedeEscribir ? <Alert tone="info">Solo RH o dirección registran incidencias; dirección las aplica a prenómina.</Alert> : null}
-
-      <Card>
-        <CardHead title="Alta rápida" subtitle="Queda en la semana elegida arriba." />
-        <div className={s.alta}>
-          <div className={s.campos}>
-            <Field label="Persona" required>
-              <Select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
-                <option value="">Elige…</option>
-                {personas.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre}</option>
+          ) : (
+            <Button variant="primary" iconStart={<AddRoundedIcon aria-hidden />} loading={importando} onClick={() => setAbierto("registrar")}>
+              Registrar incidencia
+            </Button>
+          )
+        }
+        stats={
+          <StatRow cols={4} ariaLabel="Resumen">
+            <Stat
+              label={`${palabra(c?.delMes ?? 0, "incidencia")} en ${mesDicho.toLowerCase()}`}
+              value={c?.delMes ?? "—"}
+              loading={!c && !error}
+              icon={<WarningAmberRoundedIcon />}
+              iconTone="violet"
+              onClick={() => {
+                setVista("incidencias");
+                setFiltro("todas");
+              }}
+            />
+            <Stat
+              label={`${palabra(c?.conDireccion ?? 0, "espera", "esperan")} a Dirección`}
+              value={c?.conDireccion ?? "—"}
+              loading={!c && !error}
+              icon={<ScheduleOutlinedIcon />}
+              iconTone="warning"
+              onClick={() => {
+                setVista("incidencias");
+                setFiltro("CON_DIRECCION");
+              }}
+            />
+            <Stat
+              label="personas activas"
+              value={c?.personas ?? "—"}
+              loading={!c && !error}
+              icon={<GroupsOutlinedIcon />}
+              iconTone="info"
+              onClick={() => setVista("personal")}
+            />
+            <Stat
+              label={`${palabra(c?.expedientesIncompletos ?? 0, "expediente incompleto", "expedientes incompletos")}`}
+              value={c?.expedientesIncompletos ?? "—"}
+              loading={!c && !error}
+              icon={<DescriptionOutlinedIcon />}
+              iconTone="neutral"
+              onClick={() => setVista("personal")}
+            />
+          </StatRow>
+        }
+        before={
+          error ? (
+            <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+              {error}
+            </Alert>
+          ) : importado ? (
+            <Alert tone="warning" onDismiss={() => setImportado(null)}>
+              Se importaron {importado.creadas}. No entraron {importado.noReconocidas.length}:{" "}
+              {importado.noReconocidas
+                .slice(0, 8)
+                .map((x) => `fila ${x.fila}${x.nombre || x.id ? ` (${x.nombre ?? x.id})` : ""}, ${x.motivo.toLowerCase()}`)
+                .join("; ")}
+              {importado.noReconocidas.length > 8 ? " y otras" : ""}.
+            </Alert>
+          ) : null
+        }
+      >
+        {vista === "personal" && token ? (
+          <Personal token={token} />
+        ) : vista === "bajas" && token ? (
+          <Bajas token={token} autoriza={acceso?.bajas === "AUTORIZA"} pedir={abierto === "baja"} onPedir={(v) => setAbierto(v ? "baja" : null)} />
+        ) : (
+          <>
+            <div className={s.filtros}>
+              <FilterChips ariaLabel="En qué van">
+                <FilterChip active={filtro === "todas"} count={tablero ? todas.length : undefined} dot="neutral" onClick={() => setFiltro("todas")}>
+                  Todas
+                </FilterChip>
+                {FILTROS.map((f) => (
+                  <FilterChip
+                    key={f.id}
+                    active={filtro === f.id}
+                    count={tablero ? todas.filter((i) => i.situacion.clave === f.id).length : undefined}
+                    dot={f.punto}
+                    onClick={() => setFiltro(f.id)}
+                  >
+                    {f.nombre}
+                  </FilterChip>
                 ))}
-              </Select>
-            </Field>
-            <Field label="Fecha" required>
-              <DateInput value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
-            </Field>
-            <Field label="Tipo" required>
-              <Select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
-                {TIPOS.map((t) => (
-                  <option key={t} value={t}>{textoTipo(t)}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Cantidad" hint="Días u horas, si aplica.">
-              <Input inputMode="decimal" value={form.cantidad} onChange={(e) => setForm({ ...form, cantidad: e.target.value })} />
-            </Field>
-            <Field label="Monto" hint="En pesos, si aplica.">
-              <Input inputMode="decimal" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
-            </Field>
-            <div className={s.ancho}>
-              <Field label="Concepto" required>
-                <Input value={form.concepto} onChange={(e) => setForm({ ...form, concepto: e.target.value })} />
-              </Field>
+              </FilterChips>
+              <MesANavegar mes={mes} onCambio={cambiarMes} />
             </div>
-          </div>
-          <div className={s.pie}>
-            <Button variant="primary" disabled={!puedeEscribir || ocupado || faltaParaRegistrar} onClick={() => void ejecutar(alta)}>
-              Registrar
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHead
-          title="Incidencias de la semana"
-          subtitle={loading ? "Cargando incidencias…" : rows.length ? contar(rows.length, "incidencia") : undefined}
+            {!tablero ? (
+              error ? null : (
+                <SkeletonRows rows={6} label="Cargando incidencias" />
+              )
+            ) : visibles.length || idAlLado ? (
+              <MaestroDetalle
+                etiqueta="La incidencia elegida"
+                detalle={
+                  idAlLado && token ? (
+                    <PanelIncidencia
+                      key={idAlLado}
+                      token={token}
+                      id={idAlLado}
+                      fuente="rh"
+                      onCambio={() => {
+                        if (abierta) retener(abierta);
+                        void cargar();
+                      }}
+                    />
+                  ) : null
+                }
+              >
+                <div className={s.columna} aria-busy={cargando || undefined}>
+                  <ListaDeTarjetas etiqueta="Incidencias">
+                    {visibles.map((i) => (
+                      <FilaIncidencia
+                        key={i.id}
+                        i={i}
+                        href={`${RUTA_INCIDENCIAS}/${i.id}`}
+                        activa={i.id === idAlLado}
+                        onElegir={conDetalle ? () => setElegida(i.id) : undefined}
+                      />
+                    ))}
+                  </ListaDeTarjetas>
+                  <p className={s.nota}>
+                    <Ico nombre="alert" size={16} />
+                    <span>Las incidencias llegan solas desde Asistencia, Almacén y Actividades. Nadie tiene que acordarse de levantarlas.</span>
+                  </p>
+                </div>
+              </MaestroDetalle>
+            ) : (
+              <EmptyState
+                tone="neutral"
+                title={
+                  filtro === "todas"
+                    ? `Sin incidencias en ${mesDicho.toLowerCase()}`
+                    : filtro === "POR_DECIDIR"
+                      ? "Nada por decidir"
+                      : filtro === "CON_DIRECCION"
+                        ? "Nada espera a Dirección"
+                        : "Ninguna cerrada este mes"
+                }
+                description={filtro === "todas" ? "Llegan solas desde Asistencia, Almacén y Actividades." : undefined}
+                action={filtro === "todas" ? undefined : <Button onClick={() => setFiltro("todas")}>Ver todas</Button>}
+              />
+            )}
+          </>
+        )}
+      </ModulePage>
+      <input
+        ref={archivo}
+        className="ui-sr-only"
+        type="file"
+        accept=".xlsx"
+        aria-label="Excel con incidencias"
+        tabIndex={-1}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void importar(f);
+        }}
+      />
+      {abierto === "registrar" ? (
+        <FormIncidencia
+          onCerrar={() => setAbierto(null)}
+          onListo={(r) => {
+            setAbierto(null);
+            setVista("incidencias");
+            setFiltro("todas");
+            setElegida(r.id);
+            // Si es de otro mes se va a él; si no, basta con volver a leer.
+            if (r.fecha.slice(0, 7) !== mes) setMes(r.fecha.slice(0, 7));
+            else void cargar();
+          }}
         />
-        <DataTable
-          columns={columnas}
-          rows={rows}
-          rowKey={(r) => r.id}
-          loading={loading}
-          density="compact"
-          flush
-          ariaLabel="Incidencias de la semana"
-          emptyTitle="Sin incidencias en esta semana"
-          emptyDescription="Lo que registres o importes para esta semana aparece aquí."
-        />
-      </Card>
-
-      {totales.length ? (
-        <Card>
-          <CardHead title="Totales por persona" />
-          <ul className={s.totales}>
-            {totales.map(([nombre, tipos]) => (
-              <li key={nombre}>
-                <span className={s.fuerte}>{nombre}</span>
-                <span className={s.tenue}>
-                  {Object.entries(tipos).map(([t, n]) => `${textoTipo(t)} × ${n}`).join(" · ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
       ) : null}
-      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
-    </div>
+      {abierto === "nomina" && token ? (
+        <PasarANomina
+          token={token}
+          desde={todas.filter((i) => i.situacion.clave === "CON_DIRECCION" && i.monto != null).at(-1)?.fecha}
+          onCerrar={() => setAbierto(null)}
+          onListo={() => {
+            setAbierto(null);
+            void cargar();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

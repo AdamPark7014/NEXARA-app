@@ -9,6 +9,7 @@ import { Ico } from "@/components/cotizaciones/iconos";
 import { Persona } from "@/components/cotizaciones/persona";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
+import { enlaceSiPuede } from "@/lib/user-access";
 import { formatoMoneda, refoliarCotizacion, type CotizacionDetalle } from "@/lib/cotizaciones-api";
 import {
   desgloseDeTotal,
@@ -351,7 +352,7 @@ export default function DetalleCotizacion({
               {detalle.projectName?.trim() ? (
                 <div className={s.campo}>
                   <dt>Proyecto</dt>
-                  <dd>{detalle.hilo?.proyecto ? <Link href={`/erp/proyectos/${detalle.hilo.proyecto.id}`}>{detalle.projectName.trim()}</Link> : detalle.projectName.trim()}</dd>
+                  <dd>{detalle.hilo?.proyecto && enlaceSiPuede(user, `/erp/proyectos/${detalle.hilo.proyecto.id}`) ? <Link href={`/erp/proyectos/${detalle.hilo.proyecto.id}`}>{detalle.projectName.trim()}</Link> : detalle.projectName.trim()}</dd>
                 </div>
               ) : null}
               {detalle.clientEmail && esCorreo(detalle.clientEmail) ? (

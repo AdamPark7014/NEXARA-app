@@ -611,6 +611,21 @@
   line-height: 1.5;
 }
 
+.aparte {
+  justify-self: start;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--ui-brand-text);
+  font: 600 13px/1.3 var(--ui-font);
+  text-decoration: none;
+}
+
+.aparte:hover {
+  text-decoration: underline;
+}
+
 .panelPie {
   position: sticky;
   bottom: 0;

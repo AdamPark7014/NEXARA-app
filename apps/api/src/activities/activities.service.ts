@@ -478,6 +478,18 @@ export class ActivitiesService {
     return filas.map((c) => ({ id: c.salesClients[0]?.id ?? c.id, name: c.name, serviceClientId: c.id }));
   }
 
+  /** Clientes finales vigentes para una actividad comercial; se mandan al crear como `clienteFinalId`. */
+  async clientesComerciales(companyId: number | null): Promise<Array<{ clienteFinalId: number; name: string }>> {
+    if (!companyId) return [];
+    const filas = await this.prisma.clienteFinal.findMany({
+      where: { companyId, archivadoAt: null },
+      select: { id: true, nombre: true },
+      orderBy: { nombre: 'asc' },
+      take: 500,
+    });
+    return filas.map((c) => ({ clienteFinalId: c.id, name: c.nombre }));
+  }
+
   /** `sinAviso`: quien crea varias de un jalón (formatos) manda un solo aviso al terminar. */
   async create(dtoRecibido: CreateActivityDto, companyId?: number | null, opciones: { sinAviso?: boolean; tiempoFijoMin?: number; tx?: Prisma.TransactionClient } = {}) {
     const db = opciones.tx ?? this.prisma;

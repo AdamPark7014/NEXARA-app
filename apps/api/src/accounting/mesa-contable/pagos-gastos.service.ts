@@ -33,7 +33,7 @@ import {
   type TipoPagoGasto,
 } from './pagos-gastos.js';
 
-const PAGADO = ['Pagado', 'pagado', 'PAGADO', 'Paid', 'PAID'];
+export const PAGADO = ['Pagado', 'pagado', 'PAGADO', 'Paid', 'PAID'];
 
 /** Un movimiento antes de calcularle banco: lo que cada fuente sabe de sí misma. */
 interface Crudo {

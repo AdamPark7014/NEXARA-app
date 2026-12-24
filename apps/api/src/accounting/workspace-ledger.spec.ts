@@ -280,6 +280,13 @@ describe('libro de movimientos · totales del filtro completo', () => {
     expect(res.totals.efectivo.egresos + res.totals.devengado.egresos).toBe(res.totals.egresos);
   });
 
+  it('el movimiento de banco que ya respalda un cobro o pago no se vuelve a contar', async () => {
+    const { service, prisma } = build();
+    await service.listMovements(TENANT, {});
+    const consultas = JSON.stringify(prisma.bankTransaction.findMany.mock.calls);
+    expect(consultas).toContain('"vinculos":{"none":{"origen":"PAGO"}}');
+  });
+
   it('un traspaso entre cuentas propias no es ingreso ni egreso', async () => {
     const { service } = build();
     const res = await service.listMovements(TENANT, {});

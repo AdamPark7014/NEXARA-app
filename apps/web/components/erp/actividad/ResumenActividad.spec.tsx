@@ -59,4 +59,14 @@ describe("ResumenActividad", () => {
     );
     expect(screen.getAllByText("Falla (correctivo)").length).toBeGreaterThan(0);
   });
+
+  it("a quien no puede abrir el proyecto le queda el nombre, sin enlace", () => {
+    const actividad = { titulo: "Revisar grabador", coreKind: "proyecto", estatus: "Asignada", project: { id: 30, title: "CCTV Plaza Norte" } };
+    const { unmount } = render(<ResumenActividad activity={actividad} camposEvidencia={[]} />);
+    expect(screen.getAllByRole("link", { name: "CCTV Plaza Norte" })[0]).toHaveAttribute("href", "/erp/proyectos/30");
+    unmount();
+    render(<ResumenActividad activity={actividad} camposEvidencia={[]} enlace={(h) => (h.startsWith("/erp/proyectos") ? undefined : h)} />);
+    expect(screen.queryByRole("link", { name: "CCTV Plaza Norte" })).toBeNull();
+    expect(screen.getAllByText("CCTV Plaza Norte").length).toBeGreaterThan(0);
+  });
 });

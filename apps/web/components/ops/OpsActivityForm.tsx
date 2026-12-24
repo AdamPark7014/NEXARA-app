@@ -76,6 +76,7 @@ import {
   getActivity,
   getTicketRequest,
   listAssignableUsers,
+  listCommercialClientsForActivity,
   listServiceClientsForActivity,
   listApprovedTicketRequests,
   listOperationalProjects,
@@ -315,6 +316,8 @@ export default function OpsActivityForm({
   const [clientesCorporativos, setClientesCorporativos] = useState<SalesClient[]>([]);
   const [clientesComerciales, setClientesComerciales] = useState<SalesClient[]>([]);
   const [salesServicioId, setSalesServicioId] = useState<number | null>(null);
+  /** Cliente final elegido por quien no ve el padrón (Recursos Humanos, técnicos); los demás eligen con `clientId`. */
+  const [clienteFinalId, setClienteFinalId] = useState<number | null>(null);
   /** La lista de clientes ya es la de esta sección: se puede saber si el elegido es de aquí. */
   const [seccionCargada, setSeccionCargada] = useState<"servicio" | "comercial" | null>(null);
   const [permisosCliente, setPermisosCliente] = useState(NO_CLIENT_PERMISSIONS);
@@ -518,7 +521,13 @@ export default function OpsActivityForm({
         if (sectors.length) {
           const batches = await Promise.all(
             sectors.map((s: ClientSector) => listSalesClients(token, { sector: s })),
-          );
+          ).catch(async (e) => {
+            // Sin el padrón (403), lo comercial se elige de los clientes finales; los demás casos siguen sin lista.
+            if ((e as { status?: number })?.status !== 403 || claseDeLista !== "comercial") throw e;
+            const cortos = await listCommercialClientsForActivity(token);
+            setSinPadron(true);
+            return [cortos.map((c) => ({ id: c.clienteFinalId, name: c.name, clienteFinalId: c.clienteFinalId }) as unknown as SalesClient)];
+          });
           if (claseDeLista === "comercial") setSeccionCargada("comercial");
           if (claseDeLista === "comercial" || claseDeLista === "administrativa") {
             const unicos = new Map(batches.flat().map((c) => [c.id, c]));
@@ -562,7 +571,9 @@ export default function OpsActivityForm({
   /** El cliente del padrón ya sirve para la actividad: se activa en operación si hacía falta. */
   const usarClienteEnActividad = async (c: SalesClient) => {
     setSalesServicioId(c.id);
-    if (!token) return;
+    const final = (c as { clienteFinalId?: number }).clienteFinalId ?? null;
+    setClienteFinalId(final);
+    if (!token || final) return;
     try {
       let serviceId = c.serviceClientId ?? null;
       if (!serviceId) {
@@ -866,7 +877,7 @@ export default function OpsActivityForm({
       setError("Elige o crea el cliente de servicio");
       return;
     }
-    if (claseCliente === "comercial" && form.projectMode !== "with_project" && !form.clientId) {
+    if (claseCliente === "comercial" && form.projectMode !== "with_project" && !form.clientId && !clienteFinalId) {
       setError("Elige o crea el cliente");
       return;
     }
@@ -945,6 +956,7 @@ export default function OpsActivityForm({
       : null;
     if (trasladoDestino) Object.assign(payload, trasladoDestino);
     if (tipoClave && !isEdit) payload.tipoClave = tipoClave;
+    if (!isEdit && claseCliente === "comercial" && clienteFinalId && !form.clientId) Object.assign(payload, { clienteFinalId });
     // «No es de un proyecto» viaja escrito: sin eso, la API la pone en el único proyecto abierto del cliente.
     if (!isEdit && sinProyectoExplicito && form.clientId && !payload.projectId) Object.assign(payload, { projectId: null });
 
@@ -1245,7 +1257,8 @@ export default function OpsActivityForm({
   const proyectoOk = form.projectMode !== "with_project" || Boolean(form.projectId);
   const pideClienteServicio = (claseCliente === "servicio" || claseCliente === "comercial") && form.projectMode !== "with_project";
   // administrativa: cliente opcional (se ofrece picker pero no bloquea el alta)
-  const clienteServicioOk = !pideClienteServicio || Boolean(form.clientId);
+  const clienteElegido = Boolean(form.clientId) || (claseCliente === "comercial" && clienteFinalId !== null);
+  const clienteServicioOk = !pideClienteServicio || clienteElegido;
   const agendaOk = !requireSchedule || (Boolean(form.fecha) && horaCompleta(form.hora));
   const periodoMal = Boolean(form.periodoFin && form.fecha && form.periodoFin < form.fecha);
   const periodoOk = !form.periodoFin || (Boolean(form.fecha) && !periodoMal);
@@ -1311,10 +1324,10 @@ export default function OpsActivityForm({
     Boolean(pendingRequestId) || (lugarTipo === "campo" && form.projectMode !== "with_project" && !tipoClave?.endsWith(".traslado"));
   const hayDonde = form.projectMode === "with_project" || needsClientPicker || pideSucursal;
   const nombreClienteElegido = useMemo(() => {
-    if (!form.clientId) return "";
+    if (!form.clientId) return clienteFinalId ? (clientesComerciales.find((c) => c.id === clienteFinalId)?.name ?? "") : "";
     const todos = [...clientesCorporativos, ...clientesComerciales, ...clientesProyecto];
     return todos.find((c) => String(c.serviceClientId) === form.clientId)?.name ?? "";
-  }, [form.clientId, clientesCorporativos, clientesComerciales, clientesProyecto]);
+  }, [form.clientId, clienteFinalId, clientesCorporativos, clientesComerciales, clientesProyecto]);
   const opcionesCotizacion = useMemo(() => {
     if (!cotizacionesLigables?.length) return [];
     const norm = (t?: string | null) => (t ?? "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -1819,7 +1832,7 @@ export default function OpsActivityForm({
           <FormSection
             id="oaf-donde"
             step={siguiente()}
-            done={proyectoOk && clienteServicioOk && (form.projectMode === "with_project" || !needsClientPicker || Boolean(form.clientId))}
+            done={proyectoOk && clienteServicioOk && (form.projectMode === "with_project" || !needsClientPicker || clienteElegido)}
             title="¿Dónde y para quién?"
             description={form.projectMode === "with_project" ? "El cliente sale del proyecto." : textoSinProyecto}
           >

@@ -49,6 +49,14 @@ export class InvoicesController {
     );
   }
 
+  /** A qué cuenta entró un cobro: solo el nombre de cada cuenta. Los saldos y movimientos siguen pidiendo Bancos. */
+  @Get('cuentas-de-cobro')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  cuentasDeCobro(@CurrentCompanyId() companyId: number | null) {
+    return this.service.cuentasDeCobro(companyId);
+  }
+
   @Get('dashboard')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })

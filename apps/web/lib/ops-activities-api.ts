@@ -465,6 +465,11 @@ export function listServiceClientsForActivity(token: string) {
   return apiFetch<Array<{ id: number; name: string; serviceClientId: number }>>("activities/clientes-de-servicio", token);
 }
 
+/** Clientes finales para una actividad comercial de quien no ve el padrón: solo nombre; al crear van en `clienteFinalId`. */
+export function listCommercialClientsForActivity(token: string) {
+  return apiFetch<Array<{ clienteFinalId: number; name: string }>>("activities/clientes-comerciales", token);
+}
+
 export async function listAssignableUsers(token: string) {
   const users = await apiFetch<AssignableUserOption[]>("users/assignable", token);
   // Safety net: dirección/plataforma y RH no reciben actividades.

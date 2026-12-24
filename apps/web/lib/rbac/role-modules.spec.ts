@@ -20,7 +20,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MODULES, getModuleUrl, type ModuleEntry } from '@/lib/access-matrix';
-import { buildUserSidebar, canUserAccessPath } from '@/lib/user-access';
+import { buildUserSidebar, canUserAccessPath, enlaceSiPuede } from '@/lib/user-access';
+import { veQueHaceCadaQuien } from '@/lib/actividades-panel-api';
 import { ORG_EMAILS } from '@/lib/activity-kinds';
 import { shouldShowModuleInSidebar } from '@/lib/section-views';
 import { filterModulesByNavigation, type MeNavigation } from '@/lib/me-navigation';
@@ -317,6 +318,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-proyectos',
     'erp-vehiculos',
     'erp-videovigilancia',
+    'exports',
     'integra-access',
     'integra-alarms',
     'integra-anpr',
@@ -542,7 +544,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-videovigilancia',
     'expenses-admin',
     'exports',
-    'fines',
     'hr',
     'kb',
     'kpis-equipo',
@@ -586,6 +587,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-servicios',
     'erp-videovigilancia',
     'expenses-admin',
+    'exports',
     'invoicing',
     'kpis-equipo',
     'lunch-breaks',
@@ -618,6 +620,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
+    'exports',
     'integra-access',
     'integra-alarms',
     'integra-anpr',
@@ -672,6 +675,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-organigrama',
     'erp-servicios',
     'erp-vehiculos',
+    'exports',
     'kpis-equipo',
     'lunch-breaks',
     'my-profile',
@@ -698,6 +702,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-organigrama',
     'erp-servicios',
     'erp-vehiculos',
+    'exports',
     'integra-access',
     'integra-alarms',
     'integra-anpr',
@@ -749,6 +754,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
+    'exports',
     'integra-access',
     'integra-alarms',
     'integra-anpr',
@@ -815,7 +821,9 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-vehiculos',
     'erp-ventas',
     'erp-videovigilancia',
+    'exports',
     'kb',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -849,6 +857,8 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-proyectos',
     'erp-vehiculos',
     'erp-ventas',
+    'exports',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -868,6 +878,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-herramientas',
     'erp-organigrama',
     'erp-vehiculos',
+    'exports',
     'kpis-equipo',
     'lunch-breaks',
     'my-profile',
@@ -896,6 +907,8 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-herramientas',
     'erp-organigrama',
     'erp-vehiculos',
+    'exports',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -926,6 +939,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-herramientas',
     'erp-organigrama',
     'erp-vehiculos',
+    'exports',
     'fines',
     'hr',
     'kb',
@@ -960,6 +974,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'exports',
     'invoicing',
     'kb',
+    'kpis-equipo',
     'lunch-breaks',
     'my-profile',
     'notifications-center',
@@ -997,7 +1012,7 @@ const MIN_MODULES: Partial<Record<RoleKey, number>> = {
   arquitecto: 40,
   dir_admin: 45,
   dir_operaciones: 55,
-  coord_admin: 35,
+  coord_admin: 34, // sin «Incidencias y sanciones» (24-12-2026): la API ya le negaba las multas y abre el tablero de RH
   lider_diseno: 18,
   disenador: 17,
   ceo: 90,
@@ -1220,6 +1235,12 @@ describe('cada puesto llega a su objeto de trabajo', () => {
     );
   });
 
+  it('quien abre Aprobaciones abre «Cuando no esté», que está dentro (24-12-2026: a todos los regresaba al Inicio)', () => {
+    for (const rol of Object.values(ROLES)) {
+      expect([rol, canOpenPage(rol, '/erp/approvals/cuando-no-este')]).toEqual([rol, canOpenPage(rol, '/erp/approvals')]);
+    }
+  });
+
   it('arquitecto valida los cierres: aprobaciones + supervision OPS', () => {
     expect(canOpenPage(ROLES.ARQUITECTO, '/erp/approvals')).toBe(true);
     expect(visibleModules(ROLES.ARQUITECTO)).toEqual(
@@ -1394,5 +1415,27 @@ describe('Centro de control: solo la plataforma', () => {
     const control = MODULES['erp-control'];
     expect(shouldShowModuleInSidebar({ roleKey: ROLES.CEO, isSuperAdmin: false }, control, { advanced: true })).toBe(false);
     expect(shouldShowModuleInSidebar({ roleKey: ROLES.CEO, isSuperAdmin: true }, control, { advanced: true })).toBe(true);
+  });
+});
+
+describe('a dónde llevan los enlaces', () => {
+  it('Desempeño lo abre todo el personal: «Tu lugar» del Inicio lleva ahí a todos', () => {
+    for (const rol of ALL_ROLES.filter((r) => r !== ROLES.CLIENTE)) {
+      expect([rol, canUserAccessPath(userFor(rol), '/erp/desempeno')]).toEqual([rol, true]);
+    }
+  });
+
+  it('a quien se le enseña «Qué hace cada quien», la página se le abre', () => {
+    for (const rol of ALL_ROLES) {
+      if (veQueHaceCadaQuien(userFor(rol))) expect([rol, canUserAccessPath(userFor(rol), '/erp/actividades/ahora')]).toEqual([rol, true]);
+    }
+  });
+
+  it('el enlace solo existe si la persona puede abrirlo; si no, se queda el texto', () => {
+    const tecnico = userFor(ROLES.ING_CAMPO);
+    expect(enlaceSiPuede(tecnico, '/erp/proyectos/7?regreso=%2Ferp%2Factividades%2F3')).toBeUndefined();
+    expect(enlaceSiPuede(tecnico, '/erp/servicios/tickets/4#fotos')).toBe('/erp/servicios/tickets/4#fotos');
+    expect(enlaceSiPuede(userFor(ROLES.COORD_OPERACIONES), '/erp/proyectos/7')).toBe('/erp/proyectos/7');
+    expect(enlaceSiPuede(null, '/erp/proyectos/7')).toBeUndefined();
   });
 });

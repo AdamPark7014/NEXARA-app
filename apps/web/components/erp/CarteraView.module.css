@@ -457,3 +457,10 @@
   justify-self: start;
   font-size: var(--ui-text-xs);
 }
+
+.pagoLado {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 2px;
+}

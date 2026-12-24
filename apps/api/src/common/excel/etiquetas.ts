@@ -240,39 +240,6 @@ export const ETIQUETA_TIPO_CUENTA: Record<string, string> = {
   EXPENSE: 'Gasto',
 };
 
-/** `tenders-api.ts` · `TENDER_TYPE_LABEL` y `TENDER_STATUS_LABEL`. */
-export const ETIQUETA_TIPO_LICITACION: Record<string, string> = {
-  PUBLIC_GOV: 'Gobierno',
-  PRIVATE: 'Privada',
-  INVITATION: 'Invitación',
-  CONSOLIDATED: 'Consolidada',
-};
-
-export const ETIQUETA_ESTATUS_LICITACION: Record<string, string> = {
-  PROSPECT: 'Prospecto',
-  IN_REVIEW: 'En revisión',
-  PREPARING_BID: 'Preparando propuesta',
-  SUBMITTED: 'Presentada',
-  AWARDED: 'Adjudicada',
-  LOST: 'No adjudicada',
-  CANCELLED: 'Cancelada',
-  DISQUALIFIED: 'Descalificada',
-};
-
-/** `service-project-types.ts` · `SERVICE_PROJECT_TYPE_OPTIONS[].label`. */
-export const ETIQUETA_TIPO_PROYECTO: Record<string, string> = {
-  PROYECTO_INTEGRAL: 'Proyecto integral',
-  INSTALACION_CCTV: 'Instalación CCTV',
-  CABLEADO_ESTRUCTURADO: 'Cableado estructurado',
-  CONTROL_ACCESO: 'Control de acceso',
-  REDES_WIFI: 'Redes y WiFi',
-  COMPUTO: 'Cómputo y endpoints',
-  AUDITORIA_NODOS: 'Auditoría de nodos / sucursales',
-  MANTENIMIENTO: 'Mantenimiento',
-  SUSTITUCION_EQUIPOS: 'Sustitución de equipos',
-  OTRO: 'Otro',
-};
-
 /** `proyectos-api.ts` · `ESTADO_PROYECTO_LABEL`. */
 export const ETIQUETA_ESTATUS_PROYECTO: Record<string, string> = {
   PLANNED: 'Planeado',
@@ -280,36 +247,6 @@ export const ETIQUETA_ESTATUS_PROYECTO: Record<string, string> = {
   ON_HOLD: 'En pausa',
   COMPLETED: 'Terminado',
   CANCELLED: 'Cancelado',
-};
-
-/** `crm-activities-api.ts` · `ACTIVITY_TYPE_LABEL`, sin los emojis de la UI. */
-export const ETIQUETA_TIPO_ACTIVIDAD_CRM: Record<string, string> = {
-  CALL: 'Llamada',
-  EMAIL: 'Correo',
-  MEETING: 'Reunión',
-  TASK: 'Tarea',
-  WHATSAPP: 'WhatsApp',
-  VISIT: 'Visita',
-  NOTE: 'Nota',
-};
-
-export const ETIQUETA_ESTATUS_ACTIVIDAD_CRM: Record<string, string> = {
-  PENDING: 'Pendiente',
-  COMPLETED: 'Completada',
-  CANCELLED: 'Cancelada',
-  OVERDUE: 'Vencida',
-};
-
-export const ETIQUETA_VISIBILIDAD_KB: Record<string, string> = {
-  PUBLIC: 'Pública',
-  CLIENT_ONLY: 'Solo clientes',
-  INTERNAL: 'Interna',
-};
-
-export const ETIQUETA_ESTATUS_KB: Record<string, string> = {
-  DRAFT: 'Borrador',
-  PUBLISHED: 'Publicado',
-  ARCHIVED: 'Archivado',
 };
 
 // ─────────────────────────────────── Compras, contratos y proyectos (los PDF imprimían el valor interno)

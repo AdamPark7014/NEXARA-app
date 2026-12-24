@@ -37,6 +37,7 @@ import { Money } from "@/components/ui/DataTable";
 import { FinanceModuleShell } from "@/components/finance/FinanceModuleShell";
 import { exportToExcel } from "@/lib/export-excel";
 import { useUser } from "@/components/UserContext";
+import { deshacerPago } from "@/lib/contabilidad-hoy";
 import { getErpFinanceSectionConfig } from "@/lib/section-views";
 import { buildApiUrl } from "@/lib/api-base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
@@ -250,7 +251,7 @@ export default function InvoicingPage() {
 
   useEffect(() => {
     if (!token) return;
-    void apiFetch("accounting/banking/accounts", token)
+    void apiFetch("accounting/invoices/cuentas-de-cobro", token)
       .then((data) => setBankAccounts(Array.isArray(data) ? data : []))
       .catch(() => setBankAccounts([]));
   }, [token]);
@@ -424,7 +425,19 @@ export default function InvoicingPage() {
       } else if (result?.complementStampWarning) {
         toast.warning(`Pago registrado, pero el complemento no se timbró: ${result.complementStampWarning}`);
       } else {
-        toast.success("Pago registrado");
+        const pagoId = result?.id as number | undefined;
+        toast.success({
+          message: `Pago registrado en ${paymentTarget.invoiceNumber}`,
+          onUndo: pagoId
+            ? () =>
+                void deshacerPago(token, pagoId)
+                  .then(() => {
+                    toast.success("Se quitó el pago. La factura vuelve a deberlo.");
+                    void load();
+                  })
+                  .catch((e) => toast.error(formatApiError(e, "No se pudo deshacer.")))
+            : undefined,
+        });
       }
       setPaymentTarget(null);
       void load();

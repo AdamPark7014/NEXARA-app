@@ -132,6 +132,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '15 * * * *', zona: 'MX', grupo: 'rh',
     que: 'Sube de nivel las solicitudes de vacaciones o permiso que llevan más de 24 horas sin respuesta.',
   },
+  'rh-incidencias-solas': {
+    cron: '25 8-22 * * *', zona: 'MX', grupo: 'rh',
+    que: 'Levanta las incidencias del día desde Asistencia, Almacén y Actividades, y cierra las que ya se corrigieron.',
+  },
   'inactive-users-warn': {
     cron: '0 9 * * *', zona: 'MX', grupo: 'rh',
     que: 'Avisa de los usuarios que llevan 30 días sin entrar.',

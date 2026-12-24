@@ -28,7 +28,17 @@ const ETIQUETAS: Array<[RegExp, string]> = [
   [/^\/erp\/pizarra/, "Pizarra"],
   [/^\/erp\/invoicing\/\d+/, "Factura"],
   [/^\/erp\/invoicing/, "Facturación"],
+  [/^\/erp\/contabilidad\/cuentas-por-cobrar/, "Por cobrar"],
+  [/^\/erp\/contabilidad\/cuentas-por-pagar/, "Por pagar"],
+  [/^\/erp\/contabilidad/, "Contabilidad"],
+  [/^\/erp\/costos/, "Costos"],
+  [/^\/erp\/exports/, "Reportes"],
+  [/^\/erp\/desempeno/, "Desempeño"],
+  [/^\/erp\/control/, "Centro de control"],
+  [/^\/erp\/vehiculos/, "Vehículos"],
   [/^\/erp\/hr\/kpis/, "KPIs de RH"],
+  [/^\/erp\/hr\/incidencias/, "Incidencias"],
+  [/^\/erp\/mis-incidencias/, "Mis incidencias"],
   [/^\/erp\/hr/, "Plantilla"],
 ];
 

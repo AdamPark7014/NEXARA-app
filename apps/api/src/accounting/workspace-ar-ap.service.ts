@@ -75,7 +75,12 @@ type FilaCruda = {
   dueDate: Date | string | null;
   status?: string | null;
   isCancelled?: boolean | null;
+  currency?: string | null;
 };
+
+const monedaDe = (f: { currency?: string | null }) => (f.currency || 'MXN').toUpperCase();
+/** Las sumas de cartera son en pesos: un dólar no se suma como si fuera un peso; va aparte, en `otras`. */
+const enPesos = (f: { currency?: string | null }) => monedaDe(f) === 'MXN';
 
 // ── Fechas: día calendario, no instante ───────────────────────────────────
 //
@@ -204,7 +209,7 @@ export function calcularAging(filas: FilaCruda[], hoy: Date = new Date()): Resum
     const pendiente = pendienteDe(fila.totalAmount, fila.paidAmount);
     if (pendiente <= 0.009) continue;
     const bucket = bucketDeAging(fila.dueDate, hoy);
-    resultado[bucket].monto = Number((resultado[bucket].monto + pendiente).toFixed(2));
+    if (enPesos(fila)) resultado[bucket].monto = Number((resultado[bucket].monto + pendiente).toFixed(2));
     resultado[bucket].documentos += 1;
   }
   return resultado;
@@ -216,6 +221,8 @@ export type TotalesArAp = {
   pagado: number;
   pendiente: number;
   vencido: number;
+  /** Saldo abierto en otras monedas, cada una por su lado. */
+  otras: Array<{ moneda: string; pendiente: number }>;
 };
 
 export function calcularTotales(filas: FilaCruda[], hoy: Date = new Date()): TotalesArAp {
@@ -223,8 +230,14 @@ export function calcularTotales(filas: FilaCruda[], hoy: Date = new Date()): Tot
   let pagado = 0;
   let pendiente = 0;
   let vencido = 0;
+  const otras = new Map<string, number>();
   for (const fila of filas) {
     const cancelada = fila.isCancelled || String(fila.status || '').toUpperCase() === 'CANCELLED';
+    if (!enPesos(fila)) {
+      const saldo = cancelada ? 0 : pendienteDe(fila.totalAmount, fila.paidAmount);
+      if (saldo > 0.009) otras.set(monedaDe(fila), (otras.get(monedaDe(fila)) ?? 0) + saldo);
+      continue;
+    }
     total += Number(fila.totalAmount || 0);
     pagado += Number(fila.paidAmount || 0);
     if (cancelada) continue;
@@ -239,6 +252,7 @@ export function calcularTotales(filas: FilaCruda[], hoy: Date = new Date()): Tot
     pagado: Number(pagado.toFixed(2)),
     pendiente: Number(pendiente.toFixed(2)),
     vencido: Number(vencido.toFixed(2)),
+    otras: Array.from(otras, ([moneda, monto]) => ({ moneda, pendiente: Number(monto.toFixed(2)) })),
   };
 }
 
@@ -273,6 +287,7 @@ const invoiceListInclude = {
   },
   activity: { select: { id: true, anNumber: true, titulo: true } },
   purchaseOrder: { select: { id: true, poNumber: true } },
+  proyecto: { select: { id: true, title: true } },
 } as const;
 
 type InvoiceConRelaciones = {
@@ -303,6 +318,7 @@ type InvoiceConRelaciones = {
   } | null;
   activity?: { id: number; anNumber: string; titulo: string } | null;
   purchaseOrder?: { id: number; poNumber: string } | null;
+  proyecto?: { id: number; title: string } | null;
 };
 
 @Injectable()
@@ -366,6 +382,10 @@ export class WorkspaceArApService {
    * compra. Se resuelve en ese orden y se dice de dónde salió.
    */
   private proyectoDe(inv: InvoiceConRelaciones) {
+    if (inv.proyecto) {
+      // `obra-` para no confundirlo con el número de un proyecto de Ventas, que es otra tabla.
+      return { id: `obra-${inv.proyecto.id}`, clave: `obra-${inv.proyecto.id}`, nombre: inv.proyecto.title, origen: 'obra' as const };
+    }
     const proyectoVentas = inv.salesProjectOrder?.project;
     if (proyectoVentas) {
       return {
@@ -463,7 +483,9 @@ export class WorkspaceArApService {
       where[kind === 'cxc' ? 'clientId' : 'supplierId'] = contraparte;
     }
 
-    const proyecto = this.entero(params.proyecto);
+    const obra = /^obra-(\d+)$/.exec(String(params.proyecto ?? ''));
+    const proyecto = obra ? null : this.entero(params.proyecto);
+    if (obra) where.proyectoId = Number(obra[1]);
     if (proyecto) {
       where.salesProjectOrder = { is: { projectId: proyecto } };
     }
@@ -520,6 +542,7 @@ export class WorkspaceArApService {
           dueDate: true,
           status: true,
           isCancelled: true,
+          currency: true,
         },
         take: TOPE_AGREGADO,
       }),
@@ -546,7 +569,7 @@ export class WorkspaceArApService {
     const pagina = mapeadas.slice(inicio, inicio + limit);
 
     const contrapartes = new Map<number, string>();
-    const proyectos = new Map<number, string>();
+    const proyectos = new Map<number | string, string>();
     for (const fila of mapeadas) {
       if (fila.contraparte.id != null) {
         contrapartes.set(fila.contraparte.id, fila.contraparte.nombre);
@@ -639,10 +662,15 @@ export class WorkspaceArApService {
     const porSemana = new Map<number, Agrupado>();
     let fueraDeVentana = 0;
     let sinFecha = 0;
+    const otras = new Map<string, number>();
 
     for (const inv of filas) {
       const pendiente = pendienteDe(inv.totalAmount, inv.paidAmount);
       if (pendiente <= 0.009) continue;
+      if (!enPesos(inv)) {
+        otras.set(monedaDe(inv), (otras.get(monedaDe(inv)) ?? 0) + pendiente);
+        continue;
+      }
       const nombre = this.contraparteDe(inv, kind).nombre;
       const venceIdx = indiceDeDia(inv.dueDate);
 
@@ -713,6 +741,7 @@ export class WorkspaceArApService {
         enVentana: Number(dias.reduce((s, d) => s + d.monto, 0).toFixed(2)),
         fueraDeVentana,
         sinFecha,
+        otras: Array.from(otras, ([moneda, monto]) => ({ moneda, pendiente: Number(monto.toFixed(2)) })),
       },
       dias,
       semanas,

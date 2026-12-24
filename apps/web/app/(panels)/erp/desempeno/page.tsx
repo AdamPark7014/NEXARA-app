@@ -14,6 +14,7 @@ import SpeedRoundedIcon from "@mui/icons-material/SpeedRounded";
 import StarBorderRoundedIcon from "@mui/icons-material/StarBorderRounded";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import { Alert, Button, Card, EmptyState, InfoPopover, MaestroDetalle, ModulePage, Segmented, SkeletonRows, Stat, StatRow, useConDetalle } from "@/components/base";
+import EntradaAReportes from "@/components/reportes/EntradaAReportes";
 import AtencionSolicitudes from "@/components/desempeno/AtencionSolicitudes";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
@@ -109,6 +110,7 @@ export default function DesempenoPage() {
       title="Desempeño"
       secondaryActions={
         <div className={s.periodo}>
+          <EntradaAReportes />
           <Segmented
             ariaLabel="Periodo"
             items={PERIODOS}

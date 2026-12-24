@@ -6,6 +6,9 @@ import FichaDocumento from "./FichaDocumento";
 
 vi.mock("@/components/correcciones/Corregir", () => ({ default: () => <button type="button">Corregir</button> }));
 
+const quien = vi.hoisted(() => ({ rol: "coord_operaciones" }));
+vi.mock("@/components/UserContext", () => ({ useUser: () => ({ user: { id: 1, roleKey: quien.rol }, token: "t" }) }));
+
 const NADA: AccesoDocumento = { editar: false, emitir: false, eliminar: false, corregir: false };
 const doc = (acceso: Partial<AccesoDocumento>, mas: Partial<DocumentoFicha> = {}): DocumentoFicha => ({
   id: 5,
@@ -31,9 +34,22 @@ const doc = (acceso: Partial<AccesoDocumento>, mas: Partial<DocumentoFicha> = {}
 });
 const botones = () => screen.getAllByRole("button").map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  quien.rol = "coord_operaciones";
+});
 
 describe("FichaDocumento", () => {
+  it("lleva al proyecto solo a quien puede abrir proyectos", () => {
+    const { unmount } = render(<FichaDocumento token="t" d={doc({})} onCambio={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /Centro de monitoreo/ })).toHaveAttribute("href", "/erp/proyectos/2");
+    unmount();
+    quien.rol = "enc_soporte";
+    render(<FichaDocumento token="t" d={doc({})} onCambio={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /Centro de monitoreo/ })).toBeNull();
+    expect(screen.getByText(/Centro de monitoreo/)).toBeInTheDocument();
+  });
+
   it("el borrador propio se edita y se emite una sola vez, aunque se toque dos", async () => {
     const f = vi.fn(async () => Response.json({ id: 5 }));
     vi.stubGlobal("fetch", f);

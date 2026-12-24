@@ -78,6 +78,12 @@ export const SUPERVISION_PAGE_PATHS: PageRule[] = [
   '/erp/supervision/**',
 ];
 
+/**
+ * Reportes (espejo de REPORTES_URL_RULES). También depende de la persona: la pantalla enseña solo los que el servidor dice
+ * que puede descargar, y a quien no le toca ninguno se lo quita del menú (`hiddenModuleIds`).
+ */
+export const REPORTES_PAGE_PATHS: PageRule[] = ['/erp/exports'];
+
 /** Mesa de Liz (viáticos/vehículos) y «Por facturar» de la contadora. */
 export const GESTION_VIATICOS_PAGE_PATHS: PageRule[] = [
   '/erp/gestion-viaticos',
@@ -168,6 +174,12 @@ export const CORE_RECURSOS_PATHS: PageRule[] = [
  */
 export const MIS_RECIBOS_PAGE_PATHS: PageRule[] = ['/erp/recibos-nomina', '/erp/recibos-nomina/**'];
 
+/**
+ * «Mis incidencias» (24-12-2026): cada quien ve lo que le registraron y cuenta su versión; quien lleva gente consulta lo
+ * de ellos. Qué ve cada uno lo decide el API (`me/incidencias`).
+ */
+export const MIS_INCIDENCIAS_PAGE_PATHS: PageRule[] = ['/erp/mis-incidencias', '/erp/mis-incidencias/**'];
+
 /** Vacaciones y permisos: todo el personal pide y ve lo suyo; qué más ve o decide cada quien lo dice el API (`ausencias`). */
 export const AUSENCIAS_PAGE_PATHS: PageRule[] = ['/erp/ausencias'];
 
@@ -207,8 +219,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── ARQUITECTO — OPS supervisor + ERP parcial ────────────────────────
   [ROLES.ARQUITECTO]: [
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/ops/**',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -220,6 +233,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/reuniones',
     '/erp/calendar',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     // Diseña y planea proyectos: expedientes y base de conocimiento técnica.
     // `url-matrix` ya se las concedía; era esta capa la que las negaba.
     '/erp/documents',
@@ -238,8 +252,11 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DIR. OPERACIONES — visión global, aprobaciones operativas ────────
   [ROLES.DIR_OPERACIONES]: [
+    // Qué hace cada quien ahora: la API ya le contesta y el botón está en Actividades (24-12-2026).
+    '/erp/actividades/ahora',
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
     '/erp/asistencias/**',
@@ -247,7 +264,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/desempeno/**',
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/erp',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -258,6 +275,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/reuniones',
     '/erp/executive',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/architecture',
     '/erp/companies',
     '/erp/calendar',
@@ -267,7 +285,6 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/procurement/**',
     '/erp/warehouse/**',
     '/erp/analytics/**',
-    '/erp/exports',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/hr/orgchart',
@@ -291,6 +308,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── DIR. ADMIN — finanzas, RH, gobierno + lectura OPS para facturación ──
   [ROLES.DIR_ADMIN]: [
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
     '/erp/**',
     '/crm/dashboard',
@@ -320,6 +338,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.COORD_ADMIN]: [
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
@@ -328,7 +347,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/desempeno/**',
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/erp',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -338,6 +357,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/chat',
     '/erp/reuniones',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/companies',
     '/erp/calendar',
     '/erp/documents',
@@ -352,7 +372,6 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/warehouse',
     '/erp/warehouse/**',
     '/erp/users',
-    '/erp/exports',
     // Coordinación Administrativa es HR_MANAGER en `section-views`: plantilla,
     // incidencias y KPIs de personas ya se le muestran, faltaba dejarla entrar.
     '/erp/hr',
@@ -393,9 +412,10 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.ADMINISTRATIVO]: [
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/erp',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -406,6 +426,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/chat',
     '/erp/reuniones',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/companies',
     '/erp/calendar',
     '/erp/documents',
@@ -438,8 +459,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.COORD_OPERACIONES]: [
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS, ...ALMACEN_CORE_PATHS,
     '/ops/**',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -453,6 +475,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // Planifica servicios y da seguimiento a proyectos: aprueba viáticos y OT,
     // y necesita expedientes y procedimientos. `section-views` ya lo asume.
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/documents',
     '/erp/documents/**',
     '/erp/kb',
@@ -470,8 +493,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── ING. CAMPO — solo lo suyo ────────────────────────────────────────
   [ROLES.ING_CAMPO]: [
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...SERVICIOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/ops/**',
     '/ops/chat',
     ...CORE_OLA1_PAGE_PATHS,
@@ -488,8 +512,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── ING. SOPORTE — campo + cuenta ERP operativa ───────────────────────
   [ROLES.ING_SOPORTE]: [
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...SERVICIOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     ...VIDEOVIGILANCIA_CORE_PATHS,
     '/ops/my-activities',
     '/ops/my-activities/**',
@@ -529,9 +554,10 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   [ROLES.ENC_SOPORTE]: [
     ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
     ...COSTOS_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     ...VIDEOVIGILANCIA_CORE_PATHS,
     '/ops/my-activities',
     '/ops/my-activities/**',
@@ -568,10 +594,14 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── COORD VENTAS — gerente comercial ─────────────────────────────────
   [ROLES.COORD_VENTAS]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...VENTAS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/crm/**',
     ...CLIENTES_CORE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
@@ -585,6 +615,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // personal interno. Aprobaciones y KB corresponden a su nivel (tier 70).
     '/erp/calendar',
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/documents',
@@ -602,12 +633,16 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── VENDEDOR — su pipeline ──────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...VENTAS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     // 07-11: cotiza (`ROLES_QUE_COTIZAN` y la API ya se lo daban; la web lo rebotaba).
     ...COTIZACIONES_CORE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/crm/**',
     ...CLIENTES_CORE_PATHS,
     // 17-11: /crm/projects ahora abre el listado único (maestro OperationalProject).
@@ -625,7 +660,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── LÍDER DISEÑO — Studio + material comercial (CRM) + cuenta ERP ─────
   [ROLES.LIDER_DISENO]: [
     ...SUPERVISION_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     // Daniela también es personal Core: la API ya le da estas páginas (`CORE_OLA1_URL_RULES`)
     // desde dad8869a; sin ellas aquí, la web Core-only le bloqueaba pizarra y asistencias.
     ...CORE_OLA1_PAGE_PATHS,
@@ -645,9 +681,13 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DISEÑADOR — Studio + apoyo en cotizaciones ───────────────────────
   [ROLES.DISENADOR]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/studio/**',
     '/crm/quotes/**',
     '/crm/products/**',
@@ -663,6 +703,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
   // ─── RH ───────────────────────────────────────────────────────────────
   [ROLES.RH]: [
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
     '/erp/asistencias/**',
@@ -671,7 +712,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     // 18-12-2026 (Adam): supervisa «tipo Christian»: qué hace cada quien ahora (solo lectura; espejo de url-matrix).
     '/erp/actividades/ahora',
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     '/erp',
     '/erp/dashboard',
     '/erp/chat',
@@ -683,6 +724,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/finance/viatics',
     // Autoriza permisos, vacaciones e incidencias del personal.
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/calendar',
@@ -696,11 +738,15 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── CONTABILIDAD ─────────────────────────────────────────────────────
   [ROLES.CONTABILIDAD]: [
+    // Desempeño (14-12-2026): lo ve todo el personal; a este puesto le faltaba y «Tu lugar» lo regresaba al Inicio.
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...SUPERVISION_PAGE_PATHS,
+    ...REPORTES_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
-    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
+    ...CORE_RECURSOS_PATHS, ...MIS_RECIBOS_PAGE_PATHS, ...MIS_INCIDENCIAS_PAGE_PATHS, ...AUSENCIAS_PAGE_PATHS,
     // Mesa contable: abrir la cotización que se factura (solo el detalle, sin sumarle el módulo al
     // menú; la API se la deja en lectura) y la ficha del cliente para completar sus datos fiscales.
     '/erp/cotizaciones/*',
@@ -718,9 +764,9 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // El detalle de la factura es su trabajo diario; el path desnudo lo impedía.
     '/erp/invoicing/**',
     '/erp/finance/**',
-    '/erp/exports',
     // Autoriza gastos y comprobaciones (tier 60, ya contemplado en section-views).
     '/erp/approvals',
+    '/erp/approvals/cuando-no-este',
     '/erp/kb',
     '/erp/kb/**',
     '/erp/calendar',

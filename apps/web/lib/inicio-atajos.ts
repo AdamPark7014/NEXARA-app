@@ -30,7 +30,8 @@ export function atajosDeVertiente(
       ...(opciones.gestiona ? [{ clave: "alta", label: "Alta de cliente", url: "/erp/servicios/nuevo" }] : []),
       { clave: "clientes", label: "Clientes", url: "/erp/servicios", cifra: "clientes" },
       { clave: "tickets", label: "Tickets", url: opciones.gestiona ? "/erp/servicios?vista=abiertos" : "/erp/servicios?vista=mios", cifra: "ticketsAbiertos" },
-      { clave: "anteriores", label: "Anteriores", url: "/erp/servicios/archivados", cifra: "anteriores" },
+      // Los archivados solo se los contesta la API a quien gestiona servicios: a un técnico el atajo lo dejaba en un «no puedes».
+      ...(opciones.gestiona ? [{ clave: "anteriores", label: "Anteriores", url: "/erp/servicios/archivados", cifra: "anteriores" }] : []),
       ...actividades("SERVICIO"),
       ...cotizaciones,
     ];

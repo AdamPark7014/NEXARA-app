@@ -32,6 +32,7 @@ import {
   useConDetalle,
   useFilaAbierta,
 } from "@/components/base";
+import EntradaAReportes from "@/components/reportes/EntradaAReportes";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
 import { fetchEstatusVehiculos, type EstatusVehiculos } from "@/lib/gastos-panel-api";
@@ -163,6 +164,7 @@ export default function VehiculosPage() {
               Mis vehículos
             </ButtonLink>
           ) : null}
+          {acceso.gestiona ? <EntradaAReportes /> : null}
         </>
       }
       primaryAction={hay ? nuevo : null}

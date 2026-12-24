@@ -12,6 +12,7 @@ import { withTenantBypassAsync } from '../tenant/tenant-context.js';
 import { conTope } from './con-tope.js';
 import { esDePlataforma } from './es-de-plataforma.js';
 import { lecturaDeFilas, type FilaRegla, type LecturaRegla } from './hallazgos-vigilante.js';
+import { fraseDeHallazgo } from './frases-hallazgo.js';
 import { VigilanteHallazgosController } from './hallazgos-vigilante.controller.js';
 import { HallazgosVigilanteService } from './hallazgos-vigilante.service.js';
 import { REGLAS_VIGILANTE, esConsultaSegura, type ReglaVigilante } from './reglas-vigilante.js';
@@ -46,7 +47,12 @@ export type ResultadoRegla = {
   abiertos?: number;
   /** …y desde cuándo: la PRIMERA vez que se vio roto el más antiguo de ellos (ISO), o `null` si no hay abiertos. */
   desde?: string | null;
+  /** Lo que pasa, en palabras («3 personas son su propio jefe»). Solo si está rota. */
+  pasa?: string;
 };
+
+/** Cuántos registros siguen contando: con hallazgos guardados, los que nadie descartó; si no, los de la muestra. */
+export const vigentesDe = (r: Pick<ResultadoRegla, 'rotos' | 'abiertos'>): number => r.abiertos ?? r.rotos;
 
 export type RevisionVigilante = {
   modo: ModoPiloto;
@@ -101,8 +107,17 @@ export class VigilanteReglasService {
         });
       }
       this.ultima = { at: ahora, reglas: await this.enCurso };
+    } else {
+      await this.recontarAbiertos();
     }
-    const lista = this.ultima!.reglas;
+    // Una regla cuyos hallazgos se descartaron todos («es un falso positivo») deja de contar como rota. Si la consulta
+    // llegó a su tope no se sabe: puede haber más que nadie ha visto.
+    const lista = this.ultima!.reglas.map((r): ResultadoRegla => {
+      if (r.estado !== 'rota') return r;
+      const n = vigentesDe(r);
+      if (n === 0 && !r.hayMas) return { ...r, estado: 'cumple' };
+      return { ...r, pasa: fraseDeHallazgo(r.id, n || r.rotos, r.hayMas, r.debe) };
+    });
     return {
       modo,
       revisadoAt: new Date(this.ultima!.at).toISOString(),
@@ -111,6 +126,18 @@ export class VigilanteReglasService {
       importantesRotas: lista.filter((r) => r.estado === 'rota' && r.importante).length,
       sinDato: lista.filter((r) => r.estado === 'sin_dato').length,
     };
+  }
+
+  /** Entre revisiones alguien pudo descartar un hallazgo: se vuelven a contar los abiertos sin repetir las consultas. */
+  private async recontarAbiertos(): Promise<void> {
+    if (!this.ultima) return;
+    const abiertos = await this.hallazgos.abiertosPorRegla();
+    if (!abiertos) return;
+    for (const r of this.ultima.reglas) {
+      if (r.abiertos === undefined) continue;
+      r.abiertos = abiertos.get(r.id)?.abiertos ?? 0;
+      r.desde = abiertos.get(r.id)?.desde ?? null;
+    }
   }
 
   /**

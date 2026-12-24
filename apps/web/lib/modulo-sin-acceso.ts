@@ -1,5 +1,8 @@
 import { MODULES, getModuleUrl, type ModuleEntry, type ModuleId } from "@/lib/access-matrix";
 
+/** Pantallas que son parte de un módulo aunque su dirección no cuelgue de él: la pre-nómina es Nómina. */
+const PARTE_DE: Array<[RegExp, ModuleId]> = [[/^\/erp\/(finance|hr)\/prenomina(\/|$)/, "employee-payments"]];
+
 /**
  * Pantalla de «Sin acceso» cuando alguien entra por la dirección a un módulo que su rol no puede leer
  * (07-12-2026). La API ya lo quita del menú y lo manda en `hiddenModuleIds` de /me/navigation; aquí
@@ -9,6 +12,8 @@ import { MODULES, getModuleUrl, type ModuleEntry, type ModuleId } from "@/lib/ac
 export function moduloDeRuta(pathname: string | null | undefined): ModuleEntry | null {
   const ruta = (pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
   if (!ruta) return null;
+  const parte = PARTE_DE.find(([patron]) => patron.test(ruta));
+  if (parte) return MODULES[parte[1]];
   let mejor: { m: ModuleEntry; largo: number } | null = null;
   for (const id of Object.keys(MODULES) as ModuleId[]) {
     const url = getModuleUrl(id).replace(/\/+$/, "");

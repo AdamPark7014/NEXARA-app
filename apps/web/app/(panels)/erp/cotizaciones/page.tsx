@@ -25,6 +25,7 @@ import {
   useConDetalle,
   useFilaAbierta,
 } from "@/components/base";
+import EntradaAReportes from "@/components/reportes/EntradaAReportes";
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
 import { BarraDeBusqueda, Paginador } from "@/components/cotizaciones/ControlesDeLista";
@@ -294,6 +295,7 @@ export default function CotizacionesPage() {
         }
         secondaryActions={
           <>
+            <EntradaAReportes />
             {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
             <ButtonLink variant="secondary" href="/erp/cotizaciones/archivo">
               Archivo

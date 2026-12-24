@@ -28,15 +28,35 @@ export type FilaPorLigar = {
   horas: number;
   personas: number;
   dias: number;
+  /** Quién la trabajó, de quien más horas puso a quien menos. */
+  gente: PersonaDeFila[];
+  /** Primer y último instante trabajado, y sus días en el calendario de la empresa. */
+  inicio: string;
+  fin: string;
+  dia: string;
+  ultimoDia: string;
   sugerencia: Sugerencia | null;
+  /** Solo lo recibe quien ve costos. */
+  costo?: number;
 };
 
-export type Candidato = { tipo: "PROYECTO" | "COTIZACION"; id: number; nombre: string; cliente?: string | null };
+export type PersonaDeFila = { id: number; nombre: string; avatarUrl: string | null };
 
-export type Periodo = "semana" | "mes" | "todo";
+/** Una actividad que ya se ligó a mano: a dónde quedó, quién lo decidió y cuándo. */
+export type FilaLigada = Omit<FilaPorLigar, "sugerencia"> & {
+  liga: { tipo: TipoLiga; id: number | null; nombre: string; por: string | null; cuando: string | null };
+};
+
+export type Candidato = { tipo: "PROYECTO" | "COTIZACION"; id: number; nombre: string; clientId?: number | null; cliente?: string | null; estado?: string | null };
+
+export type Periodo = "este-mes" | "mes-anterior" | "todo";
+
+export type MesDeCostos = { anio: number; mes: number } | null;
 
 export type Bandeja = {
   periodo: Periodo;
+  /** El mes que se está viendo; `null` cuando es todo. */
+  mes: MesDeCostos;
   resumen: {
     horasTotal: number;
     horasLigadas: number;
@@ -44,6 +64,10 @@ export type Bandeja = {
     actividades: number;
     pctLigado: number | null;
     conSugerencia: number;
+    ligadasAMano: number;
+    /** Lo que cuestan las horas sin ligar, y cuántas valen cero por falta de sueldo. Solo para quien ve costos. */
+    costoPorLigar?: number;
+    horasSinTarifa?: number;
   };
   iaDisponible: boolean;
   filas: FilaPorLigar[];
@@ -227,8 +251,14 @@ export const getAcceso = (token: string) => erpFetch<Acceso>(`${API}/acceso`, to
 export const getBandeja = (token: string, periodo: Periodo) =>
   erpFetch<Bandeja>(`${API}/por-ligar?periodo=${periodo}`, token);
 
-export const ligarActividad = (token: string, activityId: number, tipo: TipoLiga, id?: number | null) =>
-  erpFetch<{ ok: true }>(`${API}/por-ligar/${activityId}`, token, json({ tipo, id: id ?? null }));
+export type Ligadas = { periodo: Periodo; mes: MesDeCostos; total: number; filas: FilaLigada[] };
+
+/** Lo que ya se ligó a mano, lo último primero: aquí se corrige una liga equivocada. */
+export const getLigadas = (token: string, periodo: Periodo) => erpFetch<Ligadas>(`${API}/por-ligar/ligadas?periodo=${periodo}`, token);
+
+/** `cambiar`: mover a propósito una que ya estaba ligada. Sin él, la que otra persona ya ligó no se encima. */
+export const ligarActividad = (token: string, activityId: number, tipo: TipoLiga, id?: number | null, cambiar = false) =>
+  erpFetch<{ ok: true }>(`${API}/por-ligar/${activityId}`, token, json({ tipo, id: id ?? null, ...(cambiar ? { cambiar } : {}) }));
 
 export type SugerenciaDeLiga = {
   pendiente: boolean;
@@ -243,8 +273,10 @@ export const getSugerenciaDeLiga = (token: string, activityId: number) =>
 export const deshacerLiga = (token: string, activityId: number) =>
   erpFetch<{ ok: true }>(`${API}/por-ligar/${activityId}`, token, { method: "DELETE" });
 
+export type ResultadoIa = { consultadas: number; sugeridas: number; quedan: number; fallo: boolean; iaDisponible: boolean };
+
 export const sugerirConIa = (token: string, periodo: Periodo) =>
-  erpFetch<{ consultadas: number; sugeridas: number; iaDisponible: boolean }>(`${API}/por-ligar/sugerir`, token, json({ periodo }));
+  erpFetch<ResultadoIa>(`${API}/por-ligar/sugerir`, token, json({ periodo }));
 
 export const getTarifas = (token: string, anio?: number) =>
   erpFetch<Tarifas>(`${API}/tarifas${anio ? `?anio=${anio}` : ""}`, token);
@@ -270,6 +302,9 @@ export const editarEquipo = (token: string, id: number, datos: Partial<DatosEqui
   erpFetch<Equipo>(`${API}/fichas/${id}`, token, json(datos, "PATCH"));
 
 export const quitarEquipo = (token: string, id: number) => erpFetch(`${API}/fichas/${id}`, token, { method: "DELETE" });
+
+/** Deshacer «Quitar»: la ficha no se borró, solo dejó de contar. */
+export const regresarEquipo = (token: string, id: number) => erpFetch<Equipo>(`${API}/fichas/${id}`, token, json({ activo: true }, "PATCH"));
 
 export const recalcularLibro = (token: string) =>
   erpFetch<{ creados: number; actualizados: number; borrados: number; total: number }>(`${API}/recalcular`, token, { method: "POST" });
@@ -327,23 +362,64 @@ export function tonoDeMargen(p: number | null | undefined): Tono {
   return p < 15 ? "atencion" : "ok";
 }
 
-const ETIQUETA_TIPO: Record<string, string> = {
-  tarea: "Tarea",
-  proyecto: "Proyecto",
-  obra: "Obra",
-  servicio: "Servicio",
-  comercial: "Comercial",
+const ZONA = "America/Mexico_City";
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** «diciembre», o «diciembre de 2025» si no es de este año. */
+export function nombreDeMes(m: MesDeCostos, hoy = new Date()): string | null {
+  if (!m) return null;
+  const anio = Number(hoy.toLocaleDateString("en-CA", { timeZone: ZONA }).slice(0, 4));
+  return m.anio === anio ? MESES[m.mes - 1] : `${MESES[m.mes - 1]} de ${m.anio}`;
+}
+
+/** «15 dic», con el año si no es el actual. */
+function diaCorto(dia: string, conMes: boolean, hoy: Date): string {
+  const [y, m, d] = dia.split("-").map(Number);
+  const anio = Number(hoy.toLocaleDateString("en-CA", { timeZone: ZONA }).slice(0, 4));
+  return [String(d), conMes ? MESES[m - 1].slice(0, 3) : null, conMes && y !== anio ? String(y) : null].filter(Boolean).join(" ");
+}
+
+const reloj = (iso: string) =>
+  new Date(iso).toLocaleTimeString("es-MX", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(/^0(?=\d:)/, "");
+
+/** Cuándo se trabajó: «15 dic · 9:00 a 12:00», o «15 al 18 dic · 3 días» si fueron varios. */
+export function cuandoSeTrabajo(f: Pick<FilaPorLigar, "inicio" | "fin" | "dia" | "ultimoDia" | "dias">, hoy = new Date()): string {
+  if (f.dias <= 1) return `${diaCorto(f.dia, true, hoy)} · ${reloj(f.inicio)} a ${reloj(f.fin)}`;
+  const mismoMes = f.dia.slice(0, 7) === f.ultimoDia.slice(0, 7);
+  return `${diaCorto(f.dia, !mismoMes, hoy)} al ${diaCorto(f.ultimoDia, true, hoy)} · ${f.dias} días`;
+}
+
+/** «Roberto Vivanco» o «Roberto Vivanco y 2 más». */
+export function quienLaTrabajo(f: Pick<FilaPorLigar, "gente" | "personas">): string {
+  const [primera] = f.gente;
+  if (!primera) return f.personas === 1 ? "1 persona" : `${f.personas} personas`;
+  return f.personas > 1 ? `${primera.nombre} y ${f.personas - 1} más` : primera.nombre;
+}
+
+const ESTADO_COTIZACION: Record<string, string> = {
+  APPROVED: "Cotización aceptada",
+  SENT: "Cotización enviada",
+  DRAFT: "Cotización en borrador",
 };
 
-/** «Tarea · 2 personas · 3 días». */
-export function detalleDeFila(f: Pick<FilaPorLigar, "coreKind" | "personas" | "dias">): string {
-  return [
-    ETIQUETA_TIPO[String(f.coreKind ?? "")] ?? null,
-    f.personas === 1 ? "1 persona" : `${f.personas} personas`,
-    f.dias === 1 ? "1 día" : `${f.dias} días`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+/** El renglón chico de cada destino: «Proyecto · IPADE», «Cotización aceptada · Colegio Andes». */
+export function detalleDeCandidato(c: Pick<Candidato, "tipo" | "cliente" | "estado">): string {
+  const que = c.tipo === "PROYECTO" ? "Proyecto" : (ESTADO_COTIZACION[String(c.estado ?? "")] ?? "Cotización");
+  return [que, c.cliente].filter(Boolean).join(" · ");
+}
+
+/**
+ * Los destinos en el orden en que se eligen: el que ya tiene o se le sugiere, los que nombra su cliente y el resto como
+ * los manda el servidor (los proyectos y lo más nuevo primero).
+ */
+export function ordenarCandidatos(lista: readonly Candidato[], elegido: { tipo: TipoLiga; id: number | null } | null, cliente: string | null): Candidato[] {
+  const deQuien = quitarAcentos(cliente ?? "");
+  const peso = (c: Candidato) => {
+    if (elegido && c.tipo === elegido.tipo && c.id === elegido.id) return 0;
+    const suyo = quitarAcentos(c.cliente ?? "");
+    return suyo.length > 2 && deQuien.includes(suyo) ? 1 : 2;
+  };
+  return lista.map((c, i) => ({ c, i, p: peso(c) })).sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.c);
 }
 
 export function filtrarCandidatos(lista: readonly Candidato[], texto: string, tope = 40): Candidato[] {

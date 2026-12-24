@@ -25,8 +25,8 @@ import {
  * demás reportes.
  */
 
-/** Un archivo de evidencia: `ruta` es dónde está en disco, o `null` si no se encontró o es un PDF. */
-export type MedioDeEvidencia = { etiqueta: string; tipo: 'imagen' | 'pdf'; ruta: string | null };
+/** Un archivo de evidencia: `ruta` es dónde está en disco (o la foto ya en chico), o `null` si no se encontró o es un PDF. */
+export type MedioDeEvidencia = { etiqueta: string; tipo: 'imagen' | 'pdf'; ruta: string | Buffer | null };
 
 export type FilaDeHistorial = {
   fecha: Date | null;
@@ -50,6 +50,8 @@ export type ReporteHistorialEvidencias = {
   rechazadas: number;
   pendientes: number;
   filas: FilaDeHistorial[];
+  /** Aviso bajo la lista (por ejemplo, cuántas fotos no cupieron en el archivo). */
+  nota?: string | null;
 };
 
 const ACCENT = PDF_MODULE_ACCENTS.ops;
@@ -72,7 +74,9 @@ export function generarReporteHistorialEvidencias(datos: ReporteHistorialEvidenc
     const contentWidth = doc.page.width - margin * 2;
     /** Hasta dónde llega el contenido: debajo va el pie. */
     const fondo = doc.page.height - 60;
-    const responsable = datos.filas.find((fila) => fila.responsable && fila.responsable !== '-')?.responsable;
+    // Solo cuando todo es de una persona: en el reporte de un equipo salía el nombre de la primera como si fuera de todos.
+    const responsables = new Set(datos.filas.map((fila) => fila.responsable).filter((nombre) => nombre && nombre !== '-'));
+    const responsable = responsables.size === 1 ? [...responsables][0] : null;
 
     const encabezado = () =>
       drawNexaraHeader(doc, {
@@ -132,6 +136,9 @@ export function generarReporteHistorialEvidencias(datos: ReporteHistorialEvidenc
           ctx,
         );
       });
+    }
+    if (datos.nota) {
+      doc.fillColor(PDF_COLORS.muted).font(fuente(doc, 'texto')).fontSize(8.5).text(datos.nota, margin, doc.y + 6, { width: contentWidth });
     }
 
     // ─── Una hoja por ticket con archivos ────────────────────────────────────

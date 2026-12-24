@@ -157,6 +157,23 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(d.grupos.find((g) => g.clave === 'bajas')!.elementos[0]).toMatchObject({ titulo: 'Baja de Beto', confirmar: expect.stringContaining('ya no podrá entrar') });
   });
 
+  it('incidencias: a Recursos Humanos, las que faltan por decidir; a dirección, los descuentos por autorizar; a los demás, nada', async () => {
+    const fecha = new Date('2026-12-22T00:00:00Z');
+    const tablas = {
+      incidenciaPersonal: [
+        { id: 1, concepto: 'Sin checada de entrada', fecha, version: 'Se me acabó la pila', montoPropuesto: null, causaDescuento: 'DIA_NO_TRABAJADO', user: { nombre: 'Ana' } },
+        { id: 2, concepto: 'Herramienta sin regresar', fecha, user: { nombre: 'Beto' } },
+      ],
+      cargoPorPerdida: [{ incidenciaId: 2 }],
+    };
+    const de = async (actor: any) => (await new DecisionesService(base(tablas), REGLA).misDecisiones(actor, 1)).grupos.find((g) => g.clave === 'incidencias');
+    const rh = await de({ id: 24, roleKey: 'rh', permissions: [] });
+    expect(rh).toMatchObject({ titulo: 'Incidencias por decidir', cantidad: 1 });
+    expect(rh!.elementos[0]).toMatchObject({ id: 1, aprobable: false, href: '/erp/hr/incidencias?id=1', detalle: expect.stringContaining('Ya escribió su versión') });
+    expect(await de(DUENO)).toMatchObject({ titulo: 'Descuentos por autorizar', cantidad: 2, accion: 'Autorizar' });
+    expect(await de(PM)).toBeUndefined();
+  });
+
   it('un cliente o una cuenta de sucursal no recibe nada de esto', () => {
     expect(Object.values(puedeDecidirExtra({ id: 1, isClient: true, isSuperAdmin: true, roleKey: 'ceo' })).some(Boolean)).toBe(false);
   });
