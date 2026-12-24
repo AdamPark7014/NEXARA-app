@@ -263,20 +263,15 @@ struct ProyectoDetalleView: View {
     @StateObject private var visorDeDocumentos = ChatAttachmentViewer()
     private var reparto: RepartoDelPlan? { planeacion.reparto }
 
-    /// Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece.
-    private var puedeCambiarEstado: Bool {
-        guard let u = SessionStore.shared.currentUser else { return false }
-        return u.isSuperAdmin || u.permissions.contains("activities.manage")
-    }
-
     private struct EdicionPedida: Identifiable {
         var seccion: EdicionProyectoReglas.Seccion?
         var id: String { seccion?.titulo ?? "todo" }
     }
 
-    /// Editar pide lo mismo que cambiar el estado, y además llevar el proyecto.
+    /// Lo mismo que pide el servidor para editarlo o cambiar su estado; si no le toca, ni se ofrece.
     private func puedeEditar(_ p: ProyectoDetalle) -> Bool {
-        puedeCambiarEstado && ProyectoDetalleRules.gestiona(p)
+        guard let u = SessionStore.shared.currentUser else { return false }
+        return QuienMueveProyectosReglas.loCambia(esSuperAdmin: u.isSuperAdmin, permisos: u.permissions, gestiona: p.miPapel?.gestiona)
     }
 
     var body: some View {
@@ -557,7 +552,7 @@ struct ProyectoDetalleView: View {
 
     /// Estado, nombre, quién lo lleva, cliente, botones de estado y las etapas (como la cabecera de la web).
     private func cabecera(_ p: ProyectoDetalle) -> some View {
-        let acciones = puedeCambiarEstado && ProyectoDetalleRules.gestiona(p) ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
+        let acciones = puedeEditar(p) ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
         // Capataz 13-12: «Poner en pausa», «Dar por terminado» y «Cancelar proyecto» iban arriba de todo, antes de
         // cualquier dato, y se tocaban sin querer. Botón grande solo para arrancar o reanudar; lo demás, en «⋯».
         let principal = ProyectoDetalleRules.accionPrincipal(acciones)

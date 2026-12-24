@@ -204,7 +204,7 @@ class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumen
 
     /** Lo mismo que pide `POST proyectos`; si no lo tiene, ni se ofrece. */
     val puedeCrear: Boolean by lazy {
-        AuthRepository(getApplication()).loadSession()?.let { u -> u.isSuperAdmin || "activities.manage" in u.permissions } ?: false
+        AuthRepository(getApplication()).loadSession()?.let { u -> QuienMueveProyectosRules.abreNuevos(u.isSuperAdmin, u.permissions, u.roleKey) } ?: false
     }
 
     /** «Obra»: dirección, quien coordina operaciones y el arquitecto. */

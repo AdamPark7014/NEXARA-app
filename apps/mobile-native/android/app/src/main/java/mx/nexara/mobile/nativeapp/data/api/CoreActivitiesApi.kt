@@ -911,6 +911,8 @@ data class ProvisionServiceClientDto(val serviceClient: ServiceClientRefDto? = n
 
 data class ServiceClientRefDto(val id: Long = 0)
 
+data class ClienteFinalCortoDto(val clienteFinalId: Long = 0, val name: String? = null)
+
 /** Cliente del padrón (`GET ventas/clientes?sector=`). */
 data class SalesClientOwnerDto(
     val id: Long? = null,
@@ -1509,6 +1511,10 @@ interface CoreActivitiesApi {
     /** Clientes de Servicios (solo nombre) para quien no ve el padrón: un técnico que registra su correctivo (24-12-2026). */
     @GET("activities/clientes-de-servicio")
     suspend fun clientesDeServicio(): List<SalesClientDto>
+
+    /** Lo mismo para una actividad comercial: clientes finales vigentes, solo nombre. */
+    @GET("activities/clientes-comerciales")
+    suspend fun clientesComerciales(): List<ClienteFinalCortoDto>
 
     @GET("operational-projects")
     suspend fun operationalProjects(): List<OperationalProjectDto>

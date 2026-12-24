@@ -143,7 +143,10 @@ struct CoreActivityFormView: View {
     @State private var trasladoTarea: Task<Void, Never>?
     /// Clientes de servicio (`ventas/clientes?sector=CORPORATIVO`) para el selector del traslado.
     @State private var trasladoServicios: [CoreSectorClientOption] = []
-    @State private var sectorClients: [CoreSectorClientOption] = []
+    @State private var sectorClients: [ClienteActividadReglas.Opcion] = []
+    @State private var clientesError: String?
+    /// La opción elegida; `clientId` es su número en operación, si ya lo tiene.
+    @State private var clienteClave: String?
     /// Sucursal y cotización ligada (ff58df40a, igual que la web).
     @State private var branchName = ""
     @State private var branchNumber = ""
@@ -192,8 +195,11 @@ struct CoreActivityFormView: View {
         CotizacionLigaRules.pideSucursal(lugar: tipoModelo?.lugar, conProyecto: conProyecto, tipoClave: tipoModelo?.clave)
     }
     private var opcionesCotizacion: [CotizacionResumen] {
-        let cliente = selectedProject?.clientName ?? sectorClients.first(where: { $0.serviceClientId == clientId })?.name
+        let cliente = selectedProject?.clientName ?? clienteElegido?.nombre
         return CotizacionLigaRules.opciones(cotizacionesLigables ?? [], cliente: cliente, elegida: cotizacionId)
+    }
+    private var clienteElegido: ClienteActividadReglas.Opcion? {
+        ClienteActividadReglas.elegida(sectorClients, clave: clienteClave, servicioId: clientId)
     }
     private var pideHorario: Bool { kind.requiresSchedule || tipoModelo?.pideHorario == true }
     private var esTareaSinTipo: Bool { kind == .tarea && tipoModelo == nil }
@@ -202,7 +208,7 @@ struct CoreActivityFormView: View {
     private var activeProjects: [CoreProjectOption] {
         let active = projects.filter { !["COMPLETED", "CANCELLED"].contains($0.status.uppercased()) }
         guard filtersProjectsBySector, !sectorClients.isEmpty else { return active }
-        let allowed = Set(sectorClients.map(\.serviceClientId))
+        let allowed = Set(sectorClients.compactMap(\.servicioId))
         return active.filter { project in
             guard let clientId = project.clientId else { return false }
             return allowed.contains(clientId)
@@ -501,17 +507,20 @@ struct CoreActivityFormView: View {
             }
 
             if needsClientPicker {
-                Section(kind == .servicio ? "Cliente *" : "Cliente") {
-                    Picker("Cliente", selection: $clientId) {
-                        Text("Seleccionar cliente…").tag(Int?.none)
+                Section("Cliente *") {
+                    Picker("Cliente", selection: Binding(get: { clienteElegido?.clave }, set: elegirCliente)) {
+                        Text("Seleccionar cliente…").tag(String?.none)
                         ForEach(sectorClients) { client in
-                            Text(client.name).tag(Int?.some(client.serviceClientId))
+                            Text(client.nombre).tag(String?.some(client.clave))
                         }
                     }
                     if loaded && sectorClients.isEmpty {
-                        Text("No tienes clientes de este padrón.")
+                        Text(ClienteActividadReglas.sinOpciones(clientesError))
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
+                        if clientesError != nil {
+                            Button("Reintentar") { Task { await cargarClientes() } }
+                        }
                     }
                 }
             }
@@ -1250,21 +1259,34 @@ struct CoreActivityFormView: View {
     private func usarProyectoNuevo(_ p: CoreProjectOption) {
         projects = projects.filter { $0.id != p.id } + [p]
         // Lista vacía = sin filtro de sector: meter uno aquí escondería los demás proyectos.
-        if let cliente = p.clientId, !sectorClients.isEmpty, !sectorClients.contains(where: { $0.serviceClientId == cliente }) {
-            sectorClients.append(CoreSectorClientOption(salesClientId: -cliente, serviceClientId: cliente, name: p.clientName))
+        if let cliente = p.clientId, !sectorClients.isEmpty, !sectorClients.contains(where: { $0.servicioId == cliente }) {
+            sectorClients.append(.init(nombre: p.clientName, servicioId: cliente))
         }
+        clienteClave = nil
         projectId = p.id
+    }
+
+    private func elegirCliente(_ clave: String?) {
+        clienteClave = clave
+        clientId = sectorClients.first { $0.clave == clave }?.servicioId
+    }
+
+    @MainActor
+    private func cargarClientes() async {
+        let sectors = ClientSector.forActivityKind(kind, email: session.currentUser?.email)
+        let leidos = await CoreRepository.shared.clientesDeActividad(sectors)
+        sectorClients = leidos.opciones
+        clientesError = leidos.error
     }
 
     @MainActor
     private func loadMeta() async {
-        let sectors = ClientSector.forActivityKind(kind, email: session.currentUser?.email)
         async let an = CoreRepository.shared.nextActivityNumber()
-        async let clients = CoreRepository.shared.sectorClients(sectors)
+        async let clientes: Void = cargarClientes()
         // Un encargado sin permiso de OT recibe 403 aquí: no tumba el formulario.
         let loadedProjects = (try? await CoreRepository.shared.operationalProjects()) ?? []
         projects = loadedProjects
-        sectorClients = await clients
+        await clientes
         nextAn = await an
         loaded = true
         // Tabla del tiempo estándar (solo al asignar a otro). Si falla, el tiempo se captura a mano.
@@ -1432,8 +1454,11 @@ struct CoreActivityFormView: View {
             error = "Selecciona un proyecto"
             return
         }
-        if kind == .servicio && !sectorClients.isEmpty && clientId == nil {
-            error = "Elige el cliente del servicio"
+        if let falta = ClienteActividadReglas.falta(
+            pideCliente: needsClientPicker, conProyecto: conProyecto || project != nil, esTraslado: TrasladoDestinoRules.pareceTraslado(title),
+            elegida: clienteElegido, hayOpciones: !sectorClients.isEmpty
+        ) {
+            error = falta
             return
         }
 
@@ -1522,6 +1547,16 @@ struct CoreActivityFormView: View {
         saving = true
         defer { saving = false }
         do {
+            if needsClientPicker, body.projectId == nil, body.clientId == nil, body.trasladoDe == nil, let cliente = clienteElegido {
+                if let final = cliente.finalId {
+                    body.clienteFinalId = final
+                } else if let padronId = cliente.padronId {
+                    guard let servicioId = try await ClientesRepository.shared.provisionServiceClient(id: padronId) else {
+                        throw CoreError.message("No se pudo activar a \(cliente.nombre). Pídele a tu encargado que lo revise en Clientes.")
+                    }
+                    body.clientId = servicioId
+                }
+            }
             let id = try await CoreRepository.shared.createCoreActivity(body, selfAssign: selfAssign)
             await CoreRepository.shared.registrarTiempo(ProcesoTiempoBody(
                 proceso: selfAssign ? "autoasignar" : "asignar",

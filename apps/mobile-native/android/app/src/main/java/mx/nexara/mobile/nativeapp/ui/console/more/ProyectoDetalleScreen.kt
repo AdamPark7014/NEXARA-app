@@ -121,9 +121,9 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(ProyectoDetalleUiState())
     val state: StateFlow<ProyectoDetalleUiState> = _state
 
-    /** Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece. */
-    val puedeCambiarEstado: Boolean
-        get() = auth.loadSession()?.let { u -> u.isSuperAdmin || "activities.manage" in u.permissions } ?: false
+    /** Lo mismo que pide el servidor para cambiarlo; si no le toca, ni se ofrece. */
+    fun puedeCambiar(p: ProyectoDetalleDto): Boolean =
+        auth.loadSession()?.let { u -> QuienMueveProyectosRules.loCambia(u.isSuperAdmin, u.permissions, p.miPapel?.gestiona) } ?: false
 
     /** Quien mira: en «Lo que le toca a cada quien» va primero y se llama «Tú». */
     val yo: Long? get() = auth.loadSession()?.id
@@ -299,13 +299,13 @@ fun ProyectoDetalleScreen(
                     val gestiona = ProyectoDetalleRules.gestiona(p)
                     val veDinero = ProyectoDetalleRules.veDinero(p)
                     // Editar pide lo mismo que cambiar el estado, y además llevar el proyecto.
-                    val puedeEditar = vm.puedeCambiarEstado && gestiona
+                    val puedeEditar = vm.puedeCambiar(p)
                     val seccion = secciones.firstOrNull { it.name == seccionNombre } ?: ProyectoDetalleRules.Seccion.RESUMEN
                     item(key = "cabecera") {
                         Cabecera(
                             p = p,
                             hoy = hoy,
-                            acciones = if (vm.puedeCambiarEstado && gestiona) ProyectoDetalleRules.accionesDeEstado(p.status) else emptyList(),
+                            acciones = if (puedeEditar) ProyectoDetalleRules.accionesDeEstado(p.status) else emptyList(),
                             ocupado = state.cambiando,
                             error = state.errorCambio,
                             onAccion = { accionPedida = it },

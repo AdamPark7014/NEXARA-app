@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.data.console
 
+import mx.nexara.mobile.nativeapp.ui.console.activities.ClienteActividadRules
 import android.content.Context
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -130,6 +131,21 @@ class CoreActivitiesRepository(context: Context) {
             api.salesClients(sector)
         } catch (e: retrofit2.HttpException) {
             if (e.code() == 403 && sector == "CORPORATIVO") api.clientesDeServicio() else throw e
+        }
+
+    /** Los clientes de «Nueva actividad», también los que falta activar; quien no ve el padrón (403), los de la lista corta. */
+    suspend fun clientesDeActividad(sector: String): List<ClienteActividadRules.Opcion> =
+        try {
+            salesClients(sector).map { c ->
+                ClienteActividadRules.Opcion(
+                    nombre = c.legalName?.takeIf { it.isNotBlank() } ?: c.name.orEmpty(),
+                    servicioId = c.serviceClientId?.takeIf { it > 0 },
+                    padronId = c.id,
+                )
+            }
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() != 403 || sector != "COMERCIAL") throw e
+            api.clientesComerciales().map { ClienteActividadRules.Opcion(nombre = it.name.orEmpty(), finalId = it.clienteFinalId) }
         }
 
     suspend fun operationalProjects(): List<OperationalProjectDto> = api.operationalProjects()

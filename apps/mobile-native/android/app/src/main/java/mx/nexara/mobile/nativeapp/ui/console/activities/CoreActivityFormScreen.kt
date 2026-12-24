@@ -106,8 +106,6 @@ private val BorderGray: Color
 private val WarningText: Color
     @Composable @ReadOnlyComposable get() = NxColors.WarningText
 
-private data class SectorClient(val serviceClientId: Long, val name: String, val salesClientId: Long)
-
 /**
  * Alta de actividad Core, igual que la web:
  * - [selfAssign] = /erp/mis-actividades/nueva → `POST me/activities` (ejecución directa, a tu nombre).
@@ -772,7 +770,11 @@ internal fun ActivityFormPanel(
         if (!horaTocada && horaEntrada != null) form = form.copy(hora = k.horaDeEntrada(horaEntrada))
     }
     var projects by remember { mutableStateOf<List<OperationalProjectDto>>(emptyList()) }
-    var sectorClients by remember { mutableStateOf<List<SectorClient>>(emptyList()) }
+    var sectorClients by remember { mutableStateOf<List<ClienteActividadRules.Opcion>>(emptyList()) }
+    var clientesError by remember { mutableStateOf<String?>(null) }
+    var clientesLeidos by remember { mutableStateOf(false) }
+    var clientesIntento by remember { mutableIntStateOf(0) }
+    var clienteClave by rememberSaveable { mutableStateOf<String?>(null) }
     var nextAn by remember { mutableStateOf("") }
     var nextAnLoaded by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -800,26 +802,22 @@ internal fun ActivityFormPanel(
         projects = projs
         nextAn = an
         nextAnLoaded = true
-        val sectors = k.clientSectorsForActivityKind(meta.id, creatorEmail)
-        sectorClients = if (sectors.isEmpty()) {
-            emptyList()
-        } else {
-            withContext(Dispatchers.IO) {
-                val bySalesId = LinkedHashMap<Long, SectorClient>()
-                for (sector in sectors) {
-                    val rows = runCatching { repo.salesClients(sector.name) }.getOrDefault(emptyList())
-                    for (row in rows) {
-                        val serviceId = row.serviceClientId ?: continue
-                        bySalesId[row.id] = SectorClient(
-                            serviceClientId = serviceId,
-                            name = row.legalName?.takeIf { it.isNotBlank() } ?: row.name.orEmpty(),
-                            salesClientId = row.id,
-                        )
-                    }
-                }
-                bySalesId.values.toList()
+    }
+    LaunchedEffect(meta.id, clientesIntento) {
+        clientesError = null
+        clientesLeidos = false
+        val leidos = mutableListOf<ClienteActividadRules.Opcion>()
+        for (sector in k.clientSectorsForActivityKind(meta.id, creatorEmail)) {
+            try {
+                leidos += withContext(Dispatchers.IO) { repo.clientesDeActividad(sector.name) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                clientesError = e.toUserMessage("No se pudieron cargar los clientes")
             }
         }
+        sectorClients = ClienteActividadRules.ordenar(leidos)
+        clientesLeidos = true
     }
 
     // Sucursal y cotización (ff58df40a, igual que la web): la sucursal en trabajos de campo sin proyecto; la cotización se liga si hay dónde.
@@ -837,12 +835,13 @@ internal fun ActivityFormPanel(
     // Área Operativo = interno, sin cliente (Adam, 18-12-2026), igual que la web.
     val needsClientPicker = !form.tipoClave.startsWith("operativo.") && (meta.id == k.SERVICIO || meta.id == k.COMERCIAL)
     val filtersProjectsBySector = meta.id == k.PROYECTO || meta.id == k.OBRA
+    val clienteElegido = ClienteActividadRules.elegida(sectorClients, clienteClave, form.clientId)
     val tareaTipo = k.tareaTipo(form)
     val activeProjects = projects.filter { it.status != "COMPLETED" && it.status != "CANCELLED" }.let { active ->
         if (!filtersProjectsBySector || sectorClients.isEmpty()) {
             active
         } else {
-            val ok = sectorClients.map { it.serviceClientId }.toSet()
+            val ok = sectorClients.mapNotNull { it.servicioId }.toSet()
             active.filter { it.client?.id in ok }
         }
     }
@@ -940,6 +939,10 @@ internal fun ActivityFormPanel(
             error = "Elige de qué proyecto es. Una instalación no puede quedar sin proyecto."
             return
         }
+        ClienteActividadRules.falta(needsClientPicker, current.projectMode == k.WITH_PROJECT || project != null, esTraslado, clienteElegido, sectorClients.isNotEmpty())?.let {
+            error = it
+            return
+        }
         val base: CreateActivityRequest = k.buildRequest(current, project?.client?.id, creadoPorId, autoasignacion = autoasignacion, sistema = sistema).let { body ->
             body.copy(camposEvidencia = evidenciaIA?.campos?.takeIf { it.isNotEmpty() })
         }.let { body ->
@@ -955,7 +958,18 @@ internal fun ActivityFormPanel(
         saving = true
         scope.launch {
             try {
-                onSubmit(alta)
+                val pedido = alta.body
+                val cliente = clienteElegido?.takeIf { needsClientPicker && pedido.projectId == null && pedido.clientId == null && pedido.trasladoDe == null }
+                val final = when {
+                    cliente?.finalId != null -> alta.copy(body = pedido.copy(clienteFinalId = cliente.finalId))
+                    cliente?.hayQueActivar == true -> {
+                        val servicioId = withContext(Dispatchers.IO) { repo.provisionServiceClient(cliente.padronId!!) }
+                            ?: throw IllegalStateException("No se pudo activar a ${cliente.nombre}. Pídele a tu encargado que lo revise en Clientes.")
+                        alta.copy(body = pedido.copy(clientId = servicioId))
+                    }
+                    else -> alta
+                }
+                onSubmit(final)
                 success = "Actividad asignada"
                 done = true
             } catch (e: Exception) {
@@ -1041,6 +1055,7 @@ internal fun ActivityFormPanel(
                         is TrasladoDestinoRules.Eleccion.DeServicio -> {
                             trasladoEleccion = e
                             sinProyectoExplicito = true
+                            clienteClave = null
                             form = form.copy(projectId = null, clientId = e.cliente.id)
                         }
                         TrasladoDestinoRules.Eleccion.DeOficina -> {
@@ -1085,8 +1100,8 @@ internal fun ActivityFormPanel(
                     projects = projects.filter { it.id != p.id } + p
                     // Lista vacía = sin filtro de sector: meter uno aquí escondería los demás proyectos.
                     val cliente = p.client
-                    if (cliente != null && sectorClients.isNotEmpty() && sectorClients.none { it.serviceClientId == cliente.id }) {
-                        sectorClients = sectorClients + SectorClient(cliente.id, cliente.name.orEmpty(), 0L)
+                    if (cliente != null && sectorClients.isNotEmpty() && sectorClients.none { it.servicioId == cliente.id }) {
+                        sectorClients = sectorClients + ClienteActividadRules.Opcion(cliente.name.orEmpty(), servicioId = cliente.id)
                     }
                     form = form.copy(projectId = p.id, clientId = cliente?.id)
                 },
@@ -1161,12 +1176,25 @@ internal fun ActivityFormPanel(
                 Gap()
                 PickerField(
                     label = "Cliente",
-                    value = sectorClients.firstOrNull { it.serviceClientId == form.clientId }?.name,
+                    value = clienteElegido?.nombre,
                     placeholder = "Seleccionar cliente…",
                     options = sectorClients,
-                    optionText = { it.name },
-                    onPick = { c -> form = form.copy(clientId = c?.serviceClientId) },
+                    optionText = { it.nombre },
+                    onPick = { c ->
+                        clienteClave = c?.clave
+                        form = form.copy(clientId = c?.servicioId)
+                    },
                 )
+                if (clientesLeidos && sectorClients.isEmpty()) {
+                    Text(
+                        ClienteActividadRules.sinOpciones(clientesError),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                    )
+                    if (clientesError != null) {
+                        TextButton(onClick = { clientesIntento++ }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Reintentar") }
+                    }
+                }
             }
         }
 
@@ -1191,7 +1219,7 @@ internal fun ActivityFormPanel(
         }
 
         val nombreCliente = selectedProject?.client?.let { it.name ?: it.nombre ?: it.razonSocial }
-            ?: sectorClients.firstOrNull { it.serviceClientId == form.clientId }?.name
+            ?: clienteElegido?.nombre
         val opcionesCotizacion = CotizacionLigaRules.opciones(cotizacionesLigables.orEmpty(), nombreCliente, form.cotizacionId)
         val hayDonde = form.projectMode == k.WITH_PROJECT || needsClientPicker || pideSucursal
         if (hayDonde && opcionesCotizacion.isNotEmpty()) {

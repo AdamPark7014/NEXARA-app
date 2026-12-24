@@ -318,6 +318,8 @@ data class CreateActivityRequest(
     val sistema: String? = null,
     /** Cotización que respalda el trabajo (ff58df40a): la API valida que sea de la misma empresa. */
     val cotizacionId: Long? = null,
+    /** Cliente final de una actividad comercial, elegido por quien no ve el padrón; va en vez de `clientId`. */
+    val clienteFinalId: Long? = null,
     /** Fotos a la medida que propuso la IA (`ai/evidencia/sugerir`); la API las guarda al crear (21-12-2026). */
     val camposEvidencia: List<mx.nexara.mobile.nativeapp.data.api.CampoSugeridoDto>? = null,
 )

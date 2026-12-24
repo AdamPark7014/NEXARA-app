@@ -69,6 +69,8 @@ struct CoreActivityCreateBody: Encodable {
     var branchAddress: String? = nil
     /// Cotización que respalda el trabajo; la API valida que sea de la misma empresa.
     var cotizacionId: Int? = nil
+    /// Cliente final de una actividad comercial, elegido por quien no ve el padrón; va en vez de `clientId`.
+    var clienteFinalId: Int? = nil
     /// Fotos con nombre que propuso la IA (21-12-2026): la API las guarda como campos de evidencia al crear.
     var camposEvidencia: [CoreCampoSugerido]? = nil
 }
@@ -196,6 +198,46 @@ extension CoreRepository {
             }
         }
         return order.compactMap { byId[$0] }
+    }
+
+    /// Los clientes de «Nueva actividad», también los que falta activar; quien no ve el padrón (403), los de la lista corta.
+    /// Si una sección falla, lo que sí se leyó y qué pasó.
+    func clientesDeActividad(_ sectors: [ClientSector]) async -> (opciones: [ClienteActividadReglas.Opcion], error: String?) {
+        var leidos: [ClienteActividadReglas.Opcion] = []
+        var falla: String?
+        for sector in sectors {
+            do {
+                leidos += try await clientesDe(sector)
+            } catch {
+                falla = error.toUserMessage(fallback: "No se pudieron cargar los clientes")
+            }
+        }
+        return (ClienteActividadReglas.ordenar(leidos), falla)
+    }
+
+    private func clientesDe(_ sector: ClientSector) async throws -> [ClienteActividadReglas.Opcion] {
+        let data: Data
+        do {
+            data = try await ApiClient.shared.get("ventas/clientes", query: ["sector": sector.rawValue])
+        } catch let ApiError.http(code, detalle) where code == 403 {
+            switch sector {
+            case .corporativo:
+                data = try await ApiClient.shared.get("activities/clientes-de-servicio")
+            case .comercial:
+                let cortos = try await ApiClient.shared.get("activities/clientes-comerciales")
+                return ApiClient.decodeMapList(cortos).compactMap { row in
+                    ActivityParse.int(row["clienteFinalId"]).map { .init(nombre: ActivityParse.str(row["name"]), finalId: $0) }
+                }
+            default:
+                throw ApiError.http(code, detalle)
+            }
+        }
+        return ApiClient.decodeMapList(data).compactMap { row in
+            guard let padronId = ActivityParse.int(row["id"]) else { return nil }
+            let legal = ActivityParse.str(row["legalName"])
+            let servicioId = ActivityParse.int(row["serviceClientId"]).flatMap { $0 > 0 ? $0 : nil }
+            return .init(nombre: legal.isEmpty ? ActivityParse.str(row["name"]) : legal, servicioId: servicioId, padronId: padronId)
+        }
     }
 
     /// `POST me/activities` (auto-asignación de encargados) o `POST activities`.

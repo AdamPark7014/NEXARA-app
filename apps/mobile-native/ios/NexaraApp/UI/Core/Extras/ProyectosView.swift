@@ -28,7 +28,7 @@ struct ProyectosView: View {
     /// Lo mismo que pide `POST proyectos`; si no lo tiene, ni se ofrece.
     private var puedeCrear: Bool {
         guard let u = SessionStore.shared.currentUser else { return false }
-        return u.isSuperAdmin || u.permissions.contains("activities.manage")
+        return QuienMueveProyectosReglas.abreNuevos(esSuperAdmin: u.isSuperAdmin, permisos: u.permissions, rol: u.roleKey)
     }
 
     /// «Obra» (tiempos de obra) solo para quien la abre en la web.
