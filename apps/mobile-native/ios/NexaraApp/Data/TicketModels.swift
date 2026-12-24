@@ -335,4 +335,6 @@ struct PortalProject: Hashable, Identifiable {
         id = StockParse.int64(raw["id"]) ?? 0
         title = StockParse.str(raw["title"])
     }
+
+    var nombre: String { title.isEmpty ? "Proyecto #\(id)" : title }
 }

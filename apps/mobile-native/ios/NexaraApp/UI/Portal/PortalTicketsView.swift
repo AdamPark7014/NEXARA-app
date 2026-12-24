@@ -89,6 +89,7 @@ struct PortalTicketsView: View {
     @StateObject private var vm = PortalTicketsVM()
     @State private var query = ""
     @State private var filter = "todos"
+    @State private var mensajesDe: PortalProject?
 
     private static let ranges: [PortalOption] = [
         PortalOption(key: "today", label: "Hoy"),
@@ -113,6 +114,7 @@ struct PortalTicketsView: View {
         content
             .nxScreenBackground()
             .onAppear { vm.onAppear() }
+            .sheet(item: $mensajesDe) { PortalProyectoMensajesView(proyecto: $0) }
             .refreshOnModels(["Activity", "ActivityEvidence", "ServiceSheet"]) { await vm.refresh(.visible) }
     }
 
@@ -163,6 +165,17 @@ struct PortalTicketsView: View {
                 radius: NxRadius.l,
                 labelBackground: NxColors.surface
             )
+            // La conversación de cada proyecto; con uno elegido arriba, solo la suya.
+            ForEach(vm.projects.filter { vm.projectId == nil || $0.id == vm.projectId }) { p in
+                Button { mensajesDe = p } label: {
+                    Label(
+                        vm.projectId != nil || vm.projects.count == 1 ? "Mensajes del proyecto" : "Mensajes · \(p.nombre)",
+                        systemImage: "bubble.left.and.bubble.right"
+                    )
+                }
+                .buttonStyle(NxSecondaryButtonStyle())
+                .accessibilityIdentifier("mensajes-proyecto-\(p.id)")
+            }
         }
         NxSearchField(text: $query, placeholder: "Buscar folio, título o sucursal")
         NxFilterBar(horizontalPadding: 0) {
@@ -230,7 +243,7 @@ struct PortalTicketsView: View {
     }
 
     private static func projectTitle(_ p: PortalProject) -> String {
-        p.title.isEmpty ? "Proyecto #\(p.id)" : p.title
+        p.nombre
     }
 
     private func ticketRow(_ t: PortalTicket) -> some View {

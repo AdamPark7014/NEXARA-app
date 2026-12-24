@@ -161,6 +161,9 @@ object ServicioPortalRules {
 
     const val TEXTO_MAX = 4000
 
+    /** Debajo del nombre del proyecto, en su conversación. */
+    const val AVISO_PROYECTO = "Te contesta tu equipo de NEXARA."
+
     /** Cada cuánto se pregunta por lo nuevo mientras la pantalla está a la vista (la web: 6 s, sin socket). */
     const val SONDEO_MS = 6_000L
 

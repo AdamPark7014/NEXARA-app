@@ -181,6 +181,8 @@ class OfflineHttpInterceptor(
             // Portal de servicio: el ticket, el mensaje y el visto bueno del cliente salen en el momento o se le dice
             // que no hay señal; encolados con un token de 12 h podrían caer ya sin sesión.
             "/servicios/portal/",
+            // Lo mismo para lo que el cliente escribe en la sala de su proyecto.
+            "/client-portal/projects/",
         )
 
         /**

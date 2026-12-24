@@ -264,7 +264,8 @@ final class ApiClient {
         // Portal de servicio del cliente (18-12-2026): levantar un ticket, el visto bueno, un mensaje y la caja fuerte salen
         // en el momento o se avisa que no hay señal. Con un token de 12 h que no se renueva, encolados podrían caer ya
         // sin sesión; y la contraseña de la caja jamás se queda en el teléfono (Android `NOT_QUEUEABLE`).
-        if path.hasPrefix("servicios/portal/") { return true }
+        // Igual lo que el cliente escribe en la sala de su proyecto.
+        if path.hasPrefix("servicios/portal/") || path.hasPrefix("client-portal/projects/") { return true }
         // «Deshacer» vale segundos (y el de la salida, 10 minutos): encolado, caería cuando ya no
         // aplica. Cubre `deshacer` y `attendance/salida/deshacer`.
         if path == "deshacer" || path.hasSuffix("/deshacer") { return true }

@@ -213,6 +213,9 @@ enum ServicioPortalRules {
         return c.nombre?.nilSiVacio ?? "Sucursal"
     }
 
+    /// Debajo del nombre del proyecto, en su conversación.
+    static let avisoProyecto = "Te contesta tu equipo de NEXARA."
+
     static func avisoCarril(esSucursal: Bool) -> String {
         "Te contesta tu equipo de NEXARA. "
             + (esSucursal ? "Solo tu sucursal y tu cuenta ven esta conversación." : "Cada sucursal ve solo la suya.")

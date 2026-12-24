@@ -61,6 +61,7 @@ final class ServicioPortalRulesTests: XCTestCase {
         XCTAssertTrue(ApiClient.isNeverQueued(path: "servicios/portal/tickets"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "/servicios/portal/tickets/9/conformidad"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "servicios/portal/sala"))
+        XCTAssertTrue(ApiClient.isNeverQueued(path: "client-portal/projects/4/sala"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "servicios/portal/caja/abrir"))
         XCTAssertTrue(ApiClient.isNeverQueued(path: "servicios/portal/entrar"))
     }

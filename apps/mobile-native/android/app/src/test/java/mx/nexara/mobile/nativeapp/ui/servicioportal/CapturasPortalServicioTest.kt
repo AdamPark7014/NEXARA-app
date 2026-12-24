@@ -97,6 +97,18 @@ class CapturasPortalServicioTest {
         PortalMensajesScreen(base.copy(aviso = null, carriles = carriles, carrilId = 10, mensajes = mensajes, cargandoSala = false), nada)
     }
 
+    @Test fun mensajesProyecto() = capturar("portal-mensajes-proyecto.png", false) {
+        val suyos = listOf(
+            ServicioPortalMensajeDto(1, 20, false, "Plaza Central", "Buenos días, ¿a qué hora llegan mañana a la plaza?", at = hoy),
+            ServicioPortalMensajeDto(2, 20, true, "Luis Aguilar", "Buen día. Llegamos a las 9:00, somos dos personas.", at = hoy),
+        )
+        PortalMensajesScreen(
+            ServicioPortalUiState(carriles = listOf(ServicioPortalCarrilDto(20, "cliente", "Cliente")), carrilId = 20, mensajes = suyos, cargandoSala = false),
+            nada,
+            proyecto = "CCTV Plaza Central, 24 cámaras",
+        )
+    }
+
     private val caja = CajaPortalVistaDto(
         tipo = "cliente",
         configurada = true,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Card
@@ -62,6 +63,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpiGrid
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -69,6 +71,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSpacing
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.servicioportal.MensajesProyectoDialog
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
@@ -171,6 +174,11 @@ fun TicketsTicketsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("todos") }
     var projectMenuExpanded by remember { mutableStateOf(false) }
+    var mensajesDe by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    state.projects.firstOrNull { it.id == mensajesDe }?.let { p ->
+        MensajesProyectoDialog(proyectoId = p.id, titulo = p.title ?: "Proyecto #${p.id}", onCerrar = { mensajesDe = null })
+    }
 
     val tickets = state.tickets
     val kpis = remember(tickets) {
@@ -293,6 +301,16 @@ fun TicketsTicketsScreen(
                             }
                         }
                     }
+                }
+
+                // La conversación de cada proyecto; con uno elegido arriba, solo la suya.
+                items(state.projects.filter { state.projectId == null || it.id == state.projectId }, key = { "mensajes-${it.id}" }) { p ->
+                    NxSecondaryButton(
+                        text = if (state.projectId != null || state.projects.size == 1) "Mensajes del proyecto" else "Mensajes · ${p.title ?: "Proyecto #${p.id}"}",
+                        onClick = { mensajesDe = p.id },
+                        icon = Icons.Outlined.ChatBubbleOutline,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 item(key = "search") {

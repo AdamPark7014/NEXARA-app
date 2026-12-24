@@ -2786,6 +2786,16 @@
   - Espera de Adam: llave nueva de Anthropic (la IA de producción sigue en 401 desde el 21-11), OK para la ola 1, OK para la muestra del inicio en 3D y las 10 ideas de ChatGPT (no están en la PC).
   - Paridad: Web, API, Android e iOS no aplican (no hubo cambio de producto).
 
+## 2026-12-23 22:16 México (2026-12-24 04:16 UTC) · hilo «Crear portal de clientes con chats por proyecto»: una sala por proyecto
+
+- **API** (`apps/api/src/salas/`, bea24866 y 7358f755, sin migración): canal privado `proyecto-<id>` con carriles Cliente, Campo y
+  Administración. `GET /api/chat/salas/proyecto/:id`; portal `GET/POST /api/client-portal/projects/:id/sala`. El carril Cliente solo
+  existe si el cliente tiene acceso al portal; quien sale del proyecto sale de su carril.
+- **Web** (7358f755): botón «Sala del proyecto» en la ficha, sección «Proyectos» en el chat, «Mensajes del proyecto» en `/tickets`.
+- **Android / iOS** (este commit): `proyecto-<id>` se reconoce como sala con carriles, y el cliente tiene «Mensajes del proyecto» en
+  su portal (Tickets). Los mensajes del cliente no se encolan sin señal.
+- Sin desplegar. La nube no compila Android: se compila en la laptop con este commit. iOS lo compila `ios-screenshots.yml`.
+
 ## 21-12-2026 11:45 México (17:45 UTC) · hilo nube «Retomar donde quedó la otra sesión»
 
 - Adam: «despliega main 9e7c07b» (escrito en el hilo). En curso por el brazo de la laptop: limpieza del servidor (versiones viejas de imágenes y respaldos .dump viejos; se quedan el respaldo de hoy y :prev) y despliegue de 9e7c07b con la migración 20261221173000_documento_cotizacion.

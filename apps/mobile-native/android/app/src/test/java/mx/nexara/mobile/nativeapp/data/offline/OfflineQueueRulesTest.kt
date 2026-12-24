@@ -26,6 +26,7 @@ class OfflineQueueRulesTest {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/activities/9/cancelar", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/activities/9/reasignar", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/justificaciones", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/client-portal/projects/4/sala", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/auth/login", "POST"))
     }
 

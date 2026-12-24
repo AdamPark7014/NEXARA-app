@@ -77,8 +77,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 
 // ── Mensajes ────────────────────────────────────────────────────────────────────────────────────────
 
+/** `proyecto`: el nombre del proyecto cuando es su sala (portal de proyectos); sin él, la sala de la cuenta de servicio. */
 @Composable
-internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAcciones) {
+internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAcciones, proyecto: String? = null) {
     // Pregunta por lo nuevo solo mientras la pantalla está a la vista y la app en primer plano.
     val ciclo = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(ciclo) {
@@ -136,8 +137,8 @@ internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAccion
             }
         }
         Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp)) {
-            Text(ServicioPortalRules.tituloCarril(carril), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            Text(ServicioPortalRules.avisoCarril(state.esSucursal), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            Text(proyecto ?: ServicioPortalRules.tituloCarril(carril), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(if (proyecto != null) ServicioPortalRules.AVISO_PROYECTO else ServicioPortalRules.avisoCarril(state.esSucursal), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         }
         LazyColumn(
             state = lista,
@@ -149,7 +150,7 @@ internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAccion
                 item {
                     NxEmptyState(
                         title = "Escríbenos aquí",
-                        subtitle = "Una falla, una duda o un cambio. Si es urgente, levanta un ticket y llega directo al técnico.",
+                        subtitle = if (proyecto != null) "Una duda, un cambio o un aviso de tu proyecto." else "Una falla, una duda o un cambio. Si es urgente, levanta un ticket y llega directo al técnico.",
                     )
                 }
             }

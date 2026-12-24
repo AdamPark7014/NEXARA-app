@@ -129,6 +129,10 @@ private struct ServicioPortalEscribirBody: Encodable {
     var texto: String
 }
 
+private struct ProyectoEscribirBody: Encodable {
+    var texto: String
+}
+
 private struct ServicioPortalCajaContrasenaBody: Encodable {
     var contrasena: String
 }
@@ -192,6 +196,17 @@ final class ServicioPortalRepository {
 
     func escribir(carrilId: Int, texto: String) async throws -> ServicioPortalMensaje {
         try decodificar(try await api.postJSON("servicios/portal/sala", body: ServicioPortalEscribirBody(carrilId: carrilId, texto: texto)))
+    }
+
+    /// Sala de un proyecto del cliente (portal de proyectos, 24-12-2026): misma forma, con un solo carril.
+    func salaProyecto(_ id: Int64, desde: Int?) async throws -> ServicioPortalSala {
+        var consulta: [String: String] = [:]
+        if let desde { consulta["desde"] = String(desde) }
+        return try decodificar(try await api.get("client-portal/projects/\(id)/sala", query: consulta))
+    }
+
+    func escribirProyecto(_ id: Int64, texto: String) async throws -> ServicioPortalMensaje {
+        try decodificar(try await api.postJSON("client-portal/projects/\(id)/sala", body: ProyectoEscribirBody(texto: texto)))
     }
 
     // MARK: Caja fuerte: la contraseña y la ficha de 5 minutos viajan en el cuerpo, nunca en la URL, y nada de

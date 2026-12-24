@@ -44,10 +44,13 @@ final class ServicioPortalModel: ObservableObject {
     /// Contraseñas a la vista (id del secreto → contraseña); cada una se tapa sola a los 30 s.
     @Published var cajaVisible: [Int: String] = [:]
 
+    /// Con proyecto, la conversación es la de su sala (portal de proyectos); sin él, la de la cuenta de servicio.
+    let proyecto: PortalProject?
     private var arrancado = false
     private var tapar: [Int: Task<Void, Never>] = [:]
 
-    init() {
+    init(proyecto: PortalProject? = nil) {
+        self.proyecto = proyecto
         esSucursal = ServicioPortalRules.esSucursal(SessionStore.shared.currentUser)
     }
 
@@ -174,16 +177,21 @@ final class ServicioPortalModel: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(ServicioPortalRules.sondeoSegundos * 1_000_000_000))
             if Task.isCancelled { break }
             let desde = mensajes.last?.id
-            guard let r = try? await repo.sala(desde: desde) else { continue }
+            guard let r = try? await pedirSala(desde: desde) else { continue }
             if Task.isCancelled { break }
             mensajes = ServicioPortalRules.juntar(mensajes, r.mensajes ?? [])
         }
     }
 
+    private func pedirSala(desde: Int?) async throws -> ServicioPortalSala {
+        if let proyecto { return try await repo.salaProyecto(proyecto.id, desde: desde) }
+        return try await repo.sala(desde: desde)
+    }
+
     func cargarSala() async {
         errorSala = nil
         do {
-            let v = try await repo.sala(desde: nil)
+            let v = try await pedirSala(desde: nil)
             let nuevos = v.carriles ?? carriles
             carriles = nuevos
             if let actual = carrilId, nuevos.contains(where: { $0.id == actual }) {
@@ -213,7 +221,13 @@ final class ServicioPortalModel: ObservableObject {
         errorSala = nil
         defer { enviando = false }
         do {
-            let m = try await repo.escribir(carrilId: carril, texto: String(t.prefix(ServicioPortalRules.textoMax)))
+            let recortado = String(t.prefix(ServicioPortalRules.textoMax))
+            let m: ServicioPortalMensaje
+            if let proyecto {
+                m = try await repo.escribirProyecto(proyecto.id, texto: recortado)
+            } else {
+                m = try await repo.escribir(carrilId: carril, texto: recortado)
+            }
             mensajes = ServicioPortalRules.juntar(mensajes, [m])
             return true
         } catch {

@@ -42,10 +42,10 @@ struct ServicioPortalMensajesView: View {
                 chips
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(ServicioPortalRules.tituloCarril(carril))
+                Text(modelo.proyecto?.nombre ?? ServicioPortalRules.tituloCarril(carril))
                     .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
-                Text(ServicioPortalRules.avisoCarril(esSucursal: modelo.esSucursal))
+                Text(modelo.proyecto != nil ? ServicioPortalRules.avisoProyecto : ServicioPortalRules.avisoCarril(esSucursal: modelo.esSucursal))
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -111,7 +111,9 @@ struct ServicioPortalMensajesView: View {
                     if filas.isEmpty {
                         NxEmptyState(
                             title: "Escríbenos aquí",
-                            subtitle: "Una falla, una duda o un cambio. Si es urgente, levanta un ticket y llega directo al técnico.",
+                            subtitle: modelo.proyecto != nil
+                                ? "Una duda, un cambio o un aviso de tu proyecto."
+                                : "Una falla, una duda o un cambio. Si es urgente, levanta un ticket y llega directo al técnico.",
                             systemImage: "bubble.left.and.bubble.right"
                         )
                     }

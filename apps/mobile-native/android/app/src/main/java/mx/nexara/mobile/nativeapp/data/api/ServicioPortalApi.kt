@@ -38,6 +38,13 @@ interface ServicioPortalApi {
     @POST("servicios/portal/sala")
     suspend fun escribir(@Body body: ServicioPortalEscribirBody): ServicioPortalMensajeDto
 
+    /** Sala de un proyecto del cliente (portal de proyectos, 24-12-2026): misma forma, con un solo carril. */
+    @GET("client-portal/projects/{id}/sala")
+    suspend fun salaProyecto(@Path("id") proyectoId: Long, @Query("desde") desde: Long? = null): ServicioPortalSalaDto
+
+    @POST("client-portal/projects/{id}/sala")
+    suspend fun escribirProyecto(@Path("id") proyectoId: Long, @Body body: ProyectoEscribirBody): ServicioPortalMensajeDto
+
     /** Sin contraseñas: etiquetas y usuarios. No se guarda en el teléfono (ver `OfflineHttpInterceptor`). */
     @GET("servicios/portal/caja")
     suspend fun caja(): CajaPortalVistaDto
@@ -130,6 +137,8 @@ data class ServicioPortalSalaDto(
 )
 
 data class ServicioPortalEscribirBody(val carrilId: Long, val texto: String)
+
+data class ProyectoEscribirBody(val texto: String)
 
 /** La caja vista desde el portal: lo de `CajaVistaDto` más si la cuenta ya puso la contraseña de su caja. */
 data class CajaPortalVistaDto(
