@@ -7,6 +7,12 @@
   - `NEXARA_SUCURSAL_CDMX` + `sucursalLista()` (solo existe con dirección completa), `sucursalSchema()`: va como `department` del negocio en los datos estructurados del layout; en Contacto, dato «Sucursal CDMX» con liga a Maps y la bajada menciona Miguel Hidalgo.
   - Verificado: `lib` + `app/layout` 2,348 pruebas en verde (nueva `lib/brand-sucursal.spec.ts`), sitio 342, `tsc` en verde. Cuando haya teléfono o ficha de Maps, se llenan en `lib/brand.ts`.
   - **Plataformas:** Web: hecho en main, sin desplegar. API, Android, iOS: no aplica (web pública).
+- **24-12 00:28 México / 24-12 06:28 UTC (claude-code, nube, hilo «Mejorar la creación de actividades»). Comercial es solo suministro (Adam, 24-12: «cuida que no sea proyecto o algo así»). En main, SIN DESPLEGAR. Sin migración.**
+  - Regla en `activities/suministro.ts`: si el título o el tipo dicen instalación, levantamiento, tendido, mantenimiento o reparación, no se guarda en Comercial ni al crear, ni al ligar, ni al cambiarle el título. El mensaje manda a Proyectos (o Servicios). «Sin instalación», «solo suministro» y los traslados sí pasan.
+  - «Asignar con IA»: «Cotización de CCTV» para un cliente comercial pregunta «¿es solo suministro o lleva instalación?»; si lleva, pide el proyecto y no deja crear. «50 cámaras» no pregunta.
+  - Los textos de Comercial en el catálogo dicen «Solo suministro».
+  - Web, Android: sin código propio (el catálogo, la pregunta y el mensaje llegan del servidor; la pregunta usa claves que ya conocen). iOS: igual, y se cambió su copia de demostración. API: hecho.
+  - Actividades viejas mal ligadas: nada aplicado; espera el sí escrito de Adam a la lista de 32.
 
 - **23-12 23:56 México / 24-12 05:56 UTC (claude-code, nube, hilo «Igualar la app con la web»). Técnicos y Recursos Humanos ya no ven «Documentos», que el servidor les negaba al tocarlo. En main, SIN DESPLEGAR. Sin migración.**
   - Causa: `navigation-module-map.ts` ofrecía «Documentos» a quien solo tenía permiso de `/erp/documents` (otra cosa). Se quitó esa regla y una prueba revisa, rol por rol, que siete módulos del menú se puedan leer.

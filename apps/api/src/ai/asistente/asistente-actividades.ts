@@ -35,6 +35,7 @@ import {
 } from './nombres.js';
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
 import { tipoPorClave } from '../../activities/tipos-actividad.js';
+import { llevaTrabajoEnSitio, puedeLlevarInstalacion } from '../../activities/suministro.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
 import { destinoDe, seccionParaEtiqueta, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPropuesta } from './entendimiento.js';
 import { elementosDichos, elementosFinales, llano, minutosDelTrabajo, numerosADigitos, parteDe, partidasDe, resumenDeElementos, textoDeParte } from './cantidades-dichas.js';
@@ -42,7 +43,7 @@ import { modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente,
 import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
 import { conQuienEscribe } from './quien-escribe.js';
 import { leerSistema, SISTEMAS } from '../../activities/sistemas-actividad.js';
-import { contestado, juntarPreguntas, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
+import { contestado, juntarPreguntas, preguntaAlcance, preguntaProyectoDeInstalacion, preguntaCantidad, preguntaCuando, preguntaFalla, preguntaSistema, SIN_SISTEMA, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
 import { diasDichos, minutosPedidos, pidenUnSoloDia, tiemposDichos } from './tiempo-dicho.js';
 import { fechasLaborablesEnRango, MINUTOS_JORNADA_NETOS } from '../../activities/actividad-un-solo-dia.js';
 import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
@@ -276,7 +277,7 @@ Tipos (con un cliente registrado, el sistema ajusta el tipo según sea cliente d
 - tarea: sin proyecto. sub (elige siempre uno): Instalación (equipo nuevo: cámaras, control de acceso, biométrico, red, audio), Cableado y canalización (cable, tubería, charola, nodos), Mantenimiento preventivo, Correctivo y diagnóstico (falla, revisar por qué no funciona), Levantamiento (revisar o medir un sitio antes de cotizar), Recolección (recoger o ir por material, pedidos o equipo), Entrega (llevar material, traslados), Preparación de equipo (almacén, armar y probar antes de ir), Diseño, CAD y memoria técnica (planos, dibujos), Configuración y soporte remoto (software, instalar programas, NVR, Hik-Connect, Fortinet, módem), Trámite (fianzas, permisos, pagos, cheques), Compra de material, Facturación y contabilidad (facturas, nómina, pólizas), Reporte / documentación (hacer o mandar un reporte o documento), Capacitación, Junta (reunión o llamada para revisar o acordar algo, también con un cliente), Evento o guardia.
 - servicio: trabajo técnico sobre los equipos de un cliente en su sitio. sub: PREVENTIVO (mantenimiento), CORRECTIVO (falla o cambio de una pieza), EMERGENCIA (sistema caído o urgente), INSTALACION (equipo nuevo de pocas horas). Una falla o revisión técnica en un cliente es servicio, no tarea Correctivo: esa es para equipo propio o sin cliente. Llevar o recoger cosas, preparar equipo, levantar, cablear o tirar nodos son tareas aunque sean para un cliente.
 - obra: instalación grande de un proyecto. proyecto: ingeniería, planos, pruebas o puesta en marcha de un proyecto; también la instalación de un sistema o de varios equipos para un cliente («instalar 4 cámaras en IPADE», «poner control de acceso en BUAP»), aunque no digan la palabra proyecto. Una sola pieza de pocas horas sigue siendo servicio INSTALACION o tarea Instalación. Si mencionan obra o puesta en marcha, usa obra/proyecto.
-- comercial: solo para vender: cotizar, hacer o enviar una cotización o propuesta, seguimiento de venta, visita de venta. Una junta con un cliente para revisar algo es tarea Junta.
+- comercial: solo para vender suministro (equipo, consumibles, licencias), nunca una instalación: cotizar, hacer o enviar una cotización o propuesta, seguimiento de venta, visita de venta. Una junta con un cliente para revisar algo es tarea Junta.
 - administrativa: trabajo de oficina sin vender (facturar, pólizas, nómina, trámites, compras, reportes, conciliar); sub null.
 - obra, proyecto, comercial y administrativa: sub null.
 
@@ -1738,6 +1739,18 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     }
     if ((trabajo_ === 'correctivo' || trabajo_ === 'emergencia') && (propias ?? '').trim().length < 20 && !DICE_LA_FALLA.test(llano(tituloFinal)) && contestado('falla', tituloFinal, todoLoDicho) === undefined) {
       preguntas.push(preguntaFalla(tituloFinal));
+    }
+  }
+  // Comercial es solo suministro: lo que lleva instalación es de Proyectos y, si no se sabe, se pregunta.
+  if (destino === 'COMERCIAL' && !duda && trabajo_ !== 'traslado') {
+    const dicho = contestado('alcance', tituloFinal, todoLoDicho);
+    const lleva = dicho === undefined ? llevaTrabajoEnSitio(tituloFinal) : !/^solo suministro/.test(llano(dicho));
+    if (lleva) {
+      if (!faltantes.includes('proyecto')) faltantes.push('proyecto');
+      if (!preguntas.some((q) => q.clave === 'proyecto')) preguntas.push(preguntaProyectoDeInstalacion(tituloFinal, proyectoCandidatos.map((x) => x.nombre)));
+    } else if (dicho === undefined && puedeLlevarInstalacion(tituloFinal, propias)) {
+      preguntas.unshift(preguntaAlcance(tituloFinal));
+      faltantes.push('aclaración');
     }
   }
   if (duda) {

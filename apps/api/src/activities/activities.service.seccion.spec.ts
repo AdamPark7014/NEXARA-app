@@ -31,6 +31,19 @@ describe('la actividad cuadra con su sección', () => {
     expect(prisma.activity.create).not.toHaveBeenCalled();
   });
 
+  it('una instalación no se guarda en Comercial, que es solo suministro (Adam, 24-12-2026)', async () => {
+    const { servicio, prisma } = preparar();
+    await expect(servicio.create({ ...base, titulo: 'Cotización de red con tendido de nodos', tipoClave: 'comercial.cotizacion', coreKind: 'comercial', clienteFinalId: 3 } as any, 7)).rejects.toThrow('Comercial es solo suministro');
+    expect(prisma.activity.create).not.toHaveBeenCalled();
+  });
+
+  it('a una comercial no se le cambia el título por el de una instalación', async () => {
+    const { servicio, prisma } = preparar();
+    prisma.activity.findFirst.mockResolvedValue({ id: 5, companyId: 7, responsableId: 8, creadoPorId: 9, estatus: 'Pendiente', titulo: 'Cotización de 4 cámaras', coreKind: 'comercial', tipoClave: 'comercial.cotizacion', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', clientId: null, projectId: null, clienteFinalId: 3 } as any);
+    await expect(servicio.update(5, { titulo: 'Instalar 4 cámaras' } as any, { id: 9 }, 7)).rejects.toThrow('Comercial es solo suministro');
+    expect(prisma.activity.update).not.toHaveBeenCalled();
+  });
+
   it('al editar, a un servicio no se le puede quitar su cliente', async () => {
     const { servicio, prisma } = preparar();
     await expect(servicio.update(5, { clientId: null, tipoClave: 'servicios.correctivo' } as any, { id: 9 }, 7)).rejects.toThrow('¿Para qué cliente es el servicio?');

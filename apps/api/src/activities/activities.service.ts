@@ -5,6 +5,7 @@ import { tipoParaGuardar, tipoPorClave, tipoTrasMover } from './tipos-actividad.
 import { leerSistema } from './sistemas-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { lugarDelCliente, porQueNoVa, seccionIndicada, seccionesDelCliente, porQueNoCuadra } from './seccion-del-cliente.js';
+import { porQueNoEsSuministro } from './suministro.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -359,7 +360,7 @@ export class ActivitiesService {
    * no estorba para corregir otra cosa (título, fecha…).
    */
   private async assertClienteDeLaSeccion(
-    actual: { projectId: number | null; clientId: number | null; clienteFinalId?: number | null; tipoClave: string | null; coreKind: string | null; ticketType: string | null; companyId: number },
+    actual: { projectId: number | null; clientId: number | null; clienteFinalId?: number | null; tipoClave: string | null; coreKind: string | null; ticketType: string | null; titulo?: string | null; companyId: number },
     despues: Record<string, unknown>,
     dto: Record<string, unknown>,
   ): Promise<void> {
@@ -375,6 +376,16 @@ export class ActivitiesService {
       // Si solo la mueven de lugar, su tipo se acomoda al área nueva (`tipoTrasMover`): se revisa el que pidan.
       const noCuadra = porQueNoCuadra({ tipoClave: (dto.tipoClave as string | null | undefined) ?? null, coreKind: dto.coreKind as string | null | undefined, projectId, clientId, clienteFinalId });
       if (noCuadra) throw new BadRequestException(noCuadra);
+    }
+    // Comercial es solo suministro (Adam, 24-12-2026): ni al ligarla ni cambiándole el título después.
+    if (clienteFinalId && !projectId && (cambioLiga || (dto.titulo !== undefined && dto.titulo !== actual.titulo))) {
+      const noEsSuministro = porQueNoEsSuministro({
+        titulo: despues.titulo as string | null | undefined,
+        tipoClave: (dto.tipoClave as string | null | undefined) ?? actual.tipoClave,
+        ticketType: despues.ticketType as string | null | undefined,
+        ticketTypeCustom: despues.ticketTypeCustom as string | null | undefined,
+      });
+      if (noEsSuministro) throw new BadRequestException(noEsSuministro);
     }
     if (projectId && (projectId !== actual.projectId || clientId !== actual.clientId)) {
       const proyecto = await this.prisma.operationalProject.findFirst({
@@ -507,6 +518,13 @@ export class ActivitiesService {
       sinMarca.clientId && !sinMarca.projectId && trasladoDe !== 'INTERNO'
         ? await this.lugarDelClienteElegido(db, sinMarca, resolvedCompanyId)
         : null;
+    // Lo comercial es solo suministro: una instalación o un levantamiento va en Proyectos (Adam, 24-12-2026).
+    const quedaComercial =
+      lugar?.queda === 'comercial' ||
+      sinMarca.tipoClave?.startsWith('comercial.') ||
+      (!sinMarca.projectId && (sinMarca.clienteFinalId || (!sinMarca.clientId && !sinMarca.tipoClave && sinMarca.coreKind === 'comercial')));
+    const noEsSuministro = quedaComercial ? porQueNoEsSuministro(sinMarca) : null;
+    if (noEsSuministro) throw new BadRequestException(noEsSuministro);
     if (lugar?.queda === 'proyecto') {
       dtoRecibido = { ...dtoRecibido, projectId: lugar.projectId };
     } else if (lugar?.queda === 'comercial' || sinMarca.tipoClave?.startsWith('comercial.')) {

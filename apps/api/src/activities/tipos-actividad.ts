@@ -58,7 +58,7 @@ export const NOMBRE_AREA: Record<AreaClave, string> = {
 export const AYUDA_AREA: Record<AreaClave, string> = {
   proyectos: 'Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.',
   servicios: 'Clientes de servicio: preventivos, correctivos y emergencias.',
-  comercial: 'Clientes finales: suministro, cotizaciones y entregas.',
+  comercial: 'Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.',
   operativo: 'Interno, sin cliente: oficina, compras, trámites y traslados.',
 };
 
@@ -117,7 +117,7 @@ export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   t({ clave: 'servicios.documentacion', area: 'servicios', nombre: 'Reporte del servicio', ayuda: 'Reporte, inventario o archivos del cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['clienteServicio'], cierre: 'El archivo del reporte' }),
   t({ clave: 'servicios.traslado', area: 'servicios', nombre: 'Traslado', ayuda: 'Ir con un cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['clienteServicio', 'horario'], cierre: 'Salida y llegada registradas' }),
   // Comercial
-  t({ clave: 'comercial.cotizacion', area: 'comercial', nombre: 'Cotización de suministro', ayuda: 'Equipo, consumibles o licencias para un cliente final.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteFinal'], cierre: 'La cotización enviada' }),
+  t({ clave: 'comercial.cotizacion', area: 'comercial', nombre: 'Cotización de suministro', ayuda: 'Solo la venta de equipo, consumibles o licencias. Si lleva instalación, va en Proyectos.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteFinal'], cierre: 'La cotización enviada' }),
   t({ clave: 'comercial.seguimiento', area: 'comercial', nombre: 'Llamada o correo', ayuda: 'Llamar, escribir o dar seguimiento a un cliente desde la oficina.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Seguimiento: ', pide: ['clienteFinal'], cierre: 'Nota de lo que se acordó' }),
   t({ clave: 'comercial.entrega', area: 'comercial', nombre: 'Entrega de suministro', ayuda: 'Entregar lo que el cliente compró.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Entrega de suministro: ', pide: ['clienteFinal', 'horario', 'equipos'], cierre: 'Acuse de recibido del cliente' }),
   t({ clave: 'comercial.visita', area: 'comercial', nombre: 'Visita al cliente', ayuda: 'Ir con el cliente a presentar, revisar o dar seguimiento.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Visita: ', pide: ['clienteFinal', 'horario'], cierre: 'Foto de la visita y nota de lo acordado' }),
