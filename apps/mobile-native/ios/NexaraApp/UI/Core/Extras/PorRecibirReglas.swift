@@ -76,8 +76,21 @@ enum PorRecibirReglas {
             .joined(separator: " · ")
     }
 
+    /// «4 × Cámara domo», un renglón por artículo.
+    static func articulos(_ r: RecepcionReciente) -> [String] {
+        (r.articulos ?? []).map { "\(texto($0.cantidad ?? 0)) × \(limpio($0.descripcion) ?? "Artículo")" }
+    }
+
+    /// «PO-000021 · 4 × Cámara domo y 1 más».
+    static func resumen(_ r: RecepcionReciente) -> String {
+        let lineas = articulos(r)
+        let llego = lineas.first.map { lineas.count > 1 ? "\($0) y \(lineas.count - 1) más" : $0 }
+        return [limpio(r.orden), llego].compactMap { $0 }.joined(separator: " · ")
+    }
+
     /// Lo que dice la fila de Almacén.
     static func cuenta(_ ordenes: [OrdenPorRecibir]) -> String {
+        if ordenes.isEmpty { return "Nada en camino. Ve lo recibido hace poco" }
         let atrasadas = ordenes.filter { $0.atrasada == true }.count
         let total = ordenes.count == 1 ? "1 orden espera mercancía" : "\(ordenes.count) órdenes esperan mercancía"
         switch atrasadas {

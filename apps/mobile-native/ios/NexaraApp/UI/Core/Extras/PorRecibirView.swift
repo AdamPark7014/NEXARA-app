@@ -6,11 +6,12 @@ final class PorRecibirModelo: ObservableObject {
     @Published private(set) var puedeRecibir = false
     @Published private(set) var ordenes: [OrdenPorRecibir] = []
     @Published private(set) var almacenes: [AlmacenDestino] = []
+    @Published private(set) var recibidas: [RecepcionReciente] = []
     @Published private(set) var enviando = false
     @Published var error: String?
     @Published var aviso: String?
 
-    var visible: Bool { puedeRecibir && (!ordenes.isEmpty || aviso != nil) }
+    var visible: Bool { puedeRecibir && (!ordenes.isEmpty || !recibidas.isEmpty || aviso != nil) }
 
     /// Si falla (sin señal, un servidor anterior sin esta ruta), Almacén se ve como siempre: esto es un extra.
     func cargar() async {
@@ -18,6 +19,7 @@ final class PorRecibirModelo: ObservableObject {
         puedeRecibir = r.puedeRecibir == true
         ordenes = r.ordenes ?? []
         almacenes = r.almacenes ?? []
+        recibidas = r.recibidas ?? []
     }
 
     /// `true` si quedó registrada.
@@ -40,7 +42,7 @@ final class PorRecibirModelo: ObservableObject {
     }
 }
 
-/// El bloque de Almacén: lo que viene en camino. Solo se pinta a quien puede recibir y si algo se espera.
+/// El bloque de Almacén: lo que viene en camino y lo recibido hace poco. Solo se pinta a quien puede recibir.
 struct PorRecibirBloque: View {
     @ObservedObject var modelo: PorRecibirModelo
     let onRecibido: () -> Void
@@ -52,7 +54,7 @@ struct PorRecibirBloque: View {
             if let aviso = modelo.aviso {
                 MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil }
             }
-            if !modelo.ordenes.isEmpty {
+            if !modelo.ordenes.isEmpty || !modelo.recibidas.isEmpty {
                 NxFormGroup {
                     NxFila(
                         titulo: "Por recibir",
@@ -79,6 +81,7 @@ private struct HojaPorRecibir: View {
     let onCerrar: () -> Void
 
     @State private var orden: OrdenPorRecibir?
+    @State private var recibida: RecepcionReciente?
 
     var body: some View {
         if let orden {
@@ -90,21 +93,67 @@ private struct HojaPorRecibir: View {
                     self.orden = nil
                 }
             }
+        } else if let recibida {
+            NxSheet(title: recibida.folio ?? "Recepción", cancelLabel: "Volver", size: .completa, onCancel: { self.recibida = nil }) {
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    Text([recibida.orden, recibida.proveedor, recibida.quien.map { "la recibió \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(PorRecibirReglas.articulos(recibida).enumerated()), id: \.offset) { _, texto in
+                        Text(texto)
+                            .font(NxType.titleSmall)
+                            .foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    CorregirBoton(modulo: .recepcion, registro: String(recibida.id), alAbrir: true) {
+                        Task { await modelo.cargar() }
+                        onRecibido()
+                        onCerrar()
+                    }
+                }
+            }
         } else {
             NxSheet(title: "Por recibir", cancelLabel: "Cerrar", size: .completa, onCancel: onCerrar) {
-                NxFormGroup {
-                    ForEach(modelo.ordenes) { o in
-                        if o.id != modelo.ordenes.first?.id { NxInsetDivider() }
-                        NxFila(
-                            titulo: o.folio ?? "Orden",
-                            subtitulo: renglon(o),
-                            chevron: true,
-                            onClick: {
-                                modelo.error = nil
-                                orden = o
-                            }
-                        )
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    if !modelo.ordenes.isEmpty { enCamino }
+                    if !modelo.recibidas.isEmpty { hacePoco }
+                }
+            }
+        }
+    }
+
+    private var enCamino: some View {
+        NxFormGroup {
+            ForEach(modelo.ordenes) { o in
+                if o.id != modelo.ordenes.first?.id { NxInsetDivider() }
+                NxFila(
+                    titulo: o.folio ?? "Orden",
+                    subtitulo: renglon(o),
+                    chevron: true,
+                    onClick: {
+                        modelo.error = nil
+                        orden = o
                     }
+                )
+            }
+        }
+    }
+
+    private var hacePoco: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            Text("Recibido hace poco")
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg)
+            NxFormGroup {
+                ForEach(modelo.recibidas) { r in
+                    if r.id != modelo.recibidas.first?.id { NxInsetDivider() }
+                    NxFila(
+                        titulo: r.folio ?? "Recepción",
+                        subtitulo: [PorRecibirReglas.resumen(r), HerramientasReglas.fechaCorta(r.dia)].filter { !$0.isEmpty }.joined(separator: " · "),
+                        chevron: true,
+                        onClick: { recibida = r }
+                    )
                 }
             }
         }
@@ -187,7 +236,7 @@ private struct CapturaDeRecepcion: View {
             Button("Registrar") { Task { await registrar() } }
             Button("Volver", role: .cancel) {}
         } message: {
-            Text("\(PorRecibirReglas.loQueFaltara(orden, captura)) Revisa las cantidades: no se deshace desde aquí.")
+            Text("\(PorRecibirReglas.loQueFaltara(orden, captura)) Si te equivocas, la deshaces en «Recibido hace poco».")
         }
         .alert("¿Salir sin registrar?", isPresented: $preguntaSalir) {
             Button("Salir", role: .destructive) { onTerminar(false) }

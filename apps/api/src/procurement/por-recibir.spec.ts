@@ -1,5 +1,5 @@
 import { ProcurementService } from './procurement.service';
-import { leerRecepcion, ordenPorRecibir, revisarPartidas } from './por-recibir';
+import { leerRecepcion, ordenPorRecibir, recepcionReciente, revisarPartidas } from './por-recibir';
 
 const linea = (extra: object = {}) => ({ id: 1, description: 'Cámara domo', quantity: '10', receivedQty: '4', productId: null, unitPrice: '900', product: null, ...extra });
 
@@ -79,6 +79,21 @@ describe('por recibir en Almacén', () => {
     expect(o).toMatchObject({ folio: 'OC-0005', proveedor: 'Syscom', atrasada: true, enParte: true });
     expect(o.partidas).toEqual([{ id: 1, descripcion: 'Cámara domo', sku: null, unidad: null, enCatalogo: false, pedido: 10, recibido: 4, falta: 6 }]);
     expect(JSON.stringify(o)).not.toMatch(/900|price|precio/i);
+  });
+
+  it('lo recibido hace poco sale con el día de México y sin precios', () => {
+    const r = recepcionReciente({
+      id: 7,
+      receiptNumber: 'GR-0007',
+      createdAt: new Date('2026-12-25T03:00:00Z'),
+      receivedBy: null,
+      purchaseOrder: { poNumber: 'OC-0005', supplier: null },
+      items: [
+        { quantityReceived: '4.0000', purchaseOrderItem: { description: 'Cámara domo' } },
+        { quantityReceived: '0', purchaseOrderItem: { description: 'Rechazada' } },
+      ],
+    });
+    expect(r).toEqual({ id: 7, folio: 'GR-0007', orden: 'OC-0005', proveedor: null, dia: '2026-12-24', quien: null, articulos: [{ descripcion: 'Cámara domo', cantidad: 4 }] });
   });
 
   it('lo que se manda se lee sin confiar en nada', () => {

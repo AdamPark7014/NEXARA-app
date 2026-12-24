@@ -1,7 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
+import { workDateKey } from '../common/time/workday.js';
 
 /** Una orden en estos estados todavía espera mercancía. */
 export const ESTADOS_POR_RECIBIR = ['CONFIRMED', 'PARTIALLY_RECEIVED'] as const;
+/** Hasta cuándo se enseña lo recibido para poder deshacerlo. */
+export const DIAS_DE_RECIBIDAS = 30;
 
 const texto = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 /** Las cantidades se guardan con 4 decimales: así 0.1 + 0.2 no deja «faltan 0.00000000000000004». */
@@ -102,5 +105,29 @@ export function ordenPorRecibir(o: FilaOrden, hoy: string) {
         falta: faltaDe(p),
       }))
       .filter((p) => p.falta > 0),
+  };
+}
+
+type FilaRecepcion = {
+  id: number;
+  receiptNumber: string;
+  createdAt: Date;
+  receivedBy: { nombre: string | null } | null;
+  purchaseOrder: { poNumber: string; supplier: { name: string } | null };
+  items: Array<{ quantityReceived: unknown; purchaseOrderItem: { description: string } }>;
+};
+
+/** Lo que se recibió hace poco, sin precios: de aquí se deshace una recepción equivocada. */
+export function recepcionReciente(r: FilaRecepcion) {
+  return {
+    id: r.id,
+    folio: r.receiptNumber,
+    orden: r.purchaseOrder.poNumber,
+    proveedor: r.purchaseOrder.supplier?.name ?? null,
+    dia: workDateKey(r.createdAt),
+    quien: r.receivedBy?.nombre ?? null,
+    articulos: r.items
+      .map((i) => ({ descripcion: i.purchaseOrderItem.description, cantidad: Number(i.quantityReceived) }))
+      .filter((i) => i.cantidad > 0),
   };
 }

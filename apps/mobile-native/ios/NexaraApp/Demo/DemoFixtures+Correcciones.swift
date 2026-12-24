@@ -28,6 +28,13 @@ extension DemoStore {
             revision["modo"] = "directo"
             revision["campos"] = [DemoJSON]()
             return fxCorrecciones(titulo: "Herramienta del kit", opciones: [revision])
+        case "recepcion":
+            var deshacer = fxOpcionCorreccion(clave: "deshacer-recepcion", titulo: "Se recibió mal", boton: "Deshacer recepción", hora: "")
+            deshacer["detalle"] = "Las piezas salen del almacén y la orden vuelve a esperarlas, para que la recibas otra vez."
+            deshacer["modo"] = "directo"
+            deshacer["destructiva"] = true
+            deshacer["campos"] = [DemoJSON]()
+            return fxCorrecciones(titulo: "GR-000013 de PO-000019", opciones: [deshacer])
         default:
             return fxCorrecciones(titulo: "Corregir", opciones: [])
         }

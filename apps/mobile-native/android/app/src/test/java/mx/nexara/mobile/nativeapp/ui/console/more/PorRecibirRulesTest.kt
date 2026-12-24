@@ -1,7 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.data.api.ArticuloRecibidoDto
 import mx.nexara.mobile.nativeapp.data.api.OrdenPorRecibirDto
 import mx.nexara.mobile.nativeapp.data.api.PartidaPorRecibirDto
+import mx.nexara.mobile.nativeapp.data.api.RecepcionRecienteDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -24,6 +26,15 @@ class PorRecibirRulesTest {
         assertEquals(mapOf(1L to "1000", 2L to "0.3"), PorRecibirRules.inicial(orden))
         assertNull(PorRecibirRules.problema(orden, PorRecibirRules.inicial(orden)))
         assertEquals("Con esto la orden queda completa.", PorRecibirRules.loQueFaltara(orden, PorRecibirRules.inicial(orden)))
+    }
+
+    @Test
+    fun loRecibidoHacePocoCabeEnUnRenglon() {
+        val uno = ArticuloRecibidoDto("Cámara domo", 4.0)
+        assertEquals("PO-1 · 4 × Cámara domo", PorRecibirRules.resumen(RecepcionRecienteDto(orden = "PO-1", articulos = listOf(uno))))
+        assertEquals("4 × Cámara domo y 1 más", PorRecibirRules.resumen(RecepcionRecienteDto(articulos = listOf(uno, ArticuloRecibidoDto(" ", 0.5)))))
+        assertEquals(listOf("0.5 × Artículo"), PorRecibirRules.articulos(RecepcionRecienteDto(articulos = listOf(ArticuloRecibidoDto(" ", 0.5)))))
+        assertEquals("Nada en camino. Ve lo recibido hace poco", PorRecibirRules.cuenta(emptyList()))
     }
 
     @Test

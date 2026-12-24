@@ -18,7 +18,7 @@ export class PorRecibirController {
   @RBAC({ permissions: [PERMISSIONS.STOCK_MANAGE] })
   async listar(@CurrentCompanyId() companyId: number | null, @Req() req: { rbac?: { scope?: string } }) {
     // Quien solo consulta el almacén (el supervisor general) no recibe: con el botón a la vista, contestaba 403.
-    if (req.rbac?.scope === 'read') return { puedeRecibir: false, ordenes: [], almacenes: [] };
+    if (req.rbac?.scope === 'read') return { puedeRecibir: false, ordenes: [], almacenes: [], recibidas: [] };
     return { puedeRecibir: true, ...(await this.svc.ordenesPorRecibir(companyId)) };
   }
 

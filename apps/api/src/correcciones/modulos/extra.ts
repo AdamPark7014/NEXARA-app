@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { workDateKey } from '../../common/time/workday.js';
+import { extraYaCerrada } from '../../me/extra-cerrada.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { diaCorto, fechaValida, type ActorCorreccion, type AplicarCorreccion, type ModuloCorregible } from '../correcciones-reglas.js';
 import { PersonasCorreccionService } from '../personas.service.js';
@@ -40,24 +41,6 @@ export class ExtraCorregible implements ModuloCorregible {
     return { personaId, fecha };
   }
 
-  /** `null` si se puede mover. */
-  private async porQueNo(personaId: number, dia: string, companyId: number): Promise<string | null> {
-    const d = columna(dia);
-    const [pago, periodo, semana] = await Promise.all([
-      this.prisma.employeePayment.findFirst({
-        where: { companyId, userId: personaId, status: 'Pagado', deletedAt: null, periodFrom: { lte: d }, periodTo: { gte: d } },
-        select: { id: true },
-      }),
-      this.prisma.nominaPagoPeriodo.findFirst({
-        where: { companyId, userId: personaId, anuladoAt: null, desde: { lte: d }, hasta: { gte: d } },
-        select: { id: true },
-      }),
-      this.prisma.nominaSemana.findFirst({ where: { companyId, estado: 'CERRADA', inicio: { lte: d }, fin: { gte: d } }, select: { id: true } }),
-    ]);
-    if (pago || periodo) return 'ya se pagó';
-    return semana ? 'su semana de nómina está cerrada' : null;
-  }
-
   async leer(registro: string, actor: ActorCorreccion, companyId: number) {
     const { personaId, fecha } = await this.partes(registro, actor, companyId);
     const desde = workDateKey(new Date(Date.now() - DIAS_ATRAS * 86_400_000));
@@ -74,7 +57,7 @@ export class ExtraCorregible implements ModuloCorregible {
     const conMotivo = await Promise.all(
       filas.map(async (f) => {
         const dia = f.fecha.toISOString().slice(0, 10);
-        return { f, dia, no: await this.porQueNo(personaId, dia, companyId) };
+        return { f, dia, no: await extraYaCerrada(this.prisma, personaId, dia, companyId) };
       }),
     );
     const bloqueo = fecha ? conMotivo[0]?.no : null;
@@ -98,7 +81,7 @@ export class ExtraCorregible implements ModuloCorregible {
     const { personaId } = await this.partes(p.registro, p.actor, p.companyId);
     const dia = p.clave.startsWith(CLAVE) ? fechaValida(p.clave.slice(CLAVE.length)) : null;
     if (!dia) throw new BadRequestException('Esa corrección no existe');
-    const no = await this.porQueNo(personaId, dia, p.companyId);
+    const no = await extraYaCerrada(this.prisma, personaId, dia, p.companyId);
     if (no) throw new ForbiddenException(`Ese día ya no se mueve desde aquí: ${no}.`);
     await this.prisma.$transaction(async (tx) => {
       const antes = await tx.overtimeApproval.findFirst({ where: { companyId: p.companyId, userId: personaId, fecha: columna(dia) } });

@@ -23,6 +23,15 @@ final class PorRecibirReglasTests: XCTestCase {
         XCTAssertEqual(PorRecibirReglas.loQueFaltara(orden, captura), "Con esto la orden queda completa.")
     }
 
+    func testLoRecibidoHacePocoCabeEnUnRenglon() {
+        let uno = RecepcionReciente.Articulo(descripcion: "Cámara domo", cantidad: 4)
+        let otro = RecepcionReciente.Articulo(descripcion: " ", cantidad: 0.5)
+        XCTAssertEqual(PorRecibirReglas.resumen(RecepcionReciente(id: 1, orden: "PO-1", articulos: [uno])), "PO-1 · 4 × Cámara domo")
+        XCTAssertEqual(PorRecibirReglas.resumen(RecepcionReciente(id: 1, articulos: [uno, otro])), "4 × Cámara domo y 1 más")
+        XCTAssertEqual(PorRecibirReglas.articulos(RecepcionReciente(id: 1, articulos: [otro])), ["0.5 × Artículo"])
+        XCTAssertEqual(PorRecibirReglas.cuenta([]), "Nada en camino. Ve lo recibido hace poco")
+    }
+
     func testDiceLoQueImpideRegistrar() {
         XCTAssertEqual(PorRecibirReglas.problema(orden, [1: "", 2: "0"]), "Indica al menos una cantidad que haya llegado")
         XCTAssertEqual(PorRecibirReglas.problema(orden, [1: "-1"]), "Revisa la cantidad de «Cámara domo»")

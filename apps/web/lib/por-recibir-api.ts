@@ -26,7 +26,24 @@ export type OrdenPorRecibir = {
   partidas: PartidaPorRecibir[];
 };
 
-export type PorRecibir = { puedeRecibir: boolean; ordenes: OrdenPorRecibir[]; almacenes: Array<{ id: number; nombre: string }> };
+/** Lo que se recibió hace poco: de aquí se deshace una recepción equivocada. */
+export type RecepcionReciente = {
+  id: number;
+  folio: string;
+  orden: string;
+  proveedor: string | null;
+  /** `AAAA-MM-DD`. */
+  dia: string;
+  quien: string | null;
+  articulos: Array<{ descripcion: string; cantidad: number }>;
+};
+
+export type PorRecibir = {
+  puedeRecibir: boolean;
+  ordenes: OrdenPorRecibir[];
+  almacenes: Array<{ id: number; nombre: string }>;
+  recibidas?: RecepcionReciente[];
+};
 export type Captura = Record<number, string>;
 
 const redondo = (n: number) => Math.round(n * 10_000) / 10_000;

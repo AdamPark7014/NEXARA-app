@@ -28,7 +28,16 @@ extension DemoStore {
             "partidas": partidas,
         ])]
         let almacenes: [DemoJSON] = DemoData.warehouses.map { dj(["id": $0.id, "nombre": $0.name]) }
-        return dj(["puedeRecibir": true, "ordenes": ordenes, "almacenes": almacenes])
+        let recibidas: [DemoJSON] = [dj([
+            "id": 900,
+            "folio": "GR-000013",
+            "orden": "PO-000019",
+            "proveedor": "Syscom",
+            "dia": String(iso(-1).prefix(10)),
+            "quien": "Diego Ramírez Soto",
+            "articulos": [dj(["descripcion": "Conector RJ45 cat 6", "cantidad": 100])],
+        ])]
+        return dj(["puedeRecibir": true, "ordenes": ordenes, "almacenes": almacenes, "recibidas": recibidas])
     }
 
     private func partidasDemo() -> [DemoJSON] {
