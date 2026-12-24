@@ -3,23 +3,19 @@ package mx.nexara.mobile.nativeapp.ui.console.recibos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ReciboNominaDto
@@ -88,29 +84,15 @@ fun MisRecibosScreen(onAbrir: (Long) -> Unit) {
                         )
                     }
                 }
-                if (ui.pendientes > 0) {
-                    item(key = "pendientes") { AvisoPorFirmar(ui.pendientes) }
-                }
                 val (porFirmar, resto) = ui.items.partition { it.estado == RecibosNominaRules.PENDIENTE_FIRMA }
                 if (porFirmar.isNotEmpty()) {
-                    item(key = "por-firmar") { GrupoDeRecibos("Por firmar", porFirmar, onAbrir) }
+                    item(key = "por-firmar") { GrupoDeRecibos("Por firmar · ${porFirmar.size}", porFirmar, onAbrir) }
                 }
                 if (resto.isNotEmpty()) {
-                    item(key = "anteriores") { GrupoDeRecibos(if (porFirmar.isEmpty()) "Mis recibos" else "Anteriores", resto, onAbrir) }
+                    item(key = "anteriores") { GrupoDeRecibos(if (porFirmar.isEmpty()) "Tus recibos" else "Anteriores", resto, onAbrir) }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun AvisoPorFirmar(pendientes: Int) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            if (pendientes == 1) "Tienes 1 recibo por firmar" else "Tienes $pendientes recibos por firmar",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = NxColors.WarningText,
-        )
     }
 }
 
@@ -120,7 +102,7 @@ private fun GrupoDeRecibos(titulo: String, recibos: List<ReciboNominaDto>, onAbr
         recibos.forEachIndexed { i, r ->
             NxFila(
                 principal = RecibosNominaRules.tituloPeriodo(r),
-                secundario = listOfNotNull(r.folio?.takeIf { it.isNotBlank() }, r.emitidoAt?.let { "Emitido ${NxFormat.date(it)}" }).joinToString(" · "),
+                secundario = r.folio?.takeIf { it.isNotBlank() },
                 fin = {
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         NxDineroText(
