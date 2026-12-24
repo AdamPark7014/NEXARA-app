@@ -101,6 +101,14 @@ interface CoreExtrasApi {
     @POST("proyectos/{id}/{ruta}")
     suspend fun agregarAlProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
 
+    /** Las etapas con el periodo que les toca y lo que ya tienen programado. No crea nada. */
+    @GET("proyectos/{id}/programacion")
+    suspend fun programacionDelProyecto(@Path("id") id: Long): PropuestaProgramacionDto
+
+    /** Una actividad por día de trabajo de la etapa. Repetirla no duplica: solo crea los días que faltan. */
+    @POST("proyectos/{id}/programar-actividades")
+    suspend fun programarActividades(@Path("id") id: Long, @Body cuerpo: okhttp3.RequestBody): ResultadoProgramacionDto
+
     /** Del mismo cliente, sin proyecto y dentro de las fechas planeadas: las que se pueden ligar a este. */
     @GET("proyectos/{id}/actividades-sin-proyecto")
     suspend fun actividadesSinProyecto(@Path("id") id: Long): List<ProyectoActividadDto>
@@ -611,6 +619,42 @@ data class ProyectoDocumentoDto(
     val fileUrl: String? = null,
     val kind: String? = null,
     val createdAt: String? = null,
+)
+
+data class PropuestaProgramacionDto(
+    val proyecto: ProgramacionProyectoDto? = null,
+    val etapas: List<EtapaPropuestaDto>? = null,
+)
+
+data class ProgramacionProyectoDto(
+    val inicio: String? = null,
+    val fin: String? = null,
+    val siteCount: Int? = null,
+    /** Hoy según el servidor (día de México): los días anteriores no se programan. */
+    val hoy: String? = null,
+)
+
+data class EtapaPropuestaDto(
+    val hitoId: Long? = null,
+    val nombre: String? = null,
+    val responsableId: Long? = null,
+    val inicio: String? = null,
+    val fin: String? = null,
+    val programadas: List<ProyectoActividadDto>? = null,
+)
+
+data class ResultadoProgramacionDto(
+    val creadas: List<ProyectoActividadDto>? = null,
+    val omitidas: List<ProgramacionOmitidaDto>? = null,
+    val fallidas: List<ProgramacionOmitidaDto>? = null,
+    val apoyosFallidos: List<ProgramacionOmitidaDto>? = null,
+    val proyecto: ProyectoDetalleDto? = null,
+)
+
+/** `activityId` null = ese día ya pasó; con id = ya estaba programado. */
+data class ProgramacionOmitidaDto(
+    val activityId: Long? = null,
+    val motivo: String? = null,
 )
 
 data class ProyectoActividadDto(

@@ -224,6 +224,21 @@ extension DemoStore {
                         : NSNull() as Any,
                 ] as DemoJSON)
             }
+            if isGet, parts.count == 3, parts[2] == "programacion" {
+                let dia = DemoClock.day(now)
+                return reply(dj([
+                    "proyecto": dj(["inicio": dia, "fin": dia, "siteCount": 1, "hoy": dia]),
+                    "etapas": [dj(["hitoId": 1, "nombre": "Pruebas y entrega", "inicio": dia, "fin": dia, "programadas": [DemoJSON]()])],
+                ]))
+            }
+            if method == "POST", parts.count == 3, parts[2] == "programar-actividades", let id = intAt(parts, 1) {
+                // La demostración no guarda el cambio: contesta el proyecto y una actividad creada.
+                return reply(dj([
+                    "creadas": [dj(["id": 5903, "anNumber": "AN-0175", "titulo": "Pruebas y entrega"])],
+                    "omitidas": [DemoJSON](),
+                    "proyecto": fxProyectoDetalle(id: id),
+                ]))
+            }
             if isGet, parts.count == 3, parts[2] == "actividades-sin-proyecto" {
                 let cuando = DemoClock.iso(now)
                 return reply([

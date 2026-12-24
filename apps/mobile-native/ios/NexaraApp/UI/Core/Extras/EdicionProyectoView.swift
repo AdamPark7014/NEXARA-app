@@ -26,6 +26,7 @@ struct EdicionProyectoView: View {
             case .lista: ListaDelPlan(modelo: modelo, seccion: seccion) { dismiss() }
             case .ficha: FichaDelProyectoView(modelo: modelo)
             case .documentos: SubirDocumentosView(modelo: modelo)
+            case .programar: ProgramarProyectoView(modelo: modelo)
             case .ligar: LigarActividadesDelProyectoView(modelo: modelo)
             case .renglon(let antes): RenglonDelPlanView(modelo: modelo, antes: antes).id(antes)
             }
@@ -38,7 +39,7 @@ struct EdicionProyectoView: View {
 @MainActor
 final class EdicionProyectoModelo: ObservableObject {
     enum Paso {
-        case lista, ficha, documentos, ligar
+        case lista, ficha, documentos, ligar, programar
         case renglon(EdicionProyectoReglas.Forma)
     }
 
@@ -46,6 +47,8 @@ final class EdicionProyectoModelo: ObservableObject {
     @Published private(set) var paso = Paso.lista
     @Published private(set) var guardando = false
     @Published private(set) var error: String?
+    /// Lo que pasó con lo último que se hizo; se lee arriba de la lista.
+    @Published private(set) var aviso: String?
     @Published private(set) var personas: [PersonaAsignable] = []
 
     var id: Int { p.id ?? 0 }
@@ -55,8 +58,11 @@ final class EdicionProyectoModelo: ObservableObject {
     func ir(_ a: Paso) {
         guard !guardando else { return }
         error = nil
+        aviso = nil
         paso = a
     }
+
+    func avisar(_ texto: String) { aviso = texto }
 
     func cargarPersonas() async {
         if personas.isEmpty { personas = await CoreRepository.shared.personasAsignables() }
@@ -74,6 +80,7 @@ final class EdicionProyectoModelo: ObservableObject {
         guard !guardando else { return }
         guardando = true
         error = nil
+        aviso = nil
         Task {
             do {
                 p = try await llamada()
@@ -135,6 +142,12 @@ private struct ListaDelPlan: View {
             onCancel: onCerrar
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                if let aviso = modelo.aviso {
+                    Text(aviso)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.brandText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if seccion == nil {
                     NxFormGroup(header: "Proyecto") {
                         NxFila(
@@ -204,7 +217,15 @@ private struct ListaDelPlan: View {
 
     private var actividades: some View {
         let motivo = Reglas.noSePuedeLigar(estado: modelo.p.status, inicio: modelo.p.startDate, fin: modelo.p.endDate)
+        let sinPrograma = Reglas.noSePuedeProgramar(estado: modelo.p.status, etapas: modelo.p.milestones?.count ?? 0)
         return NxFormGroup(header: "Actividades") {
+            NxFila(
+                titulo: "Programar una etapa",
+                subtitulo: sinPrograma ?? "Una actividad por día de trabajo, con quien la lleva",
+                chevron: sinPrograma == nil,
+                onClick: sinPrograma == nil ? { modelo.ir(.programar) } : nil
+            )
+            NxInsetDivider()
             NxFila(
                 titulo: "Ligar actividades que ya existen",
                 subtitulo: motivo ?? "Del mismo cliente, sin proyecto y dentro de estas fechas",

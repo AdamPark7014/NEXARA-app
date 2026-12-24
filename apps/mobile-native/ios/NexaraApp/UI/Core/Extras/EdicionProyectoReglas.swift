@@ -242,6 +242,12 @@ enum EdicionProyectoReglas {
         Cambio(metodo: .agregar, ruta: "ligar-actividades", cuerpo: ["activityIds": .numeros(actividades.sorted())])
     }
 
+    /// Por qué no se puede programar una etapa; `nil` = sí se puede.
+    static func noSePuedeProgramar(estado: String?, etapas: Int) -> String? {
+        if estado == "COMPLETED" || estado == "CANCELLED" { return "Reabre el proyecto antes de programar." }
+        return etapas == 0 ? "Primero agrega las etapas." : nil
+    }
+
     /// Por qué no se puede ligar actividades aquí; `nil` = sí se puede. Lo mismo que pide la API.
     static func noSePuedeLigar(estado: String?, inicio: String?, fin: String?) -> String? {
         if estado == "COMPLETED" || estado == "CANCELLED" { return "Reabre el proyecto antes de ligar actividades." }

@@ -179,6 +179,13 @@ object EdicionProyectoRules {
     fun ligar(actividades: Collection<Long>): Cambio =
         Cambio(Metodo.AGREGAR, "ligar-actividades", mapOf("activityIds" to actividades.distinct().sorted()))
 
+    /** Por qué no se puede programar una etapa; null = sí se puede. */
+    fun noSePuedeProgramar(estado: String?, etapas: Int): String? = when {
+        estado == "COMPLETED" || estado == "CANCELLED" -> "Reabre el proyecto antes de programar."
+        etapas == 0 -> "Primero agrega las etapas."
+        else -> null
+    }
+
     /** Por qué no se puede ligar actividades aquí; null = sí se puede. Lo mismo que pide la API. */
     fun noSePuedeLigar(estado: String?, inicio: String?, fin: String?): String? = when {
         estado == "COMPLETED" || estado == "CANCELLED" -> "Reabre el proyecto antes de ligar actividades."

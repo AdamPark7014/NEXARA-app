@@ -20,6 +20,43 @@ struct OtroProyecto: Decodable, Equatable {
     var diasDeAtrasoSiSale: Int?
 }
 
+/// `GET proyectos/:id/programacion`: las etapas con el periodo que les toca y lo que ya tienen programado.
+struct PropuestaProgramacion: Decodable {
+    struct Proyecto: Decodable {
+        var inicio: String?
+        var fin: String?
+        var siteCount: Int?
+        /// Hoy según el servidor (día de México): los días anteriores no se programan.
+        var hoy: String?
+    }
+
+    var proyecto: Proyecto?
+    var etapas: [EtapaPropuesta]?
+}
+
+struct EtapaPropuesta: Decodable, Identifiable {
+    let hitoId: Int
+    var nombre: String?
+    var responsableId: Int?
+    var inicio: String?
+    var fin: String?
+    var programadas: [ProyectoActividad]?
+
+    var id: Int { hitoId }
+    var titulo: String { (nombre ?? "").isEmpty ? "Etapa" : (nombre ?? "") }
+}
+
+struct ResultadoProgramacion: Decodable {
+    /// `activityId` nil = ese día ya pasó; con id = ya estaba programado.
+    struct Pendiente: Decodable { var activityId: Int? }
+
+    var creadas: [ProyectoActividad]?
+    var omitidas: [Pendiente]?
+    var fallidas: [Pendiente]?
+    var apoyosFallidos: [Pendiente]?
+    let proyecto: ProyectoDetalle
+}
+
 /// Editar el plan de un proyecto (`proyectos/:id/…`). La API contesta siempre el proyecto ya cambiado. Nada de esto se encola
 /// sin conexión (`ApiClient.isOnlineOnly`).
 final class EdicionProyectoRepository {
@@ -45,6 +82,15 @@ final class EdicionProyectoRepository {
             anterior, responsable: despues.responsable?.id, miembros: despues.members ?? []
         ) else { return despues }
         return (try? await aplicar(id, ajuste)) ?? despues
+    }
+
+    func programacion(_ id: Int) async throws -> PropuestaProgramacion {
+        try ApiClient.decodeOne(try await api.get("proyectos/\(id)/programacion"))
+    }
+
+    /// Una actividad por día de trabajo de la etapa. Repetirla no duplica: solo crea los días que faltan.
+    func programar(_ id: Int, _ cuerpo: ProgramarProyectoReglas.Cuerpo) async throws -> ResultadoProgramacion {
+        try ApiClient.decodeOne(try await api.postJSON("proyectos/\(id)/programar-actividades", body: cuerpo))
     }
 
     /// Del mismo cliente, sin proyecto y dentro de las fechas planeadas: las que se pueden ligar a este.
