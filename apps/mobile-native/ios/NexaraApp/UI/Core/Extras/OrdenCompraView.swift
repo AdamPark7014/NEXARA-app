@@ -7,19 +7,91 @@ final class OrdenCompraModelo: ObservableObject {
     @Published private(set) var visible = false
     @Published private(set) var ordenes: [OrdenCompra] = []
     @Published private(set) var proveedores: [ProveedorCompra] = []
+    /// El servidor ya contestó: sin eso, la fila de comparar no sale.
+    @Published private(set) var comparacionesListas = false
+    @Published private(set) var comparaciones: [ComparacionPrecios] = []
+    @Published private(set) var requisiciones: [RequisicionCompra] = []
+    @Published private(set) var comparacion: ComparacionDetalle?
+    @Published private(set) var errorComparacion: String?
     @Published private(set) var enviando = false
     @Published var error: String?
     @Published var aviso: String?
+
+    /// Elegir al proveedor crea la orden: solo quien aprueba compras.
+    var aprueba: Bool { AlmacenReglas.apruebaCompras(SessionStore.shared.currentUser) }
 
     /// Si falla, Almacén se ve como siempre: esto es un extra.
     func cargar() async {
         guard AlmacenReglas.creaOrdenes(SessionStore.shared.currentUser) else { return }
         async let lista = OrdenesCompraRepository.shared.ordenes()
         async let registrados = OrdenesCompraRepository.shared.proveedores()
-        guard let r = try? await (lista, registrados) else { return }
-        ordenes = r.0
-        proveedores = r.1
-        visible = true
+        if let r = try? await (lista, registrados) {
+            ordenes = r.0
+            proveedores = r.1
+            visible = true
+        }
+        // Aparte de las órdenes: si esto falla, crear una orden sigue sirviendo.
+        async let abiertas = OrdenesCompraRepository.shared.comparaciones()
+        async let pedidos = OrdenesCompraRepository.shared.requisiciones()
+        if let c = try? await (abiertas, pedidos) {
+            comparaciones = c.0
+            requisiciones = c.1
+            comparacionesListas = true
+        }
+    }
+
+    func abrirComparacion(_ id: Int) async {
+        if comparacion?.rfq?.id != id { comparacion = nil }
+        errorComparacion = nil
+        do {
+            comparacion = try await OrdenesCompraRepository.shared.comparar(id)
+        } catch {
+            errorComparacion = error.toUserMessage(fallback: "No se pudieron cargar los precios")
+        }
+    }
+
+    func crearComparacion(_ f: CompararPreciosReglas.Formulario) async -> ComparacionPrecios? {
+        if let falta = CompararPreciosReglas.falta(f) {
+            error = falta
+            return nil
+        }
+        var nueva: ComparacionPrecios?
+        let lista = await enviar(fallo: "No se pudo empezar la comparación. Lo que elegiste sigue aquí.") {
+            nueva = try await OrdenesCompraRepository.shared.crearComparacion(CompararPreciosReglas.cuerpo(f))
+            return nil
+        }
+        return lista ? nueva : nil
+    }
+
+    /// Uno por uno, como los pide el servidor. Si uno falla, los anteriores ya quedaron y lo escrito se conserva.
+    func guardarPrecios(_ d: ComparacionDetalle, _ escrito: [Int: CompararPreciosReglas.Captura]) async -> Bool {
+        guard let id = d.rfq?.id else { return false }
+        if let problema = CompararPreciosReglas.problema(d, escrito) {
+            error = problema
+            return false
+        }
+        let listo = await enviar(fallo: "No se guardaron todos los precios. Lo que escribiste sigue aquí: vuelve a guardar.") {
+            for precio in CompararPreciosReglas.porGuardar(d, escrito) {
+                try await OrdenesCompraRepository.shared.ponerPrecio(id, linea: precio.linea, precio.cuerpo)
+            }
+            return nil
+        }
+        if let nueva = try? await OrdenesCompraRepository.shared.comparar(id) { comparacion = nueva }
+        return listo
+    }
+
+    func comprarA(_ id: Int, proveedor: Int) async -> Bool {
+        await enviar(fallo: "No se pudo crear la orden") {
+            let o = try await OrdenesCompraRepository.shared.comprarA(id, proveedor: proveedor)
+            return "\(o.poNumber ?? "Orden") creada con los precios de la comparación. Falta que la aprueben."
+        }
+    }
+
+    func cancelarComparacion(_ id: Int) async -> Bool {
+        await enviar(fallo: "No se pudo cancelar la comparación") {
+            try await OrdenesCompraRepository.shared.cancelarComparacion(id)
+            return "Comparación cancelada."
+        }
     }
 
     /// `true` si se creó.
@@ -48,13 +120,14 @@ final class OrdenCompraModelo: ObservableObject {
         }
     }
 
-    private func enviar(fallo: String, _ accion: () async throws -> String) async -> Bool {
+    /// `accion` devuelve el aviso, o `nil` si no hace falta decir nada.
+    private func enviar(fallo: String, _ accion: () async throws -> String?) async -> Bool {
         guard !enviando else { return false }
         enviando = true
         error = nil
         defer { enviando = false }
         do {
-            aviso = try await accion()
+            if let texto = try await accion() { aviso = texto }
             await cargar()
             return true
         } catch {
@@ -68,7 +141,7 @@ final class OrdenCompraModelo: ObservableObject {
 /// El bloque de Almacén de quien compra: crear una orden, ver en qué van y los proveedores.
 struct OrdenCompraBloque: View {
     private enum Hoja: Int, Identifiable {
-        case nueva, ordenes, proveedores
+        case nueva, ordenes, proveedores, comparar
         var id: Int { rawValue }
     }
 
@@ -96,6 +169,15 @@ struct OrdenCompraBloque: View {
                     )
                     NxInsetDivider()
                 }
+                if modelo.comparacionesListas {
+                    NxFila(
+                        titulo: "Comparar proveedores",
+                        subtitulo: CompararPreciosReglas.resumen(modelo.comparaciones),
+                        chevron: true,
+                        onClick: { abrir(.comparar) }
+                    )
+                    NxInsetDivider()
+                }
                 NxFila(titulo: "Proveedores", subtitulo: cuantosProveedores, chevron: true, onClick: { abrir(.proveedores) })
             }
         }
@@ -104,6 +186,7 @@ struct OrdenCompraBloque: View {
             case .nueva: HojaNuevaOrden(modelo: modelo) { hoja = nil }
             case .ordenes: HojaOrdenesCompra(ordenes: modelo.ordenes) { hoja = nil }
             case .proveedores: HojaProveedores(modelo: modelo) { hoja = nil }
+            case .comparar: HojaComparaciones(modelo: modelo) { hoja = nil }
             }
         }
     }
@@ -234,20 +317,7 @@ private struct FichaDeOrden: View {
         return moneda == "MXN" ? NxFormat.mxn(valor) : "\(NxFormat.mxn(valor)) \(moneda)"
     }
 
-    private var partidas: String {
-        (orden.items ?? [])
-            .map { "\(AlmacenReglas.cantidad($0.quantity?.value ?? 0)) × \($0.description ?? "")" }
-            .joined(separator: "\n")
-    }
-
-    private var tono: NxTone {
-        switch OrdenCompraReglas.tono(orden.status) {
-        case .espera: return .warning
-        case .curso: return .info
-        case .bien: return .success
-        case .neutro: return .neutral
-        }
-    }
+    private var partidas: String { OrdenCompraReglas.partidas(orden.items ?? []) }
 
     var body: some View {
         MoreTarjeta {
@@ -266,7 +336,7 @@ private struct FichaDeOrden: View {
                         .font(.footnote)
                         .foregroundStyle(NxColors.muted)
                 }
-                NxStatusChip(text: OrdenCompraReglas.estado(orden.status), tone: tono)
+                NxStatusChip(text: OrdenCompraReglas.estado(orden.status), tone: tonoDeCompra(OrdenCompraReglas.tono(orden.status)))
             }
         }
     }

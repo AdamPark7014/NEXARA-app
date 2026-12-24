@@ -36,10 +36,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.AdjudicarRequest
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.ComparacionDetalleDto
+import mx.nexara.mobile.nativeapp.data.api.ComparacionPreciosDto
 import mx.nexara.mobile.nativeapp.data.api.OrdenCompraDto
 import mx.nexara.mobile.nativeapp.data.api.OrdenesCompraApi
 import mx.nexara.mobile.nativeapp.data.api.ProveedorDto
+import mx.nexara.mobile.nativeapp.data.api.RequisicionDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
@@ -51,7 +55,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
 data class OrdenCompraEstado(
@@ -59,6 +62,12 @@ data class OrdenCompraEstado(
     val visible: Boolean = false,
     val ordenes: List<OrdenCompraDto> = emptyList(),
     val proveedores: List<ProveedorDto> = emptyList(),
+    /** El servidor ya contestó: sin eso, la fila de comparar no sale. */
+    val comparacionesListas: Boolean = false,
+    val comparaciones: List<ComparacionPreciosDto> = emptyList(),
+    val requisiciones: List<RequisicionDto> = emptyList(),
+    val comparacion: ComparacionDetalleDto? = null,
+    val errorComparacion: String? = null,
     val enviando: Boolean = false,
     val error: String? = null,
     val aviso: String? = null,
@@ -67,6 +76,9 @@ data class OrdenCompraEstado(
 class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
     private val sesion = AuthRepository(app.applicationContext)
     private val puede = PorRol.creaOrdenesDeCompra(sesion.loadSession())
+
+    /** Elegir al proveedor crea la orden: solo quien aprueba compras. */
+    val aprueba: Boolean = PorRol.apruebaCompras(sesion.loadSession())
 
     /** Sin cola: una orden encolada saldría horas después o dos veces. */
     private val api: OrdenesCompraApi = ApiClient.authed(
@@ -90,8 +102,73 @@ class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
             } catch (_: Throwable) {
                 // Se queda lo que ya se veía.
             }
+            try {
+                val (comparaciones, pedidos) = withContext(Dispatchers.IO) {
+                    api.comparaciones() to api.requisiciones().data.orEmpty()
+                }
+                _estado.update { it.copy(comparacionesListas = true, comparaciones = comparaciones, requisiciones = pedidos) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Aparte de las órdenes: si esto falla, crear una orden sigue sirviendo.
+            }
         }
     }
+
+    fun abrirComparacion(id: Long) {
+        _estado.update { it.copy(comparacion = it.comparacion?.takeIf { d -> d.rfq?.id == id }, errorComparacion = null) }
+        viewModelScope.launch {
+            try {
+                val d = withContext(Dispatchers.IO) { api.comparar(id) }
+                _estado.update { it.copy(comparacion = d) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _estado.update { it.copy(errorComparacion = e.toUserMessage("No se pudieron cargar los precios")) }
+            }
+        }
+    }
+
+    fun crearComparacion(f: CompararPreciosRules.Formulario, onLista: (ComparacionPreciosDto) -> Unit) {
+        CompararPreciosRules.falta(f)?.let { falta ->
+            _estado.update { it.copy(error = falta) }
+            return
+        }
+        var nueva: ComparacionPreciosDto? = null
+        enviar("No se pudo empezar la comparación. Lo que elegiste sigue aquí.", { nueva?.let(onLista) }) {
+            nueva = api.crearComparacion(CompararPreciosRules.cuerpo(f))
+            null
+        }
+    }
+
+    /** Uno por uno, como los pide el servidor. Si uno falla, los anteriores ya quedaron y lo escrito se conserva. */
+    fun guardarPrecios(d: ComparacionDetalleDto, escrito: Map<Long, CompararPreciosRules.Captura>, onListo: () -> Unit) {
+        val id = d.rfq?.id ?: return
+        CompararPreciosRules.problema(d, escrito)?.let { problema ->
+            _estado.update { it.copy(error = problema) }
+            return
+        }
+        enviar("No se guardaron todos los precios. Lo que escribiste sigue aquí: vuelve a guardar.", onListo) {
+            try {
+                CompararPreciosRules.porGuardar(d, escrito).forEach { api.ponerPrecio(id, it.linea, it.cuerpo).close() }
+            } finally {
+                runCatching { api.comparar(id) }.getOrNull()?.let { nueva -> _estado.update { it.copy(comparacion = nueva) } }
+            }
+            null
+        }
+    }
+
+    fun comprarA(id: Long, proveedor: Long, onListo: () -> Unit) =
+        enviar("No se pudo crear la orden", onListo) {
+            val o = api.adjudicar(id, AdjudicarRequest(proveedor))
+            "${o.poNumber ?: "Orden"} creada con los precios de la comparación. Falta que la aprueben."
+        }
+
+    fun cancelarComparacion(id: Long, onListo: () -> Unit) =
+        enviar("No se pudo cancelar la comparación", onListo) {
+            api.cancelarComparacion(id).close()
+            "Comparación cancelada."
+        }
 
     fun limpiarError() = _estado.update { it.copy(error = null) }
     fun descartarAviso() = _estado.update { it.copy(aviso = null) }
@@ -118,13 +195,14 @@ class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun enviar(fallo: String, onListo: () -> Unit, accion: suspend () -> String) {
+    /** [accion] devuelve el aviso, o `null` si no hace falta decir nada. */
+    private fun enviar(fallo: String, onListo: () -> Unit, accion: suspend () -> String?) {
         if (_estado.value.enviando) return
         _estado.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             try {
                 val aviso = withContext(Dispatchers.IO) { accion() }
-                _estado.update { it.copy(aviso = aviso) }
+                if (aviso != null) _estado.update { it.copy(aviso = aviso) }
                 onListo()
             } catch (e: CancellationException) {
                 throw e
@@ -144,6 +222,7 @@ fun OrdenCompraBloque(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
     var creando by remember { mutableStateOf(false) }
     var viendo by remember { mutableStateOf(false) }
     var proveedores by remember { mutableStateOf(false) }
+    var comparando by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         estado.aviso?.let { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) }
@@ -163,6 +242,16 @@ fun OrdenCompraBloque(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
                     onClick = { viendo = true },
                 )
             }
+            if (estado.comparacionesListas) {
+                NxFila(
+                    principal = "Comparar proveedores",
+                    secundario = CompararPreciosRules.resumen(estado.comparaciones),
+                    onClick = {
+                        vm.limpiarError()
+                        comparando = true
+                    },
+                )
+            }
             NxFila(
                 principal = "Proveedores",
                 secundario = if (estado.proveedores.size == 1) "1 registrado" else "${estado.proveedores.size} registrados",
@@ -178,10 +267,11 @@ fun OrdenCompraBloque(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
     if (creando) HojaNuevaOrden(estado, vm) { creando = false }
     if (viendo) HojaOrdenes(estado.ordenes) { viendo = false }
     if (proveedores) HojaProveedores(estado, vm) { proveedores = false }
+    if (comparando) HojaComparaciones(estado, vm) { comparando = false }
 }
 
 @Composable
-private fun PreguntaSalir(onSalir: () -> Unit, onSeguir: () -> Unit) {
+internal fun PreguntaSalir(onSalir: () -> Unit, onSeguir: () -> Unit) {
     AlertDialog(
         onDismissRequest = onSeguir,
         title = { Text("¿Salir sin guardar?") },
@@ -301,12 +391,7 @@ private fun HojaOrdenes(ordenes: List<OrdenCompraDto>, onCerrar: () -> Unit) {
                     }
                     NxStatusChip(
                         OrdenCompraRules.estado(o.status),
-                        when (OrdenCompraRules.tono(o.status)) {
-                            OrdenCompraRules.Tono.ESPERA -> NxTone.Warning
-                            OrdenCompraRules.Tono.CURSO -> NxTone.Info
-                            OrdenCompraRules.Tono.BIEN -> NxTone.Success
-                            OrdenCompraRules.Tono.NEUTRO -> NxTone.Neutral
-                        },
+                        tonoDeCompra(OrdenCompraRules.tono(o.status)),
                     )
                 }
             }

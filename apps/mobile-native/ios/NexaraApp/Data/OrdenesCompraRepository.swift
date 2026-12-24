@@ -52,6 +52,80 @@ struct ProveedorCuerpo: Encodable, Equatable {
     let description: String?
 }
 
+struct RequisicionesPagina: Decodable {
+    var data: [RequisicionCompra]?
+}
+
+/// Lo pedido, que se puede cotizar (`requisitions.controller.ts`).
+struct RequisicionCompra: Decodable, Hashable, Identifiable {
+    var id: Int
+    var reqNumber: String?
+    var title: String?
+    var status: String?
+    var items: [OrdenCompra.Partida]?
+}
+
+/// Una comparación de precios entre proveedores (`rfq.controller.ts`).
+struct ComparacionPrecios: Decodable, Hashable, Identifiable {
+    struct Orden: Decodable, Hashable {
+        var id: Int
+        var poNumber: String?
+    }
+
+    var id: Int
+    var rfqNumber: String?
+    /// `DRAFT` · `SENT` · `QUOTED` · `AWARDED` · `CANCELLED`.
+    var status: String?
+    var dueDate: String?
+    var notes: String?
+    var requisition: RequisicionCompra?
+    var awardedPurchaseOrder: Orden?
+}
+
+struct ComparacionDetalle: Decodable, Hashable {
+    var rfq: ComparacionPrecios?
+    var suppliers: [PreciosDeProveedor]?
+    var bestPriceSupplierId: Int?
+    var bestLeadTimeSupplierId: Int?
+}
+
+struct PreciosDeProveedor: Decodable, Hashable, Identifiable {
+    var supplierId: Int
+    var supplierName: String?
+    var lines: [RenglonDePrecio]?
+    var totalPrice: Double?
+    var quotedLines: Int?
+    var totalLines: Int?
+    var id: Int { supplierId }
+}
+
+struct RenglonDePrecio: Decodable, Hashable, Identifiable {
+    var id: Int
+    var description: String?
+    var quantity: FlexDouble?
+    var unitPrice: FlexDouble?
+    var leadTimeDays: Int?
+    var notes: String?
+}
+
+struct CrearComparacionCuerpo: Encodable, Equatable {
+    let requisitionId: Int
+    let supplierIds: [Int]
+    let dueDate: String?
+    let notes: String?
+}
+
+/// `notes` va siempre con la que ya tenía: sin ella, el servidor la borra.
+struct PrecioCuerpo: Encodable, Equatable {
+    let unitPrice: Double
+    let leadTimeDays: Int?
+    let notes: String?
+}
+
+struct ComprarACuerpo: Encodable, Equatable {
+    let supplierId: Int
+}
+
 final class OrdenesCompraRepository {
     static let shared = OrdenesCompraRepository()
     private let api = ApiClient.shared
@@ -75,5 +149,39 @@ final class OrdenesCompraRepository {
     /// Con un nombre que ya existe corrige ese proveedor; no lo duplica.
     func guardarProveedor(_ cuerpo: ProveedorCuerpo) async throws {
         _ = try await api.postJSON("procurement/purchase-orders/suppliers", body: cuerpo, soloEnLinea: true)
+    }
+
+    func requisiciones() async throws -> [RequisicionCompra] {
+        let pagina: RequisicionesPagina = try ApiClient.decodeOne(
+            try await api.get("procurement/requisitions", query: ["page": "1", "limit": "50"])
+        )
+        return pagina.data ?? []
+    }
+
+    func comparaciones() async throws -> [ComparacionPrecios] {
+        try ApiClient.decodeOne(try await api.get("procurement/rfq"))
+    }
+
+    func crearComparacion(_ cuerpo: CrearComparacionCuerpo) async throws -> ComparacionPrecios {
+        try ApiClient.decodeOne(try await api.postJSON("procurement/rfq", body: cuerpo, soloEnLinea: true))
+    }
+
+    func comparar(_ id: Int) async throws -> ComparacionDetalle {
+        try ApiClient.decodeOne(try await api.get("procurement/rfq/\(id)/compare"))
+    }
+
+    func ponerPrecio(_ id: Int, linea: Int, _ cuerpo: PrecioCuerpo) async throws {
+        _ = try await api.postJSON("procurement/rfq/\(id)/lines/\(linea)/quote", body: cuerpo, soloEnLinea: true)
+    }
+
+    /// Crea la orden de compra con los precios de ese proveedor. Pide `procurement.approve`.
+    func comprarA(_ id: Int, proveedor: Int) async throws -> OrdenCompra {
+        try ApiClient.decodeOne(
+            try await api.postJSON("procurement/rfq/\(id)/award", body: ComprarACuerpo(supplierId: proveedor), soloEnLinea: true)
+        )
+    }
+
+    func cancelarComparacion(_ id: Int) async throws {
+        _ = try await api.patchJSON("procurement/rfq/\(id)/cancel", body: [String: String](), soloEnLinea: true)
     }
 }

@@ -51,6 +51,11 @@ enum AlmacenReglas {
         usuario.map { $0.isSuperAdmin || $0.permissions.contains("procurement.manage") } ?? false
     }
 
+    /// Elige al proveedor de una comparación, lo que crea la orden: lo mismo que pide `POST procurement/rfq/:id/award`.
+    static func apruebaCompras(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("procurement.approve") } ?? false
+    }
+
     /// Da de alta y corrige artículos: lo mismo que pide `POST catalog/products`.
     static func corrigeArticulos(_ usuario: SessionUser?) -> Bool {
         usuario.map { $0.isSuperAdmin || $0.permissions.contains("catalog.manage") } ?? false

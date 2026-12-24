@@ -54,6 +54,10 @@ object PorRol {
     fun creaOrdenesDeCompra(user: SessionUser?): Boolean =
         user != null && (user.isSuperAdmin || tiene(user, "procurement.manage"))
 
+    /** Elige al proveedor de una comparación, lo que crea la orden: lo mismo que pide `POST procurement/rfq/:id/award`. */
+    fun apruebaCompras(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "procurement.approve"))
+
     /** Da de alta y corrige artículos: lo mismo que pide `POST catalog/products`. */
     fun corrigeArticulos(user: SessionUser?): Boolean =
         user != null && (user.isSuperAdmin || tiene(user, "catalog.manage"))

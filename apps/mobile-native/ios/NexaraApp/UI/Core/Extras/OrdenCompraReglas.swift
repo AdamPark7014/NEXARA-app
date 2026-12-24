@@ -138,6 +138,11 @@ enum OrdenCompraReglas {
         }
     }
 
+    /// «2 × Bobina UTP», un renglón por partida.
+    static func partidas(_ items: [OrdenCompra.Partida]) -> String {
+        items.map { "\(AlmacenReglas.cantidad($0.quantity?.value ?? 0)) × \($0.description ?? "")" }.joined(separator: "\n")
+    }
+
     static func resumen(_ ordenes: [OrdenCompra]) -> String {
         let espera = ordenes.filter { tono($0.status) == .espera }.count
         return espera == 0 ? "Ninguna por aprobar" : "\(espera) por aprobar"
