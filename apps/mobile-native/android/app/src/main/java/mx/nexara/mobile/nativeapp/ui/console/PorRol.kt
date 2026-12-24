@@ -55,6 +55,17 @@ object PorRol {
     fun daDeAltaUnidades(user: SessionUser?): Boolean =
         !esDireccion(user) && tiene(user, VEHICLES_INVENTORY) && tiene(user, STOCK_MANAGE)
 
+    private val FACTURAN = setOf(RoleKeys.SUPER_ADMIN, RoleKeys.CEO, RoleKeys.DIR_ADMIN, RoleKeys.CONTABILIDAD, RoleKeys.ADMINISTRATIVO)
+
+    private fun rol(user: SessionUser): String? = RoleKeys.canonicalRoleKey(user.roleKey, user.orgRoleKey, user.role)
+
+    /** Emite y cobra facturas: los mismos puestos que la web (Adam, 24-12-2026: todo administrativo; Tere y Liz no). */
+    fun puedeFacturar(user: SessionUser?): Boolean = user != null && (user.isSuperAdmin || rol(user) in FACTURAN)
+
+    /** Crear las series que falten con el proveedor: dirección y contabilidad. */
+    fun puedeCrearSeriesDeFactura(user: SessionUser?): Boolean =
+        user != null && puedeFacturar(user) && (user.isSuperAdmin || rol(user) != RoleKeys.ADMINISTRATIVO)
+
     /** Lo que dice cada renglón de «Más»: lo que esa persona hace ahí, no lo que hacen otros. */
     fun resumen(modulo: CoreExtraModule, user: SessionUser?): String {
         if (user == null) return modulo.summary
@@ -84,7 +95,7 @@ object PorRol {
                 if (direccion) "Aprueba y asigna viáticos, con la foto del ticket."
                 else "Pide y comprueba tus viáticos, con la foto del ticket."
             CoreExtraModule.PAGOS_EMPLEADOS -> "Registra pagos al personal y márcalos pagados."
-            CoreExtraModule.PROYECTOS, CoreExtraModule.KPIS_EQUIPO, CoreExtraModule.APROBACIONES, CoreExtraModule.CONTROL, CoreExtraModule.REUNIONES, CoreExtraModule.USUARIOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO, CoreExtraModule.VENTAS, CoreExtraModule.DOCUMENTOS, CoreExtraModule.SUPERVISION -> modulo.summary
+            CoreExtraModule.PROYECTOS, CoreExtraModule.KPIS_EQUIPO, CoreExtraModule.APROBACIONES, CoreExtraModule.CONTROL, CoreExtraModule.REUNIONES, CoreExtraModule.USUARIOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO, CoreExtraModule.VENTAS, CoreExtraModule.DOCUMENTOS, CoreExtraModule.SUPERVISION, CoreExtraModule.FACTURAS -> modulo.summary
         }
     }
 }

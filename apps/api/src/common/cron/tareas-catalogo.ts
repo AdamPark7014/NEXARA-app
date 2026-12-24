@@ -239,6 +239,12 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     que: 'Avisa de los préstamos de herramienta cuyo día de devolución ya pasó.',
   },
 
+  // ── Contabilidad ─────────────────────────────────────────────────────────────────────────────
+  'cancelaciones-pendientes': {
+    cron: '30 8 * * *', zona: 'MX', grupo: 'contabilidad',
+    que: 'Revisa si el cliente ya aceptó o rechazó las cancelaciones de factura en espera.',
+  },
+
   // ── Mantenimiento y vehículos ────────────────────────────────────────────────────────────────
   'maintenance-contracts-auto-ot': {
     cron: '15 * * * *', zona: 'UTC', grupo: 'mantenimiento',

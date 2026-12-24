@@ -83,6 +83,9 @@ import mx.nexara.mobile.nativeapp.ui.console.clients.ClientsListScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.NewClientScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesScreen
+import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturaDetalleScreen
+import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturasScreen
+import mx.nexara.mobile.nativeapp.ui.console.facturas.NuevaFacturaScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionScreen
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastosScreen
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasScreen
@@ -207,6 +210,18 @@ internal object ConsoleRoutes {
     const val Ventas = "console/ventas"
     const val Documentos = "console/documentos"
     const val Supervision = "console/supervision"
+
+    /** Facturación (`/erp/invoicing`). El alta y la edición van sin «/» para no chocar con `facturas/{id}`. */
+    const val Facturas = "console/facturas"
+    const val FacturaDetalle = "console/facturas/{id}"
+    const val NuevaFactura = "console/facturas-nueva"
+    const val EditarFactura = "console/facturas-editar/{id}"
+
+    fun facturaDetalle(id: Long): String = "console/facturas/$id"
+    fun editarFactura(id: Long): String = "console/facturas-editar/$id"
+
+    /** Marca en la lista (y en la ficha) de facturas: algo cambió y toca releer. */
+    const val FACTURAS_CHANGED_KEY = "facturas_cambiaron"
     const val ReunionDetalle = "console/reuniones/{id}"
 
     /**
@@ -319,6 +334,7 @@ internal object ConsoleRoutes {
         CoreExtraModule.VENTAS -> Ventas
         CoreExtraModule.DOCUMENTOS -> Documentos
         CoreExtraModule.SUPERVISION -> Supervision
+        CoreExtraModule.FACTURAS -> Facturas
     }
 
     /**
@@ -344,6 +360,7 @@ internal object ConsoleRoutes {
         null -> null
         Clients, ClientDetail, NewClient -> ModulosRules.CLAVE_CLIENTES
         Cotizaciones, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
+        Facturas, FacturaDetalle, NuevaFactura, EditarFactura -> CoreExtraModule.FACTURAS.key
         Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
         // Los recibos llevan la tinta de Nómina (la de Pagos a empleados), aunque no sean un módulo de «Más».
         Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
@@ -370,6 +387,7 @@ internal object ConsoleRoutes {
         ClientDetail, NewClient,
         ProyectoDetalle, ReunionDetalle, NuevaReunion, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
+        FacturaDetalle, NuevaFactura, EditarFactura,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
         VehiculosRevision, MyProfile, Recibos, ReciboDetalle, Ausencias,
     )
@@ -676,6 +694,8 @@ fun ConsoleNavHost(
                 // Abrir la lista y dejar que la busque sería perder el enlace.
                 extra == CoreExtraModule.COTIZACIONES && (link.entityId ?: 0L) > 0L ->
                     ConsoleRoutes.cotizacionDetalle(link.entityId!!)
+                extra == CoreExtraModule.FACTURAS && (link.entityId ?: 0L) > 0L ->
+                    ConsoleRoutes.facturaDetalle(link.entityId!!)
                 // Igual con un proyecto: va primero y marcado en su lista.
                 extra == CoreExtraModule.PROYECTOS && (link.entityId ?: 0L) > 0L -> {
                     proyectoResaltado = link.entityId
@@ -693,6 +713,12 @@ fun ConsoleNavHost(
                 ?.let { ConsoleRoutes.forModule(it) }
             ?: startRoute
         navController.navigate(target) { launchSingleTop = true }
+    }
+
+    /** Marca la lista de facturas (si está en la pila) para que se relea al volver. */
+    val facturasCambiaron: () -> Unit = {
+        runCatching { navController.getBackStackEntry(ConsoleRoutes.Facturas) }
+            .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.FACTURAS_CHANGED_KEY, true)
     }
 
     val openActivity: (Long, String?) -> Unit = { id, tab ->
@@ -757,6 +783,10 @@ fun ConsoleNavHost(
         ConsoleRoutes.Ventas -> "Ventas"
         ConsoleRoutes.Documentos -> "Documentos"
         ConsoleRoutes.Supervision -> "Supervisión"
+        ConsoleRoutes.Facturas -> "Facturación"
+        ConsoleRoutes.FacturaDetalle -> "Factura"
+        ConsoleRoutes.NuevaFactura -> "Nueva factura"
+        ConsoleRoutes.EditarFactura -> "Editar borrador"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
         ConsoleRoutes.NuevaReunion -> "Nueva reunión"
         ConsoleRoutes.Almacen -> "Almacén"
@@ -1387,6 +1417,61 @@ fun ConsoleNavHost(
             // para decidir) los aplica el API, y su 403 se enseña tal cual.
             nxComposable(ConsoleRoutes.Gastos, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.GASTOS in extras) GastosScreen()
+            }
+            nxComposable(ConsoleRoutes.Facturas, style = NxNavAnimStyle.Push) { entry ->
+                val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.FACTURAS_CHANGED_KEY, false).collectAsState()
+                if (CoreExtraModule.FACTURAS in extras) {
+                    FacturasScreen(
+                        onAbrir = { id -> navController.navigate(ConsoleRoutes.facturaDetalle(id)) { launchSingleTop = true } },
+                        onNueva = { navController.navigate(ConsoleRoutes.NuevaFactura) { launchSingleTop = true } },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.FACTURAS_CHANGED_KEY] = false },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.NuevaFactura, style = NxNavAnimStyle.Modal) {
+                if (CoreExtraModule.FACTURAS in extras) {
+                    NuevaFacturaScreen(
+                        onGuardada = { id ->
+                            // La factura recién guardada se abre en su ficha, sin dejar el formulario en la pila.
+                            facturasCambiaron()
+                            navController.navigate(ConsoleRoutes.facturaDetalle(id)) {
+                                popUpTo(ConsoleRoutes.NuevaFactura) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onSalir = { navController.popBackStack() },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.EditarFactura, style = NxNavAnimStyle.Modal) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                if (CoreExtraModule.FACTURAS in extras) {
+                    NuevaFacturaScreen(
+                        editarId = id,
+                        onGuardada = {
+                            navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.FACTURAS_CHANGED_KEY, true)
+                            facturasCambiaron()
+                            navController.popBackStack()
+                        },
+                        onSalir = { navController.popBackStack() },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.FacturaDetalle, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                val recargar by entry.savedStateHandle.getStateFlow(ConsoleRoutes.FACTURAS_CHANGED_KEY, false).collectAsState()
+                if (CoreExtraModule.FACTURAS in extras) {
+                    FacturaDetalleScreen(
+                        facturaId = id,
+                        onEditar = { navController.navigate(ConsoleRoutes.editarFactura(it)) { launchSingleTop = true } },
+                        onAbrirOtra = { navController.navigate(ConsoleRoutes.facturaDetalle(it)) },
+                        onCambio = facturasCambiaron,
+                        onEliminada = { navController.popBackStack() },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.FACTURAS_CHANGED_KEY] = false },
+                    )
+                }
             }
             // Cotizaciones: la lista y el detalle comprueban el
             // módulo igual que el resto de «Más»; el permiso de verdad

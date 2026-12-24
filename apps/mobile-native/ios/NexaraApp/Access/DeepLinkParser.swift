@@ -259,6 +259,9 @@ enum DeepLinkParser {
             return .core(extraLink(.ventas))
         case "supervision":
             return .core(extraLink(.supervision))
+        case "invoicing":
+            // `/erp/invoicing/:id` conserva el id (el chat y los avisos abren esa factura).
+            return .core(extraLink(.facturas, entityId: positiveInt64(second)))
         case "my-profile", "mi-perfil":
             return .core(CoreLink(module: .perfil))
         case "recibos-nomina", "recibo-nomina":

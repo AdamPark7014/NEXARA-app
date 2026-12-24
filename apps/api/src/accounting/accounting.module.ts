@@ -11,6 +11,8 @@ import { PacModule } from '../pac/pac.module.js';
 import { AiModule } from '../ai/ai.module.js';
 import { JobsModule } from '../jobs/jobs.module.js';
 import { AccountingService } from './accounting.service.js';
+import { FacturasEntregaService } from './facturas/facturas-entrega.service.js';
+import { CancelacionesPendientesCron } from './facturas/cancelaciones-pendientes.cron.js';
 import { AccountsController } from './accounts.controller.js';
 import { JournalEntriesController } from './journal-entries.controller.js';
 import { InvoicesController } from './invoices.controller.js';
@@ -72,6 +74,8 @@ import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.
   ],
   providers: [
     AccountingService,
+    FacturasEntregaService,
+    CancelacionesPendientesCron,
     AccountingWorkspaceLedgerService,
     ReconciliationMatchService,
     PeriodCloseService,

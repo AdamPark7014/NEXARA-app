@@ -19,9 +19,66 @@ import { polizaFacturaEmitida, polizaPagoFactura, type RenglonPoliza } from './m
 import { celdaCsv } from '../common/security/celda-csv.js';
 import { addDaysToKey, ultimosDiasLaborales, workDateColumn, workDateKey, workDateKeyOf, workDateParts } from '../common/time/workday.js';
 import { resolverProyectoDeFactura } from './factura-proyecto.js';
+import { calcularConceptos, conceptosDeNotaCredito } from './facturas/conceptos.js';
+import { impuestosDelPago } from './facturas/impuestos-del-pago.js';
+
+/** Más que el tiempo de espera del proveedor (45 s por llamada): pasado esto, nadie sigue timbrando esa factura. */
+const TIMBRADO_ATORADO_MS = 3 * 60_000;
+
+const ABIERTAS = new Set(['SENT', 'PARTIALLY_PAID', 'OVERDUE']);
+
+const UUID_CFDI = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const escapeXml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function nombreDeComplemento(pago: { id: number; invoice: { invoiceNumber: string } }): string {
+  return `complemento-${pago.invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}-${pago.id}`;
+}
+
+/** Motivo SAT normalizado (01 a 04). Con el 01 exige el folio fiscal del CFDI que lo sustituye. */
+function motivoDeCancelacion(crudo: string, sustituto: string | undefined, propio: string): '01' | '02' | '03' | '04' {
+  const motivo = (crudo || '').trim().padStart(2, '0');
+  if (!['01', '02', '03', '04'].includes(motivo)) {
+    throw new BadRequestException('Motivo SAT inválido (01, 02, 03 o 04)');
+  }
+  if (motivo === '01') {
+    const uuid = String(sustituto ?? '').trim();
+    if (!uuid) throw new BadRequestException('Motivo 01 requiere UUID sustituto');
+    if (!UUID_CFDI.test(uuid)) {
+      throw new BadRequestException(`El UUID sustituto (${uuid}) no tiene el formato de un folio fiscal.`);
+    }
+    if (uuid.toLowerCase() === propio.toLowerCase()) {
+      throw new BadRequestException('El UUID sustituto no puede ser el de la misma factura que se cancela.');
+    }
+  }
+  return motivo as '01' | '02' | '03' | '04';
+}
+
+/** Quita los XML: en un listado de cien facturas viajaban todos. */
+function paraPantalla<
+  T extends {
+    cfdiXml?: string | null;
+    payments?: Array<{ cfdiXml?: string | null }>;
+    status?: string;
+    dueDate?: Date | null;
+    cfdiRelationType?: string | null;
+    cfdiRelatedUuids?: string | null;
+  },
+>(factura: T) {
+  const { cfdiXml: _xml, ...resto } = factura;
+  const esNotaCredito = factura.cfdiRelationType === '01' && Boolean(factura.cfdiRelatedUuids);
+  return {
+    ...resto,
+    ...(factura.payments ? { payments: factura.payments.map(({ cfdiXml: _x, ...p }) => p) } : {}),
+    esNotaCredito,
+    // Nadie escribe OVERDUE al pasar la fecha: se calcula al leer.
+    vencida:
+      !esNotaCredito &&
+      ABIERTAS.has(factura.status ?? '') &&
+      Boolean(factura.dueDate && new Date(factura.dueDate) < workDateColumn(new Date())),
+  } as Omit<T, 'cfdiXml'> & { esNotaCredito: boolean; vencida: boolean };
+}
 
 @Injectable()
 export class AccountingService {
@@ -1384,6 +1441,8 @@ export class AccountingService {
       issueDate: Date;
       satPaymentMethod?: string | null;
       esAnticipo?: boolean;
+      cfdiRelationType?: string | null;
+      cfdiRelatedUuids?: string | null;
       items?: Array<{
         taxBase: Prisma.Decimal | null;
         ivaAmount: Prisma.Decimal | null;
@@ -1398,11 +1457,20 @@ export class AccountingService {
     if (invoice.type !== 'ACCOUNTS_RECEIVABLE') return null;
     if (Number(invoice.totalAmount) <= 0) return null;
 
+    // La nota de crédito es la póliza de una factura al revés: baja ingresos e IVA y lo que debe el cliente. Va PUE
+    // ante el SAT, pero el IVA que baja es el de su factura: si era PPD, el todavía no cobrado.
+    const esNota = invoice.cfdiRelationType === '01' && Boolean(invoice.cfdiRelatedUuids);
+    const original = esNota
+      ? await this.prisma.invoice.findFirst({
+          where: { cfdiUuid: invoice.cfdiRelatedUuids as string, ...companyWhere(companyId ?? null) },
+          select: { satPaymentMethod: true },
+        })
+      : null;
     const renglones = polizaFacturaEmitida({
       total: Number(invoice.totalAmount),
       subtotal: Number(invoice.subtotal),
       taxAmount: Number(invoice.taxAmount),
-      metodoPago: invoice.satPaymentMethod,
+      metodoPago: original?.satPaymentMethod ?? invoice.satPaymentMethod,
       esAnticipo: invoice.esAnticipo,
       conceptos: (invoice.items ?? []).map((i) => ({
         taxBase: i.taxBase == null ? null : Number(i.taxBase),
@@ -1415,9 +1483,9 @@ export class AccountingService {
 
     return this.registrarPolizaMesa(
       `INV-STAMP-${invoice.id}`,
-      `Factura timbrada ${invoice.invoiceNumber}`,
+      `${esNota ? 'Nota de crédito timbrada' : 'Factura timbrada'} ${invoice.invoiceNumber}`,
       new Date(invoice.issueDate).toISOString().slice(0, 10),
-      renglones,
+      esNota ? renglones.map((r) => ({ ...r, debe: r.haber, haber: r.debe })) : renglones,
       userId,
       companyId,
     );
@@ -1786,25 +1854,7 @@ export class AccountingService {
     const emisorRfc = dto.emisorRfc?.trim() || issuer.emisorRfc || null;
     const emisorName = dto.emisorName?.trim() || issuer.emisorName || null;
     const emisorRegime = dto.emisorRegime?.trim() || issuer.emisorRegime || null;
-    // Cada importe se redondea a centavos ANTES de sumarse, igual que hace el
-    // constructor del CFDI. Si aquí se sumara a plena precisión y allí sobre
-    // valores redondeados, el registro guardado diría un total distinto al del
-    // comprobante timbrado —hasta un par de centavos— y no habría forma de
-    // saber cuál de los dos es el bueno.
-    const items = dto.items.map((item) => {
-      const base = cents(item.quantity * item.unitPrice - (item.discount || 0));
-      const iva = cents(base * ((item.ivaRate ?? item.taxRate ?? 16) / 100));
-      const ieps = cents(base * ((item.iepsRate || 0) / 100));
-      const isrRet = cents(base * ((item.isrRetRate || 0) / 100));
-      const ivaRet = cents(base * ((item.ivaRetRate || 0) / 100));
-      const total = cents(base + iva + ieps - isrRet - ivaRet);
-      return { ...item, base, iva, ieps, isrRet, ivaRet, total };
-    });
-    const subtotal = cents(items.reduce((s, i) => s + cents(i.quantity * i.unitPrice), 0));
-    const totalDiscount = cents(items.reduce((s, i) => s + cents(i.discount || 0), 0));
-    const taxAmount = cents(items.reduce((s, i) => s + i.iva + i.ieps, 0));
-    const retentions = cents(items.reduce((s, i) => s + i.isrRet + i.ivaRet, 0));
-    const totalAmount = cents(subtotal - totalDiscount + taxAmount - retentions);
+    const { items, subtotal, taxAmount, totalAmount } = calcularConceptos(dto.items);
 
     const invoice = await this.prisma.invoice.create({
       data: {
@@ -2002,10 +2052,19 @@ export class AccountingService {
     await this.assertDateNotInClosedPeriod(invoice.issueDate, companyId);
     if (invoice.isCancelled) throw new BadRequestException('La factura está cancelada');
     if (invoice.cfdiUuid) throw new BadRequestException('La factura ya está timbrada');
-    if (invoice.status === 'STAMPING') {
-      throw new BadRequestException('Timbrado en curso; espera un momento e intenta de nuevo');
+    if (invoice.type === 'ACCOUNTS_PAYABLE') {
+      throw new BadRequestException('Esta factura la emitió un proveedor: no se timbra desde aquí.');
     }
-    if (invoice.status !== 'DRAFT') {
+    // Se quedó a medias (se reinició el servidor, se cortó la red al guardar). Con un proveedor que busca el folio
+    // antes de emitir se puede retomar: si ya estaba timbrada la recupera y si no, la timbra.
+    const atorada =
+      invoice.status === 'STAMPING' &&
+      this.pacService.reintentoSeguro &&
+      Date.now() - new Date(invoice.updatedAt).getTime() > TIMBRADO_ATORADO_MS;
+    if (invoice.status === 'STAMPING' && !atorada) {
+      throw new BadRequestException('Timbrado en curso; espera un par de minutos e intenta de nuevo');
+    }
+    if (invoice.status !== 'DRAFT' && !atorada) {
       throw new BadRequestException('Solo facturas en borrador pueden timbrarse');
     }
     await this.assertDateNotInClosedPeriod(invoice.issueDate, companyId);
@@ -2037,11 +2096,17 @@ export class AccountingService {
 
     const emisorRfc = invoice.emisorRfc as string;
     const receptorRfc = invoice.receptorRfc as string;
+    const esNotaCredito = invoice.cfdiRelationType === '01' && Boolean(invoice.cfdiRelatedUuids);
+    if (esNotaCredito) await this.assertNotaCreditoCabe(invoice);
 
+    // El mismo folio que se manda es el que se guarda. Antes se recortaba a 12 dígitos solo al guardar y el de una
+    // nota de crédito (14) quedaba distinto al del comprobante.
+    const serie = invoice.cfdiSerie || 'A';
+    const folio = invoice.cfdiFolio || invoice.invoiceNumber.replace(/[^0-9]/g, '').slice(0, 40) || String(invoice.id);
     const entrada: PacStampInput = {
       invoiceNumber: invoice.invoiceNumber,
-      serie: invoice.cfdiSerie,
-      folio: invoice.cfdiFolio,
+      serie,
+      folio,
       total: Number(invoice.totalAmount),
       subtotal: Number(invoice.subtotal),
       taxTotal: Number(invoice.taxAmount),
@@ -2089,8 +2154,13 @@ export class AccountingService {
 
     // Claim atómico DRAFT → STAMPING para evitar doble timbrado concurrente.
     const claim = await this.prisma.invoice.updateMany({
-      where: { id, status: 'DRAFT', cfdiUuid: null, isCancelled: false },
-      data: { status: 'STAMPING' },
+      where: {
+        id,
+        cfdiUuid: null,
+        isCancelled: false,
+        ...(atorada ? { status: 'STAMPING', updatedAt: invoice.updatedAt } : { status: 'DRAFT' }),
+      },
+      data: { status: 'STAMPING', updatedAt: new Date() },
     });
     if (claim.count === 0) {
       const current = await this.prisma.invoice.findUnique({ where: { id } });
@@ -2125,11 +2195,8 @@ export class AccountingService {
         cfdiStampDate: stamp.stampedAt,
         satCertNumber: stamp.satCertNumber,
         status: 'SENT',
-        cfdiSerie: invoice.cfdiSerie || 'A',
-        cfdiFolio:
-          invoice.cfdiFolio ||
-          invoice.invoiceNumber.replace(/[^0-9]/g, '').slice(0, 12) ||
-          String(invoice.id),
+        cfdiSerie: serie,
+        cfdiFolio: folio,
         cfdiXml: stamp.xml || invoice.cfdiXml,
         pdfUrl: stamp.pdfUrl || invoice.pdfUrl,
         pacDocumentId: stamp.pacDocumentId ?? null,
@@ -2143,6 +2210,12 @@ export class AccountingService {
       });
       if (existing?.cfdiUuid) return { ...existing, pacProvider: stamp.provider };
       throw new BadRequestException('No se pudo persistir el timbrado');
+    }
+
+    // Una nota de crédito no es dinero por cobrar: baja el saldo de la factura a la que se aplica.
+    if (esNotaCredito) {
+      await this.prisma.invoice.update({ where: { id }, data: { status: 'CREDITED' } });
+      await this.recalcularSaldoConNotas(invoice.cfdiRelatedUuids, invoice.companyId);
     }
 
     const updated = await this.prisma.invoice.findUniqueOrThrow({
@@ -2192,7 +2265,51 @@ export class AccountingService {
       }),
       this.prisma.invoice.count({ where }),
     ]);
-    return buildPaginatedResponse(data, total, pageQuery);
+    return buildPaginatedResponse(data.map(paraPantalla), total, pageQuery);
+  }
+
+  /** Cifras de arriba de Facturación. Borradores y canceladas no cuentan; las notas de crédito timbradas restan. */
+  async getInvoicesResumen(companyId?: number | null) {
+    const base: Prisma.InvoiceWhereInput = { deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', ...companyWhere(companyId ?? null) };
+    const esNota: Prisma.InvoiceWhereInput = { cfdiRelationType: '01', cfdiRelatedUuids: { not: null } };
+    const vivas: Prisma.InvoiceWhereInput = { ...base, isCancelled: false, status: { notIn: ['DRAFT', 'STAMPING', 'CANCELLED'] } };
+    const [facturas, notas, porTimbrar, canceladas, vencidas] = await Promise.all([
+      this.prisma.invoice.aggregate({ where: { ...vivas, NOT: esNota }, _sum: { totalAmount: true, paidAmount: true }, _count: true }),
+      this.prisma.invoice.aggregate({ where: { ...vivas, ...esNota }, _sum: { totalAmount: true } }),
+      this.prisma.invoice.count({ where: { ...base, status: { in: ['DRAFT', 'STAMPING'] } } }),
+      this.prisma.invoice.count({ where: { ...base, OR: [{ isCancelled: true }, { status: 'CANCELLED' }] } }),
+      this.prisma.invoice.count({
+        where: { ...vivas, NOT: esNota, status: { in: [...ABIERTAS] as any }, dueDate: { lt: workDateColumn(new Date()) } },
+      }),
+    ]);
+    const total = cents(Number(facturas._sum.totalAmount ?? 0));
+    const cubierto = cents(Number(facturas._sum.paidAmount ?? 0));
+    const acreditado = cents(Number(notas._sum.totalAmount ?? 0));
+    return {
+      facturas: facturas._count,
+      facturado: cents(total - acreditado),
+      // Lo cubierto incluye las notas de crédito, que no son dinero que entró.
+      cobrado: cents(cubierto - acreditado),
+      porCobrar: cents(total - cubierto),
+      porTimbrar,
+      canceladas,
+      vencidas,
+    };
+  }
+
+  /** La factura para una pantalla: sin el XML adentro (pesa y se baja aparte), con lo que se puede hacer con ella. */
+  async getInvoiceFicha(id: number, companyId?: number | null) {
+    const invoice = await this.getInvoice(id, companyId);
+    return {
+      ...paraPantalla(invoice),
+      tieneXml: Boolean(invoice.cfdiUuid && (invoice.cfdiXml || invoice.pacDocumentId)),
+      tienePdf: Boolean(invoice.cfdiUuid && ((invoice.pacDocumentId && this.pacService.entregaPdf) || invoice.pdfUrl)),
+      correoSugerido: invoice.client?.billingEmail?.trim() || null,
+      timbradoAtorado:
+        invoice.status === 'STAMPING' &&
+        this.pacService.reintentoSeguro &&
+        Date.now() - new Date(invoice.updatedAt).getTime() > TIMBRADO_ATORADO_MS,
+    };
   }
 
   async getInvoice(id: number, companyId?: number | null) {
@@ -2225,6 +2342,11 @@ export class AccountingService {
         satProductKey?: string;
         satUnitKey?: string;
         unitName?: string;
+        discount?: number;
+        ivaRate?: number;
+        iepsRate?: number;
+        isrRetRate?: number;
+        ivaRetRate?: number;
         purchaseOrderItemId?: number;
         goodsReceiptItemId?: number;
       }>;
@@ -2234,7 +2356,7 @@ export class AccountingService {
   ) {
     const invoice = await this.prisma.invoice.findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
-      include: { items: true },
+      include: { items: { orderBy: { id: 'asc' } } },
     });
     assertCompanyAccess(invoice, companyId, 'Factura');
     await this.assertDateNotInClosedPeriod(
@@ -2246,26 +2368,23 @@ export class AccountingService {
     }
 
     if (dto.items?.length) {
-      const prevLinks = invoice.items.map((i) => ({
-        purchaseOrderItemId: i.purchaseOrderItemId,
-        goodsReceiptItemId: i.goodsReceiptItemId,
-      }));
-      const items = dto.items.map((item, idx) => {
-        const base = item.quantity * item.unitPrice;
-        const iva = base * ((item.taxRate ?? 16) / 100);
-        const total = base + iva;
-        return {
-          ...item,
-          base,
-          iva,
-          total,
-          purchaseOrderItemId: item.purchaseOrderItemId ?? prevLinks[idx]?.purchaseOrderItemId ?? null,
-          goodsReceiptItemId: item.goodsReceiptItemId ?? prevLinks[idx]?.goodsReceiptItemId ?? null,
-        };
-      });
-      const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-      const taxAmount = items.reduce((s, i) => s + i.iva, 0);
-      const totalAmount = subtotal + taxAmount;
+      // Quien edita desde una pantalla que no enseña descuento ni retenciones no los manda: si el concepto es el
+      // mismo de antes, se conservan (antes se perdían y el total cambiaba sin avisar).
+      const { items, subtotal, taxAmount, totalAmount } = calcularConceptos(
+        dto.items.map((item, idx) => {
+          const previo = invoice.items[idx];
+          const mismo = previo && previo.description.trim() === item.description.trim() ? previo : null;
+          return {
+            ...item,
+            discount: item.discount ?? (mismo ? Number(mismo.discount) : undefined),
+            iepsRate: item.iepsRate ?? (mismo?.iepsRate != null ? Number(mismo.iepsRate) : undefined),
+            isrRetRate: item.isrRetRate ?? (mismo?.isrRetRate != null ? Number(mismo.isrRetRate) : undefined),
+            ivaRetRate: item.ivaRetRate ?? (mismo?.ivaRetRate != null ? Number(mismo.ivaRetRate) : undefined),
+            purchaseOrderItemId: item.purchaseOrderItemId ?? previo?.purchaseOrderItemId ?? null,
+            goodsReceiptItemId: item.goodsReceiptItemId ?? previo?.goodsReceiptItemId ?? null,
+          };
+        }),
+      );
 
       await this.prisma.$transaction(async (tx) => {
         await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
@@ -2296,8 +2415,18 @@ export class AccountingService {
                 description: i.description.trim(),
                 quantity: new Prisma.Decimal(i.quantity),
                 unitPrice: new Prisma.Decimal(i.unitPrice),
-                taxRate: new Prisma.Decimal(i.taxRate ?? 16),
+                taxRate: new Prisma.Decimal(i.tasa),
                 total: new Prisma.Decimal(i.total),
+                discount: new Prisma.Decimal(i.discount || 0),
+                taxBase: new Prisma.Decimal(i.base),
+                ivaRate: new Prisma.Decimal(i.tasa),
+                ivaAmount: new Prisma.Decimal(i.iva),
+                iepsRate: i.iepsRate ? new Prisma.Decimal(i.iepsRate) : null,
+                iepsAmount: i.ieps ? new Prisma.Decimal(i.ieps) : null,
+                isrRetRate: i.isrRetRate ? new Prisma.Decimal(i.isrRetRate) : null,
+                isrRetAmount: i.isrRet ? new Prisma.Decimal(i.isrRet) : null,
+                ivaRetRate: i.ivaRetRate ? new Prisma.Decimal(i.ivaRetRate) : null,
+                ivaRetAmount: i.ivaRet ? new Prisma.Decimal(i.ivaRet) : null,
                 satProductKey: i.satProductKey?.trim() || null,
                 satUnitKey: i.satUnitKey?.trim() || null,
                 unitName: i.unitName?.trim() || 'Servicio',
@@ -2707,14 +2836,20 @@ export class AccountingService {
     // Sin la empresa, companyWhere(null) es deny-all y esto respondía 404 siempre:
     // descargar el XML de una factura timbrada nunca funcionó.
     const invoice = await this.getInvoice(id, companyId);
-    if (!invoice.cfdiUuid || !invoice.cfdiXml) {
+    let xml = invoice.cfdiXml;
+    if (invoice.cfdiUuid && !xml && invoice.pacDocumentId) {
+      // Quedó timbrada sin XML (falló la descarga al timbrar): se trae ahora y se guarda.
+      xml = await this.pacService.downloadXml(invoice.pacDocumentId);
+      if (xml) await this.prisma.invoice.update({ where: { id: invoice.id }, data: { cfdiXml: xml } });
+    }
+    if (!invoice.cfdiUuid || !xml) {
       throw new BadRequestException('La factura no tiene XML CFDI timbrado');
     }
     const safeName = invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_');
     return {
       filename: `${safeName}.xml`,
       contentType: 'application/xml',
-      body: invoice.cfdiXml,
+      body: xml,
     };
   }
 
@@ -2722,13 +2857,86 @@ export class AccountingService {
     const invoice = await this.getInvoice(id, companyId);
     const filename = `${invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
     // Facturama no publica una URL del PDF: se baja con las credenciales de la cuenta por el Id del CFDI.
-    if (invoice.pacDocumentId && this.pacService.provider === 'facturama') {
+    if (invoice.pacDocumentId && this.pacService.entregaPdf) {
       return { body: await this.pacService.downloadPdf(invoice.pacDocumentId), filename };
     }
     if (!invoice.pdfUrl) {
       throw new BadRequestException('PDF no disponible para esta factura (el PAC no generó representación impresa)');
     }
     return { url: invoice.pdfUrl, filename };
+  }
+
+  // ── Archivos y cancelación del complemento de pago ────────────────
+
+  private async pagoConComplemento(paymentId: number, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const pago = await this.prisma.payment.findFirst({
+      where: { id: paymentId, invoice: { deletedAt: null, ...companyWhere(tenantId) } },
+      include: { invoice: true },
+    });
+    if (!pago) throw new NotFoundException('Pago no encontrado');
+    if (!pago.cfdiPaymentUuid) throw new BadRequestException('Este pago no tiene complemento timbrado');
+    return pago;
+  }
+
+  async getComplementXml(paymentId: number, companyId?: number | null) {
+    const pago = await this.pagoConComplemento(paymentId, companyId);
+    let xml = pago.cfdiXml;
+    if (!xml && pago.pacDocumentId) {
+      xml = await this.pacService.downloadXml(pago.pacDocumentId);
+      if (xml) await this.prisma.payment.update({ where: { id: pago.id }, data: { cfdiXml: xml } });
+    }
+    if (!xml) throw new BadRequestException('No hay XML guardado de este complemento');
+    return { filename: `${nombreDeComplemento(pago)}.xml`, contentType: 'application/xml', body: xml };
+  }
+
+  async getComplementPdf(paymentId: number, companyId?: number | null) {
+    const pago = await this.pagoConComplemento(paymentId, companyId);
+    if (!pago.pacDocumentId || !this.pacService.entregaPdf) {
+      throw new BadRequestException('PDF no disponible para este complemento');
+    }
+    return { filename: `${nombreDeComplemento(pago)}.pdf`, body: await this.pacService.downloadPdf(pago.pacDocumentId) };
+  }
+
+  /** Cancela el complemento ante el SAT. El pago se queda registrado y se le puede timbrar otro. */
+  async cancelPaymentComplement(
+    paymentId: number,
+    dto: { cancelReason?: string; substitutionUuid?: string },
+    companyId?: number | null,
+  ) {
+    const pago = await this.pagoConComplemento(paymentId, companyId);
+    await this.assertDateNotInClosedPeriod(pago.paymentDate, companyId);
+    await this.assertDateNotInClosedPeriod(new Date(), companyId);
+    const uuid = pago.cfdiPaymentUuid as string;
+    const motivo = motivoDeCancelacion(dto.cancelReason || '02', dto.substitutionUuid, uuid);
+    if (!pago.invoice.emisorRfc) throw new BadRequestException('La factura no tiene RFC del emisor');
+    const r = await this.pacService.cancel({
+      uuid,
+      emisorRfc: pago.invoice.emisorRfc,
+      cancelReason: motivo,
+      substitutionUuid: dto.substitutionUuid?.trim() || null,
+      pacDocumentId: pago.pacDocumentId,
+      serie: 'P',
+      folio: String(pago.id),
+    });
+    if (r.accepted === false) {
+      throw new BadRequestException(
+        r.pendiente
+          ? 'El SAT recibió la solicitud, pero el cliente tiene que aceptarla. El complemento sigue vigente; vuelve a cancelarlo cuando conteste.'
+          : 'El proveedor de timbrado no aceptó la cancelación del complemento. Reintenta en unos minutos.',
+      );
+    }
+    await this.prisma.payment.update({
+      where: { id: pago.id },
+      data: {
+        cfdiPaymentUuid: null,
+        pacDocumentId: null,
+        cfdiXml: null,
+        cfdiCancelledUuid: uuid,
+        cfdiCancelledAt: r.cancelledAt,
+      },
+    });
+    return { paymentId: pago.id, cancelledUuid: uuid, cancelledAt: r.cancelledAt };
   }
 
   // ── Banking ───────────────────────────────────────────────────────
@@ -3037,59 +3245,179 @@ export class AccountingService {
     if (!invoice.cfdiUuid) throw new BadRequestException('La factura no tiene UUID CFDI para cancelar');
     if (!invoice.emisorRfc) throw new BadRequestException('La factura no tiene RFC del emisor');
 
-    const reasonRaw = (dto.cancelReason || '').trim();
-    const reasonNorm = reasonRaw.padStart(2, '0');
-    if (!['01', '02', '03', '04'].includes(reasonNorm)) {
-      throw new BadRequestException('Motivo SAT inválido (01, 02, 03 o 04)');
+    const reasonNorm = motivoDeCancelacion(dto.cancelReason, dto.substitutionUuid, invoice.cfdiUuid);
+
+    // El SAT no cancela una factura con comprobantes vigentes que dependen de ella.
+    const complementos = await this.prisma.payment.count({ where: { invoiceId: id, cfdiPaymentUuid: { not: null } } });
+    if (complementos > 0) {
+      throw new BadRequestException(
+        `Esta factura tiene ${contarEs(complementos, 'complemento')} de pago vigente${complementos === 1 ? '' : 's'}: cancélalo${complementos === 1 ? '' : 's'} primero.`,
+      );
     }
-    if (reasonNorm === '01' && !dto.substitutionUuid) {
-      throw new BadRequestException('Motivo 01 requiere UUID sustituto');
-    }
-    if (reasonNorm === '01') {
-      const sustituto = String(dto.substitutionUuid).trim();
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sustituto)) {
-        throw new BadRequestException(`El UUID sustituto (${sustituto}) no tiene el formato de un folio fiscal.`);
-      }
-      if (sustituto.toLowerCase() === invoice.cfdiUuid.toLowerCase()) {
-        throw new BadRequestException('El UUID sustituto no puede ser el de la misma factura que se cancela.');
-      }
+    const notas = await this.notasDeCreditoVivas(invoice.cfdiUuid, invoice.companyId);
+    if (notas.length > 0) {
+      throw new BadRequestException(
+        `Esta factura tiene una nota de crédito vigente (${notas.map((n) => n.invoiceNumber).join(', ')}): cancélala primero.`,
+      );
     }
 
     const cancelResult = await this.pacService.cancel({
       uuid: invoice.cfdiUuid,
       emisorRfc: invoice.emisorRfc,
-      cancelReason: reasonNorm as '01' | '02' | '03' | '04',
+      cancelReason: reasonNorm,
       substitutionUuid: dto.substitutionUuid || null,
       pacDocumentId: invoice.pacDocumentId,
       serie: invoice.cfdiSerie,
       folio: invoice.cfdiFolio,
     });
 
+    if (cancelResult.accepted === false && !cancelResult.pendiente) {
+      throw new BadRequestException('El proveedor de timbrado no aceptó la cancelación: la factura sigue vigente. Reintenta en unos minutos.');
+    }
+    if (cancelResult.pendiente) {
+      const enEspera = await this.prisma.invoice.update({
+        where: { id },
+        data: {
+          cancelRequestedAt: invoice.cancelRequestedAt ?? new Date(),
+          cancelReason: reasonNorm,
+          substitutionUuid: dto.substitutionUuid?.trim() || null,
+        },
+        include: { items: true, client: true, supplier: true },
+      });
+      return { ...paraPantalla(enEspera), cancelacionPendiente: true, plazo: cancelResult.plazo ?? null };
+    }
+    return this.dejarCancelada(
+      invoice,
+      { motivo: reasonNorm, sustituto: dto.substitutionUuid?.trim() || null, cuando: cancelResult.cancelledAt },
+      userId,
+    );
+  }
+
+  /** Ya quedó cancelada ante el SAT: se marca, se revierte su póliza y, si era nota de crédito, se regresa el saldo. */
+  private async dejarCancelada(
+    invoice: { id: number; companyId: number; cfdiRelationType?: string | null; cfdiRelatedUuids?: string | null },
+    c: { motivo: string | null; sustituto: string | null; cuando: Date },
+    userId: number,
+  ) {
+    const id = invoice.id;
     const cancelada = await this.prisma.invoice.update({
       where: { id },
       data: {
         isCancelled: true,
-        cancelledAt: cancelResult.cancelledAt,
-        cancelReason: reasonNorm,
-        substitutionUuid: dto.substitutionUuid?.trim() || null,
+        cancelledAt: c.cuando,
+        cancelRequestedAt: null,
+        cancelReason: c.motivo,
+        substitutionUuid: c.sustituto,
         status: 'CANCELLED',
       },
       include: { items: true, client: true, supplier: true },
     });
+    if (invoice.cfdiRelationType === '01' && invoice.cfdiRelatedUuids) {
+      await this.recalcularSaldoConNotas(invoice.cfdiRelatedUuids, invoice.companyId);
+    }
 
     // FIN-09: la factura cancelada ya no es ingreso. Se revierte su póliza de timbrado (`INV-STAMP-<id>`)
     // con contrapóliza y quién lo hizo. Ante el SAT ya quedó cancelada: si la reversa falla (periodo
     // cerrado, p. ej.) no se deshace la cancelación; queda en el log para corregirla en Contabilidad.
     const poliza = await this.prisma.journalEntry.findFirst({
-      where: { reference: `INV-STAMP-${id}`, status: 'POSTED', ...companyWhere(companyId ?? null) },
+      where: { reference: `INV-STAMP-${id}`, status: 'POSTED', ...companyWhere(invoice.companyId) },
       select: { id: true },
     });
     if (poliza) {
-      await this.reverseJournalEntry(poliza.id, userId, invoice.companyId ?? companyId).catch((err) =>
+      await this.reverseJournalEntry(poliza.id, userId, invoice.companyId).catch((err) =>
         this.logger.warn(`Factura ${id} cancelada sin revertir su póliza ${poliza.id}: ${String((err as Error)?.message ?? err)}`),
       );
     }
-    return cancelada;
+    return paraPantalla(cancelada);
+  }
+
+  /** ¿Ya contestó el cliente la solicitud de cancelación? Pregunta al proveedor y al SAT, y deja la factura como esté. */
+  async refreshCancellation(id: number, userId: number, companyId?: number | null) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
+    });
+    assertCompanyAccess(invoice, companyId, 'Factura');
+    if (invoice.isCancelled) return { resultado: 'cancelada' as const };
+    if (!invoice.cancelRequestedAt || !invoice.cfdiUuid) {
+      throw new BadRequestException('Esta factura no tiene una cancelación en espera');
+    }
+    const [enPac, enSat] = await Promise.all([
+      invoice.pacDocumentId ? this.pacService.estadoCfdi(invoice.pacDocumentId).catch(() => 'desconocido' as const) : 'desconocido',
+      this.queryCfdiStatus(id, companyId).catch(() => null),
+    ]);
+    if (enPac === 'cancelado' || /^cancelado/i.test(enSat?.estado ?? '')) {
+      await this.dejarCancelada(
+        invoice,
+        { motivo: invoice.cancelReason, sustituto: invoice.substitutionUuid, cuando: new Date() },
+        userId,
+      );
+      return { resultado: 'cancelada' as const };
+    }
+    if (/rechazad/i.test(enSat?.estatusCancelacion ?? '')) {
+      await this.prisma.invoice.update({
+        where: { id },
+        data: { cancelRequestedAt: null, cancelReason: null, substitutionUuid: null },
+      });
+      return { resultado: 'rechazada' as const };
+    }
+    return { resultado: 'en_espera' as const, desde: invoice.cancelRequestedAt };
+  }
+
+  // ── Notas de crédito y saldo de la factura ────────────────────────
+
+  private async notasDeCreditoVivas(cfdiUuid: string, companyId: number) {
+    return this.prisma.invoice.findMany({
+      where: {
+        companyId,
+        deletedAt: null,
+        isCancelled: false,
+        type: 'ACCOUNTS_RECEIVABLE',
+        cfdiRelationType: '01',
+        cfdiRelatedUuids: cfdiUuid,
+        cfdiUuid: { not: null },
+      },
+      select: { id: true, invoiceNumber: true, totalAmount: true },
+    });
+  }
+
+  private async assertNotaCreditoCabe(nota: { id: number; companyId: number; totalAmount: unknown; cfdiRelatedUuids: string | null }) {
+    const original = await this.prisma.invoice.findFirst({
+      where: { cfdiUuid: nota.cfdiRelatedUuids as string, companyId: nota.companyId, deletedAt: null },
+    });
+    if (!original) return;
+    if (original.isCancelled) throw new BadRequestException('La factura original está cancelada');
+    const notas = await this.notasDeCreditoVivas(original.cfdiUuid as string, original.companyId);
+    const disponible = cents(
+      Number(original.totalAmount) - notas.filter((n) => n.id !== nota.id).reduce((s, n) => s + Number(n.totalAmount), 0),
+    );
+    if (cents(Number(nota.totalAmount)) > disponible + 0.01) {
+      throw new BadRequestException(
+        `La nota de crédito ($${cents(Number(nota.totalAmount)).toFixed(2)}) pasa de lo que queda por acreditar de la factura ${original.invoiceNumber} ($${disponible.toFixed(2)}).`,
+      );
+    }
+  }
+
+  /** Lo pagado de la factura = sus cobros más sus notas de crédito vigentes. */
+  private async recalcularSaldoConNotas(cfdiUuid: string | null, companyId: number) {
+    if (!cfdiUuid) return;
+    const original = await this.prisma.invoice.findFirst({
+      where: { cfdiUuid, companyId, deletedAt: null },
+      include: { payments: { select: { amount: true } } },
+    });
+    if (!original || original.isCancelled) return;
+    const total = cents(Number(original.totalAmount));
+    const acreditado = cents(
+      (await this.notasDeCreditoVivas(cfdiUuid, companyId)).reduce((s, n) => s + Number(n.totalAmount), 0),
+    );
+    const cubierto = Math.min(total, cents(original.payments.reduce((s, p) => s + Number(p.amount), 0) + acreditado));
+    await this.prisma.invoice.update({
+      where: { id: original.id },
+      data: {
+        paidAmount: new Prisma.Decimal(cubierto),
+        status:
+          acreditado >= total - 0.01 ? 'CREDITED' : cubierto >= total - 0.01 ? 'PAID' : cubierto > 0 ? 'PARTIALLY_PAID' : 'SENT',
+      },
+    });
   }
 
   getPacInfo() {
@@ -3125,6 +3453,11 @@ export class AccountingService {
       csd,
       efirmaConfigured: efirma,
       env,
+      /** `pruebas` = lo que se timbra no vale ante el SAT. */
+      ambiente:
+        provider === 'mock' || (provider === 'facturama' && !/^https:\/\/api\.facturama\.mx\/?$/i.test(process.env['FACTURAMA_BASE_URL'] ?? ''))
+          ? 'pruebas'
+          : 'produccion',
       productionWarning,
       tlsRequirement: 'TLS 1.2+ obligatorio (SAT). Verificar traefik-main static config.',
     };
@@ -3168,7 +3501,12 @@ export class AccountingService {
    */
   async createCreditNote(
     originalInvoiceId: number,
-    dto: { reason?: string; amount?: number; items?: Array<{ description: string; quantity: number; unitPrice: number; taxRate?: number }> },
+    dto: {
+      reason?: string;
+      amount?: number;
+      satPaymentForm?: string;
+      items?: Array<{ description: string; quantity: number; unitPrice: number; taxRate?: number }>;
+    },
     userId: number,
     companyId?: number | null,
   ) {
@@ -3183,40 +3521,23 @@ export class AccountingService {
       throw new BadRequestException('Solo se pueden emitir notas de crédito contra facturas timbradas');
     }
     if (original.isCancelled) throw new BadRequestException('La factura original está cancelada');
-    await this.assertDateNotInClosedPeriod(original.issueDate, companyId);
-    await this.assertDateNotInClosedPeriod(new Date(), companyId);
+    if (original.type === 'ACCOUNTS_PAYABLE') {
+      throw new BadRequestException('La nota de crédito de una compra la emite el proveedor');
+    }
+    if (original.cfdiRelationType === '01') throw new BadRequestException('Esto ya es una nota de crédito');
 
-    const creditAmount = dto.amount ?? Number(original.totalAmount);
+    const previas = await this.notasDeCreditoVivas(original.cfdiUuid, original.companyId);
+    const disponible = cents(Number(original.totalAmount) - previas.reduce((s, n) => s + Number(n.totalAmount), 0));
+    if (disponible <= 0) throw new BadRequestException('La factura ya está acreditada por completo');
+    const { items, subtotal, taxAmount, totalAmount } = conceptosDeNotaCredito(original, dto, disponible);
+    if (totalAmount > disponible + 0.01) {
+      throw new BadRequestException(`La nota de crédito no puede pasar de $${disponible.toFixed(2)}, lo que queda por acreditar.`);
+    }
     const creditNumber = `NC-${original.invoiceNumber}-${Date.now().toString().slice(-6)}`;
-
-    const items = dto.items?.length
-      ? dto.items.map((it) => ({
-          description: it.description,
-          quantity: it.quantity,
-          unitPrice: it.unitPrice,
-          taxRate: it.taxRate ?? 16,
-          discount: 0,
-          total: it.quantity * it.unitPrice * (1 + (it.taxRate ?? 16) / 100),
-        }))
-      : original.items.map((it) => ({
-          description: `Nota de crédito: ${it.description}`,
-          quantity: Number(it.quantity),
-          unitPrice: Number(it.unitPrice),
-          taxRate: Number(it.taxRate),
-          discount: 0,
-          total: Number(it.total),
-          satProductKey: it.satProductKey,
-          satUnitKey: it.satUnitKey,
-          unitName: it.unitName,
-          ivaRetAmount: it.ivaRetAmount ? Number(it.ivaRetAmount) : undefined,
-          isrRetAmount: it.isrRetAmount ? Number(it.isrRetAmount) : undefined,
-          iepsAmount: it.iepsAmount ? Number(it.iepsAmount) : undefined,
-          iepsRate: it.iepsRate ? Number(it.iepsRate) : undefined,
-        }));
-
-    const subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
-    const taxAmount = items.reduce((s, it) => s + it.quantity * it.unitPrice * ((it.taxRate ?? 16) / 100), 0);
-    const totalAmount = Math.min(creditAmount, subtotal + taxAmount);
+    // El SAT la pide PUE con forma real: una factura PPD trae 99 y así no timbra. Sin otra indicación va «15 · Condonación».
+    const formaNota =
+      this.normalizeSatPaymentForm(dto.satPaymentForm) ||
+      (original.satPaymentForm && original.satPaymentForm !== 'FP99' ? original.satPaymentForm : 'FP15');
 
     const creditNote = await this.prisma.invoice.create({
       data: {
@@ -3233,8 +3554,10 @@ export class AccountingService {
         currency: original.currency,
         notes: dto.reason || `Nota de crédito de ${original.invoiceNumber}`,
         cfdiUsage: 'G02',
-        satPaymentForm: original.satPaymentForm,
-        satPaymentMethod: original.satPaymentMethod,
+        satPaymentForm: formaNota as any,
+        satPaymentMethod: 'PUE',
+        exchangeRate: original.exchangeRate,
+        proyectoId: original.proyectoId,
         emisorRfc: original.emisorRfc,
         emisorName: original.emisorName,
         emisorRegime: original.emisorRegime,
@@ -3248,30 +3571,29 @@ export class AccountingService {
         createdById: userId,
         items: {
           create: items.map((it) => ({
-            description: it.description,
+            description: it.description.slice(0, 300),
             quantity: new Prisma.Decimal(it.quantity),
             unitPrice: new Prisma.Decimal(it.unitPrice),
-            taxRate: new Prisma.Decimal(it.taxRate ?? 16),
-            discount: new Prisma.Decimal(0),
+            taxRate: new Prisma.Decimal(it.tasa),
+            discount: new Prisma.Decimal(it.discount || 0),
             total: new Prisma.Decimal(it.total),
-            satProductKey: (it as any).satProductKey || '84111506',
-            satUnitKey: (it as any).satUnitKey || 'E48',
-            unitName: (it as any).unitName || 'Servicio',
-            ivaRetAmount: (it as any).ivaRetAmount != null ? new Prisma.Decimal((it as any).ivaRetAmount) : null,
-            isrRetAmount: (it as any).isrRetAmount != null ? new Prisma.Decimal((it as any).isrRetAmount) : null,
-            iepsAmount: (it as any).iepsAmount != null ? new Prisma.Decimal((it as any).iepsAmount) : null,
-            iepsRate: (it as any).iepsRate != null ? new Prisma.Decimal((it as any).iepsRate) : null,
+            taxBase: new Prisma.Decimal(it.base),
+            ivaRate: new Prisma.Decimal(it.tasa),
+            ivaAmount: new Prisma.Decimal(it.iva),
+            isrRetRate: it.isrRetRate ? new Prisma.Decimal(it.isrRetRate) : null,
+            isrRetAmount: it.isrRet ? new Prisma.Decimal(it.isrRet) : null,
+            ivaRetRate: it.ivaRetRate ? new Prisma.Decimal(it.ivaRetRate) : null,
+            ivaRetAmount: it.ivaRet ? new Prisma.Decimal(it.ivaRet) : null,
+            satProductKey: it.satProductKey || '84111506',
+            satUnitKey: it.satUnitKey || 'ACT',
+            unitName: it.unitName || 'Actividad',
           })),
         },
       },
       include: { items: true, client: true },
     });
 
-    await this.prisma.invoice.update({
-      where: { id: originalInvoiceId },
-      data: { status: 'CREDITED' },
-    });
-
+    // La factura original cambia hasta que la nota se timbra: un borrador que nunca se timbró la dejaba «acreditada».
     return creditNote;
   }
 
@@ -3310,15 +3632,20 @@ export class AccountingService {
     const issuerProfile = await this.getInvoiceIssuerProfile(tenantId);
     const previousPayments = invoice.payments.filter((p) => p.id !== payment.id && p.cfdiPaymentUuid);
     const previousPaid = previousPayments.reduce((s, p) => s + Number(p.amount), 0);
-    const previousBalance = Number(invoice.totalAmount) - previousPaid;
+    const acreditado = (await this.notasDeCreditoVivas(invoice.cfdiUuid, invoice.companyId)).reduce(
+      (s, n) => s + Number(n.totalAmount),
+      0,
+    );
+    const previousBalance = cents(Number(invoice.totalAmount) - acreditado - previousPaid);
     const amountPaid = Number(payment.amount);
-    const remainingBalance = Math.max(0, previousBalance - amountPaid);
-    // Pagos 2.0 lleva el IVA de lo pagado. Con una sola tasa en la factura se reparte en proporción;
-    // mezclar tasas pediría un traslado por tasa, que todavía no se arma.
+    const remainingBalance = Math.max(0, cents(previousBalance - amountPaid));
+    // Pagos 2.0 lleva los impuestos de lo pagado. Con una tasa y sin retenciones basta la tasa; si no, uno por uno.
     const tasasIva = [...new Set(invoice.items.map((it) => Number(it.taxRate ?? 16)))];
-    if (tasasIva.length > 1) {
+    const conRetenciones = invoice.items.some((it) => Number(it.ivaRetAmount ?? 0) > 0 || Number(it.isrRetAmount ?? 0) > 0);
+    const variosImpuestos = tasasIva.length > 1 || conRetenciones;
+    if (variosImpuestos && !this.pacService.complementoConVariosImpuestos) {
       throw new BadRequestException(
-        `La factura ${invoice.invoiceNumber} mezcla tasas de IVA (${tasasIva.join(' %, ')} %): el complemento de pago con varias tasas aún no está soportado.`,
+        `La factura ${invoice.invoiceNumber} mezcla tasas de IVA o lleva retenciones: con el proveedor de timbrado actual su complemento de pago no está soportado.`,
       );
     }
 
@@ -3357,6 +3684,7 @@ export class AccountingService {
         amountPaid,
         remainingBalance,
         ivaRate: tasasIva[0] ?? 16,
+        ...(variosImpuestos ? { impuestos: impuestosDelPago(invoice.items, amountPaid, Number(invoice.totalAmount)) } : {}),
       }],
     };
     const problemasPago = validarComplementoPago(entradaPago, issuerProfile.emisorRfc);
@@ -3364,10 +3692,13 @@ export class AccountingService {
       throw new BadRequestException(`No se puede timbrar el complemento de pago: ${problemasPago.join(' ')}`);
     }
     const stamp = await this.pacService.stampPayment(entradaPago);
+    if (!stamp.uuid) {
+      throw new BadRequestException('El proveedor de timbrado respondió sin folio fiscal. Reintenta: si ya lo había timbrado, se recupera.');
+    }
 
     const claim = await this.prisma.payment.updateMany({
       where: { id: paymentId, cfdiPaymentUuid: null },
-      data: { cfdiPaymentUuid: stamp.uuid, pacDocumentId: stamp.pacDocumentId ?? null },
+      data: { cfdiPaymentUuid: stamp.uuid, pacDocumentId: stamp.pacDocumentId ?? null, cfdiXml: stamp.xml || null },
     });
     if (claim.count === 0) {
       const existing = await this.prisma.payment.findUnique({ where: { id: paymentId } });

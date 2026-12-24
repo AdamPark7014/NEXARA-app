@@ -79,7 +79,8 @@ struct VehiculosView: View {
                         AsignacionActivaCard(
                             activa: activa,
                             onAccion: { abrirChecklist($0) },
-                            onGasolina: { gasolina = $0 }
+                            onGasolina: { gasolina = $0 },
+                            onCorregido: { Task { await cargar() } }
                         )
                     }
                 }

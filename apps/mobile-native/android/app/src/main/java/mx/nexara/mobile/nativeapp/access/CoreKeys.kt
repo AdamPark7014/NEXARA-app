@@ -100,4 +100,7 @@ object CoreKeys {
 
     /** Supervisión (`/erp/supervision`): el plan de mañana y el cierre del día. */
     const val SUPERVISION = "supervision"
+
+    /** Facturación (`/erp/invoicing`): facturas, notas de crédito, pagos y complementos. */
+    const val FACTURAS = "invoicing"
 }

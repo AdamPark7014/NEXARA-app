@@ -16,7 +16,9 @@ function build(poliza: { id: number } | null) {
         emisorRfc: 'AAA010101AAA',
       }),
       update: jest.fn(async ({ data }: any) => ({ id: 10, ...data })),
+      findMany: jest.fn().mockResolvedValue([]),
     },
+    payment: { count: jest.fn().mockResolvedValue(0) },
     journalEntry: { findFirst: jest.fn().mockResolvedValue(poliza) },
     companyProfile: { findFirst: jest.fn().mockResolvedValue({ id: EMPRESA }) },
   };

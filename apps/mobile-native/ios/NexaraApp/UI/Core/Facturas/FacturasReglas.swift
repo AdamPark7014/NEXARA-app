@@ -1,0 +1,464 @@
+import Foundation
+
+/// Lo que se lee y lo que se puede hacer con una factura — espejo de `FacturasRules.kt`. Mismos textos que la web
+/// (`erp/invoicing`); los saldos y estados los da la API.
+enum FacturasReglas {
+    struct Estado: Equatable {
+        let texto: String
+        let tono: NxTone
+    }
+
+    // MARK: Quién
+
+    private static let facturan: Set<String> = [
+        RolePanelMatrix.superAdmin, RolePanelMatrix.ceo, RolePanelMatrix.dirAdmin, RolePanelMatrix.contabilidad, RolePanelMatrix.administrativo,
+    ]
+
+    private static func rol(_ user: SessionUser) -> String {
+        RolePanelMatrix.canonicalRoleKey(roleKey: user.roleKey, orgRoleKey: user.orgRoleKey, roleDisplayName: user.role) ?? ""
+    }
+
+    /// Emite y cobra facturas: los mismos puestos que la web (Adam, 24-12-2026: todo administrativo; Tere y Liz no).
+    static func puedeFacturar(_ user: SessionUser?) -> Bool {
+        guard let user else { return false }
+        return user.isSuperAdmin || facturan.contains(rol(user))
+    }
+
+    /// Crear las series que falten con el proveedor: dirección y contabilidad.
+    static func puedeCrearSeries(_ user: SessionUser?) -> Bool {
+        guard let user, puedeFacturar(user) else { return false }
+        return user.isSuperAdmin || rol(user) != RolePanelMatrix.administrativo
+    }
+
+    // MARK: Lectura
+
+    static func limpio(_ texto: String?) -> String? {
+        let t = (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
+    }
+
+    static func centavos(_ monto: NumeroDeApi?) -> Int { DineroApi.centavos(monto?.texto) ?? 0 }
+
+    static func pesos(_ monto: NumeroDeApi?) -> String { Dinero.pesos(centavos(monto)) }
+
+    static func esIngreso(_ f: Factura) -> Bool { f.type == "ACCOUNTS_RECEIVABLE" || f.type == "INCOME" }
+
+    static func esNota(_ f: Factura) -> Bool { f.esNotaCredito == true }
+
+    static func cancelada(_ f: Factura) -> Bool { f.isCancelled == true || f.status == "CANCELLED" }
+
+    static func timbrada(_ f: Factura) -> Bool { limpio(f.cfdiUuid) != nil }
+
+    static func cancelacionEnEspera(_ f: Factura) -> Bool { !cancelada(f) && limpio(f.cancelRequestedAt) != nil }
+
+    static func saldo(_ f: Factura) -> Int { max(0, centavos(f.totalAmount) - centavos(f.paidAmount)) }
+
+    static func quien(_ f: Factura) -> String {
+        let nombre = esIngreso(f) ? (f.receptorName ?? f.emisorName) : (f.emisorName ?? f.receptorName)
+        return limpio(nombre) ?? "Sin nombre"
+    }
+
+    static func folio(_ f: Factura) -> String { limpio(f.invoiceNumber) ?? f.id.map { "Factura \($0)" } ?? "Factura" }
+
+    static func tipo(_ f: Factura) -> String {
+        if !esIngreso(f) { return "Egreso" }
+        return esNota(f) ? "Nota de crédito" : "Ingreso"
+    }
+
+    /// Lo primero que se busca en una factura: cómo está ante el SAT.
+    static func estadoFiscal(_ f: Factura) -> Estado {
+        if cancelada(f) { return Estado(texto: "Cancelada", tono: .danger) }
+        if !timbrada(f) { return Estado(texto: "Sin timbrar", tono: .warning) }
+        if cancelacionEnEspera(f) { return Estado(texto: "Cancelación en espera", tono: .warning) }
+        return Estado(texto: f.satPaymentMethod == "PPD" ? "Timbrada · PPD" : "Timbrada", tono: .neutral)
+    }
+
+    /// En qué va el dinero.
+    static func estadoComercial(_ f: Factura) -> Estado {
+        if cancelada(f) { return Estado(texto: "Cancelada", tono: .danger) }
+        if esNota(f) { return Estado(texto: "Nota de crédito", tono: .neutral) }
+        if f.vencida == true || f.status == "OVERDUE" { return Estado(texto: "Vencida", tono: .danger) }
+        switch f.status ?? "" {
+        case "DRAFT": return Estado(texto: "Borrador", tono: .neutral)
+        case "STAMPING": return Estado(texto: "Timbrando", tono: .info)
+        case "SENT": return Estado(texto: "Enviada", tono: .neutral)
+        case "PARTIALLY_PAID": return Estado(texto: "Pago parcial", tono: .neutral)
+        case "PAID": return Estado(texto: "Pagada", tono: .success)
+        case "CREDITED": return Estado(texto: "Con nota de crédito", tono: .neutral)
+        case "": return Estado(texto: "—", tono: .neutral)
+        case let otro: return Estado(texto: otro.replacingOccurrences(of: "_", with: " ").lowercased(), tono: .neutral)
+        }
+    }
+
+    /// El chip de la lista: uno solo. En un ingreso sin timbrar (o que se está cancelando) manda lo fiscal; si no, el cobro.
+    static func estadoDeFila(_ f: Factura) -> Estado {
+        cancelada(f) || cancelacionEnEspera(f) || (esIngreso(f) && !timbrada(f)) ? estadoFiscal(f) : estadoComercial(f)
+    }
+
+    private static let meses = [
+        "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    ]
+
+    /// Fechas de calendario: se leen los primeros diez caracteres, sin zona, para que no se recorran un día.
+    private static func dia(_ iso: String?) -> (dia: Int, mes: String, anio: Int)? {
+        let partes = String((iso ?? "").prefix(10)).split(separator: "-").compactMap { Int($0) }
+        guard partes.count == 3, (1...12).contains(partes[1]), (1...31).contains(partes[2]) else { return nil }
+        return (partes[2], meses[partes[1] - 1], partes[0])
+    }
+
+    static func fecha(_ iso: String?) -> String { dia(iso).map { "\($0.dia) \($0.mes.prefix(3))" } ?? "—" }
+
+    static func fechaLarga(_ iso: String?) -> String { dia(iso).map { "\($0.dia) de \($0.mes) de \($0.anio)" } ?? "—" }
+
+    static func secundario(_ f: Factura) -> String {
+        var partes = [folio(f), fecha(f.issueDate)]
+        if tipo(f) != "Ingreso" { partes.append(tipo(f)) }
+        if saldo(f) > 0 && centavos(f.paidAmount) > 0 && !cancelada(f) && !esNota(f) { partes.append("pendiente \(Dinero.pesos(saldo(f)))") }
+        return partes.joined(separator: " · ")
+    }
+
+    // MARK: Lista
+
+    enum Filtro: String, CaseIterable, Hashable {
+        case todas = "Todas", porTimbrar = "Por timbrar", porCobrar = "Por cobrar", vencidas = "Vencidas", pagadas = "Pagadas"
+        case notas = "Notas de crédito", egresos = "Egresos", canceladas = "Canceladas"
+    }
+
+    static func cumple(_ f: Factura, _ filtro: Filtro) -> Bool {
+        switch filtro {
+        case .todas: return true
+        case .porTimbrar: return esIngreso(f) && !timbrada(f) && !cancelada(f)
+        case .porCobrar: return esIngreso(f) && !esNota(f) && timbrada(f) && !cancelada(f) && saldo(f) > 0
+        case .vencidas: return !cancelada(f) && estadoComercial(f).texto == "Vencida"
+        case .pagadas: return f.status == "PAID" && !cancelada(f)
+        case .notas: return esNota(f)
+        case .egresos: return !esIngreso(f)
+        case .canceladas: return cancelada(f)
+        }
+    }
+
+    static func aplicar(_ todas: [Factura], _ filtro: Filtro, _ consulta: String) -> [Factura] {
+        let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return todas.filter { f in
+            guard cumple(f, filtro) else { return false }
+            if q.isEmpty { return true }
+            let donde: [String?] = [f.invoiceNumber, f.receptorName, f.emisorName, f.receptorRfc, f.cfdiUuid]
+            return donde.contains { ($0 ?? "").lowercased().contains(q) }
+        }
+    }
+
+    // MARK: Qué se puede hacer (la API vuelve a comprobarlo todo)
+
+    static func puedeTimbrar(_ f: Factura) -> Bool {
+        esIngreso(f) && !timbrada(f) && !cancelada(f) && (f.status == "DRAFT" || f.timbradoAtorado == true)
+    }
+
+    static func puedeEditar(_ f: Factura) -> Bool { f.status == "DRAFT" && !timbrada(f) && !esNota(f) }
+
+    static func puedeEliminar(_ f: Factura) -> Bool { f.status == "DRAFT" && !timbrada(f) }
+
+    static func cotejoPendiente(_ f: Factura) -> Bool {
+        f.type == "ACCOUNTS_PAYABLE" && (f.purchaseOrderId != nil || f.goodsReceiptId != nil)
+            && !["MATCHED", "WAIVED", "NOT_REQUIRED"].contains(f.matchStatus ?? "")
+    }
+
+    static func puedePagar(_ f: Factura) -> Bool {
+        !esNota(f) && !cancelada(f) && saldo(f) > 0 && !["STAMPING", "PAID", "CREDITED"].contains(f.status ?? "") && !cotejoPendiente(f)
+    }
+
+    private static func viva(_ f: Factura) -> Bool { esIngreso(f) && timbrada(f) && !cancelada(f) }
+
+    static func puedeEnviar(_ f: Factura) -> Bool { viva(f) }
+
+    static func puedeAcreditar(_ f: Factura) -> Bool { viva(f) && !esNota(f) && f.status != "CREDITED" }
+
+    static func puedeCancelar(_ f: Factura) -> Bool { viva(f) && !cancelacionEnEspera(f) }
+
+    static func faltaComplemento(_ f: Factura, _ p: FacturaPago) -> Bool {
+        viva(f) && f.satPaymentMethod == "PPD" && limpio(p.cfdiPaymentUuid) == nil
+    }
+
+    /// El botón grande de abajo: UNA cosa, la que toca según en qué va la factura.
+    enum Principal: String {
+        case timbrar = "Timbrar CFDI", retomar = "Retomar timbrado", pagar = "Registrar pago", enviar = "Enviar al cliente"
+
+        var timbra: Bool { self == .timbrar || self == .retomar }
+    }
+
+    static func principal(_ f: Factura, edita: Bool) -> Principal? {
+        guard edita else { return nil }
+        if puedeTimbrar(f) { return f.timbradoAtorado == true ? .retomar : .timbrar }
+        // Recién timbrada, lo que sigue es mandarla; ya mandada, cobrarla.
+        if puedeEnviar(f) && limpio(f.emailSentAt) == nil { return .enviar }
+        return puedePagar(f) ? .pagar : nil
+    }
+
+    // MARK: Servicio de timbrado
+
+    /// Con el proveedor caído un momento se deja intentar; con la cuenta sin acceso o sin configurar, no.
+    static func timbradoBloqueado(_ c: FacturasConexion?) -> Bool {
+        guard let estado = c?.estado else { return false }
+        return estado != "conectado" && estado != "sin_respuesta"
+    }
+
+    static func textoDeTimbrado(_ c: FacturasConexion) -> String {
+        let proveedor = c.proveedor ?? ""
+        if proveedor == "mock" { return "Timbrado de prueba: las facturas no son fiscales" }
+        let nombre = proveedor.prefix(1).uppercased() + proveedor.dropFirst()
+        return "Timbra con \(nombre)" + (c.ambiente == "pruebas" ? " en pruebas: las facturas no son fiscales" : "")
+    }
+
+    /// «Internal server error» y las páginas de un proxy no le dicen nada a nadie.
+    static func mensajeDeCaida(_ cuerpo: String?) -> String? {
+        guard let texto = limpio(ApiError.parseServerErrorBody(cuerpo)) else { return nil }
+        if texto.localizedCaseInsensitiveContains("internal server error") || texto == "Bad Gateway" || texto == "Service Unavailable" { return nil }
+        return texto
+    }
+
+    // MARK: Textos de lo hecho
+
+    static func avisoDePago(_ r: FacturaPagoRespuesta) -> String {
+        if limpio(r.complement?.cfdiPaymentUuid) != nil { return "Pago registrado y complemento timbrado" }
+        if let aviso = limpio(r.complementStampWarning) { return "Pago registrado, pero el complemento no se timbró: \(aviso)" }
+        return "Pago registrado"
+    }
+
+    static func avisoDeCancelacion(_ resultado: String?) -> String {
+        switch resultado {
+        case "cancelada": return "El cliente aceptó: la factura quedó cancelada"
+        case "rechazada": return "El cliente rechazó la cancelación: la factura sigue vigente"
+        default: return "El cliente todavía no contesta"
+        }
+    }
+
+    /// Coma, punto y coma o espacio: como la gente pega varios correos.
+    static func correos(_ texto: String) -> [String] {
+        var vistos: [String] = []
+        for parte in texto.split(whereSeparator: { $0.isWhitespace || $0 == "," || $0 == ";" }).map(String.init) where !vistos.contains(parte) {
+            vistos.append(parte)
+        }
+        return vistos
+    }
+
+    static func correoValido(_ texto: String) -> Bool {
+        texto.trimmingCharacters(in: .whitespacesAndNewlines).range(of: "^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$", options: .regularExpression) != nil
+    }
+
+    // MARK: Catálogos (los mismos de la web)
+
+    typealias Opcion = (valor: String, texto: String)
+
+    static let usos: [Opcion] = [
+        ("G03", "Gastos en general"), ("I04", "Equipo de cómputo"), ("G01", "Adquisición de mercancías"), ("I01", "Construcciones"),
+        ("I02", "Mobiliario y equipo de oficina"), ("I08", "Otra maquinaria y equipo"), ("S01", "Sin efectos fiscales"),
+    ]
+    static let metodosSat: [Opcion] = [("PUE", "Pago en una sola exhibición"), ("PPD", "Pago en parcialidades")]
+    static let formasSat: [Opcion] = [
+        ("03", "Transferencia"), ("01", "Efectivo"), ("02", "Cheque"), ("04", "Tarjeta de crédito"), ("28", "Tarjeta de débito"),
+    ]
+    static let metodosDePago: [Opcion] = [("SPEI", "SPEI / Transferencia"), ("CASH", "Efectivo"), ("CHECK", "Cheque"), ("CARD", "Tarjeta")]
+    static let ivas: [Opcion] = [("16", "16 %"), ("8", "8 % (frontera)"), ("0", "0 %")]
+    static let motivos: [Opcion] = [
+        ("02", "Emitida con errores, sin relación"), ("01", "Emitida con errores, con relación"),
+        ("03", "No se llevó a cabo la operación"), ("04", "Operación en factura global"),
+    ]
+
+    /// «G03 · Gastos en general»; una clave que no está en el catálogo sale sola.
+    static func conNombre(_ clave: String?, _ catalogo: [Opcion]) -> String? {
+        guard let clave = limpio(clave) else { return nil }
+        return catalogo.first { $0.valor == clave }.map { "\(clave) · \($0.texto)" } ?? clave
+    }
+
+    static func metodoDePago(_ clave: String?) -> String {
+        guard let clave = limpio(clave), clave != "TRANSFER" else { return "Transferencia" }
+        return metodosDePago.first { $0.valor == clave }?.texto ?? clave
+    }
+
+    static func problemaDeCancelacion(_ motivo: String, _ sustituto: String) -> String? {
+        let uuid = sustituto.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard motivo == "01", uuid.range(of: "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", options: .regularExpression) == nil else { return nil }
+        return "Con este motivo escribe el folio fiscal completo de la factura que la sustituye."
+    }
+
+    // MARK: Alta y edición
+
+    struct Concepto: Equatable, Identifiable {
+        var clave: Int
+        var descripcion = ""
+        var cantidad = "1"
+        var precio = ""
+        var iva = "16"
+        var claveProducto = "80101500"
+        var claveUnidad = "E48"
+        var unidad = "Servicio"
+        /// No se capturan en el teléfono, pero un borrador que los trae los conserva.
+        var descuento: Double?
+        var retIsr: Double?
+        var retIva: Double?
+
+        var id: Int { clave }
+    }
+
+    struct Borrador: Equatable {
+        var ingreso = true
+        var contraparteId: Int?
+        var nombre = ""
+        var rfc = ""
+        var cp = ""
+        var regimen = "601"
+        var uso = "G03"
+        var metodo = "PUE"
+        var forma = "03"
+        var emision = ""
+        var vencimiento = ""
+        var conceptos: [Concepto] = []
+    }
+
+    private static func numero(_ texto: String?) -> Double? {
+        var t = (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: "")
+        if t.hasPrefix("$") { t.removeFirst() }
+        guard let n = Double(t), n.isFinite else { return nil }
+        return n
+    }
+
+    /// Con tope: doce cifras de cantidad por doce de precio no caben en un entero y tirarían la app.
+    private static func entero(_ n: Double) -> Int {
+        guard n.isFinite else { return 0 }
+        return Int(max(-9.0e15, min(9.0e15, (n + 0.5 + 1e-6).rounded(.down))))
+    }
+
+    static func importe(_ c: Concepto) -> Int { entero((numero(c.cantidad) ?? 0) * (numero(c.precio) ?? 0) * 100) }
+
+    /// Mismo redondeo que el servidor, que es quien manda: esto solo adelanta el total en pantalla.
+    static func total(_ conceptos: [Concepto]) -> Int {
+        conceptos.reduce(0) { suma, c in
+            let base = importe(c) - entero((c.descuento ?? 0) * 100)
+            func parte(_ tasa: Double) -> Int { entero(Double(base) * tasa / 100) }
+            return suma + base + parte(numero(c.iva) ?? 0) - parte(c.retIsr ?? 0) - parte(c.retIva ?? 0)
+        }
+    }
+
+    static func problemaDeConcepto(_ c: Concepto) -> String? {
+        if limpio(c.descripcion) == nil { return "Escribe la descripción." }
+        if (numero(c.cantidad) ?? 0) <= 0 { return "La cantidad debe ser mayor a cero." }
+        if (numero(c.precio) ?? 0) <= 0 { return "El precio debe ser mayor a cero." }
+        if !soloDigitos(c.claveProducto, 8) { return "La clave SAT de producto lleva 8 dígitos." }
+        if limpio(c.claveUnidad) == nil { return "Escribe la clave SAT de unidad." }
+        return nil
+    }
+
+    private static func soloDigitos(_ texto: String, _ cuantos: Int) -> Bool {
+        texto.trimmingCharacters(in: .whitespacesAndNewlines).range(of: "^[0-9]{\(cuantos)}$", options: .regularExpression) != nil
+    }
+
+    /// Lo primero que falta, en una frase; `nil` = se puede guardar.
+    static func falta(_ b: Borrador) -> String? {
+        if limpio(b.nombre) == nil {
+            return b.ingreso ? "Elige el cliente o escribe su razón social" : "Elige el proveedor o escribe su nombre"
+        }
+        if !soloDigitos(b.cp, 5) { return "Escribe el código postal fiscal (5 dígitos)" }
+        if b.conceptos.isEmpty { return "Agrega al menos un concepto" }
+        for (i, c) in b.conceptos.enumerated() {
+            if let problema = problemaDeConcepto(c) { return b.conceptos.count > 1 ? "Concepto \(i + 1): \(problema)" : problema }
+        }
+        return nil
+    }
+
+    static func cuerpo(_ b: Borrador, nueva: Bool) -> FacturaCuerpo {
+        FacturaCuerpo(
+            type: nueva ? (b.ingreso ? "ACCOUNTS_RECEIVABLE" : "ACCOUNTS_PAYABLE") : nil,
+            clientId: nueva && b.ingreso ? b.contraparteId : nil,
+            supplierId: nueva && !b.ingreso ? b.contraparteId : nil,
+            issueDate: b.emision,
+            dueDate: b.vencimiento,
+            receptorName: limpio(b.nombre) ?? "",
+            receptorRfc: limpio(b.rfc)?.uppercased(),
+            receptorZipCode: limpio(b.cp),
+            receptorRegime: limpio(b.regimen),
+            cfdiUsage: b.uso,
+            satPaymentMethod: b.metodo,
+            // PPD siempre va con «99 · Por definir»: el SAT rechaza otra cosa.
+            satPaymentForm: b.metodo == "PPD" ? "99" : b.forma,
+            items: b.conceptos.map { c in
+                FacturaConceptoCuerpo(
+                    description: limpio(c.descripcion) ?? "",
+                    quantity: numero(c.cantidad) ?? 0,
+                    unitPrice: numero(c.precio) ?? 0,
+                    taxRate: numero(c.iva) ?? 16,
+                    satProductKey: limpio(c.claveProducto) ?? "",
+                    satUnitKey: (limpio(c.claveUnidad) ?? "").uppercased(),
+                    unitName: c.unidad,
+                    discount: c.descuento,
+                    isrRetRate: c.retIsr,
+                    ivaRetRate: c.retIva
+                )
+            }
+        )
+    }
+
+    /// «16.0000» → «16»: lo que se enseña en un campo.
+    private static func corto(_ valor: NumeroDeApi?, _ omision: String) -> String {
+        guard var t = limpio(valor?.texto), Double(t) != nil else { return omision }
+        guard t.contains(".") else { return t }
+        while t.hasSuffix("0") { t.removeLast() }
+        if t.hasSuffix(".") { t.removeLast() }
+        return t.isEmpty ? "0" : t
+    }
+
+    private static func positivo(_ valor: NumeroDeApi?) -> Double? {
+        guard let n = numero(valor?.texto), n > 0 else { return nil }
+        return n
+    }
+
+    static func conceptos(de items: [FacturaConcepto]?) -> [Concepto] {
+        (items ?? []).enumerated().map { i, x in
+            Concepto(
+                clave: i + 1,
+                descripcion: x.description ?? "",
+                cantidad: corto(x.quantity, "1"),
+                precio: corto(x.unitPrice, ""),
+                iva: corto(x.taxRate, "16"),
+                claveProducto: x.satProductKey ?? "80101500",
+                claveUnidad: x.satUnitKey ?? "E48",
+                unidad: x.unitName ?? "Servicio",
+                descuento: positivo(x.discount),
+                retIsr: positivo(x.isrRetRate),
+                retIva: positivo(x.ivaRetRate)
+            )
+        }
+    }
+
+    static func sinPrefijo(_ texto: String?, _ prefijo: String) -> String? {
+        guard let t = limpio(texto) else { return nil }
+        return t.hasPrefix(prefijo) ? String(t.dropFirst(prefijo.count)) : t
+    }
+
+    /// «R601» y «FP03» son las claves guardadas; en la pantalla van sin prefijo.
+    static func borrador(de f: Factura) -> Borrador {
+        let parcialidades = f.satPaymentMethod == "PPD"
+        return Borrador(
+            ingreso: esIngreso(f),
+            contraparteId: nil,
+            nombre: f.receptorName ?? "",
+            rfc: f.receptorRfc ?? "",
+            cp: f.receptorZipCode ?? "",
+            regimen: sinPrefijo(f.receptorRegime, "R") ?? "601",
+            uso: f.cfdiUsage ?? "G03",
+            metodo: parcialidades ? "PPD" : "PUE",
+            forma: parcialidades ? "03" : sinPrefijo(f.satPaymentForm, "FP") ?? "03",
+            emision: String((f.issueDate ?? "").prefix(10)),
+            vencimiento: String((f.dueDate ?? "").prefix(10)),
+            conceptos: conceptos(de: f.items)
+        )
+    }
+
+    /// Solo dígitos y un punto, hasta seis decimales, que es lo que acepta el SAT en cantidad y precio.
+    static func decimal(_ texto: String) -> String {
+        // «1,500.00» pegado: ahí la coma es de millares; sola, es la coma decimal del teclado latino.
+        let normal = texto.contains(".") ? texto.replacingOccurrences(of: ",", with: "") : texto.replacingOccurrences(of: ",", with: ".")
+        let limpio = normal.filter { ("0"..."9").contains($0) || $0 == "." }
+        guard let punto = limpio.firstIndex(of: ".") else { return String(limpio.prefix(12)) }
+        let decimales = limpio[limpio.index(after: punto)...].filter { $0 != "." }.prefix(6)
+        return String(limpio[..<punto].prefix(12)) + "." + String(decimales)
+    }
+}

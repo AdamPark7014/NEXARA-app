@@ -75,6 +75,7 @@ enum class CoreExtraModule(
     VEHICULOS(CoreKeys.VEHICULOS, "Vehículos", "/erp/vehiculos", "Pide un vehículo; entrega y recepción con fotos.", Group.RECURSOS),
     REUNIONES(CoreKeys.REUNIONES, "Reuniones", "/erp/reuniones", "Tus reuniones, su acta y los acuerdos que te tocan.", Group.RECURSOS),
     GASTOS(CoreKeys.GASTOS, "Gastos", "/erp/finance/expenses", "Captura y aprobación de gastos.", Group.FINANZAS),
+    FACTURAS(CoreKeys.FACTURAS, "Facturación", "/erp/invoicing", "Factura, timbra, cobra y manda el PDF y el XML.", Group.FINANZAS),
     APROBACIONES(CoreKeys.APROBACIONES, "Aprobaciones", "/erp/approvals", "Esperan tu aprobación.", Group.HOY),
     PAGOS_EMPLEADOS(
         CoreKeys.PAGOS_EMPLEADOS,

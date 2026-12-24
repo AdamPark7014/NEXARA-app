@@ -54,7 +54,7 @@ object NxIconoColor {
         "almacen" to "almacen", "herramientas" to "herramientas", "vehiculos" to "vehiculo",
         "reuniones" to "reuniones", "gastos" to "tarjeta", "viaticos" to "maleta", "pagos_empleados" to "pagos",
         "aprobaciones" to "aprobaciones", "usuarios" to "usuarios", "actividades" to "actividades",
-        "supervision" to "actividades",
+        "supervision" to "actividades", "invoicing" to "factura",
         "asistencia" to "asistencia", "chat" to "chat",
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio" to "inicio", "tab-actividades" to "actividades", "tab-chat" to "chat",

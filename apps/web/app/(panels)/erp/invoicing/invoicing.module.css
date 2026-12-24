@@ -216,3 +216,48 @@
   font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
 }
+
+/* ─── Conceptos del borrador ───────────────────────────────────────────── */
+
+.conceptos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s4);
+  margin-top: var(--ui-s4);
+}
+
+.concepto {
+  min-width: 0;
+  margin: 0;
+  padding: var(--ui-s4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.conceptoTitulo {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--ui-s3);
+  padding: 0;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.conceptoTitulo + * {
+  clear: both;
+}
+
+.conceptosPie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+}
+
+.conceptosTotal {
+  font-size: var(--ui-text-base);
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums;
+}

@@ -234,6 +234,8 @@ object DeepLinkParser {
             first == CoreKeys.AUSENCIAS -> module(CoreKeys.AUSENCIAS, params = extra)
             // «Te mandaron un plan», «te lo devolvieron» y «cierre del día» abren Supervisión.
             first == CoreKeys.SUPERVISION -> module(CoreKeys.SUPERVISION, params = extra)
+            first == CoreKeys.FACTURAS ->
+                module(CoreKeys.FACTURAS, entityId = second?.toLongOrNull()?.takeIf { it > 0L }, params = extra)
             first in RECIBO_SEGMENTS ->
                 module(CoreKeys.RECIBOS_NOMINA, entityId = second?.toLongOrNull()?.takeIf { it > 0L }, params = extra)
             first in CLIENT_SEGMENTS -> module(

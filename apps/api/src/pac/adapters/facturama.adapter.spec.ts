@@ -304,7 +304,16 @@ describe('FacturamaAdapter', () => {
         [/^GET \/cfdi\/DznlumtVtkA3ya4JXAeGWw2\?type=issued$/, () => ({ body: CFDI_CREADO })],
         [/^DELETE /, () => ({ body: { Status: 'pending', ExpirationDate: '2026-11-01T12:10:00' } })],
       ]);
-      await expect(pac.cancel({ ...CANCELAR, pacDocumentId: CFDI_CREADO.Id })).rejects.toThrow(/el cliente tiene que aceptarla/);
+      const r = await pac.cancel({ ...CANCELAR, pacDocumentId: CFDI_CREADO.Id });
+      expect(r).toMatchObject({ accepted: false, pendiente: true, plazo: '2026-11-01T12:10:00' });
+    });
+
+    it('si ya había una solicitud esperando al cliente, no pide otra', async () => {
+      const llamadas = servidor([
+        [/^GET \/cfdi\/DznlumtVtkA3ya4JXAeGWw2\?type=issued$/, () => ({ body: { ...CFDI_CREADO, Status: 'pending' } })],
+      ]);
+      expect(await pac.cancel({ ...CANCELAR, pacDocumentId: CFDI_CREADO.Id })).toMatchObject({ accepted: false, pendiente: true });
+      expect(llamadas.some((l) => l.metodo === 'DELETE')).toBe(false);
     });
 
     it('no vuelve a pedir la cancelación de un CFDI que Facturama ya tiene cancelado', async () => {

@@ -23,7 +23,16 @@ export type FiscalInput = {
   cfdiUuid?: string | null;
   satPaymentMethod?: string | null;
   isCancelled?: boolean;
+  /** Se pidió cancelar y el cliente todavía no contesta. */
+  cancelRequestedAt?: string | null;
 };
+
+/** En qué va el dinero: la nota de crédito no se cobra, y lo vencido lo calcula la API (`vencida`). */
+export function estadoComercial(inv: { status: string; esNotaCredito?: boolean; vencida?: boolean }): string {
+  if (inv.status === "CANCELLED") return inv.status;
+  if (inv.esNotaCredito) return "NOTA";
+  return inv.vencida ? "OVERDUE" : inv.status;
+}
 
 /** Etiqueta comercial del `status` del ERP. */
 export const COMMERCIAL_LABEL: Record<string, string> = {
@@ -33,6 +42,9 @@ export const COMMERCIAL_LABEL: Record<string, string> = {
   PAID: "Pagada",
   OVERDUE: "Vencida",
   CANCELLED: "Cancelada",
+  CREDITED: "Con nota de crédito",
+  NOTA: "Nota de crédito",
+  STAMPING: "Timbrando",
 };
 
 /**
@@ -53,6 +65,9 @@ export function fiscalState(inv: FiscalInput): { label: string; tone: Tone; titl
   }
   if (!inv.cfdiUuid) {
     return { label: "Sin timbrar", tone: "warning", title: "Borrador: todavía no tiene UUID fiscal" };
+  }
+  if (inv.cancelRequestedAt) {
+    return { label: "Cancelación en espera", tone: "warning", title: "El cliente todavía no acepta la cancelación: sigue vigente" };
   }
   if (inv.satPaymentMethod === "PPD") {
     return {

@@ -1,0 +1,339 @@
+import SwiftUI
+
+/// Una factura nueva, o un borrador que se corrige — espejo de `NuevaFacturaScreen.kt`. Guardar deja un borrador: timbrar es
+/// otro paso, en su ficha.
+struct NuevaFacturaView: View {
+    let onGuardada: (Int) -> Void
+    let onSalir: () -> Void
+
+    private typealias R = FacturasReglas
+
+    private enum Hoja: Identifiable {
+        case contraparte
+        case concepto(FacturasReglas.Concepto)
+
+        var id: String {
+            switch self {
+            case .contraparte: return "contraparte"
+            case .concepto(let c): return "concepto-\(c.clave)"
+            }
+        }
+    }
+
+    @StateObject private var modelo: NuevaFacturaModelo
+    @State private var hoja: Hoja?
+    @State private var confirmaSalir = false
+    @State private var ajustes: Bool
+
+    init(editarId: Int? = nil, onGuardada: @escaping (Int) -> Void, onSalir: @escaping () -> Void) {
+        self.onGuardada = onGuardada
+        self.onSalir = onSalir
+        _modelo = StateObject(wrappedValue: NuevaFacturaModelo(editarId: editarId))
+        _ajustes = State(initialValue: editarId != nil)
+    }
+
+    private var editando: Bool { modelo.editarId != nil }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: NxSpacing.m) {
+                    if let error = modelo.errorCarga {
+                        NxErrorBlock(message: error, onRetry: { Task { await modelo.abrirBorrador() } })
+                    } else if modelo.cargando {
+                        NxSkeletonList(itemCount: 4, itemHeight: 96)
+                    } else {
+                        receptor
+                        conceptos
+                        condiciones
+                    }
+                }
+                .padding(NxSpacing.screenH)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .nxScreenBackground()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !modelo.cargando { dock }
+            }
+            .navigationTitle(editando ? "Editar factura" : "Nueva factura")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") {
+                        if modelo.hayCambios { confirmaSalir = true } else { onSalir() }
+                    }
+                    .disabled(modelo.guardando)
+                }
+            }
+            .confirmationDialog(
+                editando ? "¿Descartar los cambios?" : "¿Descartar la factura?", isPresented: $confirmaSalir, titleVisibility: .visible
+            ) {
+                Button("Descartar", role: .destructive) { onSalir() }
+                Button("Seguir editando", role: .cancel) {}
+            } message: {
+                Text("Lo que capturaste no se ha guardado.")
+            }
+        }
+        .interactiveDismissDisabled(modelo.hayCambios || modelo.guardando)
+        .task { await modelo.arrancar() }
+        .sheet(item: $hoja) { cual in
+            switch cual {
+            case .contraparte: HojaContraparteDeFactura(modelo: modelo, onCerrar: { hoja = nil })
+            case .concepto(let c):
+                HojaConceptoDeFactura(
+                    inicial: c,
+                    nuevo: !modelo.borrador.conceptos.contains { $0.clave == c.clave },
+                    onCerrar: { hoja = nil },
+                    onListo: { listo in
+                        modelo.guardarConcepto(listo)
+                        hoja = nil
+                    },
+                    onQuitar: {
+                        modelo.quitarConcepto(c.clave)
+                        hoja = nil
+                    }
+                )
+            }
+        }
+    }
+
+    // MARK: A quién
+
+    @ViewBuilder
+    private var receptor: some View {
+        let ingreso = modelo.borrador.ingreso
+        if !editando {
+            NxSegmented(options: ["La emitimos", "Nos la dieron"], selectedIndex: ingreso ? 0 : 1) { modelo.cambiarLado(ingreso: $0 == 0) }
+            NxFormGroup {
+                NxFila(
+                    titulo: ingreso ? "Elegir cliente" : "Elegir proveedor",
+                    subtitulo: ingreso ? "Rellena los datos de su constancia" : "Rellena su nombre y RFC",
+                    chevron: true,
+                    onClick: { hoja = .contraparte }
+                )
+            }
+        }
+        CampoDelineado(etiqueta: ingreso ? "Razón social del cliente" : "Nombre del proveedor", texto: $modelo.borrador.nombre, maxLargo: 254)
+        CampoDelineado(etiqueta: "RFC", texto: rfc, error: modelo.rfcMalo, mayusculas: true)
+            // Al dejar de escribir: cada tecla cancela la revisión anterior.
+            .task(id: modelo.borrador.rfc) {
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                if !Task.isCancelled { await modelo.validarRfc() }
+            }
+        CampoDelineado(etiqueta: "Código postal fiscal", texto: digitos($modelo.borrador.cp, 5), teclado: .numberPad)
+    }
+
+    private var rfc: Binding<String> {
+        Binding(
+            get: { modelo.borrador.rfc },
+            set: { modelo.borrador.rfc = String($0.uppercased().filter { !$0.isWhitespace && $0 != "/" }.prefix(13)) }
+        )
+    }
+
+    private func digitos(_ texto: Binding<String>, _ tope: Int) -> Binding<String> {
+        Binding(get: { texto.wrappedValue }, set: { texto.wrappedValue = String($0.filter { $0.isASCII && $0.isNumber }.prefix(tope)) })
+    }
+
+    // MARK: Qué
+
+    private var conceptos: some View {
+        NxFormGroup(header: "Conceptos") {
+            ForEach(modelo.borrador.conceptos) { c in
+                filaDeConcepto(c)
+                NxInsetDivider()
+            }
+            NxFila(titulo: modelo.borrador.conceptos.isEmpty ? "Agregar concepto" : "Agregar otro", tituloColor: NxColors.brandText, onClick: {
+                hoja = .concepto(modelo.conceptoNuevo)
+            })
+        }
+    }
+
+    private func filaDeConcepto(_ c: R.Concepto) -> some View {
+        var uno = c
+        uno.cantidad = "1"
+        return NxFila(
+            titulo: c.descripcion,
+            subtitulo: "\(c.cantidad) × \(Dinero.pesos(R.importe(uno))) · IVA \(c.iva) %",
+            onClick: { hoja = .concepto(c) },
+            trailing: { ImporteDeFactura(texto: Dinero.pesos(R.importe(c))) }
+        )
+    }
+
+    // MARK: Cómo
+
+    @ViewBuilder
+    private var condiciones: some View {
+        NxFechaCampo(label: "Emisión", value: $modelo.borrador.emision, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
+        NxFechaCampo(label: "Vence", value: $modelo.borrador.vencimiento, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
+        OpcionesDeFactura(titulo: "Cómo se paga", opciones: R.metodosSat, elegida: modelo.borrador.metodo) { modelo.borrador.metodo = $0 }
+        if modelo.borrador.metodo == "PUE" {
+            OpcionesDeFactura(titulo: "Forma de pago", opciones: R.formasSat, elegida: modelo.borrador.forma) { modelo.borrador.forma = $0 }
+        } else {
+            NotaDeFactura(texto: "Cada pago que registres llevará su complemento ante el SAT.")
+        }
+        if ajustes {
+            OpcionesDeFactura(titulo: "Uso de CFDI", opciones: R.usos, elegida: modelo.borrador.uso, conClave: true) { modelo.borrador.uso = $0 }
+            CampoDelineado(etiqueta: "Clave de régimen fiscal", texto: digitos($modelo.borrador.regimen, 3), teclado: .numberPad)
+        } else {
+            NxTextButton("Uso \(modelo.borrador.uso) y régimen \(modelo.borrador.regimen): cambiar") { ajustes = true }
+        }
+        if modelo.borrador.ingreso, let emisor = R.limpio(modelo.emisor?.emisorName) {
+            Text("Emite \(emisor) · \(modelo.emisor?.emisorRfc ?? "")")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var dock: some View {
+        let falta = R.falta(modelo.borrador)
+        return DockDeFactura(etiqueta: "Total con IVA", importe: Dinero.pesos(R.total(modelo.borrador.conceptos))) {
+            if let falta {
+                Text(falta)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ErrorEnHoja(texto: modelo.error)
+            NxPrimaryButton(editando ? "Guardar cambios" : "Guardar borrador", loading: modelo.guardando, enabled: falta == nil) {
+                modelo.guardar(onGuardada)
+            }
+            .accessibilityIdentifier("factura-guardar")
+        }
+    }
+}
+
+private struct HojaContraparteDeFactura: View {
+    @ObservedObject var modelo: NuevaFacturaModelo
+    let onCerrar: () -> Void
+
+    /// Lo mismo para clientes y proveedores: nombre, RFC y qué pasa al tocarlo.
+    private struct Fila {
+        let nombre: String
+        let rfc: String
+        let elegir: () -> Void
+    }
+
+    private static let aLaVista = 40
+    @State private var busca = ""
+
+    private var filas: [Fila]? {
+        if modelo.borrador.ingreso {
+            return modelo.clientes?.map { c in
+                Fila(nombre: FacturasReglas.limpio(c.legalName) ?? c.name ?? "", rfc: c.taxId ?? "", elegir: { modelo.elegir(c) })
+            }
+        }
+        return modelo.proveedores?.map { p in Fila(nombre: p.name ?? "", rfc: p.rfc ?? "", elegir: { modelo.elegir(p) }) }
+    }
+
+    var body: some View {
+        NxSheet(
+            title: modelo.borrador.ingreso ? "¿A quién le facturas?" : "¿De qué proveedor?",
+            cancelLabel: "Cerrar",
+            size: .alta,
+            onCancel: onCerrar
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                NxSearchField(text: $busca, placeholder: "Nombre o RFC")
+                if let filas {
+                    halladas(filas)
+                } else if let error = modelo.errorLista {
+                    NxErrorBlock(message: error, onRetry: { Task { await modelo.cargarContrapartes(forzar: true) } })
+                } else {
+                    NxSkeletonList(itemCount: 6, itemHeight: 56)
+                }
+            }
+        }
+        .task { await modelo.cargarContrapartes() }
+    }
+
+    @ViewBuilder
+    private func halladas(_ filas: [Fila]) -> some View {
+        let q = busca.trimmingCharacters(in: .whitespacesAndNewlines)
+        let todas = q.isEmpty ? filas : filas.filter {
+            $0.nombre.localizedStandardContains(q) || $0.rfc.localizedStandardContains(q)
+        }
+        if todas.isEmpty {
+            NotaDeFactura(texto: q.isEmpty
+                ? "No hay ninguno dado de alta. Cierra y escribe sus datos a mano."
+                : "Nada con «\(q)». Cierra y escribe sus datos a mano.")
+        } else {
+            NxFormGroup(footer: todas.count > Self.aLaVista ? "Hay más. Escribe parte del nombre para encontrarlos." : nil) {
+                ForEach(Array(todas.prefix(Self.aLaVista).enumerated()), id: \.offset) { i, fila in
+                    if i > 0 { NxInsetDivider() }
+                    NxFila(titulo: fila.nombre, subtitulo: fila.rfc.isEmpty ? "Sin RFC guardado" : fila.rfc, onClick: {
+                        fila.elegir()
+                        onCerrar()
+                    })
+                }
+            }
+        }
+    }
+}
+
+private struct HojaConceptoDeFactura: View {
+    let nuevo: Bool
+    let onCerrar: () -> Void
+    let onListo: (FacturasReglas.Concepto) -> Void
+    let onQuitar: () -> Void
+
+    @State private var c: FacturasReglas.Concepto
+    @State private var claves = false
+
+    init(
+        inicial: FacturasReglas.Concepto, nuevo: Bool, onCerrar: @escaping () -> Void,
+        onListo: @escaping (FacturasReglas.Concepto) -> Void, onQuitar: @escaping () -> Void
+    ) {
+        self.nuevo = nuevo
+        self.onCerrar = onCerrar
+        self.onListo = onListo
+        self.onQuitar = onQuitar
+        _c = State(initialValue: inicial)
+    }
+
+    private func decimal(_ texto: Binding<String>) -> Binding<String> {
+        Binding(get: { texto.wrappedValue }, set: { texto.wrappedValue = FacturasReglas.decimal($0) })
+    }
+
+    private var claveProducto: Binding<String> {
+        Binding(get: { c.claveProducto }, set: { c.claveProducto = String($0.filter { $0.isASCII && $0.isNumber }.prefix(8)) })
+    }
+
+    private var claveUnidad: Binding<String> {
+        Binding(get: { c.claveUnidad }, set: { c.claveUnidad = String($0.uppercased().prefix(4)) })
+    }
+
+    var body: some View {
+        let problema = FacturasReglas.problemaDeConcepto(c)
+        let empezado = FacturasReglas.limpio(c.descripcion) != nil && !c.precio.isEmpty
+        NxSheet(
+            title: nuevo ? "Agregar concepto" : "Concepto",
+            actionLabel: "Listo",
+            actionEnabled: problema == nil,
+            disabledReason: empezado ? problema : nil,
+            size: .alta,
+            onCancel: onCerrar,
+            onAction: { onListo(c) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                CampoDelineado(etiqueta: "Descripción", texto: $c.descripcion, multilinea: true, minLineas: 2, maxLargo: 1_000)
+                HStack(alignment: .top, spacing: 12) {
+                    CampoDelineado(etiqueta: "Cantidad", texto: decimal($c.cantidad), teclado: .decimalPad)
+                    CampoDelineado(etiqueta: "Precio sin IVA", texto: decimal($c.precio), teclado: .decimalPad)
+                }
+                OpcionesDeFactura(titulo: "IVA", opciones: FacturasReglas.ivas, elegida: c.iva) { c.iva = $0 }
+                if claves {
+                    CampoDelineado(etiqueta: "Clave SAT de producto o servicio", texto: claveProducto, teclado: .numberPad)
+                    CampoDelineado(etiqueta: "Clave SAT de unidad", texto: claveUnidad, mayusculas: true)
+                } else {
+                    NxTextButton("Clave SAT \(c.claveProducto) · \(c.claveUnidad): cambiar") { claves = true }
+                }
+                if c.descuento != nil || c.retIsr != nil || c.retIva != nil {
+                    NotaDeFactura(texto: "Este concepto trae descuento o retenciones: se conservan. Para cambiarlos, usa la computadora.")
+                }
+                NotaDeFactura(texto: "Importe con impuestos: \(Dinero.pesos(FacturasReglas.total([c])))")
+                if !nuevo { NxTextButton("Quitar concepto", tint: NxColors.dangerText, action: onQuitar) }
+            }
+        }
+    }
+}

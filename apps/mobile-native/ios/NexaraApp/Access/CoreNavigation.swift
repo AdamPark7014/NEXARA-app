@@ -79,6 +79,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     /// la que `me/navigation` ya emite para cualquier ruta que contenga
     /// `viatic` (`navigation-module-map.ts`: `viatics`, `my-viatics`).
     case viaticos = "viatics"
+    /// Facturación (`/erp/invoicing`): administración, contabilidad y dirección (Adam, 24-12-2026).
+    case facturas = "invoicing"
     /// Usuarios y roles (`/erp/users`), solo consulta (Adam, 13-12-2026). Los mismos roles que la web (`ADMIN_PLUS`).
     case usuarios = "users"
     /// Centro de control de Nexara Piloto. Solo la plataforma (super admin): rige para todas las empresas.
@@ -107,6 +109,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "Aprobaciones"
         case .pagosEmpleados: return "Nómina"
         case .viaticos: return "Viáticos"
+        case .facturas: return "Facturación"
         case .usuarios: return "Usuarios"
         case .control: return "Centro de control"
         case .documentos: return "Documentos"
@@ -132,6 +135,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "list.bullet.clipboard.fill"        // FactCheck
         case .pagosEmpleados: return "wallet.pass.fill"                // AccountBalanceWallet
         case .viaticos: return "banknote.fill"                         // Payments
+        case .facturas: return "doc.plaintext"                         // Receipt
         case .usuarios: return "person.crop.circle.badge.checkmark"    // ManageAccounts
         case .control: return "slider.horizontal.3"                    // Tune
         case .documentos: return "doc.richtext.fill"                   // Description
@@ -156,6 +160,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "/erp/approvals"
         case .pagosEmpleados: return "/erp/finance/employee-payments"
         case .viaticos: return "/erp/finance/viatics"
+        case .facturas: return "/erp/invoicing"
         case .usuarios: return "/erp/users"
         case .control: return "/erp/control"
         case .documentos: return "/erp/documentos"
@@ -180,6 +185,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "Flujo de aprobaciones jerárquicas."
         case .pagosEmpleados: return "Control semanal, sugerencia de nómina y pagos al personal (no CFDI)."
         case .viaticos: return "Lo que pides o autorizas, con la foto del ticket."
+        case .facturas: return "Factura, timbra, cobra y manda el PDF y el XML."
         case .usuarios: return "Quién tiene cuenta, su puesto y su último acceso."
         case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
         case .documentos: return "Cartas, oficios, informes y constancias con su PDF."
@@ -221,7 +227,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
         case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios, .operativo, .documentos,
-             .ventas, .supervision:
+             .ventas, .supervision, .facturas:
             return summary
         }
     }
@@ -258,7 +264,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .cotizaciones, .proyectos, .servicios, .operativo, .ventas, .kpisEquipo, .aprobaciones, .supervision: return .hoy
         case .almacen, .herramientas, .vehiculos, .reuniones: return .recursos
-        case .gastos, .pagosEmpleados, .viaticos: return .finanzas
+        case .gastos, .pagosEmpleados, .viaticos, .facturas: return .finanzas
         case .control, .usuarios, .documentos: return .gobierno
         }
     }
