@@ -24,6 +24,10 @@ on:
         description: "Clases de pantalla separadas por coma: 6.9 (iPhone Pro Max), 6.5 y/o 13 (iPad 13 pulgadas). Vacio = 6.9,6.5,13"
         required: false
         default: "6.9,6.5,13"
+      pruebas:
+        description: "Solo unas pantallas de paridad: nombres de prueba de ParityScreenshotsUITests separados por coma (testReunionesListas,testReunionHojas). Vacio = las de tienda"
+        required: false
+        default: ""
   push:
     tags:
       - "ios-screenshots-*"
@@ -39,9 +43,10 @@ permissions:
   contents: write
 
 # Dos ejecuciones a la vez se pisarian el commit de los PNG. Las de paridad se
-# cancelan entre si (solo importa la del ultimo push); las de tienda no.
+# cancelan entre si (solo importa la del ultimo push); las de tienda no. Las de
+# «pruebas» van cada una por su lado: solo agregan o cambian sus propios PNG.
 concurrency:
-  group: ios-screenshots-${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'paridad' || 'tienda' }}
+  group: ios-screenshots-${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'paridad' || (inputs.pruebas && format('pruebas-{0}', github.run_id)) || 'tienda' }}
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref_type == 'branch' }}
 
 defaults:
@@ -52,7 +57,7 @@ jobs:
   capturas:
     name: Capturas del simulador
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 130
     env:
       BUNDLE_ID: mx.nexara.mobile.NexaraApp
       IOS_DIR: ${{ github.workspace }}/apps/mobile-native/ios
@@ -62,10 +67,12 @@ jobs:
       DERIVED: ${{ github.workspace }}/build/DerivedData
       # `inputs` solo existe en workflow_dispatch; en el push de un tag valen las dos clases.
       # Paridad (push a main): solo 6.9, que es con el que se compara.
-      MODO: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'paridad' || 'tienda' }}
-      CLASES: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && '6.9' || (github.event_name == 'workflow_dispatch' && inputs.dispositivos) || '6.9,6.5,13' }}
-      SUITE: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'NexaraAppUITests/ParityScreenshotsUITests' || 'NexaraAppUITests/StoreScreenshotsUITests' }}
-      DEST: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && 'docs/ios-paridad' || 'docs/store/ios-screenshots' }}
+      MODO: ${{ ((github.event_name == 'push' && github.ref_type == 'branch') || inputs.pruebas) && 'paridad' || 'tienda' }}
+      # Vacio = toda la suite.
+      PRUEBAS: ${{ inputs.pruebas }}
+      CLASES: ${{ ((github.event_name == 'push' && github.ref_type == 'branch') || inputs.pruebas) && '6.9' || (github.event_name == 'workflow_dispatch' && inputs.dispositivos) || '6.9,6.5,13' }}
+      SUITE: ${{ ((github.event_name == 'push' && github.ref_type == 'branch') || inputs.pruebas) && 'NexaraAppUITests/ParityScreenshotsUITests' || 'NexaraAppUITests/StoreScreenshotsUITests' }}
+      DEST: ${{ ((github.event_name == 'push' && github.ref_type == 'branch') || inputs.pruebas) && 'docs/ios-paridad' || 'docs/store/ios-screenshots' }}
 
     steps:
       - name: Checkout
@@ -410,14 +417,26 @@ jobs:
       # estado / apariencia / permisos, ejecuta el test de capturas y exporta los
       # adjuntos. NADA de aqui aborta el job: si los tests fallan a medias, se sigue
       # para subir lo que haya. El veredicto lo da el paso "Resultado".
+      # La suite de paridad ya pasa de una hora: con 70 minutos se cortaba y no quedaba nada.
       - name: Capturar en el simulador
-        timeout-minutes: 70
+        id: capturar
+        timeout-minutes: 105
         run: |
           set +e
           set -uo pipefail
           mkdir -p "$OUT_ROOT" "$LOGS_DIR" "$RESULTS_DIR" "$DERIVED" "$GITHUB_WORKSPACE/build/raw" "$GITHUB_WORKSPACE/build/direct"
 
           if command -v xcbeautify >/dev/null 2>&1; then PRETTY=xcbeautify; else PRETTY=cat; fi
+
+          SOLO=()
+          for PRUEBA in $(echo "${PRUEBAS:-}" | tr ',' ' '); do
+            if ! grep -q "func $PRUEBA()" "$IOS_DIR/NexaraAppUITests/${SUITE#*/}.swift"; then
+              echo "::error::No existe la prueba '$PRUEBA' en ${SUITE#*/}"
+              exit 1
+            fi
+            SOLO+=("-only-testing:$SUITE/$PRUEBA")
+          done
+          if [ ${#SOLO[@]} -eq 0 ]; then SOLO=("-only-testing:$SUITE"); fi
 
           RUNTIME_ID="$(python3 "$HELPERS/resolver.py" runtime)"
           echo "Runtime de iOS elegido: ${RUNTIME_ID:-<ninguno>}"
@@ -439,7 +458,7 @@ jobs:
                 -destination "id=$UDID" \
                 -derivedDataPath "$DERIVED" \
                 -resultBundlePath "$RESULT" \
-                -only-testing:"$SUITE" \
+                "${SOLO[@]}" \
                 -parallel-testing-enabled NO \
                 -enableCodeCoverage NO \
                 "$@"
@@ -611,6 +630,17 @@ jobs:
           shopt -s nullglob
           : > "$RUNNER_TEMP/verificados.txt"
           HAY=false
+          # Si se acabo el tiempo no hay .xcresult que exportar: se rescata lo que la prueba fue dejando en disco.
+          for DIRECTO in "$GITHUB_WORKSPACE"/build/direct/*/; do
+            SALIDA="$OUT_ROOT/$(basename "$DIRECTO")"
+            SUELTAS=("$DIRECTO"*.png)
+            YA=("$SALIDA"/*.png)
+            if [ ${#YA[@]} -eq 0 ] && [ ${#SUELTAS[@]} -gt 0 ]; then
+              mkdir -p "$SALIDA"
+              cp "${SUELTAS[@]}" "$SALIDA/"
+              echo "::warning::[$(basename "$DIRECTO")] recorrido a medias: se rescatan ${#SUELTAS[@]} capturas"
+            fi
+          done
           {
             echo "## Capturas de iOS"
             echo ""
@@ -732,6 +762,9 @@ jobs:
       # se reciban con `git pull`, sin descargar artefactos.
       - name: Commit de las capturas en main
         if: ${{ always() && steps.verificar.outputs.hay_capturas == 'true' }}
+        env:
+          # Con unas pantallas, o con el recorrido cortado, se agregan las que salieron y las demas se quedan.
+          COMPLETAS: ${{ steps.capturar.outcome == 'success' && !inputs.pruebas }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -742,9 +775,10 @@ jobs:
           git switch --detach origin/main
           while read -r SLUG; do
             [ -n "$SLUG" ] || continue
-            rm -rf "$DEST/$SLUG"
+            if [ "$COMPLETAS" = "true" ]; then rm -rf "$DEST/$SLUG"; fi
             mkdir -p "$DEST/$SLUG"
-            cp "$OUT_ROOT/$SLUG"/*.png "$OUT_ROOT/$SLUG/LEEME.txt" "$DEST/$SLUG/"
+            cp "$OUT_ROOT/$SLUG"/*.png "$DEST/$SLUG/"
+            if [ "$COMPLETAS" = "true" ]; then cp "$OUT_ROOT/$SLUG/LEEME.txt" "$DEST/$SLUG/"; fi
           done < "$RUNNER_TEMP/verificados.txt"
           git add -A "$DEST"
           if git diff --cached --quiet; then

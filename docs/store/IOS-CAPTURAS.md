@@ -4,6 +4,8 @@ Apple rechazó 1.0 por la regla 2.3.10 (capturas de Android). Estas salen del si
 
 **Lanzar:** pestaña *Actions* > "iOS capturas de App Store (simulador)" > *Run workflow* (input `dispositivos`: `6.9,6.5`, o solo `6.9`), o empujar un tag `ios-screenshots-N`. Tarda del orden de 30-45 min (estimado, sin ejecución real todavía: compila Firebase y arranca simuladores). No necesita secretos.
 
+**Solo unas pantallas de paridad:** en el mismo *Run workflow*, input `pruebas` con los nombres de `ParityScreenshotsUITests` separados por coma (`testReunionesListas,testReunionHojas`). Tarda unos 20 minutos, no cancela ni lo cancela ningún push y solo agrega o cambia sus PNG en `docs/ios-paridad/iphone-69`. El recorrido completo sigue saliendo con cada push a main que toque `apps/mobile-native/ios`; si se corta por tiempo, se guardan las que alcanzó a hacer.
+
 **Dónde quedan:** artefactos `ios-capturas-iphone-69` / `ios-capturas-iphone-65` del run (más `ios-capturas-logs`: `.xcresult`, logs y `debug/` con la jerarquía de accesibilidad), y commit del bot `chore(ios): capturas de tienda [skip ci]` en `docs/store/ios-screenshots/<iphone-69|iphone-65>/NN-nombre.png` (más `LEEME.txt` con dispositivo, runtime y medidas). Solo se commitea un dispositivo si todas sus medidas y el alfa son válidos.
 
 **Orden (8, las mismas que en Google Play):** 01 inicio-direccion, 02 asignar-con-ia, 03 inicio-tecnico, 04 actividades-equipo, 05 chat, 06 cotizaciones, 07 modulos, 08 inicio-direccion-oscuro. Un hueco = paso omitido (mira `resumen` en el `.xcresult`).
