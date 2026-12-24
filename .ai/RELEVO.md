@@ -12,7 +12,7 @@
 - Cotizaciones en la web: «Pedirle apoyo solo en esta» ya no le sale a quien el servidor se lo niega ni cuando la cotización ya salió.
 - Verificado: API tsc, jest de almacén (224) y de vehículos; web tsc y vitest de almacén y del editor; revisión de tipos de Android y sintaxis de iPhone. Falta la compilación de GitHub.
 - Web: hecho · API: hecho, sin migración · Android: hecho · iOS: hecho.
-## 24-12-2026 · 15:25 México (21:25 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Lo que salió al hacer las tareas a toques
+## 24-12-2026 · 15:07 México (21:07 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Lo que salió al hacer las tareas a toques
 
 - Primera corrida de tareas (de2f2617): 24 de 36 completas en la app Android real, ninguna rechazada por el servidor. De las 12 que se atoraron, 9 eran del guion (nombres que cambiaron, o aprobaba dos cosas) y 3 de la app; las tres quedan corregidas en Android y iPhone.
 - Asistencia, «Hoy»: renglón «Pedir permiso o vacaciones». Antes solo se llegaba por Perfil o por la pestaña Horario.
