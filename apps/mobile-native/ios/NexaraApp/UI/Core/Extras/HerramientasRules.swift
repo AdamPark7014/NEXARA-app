@@ -729,7 +729,7 @@ enum HerramientasReglas {
 
     static func faltaParaPedir(tienePieza: Bool, motivo: String) -> String? {
         if !tienePieza { return "Elige la herramienta que necesitas" }
-        if motivo.nilSiVacio == nil { return "Di para qué la necesitas" }
+        if motivo.nilSiVacio == nil { return "Escribe por qué la necesitas" }
         return nil
     }
 

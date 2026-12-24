@@ -40,7 +40,7 @@ struct EditorDocumentoSheet: View {
     var body: some View {
         NxSheet(
             title: titulo,
-            actionLabel: "Guardar",
+            actionLabel: id == nil ? "Guardar borrador" : "Guardar cambios",
             actionEnabled: falta == nil && !ocupado && (id == nil || hayCambios),
             actionLoading: guardando,
             disabledReason: falta,
@@ -50,42 +50,32 @@ struct EditorDocumentoSheet: View {
             onAction: { Task { await guardar() } }
         ) {
             VStack(alignment: .leading, spacing: 14) {
-                Picker("Tipo", selection: $datos.tipo) {
-                    ForEach(DocumentosRules.tipos, id: \.clave) { Text($0.nombre).tag($0.clave) }
-                }
-                .pickerStyle(.menu)
-                campo("Asunto", $datos.titulo, "Por ejemplo: Entrega de equipo instalado")
-                campo("Para", $datos.destinatario, "Nombre o empresa")
-                campo("Atención", $datos.atencion, "Opcional")
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("De qué es").font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
+                NxFormChips(
+                    header: "Tipo",
+                    opciones: DocumentosRules.tipos.map { NxOpcion(id: $0.clave, titulo: $0.nombre) },
+                    seleccion: datos.tipo
+                ) { datos.tipo = $0 }
+                NxOutlinedCampo(label: "Asunto", text: $datos.titulo, fondoEtiqueta: NxColors.elevada)
+                VStack(alignment: .leading, spacing: 14) {
                     NxFormChips(
-                        opciones: DocumentosRules.destinos.map { NxOpcion(id: $0.clave, titulo: $0.nombre) },
+                        header: "Va ligado a",
+                        opciones: DocumentosRules.destinos.map { NxOpcion(id: $0.clave, titulo: $0.clave == "OPERATIVO" ? "Cliente" : $0.nombre) },
                         seleccion: datos.destino
                     ) { datos.destino = $0 }
                     liga
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Contenido").font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
-                    TextEditor(text: $datos.cuerpo)
-                        .frame(minHeight: 160)
-                        .padding(8)
-                        .scrollContentBackground(.hidden)
-                        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
-                        .accessibilityLabel("Contenido")
-                }
+                NxOutlinedCampo(label: "Para (empresa o persona, opcional)", text: $datos.destinatario, capitalization: .words, fondoEtiqueta: NxColors.elevada)
+                NxOutlinedCampo(label: "Atención (opcional)", text: $datos.atencion, capitalization: .words, fondoEtiqueta: NxColors.elevada)
+                NxOutlinedCampo(label: "Contenido", text: $datos.cuerpo, multiline: true, minLines: 8, fondoEtiqueta: NxColors.elevada)
                 Text("Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.")
                     .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 NxSecondaryButton("Vista previa", systemImage: "doc.richtext", loading: armando, enabled: falta == nil && !ocupado, fullWidth: true) {
                     Task { await verComoQueda() }
                 }
                 if let error { NxErrorBlock(message: error) }
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 12)
         }
         .sheet(item: $pdf) { p in
             NavigationStack {
@@ -120,11 +110,10 @@ struct EditorDocumentoSheet: View {
     }
 
     private func selector(_ titulo: String, _ lista: [OpcionDestino], _ sel: Binding<Int?>) -> some View {
-        Picker(titulo, selection: sel) {
-            Text("Elige…").tag(Int?.none)
-            ForEach(conLaActual(lista)) { Text($0.nombre).tag(Int?.some($0.id)) }
+        let opciones = conLaActual(lista)
+        return ElegirEnMenu(etiqueta: titulo, valor: opciones.first { $0.id == sel.wrappedValue }?.nombre, vacio: "Elegir") {
+            ForEach(opciones) { o in Button(o.nombre) { sel.wrappedValue = o.id } }
         }
-        .pickerStyle(.menu)
     }
 
     private func conLaActual(_ lista: [OpcionDestino]) -> [OpcionDestino] {
@@ -145,17 +134,6 @@ struct EditorDocumentoSheet: View {
             pdf = PdfAbierto(titulo: "Vista previa", data: bytes)
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo armar la vista previa")
-        }
-    }
-
-    private func campo(_ titulo: String, _ texto: Binding<String>, _ ayuda: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(titulo).font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
-            TextField(ayuda, text: texto)
-                .textFieldStyle(.plain)
-                .padding(12)
-                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
         }
     }
 

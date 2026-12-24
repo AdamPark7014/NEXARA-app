@@ -350,9 +350,9 @@ struct NxEmptyEmblema: View {
         ZStack {
             Circle()
                 .fill(acento?.opacity(0.14) ?? NxColors.brandTint)
-                .frame(width: 96, height: 96)
+                .frame(width: 56, height: 56)
             Image(systemName: systemImage)
-                .font(.system(size: 38, weight: .medium))
+                .font(.system(size: 26, weight: .medium))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(acento ?? NxColors.brandText)
         }

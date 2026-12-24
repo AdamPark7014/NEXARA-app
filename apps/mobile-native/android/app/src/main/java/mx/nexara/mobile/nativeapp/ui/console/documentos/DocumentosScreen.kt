@@ -428,7 +428,7 @@ private fun EditorDocumento(
                     imeAction = androidx.compose.ui.text.input.ImeAction.Default,
                 )
                 Text(
-                    falta?.let { "Para guardar, $it." } ?: "La portada, el folio y la firma los pone NEXARA al armar el PDF.",
+                    falta?.let { "Para guardar, $it." } ?: "Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.",
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )

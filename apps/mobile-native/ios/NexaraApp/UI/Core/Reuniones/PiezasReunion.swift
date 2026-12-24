@@ -86,7 +86,7 @@ struct FilaConSello: View {
                 SelloReunion(medio: medio)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo)
-                        .font(NxV2Type.cuerpo)
+                        .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -109,10 +109,6 @@ struct FilaConSello: View {
                         .monospacedDigit()
                         .foregroundStyle(NxColors.fg2)
                 }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 10)

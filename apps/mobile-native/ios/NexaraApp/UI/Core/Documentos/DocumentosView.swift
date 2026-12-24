@@ -107,7 +107,7 @@ enum DocumentosRules {
         ("CONSTANCIA", "Constancia"), ("CONTRATO", "Contrato"), ("OTRO", "Otro"),
     ]
     static let destinos: [(clave: String, nombre: String)] = [
-        ("INTERNO", "Interno"), ("PROYECTO", "Proyecto"), ("SERVICIO", "Servicio"), ("OPERATIVO", "Cliente final"),
+        ("PROYECTO", "Proyecto"), ("SERVICIO", "Servicio"), ("OPERATIVO", "Cliente final"), ("INTERNO", "Interno"),
     ]
 
     static func nombreTipo(_ t: String) -> String { tipos.first { $0.clave == t }?.nombre ?? "Documento" }
@@ -361,7 +361,6 @@ struct DocumentosView: View {
                             subtitle: hayFiltro ? "Prueba con otro filtro o búsqueda." : "Una carta, un oficio o un informe sale con la misma portada que las cotizaciones.",
                             systemImage: "doc.richtext",
                             actionLabel: hayFiltro ? nil : "Nuevo documento",
-                            accionPrimaria: true,
                             onAction: hayFiltro ? nil : { nuevo = true }
                         )
                     } else {

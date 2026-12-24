@@ -266,7 +266,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     /// dinero va con centavos y, en los resúmenes, con la moneda.
     private func cifras(_ r: ResumenMes) -> some View {
         NxAgrupada(titulo: "Este mes") {
-            FilaCifra(etiqueta: "Costo del mes", valor: FlotillaRules.pesosResumen(r.costoMes))
+            FilaCifra(etiqueta: "Costo del mes", valor: FlotillaRules.pesos(r.costoMes))
             NxAgrupadaDivisor()
             FilaCifra(etiqueta: "Recorridos", valor: FlotillaRules.km(r.km))
             NxAgrupadaDivisor()
@@ -274,7 +274,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             NxAgrupadaDivisor()
             FilaCifra(
                 etiqueta: "Gastos generales",
-                valor: FlotillaRules.pesosResumen(r.aIndirectos),
+                valor: FlotillaRules.pesos(r.aIndirectos),
                 nota: "La parte del costo que no es de un proyecto: oficina y vehículos parados."
             )
         }
@@ -313,7 +313,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         } label: {
             FilaDeVehiculo(
                 titulo: v.titulo,
-                detalles: [FlotillaRules.quienLoTrae(v), delMesTexto].compactMap { $0 },
+                detalles: [FlotillaRules.quienLoTrae(v), delMesTexto].compactMap { $0 }.filter { $0 != chip },
                 chipTexto: chip,
                 chipTono: tono
             )
@@ -639,7 +639,7 @@ private struct FilaCifra: View {
 
     private var cifra: some View {
         Text(valor)
-            .font(NxV2Type.cifra)
+            .font(NxV2Type.cuerpoFuerte)
             .monospacedDigit()
             .foregroundStyle(NxColors.fg)
             .lineLimit(1)

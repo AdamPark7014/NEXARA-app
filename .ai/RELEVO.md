@@ -4,6 +4,15 @@
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
+## 24-12-2026 · 16:31 México (22:31 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android, pantalla contra pantalla
+
+- Error corregido en las dos apps: al reabrir, el Inicio decía «Sin entrada registrada» y ofrecía «Registrar entrada» a quien ya estaba en jornada, porque la jornada aún no se había leído. Ahora espera la respuesta.
+- iPhone cuenta «En jornada» igual que Android y que Asistencia (con entrada y sin salida); las dos muestran las mismas tres cifras del equipo.
+- Mismas filas y palabras en Vehículos, Reuniones, Nuevo documento, Pedir préstamo, Asignar viático, Evidencias por revisar, orden de Módulos y pantallas vacías.
+- Recorrido de iPhone: ya no abre «Ayuda» (salta a Safari) y se recupera si la app se cierra.
+- Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub y mirar las capturas nuevas.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho.
+
 ## 24-12-2026 · 14:37 México (20:37 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Tareas a toques y lotes que se corrigen
 
 - `android-perfiles.yml` tiene un modo nuevo, `tareas` (`scripts/perfiles/tareas_android.py`): entra con cada perfil y COMPLETA 38 tareas del día tocando la app real contra el servidor de ese commit. Deja en `docs/perfiles-capturas/android-tareas` cuáles salieron y en qué paso se atoró cada una. Primera corrida en marcha.

@@ -51,7 +51,7 @@ TAREAS = {
     "operaciones": [
         ("Iniciar una actividad", iniciar("Revisar material")),
         ("Autorizar un viático", MODULO("Aprobaciones") + [("toca", r"^Autorizar Gasolina"), ("no", r"^Autorizar Gasolina")]),
-        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^AN-0001"), ("toca", r"^Aprobar"), ("no", r"^AN-0001 · Instalar")]),
+        ("Aprobar una evidencia", MODULO("Aprobaciones") + [("toca", r"^(AN-0001 · )?Instalar 4 cámaras"), ("toca", r"^Aprobar"), ("no", r"^(AN-0001 · )?Instalar 4 cámaras")]),
         ("Agregar al plan de mañana", MODULO("Supervisión") + [("toca", r"^Agregar al plan$|^Agregar$"), ("toca", r"^¿Quién lo hace\?$"), ("toca", r"^Marco Ruiz"), ("escribe", r"^¿Qué va a hacer\?$", "Probar enlaces"), ("toca", r"^Interna$"), ("abajo", r"^Agregar$"), ("ve", r"Probar enlaces")]),
         ("Dar de alta un cliente final", MODULO("Comercial") + [("toca", r"^Nuevo cliente final$"), ("escribe", r"^Nombre o razón social$", "Taller Roble"), ("abajo", r"^Guardar$"), ("ve", r"Taller Roble")]),
         ("Pedir una compra", COMPRA("Canaleta")),

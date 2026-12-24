@@ -464,7 +464,7 @@ struct PedirPrestamoView: View {
     var body: some View {
         NxSheet(
             title: "Pedir préstamo",
-            actionLabel: enviando ? "Enviando…" : "Pedir",
+            actionLabel: "Pedir préstamo",
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,
@@ -491,10 +491,10 @@ struct PedirPrestamoView: View {
 
     @ViewBuilder
     private var busqueda: some View {
-        NxSearchField(text: $consulta, placeholder: "Nombre, modelo, serie o código")
+        NxSearchField(text: $consulta, placeholder: "Buscar herramienta")
 
         if escrito.isEmpty {
-            Text("Escribe qué herramienta necesitas: solo salen las que están libres.")
+            Text("Escribe el nombre, el modelo o la serie. Solo salen las que están libres.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -563,7 +563,7 @@ struct PedirPrestamoView: View {
         }
 
         CampoDelineado(
-            etiqueta: "¿Para qué la necesitas?",
+            etiqueta: "¿Por qué la necesitas?",
             texto: $motivo,
             multilinea: true,
             minLineas: 2,

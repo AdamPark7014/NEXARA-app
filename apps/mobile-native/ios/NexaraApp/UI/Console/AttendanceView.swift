@@ -82,6 +82,8 @@ final class AttendanceVM: ObservableObject {
     @Published var myPunches: [AttendancePunch] = []
     @Published var daySummary: AttendanceDaySummary?
     @Published var mineError: String?
+    /// Ya se preguntó por la jornada (haya contestado o no). Antes de eso, «Sin entrada registrada» sería una suposición.
+    @Published private(set) var jornadaConsultada = false
     /// Mi falta justificada del día que se ve (solo se pregunta si no checé entrada).
     @Published var miJustificacion: AttendanceJustification?
     @Published var checkInLoading = false
@@ -382,6 +384,7 @@ final class AttendanceVM: ObservableObject {
     func loadMine() async {
         guard canRegisterSelf else { return }
         let fecha = dateString
+        defer { if fecha == dateString { jornadaConsultada = true } }
         do {
             current = try await ConsoleRepository.shared.attendanceCurrentItem()
             let punches = try await AsistenciasRepository.shared.myPunches(date: fecha)

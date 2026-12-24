@@ -323,7 +323,9 @@ struct InicioDirectorV2Contenido: View {
         if let equipo = modelo.equipoPorExcepcion {
             SeccionEquipo(
                 equipo: equipo,
-                cifras: modelo.cifrasDelDia.filter { $0.clave == "a-tiempo" || $0.clave == "indice" },
+                enJornada: InicioCeoRules.equipoHoy(modelo.equipo ?? []),
+                cifras: modelo.cifrasDelDia.filter { $0.clave == "a-tiempo" || $0.clave == "indice" }
+                    .sorted { $0.clave == "indice" && $1.clave != "indice" },
                 onPersona: onOpenPersona,
                 onVerTodos: onOpenActividades,
                 onChat: onOpenChat
@@ -873,7 +875,9 @@ private struct LineaDeConfirmacion: View {
 /// «2 necesitan atención» con su cara, su motivo y sus botones; los que van bien, juntos y chicos; «Ver a todos».
 private struct SeccionEquipo: View {
     let equipo: InicioV2Rules.EquipoExcepcion
-    /// «Actividades a tiempo» e «Índice del equipo» como filas arriba del grupo (antes, en «Hoy en NEXARA»).
+    /// Cuántos están en jornada: la primera fila de las cifras.
+    var enJornada: InicioCeoRules.EquipoHoy? = nil
+    /// «Índice del equipo» y «Actividades a tiempo», en su propio grupo arriba de la gente (igual que Android).
     var cifras: [InicioV2Rules.Cifra] = []
     let onPersona: (Int) -> Void
     let onVerTodos: () -> Void
@@ -897,24 +901,13 @@ private struct SeccionEquipo: View {
             .padding(.horizontal, 4)
             // Vidrio de la Fase 0 del Inicio premium (20-12). «Esperan tu aprobación» sigue lisa: sus filas se deslizan y
             // la acción de debajo no debe verse a través del vidrio.
-            NxAgrupada(vidrio: true) {
+            if enJornada != nil || !cifras.isEmpty { grupoDeCifras }
+            if hayGente { NxAgrupada(vidrio: true) {
                 // Una fila por quien va atrasado o sin nada (máximo 4; el resto, en «Ver a todos»). Quien no ha checado
                 // va junto en una fila de caras (Adam 21-12: 17 filas «Sin entrada» con su botón «Chat» era ruido).
                 let filas = InicioV2Rules.filasIndividuales(equipo)
                 let visibles = Array(filas.prefix(4))
                 let sinEntrada = InicioV2Rules.sinEntrada(equipo)
-                ForEach(Array(cifras.enumerated()), id: \.element.id) { indice, cifra in
-                    if indice > 0 { NxAgrupadaDivisor() }
-                    NxFilaMaqueta(
-                        .dibujo(cifra.clave == "indice" ? "desempeno" : "actividades"),
-                        titulo: cifra.etiqueta,
-                        subtitulo: cifra.pie
-                    ) {
-                        NxValorFila(valor: cifra.valor, color: cifra.clave == "a-tiempo" ? NxColors.successText : NxColors.fg)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                if !cifras.isEmpty && (!visibles.isEmpty || !equipo.vanBien.isEmpty || !sinEntrada.isEmpty) { NxAgrupadaDivisor() }
                 ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, excepcion in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaExcepcion(
@@ -945,10 +938,38 @@ private struct SeccionEquipo: View {
                     if !visibles.isEmpty || !sinEntrada.isEmpty { NxAgrupadaDivisor() }
                     FilaVanBien(personas: equipo.vanBien, onTocar: onVerTodos)
                 }
-            }
+            } }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-director-equipo")
+    }
+
+    private var hayGente: Bool { !equipo.excepciones.isEmpty || !equipo.vanBien.isEmpty }
+
+    private var grupoDeCifras: some View {
+        NxAgrupada(vidrio: true) {
+            if let enJornada {
+                NxFilaMaqueta(.dibujo("asistencia"), titulo: "En jornada", subtitulo: "Checaron entrada y siguen dentro") {
+                    NxValorFila(valor: "\(enJornada.enJornada)", nota: "de \(enJornada.total)")
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ForEach(Array(cifras.enumerated()), id: \.element.id) { indice, cifra in
+                if indice > 0 || enJornada != nil { NxAgrupadaDivisor() }
+                NxFilaMaqueta(
+                    .dibujo(cifra.clave == "indice" ? "desempeno" : "actividades"),
+                    titulo: cifra.etiqueta,
+                    subtitulo: cifra.pie
+                ) {
+                    NxValorFila(
+                        valor: cifra.valor,
+                        nota: cifra.clave == "indice" ? "de 100" : nil,
+                        color: cifra.clave == "a-tiempo" ? NxColors.successText : NxColors.fg
+                    )
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     /// «Chat» solo si quien conecta la pantalla sabe abrir un mensaje directo.

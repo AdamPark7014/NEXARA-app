@@ -74,9 +74,10 @@ struct VehiculosView: View {
         FlotillaRules.daDeAltaUnidades(esDireccion: esDireccion, permisos: session.currentUser?.permissions ?? [])
     }
 
-    /// La bandeja «Revisión» (daños de la IA e incidencias): solo con la captura guiada prendida y `vehicles.review`.
+    /// La bandeja «Revisión» (daños de la IA e incidencias): para quien tiene `vehicles.review`. Ahí caen también los
+    /// reportes de cualquiera, así que no depende de la captura guiada (igual que Android).
     private var muestraRevision: Bool {
-        capturaGuiadaActiva && RevisionVehiculosRules.puedeRevisar(session.currentUser)
+        RevisionVehiculosRules.puedeRevisar(session.currentUser)
     }
 
     var body: some View {
@@ -748,7 +749,7 @@ struct FilaDeVehiculo<Pie: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: NxSpacing.m) {
+            HStack(alignment: detalles.count > 1 ? .top : .center, spacing: NxSpacing.m) {
                 if conMosaico {
                     MosaicoDeVehiculo()
                 }
@@ -923,7 +924,11 @@ private struct DisponibleVehiculoRow: View {
     let onElegir: () -> Void
 
     private var detalle: String? {
-        FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: vehiculo.combustibleUltimoPct)
+        let datos = [
+            vehiculo.nombre.isEmpty ? nil : vehiculo.placas,
+            FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: vehiculo.combustibleUltimoPct),
+        ].compactMap { $0 }.filter { !$0.isEmpty }
+        return datos.isEmpty ? nil : datos.joined(separator: " · ")
     }
 
     /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
@@ -943,7 +948,7 @@ private struct DisponibleVehiculoRow: View {
     var body: some View {
         Button(action: onElegir) {
             FilaDeVehiculo(
-                titulo: vehiculo.titulo,
+                titulo: vehiculo.nombre.isEmpty ? vehiculo.titulo : vehiculo.nombre,
                 detalles: [detalle].compactMap { $0 },
                 chipTexto: chip?.texto,
                 chipTono: chip?.tono ?? .neutral,

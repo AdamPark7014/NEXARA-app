@@ -241,7 +241,7 @@ enum InicioRules {
     static func horaFila(_ a: MyActivityItem) -> String {
         if let hora = horaDe(a.fechaInicio) { return hora }
         if let dia = a.periodo?.dia { return "Día \(dia)" }
-        return "—"
+        return ""
     }
 
     /// Insignia de la pestaña Actividades: lo que falta por hacer.

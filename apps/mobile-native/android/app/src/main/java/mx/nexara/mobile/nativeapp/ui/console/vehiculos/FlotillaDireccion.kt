@@ -557,7 +557,7 @@ private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separa
     ).joinToString(" · ").ifBlank { null }
     NxFila(
         principal = FlotillaRules.nombre(v),
-        secundario = listOfNotNull(FlotillaRules.quienLoTrae(v), delMesTexto).joinToString("\n"),
+        secundario = listOfNotNull(FlotillaRules.quienLoTrae(v).takeIf { it != "Libre" || chip != "Disponible" }, delMesTexto).joinToString("\n"),
         fin = { NxStatusChip(chip, tono) },
         flecha = true,
         separador = separador,

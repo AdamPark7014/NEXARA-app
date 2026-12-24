@@ -329,7 +329,12 @@ fun InicioScreen(
                 item(key = "festivo") { FestivoDescansaContenido(festivos) }
             } else if (puedeChecar && attendanceVm != null && attendance != null) {
                 // Sin entrada, registrarla es lo primero; ya en jornada baja a «Tu día».
-                if (!direccionYaEntro && !conEntrada) item(key = "jornada") { jornadaHero?.invoke() }
+                // Recién abierta la app todavía no se sabe si ya entró: ni «Registrar entrada» ni «Sin entrada».
+                if (attendance.isLoading && !conEntrada) {
+                    item(key = "jornada-cargando") { NxSkeletonList(itemCount = 1, itemHeight = 72.dp) }
+                } else if (!direccionYaEntro && !conEntrada) {
+                    item(key = "jornada") { jornadaHero?.invoke() }
+                }
             } else if (festivo == FestivoRules.Estado.LABORA) {
                 festivos?.festivoHoy?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
             }

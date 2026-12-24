@@ -86,6 +86,7 @@ final class PerfilesUITests: XCTestCase {
                 let cancelar = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancelar", "Cerrar"])).firstMatch
                 if cancelar.exists, cancelar.isHittable { cancelar.tap(); Thread.sleep(forTimeInterval: 1) }
             }
+            guard app.state == .runningForeground else { avisos.append("\(cuenta): la app no quedó al frente en \(id)"); continue }
             app.swipeUp()
             capturar("\(nombre)-abajo")
         }
@@ -94,9 +95,9 @@ final class PerfilesUITests: XCTestCase {
     // MARK: - Sesión
 
     func abrir() {
-        app.terminate()
+        if app.state != .notRunning { app.terminate() }
         app.launch()
-        _ = app.wait(for: .runningForeground, timeout: 30)
+        if !app.wait(for: .runningForeground, timeout: 30) { app.activate() }
         Thread.sleep(forTimeInterval: 5)
         permitir()
     }
@@ -160,7 +161,7 @@ final class PerfilesUITests: XCTestCase {
         var vistos: [String] = []
         for e in todos.allElementsBoundByIndex {
             let id = e.identifier
-            let ajeno = ["modulos-editar", "modulos-elegir", "modulos-favorito-", "modulos-buscando", "modulos-vertiente-"].contains { id.hasPrefix($0) }
+            let ajeno = ["modulos-editar", "modulos-ayuda", "modulos-elegir", "modulos-favorito-", "modulos-buscando", "modulos-vertiente-"].contains { id.hasPrefix($0) }
             if !ajeno, !vistos.contains(id) { vistos.append(id) }
         }
         return vistos

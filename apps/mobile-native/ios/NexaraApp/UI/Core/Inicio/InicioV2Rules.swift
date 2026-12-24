@@ -290,7 +290,7 @@ enum InicioV2Rules {
                 clave: "indice",
                 etiqueta: "Índice del equipo",
                 valor: "\(indice)",
-                pie: desempeno.provisional ? "de 100 · pocos datos" : "de 100 · 7 días",
+                pie: desempeno.provisional ? "Últimos 7 días, con pocas entregas" : "Últimos 7 días",
                 comparacion: comparar(indice, previo)
             ))
         }

@@ -30,7 +30,11 @@ enum InicioCeoRules {
         guard !users.isEmpty else { return nil }
         let r = ActividadesEquipo.resumen(users)
         return EquipoHoy(
-            enJornada: max(0, r.total - r.sinEntrada),
+            // Quien checó entrada y no ha checado salida: la misma cuenta que Asistencia y que Android. Con la API vieja
+            // (sin la jornada de hoy) no hay cómo saberlo y se queda la cuenta de antes.
+            enJornada: users.allSatisfy(\.traeJornadaHoy)
+                ? users.filter { !($0.entradaHoyAt ?? "").isEmpty && ($0.salidaHoyAt ?? "").isEmpty }.count
+                : max(0, r.total - r.sinEntrada),
             total: r.total,
             trabajando: r.trabajando,
             sinActividad: r.sinActividad,

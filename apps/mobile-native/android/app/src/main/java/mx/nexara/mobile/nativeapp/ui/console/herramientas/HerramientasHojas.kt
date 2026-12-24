@@ -195,45 +195,48 @@ internal fun HojaPedirPrestamo(
             }
         }
 
-        DatePickerField(
-            label = "¿Cuándo la regresas?",
-            value = regresoTexto,
-            onValueChange = { regresoTexto = it },
-        )
-
-        SeccionDestinoGasto(
-            destino = destino,
-            onDestino = { destino = it },
-            eleccion = eleccion,
-            onEleccion = { eleccion = it },
-            foraneo = false,
-            onForaneo = {},
-            opciones = opcionesDestino,
-            error = null,
-            habilitado = !enviando,
-            conForaneo = false,
-            titulo = "¿Para qué es?",
-        )
-
-        NxFormTextField(
-            value = motivo,
-            onValueChange = { motivo = it.take(500) },
-            label = "¿Por qué la necesitas?",
-            singleLine = false,
-            minLines = 2,
-            imeAction = ImeAction.Done,
-        )
-
-        // Sin actividades abiertas no hay nada que elegir: es un préstamo suelto.
-        if (actividades.isNotEmpty()) {
-            PickerField(
-                label = "Actividad (opcional)",
-                value = actividad?.let(::textoActividad),
-                placeholder = "Sin actividad",
-                options = actividades,
-                optionText = ::textoActividad,
-                onPick = { actividad = it },
+        // Primero la pieza; lo demás se pregunta cuando ya hay una elegida (igual que iOS).
+        if (elegida != null) {
+            DatePickerField(
+                label = "¿Cuándo la regresas?",
+                value = regresoTexto,
+                onValueChange = { regresoTexto = it },
             )
+
+            SeccionDestinoGasto(
+                destino = destino,
+                onDestino = { destino = it },
+                eleccion = eleccion,
+                onEleccion = { eleccion = it },
+                foraneo = false,
+                onForaneo = {},
+                opciones = opcionesDestino,
+                error = null,
+                habilitado = !enviando,
+                conForaneo = false,
+                titulo = "¿Para qué es?",
+            )
+
+            NxFormTextField(
+                value = motivo,
+                onValueChange = { motivo = it.take(500) },
+                label = "¿Por qué la necesitas?",
+                singleLine = false,
+                minLines = 2,
+                imeAction = ImeAction.Done,
+            )
+
+            // Sin actividades abiertas no hay nada que elegir: es un préstamo suelto.
+            if (actividades.isNotEmpty()) {
+                PickerField(
+                    label = "Actividad (opcional)",
+                    value = actividad?.let(::textoActividad),
+                    placeholder = "Sin actividad",
+                    options = actividades,
+                    optionText = ::textoActividad,
+                    onPick = { actividad = it },
+                )
+            }
         }
 
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }

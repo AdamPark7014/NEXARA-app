@@ -155,23 +155,34 @@ struct ElegirEnMenu<Opciones: View>: View {
     let etiqueta: String
     let valor: String?
     let vacio: String
+    var fondoEtiqueta: Color = NxColors.elevada
     @ViewBuilder let opciones: () -> Opciones
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(etiqueta).font(NxType.labelLarge).foregroundStyle(NxColors.fg)
+        ZStack(alignment: .topLeading) {
             Menu(content: opciones) {
                 HStack {
-                    Text(valor ?? vacio).font(NxType.bodyMedium).foregroundStyle(valor == nil ? NxColors.muted : NxColors.fg).lineLimit(1)
+                    Text(valor ?? vacio).font(NxType.bodyLarge).foregroundStyle(valor == nil ? NxColors.muted : NxColors.fg).lineLimit(1)
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.up.chevron.down").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                 }
-                .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .overlay(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous).strokeBorder(NxColors.borderStrong, lineWidth: 1))
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .overlay(RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous).strokeBorder(NxColors.campo, lineWidth: 1))
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("\(etiqueta): \(valor ?? vacio)")
+            // La etiqueta va sobre el contorno, como en los demás campos.
+            Text(etiqueta)
+                .font(.system(size: 12))
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(1)
+                .padding(.horizontal, 4)
+                .background(fondoEtiqueta)
+                .padding(.leading, 12)
+                .offset(y: -8)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }

@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
@@ -66,6 +67,7 @@ import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMapaCentroVacio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
+import mx.nexara.mobile.nativeapp.ui.console.more.KpisEquipoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCentroPuebla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -527,13 +529,15 @@ private fun CifrasFilas(ceo: CeoInicio) {
     val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
     val equipo = InicioCeoRules.equipoHoy(ceo.equipo.orEmpty())
     val indice = desempeno?.indicePct
-    if (indice == null && equipo == null) return
+    val entregas = ceo.kpis?.equipo?.totales?.entregas
+    val aTiempo = KpisEquipoRules.pctATiempo(entregas)
+    if (indice == null && equipo == null && aTiempo == null) return
     val delta = InicioV2Rules.comparar(indice, anterior?.indicePct)
     NxGrupo(vidrio = true) {
         if (equipo != null) {
             NxFilaMaqueta(
                 titulo = "En jornada",
-                subtitulo = "de ${equipo.total} del equipo",
+                subtitulo = "Checaron entrada y siguen dentro",
                 izquierda = { NxIconoTintado("asistencia") },
                 derecha = { NxValorFila("${equipo.enJornada}", nota = "de ${equipo.total}") },
             )
@@ -542,10 +546,19 @@ private fun CifrasFilas(ceo: CeoInicio) {
             if (equipo != null) HorizontalDivider(Modifier.padding(start = 16.dp), color = c.borderSubtle, thickness = 0.5.dp)
             NxFilaMaqueta(
                 titulo = "Índice del equipo",
-                subtitulo = delta?.texto ?: (if (desempeno.provisional) "de 100 · pocas entregas" else "de 100 · 7 días"),
+                subtitulo = delta?.texto ?: (if (desempeno.provisional) "Últimos 7 días, con pocas entregas" else "Últimos 7 días"),
                 colorSubtitulo = when (delta?.sube) { true -> c.successText; false -> c.dangerText; null -> c.muted },
                 izquierda = { NxIconoTintado("desempeno") },
                 derecha = { NxValorFila("$indice", nota = "de 100") },
+            )
+        }
+        if (aTiempo != null && entregas != null) {
+            if (equipo != null || indice != null) HorizontalDivider(Modifier.padding(start = 16.dp), color = c.borderSubtle, thickness = 0.5.dp)
+            NxFilaMaqueta(
+                titulo = "Actividades a tiempo",
+                subtitulo = "${entregas.aTiempo ?: 0} de ${entregas.medidas ?: 0} a tiempo",
+                izquierda = { NxIconoTintado("actividades") },
+                derecha = { NxValorFila("${aTiempo.roundToInt()} %", color = c.successText) },
             )
         }
     }

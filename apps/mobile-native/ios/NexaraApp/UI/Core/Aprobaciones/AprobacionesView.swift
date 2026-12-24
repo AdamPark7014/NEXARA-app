@@ -356,7 +356,7 @@ private struct SeccionEvidencias: View {
                     NxFila(
                         titulo: BandejaRules.titulo(r),
                         subtitulo: Self.sinVacio(
-                            [BandejaRules.lineaPrevia(r), Self.sinVacio(BandejaRules.detalle(r, ahora: ahora))]
+                            [BandejaRules.lineaPrevia(r), Self.sinVacio(EnEsperaRevision.detalle(r, ahora: ahora))]
                                 .compactMap { $0 }
                                 .joined(separator: "\n")
                         ),

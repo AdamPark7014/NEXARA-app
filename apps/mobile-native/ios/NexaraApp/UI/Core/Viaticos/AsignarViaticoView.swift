@@ -144,8 +144,12 @@ struct AsignarViaticoView: View {
             .disabled(enviando)
         } else {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
+                Text(elegidas.count > 1 ? "¿A quién? · \(elegidas.count) personas" : "¿A quién?")
+                    .font(NxV2Type.seccion)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
                 NxSearchField(text: $consulta, placeholder: "Buscar persona")
-                NxFormGroup(header: "¿A quién?") {
+                NxFormGroup {
                     let coinciden = AsignarViaticoRules.filtrar(personas, consulta: consulta)
                     if cargandoPersonas {
                         NxSkeletonList(itemCount: 3, itemHeight: 40)
@@ -169,9 +173,10 @@ struct AsignarViaticoView: View {
                                 onClick: { elegidas = AsignarViaticoRules.alternar(elegidas, persona.id) },
                                 leading: { NxAvatar(nombre: persona.nombre, url: nil, size: 36, estilo: .persona) },
                                 trailing: {
-                                    Image(systemName: elegidas.contains(persona.id) ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 20, weight: .regular))
-                                        .foregroundStyle(elegidas.contains(persona.id) ? NxColors.brandText : NxColors.muted)
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 17, weight: .semibold))
+                                        .foregroundStyle(NxColors.brandText)
+                                        .opacity(elegidas.contains(persona.id) ? 1 : 0)
                                         .accessibilityLabel(elegidas.contains(persona.id) ? "Elegida" : "Sin elegir")
                                 }
                             )

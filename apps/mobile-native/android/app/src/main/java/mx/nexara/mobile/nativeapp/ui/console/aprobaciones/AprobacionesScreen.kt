@@ -528,7 +528,8 @@ private fun SeccionEvidencias(
         NxGrupo {
             aLaVista.forEachIndexed { i, r ->
                 NxFila(
-                    principal = EnEsperaRevision.titulo(r),
+                    // Sin el folio «AN-…»: para decidir importa qué es; el folio está en la actividad.
+                    principal = r.titulo?.takeIf { it.isNotBlank() } ?: EnEsperaRevision.titulo(r),
                     secundario = listOfNotNull(BandejaRules.lineaPrevia(r), EnEsperaRevision.detalle(r, ahora))
                         .filter { it.isNotBlank() }
                         .joinToString("\n"),

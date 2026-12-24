@@ -121,6 +121,9 @@ struct InicioView: View {
                 let festivo = festivoDeHoy
                 if festivo == .descansa, let festivos = store.festivos {
                     FestivoDescansaContenido(festivos: festivos)
+                } else if muestraJornada && !jornadaSabida {
+                    // Recién abierta la app todavía no se sabe si ya entró: ni «Registrar entrada» ni «Sin entrada».
+                    NxSkeletonList(itemCount: 1, itemHeight: 72)
                 } else if muestraJornada && sinEntrada {
                     // Sin entrada, registrarla es lo primero. Ya en jornada baja a «Tu día»; dirección no ve su propia fila
                     // en Inicio (se checa y se termina en Asistencia): su Inicio es del equipo.
@@ -257,6 +260,8 @@ struct InicioView: View {
     }
 
     private var sinEntrada: Bool { !attendance.hasEntryToday && !attendance.isOpen }
+    /// Ya se sabe si hoy hay entrada: o contestó el servidor, o ya se ve la checada.
+    private var jornadaSabida: Bool { attendance.jornadaConsultada || !sinEntrada }
 
     /// «1 de 5 actividades hechas»; `nil` si hoy no hay ninguna.
     private var metaDeHoy: (hechas: Int, total: Int)? {

@@ -603,7 +603,7 @@ object HerramientasRules {
             "pregunta a quien opera el almacén: él las da de alta, y la que buscas puede estar prestada.",
     )
 
-    const val AYUDA_BUSQUEDA = "Escribe el nombre, el modelo o la serie."
+    const val AYUDA_BUSQUEDA = "Escribe el nombre, el modelo o la serie. Solo salen las que están libres."
 
     fun vacioInventario(perfil: Perfil): Vacio = Vacio(
         titulo = "Todavía no hay herramientas",
