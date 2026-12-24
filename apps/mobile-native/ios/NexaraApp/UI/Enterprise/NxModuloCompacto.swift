@@ -29,6 +29,7 @@ enum NxModuloCompacto {
         // con ícono que ningún otro módulo usaba.
         CoreExtraModule.almacen.rawValue,
         CoreExtraModule.aprobaciones.rawValue,
+        CoreExtraModule.facturas.rawValue,
     ]
 
     static func usaTituloGrande(_ clave: String) -> Bool { conTituloGrande.contains(clave) }

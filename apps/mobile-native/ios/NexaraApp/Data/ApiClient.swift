@@ -283,6 +283,8 @@ final class ApiClient {
         if path.hasPrefix("proyectos/") { return true }
         // «Corregir» de cada módulo: la API decide en el momento si todavía se puede (Android `SOLO_EN_LINEA`).
         if path.hasPrefix("correcciones/") { return true }
+        // Facturación: timbrar, cancelar o cobrar encolado podría repetirse o llegar tarde ante el SAT.
+        if path == "accounting/invoices" || path.hasPrefix("accounting/invoices/") { return true }
         // Mover el paso atrás con fotos encoladas las dejaría en el paso equivocado.
         if path.hasSuffix("/volver-paso") { return true }
         // Aplicar un formato necesita la respuesta: dice cuáles actividades quedaron.
@@ -400,6 +402,11 @@ final class ApiClient {
         path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" || path == "cotizaciones/interpretar"
             // Enviar una cotización por correo arma el PDF y manda el correo antes de contestar.
             || (path.hasPrefix("cotizaciones/") && path.hasSuffix("/send"))
+    }
+
+    static func esperaAlSat(path: String, method: String) -> Bool {
+        guard path.hasPrefix("accounting/invoices") else { return false }
+        return method.uppercased() != "GET" || path.hasSuffix("/sat-status") || path.hasSuffix("/pac-conexion")
     }
 
     /// Ruta de la petición sin el prefijo del API (`/api`), en minúsculas y sin barras en los bordes.
@@ -563,6 +570,8 @@ final class ApiClient {
         var req = req
         // Un dictado largo tarda más de 30 s en transcribirse e interpretarse (Android usa 60 s).
         if Self.esConsultaDeVoz(path: relativePath(of: req)) { req.timeoutInterval = 60 }
+        // Timbrar, cancelar o preguntarle al SAT espera al proveedor: el servidor corta a los 45 s por llamada.
+        if Self.esperaAlSat(path: relativePath(of: req), method: req.httpMethod ?? "GET") { req.timeoutInterval = 100 }
         if DemoMode.isActive {
             return try await demoResponse(for: req)
         }

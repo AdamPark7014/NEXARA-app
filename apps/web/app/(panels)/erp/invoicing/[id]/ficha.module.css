@@ -95,6 +95,7 @@
 .pagoAccion {
   grid-area: accion;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
 }
 
@@ -108,7 +109,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "info monto"
-      "fecha accion";
+      "fecha fecha"
+      "accion accion";
   }
 }
 

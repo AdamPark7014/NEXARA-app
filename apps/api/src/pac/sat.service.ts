@@ -14,11 +14,15 @@ import { leerEfirma, MENSAJE_FALTA_EFIRMA } from './descarga-masiva/credencial-e
  * la e.firma (EFIRMA_CER_BASE64 / EFIRMA_KEY_BASE64 / EFIRMA_KEY_PASSWORD).
  */
 
+const SAT_CONSULTA_CFDI = 'https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc';
+
 export interface RfcValidationResult {
   rfc: string;
   valid: boolean;
   type: 'MORAL' | 'FISICA' | 'GENERICO' | 'EXTRANJERO' | 'UNKNOWN';
   errors: string[];
+  /** Los errores en una frase: lo que enseñan las pantallas. */
+  reason?: string;
 }
 
 export interface CfdiStatusResult {
@@ -323,11 +327,11 @@ export class SatService {
       errors.push('Dígito verificador del RFC incorrecto');
     }
 
-    return { rfc: normalized, valid: errors.length === 0, type, errors };
+    return { rfc: normalized, valid: errors.length === 0, type, errors, reason: errors.join('; ') || undefined };
   }
 
   /**
-   * Consulta el estatus de un CFDI en el SAT (API REST pública).
+   * Consulta el estatus de un CFDI en el SAT (servicio público, SOAP: con `GET` y JSON no contesta).
    * Requiere: UUID, RFC emisor, RFC receptor, total.
    */
   async queryCfdiStatus(params: {
@@ -343,34 +347,39 @@ export class SatService {
       ? params.total.toFixed(6).replace(/\.?0+$/, '')
       : String(params.total);
 
-    const expression = [
-      `?re=${encodeURIComponent(rfcEmisor)}`,
-      `&rr=${encodeURIComponent(rfcReceptor)}`,
-      `&tt=${encodeURIComponent(total)}`,
-      `&id=${encodeURIComponent(uuid)}`,
-    ].join('');
-
-    const url = `https://consultaqr.facturaelectronica.sat.gob.mx/ConsultaCFDIService.svc/Consulta?${expression}`;
+    // En la expresión, el «&» de un RFC va como entidad; todo viaja en CDATA.
+    const rfc = (t: string) => t.replace(/&/g, '&amp;');
+    const expresion = `?re=${rfc(rfcEmisor)}&rr=${rfc(rfcReceptor)}&tt=${total}&id=${uuid}`;
 
     try {
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
+      const response = await fetch(SAT_CONSULTA_CFDI, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/xml; charset=utf-8',
+          SOAPAction: '"http://tempuri.org/IConsultaCFDIService/Consulta"',
+        },
+        body:
+          '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tem="http://tempuri.org/">' +
+          `<soapenv:Body><tem:Consulta><tem:expresionImpresa><![CDATA[${expresion}]]></tem:expresionImpresa></tem:Consulta></soapenv:Body>` +
+          '</soapenv:Envelope>',
+        signal: AbortSignal.timeout(20_000),
       });
       if (!response.ok) {
         throw new Error(`SAT respondió ${response.status}`);
       }
-      const data: any = await response.json();
+      const xml = await response.text();
+      const dato = (nombre: string) =>
+        new RegExp(`<(?:\\w+:)?${nombre}(?:\\s[^>]*)?>([^<]*)<`).exec(xml)?.[1]?.trim() ?? '';
       return {
         uuid,
         rfcEmisor,
         rfcReceptor,
         total,
-        estado: data?.Estado || data?.estado || 'Desconocido',
-        esCancelable: data?.EsCancelable || data?.esCancelable || '',
-        estatusCancelacion: data?.EstatusCancelacion || data?.estatusCancelacion || '',
-        codigoEstatus: data?.CodigoEstatus || data?.codigoEstatus || '',
-        raw: JSON.stringify(data),
+        estado: dato('Estado') || 'Desconocido',
+        esCancelable: dato('EsCancelable'),
+        estatusCancelacion: dato('EstatusCancelacion'),
+        codigoEstatus: dato('CodigoEstatus'),
+        raw: xml,
       };
     } catch (err) {
       this.logger.warn(`Consulta SAT falló para ${uuid}: ${(err as Error).message}`);

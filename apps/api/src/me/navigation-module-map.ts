@@ -29,6 +29,7 @@ export const CORE_EXTRA_MODULES: ReadonlyArray<{ key: string; url: string }> = [
   // Aparecen aquí para que `me/navigation` los nombre y el teléfono sepa cuáles
   // puede abrir; que además tengan pantalla nativa es cosa de la app.
   { key: 'erp-gastos', url: '/erp/finance/expenses' },
+  { key: 'invoicing', url: '/erp/invoicing' },
   { key: 'erp-aprobaciones', url: '/erp/approvals' },
   { key: 'erp-pagos-empleados', url: '/erp/finance/employee-payments' },
   { key: 'erp-documentos', url: '/erp/documentos' },

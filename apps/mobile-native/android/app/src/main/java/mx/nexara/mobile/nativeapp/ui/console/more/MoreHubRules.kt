@@ -25,7 +25,7 @@ object MoreHubRules {
         CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO, CoreExtraModule.VENTAS, CoreExtraModule.DOCUMENTOS -> Seccion.CLIENTES_OBRA
         CoreExtraModule.APROBACIONES, CoreExtraModule.SUPERVISION, CoreExtraModule.KPIS_EQUIPO -> Seccion.EQUIPO
         CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.REUNIONES -> Seccion.RECURSOS
-        CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
+        CoreExtraModule.FACTURAS, CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
         CoreExtraModule.CONTROL, CoreExtraModule.USUARIOS -> Seccion.DIRECCION
     }
 
@@ -69,6 +69,7 @@ object MoreHubRules {
         CoreExtraModule.GASTOS ->
             if (rol.direccion) "Por aprobar y por pagar" else "Captura y aprobación"
         CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
+        CoreExtraModule.FACTURAS -> "Timbra, cobra y manda el PDF"
         CoreExtraModule.VIATICOS ->
             if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba tus viáticos"
         CoreExtraModule.CONTROL -> "Lo que espera tu aprobación"

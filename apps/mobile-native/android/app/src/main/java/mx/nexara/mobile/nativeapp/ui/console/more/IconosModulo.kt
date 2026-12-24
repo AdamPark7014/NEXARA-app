@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.RequestQuote
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Tune
@@ -46,6 +47,7 @@ object IconosModulo {
     val Servicios: ImageVector get() = Icons.Outlined.SupportAgent
     val Operativo: ImageVector get() = Icons.Outlined.TaskAlt
     val Ventas: ImageVector get() = Icons.AutoMirrored.Outlined.TrendingUp
+    val Facturas: ImageVector get() = Icons.Outlined.Receipt
     val Documentos: ImageVector get() = Icons.Outlined.Description
 
     fun de(modulo: CoreExtraModule): ImageVector = when (modulo) {
@@ -59,6 +61,7 @@ object IconosModulo {
         CoreExtraModule.GASTOS -> Gastos
         CoreExtraModule.APROBACIONES -> Aprobaciones
         CoreExtraModule.SUPERVISION -> Supervision
+        CoreExtraModule.FACTURAS -> Facturas
         CoreExtraModule.PAGOS_EMPLEADOS -> Nomina
         CoreExtraModule.CONTROL -> Control
         CoreExtraModule.REUNIONES -> Reuniones

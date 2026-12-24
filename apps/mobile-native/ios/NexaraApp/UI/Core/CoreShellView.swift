@@ -12,6 +12,8 @@ private enum CoreShellOverlay: Identifiable {
     /// Un viático concreto: el aviso trae su id y hay que abrir ÉSE, no la lista.
     case viatico(id: Int)
     case proyecto(id: Int)
+    /// Una factura (`/erp/invoicing/:id`): la liga del chat abre ÉSA.
+    case factura(id: Int)
     /// Clientes dejó de ser pestaña (v2): `/erp/clientes/:id` y `?sector=` se abren encima.
     case clientes(id: Int?, sector: String?)
     /// Mi perfil dejó de ser pestaña (v2): su enlace se abre encima.
@@ -32,6 +34,7 @@ private enum CoreShellOverlay: Identifiable {
         case .extra(let module): return "extra-\(module.rawValue)"
         case .viatico(let id): return "viatico-\(id)"
         case .proyecto(let id): return "proyecto-\(id)"
+        case .factura(let id): return "factura-\(id)"
         case .clientes(let id, let sector): return "clientes-\(id ?? 0)-\(sector ?? "")"
         case .perfil: return "perfil"
         case .reciboNomina(let id): return "recibo-nomina-\(id)"
@@ -496,6 +499,14 @@ struct CoreShellView: View {
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
             }
+        case .factura(let id):
+            NavigationStack {
+                FacturasView(abrirId: id)
+                    .nxBrandNavBar(title: CoreExtraModule.facturas.title, modulo: CoreExtraModule.facturas.rawValue)
+                    .toolbar { closeItem }
+                    // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
+                    .navigationBarBackButtonHidden(true)
+            }
         case .viatico(let id):
             NavigationStack {
                 ViaticosView(abrirId: id)
@@ -639,6 +650,8 @@ struct CoreShellView: View {
             } else if extra == .proyectos, let id = link.entityId, id > 0 {
                 // Igual con un proyecto: va primero y marcado en su lista.
                 present(.proyecto(id: Int(id)))
+            } else if extra == .facturas, let id = link.entityId, id > 0 {
+                present(.factura(id: Int(id)))
             } else {
                 present(.extra(extra))
             }

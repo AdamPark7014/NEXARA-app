@@ -196,6 +196,10 @@ class ChatLigasTest {
             assertEquals(CoreKeys.COTIZACIONES, it.key)
             assertEquals(12L, it.entityId)
         }
+        app("/erp/invoicing/9").let {
+            assertEquals(CoreKeys.FACTURAS, it.key)
+            assertEquals(9L, it.entityId)
+        }
         app("/erp/clientes/5").let {
             assertEquals(CoreKeys.CLIENTS, it.key)
             assertEquals(5L, it.entityId)
@@ -227,8 +231,7 @@ class ChatLigasTest {
     }
 
     @Test
-    fun `facturas y rutas que la app no tiene van a la web, nunca a Inicio`() {
-        assertEquals("https://app.nexara.com.mx/erp/invoicing/9", web("/erp/invoicing/9"))
+    fun `las rutas que la app no tiene van a la web, nunca a Inicio`() {
         assertEquals("https://app.nexara.com.mx/erp/dashboard", web("/erp/dashboard"))
         // La casa de Core de verdad sigue abriéndose en la app.
         assertEquals(DeepLinkParser.CORE_HOME, app("/erp/actividades"))

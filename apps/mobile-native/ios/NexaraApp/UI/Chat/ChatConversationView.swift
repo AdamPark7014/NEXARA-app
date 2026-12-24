@@ -1422,7 +1422,7 @@ struct ChatThreadSheet: View {
 
 /// Ligas dentro de los mensajes y en sus tarjetas (Android `openChatEntityLink`).
 /// Cada una va a lo más cercano que tenga la app (`ChatLigas.destino`): su ficha,
-/// su sección o, si la app no tiene esa pantalla (facturas, la asistencia de otra
+/// su sección o, si la app no tiene esa pantalla (la asistencia de otra
 /// persona), la misma ruta en la web del panel. Las menciones de persona y las URL
 /// externas no hacen nada, como antes.
 enum ChatLinks {

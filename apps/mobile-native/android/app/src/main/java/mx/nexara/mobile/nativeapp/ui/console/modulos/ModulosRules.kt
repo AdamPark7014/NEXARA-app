@@ -56,6 +56,8 @@ object ModulosRules {
         extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -18.0),
         extra(CoreExtraModule.VEHICULOS, NxFamiliaModulo.RECURSOS, 14.0),
         extra(CoreExtraModule.REUNIONES, NxFamiliaModulo.RECURSOS, 36.0),
+        // Violeta: hueco con ΔE ≥ 0.03 de todas las demás (NxTintasTest).
+        extra(CoreExtraModule.FACTURAS, NxFamiliaModulo.DINERO, -19.0),
         extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, 14.0),
         extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, -8.0),
         extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, -30.0),

@@ -309,11 +309,11 @@ object ChatLigas {
      * Destino de una ruta interna (`/erp/…`) dentro de la app, o la web cuando la app no tiene esa
      * pantalla. Nunca deja a nadie en Inicio sin explicación:
      *
-     * - actividad, evidencia, cotización, cliente y viático abren su ficha;
+     * - actividad, evidencia, cotización, factura, cliente y viático abren su ficha;
      * - recibo de nómina abre el recibo (su detalle en la app);
      * - proyecto abre Proyectos (la app no tiene ficha de proyecto);
-     * - asistencia propia abre Asistencias; la de otra persona y las facturas, que la app no tiene,
-     *   se abren en la web del panel con la misma ruta;
+     * - asistencia propia abre Asistencias; la de otra persona, que la app no tiene,
+     *   se abre en la web del panel con la misma ruta;
      * - cualquier otra ruta que la app no conoce también va a la web.
      *
      * `null` si no es una ruta interna (persona `user:`, URL externa).
@@ -331,7 +331,6 @@ object ChatLigas {
                     web() ?: DestinoLiga.EnApp(DeepLinkDestination.Module(PanelId.ERP, CoreKeys.ATTENDANCE))
                 }
             }
-            TipoLiga.FACTURA -> return web()
             else -> Unit
         }
         val destino = DeepLinkParser.parseWebPath(limpio) ?: return web()

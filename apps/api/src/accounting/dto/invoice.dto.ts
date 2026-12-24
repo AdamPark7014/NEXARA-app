@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -9,6 +10,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
   MinLength,
   ValidateNested,
@@ -295,7 +297,41 @@ export class CancelInvoiceDto {
   substitutionUuid?: string;
 }
 
+export class CancelComplementDto {
+  @IsOptional()
+  @IsString()
+  cancelReason?: string;
+
+  @IsOptional()
+  @IsString()
+  substitutionUuid?: string;
+}
+
+/** Enviar la factura o el complemento por correo. Sin correo se usa el de facturación del cliente. */
+export class EnviarFacturaDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  email?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  cc?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  mensaje?: string;
+}
+
 export class CreateCreditNoteDto {
+  /** Cómo se le regresa al cliente («03», «15»…). Sin ella, la de la factura o 15 · Condonación. */
+  @IsOptional()
+  @IsString()
+  satPaymentForm?: string;
+
   @IsOptional()
   @IsString()
   reason?: string;

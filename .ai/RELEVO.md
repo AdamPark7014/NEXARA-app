@@ -19,6 +19,17 @@
   Quien pide aparta con fecha cualquier unidad, aunque hoy ande afuera, con actividad opcional; ve de quién espera firma y por qué se rechazó; suelta lo que ya no ocupa, pide más tiempo y reporta golpe, falla o multa con hasta seis fotos. Quien gestiona (`vehicles.review`) ve «Prestados»: quién trae cada unidad y hasta cuándo, presta sin solicitud, extiende o dice que no, cancela lo que nadie recogió y registra salida o regreso por la persona. Nada de esto se encola sin señal. Convive con «Corregir».
   Pruebas: reglas en Kotlin 15 de 15 y en Swift 11 de 11, con los mismos casos. Necesita la API de ccf0a62f en el servidor.
   Web y API: no cambian. Android e iOS: hecho, falta compilar en CI y capturas.
+- **24-12-2026 03:20 México (24-12 09:20 UTC) · claude-code (nube, hilo «Profesionalizar contabilidad de Core») · Facturación completa con Facturama en web, API, Android e iPhone. En main, SIN desplegar. Lleva migración: `20261224081140_facturas_envio_y_cancelacion` (solo agrega columnas vacías y amplía una).**
+  Adam: «genera toda la integración y luego vemos el tema de la API», y que las apps queden homologadas. No se timbró nada real.
+  - Ciclo completo: crear y editar borrador, timbrar, retomar un timbrado a medias sin duplicar, cobrar, complemento de pago (timbrar, mandar, cancelar), nota de crédito, cancelar con los cuatro motivos, enviar PDF y XML por correo, series y estado en el SAT.
+  - Si el SAT pide la aceptación del cliente, la factura sigue vigente («Cancelación en espera») hasta que conteste; se revisa sola a las 8:30 (cron `cancelaciones-pendientes`).
+  - `GET accounting/invoices/pac-conexion` dice si Facturama contesta y qué falta; las pantallas lo enseñan antes de timbrar. Las fallas del proveedor y del correo salen como 503 con el motivo.
+  - Falla corregida: la consulta al SAT iba por `GET` con JSON y siempre daba error; ahora va por SOAP. Falta confirmarla con la primera factura real.
+  - Apps: módulo «Facturación» en Dinero, para los mismos puestos que la web (Tere y Liz no). Nada fiscal se encola sin señal.
+  - Pruebas: `pac/facturama-simulado.testing.ts` levanta un Facturama falso y el recorrido corre contra Postgres (`accounting/facturas/facturas.base.spec.ts`); web recorrida en navegador; reglas de Android probadas en JVM. Las pantallas de las dos apps compilan en CI.
+  - No se soporta y se avisa: factura global, clientes extranjeros, IEPS, pago en otra moneda que la de su factura.
+  - Falta: que Facturama acepte la cuenta (responde 401), crear series A y P, primera factura real con el OK de Adam. Guía: `docs/CFDI-GO-LIVE.md`.
+  - Web: hecho. API: hecho. Android: hecho. iOS: hecho. Falta: capturas de las dos apps.
 - **24-12-2026 03:42 México (24-12 09:42 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir»: lo que había quedado fuera. En main, SIN desplegar. Sin migración nueva.**
   - Comida que nunca se registró: con entrada ese día, la persona la pide con sus dos horas y su jefe la pone directo («Poner comida» en el equipo). Va sin foto, con motivo y bitácora; a destiempo queda aprobada por quien la puso.
   - Horas extra ya decididas: su jefe o dirección las regresa a pendiente con motivo. Nadie las suyas, ni Recursos Humanos sin ser su jefe. Si ya se pagó o la semana está cerrada, no se mueve y lo dice. En la web, lo decidido ya no se cambia de un toque sin motivo: pasa por «Corregir».
