@@ -4,12 +4,14 @@ Nuevo proyecto
 Cancelar
 Colegio Montebello
 Cliente
+Tipo de proyecto: Elige el tipo
 Red del auditorio
 Nombre del proyecto
 Seleccionar fecha
 Empieza
 Seleccionar fecha
 Termina
+Quién lo lleva: Diego Santillán
 Descripción (opcional)
 Número de sitios (opcional)
 Elige el tipo de proyecto.

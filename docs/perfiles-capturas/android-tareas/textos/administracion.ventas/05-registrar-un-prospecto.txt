@@ -2,10 +2,13 @@ Clientes
 1
 Ventas
 Prospectos
-Nadie esperando
-Quien escriba por el sitio o llegue por la empresa aparece aquí hasta que se atiende.
+Abiertas
+Ver terminadas
+Sin ventas abiertas
+Una venta suelta a un cliente final, aunque sea una computadora.
 Volver
 Comercial
+Nueva venta
 En curso: Cotizar accesos del Colegio Montebello, llevas 2 minutos. Toca para abrir.
 Cotizar accesos del Colegio Montebello
 Pausar

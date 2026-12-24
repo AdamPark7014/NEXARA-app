@@ -7,6 +7,9 @@ Elegir foto
 Nombre completo
 Correo
 Teléfono
+Tipo de usuario: Elige el tipo
+Área: La del tipo de usuario
+Jefe directo: Tú
 Número de empleado (opcional)
 Escribe el nombre completo
 Crear cuenta

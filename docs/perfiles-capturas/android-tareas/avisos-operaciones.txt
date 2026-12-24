@@ -6,8 +6,8 @@ LISTA     operaciones · Dar de alta un cliente final
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
-ATORADA   operaciones · Dar de alta un cliente de servicio · paso 3 de 6: ('toca', '^Nuevo cliente$')
-ATORADA   operaciones · Levantar un ticket · paso 3 de 8: ('toca', '^Hotel Mirador')
+LISTA     operaciones · Dar de alta un cliente de servicio
+LISTA     operaciones · Levantar un ticket
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

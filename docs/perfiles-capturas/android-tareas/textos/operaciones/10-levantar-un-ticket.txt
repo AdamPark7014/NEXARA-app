@@ -1,24 +1,14 @@
-Míos
-Abiertos
-Terminados
-Clientes
-Buscar
-No tienes tickets abiertos
-Cuando te asignen uno, aparece aquí.
-Volver
-Servicios
-Nuevo ticket
-En curso: Revisar material de la semana, llevas 6 minutos. Toca para abrir.
-Revisar material de la semana
-Pausar
-Inicio
-Inicio
-Actividades, 1 pendientes
-1
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+Cerrar hoja
+Controlador de arrastre
+No graba la camara 3
+HMI-0001 · Hotel Mirador
+Sin asignar
+Asignar
+Pedir viático
+Cancelar ticket
+Fotos
+Antes
+Sin foto
+Tomar foto
+Después
+Tomar foto

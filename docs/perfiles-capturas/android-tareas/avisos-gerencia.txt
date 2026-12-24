@@ -1,7 +1,7 @@
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
-ATORADA   gerencia · Llegar a corregir la asistencia de alguien · paso 2 de 4: ('toca', '^Pablo Nieto')
+LISTA     gerencia · Llegar a corregir la asistencia de alguien
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

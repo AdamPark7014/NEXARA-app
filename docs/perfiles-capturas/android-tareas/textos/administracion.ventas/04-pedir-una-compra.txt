@@ -14,7 +14,7 @@ Sin existencias
 Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
 Volver
 Almacén
-En curso: Cotizar accesos del Colegio Montebello, llevas 1 minutos. Toca para abrir.
+En curso: Cotizar accesos del Colegio Montebello, llevas 2 minutos. Toca para abrir.
 Cotizar accesos del Colegio Montebello
 Pausar
 Inicio
