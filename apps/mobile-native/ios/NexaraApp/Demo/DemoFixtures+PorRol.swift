@@ -691,6 +691,9 @@ extension DemoStore {
     func routePagosPorRol(method: String, parts: [String], query: [String: String] = [:], body: Data?) -> DemoRespuesta {
         porRolAsegurar()
         let estado = PorRolDemoEstado.shared
+        if parts.count >= 2, parts[1] == "control-semanal", let r = routeControlSemana(method: method, parts: parts, query: query, body: body) {
+            return r
+        }
         if parts.count >= 3, parts[1] == "control-semanal" {
             return porRolPagoSemanal(method: method, subruta: parts[2], query: query, body: body)
         }
@@ -839,7 +842,7 @@ extension DemoStore {
             return PagoSemanaDemo(
                 userId: fila.id,
                 sugerido: fila.sugerido + vaiven,
-                ajuste: fila.ajuste,
+                ajuste: fila.ajuste + controlSemanaAjuste(lunes: lunes, userId: fila.id),
                 avance: avance,
                 extraPendienteMin: semanas > 0 ? 0 : fila.extra,
                 motivoAjuste: fila.motivo

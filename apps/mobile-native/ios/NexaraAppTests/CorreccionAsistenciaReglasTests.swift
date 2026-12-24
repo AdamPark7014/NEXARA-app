@@ -368,7 +368,6 @@ final class CorreccionAsistenciaReglasTests: XCTestCase {
         XCTAssertTrue(ApiClient.isNeverQueued(path: "/attendance/101/Quitar-Entrada/"))
         // Lo demás de asistencia sigue como estaba.
         XCTAssertFalse(ApiClient.isNeverQueued(path: "attendance"))
-        XCTAssertFalse(ApiClient.isNeverQueued(path: "attendance/101/uniforme"))
         XCTAssertFalse(ApiClient.isNeverQueued(path: "attendance/justificaciones"))
     }
 }

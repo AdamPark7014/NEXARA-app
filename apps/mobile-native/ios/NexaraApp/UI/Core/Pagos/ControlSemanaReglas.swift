@@ -1,0 +1,118 @@
+import Foundation
+
+/// Textos y candados de «Control de la semana». El dinero lo calcula el servidor. Espejo de `ControlSemanaRules.kt`.
+enum ControlSemanaReglas {
+    /// Los mismos que acepta el servidor.
+    static let lugares = ["Oficina", "Foráneo", "Descanso", "Guardia", "Vacaciones", "Permiso", "Falta justificada", "Falta"]
+
+    static func centavos(_ v: Double?) -> Int { Int(((v ?? 0) * 100).rounded()) }
+
+    static func cerrada(_ c: ControlSemana) -> Bool { (c.semana?.estado ?? "").uppercased().hasPrefix("CERRAD") }
+
+    static func estado(_ c: ControlSemana) -> String {
+        if cerrada(c) { return c.semana?.cerradaPor?.nombre.map { "Cerrada por \($0)" } ?? "Semana cerrada" }
+        guard let quien = c.semana?.reabiertaPor?.nombre else { return "Abierta: todavía se puede corregir" }
+        let motivo = c.semana?.reabiertaMotivo ?? ""
+        return motivo.isEmpty ? "Reabierta por \(quien)" : "Reabierta por \(quien): \(motivo)"
+    }
+
+    static func tiempo(_ horas: Double?) -> String {
+        let min = Int(((horas ?? 0) * 60).rounded())
+        let h = min / 60
+        let m = min % 60
+        if h == 0 { return "\(m) min" }
+        return m == 0 ? "\(h) h" : "\(h) h \(m) min"
+    }
+
+    static func detalleDia(_ d: DiaControl) -> String {
+        let entrada = d.entrada ?? ""
+        let salida = d.salida ?? ""
+        let base: String
+        if entrada.isEmpty {
+            base = "Sin registro"
+        } else if salida.isEmpty {
+            base = "Entró \(entrada), sin salida"
+        } else {
+            base = "\(entrada) a \(salida) · \(tiempo(d.horas))"
+        }
+        guard d.lugarOrigen == "manual" else { return base }
+        let quien = d.ajuste?.por ?? ""
+        return "\(base) · Lo cambió \(quien.isEmpty ? "alguien del equipo" : quien)"
+    }
+
+    static func porAceptar(_ f: FilaControl) -> [DescuentoControl] {
+        (f.descuentos ?? []).filter { $0.sugerido == true && $0.aceptado != true }
+    }
+
+    static func detalleDescuento(_ d: DescuentoControl) -> String {
+        if d.sugerido != true { return "Agregado a mano" }
+        return d.aceptado == true ? "Sugerido, ya aceptado" : "Sugerido: no resta hasta aceptarlo"
+    }
+
+    static func resumenPersona(_ f: FilaControl) -> String {
+        let faltas = f.faltas ?? 0
+        let pendientes = porAceptar(f).count
+        var partes = [faltas == 0 ? "Sin faltas" : faltas == 1 ? "1 falta" : "\(faltas) faltas"]
+        // A contabilidad el servidor no le manda los días: sin ellos «0 min» sería falso.
+        if !(f.dias ?? []).isEmpty { partes.append(tiempo(f.horasTotales)) }
+        if pendientes > 0 { partes.append(pendientes == 1 ? "1 descuento por aceptar" : "\(pendientes) descuentos por aceptar") }
+        return partes.joined(separator: " · ")
+    }
+
+    static func faltaDescuento(concepto: String, importe: String) -> String? {
+        if limpio(concepto).count < 3 { return "Escribe de qué es el descuento" }
+        return (Dinero.parsearCentavos(importe) ?? 0) <= 0 ? "Escribe cuánto se descuenta" : nil
+    }
+
+    static func faltaAjuste(importe: String, motivo: String) -> String? {
+        if (Dinero.parsearCentavos(importe) ?? 0) <= 0 { return "Escribe de cuánto es el ajuste" }
+        return limpio(motivo).count < 5 ? "Escribe el motivo (mínimo 5 letras)" : nil
+    }
+
+    static func faltaReabrir(_ motivo: String) -> String? {
+        limpio(motivo).count < 10 ? "Explica por qué se reabre (mínimo 10 letras)" : nil
+    }
+
+    /// Lo que va a pasar al cerrar, antes de confirmarlo.
+    static func textoCierre(_ filas: [FilaControl]) -> String {
+        let conPago = filas.filter { $0.pago?.id != nil }.count
+        let nuevos = filas.filter { $0.pago?.id == nil && centavos($0.total) > 0 }
+        let sinMonto = filas.count - conPago - nuevos.count
+        let extra = filas.reduce(0) { $0 + ($1.extrasMinutosPendientes ?? 0) }
+        let sugeridos = filas.reduce(0) { $0 + porAceptar($1).count }
+        let total = Dinero.pesos(nuevos.reduce(0) { $0 + centavos($1.total) })
+        var partes: [String] = []
+        switch nuevos.count {
+        case 0: partes.append("No se crea ningún pago nuevo.")
+        case 1: partes.append("Se crea 1 pago en borrador por \(total).")
+        default: partes.append("Se crean \(nuevos.count) pagos en borrador por \(total).")
+        }
+        if conPago > 0 { partes.append("\(personas(conPago)) ya \(conPago == 1 ? "tiene" : "tienen") su pago: no se duplica.") }
+        if sinMonto > 0 { partes.append("\(personas(sinMonto)) sin monto a pagar.") }
+        if extra > 0 { partes.append("\(tiempo(Double(extra) / 60)) extra sin aprobar no entran.") }
+        if sugeridos == 1 { partes.append("1 descuento sugerido sin aceptar no se aplica.") }
+        if sugeridos > 1 { partes.append("\(sugeridos) descuentos sugeridos sin aceptar no se aplican.") }
+        partes.append("Después ya no se puede corregir, salvo que se reabra con un motivo.")
+        return partes.joined(separator: " ")
+    }
+
+    static func resultadoCierre(_ r: CierreSemana) -> String {
+        let creados = r.creados ?? 0
+        let actualizados = r.actualizados ?? 0
+        let errores = r.errores ?? 0
+        var partes: [String] = []
+        switch creados {
+        case 0: partes.append("Semana cerrada, sin pagos nuevos.")
+        case 1: partes.append("Semana cerrada: se creó 1 pago en borrador.")
+        default: partes.append("Semana cerrada: se crearon \(creados) pagos en borrador.")
+        }
+        if actualizados == 1 { partes.append("1 borrador que ya existía se actualizó.") }
+        if actualizados > 1 { partes.append("\(actualizados) borradores que ya existían se actualizaron.") }
+        if errores > 0 { partes.append("\(personas(errores)) con error: revisa la lista de pagos.") }
+        return partes.joined(separator: " ")
+    }
+
+    static func limpio(_ texto: String) -> String { texto.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private static func personas(_ n: Int) -> String { n == 1 ? "1 persona" : "\(n) personas" }
+}

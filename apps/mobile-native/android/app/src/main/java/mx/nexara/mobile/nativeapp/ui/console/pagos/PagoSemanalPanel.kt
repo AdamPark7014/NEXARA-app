@@ -302,6 +302,8 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     val recibos by vm.recibos.collectAsState()
     val avisoRecibo by vm.avisoRecibo.collectAsState()
     var prenomina by remember { mutableStateOf(false) }
+    /** «Control de la semana»: `0` = toda la gente; otro = directo en esa persona. */
+    var control by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(Unit) { vm.cargar() }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
@@ -340,12 +342,16 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
             when {
                 error != null -> item(key = "error") { NxErrorBlock(error, onRetry = vm::cargar) }
                 datos == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
-                datos.montosOcultos == true -> item(key = "oculto") {
-                    NxEmptyState(
-                        title = "Montos ocultos",
-                        subtitle = "Los montos los ven dirección y contabilidad.",
-                        icon = IconosModulo.Nomina,
-                    )
+                datos.montosOcultos == true -> {
+                    // RH revisa y corrige los días aunque no vea dinero.
+                    item(key = "control") { NxGrupo { FilaDeControl(separador = false) { control = 0L } } }
+                    item(key = "oculto") {
+                        NxEmptyState(
+                            title = "Montos ocultos",
+                            subtitle = "Los montos los ven dirección y contabilidad.",
+                            icon = IconosModulo.Nomina,
+                        )
+                    }
                 }
                 datos.filas.isNullOrEmpty() -> item(key = "vacio") {
                     NxEmptyState(
@@ -388,6 +394,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                     // Una vez por semana y de golpe: va al final, después de lo que se paga a diario.
                     item(key = "prenomina") {
                         NxGrupo {
+                            FilaDeControl(separador = true) { control = 0L }
                             NxFila(
                                 principal = "Prenómina",
                                 secundario = "Crea los pagos en borrador de todo el equipo",
@@ -401,7 +408,10 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
         }
     }
 
-    detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) }
+    detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) { id -> vm.cerrar(); control = id } }
+    control?.let { id ->
+        ControlSemanaHoja(lunes, personaInicial = id.takeIf { it > 0 }, onCambio = vm::cargar, onCerrar = { control = null })
+    }
     if (prenomina) {
         PrenominaHoja(
             desdeInicial = lunes.toString(),
@@ -411,6 +421,14 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
         )
     }
 }
+
+@Composable
+private fun FilaDeControl(separador: Boolean, onClick: () -> Unit) = NxFila(
+    principal = "Control de la semana",
+    secundario = "Corregir días y descuentos, cerrar o reabrir",
+    onClick = onClick,
+    separador = separador,
+)
 
 @Composable
 private fun Superficie(content: @Composable () -> Unit) {
@@ -465,7 +483,7 @@ private fun Renglon(titulo: String, detalle: String?, monto: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos: RecibosSemanaUi, onVerRecibo: (Long) -> Unit) {
+private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos: RecibosSemanaUi, onVerRecibo: (Long) -> Unit, onCorregir: (Long) -> Unit) {
     var registrando by rememberSaveable(ui.userId) { mutableStateOf(false) }
     NxModalSheet(
         onDismissRequest = { if (!ui.enviando) vm.cerrar() },
@@ -501,7 +519,12 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos
                         )
                     }
                     ui.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
-                    if (puede && registrando) FormularioPago(d, ui, vm) else Calculo(d)
+                    if (puede && registrando) {
+                        FormularioPago(d, ui, vm)
+                    } else {
+                        Calculo(d)
+                        NxSecondaryButton("Corregir días y descuentos", onClick = { onCorregir(ui.userId) }, modifier = Modifier.fillMaxWidth())
+                    }
                     BloqueRecibo(ui, vm, recibos, onVerRecibo)
                 }
             }

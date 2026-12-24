@@ -69,6 +69,7 @@ struct PagoSemanalView: View {
     @State private var error: String?
     @State private var abierta: PagoFila?
     @State private var prenomina = false
+    @State private var control = false
     @State private var consulta = ""
     /// Los recibos de nómina de la semana (dirección y contabilidad). `nil` = sin permiso, sin señal o aún no llegan: la
     /// lista se pinta igual, sin la marca de recibo.
@@ -103,6 +104,9 @@ struct PagoSemanalView: View {
         .sheet(isPresented: $prenomina) {
             PrenominaView(desde: lunes, hasta: min(HorariosReglas.sumar(lunes, 6), hoy), onCreados: { Task { await cargar() } })
         }
+        .sheet(isPresented: $control) {
+            ControlSemanaView(lunes: lunes, onCambio: { Task { await cargar() } })
+        }
         .sheet(item: $abierta) { fila in
             DetallePagoView(
                 lunes: lunes,
@@ -135,6 +139,8 @@ struct PagoSemanalView: View {
         let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
         let filas = texto.isEmpty ? todas : todas.filter { ($0.nombre ?? "").localizedCaseInsensitiveContains(texto) }
         if d.montosOcultos == true {
+            // RH revisa y corrige los días aunque no vea dinero.
+            NxFormGroup { filaDeControl }
             NxEmptyState(
                 title: "Montos ocultos",
                 subtitle: "Los montos los ven dirección y contabilidad.",
@@ -162,6 +168,8 @@ struct PagoSemanalView: View {
             }
             // Una vez por semana y de golpe: va al final, después de lo que se paga a diario.
             NxFormGroup {
+                filaDeControl
+                NxInsetDivider()
                 NxFila(
                     titulo: "Prenómina",
                     subtitulo: "Crea los pagos en borrador de todo el equipo",
@@ -170,6 +178,15 @@ struct PagoSemanalView: View {
                 )
             }
         }
+    }
+
+    private var filaDeControl: some View {
+        NxFila(
+            titulo: "Control de la semana",
+            subtitulo: "Corregir días y descuentos, cerrar o reabrir",
+            chevron: true,
+            onClick: { control = true }
+        )
     }
 
     /// Lo que falta y lo ya pagado de la semana, con la lupa si la plantilla es grande, y la barra de avance debajo.
@@ -364,6 +381,7 @@ struct DetallePagoView: View {
     @State private var emitiendo = false
     @State private var confirmandoEmision = false
     @State private var verRecibo = false
+    @State private var corrigiendo = false
     @State private var errorDeRecibo: String?
     /// «Recibo enviado para firma»: buena noticia, aparte del aviso de la póliza (que sí pide acción).
     @State private var avisoDeRecibo: String?
@@ -437,6 +455,7 @@ struct DetallePagoView: View {
                     }
                     if registrando { formulario } else {
                         calculo(datos)
+                        NxSecondaryButton("Corregir días y descuentos", fullWidth: true) { corrigiendo = true }
                         seccionRecibo
                     }
                 } else if let falla {
@@ -459,6 +478,12 @@ struct DetallePagoView: View {
                 },
                 onCancel: { camara = false }
             )
+        }
+        .sheet(isPresented: $corrigiendo) {
+            ControlSemanaView(lunes: lunes, personaInicial: fila.userId, onCambio: {
+                onPagado()
+                Task { await cargar() }
+            })
         }
         .sheet(isPresented: $verRecibo) {
             if let recibo = reciboActual {

@@ -1,0 +1,81 @@
+package mx.nexara.mobile.nativeapp.ui.console.pagos
+
+import mx.nexara.mobile.nativeapp.data.api.AjusteDiaDto
+import mx.nexara.mobile.nativeapp.data.api.CierreSemanaDto
+import mx.nexara.mobile.nativeapp.data.api.ControlSemanaDto
+import mx.nexara.mobile.nativeapp.data.api.DescuentoControlDto
+import mx.nexara.mobile.nativeapp.data.api.DiaControlDto
+import mx.nexara.mobile.nativeapp.data.api.FilaControlDto
+import mx.nexara.mobile.nativeapp.data.api.PagoDeFilaDto
+import mx.nexara.mobile.nativeapp.data.api.PersonaControlDto
+import mx.nexara.mobile.nativeapp.data.api.SemanaControlDto
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ControlSemanaRulesTest {
+    private val sugerido = DescuentoControlDto("sugerido-2026-12-14", "Falta", 285.71, sugerido = true, aceptado = false)
+    private val dia = DiaControlDto("2026-12-14", "10:00", "18:30", 8.5, "Oficina", "auto")
+
+    @Test
+    fun `el dia dice sus horas y quien lo cambio`() {
+        assertEquals("10:00 a 18:30 · 8 h 30 min", ControlSemanaRules.detalleDia(dia))
+        assertEquals("Entró 10:00, sin salida", ControlSemanaRules.detalleDia(dia.copy(salida = null)))
+        assertEquals(
+            "Sin registro · Lo cambió Tere",
+            ControlSemanaRules.detalleDia(DiaControlDto("2026-12-14", lugar = "Permiso", lugarOrigen = "manual", ajuste = AjusteDiaDto("Tere"))),
+        )
+    }
+
+    @Test
+    fun `la persona resume faltas, horas y lo que falta aceptar`() {
+        val f = FilaControlDto(1, "Ana", dias = listOf(dia), horasTotales = 32.0, faltas = 1, descuentos = listOf(sugerido))
+        assertEquals("1 falta · 32 h · 1 descuento por aceptar", ControlSemanaRules.resumenPersona(f))
+        assertEquals("Sin faltas", ControlSemanaRules.resumenPersona(FilaControlDto(1, "Ana", faltas = 0, horasTotales = 0.0)))
+    }
+
+    @Test
+    fun `el estado dice quien cerro o reabrio`() {
+        val cerrada = ControlSemanaDto(SemanaControlDto(estado = "CERRADA", cerradaPor = PersonaControlDto("Paulina")))
+        assertTrue(ControlSemanaRules.cerrada(cerrada))
+        assertEquals("Cerrada por Paulina", ControlSemanaRules.estado(cerrada))
+        val reabierta = ControlSemanaDto(SemanaControlDto(estado = "BORRADOR", reabiertaPor = PersonaControlDto("Christian"), reabiertaMotivo = "Falta mal puesta"))
+        assertEquals("Reabierta por Christian: Falta mal puesta", ControlSemanaRules.estado(reabierta))
+    }
+
+    @Test
+    fun `cada formulario dice que le falta`() {
+        assertEquals("Escribe de qué es el descuento", ControlSemanaRules.faltaDescuento("ab", "50"))
+        assertEquals("Escribe cuánto se descuenta", ControlSemanaRules.faltaDescuento("Uniforme", ""))
+        assertNull(ControlSemanaRules.faltaDescuento("Uniforme", "50"))
+        assertNotNull(ControlSemanaRules.faltaAjuste("50", "abc"))
+        assertNull(ControlSemanaRules.faltaAjuste("50", "Apoyo"))
+        assertNotNull(ControlSemanaRules.faltaReabrir("corto"))
+        assertNull(ControlSemanaRules.faltaReabrir("Falta mal puesta"))
+    }
+
+    @Test
+    fun `antes de cerrar se dice que va a pasar`() {
+        val filas = listOf(
+            FilaControlDto(1, total = 2000.0, descuentos = listOf(sugerido), extrasMinutosPendientes = 90),
+            FilaControlDto(2, total = 1500.0, pago = PagoDeFilaDto(9)),
+            FilaControlDto(3, total = 0.0),
+        )
+        assertEquals(
+            "Se crea 1 pago en borrador por $2,000.00. 1 persona ya tiene su pago: no se duplica. 1 persona sin monto a pagar. " +
+                "1 h 30 min extra sin aprobar no entran. 1 descuento sugerido sin aceptar no se aplica. " +
+                "Después ya no se puede corregir, salvo que se reabra con un motivo.",
+            ControlSemanaRules.textoCierre(filas),
+        )
+    }
+
+    @Test
+    fun `el cierre cuenta lo que hizo`() {
+        assertEquals(
+            "Semana cerrada: se crearon 2 pagos en borrador. 1 borrador que ya existía se actualizó.",
+            ControlSemanaRules.resultadoCierre(CierreSemanaDto(creados = 2, actualizados = 1, omitidos = 3, errores = 0)),
+        )
+    }
+}
