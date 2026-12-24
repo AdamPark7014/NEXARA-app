@@ -278,6 +278,7 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     val administraAlmacenes: Boolean = PorRol.administraAlmacenes(AuthRepository(app.applicationContext).loadSession())
 
     fun articuloGuardado(aviso: String) {
+        falloAlBorrar = false
         _aviso.value = aviso
         refrescar()
     }
@@ -286,6 +287,10 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     private val _aviso = MutableStateFlow<String?>(null)
     val aviso: StateFlow<String?> = _aviso
     private var borrando = false
+
+    /** El último aviso es de algo que no se pudo: va con su ícono de error, no con la palomita. */
+    var falloAlBorrar = false
+        private set
 
     fun descartarAvisoBorrado() { _aviso.value = null }
 
@@ -297,10 +302,12 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
         viewModelScope.launch {
             try {
                 val r = repo.borrarArticulo(productId)
+                falloAlBorrar = false
                 _aviso.value = r.mensaje?.trim()?.ifEmpty { null } ?: "Artículo borrado."
                 refrescar()
                 if (_movimientos.value.hayDatos) cargarMovimientos()
             } catch (e: Throwable) {
+                falloAlBorrar = true
                 _aviso.value = e.toUserMessage("No se pudo borrar el artículo")
             } finally {
                 borrando = false
@@ -311,6 +318,7 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     /** Lanza si el servidor dice que no: la hoja lo enseña y se queda abierta. */
     suspend fun cambiarMinimo(nivel: StockLevelDto, minimo: Double) {
         repo.cambiarMinimo(nivel.id ?: return, minimo)
+        falloAlBorrar = false
         _aviso.value = MinimoRules.aviso(AlmacenRules.titulo(nivel), minimo)
         refrescar()
     }

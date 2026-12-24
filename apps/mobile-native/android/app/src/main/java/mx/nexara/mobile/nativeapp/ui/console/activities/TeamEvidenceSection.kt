@@ -43,6 +43,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -214,50 +215,33 @@ fun TeamEvidenceSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Evidencias del equipo", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-                val alcanceTexto = when (current.alcance) {
-                    "todo" -> "Ves a toda la cadena."
-                    "equipo" -> "Ves lo que hizo tu equipo a partir de ti."
-                    else -> "Estas son tus evidencias."
-                }
-                val soloLectura = if (current.soloLectura == true && current.alcance != "propio") {
-                    " Solo lectura: puedes ver todo, no revisar."
-                } else {
-                    ""
-                }
-                if (cadena.size > 1) {
-                    NxIconText(
-                        text = "${cadena.joinToString(" › ")} · $alcanceTexto$soloLectura",
-                        icon = Icons.Outlined.Link,
-                        fontSize = 13.sp,
-                        color = NxColors.Muted,
-                    )
-                } else {
-                    Text("$alcanceTexto$soloLectura", fontSize = 13.sp, color = NxColors.Muted)
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ToneChip(estado)
-                    if (ejecutores > 0) {
-                        ToneChip("Enviaron $terminaron de $ejecutores")
-                        ToneChip("Aprobadas $aprobadas de $ejecutores")
-                    }
-                    val cerrada = current.activity?.fechaFinalizacion
-                    if (cerrada != null && CoreActivityRules.isTeamFinalizada(ejecutores, aprobadas)) {
-                        CoreActivityRules.formatWhen(cerrada)?.let { ToneChip("Cerrada $it") }
-                    }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Evidencias del equipo", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { reload++ }, enabled = !loading) {
+                    Text(if (loading) "Actualizando…" else "Actualizar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (loading) NxColors.Muted else NxColors.BrandDark)
                 }
             }
-            NxSecondaryButton(
-                text = if (loading) "Actualizando…" else "Actualizar",
-                onClick = { reload++ },
-                enabled = !loading,
-                icon = if (loading) null else Icons.Outlined.Refresh,
-            )
+            if (cadena.size > 1) Text(cadena.joinToString(" › "), fontSize = 13.sp, color = NxColors.Fg2)
+            val alcanceTexto = when (current.alcance) {
+                "todo" -> "Ves a toda la cadena."
+                "equipo" -> "Ves lo que hizo tu equipo a partir de ti."
+                else -> "Estas son tus evidencias."
+            }
+            val soloLectura = if (current.soloLectura == true && current.alcance != "propio") " Solo lectura: puedes ver todo, no revisar." else ""
+            Text("$alcanceTexto$soloLectura", fontSize = 13.sp, color = NxColors.Muted)
+            // Un chip de estado y una sola línea con las cuentas, igual que en iPhone.
+            if (ejecutores > 0) {
+                val cerrada = current.activity?.fechaFinalizacion
+                    ?.takeIf { CoreActivityRules.isTeamFinalizada(ejecutores, aprobadas) }
+                    ?.let { CoreActivityRules.formatWhen(it) }
+                Text(
+                    "Enviaron $terminaron de $ejecutores · aprobadas $aprobadas de $ejecutores" + (cerrada?.let { " · cerrada $it" } ?: ""),
+                    fontSize = 13.sp,
+                    color = NxColors.Muted,
+                )
+            }
+            Box(Modifier.padding(top = 4.dp)) { ToneChip(estado) }
         }
 
         if (porRevisarMias > 0) {

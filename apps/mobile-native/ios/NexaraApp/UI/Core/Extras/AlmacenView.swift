@@ -43,6 +43,7 @@ struct AlmacenView: View {
     @State private var verLotes = false
     @State private var verAlmacenes = false
     @State private var avisoBorrado: String?
+    @State private var falloAlBorrar = false
     @State private var borrando = false
 
     private var perfil: AlmacenReglas.Perfil { AlmacenReglas.perfil(de: session.currentUser) }
@@ -115,7 +116,7 @@ struct AlmacenView: View {
                     if ordenes.visible { OrdenCompraBloque(modelo: ordenes) }
 
                     if let aviso = conteo.aviso {
-                        MoreAvisoDesactualizado(mensaje: aviso) { conteo.aviso = nil }
+                        MoreAvisoHecho(mensaje: aviso) { conteo.aviso = nil }
                     }
                     if let resumen = conteo.resumen, let aviso = ResumenAlmacenReglas.avisoDeConteo(resumen) {
                         ConteoBloque(modelo: conteo, resumen: resumen, aviso: aviso, niveles: estado.datos?.niveles ?? []) {
@@ -124,7 +125,7 @@ struct AlmacenView: View {
                     }
 
                     if let aviso = avisoBorrado {
-                        MoreAvisoDesactualizado(mensaje: aviso) { avisoBorrado = nil }
+                        MoreAvisoHecho(mensaje: aviso, fallo: falloAlBorrar) { avisoBorrado = nil; falloAlBorrar = false }
                     }
 
                     if vista == .movimientos {
@@ -189,6 +190,7 @@ struct AlmacenView: View {
                 corrige: corrigeArticulos,
                 onGuardado: { aviso in
                     porMinimo = nil
+                    falloAlBorrar = false
                     avisoBorrado = aviso
                     Task { await recargarTodo() }
                 },
@@ -201,6 +203,7 @@ struct AlmacenView: View {
                 opera: AlmacenReglas.muestraEscaner(perfil),
                 onHecho: { aviso in
                     movimientoAbierto = nil
+                    falloAlBorrar = false
                     avisoBorrado = aviso
                     Task { await cargarMovimientos() }
                 },
@@ -215,6 +218,7 @@ struct AlmacenView: View {
         }
         .sheet(isPresented: $nuevoArticulo) {
             HojaArticulo(productId: nil) { aviso in
+                falloAlBorrar = false
                 avisoBorrado = aviso
                 Task { await recargarTodo() }
             }
@@ -242,9 +246,11 @@ struct AlmacenView: View {
         borrando = true
         defer { borrando = false }
         do {
+            falloAlBorrar = false
             avisoBorrado = try await CoreExtrasRepository.shared.borrarArticulo(productId: productId)
             await cargar()
         } catch {
+            falloAlBorrar = true
             avisoBorrado = error.toUserMessage(fallback: "No se pudo borrar el artículo")
         }
     }

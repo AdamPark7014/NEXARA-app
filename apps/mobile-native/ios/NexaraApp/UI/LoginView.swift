@@ -257,6 +257,9 @@ struct LoginView: View {
             )
     }
 
+    /// Solo el recorrido de capturas lo pide: sin esto, iOS tapa la app con «¿Guardar contraseña?».
+    private static let sinGuardarClave = ProcessInfo.processInfo.environment["NEXARA_SIN_GUARDAR_CLAVE"] == "1"
+
     private var campoCorreo: some View {
         caja(enfocado: focus == .correo) {
             TextField("", text: $email, prompt: Text("nombre@nexara.com.mx").foregroundColor(NxColors.muted))
@@ -265,7 +268,7 @@ struct LoginView: View {
                 .tint(NxColors.brand)
                 .textInputAutocapitalization(.never)
                 .keyboardType(.emailAddress)
-                .textContentType(.username)
+                .textContentType(Self.sinGuardarClave ? .oneTimeCode : .username)
                 .autocorrectionDisabled()
                 .submitLabel(.next)
                 .focused($focus, equals: .correo)
@@ -292,7 +295,7 @@ struct LoginView: View {
                 .tint(NxColors.brand)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .textContentType(.password)
+                .textContentType(Self.sinGuardarClave ? .oneTimeCode : .password)
                 .submitLabel(.go)
                 .focused($focus, equals: .contrasena)
                 .onSubmit {

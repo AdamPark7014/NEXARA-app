@@ -435,10 +435,6 @@ struct EvidenceCaptureFlowView: View {
                         .foregroundStyle(NxColors.dangerText)
                 }
                 statusBanner
-                // El avance lo calcula el API; aquí solo se pinta, con la barra plana de un color.
-                if let pct = flow?.progressPct {
-                    NxProgressBar(valor: min(max(pct, 0), 100) / 100)
-                }
                 if porCampos {
                     NxAgrupada { camposCard }
                 }
@@ -452,8 +448,12 @@ struct EvidenceCaptureFlowView: View {
                 ForEach(flow?.previousProgress ?? []) { item in
                     ActivityPreviousProgressCard(item: item, coreKind: coreKind)
                 }
-                ForEach(Array(steps.enumerated()), id: \.element) { index, step in
-                    NxAgrupada { stepCard(step, number: index + 1) }
+                // Los pasos en una sola lista, igual que en Android: hecho, el de ahora (con lo que pide) y los que siguen.
+                NxAgrupada {
+                    ForEach(Array(steps.enumerated()), id: \.element) { index, step in
+                        if index > 0 { NxAgrupadaDivisor() }
+                        stepCard(step, number: index + 1)
+                    }
                 }
                 // Con la foto, no con la hora: sin foto de entrada no hay zona que medir.
                 if noVacio(flow?.entryPhotoUrl) != nil {
@@ -649,8 +649,12 @@ struct EvidenceCaptureFlowView: View {
 
     private func stepTitle(_ step: String) -> String {
         switch step {
+        case CoreEvidence.entryPhoto where sinFotoDeEscritorio: return "Empezar"
+        case CoreEvidence.exitPhoto where sinFotoDeEscritorio: return "Terminar"
         case CoreEvidence.evidencePhotos:
-            return porCampos ? "Fotos en sitio (por campo)" : "Fotos en sitio (mínimo \(photoRequired))"
+            if porCampos { return "Fotos por campo" }
+            if deEscritorio { return "Evidencia de lo que hiciste" }
+            return canAct(on: step) ? "Fotos en sitio · \(confirmedPhotoURLs.count) de \(photoRequired)" : CoreEvidence.label(step, coreKind: coreKind)
         default: return CoreEvidence.label(step, coreKind: coreKind)
         }
     }
@@ -682,14 +686,14 @@ struct EvidenceCaptureFlowView: View {
             // La ayuda del paso va como subtítulo, alineada bajo el título (indicador 28 + hueco 12).
             if active {
                 stepAction(step)
-                    .padding(.leading, 40)
             } else if done {
                 stepSummary(step)
                     .padding(.leading, 40)
             }
         }
-        // Una sola señal por paso: el indicador. Sin borde de color (ronda 2: «borde de 2 px fuera»).
-        .nxCard(padding: NxSpacing.screenH)
+        // Una sola señal por paso: el indicador. La tarjeta es la de la lista completa.
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 12)
     }
 
     // MARK: Acciones por paso
@@ -704,11 +708,14 @@ struct EvidenceCaptureFlowView: View {
             let comercial = CoreEvidence.isComercial(coreKind)
             if sinFotoDeEscritorio {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(isEntry
-                         ? "Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto."
-                         : "Toca «Terminar» cuando acabes. No hace falta foto.")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
+                    // El dock ya dice qué hacer: con él, la ayuda del paso no se repite aquí.
+                    if dockHost == nil {
+                        Text(isEntry
+                             ? "Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto."
+                             : "Toca «Terminar» cuando acabes. No hace falta foto.")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                    }
                     if dockHost == nil {
                         Button {
                             empezarOTerminarSinFoto(step)
@@ -725,15 +732,17 @@ struct EvidenceCaptureFlowView: View {
                 }
             } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text(comercial
-                     ? (isEntry
-                        ? "Tómala al iniciar la actividad, con tu ubicación GPS obligatoria."
-                        : "Tómala al concluir la actividad, con tu ubicación GPS obligatoria y sin tener que ser donde iniciaste, para enviar tu evidencia.")
-                     : (isEntry
-                        ? "Tómala al llegar: se guarda con tu ubicación y marca el centro de tu zona de \(ActivityGeofence.radioM) m."
-                        : "Tómala al terminar, a \(ActivityGeofence.radioM) m o menos de donde iniciaste si la actividad lo pide, para enviar tu evidencia."))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+                if dockHost == nil {
+                    Text(comercial
+                         ? (isEntry
+                            ? "Tómala al iniciar la actividad, con tu ubicación GPS obligatoria."
+                            : "Tómala al concluir la actividad, con tu ubicación GPS obligatoria y sin tener que ser donde iniciaste, para enviar tu evidencia.")
+                         : (isEntry
+                            ? "Tómala al llegar: se guarda con tu ubicación y marca el centro de tu zona de \(ActivityGeofence.radioM) m."
+                            : "Tómala al terminar, a \(ActivityGeofence.radioM) m o menos de donde iniciaste si la actividad lo pide, para enviar tu evidencia."))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
                 if dockHost == nil {
                     Button {
                         errorText = nil
@@ -775,9 +784,11 @@ struct EvidenceCaptureFlowView: View {
             }
         case CoreEvidence.serviceSheetPdf:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Carga solo el PDF de la hoja de servicio firmada.")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+                if dockHost == nil {
+                    Text("Carga solo el PDF de la hoja de servicio firmada.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
                 if dockHost == nil {
                     Button {
                         errorText = nil

@@ -1602,6 +1602,39 @@ struct MoreBarra: View {
     }
 }
 
+/// Lo que acaba de quedar hecho («REQ-000002 enviado»): en verde, no con la cinta de «sin conexión» (Android `MoreAvisoHecho`).
+struct MoreAvisoHecho: View {
+    let mensaje: String
+    var fallo = false
+    let onCerrar: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: fallo ? "exclamationmark.circle" : "checkmark.circle.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(fallo ? NxColors.dangerText : NxColors.brand)
+                .accessibilityHidden(true)
+            Text(mensaje)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            Button(action: onCerrar) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .nxTapTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ocultar el aviso")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 4)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+    }
+}
+
 /// Cinta de «esto que ves es de hace un momento» (Android `MoreAvisoDesactualizado`).
 struct MoreAvisoDesactualizado: View {
     let mensaje: String

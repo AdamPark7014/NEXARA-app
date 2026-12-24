@@ -34,6 +34,7 @@ final class PerfilesUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-nexara.onboarding.completado", "1"]
         app.launchEnvironment["TZ"] = "America/Mexico_City"
+        app.launchEnvironment["NEXARA_SIN_GUARDAR_CLAVE"] = "1"
         abrir()
         capturar("00-acceso")
         guard entrar(cuenta, clave: clave) else {
@@ -41,6 +42,10 @@ final class PerfilesUITests: XCTestCase {
             avisos.append("\(cuenta): no pudo entrar")
             return
         }
+        // Reabrir quita cualquier hoja del sistema que haya quedado encima de la entrada.
+        abrir()
+        _ = pestana("tab-inicio", "Inicio").waitForExistence(timeout: 20)
+        Thread.sleep(forTimeInterval: 4)
         capturar("00-inicio")
         guardarArbol("arbol-inicio")
         for n in 1...2 { app.swipeUp(); capturar("00-inicio-\(n)") }
@@ -93,6 +98,11 @@ final class PerfilesUITests: XCTestCase {
     /// Las hojas de permisos son del sistema: se aceptan como lo haría la persona.
     private func permitir() {
         let sistema = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // «Guardar contraseña» es del sistema y apaga la pantalla de atrás: era la «pantalla gris» de las capturas.
+        for dueno in [sistema, app!] {
+            let no = dueno.buttons.matching(NSPredicate(format: "label IN %@", ["Ahora no", "Not Now"])).firstMatch
+            if no.exists { no.tap(); Thread.sleep(forTimeInterval: 1) }
+        }
         for _ in 0..<3 {
             let si = sistema.buttons.matching(NSPredicate(format: "label IN %@", ["Permitir", "Permitir al usar la app", "OK", "Allow", "Allow While Using App"])).firstMatch
             guard si.exists else { return }
@@ -175,11 +185,17 @@ final class PerfilesUITests: XCTestCase {
         try? app.debugDescription.write(to: carpeta.appendingPathComponent("\(nombre).txt"), atomically: true, encoding: .utf8)
     }
 
+    private func rotulos(de nodo: XCUIElementSnapshot) -> [String] {
+        let propio = [.staticText, .button].contains(nodo.elementType) && !nodo.label.isEmpty ? [nodo.label] : []
+        return propio + nodo.children.flatMap { rotulos(de: $0) }
+    }
+
     private func capturar(_ nombre: String) {
         Thread.sleep(forTimeInterval: 1)
         permitir()
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: carpeta.appendingPathComponent("\(nombre).png"))
-        let textos = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).prefix(220).map(\.label).filter { !$0.isEmpty }
+        // De una sola foto del árbol: leer elemento por elemento truena si la pantalla cambia a la mitad (un reloj, un aviso).
+        let textos = (try? app.snapshot()).map { Array(rotulos(de: $0).prefix(220)) } ?? []
         try? textos.joined(separator: "\n").write(to: carpeta.appendingPathComponent("\(nombre).txt"), atomically: true, encoding: .utf8)
         let hallados = textos.filter { t in malos.contains { t.contains($0) } }
         if !hallados.isEmpty { avisos.append("\(carpeta.lastPathComponent)/\(nombre): \(Array(Set(hallados)).prefix(4))") }

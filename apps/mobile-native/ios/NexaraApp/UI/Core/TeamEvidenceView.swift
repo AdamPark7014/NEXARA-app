@@ -720,50 +720,43 @@ struct TeamEvidenceView: View {
         let cerrada: String? = TeamEvidenceUI.isTeamFinalizada(ejecutores: resumen.ejecutores, aprobadas: resumen.aprobadas)
             ? TeamEvidenceTime.when(data.activity.fechaFinalizacion)
             : nil
-        return HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
                 Text("Evidencias del equipo")
                     .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
-                if cadena.count > 1 {
-                    TeIconText(
-                        text: "\(cadena.joined(separator: " → ")) · \(alcance)",
-                        icon: TeGlyph.link,
-                        size: 13,
-                        color: NxColors.muted
-                    )
-                } else {
-                    Text(alcance)
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    reload += 1
+                } label: {
+                    Text(loading ? "Actualizando…" : "Actualizar")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(loading ? NxColors.muted : NxColors.brandText)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
                 }
-                // UN chip de estado y una sola línea con las cuentas (antes eran tres chips con «0 de 1» dos veces).
-                TeToneChip(tone: estado)
+                .buttonStyle(.plain)
+                .disabled(loading)
+            }
+            Group {
+                if cadena.count > 1 {
+                    Text(cadena.joined(separator: " › ")).foregroundStyle(NxColors.fg2)
+                }
+                Text(alcance).foregroundStyle(NxColors.muted)
+                // Un chip de estado y una sola línea con las cuentas, igual que en Android.
                 if resumen.ejecutores > 0 {
                     Text(
                         "Enviaron \(resumen.terminaron) de \(resumen.ejecutores) · "
                             + "aprobadas \(resumen.aprobadas) de \(resumen.ejecutores)"
                             + (cerrada.map { " · cerrada \($0)" } ?? "")
                     )
-                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                reload += 1
-            } label: {
-                Text(loading ? "Actualizando…" : "Actualizar")
-                    .font(NxType.labelLarge)
-                    .foregroundStyle(loading ? NxColors.muted : NxColors.brandText)
-                    .frame(minHeight: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(loading)
+            .font(NxType.bodySmall)
+            .fixedSize(horizontal: false, vertical: true)
+            TeToneChip(tone: estado).padding(.top, 4)
         }
     }
 

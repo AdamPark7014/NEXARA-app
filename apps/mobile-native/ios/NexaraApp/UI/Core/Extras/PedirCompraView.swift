@@ -65,7 +65,7 @@ struct PedirCompraBloque: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             if let aviso = modelo.aviso {
-                MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil }
+                MoreAvisoHecho(mensaje: aviso) { modelo.aviso = nil }
             }
             NxFormGroup {
                 NxFila(titulo: "Pedir compra", subtitulo: "Dirección la aprueba y te avisamos", chevron: true, onClick: { abrir(.pedir) })

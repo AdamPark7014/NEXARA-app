@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -111,6 +113,29 @@ fun MoreAvisoDesactualizado(
                     tint = NxColors.WarningText,
                     modifier = Modifier.size(18.dp),
                 )
+            }
+        }
+    }
+}
+
+/** Lo que acaba de quedar hecho («REQ-000002 enviado»): en verde, no con la cinta de «sin conexión». */
+@Composable
+fun MoreAvisoHecho(mensaje: String, onCerrar: () -> Unit, modifier: Modifier = Modifier, fallo: Boolean = false) {
+    NxCard(modifier = modifier, contentPadding = PaddingValues(start = 16.dp, end = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                if (fallo) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = if (fallo) NxColors.DangerText else NxColors.Brand,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(mensaje, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+            IconButton(onClick = onCerrar, modifier = Modifier.size(NxMedidas.Tactil)) {
+                Icon(Icons.Default.Close, contentDescription = "Ocultar el aviso", tint = NxColors.Muted, modifier = Modifier.size(18.dp))
             }
         }
     }
