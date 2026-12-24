@@ -65,7 +65,6 @@ import { buildApiUrl, getApiAssetOrigin } from "@/lib/api-base";
 import {
   approveViatico,
   assignViaticoLote,
-  comprobarViatico,
   patchViatico,
   postViatico,
   downloadViaticsReportPdf,
@@ -362,8 +361,6 @@ export default function ViaticosPage() {
     comentariosAdmin: "",
     /** Recorte al autorizar: vacío = se autoriza lo solicitado. */
     montoAprobado: "",
-    /** Comprobación de tickets contra el anticipo ya entregado. */
-    montoComprobado: "",
   });
   const [partes, setPartes] = useState<ParteForm[]>([]);
   const [saving, setSaving] = useState(false);
@@ -766,7 +763,7 @@ export default function ViaticosPage() {
   /** El mismo diálogo de autorizar, ya en «Rechazado»: pide el motivo que la persona ve. */
   const abrirRechazo = (v: Viatico) => {
     setSelected(v);
-    setApproveForm({ estatus: "Rechazado", comentariosAdmin: "", montoAprobado: "", montoComprobado: "" });
+    setApproveForm({ estatus: "Rechazado", comentariosAdmin: "", montoAprobado: "" });
     setSaveErr(null);
     setMode("approve");
   };
@@ -777,8 +774,6 @@ export default function ViaticosPage() {
       estatus: "Aprobado",
       comentariosAdmin: "",
       montoAprobado: "",
-      montoComprobado:
-        v.montoComprobado != null ? String(Number(v.montoComprobado).toFixed(2)) : "",
     });
     setSaveErr(null);
     setMode("approve");
@@ -849,35 +844,6 @@ export default function ViaticosPage() {
       monto: Number(p.monto),
       nota: p.nota.trim() || null,
     }));
-
-  /** Comprobación de tickets contra el anticipo ya entregado. */
-  const runComprobar = async () => {
-    if (saving) return;
-    if (!token || !selected) {
-      setSaveErr("Tu sesión no tiene un token válido. Vuelve a iniciar sesión e inténtalo otra vez.");
-      return;
-    }
-    const monto = parseFloat(approveForm.montoComprobado);
-    if (!Number.isFinite(monto) || monto < 0) {
-      setSaveErr("Captura cuánto se comprobó con tickets. Si no se gastó nada, captura 0.");
-      return;
-    }
-    setSaving(true);
-    setSaveErr(null);
-    try {
-      await comprobarViatico(token, selected.id, {
-        montoComprobado: monto,
-        nota: approveForm.comentariosAdmin || undefined,
-      });
-      void load();
-      setMode(null);
-      toast.success("Comprobación registrada");
-    } catch (e) {
-      setSaveErr(formatApiError(e, "No se pudo registrar la comprobación"));
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const runApprove = async (action: "approve" | "reject" | "pagado") => {
     if (saving) return;
@@ -2461,37 +2427,6 @@ export default function ViaticosPage() {
                     placeholder={(Number(selected.montoSolicitado) || 0).toFixed(2)}
                     className={s.monto}
                   />
-                </Field>
-              )}
-              {/* Los tickets los sube quien gastó; quien paga sube el comprobante del pago (Adam, 18-12-2026). */}
-              {["Aprobado", "Pagado"].includes(selected.estatus ?? "") &&
-                user?.id != null &&
-                Number(selected.usuario?.id) === Number(user.id) && (
-                <Field
-                  label="Comprobado con tickets"
-                  optional
-                  hint="Lo que de verdad se gastó del anticipo. La diferencia queda como saldo a favor o en contra."
-                >
-                  <div className={s.comprobar}>
-                    <Input
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
-                      value={approveForm.montoComprobado}
-                      onChange={(e) => setApproveForm((f) => ({ ...f, montoComprobado: e.target.value }))}
-                      placeholder="0.00"
-                      className={`${s.monto} ${s.comprobarCampo}`}
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={saving || !approveForm.montoComprobado.trim()}
-                      onClick={() => void runComprobar()}
-                    >
-                      Registrar
-                    </Button>
-                  </div>
                 </Field>
               )}
               <Field

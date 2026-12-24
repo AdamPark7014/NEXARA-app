@@ -42,6 +42,7 @@ import {
   esCiudadForanea,
   fechaValida,
   filaControl,
+  loQuePasaDelAnticipo,
   formulaControl,
   lugarValido,
   lunesDe,
@@ -837,6 +838,53 @@ export class ControlNominaService {
   }
 
   /**
+   * Reembolsos de la semana: tickets ya aprobados (o facturados), con foto y razón. Si el viático ya se pagó, el dinero se
+   * entregó antes y solo entra lo que sus tickets pasaron de ese monto.
+   */
+  private async ticketsPorReembolsar(tenantId: number, usuarioId: { in: number[] }, enSemana: { gte: Date; lte: Date }) {
+    const estado = { in: ['APROBADO', 'FACTURADO', 'NO_FACTURABLE'] };
+    const tickets = await this.prisma.viaticoTicket.findMany({
+      where: {
+        usuarioId,
+        companyId: tenantId,
+        estado,
+        fotoUrl: { not: '' },
+        revisadoPorId: { not: null },
+        revisadoAt: { not: null },
+        viatico: { companyId: tenantId, deletedAt: null, motivo: { not: '' } },
+        fechaHora: enSemana,
+      },
+      select: {
+        id: true,
+        usuarioId: true,
+        tipo: true,
+        monto: true,
+        estado: true,
+        fechaHora: true,
+        notas: true,
+        viaticoId: true,
+        viatico: { select: { id: true, estatus: true, montoAprobado: true, montoSolicitado: true } },
+      },
+      orderBy: { fechaHora: 'asc' },
+    });
+    const pagados = new Map(tickets.filter((t) => t.viatico.estatus === 'Pagado').map((t) => [t.viaticoId, t.viatico]));
+    const todos = pagados.size
+      ? await this.prisma.viaticoTicket.findMany({
+          where: { companyId: tenantId, viaticoId: { in: [...pagados.keys()] }, estado },
+          select: { id: true, viaticoId: true, monto: true, fechaHora: true },
+        })
+      : [];
+    const porReembolsar = new Map<number, number>();
+    for (const [id, v] of pagados) {
+      const suyos = todos.filter((t) => t.viaticoId === id);
+      loQuePasaDelAnticipo(Number(v.montoAprobado ?? v.montoSolicitado), suyos).forEach((monto, ticketId) => porReembolsar.set(ticketId, monto));
+    }
+    return tickets
+      .map((t) => ({ ...t, monto: porReembolsar.get(t.id) ?? Number(t.monto), pasoDelAnticipo: pagados.has(t.viaticoId) }))
+      .filter((t) => t.monto > 0);
+  }
+
+  /**
    * Lo que el sistema ya sabe de la semana, persona por persona, convertido en filas.
    * `soloUserId` recalcula una sola fila (tras un ajuste).
    */
@@ -940,29 +988,7 @@ export class ControlNominaService {
           },
           orderBy: { fechaSolicitud: 'asc' },
         }),
-        // Reembolsos: solo tickets ya aprobados (o facturados) en la semana.
-        this.prisma.viaticoTicket.findMany({
-          where: {
-            usuarioId: inIds,
-            companyId: tenantId,
-            estado: { in: ['APROBADO', 'FACTURADO', 'NO_FACTURABLE'] },
-            fotoUrl: { not: '' },
-            revisadoPorId: { not: null },
-            revisadoAt: { not: null },
-            viatico: { companyId: tenantId, deletedAt: null, motivo: { not: '' } },
-            fechaHora: enSemana,
-          },
-          select: {
-            id: true,
-            usuarioId: true,
-            tipo: true,
-            monto: true,
-            estado: true,
-            fechaHora: true,
-            notas: true,
-          },
-          orderBy: { fechaHora: 'asc' },
-        }),
+        this.ticketsPorReembolsar(tenantId, inIds, enSemana),
         // Hospedaje que pueda cubrir algún día de la semana (se pide antes de viajar).
         this.prisma.viatico.findMany({
           where: {
@@ -1119,7 +1145,7 @@ export class ControlNominaService {
       const lista = viaticosPor.get(t.usuarioId) ?? [];
       lista.push({
         id: t.id,
-        concepto: [`Reembolso · ${t.tipo}`, t.notas?.trim()].filter(Boolean).join(' · '),
+        concepto: [`Reembolso · ${t.tipo}`, t.pasoDelAnticipo ? 'lo que pasó del anticipo' : null, t.notas?.trim()].filter(Boolean).join(' · '),
         monto: roundMoney(Number(t.monto) || 0),
         estatus: 'Por reembolsar',
         categoria: t.tipo,

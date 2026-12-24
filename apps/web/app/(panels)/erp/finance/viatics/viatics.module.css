@@ -233,21 +233,6 @@
   color: var(--ui-brand-text);
 }
 
-.comprobar {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-s2);
-}
-
-.comprobarCampo {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.comprobar > button {
-  white-space: nowrap;
-}
-
 /* ─── Análisis: desgloses ──────────────────────────────────────────────── */
 
 .desgloses {

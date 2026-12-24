@@ -106,10 +106,10 @@ describe('avisos del viático en una sola frase', () => {
     expect(estado).toBe('Solicitado');
     frases.forEach((frase, i) => expect(frase).not.toBe(TEXTO_VIEJO[i]));
 
-    // El tope sigue siendo el doble de lo entregado, y quien administra sigue pudiendo comprobar el de otra persona.
+    // El tope sigue siendo el doble de lo entregado, y solo quien administra registra un total sin fotos.
     const entregado = { ...SOLICITADO, estatus: 'Aprobado', montoAprobado: solicitado };
     await expect(
-      build(entregado).comprobar(SOLICITADO.id, { montoComprobado: solicitado * 2 }, DUENO, EMPRESA),
+      build(entregado).comprobar(SOLICITADO.id, { montoComprobado: solicitado * 2 }, ADMIN, EMPRESA),
     ).resolves.toEqual(expect.objectContaining({ montoComprobado: solicitado * 2 }));
     await expect(
       build(entregado).comprobar(SOLICITADO.id, { montoComprobado: 100 }, ADMIN, EMPRESA),

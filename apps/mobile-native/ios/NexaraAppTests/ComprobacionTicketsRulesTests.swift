@@ -21,6 +21,14 @@ final class ComprobacionTicketsRulesTests: XCTestCase {
         XCTAssertEqual(c.tickets.first?.dudas.count, 1)
     }
 
+    // 24-12-2026: la API manda la hora en UTC; después de las 6 de la tarde salía con la fecha del día siguiente.
+    func testElDiaDelTicketEsElDeMexico() {
+        XCTAssertEqual(ComprobacionTicketsReglas.dia("2026-12-21T02:30:00.000Z"), "2026-12-20")
+        XCTAssertEqual(ComprobacionTicketsReglas.dia("2026-12-20T18:00:00Z"), "2026-12-20")
+        XCTAssertEqual(ComprobacionTicketsReglas.dia("2026-12-21"), "2026-12-21")
+        XCTAssertNil(ComprobacionTicketsReglas.dia(nil))
+    }
+
     func testElTotalQueLeyoLaIaSeApruebaOSeCorrige() throws {
         let leida = try JSONDecoder().decode(LecturaDeFoto.self, from: Data(#"{"importe": 120.5, "mensaje": "La IA leyó este total.", "revisar": false}"#.utf8))
         let sinLeer = try JSONDecoder().decode(LecturaDeFoto.self, from: Data(#"{"importe": null, "mensaje": "No se pudo leer la foto."}"#.utf8))

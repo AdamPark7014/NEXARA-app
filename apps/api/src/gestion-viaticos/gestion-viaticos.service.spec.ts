@@ -220,6 +220,43 @@ describe('GestionViaticosService', () => {
     expect(aprobado?.[0].relatedUrl).toBe('/erp/finance/viatics?highlight=10');
   });
 
+  describe('la factura llegó antes de aprobar el ticket', () => {
+    const ticket = { id: 501, companyId: 1, viaticoId: 10, estado: 'PENDIENTE', monto: 120, puedeFacturar: true, rfcEmisor: null, invoiceId: null,
+      fechaHora: new Date('2026-12-10T18:00:00Z'), fechaLimiteFacturacion: null, viatico: { id: 10, usuarioId: 22, motivo: 'Obra' } };
+    const factura = { id: 31, totalAmount: 120, issueDate: new Date('2026-12-11T00:00:00Z'), emisorRfc: 'HAT1203158K1', notes: 'CFDI' };
+    const conFactura = (facturas: any[]) => {
+      const a = armar({ tickets: [{ ...ticket }], contadoras: [{ id: 90 }] });
+      a.prisma.invoice = { findMany: jest.fn(async () => facturas), updateMany: jest.fn(async () => ({ count: 1 })) };
+      a.prisma.polizaPropuesta = { updateMany: jest.fn(async () => ({ count: 1 })) };
+      return a;
+    };
+
+    it('al aprobarlo se ligan: el gasto no queda además como deuda con el proveedor', async () => {
+      const { service, prisma, ticketStore, createNotification } = conFactura([factura]);
+      const r = await service.revisarTicket(liz, 1, 501, { accion: 'aprobar' });
+      expect(r).toMatchObject({ estado: 'FACTURADO', invoiceId: 31 });
+      expect(ticketStore[0]).toMatchObject({ estado: 'FACTURADO', invoiceId: 31, revisadoPorId: 7 });
+      expect(prisma.invoice.updateMany.mock.calls[0][0].data).toMatchObject({ status: 'PAID', paidAmount: 120 });
+      expect(prisma.polizaPropuesta.updateMany).toHaveBeenCalledWith({ where: { invoiceId: 31, estado: { in: ['PENDIENTE', 'CORREGIDA'] } }, data: { estado: 'DESCARTADA' } });
+      // Ya tiene su factura: nadie tiene que ir a pedirla.
+      expect(createNotification.mock.calls.some((c: any[]) => c[0].type === 'VIATICO_TICKET_POR_FACTURAR')).toBe(false);
+      // Solo facturas del buzón que nadie ha pagado ni contabilizado.
+      expect(prisma.invoice.findMany.mock.calls[0][0].where).toMatchObject({ companyId: 1, origenSat: true, type: 'ACCOUNTS_PAYABLE', status: 'SENT', deletedAt: null });
+    });
+
+    it('una factura de otro importe u otra fecha no se liga', async () => {
+      const { service, prisma } = conFactura([{ ...factura, totalAmount: 300 }, { ...factura, issueDate: new Date('2026-11-01T00:00:00Z') }]);
+      expect(await service.revisarTicket(liz, 1, 501, { accion: 'aprobar' })).toMatchObject({ estado: 'APROBADO' });
+      expect(prisma.invoice.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('si buscar la factura falla, el ticket queda aprobado', async () => {
+      const { service, prisma } = conFactura([]);
+      prisma.invoice.findMany.mockRejectedValue(new Error('base caída'));
+      expect(await service.revisarTicket(liz, 1, 501, { accion: 'aprobar' })).toMatchObject({ estado: 'APROBADO' });
+    });
+  });
+
   it('revisarTicket rechazar exige motivo', async () => {
     const { service, prisma } = armar({
       tickets: [

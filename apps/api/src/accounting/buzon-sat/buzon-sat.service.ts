@@ -345,8 +345,10 @@ export class BuzonSatService implements OnModuleInit {
     const tickets = await this.prisma.viaticoTicket.findMany({
       where: {
         companyId,
-        estado: { in: ['APROBADO', 'PENDIENTE'] },
+        // Lo que nadie ha revisado no se da por bueno porque llegó su factura: se liga al aprobarlo (`ligarSuFactura`).
+        estado: 'APROBADO',
         invoiceId: null,
+        viatico: { deletedAt: null },
         OR: [{ rfcEmisor: normalizarRfc(cfdi.emisor.rfc) }, { rfcEmisor: null }],
       },
       take: 50,

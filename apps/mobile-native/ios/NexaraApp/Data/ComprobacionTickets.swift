@@ -299,12 +299,20 @@ enum ComprobacionTicketsReglas {
         return comercio.isEmpty ? tipo(t.tipo) : comercio
     }
 
+    /// El día del ticket en México: la API manda la hora en UTC y después de las 6 de la tarde ya es el día siguiente.
+    static func dia(_ fechaHora: String?) -> String? {
+        guard let texto = fechaHora, !texto.isEmpty else { return nil }
+        guard let leida = FechaMexico.leer(texto) else { return String(texto.prefix(10)) }
+        let c = FechaMexico.calendario.dateComponents([.year, .month, .day], from: leida.fecha)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
     /// «Cuesta lo mismo que «Gasolinera» del 2026-12-20. ¿Es el mismo gasto?» — nulo si no hay nada que preguntar.
     static func pregunta(_ t: TicketComprobacion, _ todos: [TicketComprobacion]) -> String? {
         // Con cuál se repite ya lo dice la duda del ticket.
         if !(t.yaEstaEn ?? "").isEmpty { return "¿Es el mismo ticket que ya está en el otro viático?" }
         guard t.puedeJuntar, let otro = todos.first(where: { $0.id == t.mismoGastoQue }) else { return nil }
-        let dia = otro.fechaHora.map { " del \($0.prefix(10))" } ?? ""
+        let dia = dia(otro.fechaHora).map { " del \($0)" } ?? ""
         let parecido = pesos(otro.monto) == pesos(t.monto) ? "Cuesta lo mismo que" : "Trae el mismo número que"
         return "\(parecido) «\(nombre(otro))»\(dia). ¿Es el mismo gasto?"
     }

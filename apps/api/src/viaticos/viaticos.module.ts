@@ -9,6 +9,7 @@ import { UsersModule } from '../users/users.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { WorkflowModule } from '../workflow/workflow.module.js';
 import { AccountingModule } from '../accounting/accounting.module.js';
+import { GestionViaticosModule } from '../gestion-viaticos/gestion-viaticos.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 
 @Module({
@@ -20,6 +21,7 @@ import { AuditModule } from '../audit/audit.module.js';
     WorkflowModule,
     AccountingModule,
     AuditModule,
+    GestionViaticosModule,
   ],
   // El panel va primero: sus rutas fijas (`viatics/panel/...`) antes que `viatics/:id`.
   controllers: [PanelGastosController, ViaticosController],

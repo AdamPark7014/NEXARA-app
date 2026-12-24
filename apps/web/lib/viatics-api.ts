@@ -238,39 +238,6 @@ export async function setViaticoReparto(token: string, id: number, partes: Viati
   return t ? JSON.parse(t) : null;
 }
 
-/** Cierra el anticipo: cuánto se comprobó con tickets y qué saldo queda. */
-export async function comprobarViatico(
-  token: string,
-  id: number,
-  fields: { montoComprobado: number; nota?: string; comprobanteUrl?: string },
-  file?: File | null,
-) {
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
-  let body: BodyInit;
-  if (file) {
-    const form = new FormData();
-    form.append("montoComprobado", String(fields.montoComprobado));
-    if (fields.nota) form.append("nota", fields.nota);
-    form.append("ticketEvidencia", file);
-    body = form;
-  } else {
-    headers["Content-Type"] = "application/json";
-    body = JSON.stringify({
-      montoComprobado: fields.montoComprobado,
-      nota: fields.nota,
-      ticketEvidenciaUrl: fields.comprobanteUrl,
-    });
-  }
-  const res = await fetch(buildApiUrl(`viatics/${id}/comprobar`), {
-    method: "PATCH",
-    headers,
-    body,
-  });
-  if (!res.ok) throw new Error(await parseError(res));
-  const t = await res.text();
-  return t ? JSON.parse(t) : null;
-}
-
 /**
  * Edita un viático.
  *

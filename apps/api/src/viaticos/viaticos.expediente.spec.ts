@@ -151,10 +151,10 @@ describe('viáticos · editar (PATCH /viatics/:id)', () => {
 describe('viáticos · comprobar, autorizar, rechazar y pagar', () => {
   it('comprobar: queda el monto comprobado', async () => {
     const { conHistorial, auditLog } = armarBase({ estatus: 'Aprobado', approvalStep: CADENA.length, montoAprobado: 1200 });
-    await conHistorial.comprobar(50, { montoComprobado: 950 }, DUENO, EMPRESA);
+    await conHistorial.comprobar(50, { montoComprobado: 950 }, PM, EMPRESA);
     await vaciar();
     expect(camposGuardados(auditLog)).toEqual([{ montoComprobado: { antes: null, despues: 950 } }]);
-    expect(filaGuardada(auditLog)['userId']).toBe(3);
+    expect(filaGuardada(auditLog)['userId']).toBe(2);
   });
 
   it('rechazar: queda el estado «Rechazado» con quien lo rechazó', async () => {
@@ -436,7 +436,7 @@ describe('viáticos · el historial nunca estorba', () => {
       await expect(pendiente.conHistorial.update(50, { montoSolicitado: 1500 }, EMPRESA, 44)).resolves.toMatchObject({ montoSolicitado: 1500 });
       const { conHistorial, auditLog } = armarBase({ estatus: 'Aprobado', approvalStep: CADENA.length, montoAprobado: 1200 });
       auditLog.create.mockRejectedValue(new Error('base caída'));
-      await expect(conHistorial.comprobar(50, { montoComprobado: 900 }, DUENO, EMPRESA)).resolves.toMatchObject({ montoComprobado: 0.9 * 1000 });
+      await expect(conHistorial.comprobar(50, { montoComprobado: 900 }, PM, EMPRESA)).resolves.toMatchObject({ montoComprobado: 0.9 * 1000 });
       await expect(conHistorial.markPagado(50, 8, EMPRESA)).resolves.toMatchObject({ estatus: 'Pagado' });
       await vaciar();
       await vaciar();

@@ -6,6 +6,15 @@
   - `ChatPremium.kt`: `ChatBotonNuevo` había quedado entre el comentario con `@Composable` de `ChatBotonMarca` y su función, así que una llevaba la anotación dos veces («This annotation is not repeatable»). Cada una vuelve a tener la suya. No cambia nada en pantalla.
   - Falta: ver en verde el trabajo «Android · assembleDebug» de la CI (la nube no tiene SDK de Android).
   - Plataformas: Android corregido, por confirmar en la CI; web, API e iOS no aplican.
+- **23-12 22:12 México / 24-12 04:12 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Cuatro errores de viáticos corregidos: pago doble en nómina, total tecleado, factura del SAT y día del ticket en las apps. En main, SIN DESPLEGAR. Sin migración.**
+  - OK de Adam (04:02 UTC del 24-12): «Sí, los cuatro». Cubre main, no cubre publicar en el servidor ni en las tiendas.
+  - Nómina (`control-nomina.service.ts` `ticketsPorReembolsar`): si el viático ya está «Pagado», solo entra lo que sus tickets pasaron de lo entregado, contando los de otras semanas (`loQuePasaDelAnticipo`). Si aún no se paga, se reembolsa completo, como antes. Las semanas ya cerradas no se tocan.
+  - `PATCH viatics/:id/comprobar`: quien gastó ya no puede dejar un total sin foto. Con foto (apps viejas) nace un ticket PENDIENTE. Quien administra viáticos sigue igual. En la web se quitó el campo «Comprobado con tickets» de su propio viático; se usa «Comprobar con tickets».
+  - Factura del SAT: solo se liga a tickets APROBADOS. Si llegó antes, se liga al aprobar el ticket (`ligarSuFactura`): la factura queda pagada y su póliza propuesta descartada. No toca facturas pagadas, con póliza aceptada, ni cuando hay dos parecidas.
+  - Apps: el día del ticket sale en hora de México.
+  - Pruebas: tipos en verde; API 12,629 en verde; web de finanzas y `lib` en verde; viáticos, la liga de la factura y la nómina también contra Postgres 16.
+  - Pendiente: revisar en producción si alguna nómina pasada ya pagó doble. Un viático aprobado sin pagar entra a la nómina; si después se marca pagado, se entrega dos veces: falta decidir qué lo impide.
+  - Plataformas: API y web hecho; Android e iOS hecho (los compila la CI; salen en la próxima versión).
 - **23-12 22:10 México / 24-12 04:10 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). El Chat va con el estilo de listas v4 en web, Android e iOS. En main, SIN DESPLEGAR.**
   - Adam: «CONTINUA». Maqueta aprobada: `09-chat-a.png`. Primera parte 163eb45; esta cierra la web y pone en las tres plataformas los mismos dibujos de color.
   - Lista en tarjeta redondeada con divisiones, Nexi en su propia tarjeta, botón «Nuevo» de tinta, vista previa de un renglón, hora verde con pendientes y canales «# nombre».

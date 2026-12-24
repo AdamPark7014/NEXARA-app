@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.data.viaticos
 
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -106,20 +108,27 @@ object ComprobacionTicketsRules {
 
     fun nombre(t: TicketComprobacionDto): String = t.estacionComercio?.trim()?.ifEmpty { null } ?: tipo(t.tipo)
 
+    private val MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
+
+    /** El día del ticket en México: la API manda la hora en UTC y después de las 6 de la tarde ya es el día siguiente. */
+    private fun dia(fechaHora: String?): String? = fechaHora?.trim()?.ifEmpty { null }?.let {
+        runCatching { Instant.parse(it).atZone(MEXICO).toLocalDate().toString() }.getOrDefault(it.take(10))
+    }
+
     /** «Cuesta lo mismo que «Gasolinera» del 2026-12-20. ¿Es el mismo gasto?» — nulo si no hay nada que preguntar. */
     fun pregunta(t: TicketComprobacionDto, todos: List<TicketComprobacionDto>): String? {
         // Con cuál se repite ya lo dice la duda del ticket.
         if (!t.yaEstaEn.isNullOrBlank()) return "¿Es el mismo ticket que ya está en el otro viático?"
         if (t.puedeJuntar != true) return null
         val otro = todos.firstOrNull { it.id == t.mismoGastoQue } ?: return null
-        val dia = otro.fechaHora?.take(10)?.let { " del $it" }.orEmpty()
+        val dia = dia(otro.fechaHora)?.let { " del $it" }.orEmpty()
         val parecido = if (pesos(otro.monto) == pesos(t.monto)) "Cuesta lo mismo que" else "Trae el mismo número que"
         return "$parecido «${nombre(otro)}»$dia. ¿Es el mismo gasto?"
     }
 
     /** Bajo el nombre: qué es, de cuándo y su número. */
     fun detalle(t: TicketComprobacionDto): String =
-        listOfNotNull(tipo(t.tipo), t.fechaHora?.take(10), t.folioTicket?.trim()?.ifEmpty { null }?.let { "Núm. $it" }).joinToString(" · ")
+        listOfNotNull(tipo(t.tipo), dia(t.fechaHora), t.folioTicket?.trim()?.ifEmpty { null }?.let { "Núm. $it" }).joinToString(" · ")
 
     /** El motivo que lee quien subió la foto, a partir de lo que preguntó la API. */
     fun motivoDeRepetido(aviso: String): String =

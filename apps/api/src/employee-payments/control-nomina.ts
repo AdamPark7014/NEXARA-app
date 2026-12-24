@@ -792,6 +792,25 @@ export function diaControl(e: EntradaDia): DiaControl & {
   };
 }
 
+/**
+ * Lo que un viático ya pagado deja por reembolsar, ticket por ticket. El dinero se entregó antes: solo se debe lo que los
+ * tickets pasaron del anticipo, y cae en los de fecha más reciente. Se cuentan todos sus tickets, también los de otras semanas.
+ */
+export function loQuePasaDelAnticipo(
+  entregado: number,
+  tickets: ReadonlyArray<{ id: number; monto: unknown; fechaHora: Date }>,
+): Map<number, number> {
+  let queda = Math.round((Number(entregado) || 0) * 100);
+  const porReembolsar = new Map<number, number>();
+  for (const t of [...tickets].sort((a, b) => a.fechaHora.getTime() - b.fechaHora.getTime() || a.id - b.id)) {
+    const monto = Math.round((Number(t.monto) || 0) * 100);
+    const cubierto = Math.min(queda, monto);
+    queda -= cubierto;
+    porReembolsar.set(t.id, (monto - cubierto) / 100);
+  }
+  return porReembolsar;
+}
+
 export type ViaticoNomina = {
   id: number;
   concepto: string;
@@ -1119,7 +1138,7 @@ export function formulaControl(): {
       'PAGO X HORA = sueldo semanal ÷ horas semanales de su horario (jornada × días laborables; oficina L–V 8 h = 40 h). Sin horario fijo: ÷ 48 h (jornada diurna legal).',
     sueldoPeriodo:
       'SUELDO del periodo = sueldo semanal ÷ 7 × días transcurridos (la semana completa = su sueldo), completo si cumplió su horario o proporcional: horas trabajadas (las de la columna HORAS) ÷ horas de su horario en los días que se le esperaba (oficina 10:00 → 18:00 = 8 h por día). Faltas injustificadas, vacaciones, permisos y descansos no se esperan; las faltas se descuentan aparte.',
-    viaticos: 'VIÁTICOS = suma de sus viáticos Aprobados o Pagados con fecha de solicitud en la semana (monto aprobado; si no hay, el solicitado).',
+    viaticos: 'VIÁTICOS = tickets aprobados con fecha en la semana que falta reembolsar. Si el viático ya se le pagó, solo cuenta lo que gastó de más. En semanas anteriores al 17/11/2026: viáticos Aprobados o Pagados.',
     extras:
       'EXTRAS = horas extra APROBADAS por un jefe × pago por hora × 2. Las pendientes se muestran aparte y no se pagan hasta aprobarlas.',
     descuentos:

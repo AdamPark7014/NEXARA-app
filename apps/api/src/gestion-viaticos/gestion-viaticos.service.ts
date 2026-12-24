@@ -32,6 +32,7 @@ import {
   type FilaBandeja,
   type TipoTicket,
 } from './gestion-viaticos.helpers.js';
+import { coincideImporte, dentroDeDias } from '../accounting/buzon-sat/ingest-cfdi.js';
 import { portalDeGasolinera } from '../accounting/buzon-sat/portales-gasolina.js';
 import type { TicketLeido } from '../costos/vehiculos/lectura-ia.js';
 import {
@@ -1298,9 +1299,13 @@ export class GestionViaticosService {
         await tx.viaticoTicket.update({ where: { id: reciente, companyId }, data: { gastoDistinto: true } });
       }
     });
-    const updated = resultado.ticket;
-    if (!resultado.cambio) return updated;
-    if (ticket.puedeFacturar) {
+    if (!resultado.cambio) return resultado.ticket;
+    const updated = await this.ligarSuFactura(companyId, resultado.ticket).catch((e) => {
+      this.logger.warn(`No se buscó la factura del ticket ${id}: ${(e as Error).message}`);
+      return resultado.ticket;
+    });
+    const yaFacturado = updated.estado === 'FACTURADO';
+    if (ticket.puedeFacturar && !yaFacturado) {
       const contadoras = await this.idsContadora(companyId);
       await this.avisar(contadoras, {
         type: 'VIATICO_TICKET_POR_FACTURAR',
@@ -1316,7 +1321,7 @@ export class GestionViaticosService {
     await this.avisar([ticket.viatico.usuarioId], {
       type: 'VIATICO_TICKET_APROBADO',
       title: 'Ticket de viático aprobado',
-      message: ticket.puedeFacturar ? 'Tu ticket fue aprobado y pasó a la contadora.' : 'Tu ticket fue aprobado como comprobante del gasto.',
+      message: ticket.puedeFacturar && !yaFacturado ? 'Tu ticket fue aprobado y pasó a la contadora.' : 'Tu ticket fue aprobado como comprobante del gasto.',
       triggerUserId: actor.id,
       relatedEntityId: ticket.id,
       companyId,
@@ -1324,6 +1329,49 @@ export class GestionViaticosService {
       relatedUrl: `/erp/finance/viatics?highlight=${ticket.viaticoId}`,
     });
     return updated;
+  }
+
+  /**
+   * La factura del SAT que llegó antes de aprobar el ticket quedó como deuda con el proveedor. Al aprobarlo se ligan: el
+   * gasto ya se pagó con el viático. Solo si hay una, sin pagar ni contabilizar; con dos parecidas lo decide la contadora.
+   */
+  private async ligarSuFactura(companyId: number, ticket: Prisma.ViaticoTicketGetPayload<object>) {
+    if (ticket.invoiceId || !ticket.fechaHora) return ticket;
+    const rfc = ticket.rfcEmisor?.trim().toUpperCase() || null;
+    const monto = this.num(ticket.monto);
+    const DIA = 86_400_000;
+    const sinPagar = {
+      companyId, origenSat: true, type: 'ACCOUNTS_PAYABLE' as const, status: 'SENT' as const, isCancelled: false, deletedAt: null, paidAmount: 0,
+      payments: { none: {} }, vinculos: { none: {} },
+      OR: [{ polizaPropuesta: null }, { polizaPropuesta: { estado: { not: 'ACEPTADA' } } }],
+    };
+    const facturas = await this.prisma.invoice.findMany({
+      where: {
+        ...sinPagar,
+        ...(rfc ? { emisorRfc: rfc } : {}),
+        issueDate: { gte: new Date(ticket.fechaHora.getTime() - 8 * DIA), lte: new Date(ticket.fechaHora.getTime() + 8 * DIA) },
+      },
+      select: { id: true, totalAmount: true, issueDate: true, notes: true },
+    });
+    const suyas = facturas.filter((f) => {
+      const total = this.num(f.totalAmount);
+      const mismoImporte = rfc ? coincideImporte(monto, total) : Math.round(monto * 100) === Math.round(total * 100);
+      return mismoImporte && dentroDeDias(diaMexico(ticket.fechaHora), f.issueDate.toISOString(), 7);
+    });
+    if (suyas.length !== 1) return ticket;
+    const [factura] = suyas;
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.invoice.updateMany({
+        where: { id: factura.id, ...sinPagar },
+        data: { status: 'PAID', paidAmount: factura.totalAmount, notes: `${factura.notes ?? ''} · Pagado con el ticket de viático #${ticket.id}`.slice(0, 500) },
+      });
+      if (!count) return ticket;
+      await tx.polizaPropuesta.updateMany({ where: { invoiceId: factura.id, estado: { in: ['PENDIENTE', 'CORREGIDA'] } }, data: { estado: 'DESCARTADA' } });
+      return tx.viaticoTicket.update({
+        where: { id: ticket.id, companyId },
+        data: { invoiceId: factura.id, estado: 'FACTURADO', facturadoAt: new Date() },
+      });
+    });
   }
 
   /** Un ticket con su viático, para quien gastó o quien lo revisa. Todo lo demás es «no lo encontramos» o 403. */

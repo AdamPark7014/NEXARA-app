@@ -1,4 +1,5 @@
 import type { Response } from 'express';
+import { readFile, unlink } from 'node:fs/promises';
 import {
   Body,
   Controller,
@@ -232,23 +233,31 @@ export class ViaticosController {
   @UseGuards(RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.VIATICS_CREATE] })
   @UseInterceptors(FileInterceptor('ticketEvidencia', { dest: getUploadSubdir(__dirname, 'viatics') }))
-  comprobar(
+  async comprobar(
     @Param('id') id: string,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Body() body: ComprobarViaticoDto,
     @UploadedFile() file?: any,
   ) {
-    return this.viaticosService.comprobar(
-      +id,
-      {
-        montoComprobado: body.montoComprobado,
-        ticketEvidenciaUrl: file ? `/uploads/viatics/${file.filename}` : body.ticketEvidenciaUrl,
-        nota: body.nota,
-      },
-      user,
-      companyId,
-    );
+    const foto = file?.path ? await readFile(file.path).catch(() => undefined) : undefined;
+    try {
+      return await this.viaticosService.comprobar(
+        +id,
+        {
+          montoComprobado: body.montoComprobado,
+          ticketEvidenciaUrl: file ? `/uploads/viatics/${file.filename}` : body.ticketEvidenciaUrl,
+          nota: body.nota,
+          foto,
+        },
+        user,
+        companyId,
+      );
+    } catch (e) {
+      // No se registró nada: la foto no se queda suelta en el servidor.
+      if (file?.path) await unlink(file.path).catch(() => undefined);
+      throw e;
+    }
   }
 
   @Get('export/:format')

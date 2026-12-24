@@ -108,6 +108,17 @@ class ComprobacionTicketsRulesTest {
         assertEquals(true, ComprobacionTicketsRules.pregunta(otroImporte, listOf(nota, otroImporte))?.startsWith("Trae el mismo número que"))
     }
 
+    // 24-12-2026: la API manda la hora en UTC; después de las 6 de la tarde salía con la fecha del día siguiente.
+    @Test
+    fun elDiaDelTicketEsElDeMexico() {
+        val cena = nota.copy(fechaHora = "2026-12-21T02:30:00.000Z")
+        val otro = nota.copy(id = 3, mismoGastoQue = 1, puedeJuntar = true)
+        assertEquals("Comida · 2026-12-20", ComprobacionTicketsRules.detalle(cena))
+        assertEquals("Cuesta lo mismo que «Fonda de prueba» del 2026-12-20. ¿Es el mismo gasto?", ComprobacionTicketsRules.pregunta(otro, listOf(cena, otro)))
+        assertEquals("Comida · 2026-12-21", ComprobacionTicketsRules.detalle(nota.copy(fechaHora = "2026-12-21")))
+        assertEquals("Comida", ComprobacionTicketsRules.detalle(nota.copy(fechaHora = null)))
+    }
+
     @Test
     fun conTicketsDeMasNoSePintaComoTerminado() {
         assertEquals(true, ComprobacionTicketsRules.cuadra(AvanceComprobacionDto(completo = true, excedente = 0.0)))

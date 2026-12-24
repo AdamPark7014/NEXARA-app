@@ -499,18 +499,18 @@ describe('comprobar — contrato de autorización', () => {
 
   it('registra lo comprobado y devuelve el saldo', async () => {
     const { service, prisma } = buildAprobado();
-    const r: any = await service.comprobar(50, { montoComprobado: 900 }, CAMPO, EMPRESA);
+    const r: any = await service.comprobar(50, { montoComprobado: 900 }, ADMIN, EMPRESA);
     expect(prisma.viatico.update.mock.calls[0][0].data.montoComprobado).toBe(900);
-    expect(prisma.viatico.update.mock.calls[0][0].data.comprobadoPorId).toBe(CAMPO.id);
+    expect(prisma.viatico.update.mock.calls[0][0].data.comprobadoPorId).toBe(ADMIN.id);
     expect(r.liquidacion.saldo).toBe(300);
     expect(r.liquidacion.estado).toBe('POR_DEVOLVER');
   });
 
   it('deja la comprobación anotada en la cadena de autorización', async () => {
     const { service, prisma } = buildAprobado();
-    await service.comprobar(50, { montoComprobado: 900 }, CAMPO, EMPRESA);
+    await service.comprobar(50, { montoComprobado: 900 }, ADMIN, EMPRESA);
     const trail = prisma.viatico.update.mock.calls[0][0].data.approvalTrail;
-    expect(trail[trail.length - 1]).toMatchObject({ action: 'comprobar', userId: CAMPO.id });
+    expect(trail[trail.length - 1]).toMatchObject({ action: 'comprobar', userId: ADMIN.id });
   });
 
   it('no se comprueba lo que todavía nadie autorizó', async () => {

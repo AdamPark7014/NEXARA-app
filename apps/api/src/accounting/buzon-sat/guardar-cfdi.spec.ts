@@ -9,7 +9,7 @@ const xml = (tipo: string, uuid: string) => `<?xml version="1.0" encoding="UTF-8
   <cfdi:Complemento><tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="${uuid}" FechaTimbrado="2026-12-01T10:01:00"/></cfdi:Complemento>
 </cfdi:Comprobante>`;
 
-function armar(ticket: { id: number; monto: number } | null) {
+function armar(ticket: { id: number; monto: number; estado?: string } | null) {
   const prisma: any = {
     invoice: {
       findFirst: jest.fn().mockResolvedValue(null),
@@ -21,7 +21,11 @@ function armar(ticket: { id: number; monto: number } | null) {
     satLista69B: { findUnique: jest.fn().mockResolvedValue(null) },
     supplier: { findFirst: jest.fn().mockResolvedValue({ id: 4 }), update: jest.fn() },
     viaticoTicket: {
-      findMany: jest.fn().mockResolvedValue(ticket ? [{ id: ticket.id, monto: ticket.monto, fechaHora: new Date('2026-12-01T18:00:00Z'), rfcEmisor: null }] : []),
+      findMany: jest.fn(async ({ where }: any) => {
+        const estado = ticket?.estado ?? 'APROBADO';
+        const sirve = ticket && (where.estado?.in ?? [where.estado]).includes(estado);
+        return sirve ? [{ id: ticket.id, monto: ticket.monto, estado, fechaHora: new Date('2026-12-01T18:00:00Z'), rfcEmisor: null }] : [];
+      }),
       update: jest.fn().mockResolvedValue({}),
     },
   };
@@ -46,6 +50,14 @@ describe('guardarCfdi (FIN-02)', () => {
     await service.guardarCfdi(1, xml('I', '6f1c2b8e-3d4a-4c1e-9b7f-2a5d8e0c9c1e'));
     expect(prisma.invoice.update.mock.calls[0][0].data).toMatchObject({ status: 'PAID' });
     expect(polizas.proponerParaInvoice).not.toHaveBeenCalled();
+  });
+
+  it('un ticket que nadie ha revisado no queda facturado por la llegada de su factura', async () => {
+    const { service, prisma, polizas } = armar({ id: 8, monto: 1450, estado: 'PENDIENTE' });
+    await service.guardarCfdi(1, xml('I', '6f1c2b8e-3d4a-4c1e-9b7f-2a5d8e0c9c1e'));
+    expect(prisma.viaticoTicket.update).not.toHaveBeenCalled();
+    expect(prisma.invoice.update).not.toHaveBeenCalled();
+    expect(polizas.proponerParaInvoice).toHaveBeenCalledWith(1, 31);
   });
 
   it('un ingreso sin ticket va a la cuenta por pagar con su póliza propuesta', async () => {

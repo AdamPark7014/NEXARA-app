@@ -1,3 +1,4 @@
+import { GestionViaticosService } from '../gestion-viaticos/gestion-viaticos.service.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, montosEnNumero, topeDeViatico } from './tope-viatico.js';
 import { firmaPosible, loCubreDireccion, montoQueVa, pasoSiguiente, pasoVigente, rolQueFirma } from './autorizan-viaticos.js';
@@ -95,6 +96,8 @@ export class ViaticosService implements OnModuleInit {
     @Optional() private readonly expediente?: ExpedienteService,
     /** Quién firma (tabla `reglas_aprobacion`). Sin él, o sin filas, rige la cadena de fábrica. */
     @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
+    /** Los tickets del viático: con ellos comprueba quien gastó. */
+    @Optional() private readonly tickets?: GestionViaticosService,
   ) {}
 
   onModuleInit() {
@@ -799,7 +802,7 @@ export class ViaticosService implements OnModuleInit {
    */
   async comprobar(
     id: number,
-    dto: { montoComprobado: unknown; ticketEvidenciaUrl?: string | null; nota?: string | null },
+    dto: { montoComprobado: unknown; ticketEvidenciaUrl?: string | null; nota?: string | null; foto?: Buffer },
     actor: any,
     companyId?: number | null,
   ) {
@@ -832,6 +835,22 @@ export class ViaticosService implements OnModuleInit {
     }
 
     const evidencia = typeof dto.ticketEvidenciaUrl === 'string' ? dto.ticketEvidenciaUrl.trim() : '';
+    // Quien gastó comprueba con fotos y administración las revisa: un total tecleado no cierra su propio viático.
+    if (Number(viatico.usuarioId) === Number(actor?.id)) {
+      if (!evidencia || !dto.foto?.length || !this.tickets) {
+        throw new BadRequestException(
+          'Sube la foto de cada ticket en «Comprobar con tickets»: administración la revisa y entonces cuenta como comprobado.',
+        );
+      }
+      await this.tickets.crearTicket(
+        actor,
+        tenantId,
+        { viaticoId: id, monto: comprobadoCent / 100, notas: dto.nota?.trim() || undefined },
+        evidencia,
+        dto.foto,
+      );
+      return this.findOne(id, undefined, tenantId);
+    }
     const trailEntry: TrailEntry = {
       role: this.resolveActorRole(actor) ?? 'comprobacion',
       userId: actor?.id ?? 0,
