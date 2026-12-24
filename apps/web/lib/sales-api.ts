@@ -623,6 +623,8 @@ export type ClientPermissions = {
   puedeAltaRapidaCorporativa?: boolean;
   /** Dar de alta de último momento con solo el nombre, al asignar o al cotizar. */
   puedeAltaRapida?: boolean;
+  /** «¿No está el proyecto? Créalo aquí»; sin el dato, como antes: basta con ver el padrón. */
+  puedeCrearProyecto?: boolean;
 };
 
 export const NO_CLIENT_PERMISSIONS: ClientPermissions = {

@@ -67,6 +67,8 @@ data class ClientPermissionsDto(
      * el vendedor, que solo corrige el contacto de los clientes de su cartera; `puedeEditar` sigue en false para él.
      */
     val puedeEditarContacto: Boolean = false,
+    /** «¿No está el proyecto? Créalo aquí». Un servidor anterior no lo manda: basta con ver el padrón. */
+    val puedeCrearProyecto: Boolean? = null,
 )
 
 /**

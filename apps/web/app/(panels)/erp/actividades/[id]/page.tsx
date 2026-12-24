@@ -283,7 +283,7 @@ export default function ActivityDetailPage() {
   if (!activity) return null;
 
   const branch = [activity.branchName, activity.branchCity, activity.branchState].filter(Boolean).join(" · ");
-  const { miFila, despacho, mostrarIniciar } = quienMira(activity, user, core);
+  const { miFila, despacho, soyResponsable, mostrarIniciar } = quienMira(activity, user, core);
   const puedeSubirPuntos = puedeSubirFotoDePunto({
     userId: user?.id,
     responsableId: activity.responsable?.id,
@@ -746,7 +746,7 @@ export default function ActivityDetailPage() {
       <DatosDeEquipos activityId={activity.id} puedeLlenar={puedeSubirPuntos} />
 
       <RecordSection title="Incidencias y recomendaciones">
-        <ActivityIssuesPanel activityId={Number(id)} token={token} canManage={Boolean(canEdit)} />
+        <ActivityIssuesPanel activityId={Number(id)} token={token} canManage={Boolean(canEdit)} canReport={Boolean(canEdit || miFila || soyResponsable)} />
       </RecordSection>
 
       {visor != null && visor >= 0 && fotos.length > 0 ? (

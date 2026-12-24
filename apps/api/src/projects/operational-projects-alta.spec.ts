@@ -1,3 +1,5 @@
+import { OperationalProjectsController } from './operational-projects.controller';
+import { puedeAltaRapidaDeProyecto } from './alta-rapida-access';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { OperationalProjectsService } from './operational-projects.service';
 
@@ -219,5 +221,33 @@ describe('actividad que nace del proyecto', () => {
     await service.createProjectActivity(3, { titulo: 'Instalar cámaras', responsableId: 21, fecha: '2026-11-10' }, 10, 7);
     const [dto] = activities.create.mock.calls[0] as unknown as [any];
     expect(dto).toMatchObject({ periodoInicio: '2026-11-10', periodoFin: '2026-11-10' });
+  });
+});
+
+describe('la respuesta del alta rápida', () => {
+  it('trae el proyecto sin presupuesto ni costos', async () => {
+    const quickCreate = jest.fn(async () => ({ id: 9, title: 'Obra norte', clientId: 4, budgetAmount: '5000', salesProject: { budget: '5000', margin: '10' } }));
+    const controller = new OperationalProjectsController({ quickCreate } as any, {} as any);
+    await expect(controller.quickCreate({ title: 'Obra norte', serviceClientId: 4 }, coordinador, 7)).resolves.toEqual({ id: 9, title: 'Obra norte', clientId: 4 });
+  });
+});
+
+describe('quién crea el proyecto desde la actividad', () => {
+  const persona = (roleKey: string, email = `${roleKey}@nexara.example.mx`) => ({ id: 5, roleKey, email });
+
+  it('quien ya creaba proyectos (dirección, encargados, campo), más Luis e Iván', () => {
+    for (const p of [persona('ceo'), persona('coord_operaciones'), persona('arquitecto'), persona('ing_campo'), persona('dir_operaciones'), persona('administrativo', 'administracion.ventas@nexara.com.mx')]) {
+      expect([p.roleKey, puedeAltaRapidaDeProyecto(p)]).toEqual([p.roleKey, true]);
+    }
+  });
+
+  it('los demás no, y se les dice a quién pedirlo', async () => {
+    for (const p of [persona('administrativo'), persona('ing_soporte'), persona('lider_diseno'), persona('cliente')]) {
+      expect([p.roleKey, puedeAltaRapidaDeProyecto(p)]).toEqual([p.roleKey, false]);
+    }
+    const quickCreate = jest.fn();
+    const controller = new OperationalProjectsController({ quickCreate } as any, {} as any);
+    await expect(controller.quickCreate({ title: 'Obra', serviceClientId: 4 }, persona('ing_soporte'), 7)).rejects.toThrow('pídele a tu encargado');
+    expect(quickCreate).not.toHaveBeenCalled();
   });
 });

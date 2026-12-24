@@ -549,7 +549,11 @@ export type DiaParaSueldo = {
   extra?: number;
   /** Permiso por horas con goce: se le reconocen aunque no estuvo. */
   permiso?: number;
+  /** Alguien corrigió a mano que sí trabajó un día que quedó sin registro: vale su jornada completa. */
+  reconocido?: boolean;
 };
+
+const LUGARES_DE_TRABAJO: ReadonlySet<Lugar> = new Set<Lugar>(['Oficina', 'Foráneo', 'Guardia']);
 
 export type SueldoPeriodo = {
   sueldoPeriodo: number | null;
@@ -564,9 +568,12 @@ export type SueldoPeriodo = {
 /**
  * Minutos del día que cuentan para su sueldo: lo trabajado sin la extra que ya se le paga aparte, más las horas de permiso
  * con goce que le faltaron. Con horario puesto a mano no pasa de lo que se le citó dentro de 10:00 a 18:00: lo demás es extra.
+ * Un día reconocido a mano vale lo que se le esperaba, sin sumarle permiso ni restarle extra: antes contaba cero horas y se
+ * pagaba menos que una falta.
  */
 export function minutosDeSueldo(d: DiaParaSueldo, jornada: number): number {
   const esperado = d.esperado ?? jornada;
+  if (d.reconocido) return esperado;
   const propios = Math.max(0, (d.minutos || 0) - Math.max(0, d.extra ?? 0));
   const trabajados = d.esperado != null ? Math.min(propios, esperado) : propios;
   return trabajados + Math.min(Math.max(0, d.permiso ?? 0), Math.max(0, esperado - trabajados));
@@ -989,6 +996,24 @@ export function sumarAsistencia(partes: ReadonlyArray<AsistenciaNomina | undefin
 /** La fila completa de una persona: horas, lugares, dinero y la nota. */
 export function filaControl(e: EntradaFila): FilaControl {
   const dias = e.dias.map(diaControl);
+  const sueldo = sueldoValido(e.sueldoSemanal);
+  const ph = pagoPorHora(sueldo, e.horario);
+  // Solo días que se le exigen: una guardia puesta a mano en sábado no debe tapar lo que faltó entre semana.
+  const reconocidos = new Set(
+    e.dias
+      .filter(
+        (d) =>
+          d.manual?.lugar != null &&
+          LUGARES_DE_TRABAJO.has(d.manual.lugar) &&
+          !d.checadas.length &&
+          !d.entrada &&
+          !d.festivo &&
+          d.pasado &&
+          !d.antesDeIngreso &&
+          ph.divisor.dias.includes(diaDeLaSemana(d.fecha)),
+      )
+      .map((d) => d.fecha),
+  );
   const paraSueldo = (d: (typeof dias)[number], i: number): DiaParaSueldo => ({
     fecha: d.fecha,
     lugar: d.lugar,
@@ -997,9 +1022,8 @@ export function filaControl(e: EntradaFila): FilaControl {
     esperado: e.dias[i].esperadoMin ?? null,
     extra: e.dias[i].extraMin,
     permiso: e.dias[i].permisoMin,
+    reconocido: reconocidos.has(d.fecha),
   });
-  const sueldo = sueldoValido(e.sueldoSemanal);
-  const ph = pagoPorHora(sueldo, e.horario);
   const periodo = sueldoDelPeriodo({
     sueldoSemanal: sueldo,
     divisor: ph.divisor,
@@ -1067,6 +1091,13 @@ export function filaControl(e: EntradaFila): FilaControl {
   }
   const sinSalida = dias.filter((d) => d.sinSalida).length;
   if (sinSalida) avisos.push(`${sinSalida} día(s) sin salida registrada: sus horas quedan en 0.00.`);
+  if (reconocidos.size) {
+    avisos.push(
+      reconocidos.size === 1
+        ? '1 día sin registro corregido a mano: cuenta con su jornada completa.'
+        : `${reconocidos.size} días sin registro corregidos a mano: cuentan con su jornada completa.`,
+    );
+  }
   if (sueldo != null && dias.every((d) => !d.horas)) {
     avisos.push('Sin checadas en toda la semana: el total lleva su sueldo completo, revísalo antes de pagar.');
   }
@@ -1118,17 +1149,22 @@ export function filaControl(e: EntradaFila): FilaControl {
     notaFila,
     notaFilaOrigen: manual ? 'manual' : 'auto',
     avisos,
-    asistencia: asistenciaDe(e, dias, periodo),
+    asistencia: asistenciaDe(e, dias, periodo, reconocidos),
   };
 }
 
-function asistenciaDe(e: EntradaFila, dias: ReadonlyArray<ReturnType<typeof diaControl>>, periodo: SueldoPeriodo): AsistenciaNomina {
+function asistenciaDe(
+  e: EntradaFila,
+  dias: ReadonlyArray<ReturnType<typeof diaControl>>,
+  periodo: SueldoPeriodo,
+  reconocidos: ReadonlySet<string>,
+): AsistenciaNomina {
   const cuenta = (l: Lugar) => dias.filter((d) => d.lugar === l && d.laborable).length;
   const suma = (f: (d: EntradaDia) => number | undefined) => e.dias.reduce((s, d) => s + Math.max(0, f(d) ?? 0), 0);
   const permisoSueldo = suma((d) => d.permisoMin);
   return {
     diasEsperados: dias.filter((d) => d.laborable && d.evaluable && !(e.fechaIngreso && d.fecha < e.fechaIngreso)).length,
-    diasTrabajados: dias.filter((d) => d.entrada != null).length,
+    diasTrabajados: dias.filter((d) => d.entrada != null || reconocidos.has(d.fecha)).length,
     faltasInjustificadas: dias.filter((d) => d.lugar === 'Falta').length,
     faltasJustificadas: cuenta('Falta justificada'),
     vacaciones: cuenta('Vacaciones'),
@@ -1217,6 +1253,16 @@ export function ocultarMontos(f: FilaControl): FilaControl {
     total: null,
     avisos: f.avisos.filter((a) => !/sueldo|descuento|salario/i.test(a)),
   };
+}
+
+/** Lo que contesta guardar un cambio, para quien edita la nómina sin ver montos (RH): la misma fila, sin cantidades. */
+export function respuestaSinMontos<R extends object>(r: R): R {
+  const { descuento: _d, fila, ...resto } = r as { descuento?: unknown; fila?: (FilaControl & { pago?: object | null }) | null };
+  if (fila === undefined) return resto as R;
+  return {
+    ...resto,
+    fila: fila && { ...ocultarMontos(fila), ...('pago' in fila ? { pago: fila.pago ? { ...fila.pago, monto: null } : null } : {}) },
+  } as R;
 }
 
 export function ocultarMontosTotales(t: TotalesControl): TotalesControl {

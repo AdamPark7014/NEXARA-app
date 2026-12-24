@@ -557,6 +557,39 @@ describe('fila completa', () => {
     expect(notaDePago(aceptada, LUNES)).toContain('Descuentos: $400.00 (Falta injustificada · MARTES 29/09 $400.00)');
   });
 
+  it('un día sin checada corregido a mano a un lugar de trabajo se paga completo, no peor que una falta', () => {
+    const corregida = (lugar: 'Oficina' | 'Foráneo' | 'Falta justificada', extra: Partial<EntradaDia> = {}) =>
+      filaControl(
+        fila({
+          dias: fila().dias.map((d) => (d.fecha === '2026-09-29' ? dia('2026-09-29', { manual: { lugar }, ...extra }) : d)),
+        }),
+      );
+    for (const lugar of ['Oficina', 'Foráneo'] as const) {
+      const f = corregida(lugar);
+      expect(f.total).toBe(2800);
+      expect(f.descuentosSugeridos).toEqual([]);
+      // Las horas de su Excel siguen siendo las que checó.
+      expect(f.horasTotales).toBe(32);
+      expect(f.asistencia.minutosFaltantes).toBe(0);
+      expect(f.avisos).toContain('1 día sin registro corregido a mano: cuenta con su jornada completa.');
+    }
+    expect(corregida('Falta justificada').total).toBe(2800);
+    // Con horario puesto por su jefe se reconoce ese, no la jornada de siempre.
+    expect(corregida('Oficina', { esperadoMin: 240 }).asistencia.minutosFaltantes).toBe(0);
+  });
+
+  it('corregir el lugar no regala horas a quien sí checó ni a un fin de semana', () => {
+    const corto = fila().dias.map((d) =>
+      d.fecha === '2026-09-29' ? { ...trabajado('2026-09-29', { salida: '14:00' }), manual: { lugar: 'Oficina' as const } } : d,
+    );
+    expect(filaControl(fila({ dias: corto })).sueldoPeriodo).toBe(2520);
+    const sabado = fila().dias.map((d) => {
+      if (d.fecha === '2026-09-29') return trabajado('2026-09-29', { salida: '14:00' });
+      return d.fecha === '2026-10-03' ? dia('2026-10-03', { manual: { lugar: 'Guardia' } }) : d;
+    });
+    expect(filaControl(fila({ dias: sabado })).sueldoPeriodo).toBe(2520);
+  });
+
   it('toda la semana foránea en la misma obra: nota automática; la manual manda', () => {
     const dias = SEMANA.map((f) =>
       diaDeLaSemana(f) % 6 === 0 ? dia(f) : trabajado(f, { sitio: 'Hotel Casa Azul', destinos: ['Hotel Casa Azul'] }),

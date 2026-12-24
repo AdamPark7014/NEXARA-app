@@ -7,6 +7,7 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AltaRapidaProyectoRequest
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.ClienteParecidoDto
+import mx.nexara.mobile.nativeapp.data.api.ClientsApi
 import mx.nexara.mobile.nativeapp.data.api.CoreActivitiesApi
 import mx.nexara.mobile.nativeapp.data.api.CoreExtrasApi
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
@@ -33,6 +34,11 @@ class NuevoProyectoRepository(context: Context) {
 
     suspend fun clientes(): List<NuevoProyectoRules.Cliente> = withContext(Dispatchers.IO) {
         actividades.salesClients("PROYECTO").map(::cliente).sortedBy { it.nombre.lowercase() }
+    }
+
+    /** ¿Puede crear un proyecto desde la actividad? Si no se pudo preguntar, se ofrece y decide el servidor. */
+    suspend fun puedeCrear(): Boolean = withContext(Dispatchers.IO) {
+        runCatching { retrofit.create(ClientsApi::class.java).permissions().puedeCrearProyecto }.getOrNull() != false
     }
 
     suspend fun cotizaciones(): List<CotizacionResumenDto> = withContext(Dispatchers.IO) { cotizaciones.lista() }

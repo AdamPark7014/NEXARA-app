@@ -54,10 +54,13 @@ export default function ActivityIssuesPanel({
   activityId,
   token,
   canManage,
+  canReport = canManage,
 }: {
   activityId: number;
   token: string;
   canManage: boolean;
+  /** Quien ejecuta la actividad registra incidencias («Faltó material»); las resuelve su encargado. */
+  canReport?: boolean;
 }) {
   // RH mueve actividades pero no ve ni captura precios (Adam, 18-12-2026); la API tampoco se los manda.
   const conCostos = useUser().user?.roleKey !== "rh";
@@ -205,7 +208,7 @@ export default function ActivityIssuesPanel({
           <h3 className={s.titulo}>
             Incidencias <span className={s.cuantas}>({incidencias.length})</span>
           </h3>
-          {canManage && (
+          {canReport && (
             <Button size="sm" variant={abriendoIncidencia ? "tertiary" : "secondary"} onClick={() => setAbriendoIncidencia((v) => !v)}>
               {abriendoIncidencia ? "Cancelar" : "Registrar incidencia"}
             </Button>
@@ -318,7 +321,7 @@ export default function ActivityIssuesPanel({
                     {i.resueltoAt && ` · resuelta${i.resueltoPor ? ` por ${i.resueltoPor.nombre}` : ""}`}
                   </p>
                 </div>
-                {canManage && (
+                {(i.puedeResolver ?? canManage) && (
                   <Button
                     size="sm"
                     variant={i.resueltoAt ? "ghost" : "tonal"}

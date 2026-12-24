@@ -32,7 +32,7 @@ const VER = { anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITI
 /** La misma regla que asignar: quien reparte el trabajo, y Recursos Humanos (Adam, 24-12-2026). */
 function exigirGestion(user: any) {
   if (!puedeGestionarActividades(user)) {
-    throw new ForbiddenException('Solo quien reparte el trabajo registra o cierra incidencias y recomendaciones');
+    throw new ForbiddenException('Solo quien reparte el trabajo registra o cambia recomendaciones');
   }
 }
 
@@ -72,26 +72,39 @@ export class ActivityIssuesReportController {
 /**
  * Incidencias de un servicio.
  *
- * Registrarlas es de quien reparte el trabajo: una incidencia explica por qué un
- * trabajo tardó o no se cerró, y acaba en el reporte que ve Dirección.
+ * Las registra quien ejecuta la actividad (es quien ve que faltó material) y las
+ * resuelve su encargado; quien reparte el trabajo hace las dos cosas. Una
+ * incidencia explica por qué un trabajo tardó o no se cerró, y acaba en el
+ * reporte que ve Dirección. Quién puede en cada actividad: `alcanceIncidencias`.
  */
 @Controller('activities/:id/incidencias')
 @UseGuards(AuthGuard('jwt'), RbacGuard)
 export class ActivityIncidentsController {
   constructor(private readonly service: ActivityIssuesService) {}
 
+  private async exigirResolver(activityId: number, user: any, companyId: number | null) {
+    if (!(await this.service.alcanceIncidencias(activityId, user, companyId)).resuelve) {
+      throw new ForbiddenException('La resuelve el encargado de quien ejecuta la actividad');
+    }
+  }
+
+  /** Cada una dice si quien mira la puede resolver o reabrir. */
   @Get()
   @RBAC(VER)
-  list(
+  async list(
     @Param('id', ParseIntPipe) activityId: number,
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.listIncidents(activityId, companyId);
+    const lista = await this.service.listIncidents(activityId, companyId);
+    if (lista.length === 0) return lista;
+    const { resuelve } = await this.service.alcanceIncidencias(activityId, user, companyId);
+    return lista.map((i) => ({ ...i, puedeResolver: resuelve }));
   }
 
   @Post()
   @RBAC(VER)
-  add(
+  async add(
     @Param('id', ParseIntPipe) activityId: number,
     @Body()
     body: {
@@ -104,20 +117,21 @@ export class ActivityIncidentsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    exigirGestion(user);
-    return this.service.addIncident(activityId, body, Number(user?.id) || null, companyId);
+    const { registra } = await this.service.alcanceIncidencias(activityId, user, companyId);
+    if (!registra) throw new ForbiddenException('La registra quien ejecuta la actividad o quien reparte el trabajo');
+    return this.service.addIncident(activityId, body, Number(user?.id) || null, companyId, !puedeGestionarActividades(user));
   }
 
   @Patch(':incidentId/resolver')
   @RBAC(VER)
-  resolve(
+  async resolve(
     @Param('id', ParseIntPipe) activityId: number,
     @Param('incidentId', ParseIntPipe) incidentId: number,
     @Body() body: { accionTomada?: string },
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    exigirGestion(user);
+    await this.exigirResolver(activityId, user, companyId);
     return this.service.resolveIncident(
       activityId,
       incidentId,
@@ -129,13 +143,13 @@ export class ActivityIncidentsController {
 
   @Patch(':incidentId/reabrir')
   @RBAC(VER)
-  reopen(
+  async reopen(
     @Param('id', ParseIntPipe) activityId: number,
     @Param('incidentId', ParseIntPipe) incidentId: number,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    exigirGestion(user);
+    await this.exigirResolver(activityId, user, companyId);
     return this.service.reopenIncident(activityId, incidentId, companyId);
   }
 }

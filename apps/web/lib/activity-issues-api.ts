@@ -103,6 +103,8 @@ export type Incident = {
   resueltoPor?: UserBrief | null;
   resueltoAt: string | null;
   createdAt: string;
+  /** Quien mira la puede resolver o reabrir: su encargado o quien reparte el trabajo. */
+  puedeResolver?: boolean;
 };
 
 export type Recommendation = {

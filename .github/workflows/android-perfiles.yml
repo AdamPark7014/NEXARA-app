@@ -152,7 +152,8 @@ jobs:
           nohup "$SDK/emulator/emulator" -avd perfiles -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulador.log" 2>&1 &
           adb wait-for-device
           for _ in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
-          adb root; adb wait-for-device
+          for _ in 1 2 3 4 5; do adb root && break; sleep 5; done
+          adb wait-for-device
           adb shell 'setprop persist.sys.locale es-MX; setprop ctl.restart zygote'
           sleep 25
           for _ in $(seq 60); do adb shell pm path android > /dev/null 2>&1 && break; sleep 3; done

@@ -45,13 +45,15 @@ private sealed interface HojaIncidencias {
 
 /**
  * «Incidencias y recomendaciones» del detalle, como la web (`ActivityIssuesPanel.tsx`): lo que impidió o retrasó el
- * trabajo y lo que conviene venderle al cliente. Las registra y cierra quien reparte el trabajo ([puedeGestionar]); los
+ * trabajo y lo que conviene venderle al cliente. La incidencia («Faltó material») la registra también quien ejecuta
+ * ([puedeRegistrar]) y la resuelve su encargado; las recomendaciones son de quien reparte el trabajo ([puedeGestionar]). Los
  * demás las leen. Sin nada que enseñar y sin poder registrar, no se pinta.
  */
 @Composable
 internal fun IncidenciasSection(
     activityId: Long,
     puedeGestionar: Boolean,
+    puedeRegistrar: Boolean,
     /** RH no ve ni captura precios (Adam, 18-12-2026). */
     conCostos: Boolean,
     refreshKey: Int,
@@ -109,20 +111,20 @@ internal fun IncidenciasSection(
 
     val lista = incidencias
     if (lista == null) {
-        if (puedeGestionar) error?.let { NxErrorBlock(it, onRetry = { recarga++ }) }
+        if (puedeRegistrar) error?.let { NxErrorBlock(it, onRetry = { recarga++ }) }
         return
     }
-    if (!puedeGestionar && lista.isEmpty() && recomendaciones.isEmpty()) return
+    if (!puedeRegistrar && lista.isEmpty() && recomendaciones.isEmpty()) return
 
-    if (lista.isNotEmpty() || puedeGestionar) {
+    if (lista.isNotEmpty() || puedeRegistrar) {
         NxGrupo(titulo = "Incidencias · ${lista.size}", color = NxColors.Surface) {
             lista.forEachIndexed { n, i ->
                 Renglon(
                     IncidenciasRules.nombre(IncidenciasRules.TIPOS_INCIDENCIA, i.tipo), i.descripcion, IncidenciasRules.marca(i),
-                    separador = n < lista.lastIndex || puedeGestionar,
+                    separador = n < lista.lastIndex || puedeRegistrar,
                 ) { abrir(HojaIncidencias.Incidencia(i.id)) }
             }
-            if (puedeGestionar) NxFila(principal = "Registrar incidencia", onClick = { abrir(HojaIncidencias.NuevaIncidencia) }, separador = false)
+            if (puedeRegistrar) NxFila(principal = "Registrar incidencia", onClick = { abrir(HojaIncidencias.NuevaIncidencia) }, separador = false)
         }
     }
     if (recomendaciones.isNotEmpty() || puedeGestionar) {
@@ -177,16 +179,17 @@ internal fun IncidenciasSection(
         is HojaIncidencias.Incidencia -> lista.firstOrNull { it.id == h.id }?.let { i ->
             var accion by rememberSaveable(i.id) { mutableStateOf("") }
             val resuelta = !i.resueltoAt.isNullOrBlank()
+            val puedeResolver = i.puedeResolver ?: puedeGestionar
             NxSheet(onDismiss = cerrar, titulo = IncidenciasRules.nombre(IncidenciasRules.TIPOS_INCIDENCIA, i.tipo), subtitulo = IncidenciasRules.pie(i), etiquetaCancelar = "Cerrar") {
                 TextoError(errorHoja)
                 Text(i.descripcion, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
                 i.accionTomada?.takeIf { it.isNotBlank() }?.let { Text("Qué se hizo: $it", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
-                if (puedeGestionar && resuelta) {
+                if (puedeResolver && resuelta) {
                     NxSecondaryButton(
                         text = "Reabrir", modifier = Modifier.fillMaxWidth(), enabled = !guardando,
                         onClick = { mandar("Incidencia reabierta") { repo.reopenActivityIncident(activityId, i.id) } },
                     )
-                } else if (puedeGestionar) {
+                } else if (puedeResolver) {
                     NxFormTextField(value = accion, onValueChange = { accion = it.take(4000) }, label = "¿Cómo se resolvió? (opcional)", singleLine = false, minLines = 2, imeAction = ImeAction.Default)
                     NxPrimaryButton(
                         text = "Resolver", modifier = Modifier.fillMaxWidth(), loading = guardando,

@@ -4,6 +4,8 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from '@n
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { workDayEnd } from '../common/time/workday.js';
+import { chainPeopleIds, isSuperiorInChain, loadActivityChain, type ChainActor } from './activity-superiors.js';
+import { puedeGestionarActividades } from './puede-gestionar.js';
 
 /**
  * Incidencias y recomendaciones de un servicio.
@@ -82,6 +84,18 @@ export class ActivityIssuesService {
 
   // ── Incidencias ───────────────────────────────────────────────────────
 
+  /**
+   * Quién registra y quién resuelve en esta actividad (24-12-2026): la registra quien la ejecuta, que es quien ve que faltó
+   * material, y la resuelve su encargado. Quien reparte el trabajo hace las dos cosas en cualquiera.
+   */
+  async alcanceIncidencias(activityId: number, user: ChainActor & Parameters<typeof puedeGestionarActividades>[0], companyId?: number | null) {
+    if (puedeGestionarActividades(user)) return { registra: true, resuelve: true };
+    const chain = await loadActivityChain(this.prisma as any, activityId, requireCompanyId(companyId));
+    const personas = chainPeopleIds(chain);
+    const resuelve = personas.some((id) => isSuperiorInChain(user, chain, id));
+    return { registra: resuelve || personas.includes(user.id), resuelve };
+  }
+
   async listIncidents(activityId: number, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     await this.loadActivity(activityId, tenantId);
@@ -104,6 +118,8 @@ export class ActivityIssuesService {
     },
     actorId: number | null,
     companyId?: number | null,
+    /** La registró quien ejecuta: también se entera su jefe, que es quien la resuelve. */
+    avisarAJefe = false,
   ) {
     const tenantId = requireCompanyId(companyId);
     await this.loadActivity(activityId, tenantId);
@@ -134,19 +150,22 @@ export class ActivityIssuesService {
       },
       include: { reportadoPor: USER_BRIEF },
     });
-    void this.avisarIncidencia(activityId, actorId ?? null, tipo, severidad, descripcion, tenantId);
+    void this.avisarIncidencia(activityId, actorId ?? null, tipo, severidad, descripcion, tenantId, avisarAJefe);
     return creada;
   }
 
   /** Quien asignó y el responsable se enteran por el chat, de quien la reportó (15-11). */
-  private async avisarIncidencia(activityId: number, actorId: number | null, tipo: string, severidad: string, descripcion: string, companyId: number) {
+  private async avisarIncidencia(activityId: number, actorId: number | null, tipo: string, severidad: string, descripcion: string, companyId: number, avisarAJefe: boolean) {
     if (!this.chat || !actorId) return;
     const a = await this.prisma.activity
       .findFirst({ where: { id: activityId, companyId }, select: { id: true, anNumber: true, titulo: true, creadoPorId: true, responsableId: true } })
       .catch(() => null);
     if (!a) return;
     const texto = avisoIncidencia(a, tipo, severidad, descripcion);
-    for (const para of new Set([a.creadoPorId, a.responsableId])) {
+    const jefe = avisarAJefe
+      ? await this.prisma.user.findUnique({ where: { id: actorId }, select: { managerId: true } }).catch(() => null)
+      : null;
+    for (const para of new Set([a.creadoPorId, a.responsableId, jefe?.managerId])) {
       if (para && para !== actorId) await this.chat.avisoDirecto(actorId, para, texto, companyId);
     }
   }

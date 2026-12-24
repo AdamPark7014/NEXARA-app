@@ -11,6 +11,8 @@ struct IncidenciaActividad: Decodable, Hashable, Identifiable {
     var reportadoPor: String?
     var resueltoPor: String?
     var resueltoAt: String?
+    /// Quien mira la puede resolver o reabrir: su encargado o quien reparte el trabajo.
+    var puedeResolver: Bool?
 
     var resuelta: Bool { !(resueltoAt ?? "").isEmpty }
 }
@@ -41,7 +43,7 @@ private struct Decimal64: Decodable {
 
 extension IncidenciaActividad {
     private enum Clave: String, CodingKey {
-        case id, tipo, severidad, descripcion, accionTomada, horasPerdidas, reportadoPor, resueltoPor, resueltoAt
+        case id, tipo, severidad, descripcion, accionTomada, horasPerdidas, reportadoPor, resueltoPor, resueltoAt, puedeResolver
     }
 
     init(from decoder: Decoder) throws {
@@ -55,6 +57,7 @@ extension IncidenciaActividad {
         reportadoPor = try c.decodeIfPresent(SoloNombre.self, forKey: .reportadoPor)?.nombre
         resueltoPor = try c.decodeIfPresent(SoloNombre.self, forKey: .resueltoPor)?.nombre
         resueltoAt = try c.decodeIfPresent(String.self, forKey: .resueltoAt)
+        puedeResolver = try c.decodeIfPresent(Bool.self, forKey: .puedeResolver)
     }
 }
 
