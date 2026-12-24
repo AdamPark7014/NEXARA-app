@@ -9,7 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalDto
+import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalBody
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalFilaDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalParecidoDto
+import mx.nexara.mobile.nativeapp.data.api.NuevaOperativaBody
+import mx.nexara.mobile.nativeapp.data.api.OperativoPersonaDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
@@ -19,6 +24,17 @@ import mx.nexara.mobile.nativeapp.data.api.ProspectosDto
 import mx.nexara.mobile.nativeapp.ui.console.ventas.VentasRules
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.OperativoRepository
+
+/** Lo que se abre encima de Operativo. */
+sealed interface HojaOperativo {
+    data class Ficha(val id: Long) : HojaOperativo
+
+    /** Alta (`cliente` null) o edición. `paraVenta`: el alta se pidió desde una venta y regresa a ella. */
+    data class Cliente(val cliente: ClienteFinalDto?, val paraVenta: Boolean = false) : HojaOperativo
+
+    /** La venta o tarea de `OperativoUiState.nueva`. */
+    data object Nueva : HojaOperativo
+}
 
 data class OperativoUiState(
     val vista: OperativoRules.Vista = OperativoRules.Vista.TAREAS,
@@ -32,11 +48,19 @@ data class OperativoUiState(
     val refrescando: Boolean = false,
     val error: String? = null,
     val aviso: String? = null,
-    val clienteAbierto: Long? = null,
+    val terminadas: Boolean = false,
+    val archivados: Boolean = false,
+    val hoja: HojaOperativo? = null,
     val cliente: ClienteFinalDto? = null,
     val errorCliente: String? = null,
-    val creando: Boolean = false,
-    val errorTarea: String? = null,
+    val nueva: OperativoRules.Nueva? = null,
+    /** null = todavía no se sabe a quién se le puede dar. */
+    val gente: List<OperativoPersonaDto>? = null,
+    /** Los vigentes, para elegir en una venta; null = no se han leído. */
+    val vigentes: List<ClienteFinalFilaDto>? = null,
+    val parecidos: List<ClienteFinalParecidoDto> = emptyList(),
+    val guardando: Boolean = false,
+    val errorHoja: String? = null,
     /** Mandar un prospecto a un cliente que ya existe (5.4). */
     val mandando: Boolean = false,
     val errorMandar: String? = null,
@@ -49,6 +73,7 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(OperativoUiState())
     val state: StateFlow<OperativoUiState> = _state
     private var arrancado = false
+    val yo = AuthRepository(app.applicationContext).loadSession()?.id ?: 0L
 
     fun arrancar() {
         // La tarjeta Comercial u Operativo del Inicio pide su área; se toma una sola vez.
@@ -72,6 +97,18 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
         if (lista(v) == null) cargarVista(refresco = false)
     }
 
+    fun verTerminadas(si: Boolean) {
+        if (_state.value.terminadas == si) return
+        _state.update { it.copy(terminadas = si, comercial = null, tareas = null, error = null, aviso = null) }
+        cargarVista(refresco = false)
+    }
+
+    fun verArchivados(si: Boolean) {
+        if (_state.value.archivados == si) return
+        _state.update { it.copy(archivados = si, clientes = null, error = null, aviso = null) }
+        cargarVista(refresco = false)
+    }
+
     private fun lista(v: OperativoRules.Vista): List<Any>? = when (v) {
         OperativoRules.Vista.COMERCIAL -> _state.value.comercial
         OperativoRules.Vista.TAREAS -> _state.value.tareas
@@ -80,7 +117,8 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun cargarVista(refresco: Boolean) {
-        val v = _state.value.vista
+        val pedido = _state.value
+        val v = pedido.vista
         _state.update { if (refresco) it.copy(refrescando = true, aviso = null) else it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             // El resumen da las cifras de las pastillas; si falla, las pastillas van sin cifra.
@@ -88,16 +126,16 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 when (v) {
                     OperativoRules.Vista.COMERCIAL -> {
-                        val l = repo.actividades("comercial")
-                        _state.update { it.copy(comercial = l) }
+                        val l = repo.actividades("comercial", pedido.terminadas)
+                        _state.update { if (it.terminadas == pedido.terminadas) it.copy(comercial = l) else it }
                     }
                     OperativoRules.Vista.TAREAS -> {
-                        val l = repo.actividades("tarea")
-                        _state.update { it.copy(tareas = l) }
+                        val l = repo.actividades("tarea", pedido.terminadas)
+                        _state.update { if (it.terminadas == pedido.terminadas) it.copy(tareas = l) else it }
                     }
                     OperativoRules.Vista.CLIENTES -> {
-                        val l = repo.clientes()
-                        _state.update { it.copy(clientes = l) }
+                        val l = repo.clientes(pedido.archivados)
+                        _state.update { if (it.archivados == pedido.archivados) it.copy(clientes = l) else it }
                     }
                     OperativoRules.Vista.PROSPECTOS -> {
                         val l = repo.prospectos()
@@ -116,46 +154,190 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun abrirCliente(id: Long?) {
-        _state.update { it.copy(clienteAbierto = id, cliente = null, errorCliente = null) }
-        if (id != null) cargarCliente(id)
+    // ── Clientes finales ─────────────────────────────────────────────────────
+
+    fun abrirCliente(id: Long) {
+        _state.update { it.copy(hoja = HojaOperativo.Ficha(id), cliente = null, errorCliente = null, errorHoja = null) }
+        cargarCliente(id)
     }
 
-    fun reintentarCliente() = _state.value.clienteAbierto?.let(::cargarCliente)
+    fun reintentarCliente() = (_state.value.hoja as? HojaOperativo.Ficha)?.let { cargarCliente(it.id) }
 
     private fun cargarCliente(id: Long) {
+        _state.update { it.copy(errorCliente = null) }
         viewModelScope.launch {
+            val abierta = HojaOperativo.Ficha(id)
             try {
                 val c = repo.cliente(id)
-                _state.update { if (it.clienteAbierto == id) it.copy(cliente = c) else it }
+                _state.update { if (it.hoja == abierta) it.copy(cliente = c, errorCliente = null) else it }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
-                _state.update { it.copy(errorCliente = e.toUserMessage("No se pudo abrir el cliente")) }
+                val msg = e.toUserMessage("No se pudo abrir el cliente")
+                _state.update { if (it.hoja == abierta) it.copy(errorCliente = msg) else it }
             }
         }
     }
 
-    /** Una tarea para uno mismo. Un toque a la vez: se ignora el segundo mientras guarda. */
-    fun nuevaTarea(titulo: String, fecha: String?, onListo: () -> Unit) {
-        if (_state.value.creando) return
-        OperativoRules.faltaTarea(titulo)?.let { f -> _state.update { it.copy(errorTarea = f) }; return }
-        _state.update { it.copy(creando = true, errorTarea = null) }
+    fun altaDeCliente(paraVenta: Boolean = false) = abrir(HojaOperativo.Cliente(null, paraVenta))
+
+    fun editarCliente(c: ClienteFinalDto) = abrir(HojaOperativo.Cliente(c))
+
+    private fun abrir(hoja: HojaOperativo) = _state.update { it.copy(hoja = hoja, parecidos = emptyList(), errorHoja = null) }
+
+    /** Cierra la de encima: de editar se regresa a la ficha y de un alta pedida por una venta, a la venta. */
+    fun cerrarHoja() {
+        if (_state.value.guardando) return
+        val hoja = _state.value.hoja
+        when {
+            hoja is HojaOperativo.Cliente && hoja.cliente != null -> abrirCliente(hoja.cliente.id)
+            hoja is HojaOperativo.Cliente && hoja.paraVenta -> abrir(HojaOperativo.Nueva)
+            else -> soltarHoja()
+        }
+    }
+
+    /** Para irse a otra pantalla: no se regresa a ninguna hoja. */
+    fun soltarHoja() = _state.update { it.copy(hoja = null, nueva = null, cliente = null, parecidos = emptyList(), errorHoja = null) }
+
+    fun olvidarParecidos() = _state.update { if (it.parecidos.isEmpty()) it else it.copy(parecidos = emptyList()) }
+
+    /** Al dar de alta primero se revisa si ya existe; `aunque` = «No, es otro». */
+    fun guardarCliente(datos: ClienteFinalBody, aunque: Boolean = false) {
+        val hoja = _state.value.hoja as? HojaOperativo.Cliente ?: return
+        guardar(if (hoja.cliente != null) "No se pudo guardar" else "No se pudo dar de alta el cliente") {
+            if (hoja.cliente != null) {
+                repo.editarCliente(hoja.cliente.id, datos)
+                _state.update { it.copy(listo = "Datos guardados.") }
+                clientesCambiaron()
+                abrirCliente(hoja.cliente.id)
+                return@guardar
+            }
+            if (!aunque) {
+                // Si la revisión falla no se detiene a nadie: el servidor rechaza el mismo nombre.
+                val hay = try {
+                    repo.parecidos(datos.nombre, datos.rfc)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    emptyList()
+                }
+                if (hay.isNotEmpty()) {
+                    _state.update { it.copy(parecidos = hay) }
+                    return@guardar
+                }
+            }
+            val c = repo.crearCliente(datos)
+            _state.update { it.copy(listo = "${c.nombre.orEmpty()} quedó en clientes finales.") }
+            quedo(c.id ?: 0L, c.nombre, hoja.paraVenta)
+        }
+    }
+
+    /** El que ya existía, en lugar de repetirlo. */
+    fun usarParecido(p: ClienteFinalParecidoDto) {
+        val hoja = _state.value.hoja as? HojaOperativo.Cliente ?: return
+        guardar("No se pudo reactivar") {
+            if (p.archivado == true) repo.archivarCliente(p.id, archivar = false)
+            quedo(p.id, p.nombre, hoja.paraVenta)
+        }
+    }
+
+    private fun quedo(id: Long, nombre: String?, paraVenta: Boolean) {
+        clientesCambiaron()
+        if (paraVenta) {
+            _state.update { it.copy(nueva = it.nueva?.copy(clienteId = id, clienteNombre = nombre)) }
+            abrir(HojaOperativo.Nueva)
+        } else {
+            abrirCliente(id)
+        }
+    }
+
+    fun archivar(c: ClienteFinalDto, si: Boolean) = guardar(if (si) "No se pudo archivar" else "No se pudo reactivar") {
+        repo.archivarCliente(c.id, si)
+        val nombre = c.nombre.orEmpty()
+        _state.update { it.copy(listo = if (si) "$nombre quedó archivado. Lo suyo se conserva." else "$nombre está vigente otra vez.") }
+        clientesCambiaron()
+        cargarCliente(c.id)
+    }
+
+    /** La lista de abajo y la de elegir se vuelven a leer. */
+    private fun clientesCambiaron() {
+        _state.update { it.copy(vigentes = null) }
+        if (_state.value.vista == OperativoRules.Vista.CLIENTES) cargarVista(refresco = true) else _state.update { it.copy(clientes = null) }
+    }
+
+    // ── Una venta o una tarea ────────────────────────────────────────────────
+
+    fun nueva(comercial: Boolean, cliente: ClienteFinalDto? = null) {
+        _state.update {
+            it.copy(
+                nueva = OperativoRules.Nueva(comercial, hoyMexico(), clienteId = cliente?.id, clienteNombre = cliente?.nombre),
+                gente = null,
+            )
+        }
+        abrir(HojaOperativo.Nueva)
+        viewModelScope.launch {
+            val gente = runCatching { repo.asignables() }.getOrElse { if (it is CancellationException) throw it else emptyList() }
+            _state.update { s -> s.copy(gente = gente, nueva = s.nueva?.copy(responsableId = s.nueva.responsableId ?: OperativoRules.responsableInicial(gente, yo))) }
+        }
+        if (comercial) cargarVigentes()
+    }
+
+    fun cargarVigentes() {
+        if (_state.value.vigentes != null) return
+        _state.update { it.copy(errorHoja = null) }
         viewModelScope.launch {
             try {
-                repo.nuevaTarea(titulo, fecha)
-                _state.update {
-                    it.copy(creando = false, tareas = null, aviso = null, vista = OperativoRules.Vista.TAREAS)
-                }
-                onListo()
-                cargarVista(refresco = false)
+                val l = repo.clientes(archivados = false)
+                _state.update { it.copy(vigentes = l) }
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
-                _state.update { it.copy(creando = false, errorTarea = e.toUserMessage("No se pudo crear la tarea")) }
+                _state.update { it.copy(errorHoja = e.toUserMessage("No se pudo traer la lista de clientes")) }
             }
         }
     }
 
-    fun limpiarErrorTarea() = _state.update { it.copy(errorTarea = null) }
+    fun cambiarNueva(n: OperativoRules.Nueva) = _state.update { it.copy(nueva = n) }
+
+    fun crear() {
+        val n = _state.value.nueva ?: return
+        if (OperativoRules.faltaNueva(n, _state.value.gente) != null) return
+        guardar(if (n.comercial) "No se pudo crear la venta" else "No se pudo crear la tarea") {
+            val r = repo.crearActividad(
+                NuevaOperativaBody(
+                    tipo = if (n.comercial) "comercial" else "tarea",
+                    titulo = n.titulo.trim(),
+                    descripcion = n.nota.trim().ifEmpty { null },
+                    responsableId = n.responsableId,
+                    fecha = n.fecha,
+                    clienteFinalId = n.clienteId.takeIf { n.comercial },
+                ),
+            )
+            soltarHoja()
+            _state.update {
+                it.copy(
+                    listo = OperativoRules.avisoCreada(n.comercial, r.folio),
+                    vista = if (n.comercial) OperativoRules.Vista.COMERCIAL else OperativoRules.Vista.TAREAS,
+                    terminadas = false, comercial = null, tareas = null, vigentes = null, clientes = null, aviso = null,
+                )
+            }
+            cargarVista(refresco = false)
+        }
+    }
+
+    /** Un toque a la vez; el fallo se dice dentro de la hoja, que conserva lo escrito. */
+    private fun guardar(fallo: String, bloque: suspend () -> Unit) {
+        if (_state.value.guardando) return
+        _state.update { it.copy(guardando = true, errorHoja = null) }
+        viewModelScope.launch {
+            try {
+                bloque()
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                _state.update { it.copy(errorHoja = e.toUserMessage(fallo)) }
+            } finally {
+                _state.update { it.copy(guardando = false) }
+            }
+        }
+    }
 
     fun listoVisto() = _state.update { it.copy(listo = null) }
 

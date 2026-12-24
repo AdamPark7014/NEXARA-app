@@ -17,7 +17,9 @@ final class DemoOperativo: @unchecked Sendable {
             "entrega": DemoOperativo.dia(2), "clienteFinal": dj(["id": 71, "nombre": "Ferretería Juárez"])]),
     ]
     let clientes: [DemoJSON] = [
-        dj(["id": 71, "nombre": "Ferretería Juárez", "contacto": "Rosa Juárez", "telefono": "2221234567", "ventas": 2, "cotizaciones": 1]),
+        dj(["id": 71, "nombre": "Ferretería Juárez", "contacto": "Rosa Juárez", "telefono": "2221234567", "ventas": 2, "cotizaciones": 1,
+            "createdAt": DemoClock.iso(DemoClock.now.addingTimeInterval(-90 * 86_400)),
+            "ultimo": dj(["que": "venta", "fecha": DemoClock.iso(DemoClock.now), "estado": "En progreso"])]),
         dj(["id": 72, "nombre": "Hotel Real de Cholula", "contacto": "Gerencia", "telefono": "2229876543", "ventas": 1, "cotizaciones": 0]),
     ]
 
@@ -49,6 +51,10 @@ extension DemoStore {
             return (fxProspectosDeOperativo(), 200)
         case ("POST", "prospectos"):
             return (dj(["destino": json["destino"] ?? "servicio", "id": 0, "folio": "SV-0042"]), 201)
+        case ("POST", "clientes"), ("PATCH", "clientes"):
+            return (dj(["id": parts.count > 2 ? (Int(parts[2]) ?? 72) : 72, "nombre": json["nombre"] ?? "Hotel Real de Cholula"]), 200)
+        case ("GET", "clientes") where parts.count > 2 && parts[2] == "parecidos":
+            return ([DemoJSON](), 200)
         case ("GET", "clientes"):
             guard parts.count > 2, let id = Int(parts[2]), var c = o.clientes.first(where: { $0["id"] as? Int == id }) else {
                 return (o.clientes, 200)

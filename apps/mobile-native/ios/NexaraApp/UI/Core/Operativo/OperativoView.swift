@@ -1,68 +1,24 @@
 import SwiftUI
 
-/// Operativo en el iPhone (reestructura 14-12) — Android `OperativoScreen`. Lo de la oficina que no es de un proyecto
-/// ni de un servicio: área Operativo (Tareas) y área Comercial (Clientes y Ventas), lo vencido arriba y «Nueva tarea» en dos toques. Dar de alta
-/// clientes y actividades comerciales se queda en la web; aquí se consulta y se llama.
+/// Operativo en el iPhone (reestructura 14-12) — Android `OperativoScreen`. Lo que no es de un proyecto ni de un servicio: área
+/// Operativo (Tareas) y área Comercial (Clientes, Ventas y Prospectos), lo vencido arriba. Aquí mismo se crean ventas y tareas,
+/// y se dan de alta, corrigen y archivan clientes finales, como en la web.
 struct OperativoView: View {
-    @State private var vista: OperativoRules.Vista = .tareas
-    @State private var resumen: OperativoResumen?
-    @State private var tareas: [OperativoActividad]?
-    @State private var comercial: [OperativoActividad]?
-    @State private var clientes: [ClienteFinalFila]?
-    @State private var prospectos: ProspectosVenta?
-    @State private var cargando = false
-    @State private var error: String?
-    @State private var aviso: String?
-    @State private var listo: String?
-    @State private var proyecto: Int?
+    private enum Destino: Hashable { case proyecto(Int), actividad(Int), cotizacion(Int), documentos }
+
+    @ObservedObject private var session = SessionStore.shared
+    @StateObject private var modelo = OperativoModelo()
+    @State private var destino: Destino?
     @State private var buscar = ""
-    @State private var nueva = false
-    @State private var clienteAbierto: ClienteFinalFila?
-    private let hoy = OperativoRules.hoyMexico()
+
+    private var vista: OperativoRules.Vista { modelo.vista }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                Picker("Área", selection: Binding(
-                    get: { OperativoRules.area(de: vista) },
-                    set: { nueva in
-                        guard nueva != OperativoRules.area(de: vista), let primera = nueva.vistas.first else { return }
-                        vista = primera
-                        Task { await cargarSiFalta() }
-                    }
-                )) {
-                    ForEach(OperativoRules.Area.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("operativo-area")
-                if OperativoRules.area(de: vista).vistas.count > 1 {
-                FilaDePastillasDeConsulta(
-                    pastillas: OperativoRules.area(de: vista).vistas.map { v in
-                        let n: Int? = switch v {
-                        case .tareas: resumen?.tareasAbiertas
-                        case .comercial: resumen?.comercialAbiertas
-                        case .clientes: resumen?.clientesFinales
-                        case .prospectos: resumen?.prospectos
-                        }
-                        return PastillaDeConsulta(
-                            etiqueta: v.rawValue,
-                            conteo: (n ?? 0) > 0 ? n : nil,
-                            seleccionada: v == vista,
-                            onClick: { vista = v; Task { await cargarSiFalta() } }
-                        )
-                    },
-                    alBorde: true
-                )
-                }
-                if vista == .tareas {
-                    NxSecondaryButton("Nueva tarea", systemImage: "plus", fullWidth: true) { nueva = true }
-                        .accessibilityIdentifier("operativo-nueva-tarea")
-                }
-                if vista == .clientes && (clientes?.count ?? 0) > 8 {
-                    NxSearchField(text: $buscar, placeholder: "Buscar cliente o teléfono")
-                }
-                if let aviso {
-                    MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil }
+                filtros
+                if let aviso = modelo.aviso {
+                    MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil }
                 }
                 contenido
             }
@@ -70,115 +26,204 @@ struct OperativoView: View {
             .padding(.vertical, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
-        .avisoSnackbar($listo)
-        .navigationDestination(item: $proyecto) { id in
-            ProyectoDetalleView(proyectoId: id).nxBrandNavBar(title: "Proyecto")
-        }
-        .task {
-            // La tarjeta Comercial u Operativo del Inicio pide su área; se toma una sola vez.
-            if let area = OperativoRules.areaPedida {
-                OperativoRules.areaPedida = nil
-                if OperativoRules.area(de: vista) != area, let primera = area.vistas.first {
-                    vista = primera
-                    await cargarSiFalta()
-                    return
-                }
-            }
-            if tareas == nil { await cargar() }
-        }
-        .sheet(isPresented: $nueva) {
-            NuevaTareaSheet(hoy: hoy) { aviso = nil; tareas = nil; Task { await cargar() } }
-        }
-        .sheet(item: $clienteAbierto) { c in
-            ClienteFinalSheet(fila: c)
+        .refreshable { await modelo.cargar() }
+        .avisoSnackbar($modelo.listo)
+        .navigationDestination(item: $destino) { d in pantalla(d) }
+        .task { await modelo.arrancar() }
+        .sheet(item: $modelo.hoja) { h in hoja(h) }
+    }
+
+    @ViewBuilder
+    private func pantalla(_ d: Destino) -> some View {
+        switch d {
+        case .proyecto(let id): ProyectoDetalleView(proyectoId: id).nxBrandNavBar(title: "Proyecto")
+        case .actividad(let id): ActivityCoreDetailView(activityId: id).nxBrandNavBar()
+        case .cotizacion(let id): CotizacionDetalleView(cotizacionId: id).nxBrandNavBar(title: "Cotización")
+        case .documentos: DocumentosView().nxBrandNavBar(title: "Documentos")
         }
     }
 
-    @ViewBuilder private var contenido: some View {
-        if !cargado, let error {
-            NxErrorState(message: error, retry: { Task { await cargar() } })
-        } else if !cargado {
-            NxSkeletonList(itemCount: 5, itemHeight: 72)
+    @ViewBuilder
+    private func hoja(_ h: HojaOperativo) -> some View {
+        switch h {
+        case .ficha(let id):
+            ClienteFinalHoja(
+                modelo: modelo,
+                id: id,
+                onActividad: { ir(a: .actividad($0)) },
+                onCotizacion: abre(.cotizaciones) ? { ir(a: .cotizacion($0)) } : nil,
+                onDocumentos: abre(.documentos) ? { ir(a: .documentos) } : nil
+            )
+        case .cliente(let c, let paraVenta): DatosDeClienteHoja(modelo: modelo, cliente: c, paraVenta: paraVenta)
+        case .nueva: NuevaOperativaHoja(modelo: modelo)
+        }
+    }
+
+    private func abre(_ modulo: CoreExtraModule) -> Bool {
+        CoreNavigation.extraModules(for: session.currentUser).contains(modulo)
+    }
+
+    private func ir(a d: Destino) {
+        modelo.soltarHoja()
+        destino = d
+    }
+
+    // MARK: Filtros
+
+    @ViewBuilder
+    private var filtros: some View {
+        let area = OperativoRules.area(de: vista)
+        Picker("Área", selection: Binding(
+            get: { area },
+            set: { nueva in
+                if nueva != area, let primera = nueva.vistas.first { modelo.cambiar(a: primera) }
+            }
+        )) {
+            ForEach(OperativoRules.Area.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("operativo-area")
+        if area.vistas.count > 1 {
+            FilaDePastillasDeConsulta(pastillas: area.vistas.map(pastilla), alBorde: true)
+        }
+        if vista == .clientes && (!buscar.isEmpty || (modelo.clientes?.count ?? 0) > 8) {
+            NxSearchField(text: $buscar, placeholder: "Cliente, contacto, teléfono o RFC")
+        }
+        alta
+    }
+
+    private func pastilla(_ v: OperativoRules.Vista) -> PastillaDeConsulta {
+        let n: Int
+        switch v {
+        case .tareas: n = modelo.resumen?.tareasAbiertas ?? 0
+        case .comercial: n = modelo.resumen?.comercialAbiertas ?? 0
+        case .clientes: n = modelo.resumen?.clientesFinales ?? 0
+        case .prospectos: n = modelo.resumen?.prospectos ?? 0
+        }
+        return PastillaDeConsulta(etiqueta: v.rawValue, conteo: n > 0 ? n : nil, seleccionada: v == vista, onClick: { modelo.cambiar(a: v) })
+    }
+
+    @ViewBuilder
+    private var alta: some View {
+        switch vista {
+        case .tareas:
+            NxSecondaryButton("Nueva tarea", systemImage: "plus", fullWidth: true) { modelo.nueva(comercial: false) }
+                .accessibilityIdentifier("operativo-nueva-tarea")
+            abiertasOTerminadas
+        case .comercial:
+            NxSecondaryButton("Nueva venta", systemImage: "plus", fullWidth: true) { modelo.nueva(comercial: true) }
+            abiertasOTerminadas
+        case .clientes:
+            NxSecondaryButton("Nuevo cliente final", systemImage: "plus", fullWidth: true) { modelo.altaDeCliente() }
+            NxSegmented(options: ["Vigentes", "Archivados"], selectedIndex: modelo.archivados ? 1 : 0, onSelect: { modelo.ver(archivados: $0 == 1) })
+        case .prospectos:
+            EmptyView()
+        }
+    }
+
+    private var abiertasOTerminadas: some View {
+        NxSegmented(options: ["Abiertas", "Terminadas"], selectedIndex: modelo.terminadas ? 1 : 0, onSelect: { modelo.ver(terminadas: $0 == 1) })
+    }
+
+    // MARK: Listas
+
+    @ViewBuilder
+    private var contenido: some View {
+        if !modelo.cargado(vista) {
+            if let error = modelo.error {
+                NxErrorState(message: error, retry: { Task { await modelo.cargar() } })
+            } else {
+                NxSkeletonList(itemCount: 5, itemHeight: 72)
+            }
         } else if vista == .prospectos {
-            if let prospectos {
+            if let prospectos = modelo.prospectos {
                 ProspectosOperativoView(datos: prospectos) { texto, abierto in
-                    listo = texto
-                    proyecto = abierto
-                    Task { await cargar() }
+                    modelo.trasMandar(texto)
+                    if let abierto { destino = .proyecto(abierto) }
                 }
             }
         } else if vista == .clientes {
-            let l = OperativoRules.filtrar(clientes ?? [], buscar)
-            if l.isEmpty {
-                NxEmptyState(
-                    title: buscar.isEmpty ? "Sin clientes finales" : "Nadie se llama así",
-                    subtitle: buscar.isEmpty ? "Se dan de alta en la web, en Operativo." : "",
-                    systemImage: "person.2"
-                )
-            } else {
-                MoreCabecera(titulo: "Clientes", trailing: "\(l.count)")
-                ForEach(l) { c in
-                    Button { clienteAbierto = c } label: { TarjetaCliente(cliente: c) }
-                        .buttonStyle(NxPressableStyle())
+            listaDeClientes
+        } else {
+            listaDeActividades
+        }
+    }
+
+    @ViewBuilder
+    private var listaDeClientes: some View {
+        let l = OperativoRules.filtrar(modelo.clientes ?? [], buscar)
+        if l.isEmpty {
+            sinClientes
+        } else {
+            NxFormGroup(footer: "\(l.count) \(l.count == 1 ? "cliente" : "clientes")") {
+                ForEach(Array(l.enumerated()), id: \.element.id) { i, c in
+                    if i > 0 { NxInsetDivider() }
+                    fila(c)
                 }
             }
+        }
+    }
+
+    private func fila(_ c: ClienteFinalFila) -> some View {
+        let cuantas = OperativoRules.conteo(ventas: c.ventas, cotizaciones: c.cotizaciones) ?? ""
+        return NxFila(
+            titulo: c.nombre?.nilSiVacio ?? "Sin nombre",
+            subtitulo: OperativoRules.detalle(c),
+            onClick: { modelo.abrirCliente(c.id) },
+            leading: { NxAvatar(nombre: c.nombre ?? "", url: nil, size: 40) },
+            trailing: {
+                Text(cuantas.replacingOccurrences(of: " · ", with: "\n"))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .multilineTextAlignment(.trailing)
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var sinClientes: some View {
+        let buscando = !buscar.trimmingCharacters(in: .whitespaces).isEmpty
+        if buscando {
+            NxEmptyState(
+                title: "Nadie con esa búsqueda",
+                subtitle: modelo.archivados ? "Tampoco está entre los archivados con ese dato." : "Prueba con otro dato o busca entre los archivados.",
+                systemImage: "person.2"
+            )
+            if !modelo.archivados {
+                NxSecondaryButton("Buscar en archivados", fullWidth: true) { modelo.ver(archivados: true) }
+            }
         } else {
-            let l = OperativoRules.ordenar(actividadesDeLaVista ?? [])
-            if l.isEmpty {
-                NxEmptyState(
-                    title: vista == .tareas ? "Sin tareas abiertas" : "Sin ventas abiertas",
-                    subtitle: vista == .tareas ? "Apunta aquí lo de la oficina que no es de un proyecto." : "",
-                    systemImage: CoreExtraModule.operativo.systemImage
-                )
-            } else {
-                MoreCabecera(titulo: "Abiertas", trailing: "\(l.count)")
-                ForEach(l) { a in TarjetaActividad(actividad: a, hoy: hoy) }
+            NxEmptyState(
+                title: modelo.archivados ? "Sin clientes archivados" : "Sin clientes finales",
+                subtitle: modelo.archivados
+                    ? "Los que archives quedan aquí con sus ventas y se pueden reactivar."
+                    : "Quien te compra algo suelto, sin proyecto ni póliza de servicio.",
+                systemImage: "person.2"
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var listaDeActividades: some View {
+        let todas = (vista == .tareas ? modelo.tareas : modelo.comercial) ?? []
+        // Las terminadas ya vienen de la más nueva a la más vieja.
+        let l = modelo.terminadas ? todas : OperativoRules.ordenar(todas)
+        if l.isEmpty {
+            NxEmptyState(
+                title: "Sin \(vista == .tareas ? "tareas" : "ventas") \(modelo.terminadas ? "terminadas" : "abiertas")",
+                subtitle: modelo.terminadas
+                    ? ""
+                    : vista == .tareas
+                        ? "Apunta aquí lo de la oficina que no es de un proyecto."
+                        : "Una venta suelta a un cliente final, aunque sea una computadora.",
+                systemImage: CoreExtraModule.operativo.systemImage
+            )
+        } else {
+            MoreCabecera(titulo: modelo.terminadas ? "Terminadas" : "Abiertas", trailing: "\(l.count)")
+            ForEach(l) { a in
+                Button { destino = .actividad(a.id) } label: { TarjetaActividad(actividad: a, hoy: modelo.hoy) }
+                    .buttonStyle(NxPressableStyle())
             }
-        }
-    }
-
-    private var actividadesDeLaVista: [OperativoActividad]? {
-        switch vista {
-        case .tareas: return tareas
-        case .comercial: return comercial
-        case .clientes, .prospectos: return nil
-        }
-    }
-
-    /// ¿Ya hay algo que enseñar en la vista de ahora?
-    private var cargado: Bool { cargado(vista) }
-
-    private func cargado(_ v: OperativoRules.Vista) -> Bool {
-        switch v {
-        case .tareas: return tareas != nil
-        case .comercial: return comercial != nil
-        case .clientes: return clientes != nil
-        case .prospectos: return prospectos != nil
-        }
-    }
-
-    private func cargarSiFalta() async {
-        if !cargado { error = nil; await cargar() }
-    }
-
-    private func cargar() async {
-        guard !cargando else { return }
-        cargando = true
-        defer { cargando = false }
-        let v = vista
-        if let r = try? await OperativoRepository.shared.resumen() { resumen = r }
-        do {
-            switch v {
-            case .tareas: tareas = try await OperativoRepository.shared.actividades(tipo: "tarea")
-            case .comercial: comercial = try await OperativoRepository.shared.actividades(tipo: "comercial")
-            case .clientes: clientes = try await OperativoRepository.shared.clientes()
-            case .prospectos: prospectos = try await VentasRepository.shared.prospectosDeOperativo()
-            }
-            error = nil
-        } catch {
-            let mensaje = error.toUserMessage(fallback: "No se pudo cargar Operativo")
-            if cargado(v) { aviso = mensaje } else { self.error = mensaje }
         }
     }
 }
@@ -188,187 +233,25 @@ private struct TarjetaActividad: View {
     let hoy: String
 
     var body: some View {
+        let marca = OperativoRules.marcaDeVenta(abierta: actividad.abierta, estatus: actividad.estatus, entrega: actividad.entrega, hoy: hoy)
+        let sub = OperativoRules.subtitulo(actividad)
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 Text(actividad.titulo?.nilSiVacio ?? "Sin título")
                     .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
+                    .multilineTextAlignment(.leading)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let e = OperativoRules.entrega(actividad.entrega, hoy: hoy) {
-                    NxStatusChip(text: e.texto, tone: e.tono).fixedSize()
+                if let marca {
+                    NxStatusChip(text: marca.texto, tone: marca.tono).fixedSize()
                 }
             }
-            let sub = OperativoRules.subtitulo(actividad)
             if !sub.isEmpty {
-                Text(sub).font(NxType.bodySmall).foregroundStyle(NxColors.muted).lineLimit(1)
+                Text(sub).font(NxType.bodySmall).foregroundStyle(NxColors.muted).multilineTextAlignment(.leading).lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCard(padding: NxSpacing.screenH)
-    }
-}
-
-private struct TarjetaCliente: View {
-    let cliente: ClienteFinalFila
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            Text(cliente.nombre?.nilSiVacio ?? "Sin nombre")
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(1)
-            let pie = [cliente.contacto?.nilSiVacio, OperativoRules.conteo(ventas: cliente.ventas, cotizaciones: cliente.cotizaciones)]
-                .compactMap { $0 }.joined(separator: " · ")
-            if !pie.isEmpty {
-                Text(pie).font(NxType.bodySmall).foregroundStyle(NxColors.muted).lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCard(padding: NxSpacing.screenH)
-    }
-}
-
-/// «Nueva tarea»: qué hay que hacer y para cuándo. Un toque a la vez.
-private struct NuevaTareaSheet: View {
-    let hoy: String
-    var alCrear: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var titulo = ""
-    @State private var cuando: OperativoRules.Cuando = .hoy
-    @State private var enviando = false
-    @State private var error: String?
-    @FocusState private var enfocado: Bool
-
-    var body: some View {
-        NxSheet(
-            title: "Nueva tarea",
-            actionLabel: "Crear",
-            actionEnabled: !enviando && OperativoRules.faltaTarea(titulo) == nil,
-            actionLoading: enviando,
-            disabledReason: enviando ? nil : OperativoRules.faltaTarea(titulo),
-            dismissDisabled: enviando,
-            onCancel: { dismiss() },
-            onAction: crear
-        ) {
-            VStack(alignment: .leading, spacing: NxSpacing.m) {
-                TextField("¿Qué hay que hacer?", text: $titulo, axis: .vertical)
-                    .lineLimit(1...3)
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .tint(NxColors.brand)
-                    .focused($enfocado)
-                    .padding(12)
-                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-                    )
-                    .onChange(of: titulo) { _, v in if v.count > 200 { titulo = String(v.prefix(200)) } }
-                Picker("Para cuándo", selection: $cuando) {
-                    ForEach(OperativoRules.Cuando.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                if let error {
-                    Text(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
-                }
-            }
-        }
-        .onAppear { enfocado = true }
-    }
-
-    private func crear() {
-        guard !enviando, OperativoRules.faltaTarea(titulo) == nil else { return }
-        enviando = true
-        error = nil
-        Task {
-            do {
-                try await OperativoRepository.shared.nuevaTarea(titulo: titulo, fecha: OperativoRules.fecha(cuando, hoy: hoy))
-                enviando = false
-                alCrear()
-                dismiss()
-            } catch {
-                enviando = false
-                self.error = error.toUserMessage(fallback: "No se pudo crear la tarea")
-            }
-        }
-    }
-}
-
-/// Un cliente final: llamar o escribir de un toque, sus datos y lo abierto con él.
-private struct ClienteFinalSheet: View {
-    let fila: ClienteFinalFila
-
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @State private var cliente: ClienteFinal?
-    @State private var error: String?
-
-    var body: some View {
-        NxSheet(title: fila.nombre?.nilSiVacio ?? "Cliente", cancelLabel: "Cerrar", size: .alta, onCancel: { dismiss() }) {
-            VStack(alignment: .leading, spacing: NxSpacing.m) {
-                if let c = cliente {
-                    detalle(c)
-                } else if let error {
-                    NxErrorState(message: error, retry: { Task { await cargar() } })
-                } else {
-                    NxSkeletonList(itemCount: 3, itemHeight: 64)
-                }
-            }
-        }
-        .task { if cliente == nil { await cargar() } }
-    }
-
-    @ViewBuilder private func detalle(_ c: ClienteFinal) -> some View {
-        if let tel = OperativoRules.marcar(c.telefono), let url = URL(string: tel) {
-            NxPrimaryButton("Llamar", systemImage: "phone") { openURL(url) }
-        }
-        if let wa = OperativoRules.whatsapp(c.telefono), let url = URL(string: wa) {
-            NxSecondaryButton("WhatsApp", systemImage: "message", fullWidth: true) { openURL(url) }
-        }
-        let pares: [(String, String?)] = [("Contacto", c.contacto), ("Teléfono", c.telefono), ("Correo", c.correo), ("Dirección", c.direccion)]
-        let datos: [(String, String)] = pares.compactMap { par in
-            guard let valor = par.1?.nilSiVacio else { return nil }
-            return (par.0, valor)
-        }
-        if !datos.isEmpty {
-            NxAgrupada(titulo: "Datos") {
-                ForEach(Array(datos.enumerated()), id: \.offset) { i, d in
-                    if i > 0 { NxAgrupadaDivisor() }
-                    NxFila(titulo: d.1, subtitulo: d.0)
-                }
-            }
-        }
-        let abiertas = (c.actividades ?? []).filter { $0.abierta == true }
-        if !abiertas.isEmpty {
-            NxAgrupada(titulo: "Actividades abiertas") {
-                ForEach(Array(abiertas.enumerated()), id: \.element.id) { i, a in
-                    if i > 0 { NxAgrupadaDivisor() }
-                    NxFila(titulo: a.titulo?.nilSiVacio ?? "Actividad", subtitulo: a.anNumber)
-                }
-            }
-        }
-        let cots = Array((c.cotizaciones ?? []).prefix(10))
-        if !cots.isEmpty {
-            NxAgrupada(titulo: "Cotizaciones") {
-                ForEach(Array(cots.enumerated()), id: \.element.id) { i, q in
-                    if i > 0 { NxAgrupadaDivisor() }
-                    NxFila(
-                        titulo: q.projectName?.nilSiVacio ?? q.quoteNumber ?? "Cotización",
-                        subtitulo: [q.quoteNumber, q.total.map(OperativoRules.pesos)].compactMap { $0 }.joined(separator: " · ")
-                    )
-                }
-            }
-        }
-    }
-
-    private func cargar() async {
-        do {
-            cliente = try await OperativoRepository.shared.cliente(fila.id)
-            error = nil
-        } catch {
-            self.error = error.toUserMessage(fallback: "No se pudo abrir el cliente")
-        }
     }
 }

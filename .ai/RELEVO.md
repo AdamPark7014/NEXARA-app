@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 06:08 México (12:08 UTC) · Clientes finales, ventas y tareas completos en Android e iPhone** (hilo «Igualar la app con la web»).
+  - Operativo en el teléfono ya hace lo de la web: ficha del cliente final (llamar, datos, ventas, cotizaciones, documentos), alta con aviso de repetido, edición, archivar y reactivar; «Nueva venta» y «Nueva tarea» con responsable; abiertas/terminadas y vigentes/archivados; cada tarjeta abre su actividad.
+  - Probado: 9 reglas gemelas por plataforma, y contra la API local alta, repetido, parecidos, editar, venta, tarea, archivar y reactivar. Sin probar en teléfono real.
+  - Plataformas: Web y API sin cambios (ya estaban) · Android hecho · iOS hecho (compila en CI). «Nuevo documento» desde la ficha no se ofrece en el teléfono: se hace en Documentos.
 - **2026-12-24 05:56 México (11:56 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Supervisión en las dos apps, igual que la web nueva.**
   - Plan de mañana: hora de inicio y fin, proyecto, servicio o interna, quién ya tiene algo, quién sigue libre, pegar o dictar y que se separe solo, agregar o quitar en un plan ya mandado, corregir lo devuelto sin reescribirlo. Quien programa puede anotar un plan a nombre de su coordinador, recordar a quien falta, devolver, retomar y decidir si alguien se mueve de proyecto. Los botones salen de `acceso`, no del rol.
   - Cierre: Planeado, Hecho y Fuera de plan; se puede corregir después de entregado; un encargado lo ve sin entregarlo; dirección ve los entregados y los que faltan.

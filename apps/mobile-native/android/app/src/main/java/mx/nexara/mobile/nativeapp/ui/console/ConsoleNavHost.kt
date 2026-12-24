@@ -1356,6 +1356,17 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.OPERATIVO in extras) {
                     mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoScreen(
                         onAbrirProyecto = { id -> navController.navigate(ConsoleRoutes.proyectoDetalle(id)) { launchSingleTop = true } },
+                        onAbrirActividad = { openActivity(it, null) },
+                        onAbrirCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
+                            { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
+                        } else {
+                            null
+                        },
+                        onAbrirDocumentos = if (CoreExtraModule.DOCUMENTOS in extras) {
+                            { navController.navigate(ConsoleRoutes.Documentos) { launchSingleTop = true } }
+                        } else {
+                            null
+                        },
                     )
                 }
             }

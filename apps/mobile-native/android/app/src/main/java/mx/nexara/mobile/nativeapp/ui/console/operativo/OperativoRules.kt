@@ -1,7 +1,14 @@
 package mx.nexara.mobile.nativeapp.ui.console.operativo
 
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalActividadDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalBody
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalCotizacionDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalFilaDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteFinalParecidoDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoActividadDto
+import mx.nexara.mobile.nativeapp.data.api.OperativoPersonaDto
+import mx.nexara.mobile.nativeapp.data.api.UltimoMovimientoDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
@@ -86,15 +93,153 @@ object OperativoRules {
         lista.withIndex().sortedWith(compareBy({ diaDe(it.value.entrega) ?: Long.MAX_VALUE }, { it.index })).map { it.value }
 
     fun subtitulo(a: OperativoActividadDto): String =
-        listOfNotNull(a.folio, a.clienteFinal?.nombre, a.responsable?.nombre)
+        listOfNotNull(a.folio, a.clienteFinal?.nombre, a.cotizacion?.total?.let(::pesos), a.responsable?.nombre)
             .map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
 
+    private fun sinAcentos(t: String): String =
+        java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+    /** Sin acentos, con las palabras en cualquier orden; un teléfono se encuentra aunque lleve espacios. Como `coincideCliente`. */
     fun filtrarClientes(lista: List<ClienteFinalFilaDto>, consulta: String): List<ClienteFinalFilaDto> {
-        val q = consulta.trim().lowercase()
-        if (q.isEmpty()) return lista
-        return lista.filter { c ->
-            listOfNotNull(c.nombre, c.contacto, c.telefono).any { it.lowercase().contains(q) }
+        val palabras = sinAcentos(consulta).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (palabras.isEmpty()) return lista
+        val digitos = consulta.filter(Char::isDigit)
+        if (digitos.length >= 4 && consulta.trim().all { it.isDigit() || it in " ()+.-" }) {
+            return lista.filter { it.telefono.orEmpty().filter(Char::isDigit).contains(digitos) }
         }
+        return lista.filter { c ->
+            val texto = sinAcentos(listOfNotNull(c.nombre, c.contacto, c.correo, c.rfc).joinToString(" "))
+            palabras.all { it in texto }
+        }
+    }
+
+    private val MEXICO = java.time.ZoneId.of("America/Mexico_City")
+
+    /** El día en México de un momento del servidor. */
+    private fun fechaMexico(iso: String?): java.time.LocalDate? =
+        iso?.let { runCatching { java.time.Instant.parse(it).atZone(MEXICO).toLocalDate() }.getOrNull() }
+
+    /** «15 dic», en hora de México; vacío si no se lee. */
+    fun diaCorto(iso: String?): String = fechaMexico(iso)?.let { "${it.dayOfMonth} ${MESES[it.monthValue - 1]}" }.orEmpty()
+
+    /** «última venta 12 dic», «cotización enviada 10 dic»: lo más reciente con ese cliente. */
+    fun loUltimo(u: UltimoMovimientoDto?): String? {
+        if (u == null) return null
+        val que = when {
+            u.que == "venta" -> "última venta"
+            u.estado == "DRAFT" -> "cotización en borrador"
+            else -> estadoCotizacion(u.estado)?.let { "cotización ${it.texto.lowercase()}" } ?: "cotización"
+        }
+        return "$que ${diaCorto(u.fecha)}".trim()
+    }
+
+    fun detalleCliente(c: ClienteFinalFilaDto): String =
+        listOfNotNull(c.contacto?.trim()?.ifEmpty { null } ?: c.telefono?.trim()?.ifEmpty { null }, loUltimo(c.ultimo))
+            .joinToString(" · ").ifEmpty { "Sin contacto ni ventas todavía" }
+
+    private val MESES_LARGOS =
+        listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+    /** «Cliente final desde octubre», y con el año si no es este. */
+    fun desdeCuando(iso: String?, hoy: String): String {
+        val f = fechaMexico(iso) ?: return "Cliente final"
+        val anio = if (hoy.take(4) == f.year.toString()) "" else " de ${f.year}"
+        return "Cliente final desde ${MESES_LARGOS[f.monthValue - 1]}$anio"
+    }
+
+    data class Marca(val texto: String, val tono: NxTone)
+
+    fun estadoCotizacion(estado: String?): Marca? = when (estado) {
+        "DRAFT" -> Marca("Borrador", NxTone.Warning)
+        "SENT" -> Marca("Enviada", NxTone.Info)
+        "APPROVED" -> Marca("Ganada", NxTone.Success)
+        "REJECTED" -> Marca("Perdida", NxTone.Neutral)
+        "EXPIRED" -> Marca("Vencida", NxTone.Neutral)
+        else -> null
+    }
+
+    fun estadoDocumento(estado: String?): Marca =
+        if (estado == "EMITIDO") Marca("Emitido", NxTone.Success) else Marca("Borrador", NxTone.Warning)
+
+    /** Con su estado si ya cerró; abierta, con lo que falta para entregarla. */
+    fun marcaDeVenta(abierta: Boolean?, estatus: String?, entrega: String?, hoy: String): Marca? = when {
+        abierta != false -> entrega(entrega, hoy)?.let { (t, tono) -> Marca(t, tono) }
+        estatus == "Finalizada" -> Marca("Finalizada", NxTone.Success)
+        else -> estatus?.trim()?.ifEmpty { null }?.let { Marca(it, NxTone.Neutral) }
+    }
+
+    /** «Entregada el 12 dic» o quién la lleva. */
+    fun detalleVenta(a: ClienteFinalActividadDto): String? {
+        val cerrada = if (a.abierta == false && a.cuenta != false) diaCorto(a.fechaFinalizacion).ifEmpty { null }?.let { "Entregada el $it" } else null
+        return listOfNotNull(a.anNumber, cerrada ?: a.responsable?.nombre).joinToString(" · ").ifEmpty { null }
+    }
+
+    /** «$48,720 · enviada el 3 dic». */
+    fun detalleCotizacion(q: ClienteFinalCotizacionDto): String {
+        val dia = diaCorto(q.sentAt ?: q.issueDate).ifEmpty { null }
+        val cuando = dia?.let { if (q.sentAt != null) "enviada el $it" else "del $it" }
+        return listOfNotNull(q.total?.let(::pesos), cuando).joinToString(" · ")
+    }
+
+    /** Las canceladas se ven, pero no se cuentan. */
+    fun ventasQueCuentan(c: ClienteFinalDto): Int = c.actividades.orEmpty().count { it.cuenta != false }
+
+    fun datosDe(c: ClienteFinalDto): ClienteFinalBody =
+        ClienteFinalBody(c.nombre.orEmpty(), c.contacto.orEmpty(), c.telefono.orEmpty(), c.correo.orEmpty(), c.rfc.orEmpty(), c.notas.orEmpty())
+
+    private val CORREO = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+    private val RFC = Regex("^[A-ZÑ&]{3,4}\\d{6}[A-Z0-9]{3}$")
+
+    /** Lo mismo que revisa `limpiarClienteFinal`, para decirlo antes de mandarlo. */
+    fun faltaCliente(d: ClienteFinalBody): String? = when {
+        d.nombre.trim().length < 2 -> "Escribe el nombre del cliente"
+        d.telefono.isNotBlank() && d.telefono.count(Char::isDigit) < 7 -> "El teléfono lleva al menos 7 dígitos"
+        d.correo.isNotBlank() && !CORREO.matches(d.correo.trim()) -> "El correo no se ve bien escrito"
+        d.rfc.isNotBlank() && !RFC.matches(d.rfc.uppercase().filterNot(Char::isWhitespace)) -> "El RFC no tiene la forma de un RFC"
+        else -> null
+    }
+
+    /** Con el mismo nombre no se ofrece crear otro: el servidor no lo deja. */
+    fun esElMismo(parecidos: List<ClienteFinalParecidoDto>): Boolean = parecidos.any { it.porque == "Es el mismo nombre" }
+
+    fun detalleParecido(p: ClienteFinalParecidoDto): String =
+        listOfNotNull(p.contacto?.trim()?.ifEmpty { null }, "archivado".takeIf { p.archivado == true }, p.porque).joinToString(" · ")
+
+    /** Una venta suelta o una tarea que se está escribiendo. */
+    data class Nueva(
+        val comercial: Boolean,
+        val fecha: String,
+        val titulo: String = "",
+        val clienteId: Long? = null,
+        val clienteNombre: String? = null,
+        val responsableId: Long? = null,
+        val nota: String = "",
+    )
+
+    /** A quién se le puede dar. Sin lista (no gestiona actividades), solo a uno mismo. */
+    fun quienLaLleva(asignables: List<OperativoPersonaDto>, yo: Long): List<Pair<Long, String>> {
+        val lista = asignables.mapNotNull { p -> p.id?.let { it to (p.nombre.orEmpty() + if (it == yo) " (yo)" else "") } }
+        return lista.ifEmpty { listOf(yo to "Yo") }
+    }
+
+    /** Uno mismo, si puede llevarla; si no lleva actividades propias tiene que elegir a alguien. */
+    fun responsableInicial(asignables: List<OperativoPersonaDto>, yo: Long): Long? =
+        yo.takeIf { id -> quienLaLleva(asignables, yo).any { it.first == id } }
+
+    /** `gente` null = todavía no se sabe a quién se le puede dar. */
+    fun faltaNueva(n: Nueva, gente: List<OperativoPersonaDto>?): String? = when {
+        n.titulo.trim().length < 4 -> if (n.comercial) "Escribe qué se vende" else "Escribe qué hay que hacer"
+        n.comercial && n.clienteId == null -> "Elige el cliente final"
+        gente == null -> "Espera a que cargue quién la puede llevar"
+        n.responsableId == null -> "Elige quién la lleva"
+        diaDe(n.fecha) == null -> "Pon la fecha"
+        else -> null
+    }
+
+    /** Sin folio quedó guardada en el teléfono, esperando señal. */
+    fun avisoCreada(comercial: Boolean, folio: String?): String {
+        val que = if (comercial) "Venta" else "Tarea"
+        return if (folio.isNullOrBlank()) "$que guardada. Se manda cuando haya señal." else "$que $folio creada."
     }
 
     /** «3 ventas · 1 cotización». */
@@ -130,19 +275,6 @@ object OperativoRules {
         val resto = Math.abs(centavos % 100)
         val conComas = Math.abs(enteros).toString().reversed().chunked(3).joinToString(",").reversed()
         return (if (centavos < 0) "-$" else "$") + conComas + (if (resto != 0L) "." + resto.toString().padStart(2, '0') else "")
-    }
-
-    /** El mismo texto que `limpiarActividadOperativa`. */
-    fun faltaTarea(titulo: String): String? =
-        if (titulo.trim().length < 4) "Escribe qué hay que hacer (al menos 4 letras)." else null
-
-    enum class Cuando(val etiqueta: String, val dias: Int?) { SIN_FECHA("Sin fecha", null), HOY("Hoy", 0), MANANA("Mañana", 1) }
-
-    /** `aaaa-mm-dd` para la API, a partir de hoy. */
-    fun fecha(cuando: Cuando, hoy: String): String? {
-        val d = cuando.dias ?: return null
-        val base = diaDe(hoy) ?: return null
-        return deDia(base + d)
     }
 
     fun deDia(dias: Long): String {

@@ -112,16 +112,196 @@ enum OperativoRules {
     }
 
     static func subtitulo(_ a: OperativoActividad) -> String {
-        [a.folio, a.clienteFinal?.nombre, a.responsable?.nombre]
+        [a.folio, a.clienteFinal?.nombre, a.cotizacion?.total.map(pesos), a.responsable?.nombre]
             .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }
 
+    private static func limpio(_ t: String?) -> String { (t ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private static func oNada(_ t: String?) -> String? {
+        let v = limpio(t)
+        return v.isEmpty ? nil : v
+    }
+
+    private static func sinAcentos(_ t: String) -> String {
+        t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
+    }
+
+    /// Sin acentos, con las palabras en cualquier orden; un teléfono se encuentra aunque lleve espacios. Como `coincideCliente`.
     static func filtrar(_ lista: [ClienteFinalFila], _ consulta: String) -> [ClienteFinalFila] {
-        let q = consulta.trimmingCharacters(in: .whitespaces).lowercased()
-        if q.isEmpty { return lista }
-        return lista.filter { c in [c.nombre, c.contacto, c.telefono].compactMap { $0 }.contains { $0.lowercased().contains(q) } }
+        let palabras = sinAcentos(consulta).split(whereSeparator: \.isWhitespace)
+        if palabras.isEmpty { return lista }
+        let digitos = consulta.filter(\.isNumber)
+        if digitos.count >= 4 && limpio(consulta).allSatisfy({ $0.isNumber || " ()+.-".contains($0) }) {
+            return lista.filter { ($0.telefono ?? "").filter(\.isNumber).contains(digitos) }
+        }
+        return lista.filter { c in
+            let texto = sinAcentos([c.nombre, c.contacto, c.correo, c.rfc].compactMap { $0 }.joined(separator: " "))
+            return palabras.allSatisfy { texto.contains($0) }
+        }
+    }
+
+    /// Año, mes y día en México de un momento del servidor.
+    private static func fechaMexico(_ iso: String?) -> DateComponents? {
+        guard let iso else { return nil }
+        let conMs = ISO8601DateFormatter()
+        conMs.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let f = conMs.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        return c.dateComponents([.year, .month, .day], from: f)
+    }
+
+    /// «15 dic», en hora de México; vacío si no se lee.
+    static func diaCorto(_ iso: String?) -> String {
+        guard let f = fechaMexico(iso), let d = f.day, let m = f.month else { return "" }
+        return "\(d) \(meses[m - 1])"
+    }
+
+    /// «última venta 12 dic», «cotización enviada 10 dic»: lo más reciente con ese cliente.
+    static func loUltimo(_ u: UltimoMovimiento?) -> String? {
+        guard let u else { return nil }
+        let que: String
+        if u.que == "venta" {
+            que = "última venta"
+        } else if u.estado == "DRAFT" {
+            que = "cotización en borrador"
+        } else {
+            que = estadoCotizacion(u.estado).map { "cotización " + $0.texto.lowercased() } ?? "cotización"
+        }
+        return limpio("\(que) \(diaCorto(u.fecha))")
+    }
+
+    static func detalle(_ c: ClienteFinalFila) -> String {
+        let partes = [oNada(c.contacto) ?? oNada(c.telefono), loUltimo(c.ultimo)].compactMap { $0 }
+        return partes.isEmpty ? "Sin contacto ni ventas todavía" : partes.joined(separator: " · ")
+    }
+
+    private static let mesesLargos = [
+        "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    ]
+
+    /// «Cliente final desde octubre», y con el año si no es este.
+    static func desdeCuando(_ iso: String?, hoy: String) -> String {
+        guard let f = fechaMexico(iso), let a = f.year, let m = f.month else { return "Cliente final" }
+        return "Cliente final desde \(mesesLargos[m - 1])" + (hoy.hasPrefix(String(a)) ? "" : " de \(a)")
+    }
+
+    typealias Marca = (texto: String, tono: NxTone)
+
+    static func estadoCotizacion(_ estado: String?) -> Marca? {
+        switch estado {
+        case "DRAFT": return ("Borrador", .warning)
+        case "SENT": return ("Enviada", .info)
+        case "APPROVED": return ("Ganada", .success)
+        case "REJECTED": return ("Perdida", .neutral)
+        case "EXPIRED": return ("Vencida", .neutral)
+        default: return nil
+        }
+    }
+
+    static func estadoDocumento(_ estado: String?) -> Marca {
+        estado == "EMITIDO" ? ("Emitido", .success) : ("Borrador", .warning)
+    }
+
+    /// Con su estado si ya cerró; abierta, con lo que falta para entregarla.
+    static func marcaDeVenta(abierta: Bool?, estatus: String?, entrega fecha: String?, hoy: String) -> Marca? {
+        if abierta != false { return entrega(fecha, hoy: hoy) }
+        if estatus == "Finalizada" { return ("Finalizada", .success) }
+        return oNada(estatus).map { ($0, .neutral) }
+    }
+
+    /// «Entregada el 12 dic» o quién la lleva.
+    static func detalleVenta(_ a: ClienteFinalActividad) -> String? {
+        let dia = diaCorto(a.fechaFinalizacion)
+        let cerrada = a.abierta == false && a.cuenta != false && !dia.isEmpty ? "Entregada el \(dia)" : nil
+        let partes = [a.anNumber, cerrada ?? a.responsable?.nombre].compactMap { $0 }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
+    /// «$48,720 · enviada el 3 dic».
+    static func detalleCotizacion(_ q: ClienteFinalCotizacion) -> String {
+        let dia = diaCorto(q.sentAt ?? q.issueDate)
+        let cuando = dia.isEmpty ? nil : (q.sentAt != nil ? "enviada el \(dia)" : "del \(dia)")
+        return [q.total.map(pesos), cuando].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Las canceladas se ven, pero no se cuentan.
+    static func ventasQueCuentan(_ c: ClienteFinal) -> Int { (c.actividades ?? []).filter { $0.cuenta != false }.count }
+
+    static func datos(de c: ClienteFinal) -> DatosDeClienteFinal {
+        DatosDeClienteFinal(
+            nombre: c.nombre ?? "", contacto: c.contacto ?? "", telefono: c.telefono ?? "",
+            correo: c.correo ?? "", rfc: c.rfc ?? "", notas: c.notas ?? ""
+        )
+    }
+
+    /// Sin espacios de más, como se manda.
+    static func limpios(_ d: DatosDeClienteFinal) -> DatosDeClienteFinal {
+        DatosDeClienteFinal(
+            nombre: limpio(d.nombre), contacto: limpio(d.contacto), telefono: limpio(d.telefono),
+            correo: limpio(d.correo), rfc: limpio(d.rfc), notas: limpio(d.notas)
+        )
+    }
+
+    private static func cumple(_ t: String, _ patron: String) -> Bool { t.range(of: patron, options: .regularExpression) != nil }
+
+    /// Lo mismo que revisa `limpiarClienteFinal`, para decirlo antes de mandarlo.
+    static func faltaCliente(_ datos: DatosDeClienteFinal) -> String? {
+        let d = limpios(datos)
+        if d.nombre.count < 2 { return "Escribe el nombre del cliente" }
+        if !d.telefono.isEmpty && d.telefono.filter(\.isNumber).count < 7 { return "El teléfono lleva al menos 7 dígitos" }
+        if !d.correo.isEmpty && !cumple(d.correo, #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#) { return "El correo no se ve bien escrito" }
+        let rfc = d.rfc.uppercased().filter { !$0.isWhitespace }
+        if !rfc.isEmpty && !cumple(rfc, #"^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$"#) { return "El RFC no tiene la forma de un RFC" }
+        return nil
+    }
+
+    /// Con el mismo nombre no se ofrece crear otro: el servidor no lo deja.
+    static func esElMismo(_ parecidos: [ClienteFinalParecido]) -> Bool { parecidos.contains { $0.porque == "Es el mismo nombre" } }
+
+    static func detalle(parecido p: ClienteFinalParecido) -> String {
+        [oNada(p.contacto), p.archivado == true ? "archivado" : nil, p.porque].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Una venta suelta o una tarea que se está escribiendo.
+    struct Nueva: Hashable {
+        var comercial: Bool
+        var fecha: String
+        var titulo = ""
+        var clienteId: Int?
+        var clienteNombre: String?
+        var responsableId: Int?
+        var nota = ""
+    }
+
+    /// A quién se le puede dar. Sin lista (no gestiona actividades), solo a uno mismo.
+    static func quienLaLleva(_ asignables: [PersonaAsignable], yo: Int) -> [PersonaAsignable] {
+        if asignables.isEmpty { return [PersonaAsignable(id: yo, nombre: "Yo")] }
+        return asignables.map { $0.id == yo ? PersonaAsignable(id: yo, nombre: $0.nombre + " (yo)") : $0 }
+    }
+
+    /// Uno mismo, si puede llevarla; si no lleva actividades propias tiene que elegir a alguien.
+    static func responsableInicial(_ asignables: [PersonaAsignable], yo: Int) -> Int? {
+        quienLaLleva(asignables, yo: yo).contains { $0.id == yo } ? yo : nil
+    }
+
+    /// `gente` nil = todavía no se sabe a quién se le puede dar.
+    static func falta(en n: Nueva, gente: [PersonaAsignable]?) -> String? {
+        if limpio(n.titulo).count < 4 { return n.comercial ? "Escribe qué se vende" : "Escribe qué hay que hacer" }
+        if n.comercial && n.clienteId == nil { return "Elige el cliente final" }
+        if gente == nil { return "Espera a que cargue quién la puede llevar" }
+        if n.responsableId == nil { return "Elige quién la lleva" }
+        return dia(de: n.fecha) == nil ? "Pon la fecha" : nil
+    }
+
+    /// Sin folio quedó guardada en el teléfono, esperando señal.
+    static func avisoCreada(comercial: Bool, folio: String?) -> String {
+        let que = comercial ? "Venta" : "Tarea"
+        guard let folio = oNada(folio) else { return "\(que) guardada. Se manda cuando haya señal." }
+        return "\(que) \(folio) creada."
     }
 
     /// «3 ventas · 1 cotización».
@@ -159,20 +339,5 @@ enum OperativoRules {
         f.usesGroupingSeparator = true
         let conComas = f.string(from: NSNumber(value: enteros)) ?? "\(enteros)"
         return (centavos < 0 ? "-$" : "$") + conComas + (resto != 0 ? String(format: ".%02d", resto) : "")
-    }
-
-    /// El mismo texto que `limpiarActividadOperativa`.
-    static func faltaTarea(_ titulo: String) -> String? {
-        titulo.trimmingCharacters(in: .whitespacesAndNewlines).count < 4 ? "Escribe qué hay que hacer (al menos 4 letras)." : nil
-    }
-
-    enum Cuando: String, CaseIterable {
-        case sinFecha = "Sin fecha", hoy = "Hoy", manana = "Mañana"
-        var dias: Int? { switch self { case .sinFecha: return nil; case .hoy: return 0; case .manana: return 1 } }
-    }
-
-    static func fecha(_ cuando: Cuando, hoy: String) -> String? {
-        guard let d = cuando.dias, let base = dia(de: hoy) else { return nil }
-        return iso(dia: base + d)
     }
 }

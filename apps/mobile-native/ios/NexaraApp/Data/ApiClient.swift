@@ -329,6 +329,8 @@ final class ApiClient {
         if path.hasPrefix("ausencias") { return true }
         // Ventas: tomar un prospecto o moverlo de etapa lo gana quien llega primero; encolado, pisaría a otro.
         if path.hasPrefix("crm/") || path.hasPrefix("operativo/prospectos/") { return true }
+        // Clientes finales: el servidor dice si ya existe; encolado, saldría repetido o rechazado sin que nadie lo vea.
+        if path.hasPrefix("operativo/clientes") { return true }
         // Supervisión: el plan y el cierre valen en el momento.
         if path.hasPrefix("supervision") { return true }
         // Pedir una compra: encolada, saldría horas después o dos veces.

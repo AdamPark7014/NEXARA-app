@@ -194,6 +194,8 @@ class OfflineHttpInterceptor(
             // Ventas: tomar un prospecto o moverlo de etapa lo gana quien llega primero al servidor.
             "/crm/",
             "/operativo/prospectos/",
+            // Clientes finales: el servidor dice si ya existe; encolado, saldría repetido o rechazado sin que nadie lo vea.
+            "/operativo/clientes",
             // El plan de mañana y el cierre del día: se mandan ya revisados o se dice que no hay señal.
             "/supervision",
         )
