@@ -35,11 +35,14 @@
   - API: `POST hr/expediente/solicitudes/:id/cancelar` y `DELETE hr/expediente/documentos/:id` nuevos; mensajes claros cuando un dato se pasa de largo. Sin migración. Las apps necesitan el servidor nuevo.
   - Verificado: jest de RH, aprobaciones y permisos (669), vitest de RH, reglas de Kotlin y Swift, y recorrido contra la API y base locales con dirección, RH, David y campo. No verificado: web en navegador, compilación de las apps (la da GitHub), producción ni teléfono real.
   - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho.
+- **24-12-2026 06:32 México (24-12 12:32 UTC) · claude-code (nube, hilo «Profesionalizar contabilidad de Core») · Facturación: capturas de iPhone revisadas y todo en verde.**
+  - Pantallas 180 a 183 en `docs/ios-paridad/iphone-69` (lista, alta, ficha y acciones), sin arreglos pendientes. La corrida de acd3f107, que ya trae Facturación, pasó completa: tipos y pruebas, web, Android e iPhone.
+  - Falta: ver las capturas de Android (la nube no alcanza el almacén de artefactos), el OK de Adam para publicar servidor y web, y conectar Facturama. Web, API, Android, iOS: hechos.
 - **24-12-2026 05:43 México (24-12 11:43 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las dos apps iguales: Mi perfil, Documentos y Supervisión.**
   - Mi perfil: misma cabecera (anillo 100, «86 %» en el filo, chips bajo el nombre), «Lo mío» en el mismo orden y con las mismas palabras; «Asistencia y horas» dice las horas de la semana; en iPhone la semana va antes de aprobaciones y los ajustes al final, como en Android.
   - Documentos: Android pasa a la lista agrupada de iPhone, con «+» en la barra; en los dos la cuenta va en el encabezado («12 documentos») y no en las pestañas.
   - Supervisión (Android): sin el hueco doble bajo el día. Inicio (Android): título de sección y leyenda del mapa con las medidas de iPhone.
-  - Plataformas: Web no aplica · API no aplica · Android e iOS hechos, falta que compilen en CI (este commit va sin CI para no cortar la corrida de capturas de iPhone 51574535631; el siguiente push lo revisa).
+  - Plataformas: Web no aplica · API no aplica · Android e iOS hechos; se subió primero sin CI para no cortar las capturas de iPhone, y lo compila la corrida de este commit (lo anterior, acd3f107, quedó todo en verde).
 - **24-12-2026 05:35 México (24-12 11:35 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Clientes finales nuevo (Comercial › Clientes finales).**
   - Lista con su ficha al lado: contacto, ventas (primero lo abierto, luego lo más nuevo por fecha), cotizaciones y documentos; se busca sin acentos y por contacto, teléfono, correo o RFC; vigentes y archivados. En el teléfono la ficha es su propia pantalla (`/erp/operativo/clientes/[id]`).
   - Antes de dar de alta avisa si ya existe uno parecido, también archivado, y deja usar el que está. El mismo nombre (sin contar acentos ni mayúsculas) ya no se puede repetir. «Nueva venta» desde la ficha ya trae al cliente; si quien la captura no lleva actividades propias, tiene que elegir quién la lleva (antes se la asignaba sola).

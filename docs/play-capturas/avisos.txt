@@ -1,6 +1,8 @@
+no encontré «^No autorizado»
 no encontré «^Luis Fernando»
-    483 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-    129 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+tecnico-perfil-abajo: ['No se pudo cargar el perfil', 'Reintentar']
+    566 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    162 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
      20 direccion	VACIO	GET	/api/chat/asistente/estado
      13 direccion	VACIO	GET	/api/attendance/estado-jornada
       4 tecnico	VACIO	GET	/api/chat/asistente/estado
@@ -9,12 +11,16 @@ no encontré «^Luis Fernando»
       2 direccion	VACIO	GET	/api/gestion-viaticos/bandeja
       2 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
       2 direccion	VACIO	GET	/api/activities/no-cumplidas/por-reprogramar?dias=14
+      2 direccion	SIN DATOS	GET	/api/stock/resumen
+      2 direccion	SIN DATOS	GET	/api/gestion-viaticos/por-facturar
       1 tecnico	VACIO	GET	/api/me/perfil
       1 tecnico	VACIO	GET	/api/attendance/estado-jornada
       1 tecnico	VACIO	GET	/api/activities/5153/equipos
       1 tecnico	SIN DATOS	GET	/api/vehicles/por-actividad/5153
+      1 tecnico	SIN DATOS	GET	/api/users/delegated/contexto
       1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/88
       1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/61
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
       1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
+      1 direccion	SIN DATOS	GET	/api/documentos/resumen
