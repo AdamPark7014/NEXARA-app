@@ -1700,7 +1700,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se llegó a «Módulos» en el demo")
             return false
         }
-        let avatar = app.descendants(matching: .any).matching(identifier: "modulos-perfil-avatar").firstMatch
+        let avatar = app.descendants(matching: .any).matching(identifier: "cabecera-perfil").firstMatch
         guard tocarSiExiste([avatar, app.buttons["Tu perfil"]], timeout: 8, pausa: 1.5) else {
             adjuntarJerarquia("dbg-perfil-sin-avatar")
             XCTFail("No se abrió «Mi perfil» desde el avatar de «Módulos»")

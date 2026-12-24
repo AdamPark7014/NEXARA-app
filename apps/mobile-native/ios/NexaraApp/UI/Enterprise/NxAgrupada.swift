@@ -298,10 +298,8 @@ enum NxPantallaGrandeMedidas {
     static let margenSuperior: CGFloat = 41
 }
 
-/// Pantalla raíz con título grande NATIVO (Ola 1 del rediseño, 19-12-2026): el título lo pone la barra de navegación del
-/// sistema (`nxRaizGrande`), con la misma tipografía, posición y colapso que Actividades y Asistencia; antes era un
-/// título dibujado a mano dentro del scroll, con la barra oculta, y se movía distinto en cada pestaña. `accesorio` va a la
-/// DERECHA en la barra (avatar, botón «nuevo»), no junto al título. Quien la usa ya no debe esconder la barra de navegación.
+/// Pantalla raíz: la cabecera la pone `nxRaizGrande`, la misma de Actividades y Asistencia. `accesorio` va a la DERECHA en la
+/// barra (botón «nuevo»), antes de la campana y la foto. Quien la usa ya no debe esconder la barra de navegación.
 struct NxPantallaGrande<Accesorio: View, Content: View>: View {
     let titulo: String
     let accesorio: Accesorio
@@ -320,9 +318,6 @@ struct NxPantallaGrande<Accesorio: View, Content: View>: View {
         self.content = content()
     }
 
-    /// Sin accesorio (`EmptyView`) la barra no lleva botón a la derecha.
-    private var hayAccesorio: Bool { Accesorio.self != EmptyView.self }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
@@ -334,14 +329,7 @@ struct NxPantallaGrande<Accesorio: View, Content: View>: View {
         }
         .modifier(NxRefrescarOpcional(accion: refrescar))
         .nxScreenBackground()
-        .nxRaizGrande(titulo)
-        .toolbar {
-            if hayAccesorio {
-                ToolbarItem(placement: .topBarTrailing) {
-                    accesorio
-                }
-            }
-        }
+        .nxRaizGrande(titulo) { accesorio }
     }
 }
 

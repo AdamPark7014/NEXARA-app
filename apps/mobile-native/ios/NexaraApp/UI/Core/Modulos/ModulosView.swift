@@ -108,7 +108,7 @@ struct ModulosView: View {
                 await modelo.refrescar(favoritos: clavesFavoritas, extras: modules)
                 await modelo.cargarVertientes(vertientes.map(\.vertiente))
             },
-            accesorio: { avatarPerfil },
+            accesorio: { EmptyView() },
             content: { contenido }
         )
         .searchable(
@@ -179,26 +179,6 @@ struct ModulosView: View {
                 subtitle: "Tu cuenta todavía no tiene módulos. Pídele a dirección que te los active.",
                 systemImage: "square.grid.2x2"
             )
-        }
-    }
-
-    // MARK: Cabecera
-
-    /// Tu foto (o tus iniciales) junto al título: abre tu perfil. El mismo acceso está en «Cuenta».
-    @ViewBuilder
-    private var avatarPerfil: some View {
-        if let user = session.currentUser {
-            Button {
-                NxHaptics.tick()
-                destino = .perfil
-            } label: {
-                NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 40, estilo: .persona)
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityLabel("Tu perfil")
-            .accessibilityIdentifier("modulos-perfil-avatar")
         }
     }
 

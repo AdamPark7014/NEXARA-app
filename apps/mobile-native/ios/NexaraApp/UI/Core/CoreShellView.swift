@@ -253,6 +253,7 @@ struct CoreShellView: View {
             }
         }
         .environment(\.nxOpenNotifications, abrirNotificaciones)
+        .environment(\.nxOpenPerfil, esEscritorio ? nil : { present(.perfil) })
         .environment(\.nxShellChrome, chrome)
         .fullScreenCover(item: $overlay) { item in
             overlayScreen(item)
@@ -406,8 +407,6 @@ struct CoreShellView: View {
         case .actividades:
             NavigationStack {
                 ActividadesHomeView()
-                    // La campana vive solo en Inicio (una sola cabecera por pestaña raíz): aquí ya van «Asignar» y «+».
-                    // Título grande como Chat y Módulos (y como Android).
                     .nxRaizGrande(CoreShellTab.actividades.barTitle)
             }
         case .asistencias:
@@ -419,7 +418,7 @@ struct CoreShellView: View {
                 .nxRaizGrande(CoreShellTab.asistencias.barTitle)
             }
         case .mas:
-            // La lanzadera «Módulos» trae su propio título grande y su perfil: sin barra superior.
+            // La lanzadera «Módulos» pone su propia cabecera de pestaña (`NxPantallaGrande`).
             NavigationStack {
                 ModulosView(
                     modules: extraModules,

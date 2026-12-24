@@ -221,7 +221,7 @@ object ActividadesUx {
             add(
                 NxMetric(
                     clave = METRICA_POR_HACER,
-                    etiqueta = "Por hacer",
+                    etiqueta = "Por atender",
                     valor = porHacer.toString(),
                     pista = when {
                         urgentes == 1 -> "1 urgente"

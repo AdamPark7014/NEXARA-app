@@ -40,12 +40,7 @@ struct ChatPantallaPremium<Accesorio: View, Content: View>: View {
         .refreshable { await refrescar?() }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NxFondoProfundo().ignoresSafeArea())
-        .nxRaizGrande(titulo)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                accesorio
-            }
-        }
+        .nxRaizGrande(titulo) { accesorio }
     }
 }
 

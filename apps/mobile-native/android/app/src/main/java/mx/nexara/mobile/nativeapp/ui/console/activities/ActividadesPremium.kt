@@ -22,10 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -290,6 +294,14 @@ internal fun estadoDeCola(a: MyActivityItemDto): Pair<String, NxTone> {
 
 private val AltoMapaProtagonista = 112.dp
 
+/** El ícono del botón según lo que hace, los mismos que iOS (`iconoDeAccion`). */
+private fun iconoDeAccion(tipo: ActividadesUx.PrimaryKind) = when (tipo) {
+    ActividadesUx.PrimaryKind.INICIAR -> Icons.Outlined.PlayArrow
+    ActividadesUx.PrimaryKind.CONTINUAR, ActividadesUx.PrimaryKind.CORREGIR -> Icons.Outlined.PhotoCamera
+    ActividadesUx.PrimaryKind.REPARTIR -> Icons.AutoMirrored.Outlined.Send
+    else -> Icons.Outlined.Info
+}
+
 /**
  * La #1 de la cola con el lenguaje «Obra» del Inicio: arriba el mapa del lugar (si el detalle trae coordenadas; sin ellas, la tarjeta sin mapa),
  * el título, el anillo de tiempo y evidencia con sus dos datos, y UN solo botón de marca con el siguiente paso. [control] es el control de
@@ -327,7 +339,7 @@ internal fun ProtagonistaActividad(
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
     val pasos = InicioRules.avance(a)
-    val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.let { "Sigue: $it" }
+    val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.let { "Sigue: ${it.replaceFirstChar(Char::uppercase)}" }
     val evidencia = ActividadesPremiumRules.evidenciaLinea(a)
     val linea = ActividadesPremiumRules.lineaAhora(a, segundos)
     val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
@@ -370,7 +382,7 @@ internal fun ProtagonistaActividad(
                     control?.invoke()
                     if (destino != null) {
                         IconButton(onClick = { comoLlegar(context, destino, lugar) }) {
-                            Icon(Icons.Outlined.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
+                            Icon(Icons.Filled.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
                         }
                     }
                 }
@@ -381,9 +393,9 @@ internal fun ProtagonistaActividad(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(evidencia, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        Text(evidencia, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 1)
                         Spacer(Modifier.weight(1f))
-                        sigue?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        sigue?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     val avance = pasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else 0f } ?: 0f
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
@@ -396,7 +408,7 @@ internal fun ProtagonistaActividad(
                     text = accion.label,
                     onClick = onAccion,
                     loading = iniciando,
-                    icon = if (accion.marcaInicio) Icons.Outlined.PlayArrow else null,
+                    icon = iconoDeAccion(accion.kind),
                     modifier = Modifier.weight(1f),
                 )
                 if (ActividadesPremiumRules.pausaEnTarjeta(a)) {
@@ -404,7 +416,6 @@ internal fun ProtagonistaActividad(
                         text = "Pausar",
                         onClick = { pidiendoPausa = true },
                         icon = Icons.Outlined.Pause,
-                        contentColor = c.fg,
                     )
                 }
             }

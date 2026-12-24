@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -39,7 +38,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.LocationOn
@@ -1113,7 +1112,7 @@ private fun MisActividadesContent(
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             // Lo primero que se tiene que ver es la actividad, no la bienvenida.
-            item {
+            if (ActividadesUx.muestraAutoasignar(canSelfAssign)) item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1123,18 +1122,28 @@ private fun MisActividadesContent(
                     Spacer(Modifier.weight(1f))
                     // Siempre visible: con cola es secundario (el primario es la #1);
                     // con la cola vacía también tiene que estar, aunque haya hechas hoy.
-                    if (ActividadesUx.muestraAutoasignar(canSelfAssign)) {
-                        TextButton(
-                            onClick = { onSelfAssign?.invoke() },
-                            modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                        ) {
-                            Text(
-                                ActividadesUx.TEXTO_AUTOASIGNAR,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = NxColors.BrandDark,
-                            )
-                        }
+                    TextButton(
+                        onClick = { onSelfAssign?.invoke() },
+                        modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                    ) {
+                        Text(
+                            ActividadesUx.TEXTO_AUTOASIGNAR,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NxColors.BrandDark,
+                        )
                     }
+                }
+            }
+
+            // Cada cifra abre su lista (tocar la elegida otra vez la suelta).
+            if (metricas.isNotEmpty()) {
+                item {
+                    // Maqueta 21-12: chips como Chat, igual que iOS.
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxChipsCifras(
+                        items = metricas,
+                        seleccion = seleccionVigente,
+                        onSelect = { seleccion = ActividadesUx.alternarSeleccion(seleccionVigente, it) },
+                    )
                 }
             }
 
@@ -1158,18 +1167,6 @@ private fun MisActividadesContent(
                             onLimpiar = { filtros = ActividadesPremiumRules.Filtros() },
                         )
                     }
-                }
-            }
-
-            // Cada cifra abre su lista (tocar la elegida otra vez la suelta).
-            if (metricas.isNotEmpty()) {
-                item {
-                    // Maqueta 21-12: chips como Chat, igual que iOS.
-                    mx.nexara.mobile.nativeapp.ui.enterprise.NxChipsCifras(
-                        items = metricas,
-                        seleccion = seleccionVigente,
-                        onSelect = { seleccion = ActividadesUx.alternarSeleccion(seleccionVigente, it) },
-                    )
                 }
             }
 
@@ -1215,30 +1212,20 @@ private fun MisActividadesContent(
                             )
                         }
                     }
-                    if (secciones.porHacer && canReorder) {
-                        item {
-                            Text(
-                                "Tú decides el orden: usa las flechas de cada tarjeta. Cada cambio pide un motivo corto.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                            )
-                        }
-                    } else if (secciones.porHacer && open.size > 1 && consulta.isBlank() && seleccionVigente == null) {
-                        item {
-                            Text(
-                                "El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                            )
-                        }
-                    }
-
                     // El lugar de cada una es el de la cola completa (no el de la lista filtrada): la #1 sigue siendo la #1.
                     // La actividad de ahora va primero, como protagonista; el resto, en el orden de la cola.
                     val colaMostrada = if (!secciones.porHacer) emptyList() else {
                         ahoraActividad?.let { p -> listOf(p) + abiertasVista.filter { it.id != p.id } } ?: abiertasVista
                     }
-                    itemsIndexed(colaMostrada, key = { _, a -> "open-${a.id}" }) { _, a ->
+                    val enCola = colaMostrada.size - if (ahoraActividad != null) 1 else 0
+                    colaMostrada.forEachIndexed { lugarEnVista, a ->
+                        // «En cola · 3» separa a la protagonista de lo que sigue, como en iOS.
+                        if (enCola > 0 && lugarEnVista == colaMostrada.size - enCola) {
+                            item(key = "titulo-cola") {
+                                NxSectionTitle(title = ActividadesPremiumRules.tituloCola(enCola), modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                        item(key = "open-${a.id}") {
                         val index = open.indexOfFirst { it.id == a.id }.coerceAtLeast(0)
                         OpenActivityCard(
                             a = a,
@@ -1278,6 +1265,16 @@ private fun MisActividadesContent(
                             onRepartir = { user?.id?.let(onOpenPerson) },
                             onMove = { from, to -> if (to in open.indices && to != from) pendingMove = PendingMove(a, from, to) },
                         )
+                        }
+                    }
+                    if (secciones.porHacer && !canReorder && open.size > 1 && consulta.isBlank() && seleccionVigente == null) {
+                        item(key = "nota-orden") {
+                            Text(
+                                "El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NxColors.Muted,
+                            )
+                        }
                     }
 
                     if (secciones.seguimiento && seguimientoVista.isNotEmpty()) {
@@ -1359,7 +1356,7 @@ private fun MisActividadesContent(
                 }
             }
 
-            // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con una cifra de «Por hacer» o
+            // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con una cifra de «Por atender» o
             // «En seguimiento» elegida, o con una búsqueda, no estorba.
             if ((estado == NxEstadoPantalla.CONTENIDO || estado == NxEstadoPantalla.VACIO) && secciones.hechasHoy && consulta.isBlank()) {
                 seccionAnteriores(anteriores, onOpen = { id -> onOpenActivity(id, null) })
@@ -1611,7 +1608,7 @@ internal fun ControlDeOrden(
                     customActions = acciones
                 },
         ) {
-            Icon(Icons.Outlined.SwapVert, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(22.dp))
+            Icon(Icons.Outlined.MoreHoriz, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(22.dp))
         }
         androidx.compose.material3.DropdownMenu(
             expanded = abierto,
