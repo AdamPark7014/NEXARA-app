@@ -9,7 +9,7 @@ import SwiftUI
 // MARK: - Por aprobar
 
 /// Lo que se hace con algo por aprobar. Lo propio no se decide: lo aprueba dirección.
-private struct AccionesPorAprobar: View {
+private struct BotonesPorAprobar: View {
     let titulo: String
     let esMio: Bool
     let opera: Bool
@@ -115,7 +115,7 @@ struct TarjetaPorAprobar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            AccionesPorAprobar(
+            BotonesPorAprobar(
                 titulo: HerramientasReglas.tituloPrestamo(prestamo),
                 esMio: esMio, opera: opera, enviando: enviando,
                 onRevisar: onRevisar, onOtraFecha: onOtraFecha
@@ -164,7 +164,7 @@ struct TarjetaRenovacion: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            AccionesPorAprobar(
+            BotonesPorAprobar(
                 titulo: "la prórroga de \(HerramientasReglas.tituloRenovacion(renovacion))",
                 esMio: esMio, opera: opera, enviando: enviando, onRevisar: onRevisar
             )

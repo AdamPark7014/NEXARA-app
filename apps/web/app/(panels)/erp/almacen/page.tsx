@@ -18,12 +18,14 @@ import { VistaAlmacen, type WarehouseView } from "../warehouse/VistaAlmacen";
 import ReabastecimientoPanel from "@/components/almacen/ReabastecimientoPanel";
 import ScannerAlmacenPanel from "@/components/almacen/ScannerAlmacenPanel";
 import PedidosCompraPanel from "@/components/almacen/PedidosCompraPanel";
+import PorRecibirPanel from "@/components/almacen/PorRecibirPanel";
 import BusquedaRapidaInventario from "@/components/almacen/BusquedaRapidaInventario";
 import { permisosDeAlmacen } from "@/lib/almacen-access";
 import { leerResumenAlmacen, type ResumenAlmacen } from "@/lib/almacen-resumen-api";
 import { esMismaPagina, type ResultadoBusqueda } from "@/lib/busqueda-inventario-api";
 import { errorSeguidoDe, formatApiError } from "@/lib/erp-api";
 import { listarMisPedidos, type MisPedidosCompra } from "@/lib/pedidos-compra-api";
+import { listarPorRecibir, type PorRecibir } from "@/lib/por-recibir-api";
 import Resumen from "./_piezas/Resumen";
 import s from "./almacen-portada.module.css";
 
@@ -37,6 +39,7 @@ const PESTANAS = [
   { key: "conteos", label: "Conteos" },
   { key: "reabastecimiento", label: "Reabastecimiento" },
   { key: "pedidos", label: "Pedir compra" },
+  { key: "por-recibir", label: "Por recibir" },
   { key: "lotes", label: "Lotes" },
   { key: "valuacion", label: "Valuación" },
   { key: "dashboard", label: "Análisis" },
@@ -71,6 +74,8 @@ export default function AlmacenPage() {
   // «Pedir compra» sale solo a quien la API se lo abre.
   const [misPedidos, setMisPedidos] = useState<MisPedidosCompra | null>(null);
   const puedePedir = misPedidos?.puedePedir === true;
+  // «Por recibir», igual: solo a quien mueve existencias, y si algo viene en camino.
+  const [porRecibir, setPorRecibir] = useState<PorRecibir | null>(null);
 
   // Abrir un artículo desde la búsqueda rápida vuelve a montar el inventario, que lee
   // `?producto=` al montar (el router no lo vuelve a montar si solo cambia la query).
@@ -112,10 +117,21 @@ export default function AlmacenPage() {
     void cargarPedidos();
   }, [cargarPedidos]);
 
+  const cargarPorRecibir = useCallback(async () => {
+    if (!token) return;
+    await listarPorRecibir(token)
+      .then(setPorRecibir)
+      .catch(() => undefined);
+  }, [token]);
+
+  useEffect(() => {
+    void cargarPorRecibir();
+  }, [cargarPorRecibir]);
+
   /** Un movimiento, una herramienta o un pedido cambian las cuentas de las pestañas. */
   const recargar = useCallback(async () => {
-    await Promise.all([cargarResumen(), cargarPedidos()]);
-  }, [cargarResumen, cargarPedidos]);
+    await Promise.all([cargarResumen(), cargarPedidos(), cargarPorRecibir()]);
+  }, [cargarResumen, cargarPedidos, cargarPorRecibir]);
 
   const limpiarBusqueda = useCallback(() => {
     setTextoBusqueda("");
@@ -202,8 +218,10 @@ export default function AlmacenPage() {
   );
 
   const pestanas = useMemo<ReadonlyArray<TabItem<Pestana>>>(() => {
+    const llegando = porRecibir?.ordenes.length || undefined;
     const cuenta: Partial<Record<Pestana, number>> = resumen
       ? {
+          "por-recibir": llegando,
           inventario: resumen.articulos,
           movimientos: resumen.movimientosDeHoy.total || undefined,
           herramientas: resumen.herramientas?.total,
@@ -214,11 +232,12 @@ export default function AlmacenPage() {
     return PESTANAS.filter((p) => {
       if (p.key === "herramientas") return Boolean(resumen?.herramientas);
       if (p.key === "pedidos") return puedePedir;
+      if (p.key === "por-recibir") return porRecibir?.puedeRecibir === true && (Boolean(llegando) || tab === "por-recibir");
       // La valuación es puro dinero: quien no ve precios la tendría vacía.
       if (p.key === "valuacion") return !resumen || resumen.valor !== null || tab === "valuacion";
       return true;
     }).map((p) => ({ id: p.key, label: p.label, count: cuenta[p.key] }));
-  }, [resumen, puedePedir, tab]);
+  }, [resumen, puedePedir, porRecibir, tab]);
 
   return (
     <>
@@ -281,7 +300,7 @@ export default function AlmacenPage() {
           En el escáner no va: ahí el lector manda, y una caja con el foco le quitaría las lecturas.
           Por lo mismo solo toma el foco en las pestañas que no escuchan el lector.
         */}
-        {tab !== "scanner" && tab !== "resumen" && tab !== "pedidos" && (
+        {tab !== "scanner" && tab !== "resumen" && tab !== "pedidos" && tab !== "por-recibir" && (
           <BusquedaRapidaInventario
             // Hermana de <VistaAlmacen>: las dos llaves cuentan desde 0, así que llevan prefijo para no chocar.
             key={`busqueda-${vueltasBusqueda}`}
@@ -300,6 +319,15 @@ export default function AlmacenPage() {
         {tab === "scanner" && <ScannerAlmacenPanel />}
 
         {tab === "reabastecimiento" && <ReabastecimientoPanel />}
+
+        {tab === "por-recibir" &&
+          (porRecibir?.puedeRecibir ? (
+            <PorRecibirPanel token={token} datos={porRecibir} onCambio={recargar} />
+          ) : porRecibir ? (
+            <EmptyState title="Aquí se recibe la mercancía comprada" description="Tu cuenta no tiene ese paso. Lo hace quien mueve el almacén." />
+          ) : (
+            <SkeletonRows rows={3} />
+          ))}
 
         {tab === "pedidos" &&
           (misPedidos?.puedePedir ? (

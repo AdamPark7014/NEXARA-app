@@ -235,6 +235,7 @@ extension DemoStore {
         case "stock":
             if isGet, parts.count >= 2, parts[1] == "levels" { return reply(fxStockLevels()) }
             if isGet, parts.count == 2, parts[1] == "resumen" { return reply(fxResumenAlmacen()) }
+            if parts.count >= 2, parts[1] == "por-recibir" { return reply(routePorRecibir(method: method, parts: parts, json: json)) }
             if parts.count >= 2, parts[1] == "cycle-counts" { return reply(routeConteo(method: method, parts: parts, json: json)) }
             if isGet, parts.count >= 3, parts[1] == "alerts" { return reply(fxLowStock()) }
             if isGet, parts.count == 2, parts[1] == "movements" { return reply(fxMovimientosAlmacen()) }

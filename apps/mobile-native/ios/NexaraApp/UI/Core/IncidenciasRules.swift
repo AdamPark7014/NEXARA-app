@@ -27,7 +27,7 @@ struct RecomendacionActividad: Decodable, Hashable, Identifiable {
     var creadoPor: String?
 }
 
-private struct PersonaBreve: Decodable { var nombre: String? }
+private struct SoloNombre: Decodable { var nombre: String? }
 private struct CotizacionBreve: Decodable { var quoteNumber: String? }
 
 /// Los decimales de la base viajan como texto («1.5»).
@@ -52,8 +52,8 @@ extension IncidenciaActividad {
         descripcion = try c.decode(String.self, forKey: .descripcion)
         accionTomada = try c.decodeIfPresent(String.self, forKey: .accionTomada)
         horasPerdidas = try c.decodeIfPresent(Decimal64.self, forKey: .horasPerdidas)?.valor
-        reportadoPor = try c.decodeIfPresent(PersonaBreve.self, forKey: .reportadoPor)?.nombre
-        resueltoPor = try c.decodeIfPresent(PersonaBreve.self, forKey: .resueltoPor)?.nombre
+        reportadoPor = try c.decodeIfPresent(SoloNombre.self, forKey: .reportadoPor)?.nombre
+        resueltoPor = try c.decodeIfPresent(SoloNombre.self, forKey: .resueltoPor)?.nombre
         resueltoAt = try c.decodeIfPresent(String.self, forKey: .resueltoAt)
     }
 }
@@ -72,7 +72,7 @@ extension RecomendacionActividad {
         descripcion = try c.decode(String.self, forKey: .descripcion)
         costoEstimado = try c.decodeIfPresent(Decimal64.self, forKey: .costoEstimado)?.valor
         cotizacion = try c.decodeIfPresent(CotizacionBreve.self, forKey: .cotizacion)?.quoteNumber
-        creadoPor = try c.decodeIfPresent(PersonaBreve.self, forKey: .creadoPor)?.nombre
+        creadoPor = try c.decodeIfPresent(SoloNombre.self, forKey: .creadoPor)?.nombre
     }
 }
 

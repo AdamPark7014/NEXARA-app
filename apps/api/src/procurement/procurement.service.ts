@@ -16,6 +16,7 @@ import { EmpaqueInvalidoError, convertirCaptura, type Empaque } from '../warehou
 import { generatePurchaseOrderPdf, type PurchaseOrderPdfPayload } from './purchase-order-pdf.js';
 import { generateGoodsReceiptPdf, type GoodsReceiptPdfPayload } from './goods-receipt-pdf.js';
 import { pedidoPropio } from './pedido-compra.js';
+import { ESTADOS_POR_RECIBIR, leerRecepcion, ordenPorRecibir, revisarPartidas } from './por-recibir.js';
 import { workDateColumn, workDateKey } from '../common/time/workday.js';
 
 @Injectable()
@@ -599,18 +600,7 @@ export class ProcurementService {
     if (!['CONFIRMED', 'PARTIALLY_RECEIVED'].includes(po.status)) {
       throw new BadRequestException('Solo se pueden recibir OC confirmadas o parcialmente recibidas');
     }
-    if (!dto.items?.length) {
-      throw new BadRequestException('La recepción requiere al menos una partida');
-    }
-
-    const poItemIds = new Set(po.items.map((p) => p.id));
-    for (const item of dto.items) {
-      if (!poItemIds.has(item.purchaseOrderItemId)) {
-        throw new BadRequestException(
-          `Partida ${item.purchaseOrderItemId} no pertenece a la orden de compra`,
-        );
-      }
-    }
+    const partidas = revisarPartidas(dto.items, po.items);
 
     let warehouseId = dto.warehouseId ? Number(dto.warehouseId) : null;
     if (warehouseId) {
@@ -635,7 +625,7 @@ export class ProcurementService {
 
     const lineValueByPoItemId = new Map<number, number>();
     let totalReceivedValue = 0;
-    for (const i of dto.items) {
+    for (const i of partidas) {
       const qty = Number(i.quantityReceived) || 0;
       if (qty <= 0) continue;
       const poItem = po.items.find((p) => p.id === i.purchaseOrderItemId);
@@ -651,55 +641,57 @@ export class ProcurementService {
       for (const [poItemId, value] of lineValueByPoItemId) {
         const share = (value / totalReceivedValue) * totalLandedCost;
         landedCostByPoItemId.set(poItemId, share);
-        const qty = Number(dto.items.find((i) => i.purchaseOrderItemId === poItemId)!.quantityReceived) || 0;
+        const qty = Number(partidas.find((i) => i.purchaseOrderItemId === poItemId)!.quantityReceived) || 0;
         if (qty > 0) perUnitExtraByPoItemId.set(poItemId, share / qty);
       }
     }
 
     const receiptNumber = await this.generateReceiptNumber(tenantId);
-    const receipt = await this.prisma.goodsReceipt.create({
-      data: {
-        receiptNumber,
-        purchaseOrderId: dto.purchaseOrderId,
-        warehouseId,
-        receiptDate: new Date(dto.receiptDate),
-        notes: dto.notes?.trim() || null,
-        receivedById: userId,
-        companyId: tenantId,
-        freightCost: new Prisma.Decimal(freightCost),
-        insuranceCost: new Prisma.Decimal(insuranceCost),
-        customsCost: new Prisma.Decimal(customsCost),
-        otherLandedCost: new Prisma.Decimal(otherLandedCost),
-        items: {
-          create: dto.items.map((i) => ({
-            purchaseOrderItemId: i.purchaseOrderItemId,
-            quantityReceived: new Prisma.Decimal(i.quantityReceived),
-            quantityRejected: new Prisma.Decimal(i.quantityRejected || 0),
-            lotNumber: i.lotNumber?.trim() || null,
-            notes: i.notes?.trim() || null,
-            landedCostAllocated: new Prisma.Decimal(landedCostByPoItemId.get(i.purchaseOrderItemId) ?? 0),
-          })),
-        },
-      },
-      include: { items: true },
-    });
-
-    // Update PO item received quantities (scoped to this PO — reject foreign line ids)
-    for (const item of dto.items) {
-      const updated = await this.prisma.purchaseOrderItem.updateMany({
-        where: { id: item.purchaseOrderItemId, purchaseOrderId: po.id },
-        data: { receivedQty: { increment: new Prisma.Decimal(item.quantityReceived) } },
-      });
-      if (updated.count === 0) {
-        throw new BadRequestException(
-          `Partida ${item.purchaseOrderItemId} no pertenece a la orden de compra`,
-        );
+    // Primero se aparta lo que falta, con la condición en la misma escritura: dos toques seguidos (o dos personas a la
+    // vez) recibían la orden dos veces, con existencias y cuenta por pagar dobles.
+    const receipt = await this.prisma.$transaction(async (tx) => {
+      for (const item of partidas) {
+        const linea = po.items.find((p) => p.id === item.purchaseOrderItemId)!;
+        const cantidad = new Prisma.Decimal(item.quantityReceived);
+        const apartada = await tx.purchaseOrderItem.updateMany({
+          where: { id: linea.id, purchaseOrderId: po.id, receivedQty: { lte: new Prisma.Decimal(linea.quantity).minus(cantidad) } },
+          data: { receivedQty: { increment: cantidad } },
+        });
+        if (apartada.count === 0) {
+          throw new BadRequestException(`Alguien acaba de recibir «${linea.description}». Vuelve a abrir la orden para ver lo que falta.`);
+        }
       }
-    }
+      return tx.goodsReceipt.create({
+        data: {
+          receiptNumber,
+          purchaseOrderId: dto.purchaseOrderId,
+          warehouseId,
+          receiptDate: new Date(dto.receiptDate),
+          notes: dto.notes?.trim() || null,
+          receivedById: userId,
+          companyId: tenantId,
+          freightCost: new Prisma.Decimal(freightCost),
+          insuranceCost: new Prisma.Decimal(insuranceCost),
+          customsCost: new Prisma.Decimal(customsCost),
+          otherLandedCost: new Prisma.Decimal(otherLandedCost),
+          items: {
+            create: partidas.map((i) => ({
+              purchaseOrderItemId: i.purchaseOrderItemId,
+              quantityReceived: new Prisma.Decimal(i.quantityReceived),
+              quantityRejected: new Prisma.Decimal(i.quantityRejected || 0),
+              lotNumber: i.lotNumber?.trim() || null,
+              notes: i.notes?.trim() || null,
+              landedCostAllocated: new Prisma.Decimal(landedCostByPoItemId.get(i.purchaseOrderItemId) ?? 0),
+            })),
+          },
+        },
+        include: { items: true },
+      });
+    });
 
     // Stock movements for PRODUCT lines with productId
     if (warehouseId) {
-      for (const item of dto.items) {
+      for (const item of partidas) {
         const qty = Number(item.quantityReceived) || 0;
         if (qty <= 0) continue;
         const poItem = po.items.find((i) => i.id === item.purchaseOrderItemId);
@@ -818,6 +810,50 @@ export class ProcurementService {
       journalEntry,
       apInvoice,
     };
+  }
+
+  /** Órdenes aprobadas que esperan mercancía, para quien mueve el almacén. Sin precios. */
+  async ordenesPorRecibir(companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const [ordenes, almacenes] = await Promise.all([
+      this.prisma.purchaseOrder.findMany({
+        where: { ...companyWhere(tenantId), deletedAt: null, status: { in: [...ESTADOS_POR_RECIBIR] } },
+        select: {
+          id: true,
+          poNumber: true,
+          status: true,
+          expectedDate: true,
+          supplier: { select: { name: true } },
+          items: {
+            select: { id: true, productId: true, description: true, quantity: true, receivedQty: true, product: { select: { sku: true, unitName: true } } },
+            orderBy: { id: 'asc' },
+          },
+        },
+        orderBy: [{ expectedDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        take: 200,
+      }),
+      this.prisma.warehouse.findMany({
+        where: { ...companyWhere(tenantId), isActive: true },
+        select: { id: true, name: true },
+        orderBy: { id: 'asc' },
+      }),
+    ]);
+    const hoy = workDateKey(new Date());
+    return {
+      ordenes: ordenes.map((o) => ordenPorRecibir(o, hoy)).filter((o) => o.partidas.length > 0),
+      almacenes: almacenes.map((a) => ({ id: a.id, nombre: a.name })),
+    };
+  }
+
+  async recibirEnAlmacen(id: number, body: unknown, userId: number, companyId?: number | null) {
+    const { partidas, almacenId, nota } = leerRecepcion(body);
+    const r = await this.createGoodsReceipt(
+      { purchaseOrderId: id, warehouseId: almacenId, receiptDate: workDateKey(new Date()), notes: nota, items: partidas },
+      userId,
+      companyId,
+    );
+    const orden = await this.prisma.purchaseOrder.findUnique({ where: { id }, select: { poNumber: true, status: true } });
+    return { id: r.id, folio: r.receiptNumber, orden: orden?.poNumber ?? null, completa: orden?.status === 'RECEIVED' };
   }
 
   async listGoodsReceipts(purchaseOrderId?: number, companyId?: number | null) {

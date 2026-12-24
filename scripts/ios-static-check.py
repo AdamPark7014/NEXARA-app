@@ -227,9 +227,11 @@ def analyze():
         })
 
     for name, where in sorted(declared.items()):
-        # Solo chocan entre si las declaraciones visibles fuera del fichero.
+        # Dos privadas en ficheros distintos conviven; una visible choca con cualquier otra, aunque la otra sea
+        # privada (`AccionesPorAprobar`, 24-12-2026: el compilador la rechaza y aqui pasaba).
         visible = [path for path, file_scoped in where if not file_scoped]
-        if len(visible) > 1:
+        if visible and len(where) > 1:
+            visible = [path for path, _ in where]
             problems.append({
                 'kind': 'redeclaracion',
                 'symbol': name,

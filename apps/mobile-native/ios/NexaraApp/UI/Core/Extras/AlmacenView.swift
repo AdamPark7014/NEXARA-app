@@ -28,6 +28,7 @@ struct AlmacenView: View {
 
     @StateObject private var compras = PedirCompraModelo()
     @StateObject private var conteo = ConteoAlmacenModelo()
+    @StateObject private var porRecibir = PorRecibirModelo()
     @State private var porPedir: PorPedir?
     @State private var estado = CoreExtrasEstado<AlmacenConsulta>()
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
@@ -97,6 +98,10 @@ struct AlmacenView: View {
                         EscanerDeAlmacen(onMovimiento: { Task { await recargarTodo() } })
                     }
 
+                    if porRecibir.visible {
+                        PorRecibirBloque(modelo: porRecibir) { Task { await recargarTodo() } }
+                    }
+
                     if compras.puedePedir { PedirCompraBloque(modelo: compras) }
 
                     if let aviso = conteo.aviso {
@@ -141,6 +146,7 @@ struct AlmacenView: View {
             .refreshable {
                 await recargarTodo()
                 await compras.cargar()
+                await porRecibir.cargar()
             }
         }
         // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
@@ -151,6 +157,7 @@ struct AlmacenView: View {
         .task { if !estado.hayDatos { await cargar() } }
         .task { await compras.cargar() }
         .task { await conteo.cargar() }
+        .task { await porRecibir.cargar() }
         .sheet(item: $porPedir) { pedido in
             HojaPedirCompra(modelo: compras, inicial: pedido.formulario) {
                 porPedir = nil

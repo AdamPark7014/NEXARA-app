@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 06:58 México (12:58 UTC) · «Por recibir» en Almacén, en web, Android e iPhone; y el iPhone vuelve a compilar** (hilo «Igualar la app con la web»).
+  - Quien mueve existencias registra lo que llegó de una orden de compra aprobada: empieza en lo que falta, se corrige lo que no llegó, se elige almacén si hay varios y se deja nota. Sin precios. Hueco de perfil cerrado: Iván maneja el almacén y recibir le contestaba 403. Quien solo consulta no lo ve.
+  - API nueva sin migración: `GET stock/por-recibir` y `POST stock/por-recibir/:id` (`procurement/por-recibir*.ts`), la misma recepción de Compras.
+  - Fallas corregidas en la recepción (también la de Compras): aceptaba recibir más de lo pedido y cantidades negativas, y dos toques seguidos la registraban doble, con existencias y cuenta por pagar dobles. Ahora se aparta en la misma escritura.
+  - Pendiente: deshacer una recepción equivocada (mueve existencias y cuenta por pagar) no existe en ninguna de las tres.
+  - iPhone: `AccionesPorAprobar` y `PersonaBreve` estaban declarados dos veces entre Reuniones y otras pantallas. `scripts/ios-static-check.py` ya detecta una privada que choca con una visible.
+  - Probado: 629 pruebas de la API, 39 de la web, 4 reglas gemelas por plataforma y recorrido local con once perfiles. Sin probar en teléfono real.
+  - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho (compila en CI).
 - **2026-12-24 06:39 México (12:39 UTC) · Android vuelve a compilar: marcas de conflicto olvidadas en la grabación de Reuniones** (hilo «Igualar la app con la web»). El commit 777d725 dejó `<<<<<<< Updated upstream` dentro de `GrabacionPanel.kt`. Se quitaron y el archivo quedó igual que en 5be5431. Plataformas: Android hecho · Web, API e iOS no aplica.
 - **2026-12-24 06:33 México (12:33 UTC) · Pedirle una actividad a un compañero, también en Android e iPhone** (hilo «Igualar la app con la web»).
   - En «Mis actividades» de las dos apps: «Pedirle algo a un compañero» (persona con buscador, qué se pide y detalle) y «Solicitudes entre compañeros» (las que me piden, con aceptar o rechazar con motivo; las que pedí, en qué van y cancelar). Dirección y RH siguen asignando directo.

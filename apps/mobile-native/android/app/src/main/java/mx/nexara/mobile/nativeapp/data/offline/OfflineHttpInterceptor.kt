@@ -140,6 +140,8 @@ class OfflineHttpInterceptor(
         private val SOLO_EN_LINEA = listOf(
             // Pedir una compra: encolada, saldría horas después o dos veces.
             "/me/pedidos-compra",
+            // Recibir una orden de compra: encolada entraría dos veces, o cuando otro ya la recibió.
+            "/stock/por-recibir",
             // Un conteo físico compara contra lo que hay al momento de contar: horas después ajustaría de más.
             "/stock/cycle-counts",
             // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió.

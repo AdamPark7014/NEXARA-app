@@ -12,6 +12,7 @@ import { PurchaseOrdersController } from './purchase-orders.controller.js';
 import { GoodsReceiptsController } from './goods-receipts.controller.js';
 import { SupplierEvaluationsController } from './supplier-evaluations.controller.js';
 import { MisPedidosCompraController } from './mis-pedidos-compra.controller.js';
+import { PorRecibirController } from './por-recibir.controller.js';
 import { RfqController } from './rfq.controller.js';
 import { WholesaleService } from './wholesale.service.js';
 import { WholesaleController } from './wholesale.controller.js';
@@ -33,6 +34,7 @@ import { PurchaseOrderOverdueCronService } from './purchase-order-overdue.cron.j
     MisPedidosCompraController,
     PurchaseOrdersController,
     GoodsReceiptsController,
+    PorRecibirController,
     SupplierEvaluationsController,
     RfqController,
   ],
