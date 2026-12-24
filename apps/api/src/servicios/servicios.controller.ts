@@ -123,6 +123,12 @@ export class ServiciosController {
     return this.s.listarTickets(u, c, q ?? {});
   }
 
+  /** Va antes de `tickets/:id`: si no, «resumen» se leería como un número de ticket. */
+  @Get('tickets/resumen')
+  resumenTickets(@CurrentUser() u: any, @CurrentCompanyId() c: number | null) {
+    return this.s.resumenTickets(u, c);
+  }
+
   @Post('tickets')
   crearTicket(@CurrentUser() u: any, @CurrentCompanyId() c: number | null, @Body() b: any) {
     return this.s.crearTicketInterno(u, c, b ?? {});

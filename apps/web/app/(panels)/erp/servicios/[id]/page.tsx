@@ -22,14 +22,9 @@ import {
   Select,
   SkeletonRows,
   Tabs,
-  Textarea,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import {
-  CATEGORIA_ETIQUETA,
-  CATEGORIAS,
-  PRIORIDAD_ETIQUETA,
-  PRIORIDADES,
   mensajeError,
   pesos,
   cajaNexara,
@@ -43,9 +38,11 @@ import {
 } from "@/lib/servicios-api";
 import CajaFuerte from "@/components/servicios/CajaFuerte";
 import { EstadoAcceso, FormAcceso } from "../_acceso";
-import { TablaTickets } from "../_tickets";
+import { ListaDeTickets } from "../_ficha/ListaDeTickets";
+import NuevoTicket from "../_ficha/NuevoTicket";
 import s from "../servicios.module.css";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
+import { ordenarTickets } from "@/lib/servicios-tickets";
 
 type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
 type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}`;
@@ -209,20 +206,24 @@ export default function FichaClienteServicio() {
       {pestana === "tickets" ? (
         <div className={s.bloque}>
           {forma === "ticket" ? (
-            <FormTicket token={token!} cliente={c} alCancelar={() => setForma(null)} alCrear={(t) => router.push(`/erp/servicios/tickets/${t.id}`)} />
+            <NuevoTicket clientes={[c]} clienteId={c.id} onCerrar={() => setForma(null)} onCreado={(t) => router.push(`/erp/servicios/tickets/${t.id}`)} />
           ) : null}
           <div className={s.fila}>
             <Button variant="ghost" size="sm" onClick={() => setVerCerrados((v) => !v)}>
               {verCerrados ? "Ver solo abiertos" : "Ver también cerrados"}
             </Button>
           </div>
-          <TablaTickets
-            filas={tickets ?? []}
-            loading={tickets === null}
-            sinCliente
-            vacio={verCerrados ? "Este cliente aún no tiene tickets" : "Sin tickets abiertos"}
-            vacioDescripcion="Los levanta la sucursal desde su portal o tú con «Nuevo ticket»."
-          />
+          {tickets === null ? (
+            <SkeletonRows rows={4} label="Cargando sus tickets" />
+          ) : tickets.length ? (
+            <ListaDeTickets tickets={ordenarTickets(tickets)} elegido={null} ahora={new Date()} sinCliente regreso={`/erp/servicios/${c.id}`} />
+          ) : (
+            <EmptyState
+              tone="neutral"
+              title={verCerrados ? "Este cliente aún no tiene tickets" : "Sin tickets abiertos"}
+              description="Los levanta la sucursal desde su portal o tú con «Nuevo ticket»."
+            />
+          )}
         </div>
       ) : null}
 
@@ -369,74 +370,6 @@ function Botones({ ocupado, alCancelar, texto }: { ocupado: boolean; alCancelar:
         {texto}
       </Button>
     </div>
-  );
-}
-
-function FormTicket({ token, cliente, alCancelar, alCrear }: { token: string; cliente: ClienteFicha; alCancelar: () => void; alCrear: (t: { id: number }) => void }) {
-  const [f, setF] = useState({ sucursalId: "", titulo: "", descripcion: "", categoria: "", prioridad: "" });
-  const { error, ocupado, enviar } = useEnvio();
-  const activas = cliente.sucursales.filter((x) => x.activa);
-  async function guardar(e: FormEvent) {
-    e.preventDefault();
-    const r = await enviar(
-      () =>
-        serviciosApi.crearTicket(token, {
-          clienteId: cliente.id,
-          sucursalId: f.sucursalId ? Number(f.sucursalId) : undefined,
-          titulo: f.titulo,
-          descripcion: f.descripcion,
-          categoria: f.categoria || undefined,
-          prioridad: f.prioridad || undefined,
-        }),
-      "No se pudo levantar el ticket",
-    );
-    if (r) alCrear(r);
-  }
-  return (
-    <form className={s.formulario} onSubmit={guardar}>
-      <CardHead title="Nuevo ticket" subtitle={`Saldrá con el folio ${cliente.prefijo}-${String(cliente.ultimoFolio + 1).padStart(4, "0")}`} />
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      <FieldGrid columns={2}>
-        <Field label="Sucursal" optional={!activas.length}>
-          <Select value={f.sucursalId} onChange={(e) => setF({ ...f, sucursalId: e.target.value })}>
-            <option value="">{activas.length ? "Elige la sucursal" : "Sin sucursal"}</option>
-            {activas.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.clave ? `${x.clave} · ` : ""}
-                {x.nombre}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Qué pasa" required>
-          <Input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder="No enciende la terminal 2" maxLength={200} required />
-        </Field>
-        <Field label="Detalle" optional fullWidth>
-          <Textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={4000} />
-        </Field>
-        <Field label="Tipo" hint="Si lo dejas vacío, el sistema lo clasifica">
-          <Select value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>
-            <option value="">Automático</option>
-            {CATEGORIAS.map((k) => (
-              <option key={k} value={k}>
-                {CATEGORIA_ETIQUETA[k]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Prioridad" hint="Vacío: según lo que se escribió">
-          <Select value={f.prioridad} onChange={(e) => setF({ ...f, prioridad: e.target.value })}>
-            <option value="">Automática</option>
-            {PRIORIDADES.map((k) => (
-              <option key={k} value={k}>
-                {PRIORIDAD_ETIQUETA[k]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </FieldGrid>
-      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Levantar ticket" />
-    </form>
   );
 }
 

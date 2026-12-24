@@ -44,6 +44,9 @@ export const CATEGORIAS = Object.keys(CATEGORIA_ETIQUETA) as Categoria[];
 export const PRIORIDADES = Object.keys(PRIORIDAD_ETIQUETA) as Prioridad[];
 
 export type Persona = { id: number; nombre: string };
+/** `atiende`: su puesto le deja abrir Servicios, así que se le puede asignar un ticket. */
+export type PersonaDeServicio = Persona & { rol: string | null; atiende?: boolean };
+export type PersonaConFoto = Persona & { avatarUrl?: string | null };
 
 export type ClienteFila = {
   id: number;
@@ -67,13 +70,29 @@ export type TicketFila = {
   origen: string;
   cliente: { id: number; nombre: string };
   sucursal: { id: number; nombre: string; clave: string | null; ciudad: string | null } | null;
-  atiende: Persona | null;
+  atiende: PersonaConFoto | null;
   fotos: number;
   creado: string;
   resueltoEn: string | null;
   /** Tiempo límite por prioridad (19-12) y si ya pasó sin resolverse. */
   limite?: string;
   vencido?: boolean;
+  /** Su límite es hoy y todavía está a tiempo. */
+  venceHoy?: boolean;
+};
+
+export type ResumenTickets = {
+  abiertos: number;
+  vencenHoy: number;
+  vencidos: number;
+  sinAsignar: number;
+  enSitio: number;
+  /** Resueltos que esperan su visto bueno. */
+  porCerrar: number;
+  /** De levantado a resuelto, en los últimos `diasCierreMedio` días; `null` si no hay ninguno. */
+  cierreMedioMin: number | null;
+  resueltos: number;
+  diasCierreMedio: number;
 };
 
 export type Panel = {
@@ -120,8 +139,23 @@ export type ClienteFicha = {
   sucursales: SucursalFila[];
 };
 
-export type Visita = { id: number; persona: string; usuarioId?: number; entrada: string; salida: string | null; minutos: number; nota: string | null };
-export type Evidencia = { id: number; momento: "ANTES" | "DESPUES"; url: string; nota: string | null; creado: string };
+/** Contra la dirección de la sucursal; «sin_referencia» si la sucursal no tiene sus coordenadas. */
+export type UbicacionDeVisita = { estado: "en_sitio" | "lejos" | "sin_referencia"; distanciaM: number | null };
+export type Visita = {
+  id: number;
+  persona: string;
+  avatarUrl?: string | null;
+  usuarioId?: number;
+  entrada: string;
+  salida: string | null;
+  minutos: number;
+  nota: string | null;
+  gpsEntrada?: UbicacionDeVisita | null;
+  gpsSalida?: UbicacionDeVisita | null;
+  /** Nadie marcó la salida: se cerró con la de la jornada. */
+  salidaSola?: boolean;
+};
+export type Evidencia = { id: number; momento: "ANTES" | "DESPUES"; url: string; nota: string | null; creado: string; visitaId?: number | null };
 export type Evento = { tipo: string; detalle: string | null; autor: string | null; fecha: string };
 
 export type TicketDetalle = {
@@ -144,13 +178,17 @@ export type TicketDetalle = {
   canceladoMotivo: string | null;
   cliente: { id: number; nombre: string; prefijo: string };
   sucursal: { id: number; nombre: string; clave: string | null; direccion: string | null; ciudad: string | null } | null;
-  atiende: Persona | null;
+  atiende: PersonaConFoto | null;
+  limite?: string;
+  vencido?: boolean;
   minutosEnSitio: number;
   visitas: Visita[];
   evidencias: Evidencia[];
   eventos: Evento[];
   viaticos: Array<{ id: number; monto: number; estatus: string; categoria: string | null; persona: string }>;
   puedeGestionar?: boolean;
+  /** El visto bueno lo da otra persona de gestión, no quien lo atendió. */
+  puedeCerrar?: boolean;
   miVisitaAbierta?: number | null;
 };
 
@@ -184,7 +222,7 @@ const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.strin
 
 export const serviciosApi = {
   panel: (t: string) => erpFetch<Panel>("/servicios/panel", t),
-  personas: (t: string) => erpFetch<Array<Persona & { rol: string | null }>>("/servicios/personas", t),
+  personas: (t: string) => erpFetch<PersonaDeServicio[]>("/servicios/personas", t),
   archivados: (t: string) => erpFetch<Array<{ id: number; nombre: string; prefijo: string; archivadoEn: string; tickets: number }>>("/servicios/archivados", t),
   crearCliente: (t: string, b: Record<string, unknown>) => erpFetch<{ id: number; prefijo: string }>("/servicios/clientes", t, json(b)),
   cliente: (t: string, id: number) => erpFetch<ClienteFicha>(`/servicios/clientes/${id}`, t),
@@ -206,6 +244,7 @@ export const serviciosApi = {
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
     return erpFetch<TicketFila[]>(`/servicios/tickets?${p.toString()}`, t);
   },
+  resumenTickets: (t: string) => erpFetch<ResumenTickets>("/servicios/tickets/resumen", t),
   crearTicket: (t: string, b: Record<string, unknown>) => erpFetch<{ id: number; folio: string }>("/servicios/tickets", t, json(b)),
   ticket: (t: string, id: number) => erpFetch<TicketDetalle>(`/servicios/tickets/${id}`, t),
   asignar: (t: string, id: number, atiendeId: number) => erpFetch(`/servicios/tickets/${id}/asignar`, t, json({ atiendeId })),

@@ -57,6 +57,7 @@ export class ServiciosSlaService {
             icon: 'vencida',
             relatedEntityId: t.id,
             entityType: 'ServicioTicket',
+            relatedUrl: `/erp/servicios/tickets/${t.id}`,
             companyId: t.companyId,
           })
           .catch(() => this.logger.warn(`No se pudo avisar del ticket ${t.id}`));

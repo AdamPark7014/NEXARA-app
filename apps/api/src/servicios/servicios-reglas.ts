@@ -1,3 +1,6 @@
+import { distanciaM, puntoReal, RADIO_ACTIVIDAD_M } from '../activities/geofence/geocerca.js';
+import { workDateKey } from '../common/time/workday.js';
+
 /**
  * Servicios (vertiente 2, 14-12-2026): reglas puras, sin base de datos.
  *
@@ -225,4 +228,42 @@ export function limiteDeTicket(t: { prioridad: string; createdAt: Date | string 
 /** Un ticket va tarde si sigue abierto (sin resolver) después de su límite. */
 export function ticketVencido(t: { prioridad: string; createdAt: Date | string; estado: string }, ahora = new Date()): boolean {
   return (ESTADOS_ABIERTOS as readonly string[]).includes(t.estado) && limiteDeTicket(t).getTime() < ahora.getTime();
+}
+
+/** Vence hoy (día de México) y todavía está a tiempo. */
+export function ticketVenceHoy(t: { prioridad: string; createdAt: Date | string; estado: string }, ahora = new Date()): boolean {
+  if (!(ESTADOS_ABIERTOS as readonly string[]).includes(t.estado)) return false;
+  const limite = limiteDeTicket(t);
+  return limite.getTime() >= ahora.getTime() && workDateKey(limite) === workDateKey(ahora);
+}
+
+/** Días hacia atrás que cuentan para el tiempo medio de cierre. */
+export const DIAS_CIERRE_MEDIO = 90;
+
+/** Tiempo medio, en minutos, desde que se levantó el ticket hasta que quedó resuelto; `null` si no hay ninguno. */
+export function cierreMedioMin(tickets: ReadonlyArray<{ createdAt: Date; resueltoEn: Date | null }>): number | null {
+  const tiempos = tickets.filter((t) => t.resueltoEn).map((t) => minutosEntre(t.createdAt, t.resueltoEn));
+  return tiempos.length ? Math.round(tiempos.reduce((s, m) => s + m, 0) / tiempos.length) : null;
+}
+
+/** Lo que queda escrito cuando la salida la cierra el sistema y no la persona. */
+export const NOTA_SALIDA_SOLA = 'Salida registrada sola al checar la salida de la jornada.';
+
+export type UbicacionDeVisita = { estado: 'en_sitio' | 'lejos' | 'sin_referencia'; distanciaM: number | null };
+
+/**
+ * Qué dice el GPS de la entrada o la salida contra la dirección de la sucursal: `null` si el teléfono no mandó
+ * ubicación, «sin referencia» si la sucursal no tiene sus coordenadas.
+ */
+export function ubicacionDeVisita(
+  lat: unknown,
+  lng: unknown,
+  sucursal: { latitud: unknown; longitud: unknown } | null | undefined,
+): UbicacionDeVisita | null {
+  const punto = puntoReal(lat, lng);
+  if (!punto) return null;
+  const sitio = puntoReal(sucursal?.latitud, sucursal?.longitud);
+  if (!sitio) return { estado: 'sin_referencia', distanciaM: null };
+  const metros = distanciaM(sitio, punto);
+  return { estado: metros <= RADIO_ACTIVIDAD_M ? 'en_sitio' : 'lejos', distanciaM: metros };
 }

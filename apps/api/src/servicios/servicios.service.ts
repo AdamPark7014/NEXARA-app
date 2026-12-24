@@ -1,3 +1,4 @@
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { turnoDe } from '../viaticos/firma-viatico.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
@@ -40,7 +41,15 @@ import {
   type Categoria,
   type EstadoTicket,
   type Prioridad,
-  type UsuarioServicio, limiteDeTicket, ticketVencido } from './servicios-reglas.js';
+  type UsuarioServicio,
+  DIAS_CIERRE_MEDIO,
+  NOTA_SALIDA_SOLA,
+  cierreMedioMin,
+  limiteDeTicket,
+  ticketVenceHoy,
+  ticketVencido,
+  ubicacionDeVisita,
+} from './servicios-reglas.js';
 
 type Usuario = UsuarioServicio & { id: number; nombre?: string | null };
 
@@ -55,6 +64,9 @@ const decimal = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
+
+/** El evento de la salida que cerró el sistema se escribe al procesarla: puede ir minutos después de la hora registrada. */
+const mismaSalida = (evento: Date, salida: Date) => Math.abs(evento.getTime() - salida.getTime()) < 12 * 3_600_000;
 
 const ESQUEMA_IA = {
   type: 'object',
@@ -83,6 +95,7 @@ export class ServiciosService implements OnModuleInit {
     @Optional() private readonly domainEvents?: DomainEventBusService,
     @Optional() private readonly avisos?: NotificationHierarchyService,
     @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   /**
@@ -134,7 +147,7 @@ export class ServiciosService implements OnModuleInit {
       select: { id: true, ticketId: true, nota: true, ticket: { select: { estado: true } } },
     });
     if (!abiertas.length) return 0;
-    const detalle = 'Salida registrada sola al checar la salida de la jornada.';
+    const detalle = NOTA_SALIDA_SOLA;
     const nombre = (await this.nombresDe([p.userId])).get(p.userId) ?? 'Nexara';
     for (const v of abiertas) {
       await this.prisma.$transaction([
@@ -174,6 +187,14 @@ export class ServiciosService implements OnModuleInit {
     return new Map(filas.map((f) => [f.id, f.nombre]));
   }
 
+  /** Nombre y foto de cada quien, para las pantallas del personal (el portal del cliente solo lleva el nombre). */
+  private async personasDe(ids: Array<number | null | undefined>): Promise<Map<number, { id: number; nombre: string; avatarUrl: string | null }>> {
+    const unicos = [...new Set(ids.filter((x): x is number => typeof x === 'number'))];
+    if (!unicos.length) return new Map();
+    const filas = await this.prisma.user.findMany({ where: { id: { in: unicos } }, select: { id: true, nombre: true, avatarUrl: true } });
+    return new Map(filas.map((f) => [f.id, { id: f.id, nombre: f.nombre, avatarUrl: f.avatarUrl ?? null }]));
+  }
+
   private async autorInterno(user: Usuario): Promise<Autor> {
     const nombres = await this.nombresDe([user.id]);
     return { id: user.id, nombre: nombres.get(user.id) ?? 'Nexara', tipo: 'INTERNO' };
@@ -204,7 +225,7 @@ export class ServiciosService implements OnModuleInit {
     const nombres = await this.nombresDe(clientes.map((c) => c.encargadoId));
     const archivados = await this.prisma.servicioCliente.count({ where: { companyId: empresa, archivadoEn: { not: null } } });
 
-    const misTickets = await this.ticketsDe(empresa, { atiendeId: user.id, estados: [...ESTADOS_ABIERTOS] });
+    const misTickets = await this.ticketsDe(empresa, { atiendeId: user.id, estados: [...ESTADOS_ABIERTOS], conFoto: true });
 
     return {
       nivel,
@@ -661,13 +682,16 @@ export class ServiciosService implements OnModuleInit {
     this.exigirNivel(user, 'gestion');
     const clienteId = decimal(body?.clienteId);
     if (!clienteId) throw new BadRequestException('Elige el cliente.');
-    return this.crearTicket(await this.autorInterno(user), empresa, clienteId, body);
+    const creado = await this.crearTicket(await this.autorInterno(user), empresa, clienteId, body);
+    const atiendeId = decimal(body?.atiendeId);
+    if (atiendeId) await this.avisarAsignado(user, empresa, creado.id, atiendeId);
+    return creado;
   }
 
   /** Lista para la gestión, para el técnico (solo los suyos) y para el portal (lo filtra quien llama). */
   async ticketsDe(
     companyId: number,
-    f: { clienteId?: number; sucursalId?: number; atiendeId?: number; estados?: EstadoTicket[]; buscar?: string; limite?: number },
+    f: { clienteId?: number; sucursalId?: number; atiendeId?: number; estados?: EstadoTicket[]; buscar?: string; limite?: number; conFoto?: boolean },
   ) {
     const where: Prisma.ServicioTicketWhereInput = { companyId };
     if (f.clienteId) where.clienteId = f.clienteId;
@@ -684,14 +708,15 @@ export class ServiciosService implements OnModuleInit {
     const filas = await this.prisma.servicioTicket.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }],
-      take: Math.min(Math.max(f.limite ?? 100, 1), 100),
+      take: Math.min(Math.max(f.limite ?? 100, 1), 300),
       include: {
         cliente: { select: { id: true, nombre: true } },
         sucursal: { select: { id: true, nombre: true, clave: true, ciudad: true } },
         _count: { select: { evidencias: true } },
       },
     });
-    const nombres = await this.nombresDe(filas.map((t) => t.atiendeId));
+    const personas = await this.personasDe(filas.map((t) => t.atiendeId));
+    const ahora = new Date();
     return filas.map((t) => ({
       id: t.id,
       folio: t.folioTexto,
@@ -702,14 +727,56 @@ export class ServiciosService implements OnModuleInit {
       origen: t.origen,
       cliente: t.cliente,
       sucursal: t.sucursal,
-      atiende: t.atiendeId ? { id: t.atiendeId, nombre: nombres.get(t.atiendeId) ?? '' } : null,
+      atiende: t.atiendeId
+        ? {
+            id: t.atiendeId,
+            nombre: personas.get(t.atiendeId)?.nombre ?? '',
+            ...(f.conFoto ? { avatarUrl: personas.get(t.atiendeId)?.avatarUrl ?? null } : {}),
+          }
+        : null,
       fotos: t._count.evidencias,
       creado: t.createdAt,
       resueltoEn: t.resueltoEn,
       // Tiempo límite por prioridad (19-12): la lista y el portal enseñan cuándo vence y si ya va tarde.
       limite: limiteDeTicket(t),
-      vencido: ticketVencido(t),
+      vencido: ticketVencido(t, ahora),
+      venceHoy: ticketVenceHoy(t, ahora),
     }));
+  }
+
+  /** Las cifras de arriba en «Servicios y tickets»; el técnico ve las suyas. */
+  async resumenTickets(user: Usuario, companyId: number | null) {
+    const empresa = this.empresa(companyId);
+    const nivel = this.exigirNivel(user, 'gestion', 'tecnico');
+    const ahora = new Date();
+    const mios = nivel === 'tecnico' ? { atiendeId: user.id } : {};
+    const [abiertos, resueltos, porCerrar] = await Promise.all([
+      this.prisma.servicioTicket.findMany({
+        where: { companyId: empresa, ...mios, estado: { in: [...ESTADOS_ABIERTOS] } },
+        select: { estado: true, prioridad: true, createdAt: true },
+      }),
+      this.prisma.servicioTicket.findMany({
+        where: {
+          companyId: empresa,
+          ...mios,
+          estado: { in: ['RESUELTO', 'CERRADO'] },
+          resueltoEn: { gte: new Date(ahora.getTime() - DIAS_CIERRE_MEDIO * 86_400_000) },
+        },
+        select: { createdAt: true, resueltoEn: true },
+      }),
+      this.prisma.servicioTicket.count({ where: { companyId: empresa, ...mios, estado: 'RESUELTO' } }),
+    ]);
+    return {
+      abiertos: abiertos.length,
+      vencenHoy: abiertos.filter((t) => ticketVenceHoy(t, ahora)).length,
+      vencidos: abiertos.filter((t) => ticketVencido(t, ahora)).length,
+      sinAsignar: abiertos.filter((t) => t.estado === 'ABIERTO').length,
+      enSitio: abiertos.filter((t) => t.estado === 'EN_SITIO').length,
+      porCerrar,
+      cierreMedioMin: cierreMedioMin(resueltos),
+      resueltos: resueltos.length,
+      diasCierreMedio: DIAS_CIERRE_MEDIO,
+    };
   }
 
   async listarTickets(user: Usuario, companyId: number | null, q: any) {
@@ -723,13 +790,18 @@ export class ServiciosService implements OnModuleInit {
           ? ['RESUELTO']
           : vista === 'cerrados'
             ? ['CERRADO', 'CANCELADO']
-            : undefined;
+            : vista === 'terminados'
+              ? // Lo que ya no se atiende: lo resuelto espera su visto bueno.
+                ['RESUELTO', 'CERRADO', 'CANCELADO']
+              : undefined;
     return this.ticketsDe(empresa, {
       clienteId: decimal(q?.clienteId) ?? undefined,
       sucursalId: decimal(q?.sucursalId) ?? undefined,
       atiendeId: nivel === 'tecnico' || q?.mios === '1' ? user.id : undefined,
       estados,
       buscar: texto(q?.buscar, 80) ?? undefined,
+      limite: 300,
+      conFoto: true,
     });
   }
 
@@ -754,7 +826,8 @@ export class ServiciosService implements OnModuleInit {
       },
     });
     if (!t) throw new NotFoundException('Ticket no encontrado');
-    const nombres = await this.nombresDe([t.atiendeId, ...t.visitas.map((v) => v.usuarioId), ...t.viaticos.map((v) => v.usuarioId)]);
+    const personas = await this.personasDe([t.atiendeId, ...t.visitas.map((v) => v.usuarioId), ...t.viaticos.map((v) => v.usuarioId)]);
+    const nombreDe = (id: number) => personas.get(id)?.nombre ?? '';
     const minutos = t.visitas.reduce((s, v) => s + minutosEntre(v.entradaEn, v.salidaEn), 0);
     return {
       id: t.id,
@@ -778,18 +851,30 @@ export class ServiciosService implements OnModuleInit {
       sucursal: t.sucursal
         ? { id: t.sucursal.id, nombre: t.sucursal.nombre, clave: t.sucursal.clave, direccion: t.sucursal.direccion, ciudad: t.sucursal.ciudad }
         : null,
-      atiende: t.atiendeId ? { id: t.atiendeId, nombre: nombres.get(t.atiendeId) ?? '' } : null,
+      atiende: t.atiendeId
+        ? { id: t.atiendeId, nombre: nombreDe(t.atiendeId), ...(opciones.paraPortal ? {} : { avatarUrl: personas.get(t.atiendeId)?.avatarUrl ?? null }) }
+        : null,
+      limite: limiteDeTicket(t),
+      vencido: ticketVencido(t),
       minutosEnSitio: minutos,
       visitas: t.visitas.map((v) => ({
         id: v.id,
-        persona: nombres.get(v.usuarioId) ?? '',
+        persona: nombreDe(v.usuarioId),
         usuarioId: opciones.paraPortal ? undefined : v.usuarioId,
         entrada: v.entradaEn,
         salida: v.salidaEn,
         minutos: minutosEntre(v.entradaEn, v.salidaEn),
         nota: v.nota,
+        ...(opciones.paraPortal
+          ? {}
+          : {
+              avatarUrl: personas.get(v.usuarioId)?.avatarUrl ?? null,
+              gpsEntrada: ubicacionDeVisita(v.entradaLat, v.entradaLng, t.sucursal),
+              gpsSalida: ubicacionDeVisita(v.salidaLat, v.salidaLng, t.sucursal),
+              salidaSola: Boolean(v.salidaEn) && t.eventos.some((e) => e.tipo === 'SALIDA' && e.detalle === NOTA_SALIDA_SOLA && e.autorId === v.usuarioId && mismaSalida(e.createdAt, v.salidaEn!)),
+            }),
       })),
-      evidencias: t.evidencias.map((e) => ({ id: e.id, momento: e.momento, url: e.url, nota: e.nota, creado: e.createdAt })),
+      evidencias: t.evidencias.map((e) => ({ id: e.id, momento: e.momento, url: e.url, nota: e.nota, creado: e.createdAt, visitaId: e.visitaId })),
       eventos: t.eventos.map((e) => ({ tipo: e.tipo, detalle: e.detalle, autor: e.autorNombre, fecha: e.createdAt })),
       viaticos: opciones.paraPortal
         ? []
@@ -798,7 +883,7 @@ export class ServiciosService implements OnModuleInit {
             monto: Number(v.montoSolicitado),
             estatus: v.estatus,
             categoria: v.categoria,
-            persona: nombres.get(v.usuarioId) ?? '',
+            persona: nombreDe(v.usuarioId),
           })),
     };
   }
@@ -808,7 +893,17 @@ export class ServiciosService implements OnModuleInit {
     const { nivel } = await this.ticketVisible(user, empresa, id);
     const detalle = await this.detalleTicket(id, empresa);
     const abierta = await this.prisma.servicioVisita.findFirst({ where: { ticketId: id, usuarioId: user.id, salidaEn: null } });
-    return { ...detalle, puedeGestionar: nivel === 'gestion', miVisitaAbierta: abierta?.id ?? null };
+    return {
+      ...detalle,
+      puedeGestionar: nivel === 'gestion',
+      puedeCerrar: nivel === 'gestion' && this.puedeDarVistoBueno(user, detalle.atiende?.id ?? null),
+      miVisitaAbierta: abierta?.id ?? null,
+    };
+  }
+
+  /** Quien atendió el ticket lo deja «Resuelto»; cerrarlo es el visto bueno de otra persona (auditoría 19-12). */
+  private puedeDarVistoBueno(user: Usuario, atiendeId: number | null): boolean {
+    return atiendeId !== user.id || ['ceo', 'super_admin'].includes(String(user.roleKey ?? ''));
   }
 
   private async evento(ticketId: number, tipo: string, autor: Autor, detalle?: string | null) {
@@ -838,7 +933,31 @@ export class ServiciosService implements OnModuleInit {
       data: { atiendeId, estado: t.estado === 'ABIERTO' ? 'ASIGNADO' : t.estado, asignadoEn: new Date() },
     });
     await this.evento(id, t.atiendeId ? 'REASIGNADO' : 'ASIGNADO', await this.autorInterno(user), persona.nombre);
+    if (atiendeId !== t.atiendeId) await this.avisarAsignado(user, empresa, id, atiendeId);
     return { ok: true };
+  }
+
+  /** A quien le toca el ticket le llega el aviso con su folio; si el aviso falla, la asignación ya quedó. */
+  private async avisarAsignado(user: Usuario, companyId: number, ticketId: number, atiendeId: number) {
+    const t = await this.prisma.servicioTicket.findFirst({
+      where: { id: ticketId, companyId },
+      select: { folioTexto: true, titulo: true, cliente: { select: { nombre: true } }, sucursal: { select: { nombre: true } } },
+    });
+    if (!t) return;
+    await this.notifications
+      ?.createNotification({
+        userId: atiendeId,
+        triggerUserId: user.id,
+        type: 'SERVICIO_ASIGNADO',
+        category: 'servicios',
+        title: `Te toca el ticket ${t.folioTexto}`,
+        message: `${t.titulo} · ${[t.cliente?.nombre, t.sucursal?.nombre].filter(Boolean).join(' · ')}`,
+        relatedEntityId: ticketId,
+        entityType: 'ServicioTicket',
+        relatedUrl: `/erp/servicios/tickets/${ticketId}`,
+        companyId,
+      })
+      .catch(() => this.log.warn(`No se pudo avisar del ticket ${ticketId}`));
   }
 
   async entrada(user: Usuario, companyId: number | null, id: number, body: any) {
@@ -949,8 +1068,7 @@ export class ServiciosService implements OnModuleInit {
     const t = await this.prisma.servicioTicket.findFirst({ where: { id, companyId: empresa } });
     if (!t) throw new NotFoundException('Ticket no encontrado');
     this.exigirAccion(t.estado as EstadoTicket, accion);
-    // Quien atendió el ticket lo deja «Resuelto»; cerrarlo es el visto bueno de otra persona (auditoría 19-12).
-    if (accion === 'cerrar' && t.atiendeId === user.id && !['ceo', 'super_admin'].includes(String((user as any).roleKey ?? ''))) {
+    if (accion === 'cerrar' && !this.puedeDarVistoBueno(user, t.atiendeId)) {
       throw new ForbiddenException('Tú atendiste este ticket: lo cierra otra persona de gestión.');
     }
     const motivo = texto(body?.motivo, 400);
@@ -969,16 +1087,24 @@ export class ServiciosService implements OnModuleInit {
   // ── Viáticos de servicio (mismo flujo que viáticos: los aprueba Liz) ─────────
 
   async personas(user: Usuario, companyId: number | null) {
-    this.empresa(companyId);
+    const empresa = this.empresa(companyId);
     this.exigirNivel(user, 'gestion', 'tecnico');
+    // La empresa de una persona vive en `companyMemberships`. La consulta pedía campos que `User` no tiene: fallaba
+    // siempre y la lista para asignar un ticket salía vacía (24-12).
     const filas = await this.prisma.user.findMany({
-      where: { isActive: true, OR: [{ companyId: companyId! }, { companies: { some: { companyId: companyId! } } }] } as any,
-      select: { id: true, nombre: true, role: { select: { orgRoleKey: true } } },
+      where: { isActive: true, companyMemberships: { some: { companyId: empresa } } },
+      select: { id: true, nombre: true, roleKey: true, role: { select: { orgRoleKey: true } } },
       orderBy: { nombre: 'asc' },
     });
     return filas
       .filter((f) => !/revisor|app store|google play/i.test(f.nombre))
-      .map((f) => ({ id: f.id, nombre: f.nombre, rol: f.role?.orgRoleKey ?? null }));
+      .map((f) => ({
+        id: f.id,
+        nombre: f.nombre,
+        rol: f.role?.orgRoleKey ?? null,
+        // Quien no entra a Servicios no podría abrir el ticket que le asignen.
+        atiende: nivelServicio({ id: f.id, roleKey: f.roleKey, orgRoleKey: f.role?.orgRoleKey }) !== 'ninguno',
+      }));
   }
 
   async viaticosCliente(user: Usuario, companyId: number | null, clienteId: number) {
