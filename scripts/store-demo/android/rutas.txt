@@ -178,3 +178,5 @@ vehicles/estatus
 ventas/clientes/{id} <- ventas/clientes
 correcciones/actividad/{id} <- me/activities
 correcciones/vehiculo/{id} <- vehicles/ficha/flotilla
+correcciones/permiso/8104
+correcciones/kit/{id} <- tool-requests/kits/users
