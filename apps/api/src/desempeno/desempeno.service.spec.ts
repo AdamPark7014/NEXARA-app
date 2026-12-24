@@ -11,6 +11,7 @@ function armar(opciones: {
   parametros?: Record<string, unknown> | 'falla';
   /** Aplica el periodo de la consulta (por `fechaInicio` de la actividad), como lo haría la base. */
   filtrarPorFecha?: boolean;
+  herramientas?: Array<Record<string, unknown>>;
 }) {
   type DondeAsignacion = { userId: { in: number[] }; activity: { OR: Array<{ fechaInicio?: { gte: Date; lte: Date } }> } };
   const prisma = {
@@ -30,6 +31,7 @@ function armar(opciones: {
       ),
     },
     activityWorkSession: { findMany: jest.fn(async () => []) },
+    toolRequest: { findMany: jest.fn(async () => opciones.herramientas ?? []) },
   };
   const parametros =
     opciones.parametros === undefined
@@ -164,6 +166,84 @@ describe('DesempenoService · teléfono de la persona', () => {
     expect((await yo.servicio.detalle({ id: 10, roleKey: 'ing_campo' }, EMPRESA, 10, SEMANA)).persona.telefono).toBe('222 111 0010');
     const par = armar({ usuarios: conTelefono, asignaciones: [] });
     expect((await par.servicio.detalle({ id: 10, roleKey: 'ing_campo' }, EMPRESA, 11, SEMANA)).persona.telefono).toBeNull();
+  });
+});
+
+
+describe('DesempenoService · en tiempo y forma, y quién ve qué', () => {
+  const conJefe = (p: ReturnType<typeof persona>, managerId: number | null) => ({ ...p, managerId });
+  // Luis (operaciones) tiene a todos; David, a Ana. Beto no cuelga de David.
+  const GENTE = [
+    conJefe(persona(7, 'Luis', 'dir_operaciones'), 1),
+    conJefe(persona(8, 'David', 'coord_operaciones'), 7),
+    conJefe(persona(10, 'Ana', 'ing_campo'), 8),
+    conJefe(persona(11, 'Beto', 'ing_soporte'), 7),
+    conJefe(persona(12, 'Caro', 'administrativo'), 7),
+  ];
+  const ev = (userId: number, x: Record<string, unknown> = {}) => ({
+    activityEvidences: [{ userId, status: 'COMPLETED', completedAt: dia('11:00'), reviewStatus: 'APPROVED', eficienciaScore: 5, ...x }],
+  });
+  const asignaciones = [
+    actividad(10, 1, 60, ev(10)),
+    actividad(10, 1, 60, ev(10, { completedAt: null, status: 'EVIDENCE_PHOTOS', reviewStatus: 'PENDING', eficienciaScore: null })),
+    actividad(10, 1, 60, { estatus: 'No cumplida', nonCompliances: [{ origen: 'CIERRE_JORNADA', causa: 'SIN_ENTREGA' }] }),
+    actividad(11, 1, 60, ev(11, { eficienciaScore: 3 })),
+  ];
+
+  it('resume lo cumplido, la evidencia y las estrellas; lo de un compañero va sin estrellas', async () => {
+    const { servicio } = armar({ usuarios: GENTE, asignaciones });
+    const dir = await servicio.ranking({ id: 1, roleKey: 'ceo' }, EMPRESA, SEMANA);
+    const ana = dir.filas.find((f) => f.persona.id === 10)!;
+    expect(ana.forma).toEqual({ total: 3, hechas: 2, enForma: 1, enFormaPct: 33, evidenciaPct: 50, estrellas: 5, calificadas: 1, noCumplidas: 1 });
+    expect(dir.equipoForma).toMatchObject({ total: 4, enFormaPct: 50, estrellas: 4, noCumplidas: 1 });
+    const par = await servicio.ranking({ id: 11, roleKey: 'ing_soporte' }, EMPRESA, SEMANA);
+    expect(par.filas.find((f) => f.persona.id === 10)).toMatchObject({ veDetalle: false, forma: { enFormaPct: 33, estrellas: null } });
+    expect(par.filas.find((f) => f.persona.id === 11)).toMatchObject({ veDetalle: true, forma: { estrellas: 3 } });
+    expect(par.equipoForma.estrellas).toBeNull();
+  });
+
+  it('un jefe ve a su gente aunque compita en otro rango: Luis a todos, David solo a la suya', async () => {
+    const { servicio } = armar({ usuarios: GENTE, asignaciones });
+    const luis = await servicio.ranking({ id: 7, roleKey: 'dir_operaciones' }, EMPRESA, { ...SEMANA, grupo: 'campo' });
+    expect(luis.grupos.map((g) => g.id)).toEqual(['campo', 'mandos']);
+    expect(luis.filas.map((f) => f.persona.nombre).sort()).toEqual(['Ana', 'Beto']);
+    const david = await servicio.ranking({ id: 8, roleKey: 'coord_operaciones' }, EMPRESA, { ...SEMANA, grupo: 'campo' });
+    expect(david).toMatchObject({ soloMiGente: true, equipoForma: { total: 3 } });
+    expect(david.filas.map((f) => f.persona.nombre)).toEqual(['Ana']);
+    expect(JSON.stringify(david)).not.toContain('Beto');
+    // Sin pedir grupo, cada quien abre en el suyo.
+    expect((await servicio.ranking({ id: 8, roleKey: 'coord_operaciones' }, EMPRESA, SEMANA)).grupo).toBe('mandos');
+    await expect(servicio.detalle({ id: 8, roleKey: 'coord_operaciones' }, EMPRESA, 11, SEMANA)).rejects.toThrow('tu rango');
+  });
+
+  it('el cambio compara contra el periodo anterior y pide el mínimo en los dos', async () => {
+    const lunes = (d: string) => ({ fechaInicio: new Date(`${d}T09:00:00-06:00`) });
+    const tres = (userId: number, min: number, d: string) => Array.from({ length: 3 }, () => actividad(userId, 1, min, lunes(d)));
+    const { servicio } = armar({
+      usuarios: GENTE,
+      filtrarPorFecha: true,
+      asignaciones: [...tres(10, 50, '2026-12-14'), ...tres(10, 60, '2026-12-07'), ...tres(11, 60, '2026-12-14')],
+    });
+    const r = await servicio.ranking({ id: 1, roleKey: 'ceo' }, EMPRESA, SEMANA);
+    expect(r.filas.map((f) => [f.persona.nombre, f.cambio])).toEqual([['Ana', 20], ['Beto', null]]);
+  });
+
+  it('la ficha dice qué bajó la semana a su jefe y a ella; a un compañero solo le llega el resultado', async () => {
+    const herramientas = [
+      { id: 1, toolName: 'Rotomartillo', expectedReturnDate: new Date('2026-12-15T18:00:00Z'), returnDate: new Date('2026-12-17T18:00:00Z') },
+      { id: 2, toolName: 'Escalera', expectedReturnDate: new Date('2026-12-15T18:00:00Z'), returnDate: new Date('2026-12-15T23:00:00Z') },
+    ];
+    const { servicio } = armar({ usuarios: GENTE, asignaciones, herramientas });
+    const jefe = await servicio.detalle({ id: 8, roleKey: 'coord_operaciones' }, EMPRESA, 10, SEMANA);
+    expect(jefe.veDetalle).toBe(true);
+    expect(jefe.actividades.map((a) => a.forma!.motivos)).toEqual([['cierre'], ['evidencia'], []]);
+    expect(jefe.herramientasTarde).toEqual([{ id: 1, nombre: 'Rotomartillo', dias: 2, devuelta: true }]);
+    expect(jefe.lectura).toContain('2 de las 2 se juntaron el lunes 14');
+    const ella = await servicio.detalle({ id: 10, roleKey: 'ing_campo' }, EMPRESA, 10, SEMANA);
+    expect(ella).toMatchObject({ veDetalle: true, lectura: null });
+    const par = await servicio.detalle({ id: 11, roleKey: 'ing_soporte' }, EMPRESA, 10, SEMANA);
+    expect(par).toMatchObject({ veDetalle: false, lectura: null, herramientasTarde: [], forma: { estrellas: null } });
+    expect(par.actividades.flatMap((a) => a.forma!.motivos)).toEqual([]);
   });
 });
 
