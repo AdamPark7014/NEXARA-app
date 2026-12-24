@@ -198,7 +198,7 @@ export class PeriodCloseService {
           'Pólizas capturadas pero no contabilizadas. Mientras estén en borrador no mueven saldos y el periodo no cuadra.',
         conteo: polizasBorrador,
         severidad: 'bloqueante',
-        href: '/erp/accounting',
+        href: '/erp/contabilidad/polizas',
       }),
       this.item({
         id: 'prenomina-sin-cerrar',
@@ -216,7 +216,7 @@ export class PeriodCloseService {
           'Renglones de póliza del periodo sin centro de costo. El gasto entra a los libros pero no se puede repartir por área.',
         conteo: renglonesSinCentro,
         severidad: 'advertencia',
-        href: '/erp/accounting',
+        href: '/erp/contabilidad/polizas',
       }),
       this.item({
         id: 'polizas-sin-periodo',
@@ -225,7 +225,7 @@ export class PeriodCloseService {
           'Pólizas fechadas dentro del rango que nunca quedaron amarradas a este periodo fiscal. Al cerrar, el candado por fecha sí las alcanza, pero no aparecen en sus reportes.',
         conteo: polizasSinPeriodo,
         severidad: 'advertencia',
-        href: '/erp/accounting',
+        href: '/erp/contabilidad/polizas',
       }),
     ];
 
@@ -359,6 +359,60 @@ export class PeriodCloseService {
       bloqueantesAlCerrar: pendientes.map((p) => ({ id: p.id, etiqueta: p.etiqueta, conteo: p.conteo })),
       proteccion: checklist.proteccion,
     };
+  }
+
+  /**
+   * Reabrir un periodo cerrado por error (24-12-2026). Lo hace quien puede cerrarlo y siempre dice por qué: el periodo
+   * vuelve a admitir pólizas, y eso cambia estados financieros que quizá ya se entregaron.
+   */
+  async reopenPeriod(
+    periodId: number,
+    userId: number,
+    dto: { motivo?: string },
+    companyId?: number | null,
+    meta?: { ipAddress?: string; userAgent?: string },
+  ) {
+    const tenantId = requireCompanyId(companyId);
+    const periodo = await this.loadPeriod(periodId, tenantId);
+    if (!periodo.isClosed) {
+      throw new BadRequestException(`El periodo "${periodo.name}" ya está abierto`);
+    }
+    const motivo = (dto?.motivo ?? '').trim();
+    if (motivo.length < MIN_JUSTIFICACION) {
+      throw new BadRequestException(`Escribe por qué se reabre el periodo (mínimo ${MIN_JUSTIFICACION} caracteres).`);
+    }
+
+    const abierto = await this.accounting.reopenFiscalPeriod(periodId, tenantId);
+
+    await this.audit
+      .log(
+        {
+          entityType: 'FiscalPeriod',
+          entityId: periodId,
+          action: 'PERIOD_REOPEN',
+          companyId: tenantId,
+          source: 'api',
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
+          previousData: {
+            nombre: periodo.name,
+            isClosed: true,
+            closedAt: periodo.closedAt ? periodo.closedAt.toISOString() : null,
+            closedById: periodo.closedById ?? null,
+          },
+          changes: { nombre: periodo.name, isClosed: false, motivo },
+        },
+        userId,
+      )
+      .catch((err) => {
+        this.logger.error(
+          `Periodo ${periodId} reabierto SIN registro de auditoría — anótalo a mano. ` +
+            `empresa=${tenantId} usuario=${userId}: ` +
+            (err instanceof Error ? err.message : String(err)),
+        );
+      });
+
+    return { periodo: { id: abierto.id, nombre: abierto.name, cerrado: abierto.isClosed }, motivo };
   }
 
   // ── Internos ──────────────────────────────────────────────────────

@@ -6,7 +6,10 @@ import { AuthGuard } from '@nestjs/passport';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { soloDireccion } from './solo-direccion.js';
 import { BillingService } from './billing.service.js';
+
+const SOLO_DIRECCION = 'El plan y sus pagos los ve Dirección.';
 
 @Controller('company/billing')
 export class BillingController {
@@ -15,7 +18,8 @@ export class BillingController {
   @Get()
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.COMPANY_SETTINGS_MANAGE] })
-  get(@CurrentCompanyId() companyId: number | null) {
+  get(@CurrentCompanyId() companyId: number | null, @CurrentUser() user: any) {
+    soloDireccion(user, SOLO_DIRECCION);
     return this.billing.getPlan(companyId);
   }
 
@@ -45,14 +49,16 @@ export class BillingController {
   @Post('checkout')
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.COMPANY_SETTINGS_MANAGE] })
-  checkout(@CurrentCompanyId() companyId: number | null, @Body('seats') seats?: number) {
+  checkout(@CurrentCompanyId() companyId: number | null, @CurrentUser() user: any, @Body('seats') seats?: number) {
+    soloDireccion(user, SOLO_DIRECCION);
     return this.billing.createCheckoutSession(companyId, seats);
   }
 
   @Post('portal')
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.COMPANY_SETTINGS_MANAGE] })
-  portal(@CurrentCompanyId() companyId: number | null) {
+  portal(@CurrentCompanyId() companyId: number | null, @CurrentUser() user: any) {
+    soloDireccion(user, SOLO_DIRECCION);
     return this.billing.createPortalSession(companyId);
   }
 

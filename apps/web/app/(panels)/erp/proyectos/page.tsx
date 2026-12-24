@@ -41,6 +41,7 @@ import {
 import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useUser } from "@/components/UserContext";
 import { seccionesDeProyectos } from "@/lib/secciones-de-area";
+import { EntradaACostos } from "@/components/costos/piezas";
 import { DIRECCION_VISIBLE, ROLES_DE_OBRA } from "@/lib/direccion-api";
 import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
 import { formatApiError } from "@/lib/erp-api";
@@ -628,6 +629,7 @@ export default function ProyectosPage() {
     secondaryActions: (
       <>
         {(DIRECCION_VISIBLE || muestra) && ROLES_DE_OBRA.includes(resolveV2RoleKey(user) ?? "") ? <ButtonLink href="/erp/proyectos/obra">Tiempos de obra</ButtonLink> : null}
+        <EntradaACostos />
         <ButtonLink href="/erp/proyectos/archivo">Archivo</ButtonLink>
       </>
     ),

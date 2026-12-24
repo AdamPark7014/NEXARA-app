@@ -193,6 +193,18 @@ export class ActivitiesController {
   }
 
   /**
+   * Lo mismo para lo comercial: los clientes finales, solo nombre. Recursos Humanos asigna actividades y un técnico
+   * registra su traslado con un cliente final, pero sin el padrón la lista salía vacía y no se podía guardar (24-12-2026).
+   * Son los mismos nombres que ya enseña «Ligar».
+   */
+  @Get('clientes-comerciales')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ACCESS] })
+  clientesComerciales(@CurrentCompanyId() companyId: number | null) {
+    return this.activitiesService.clientesComerciales(companyId);
+  }
+
+  /**
    * Siguiente folio AN. Lo pide el formulario al abrir y otra vez al guardar.
    * En producción (47b798c6) exigía ACTIVITIES_MANAGE y respondía 403
    * «No tienes permisos para esta acción» a administrativo (soluciones@, Daniela).

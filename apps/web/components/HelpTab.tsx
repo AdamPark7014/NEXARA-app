@@ -35,10 +35,10 @@ const helpContent: Record<string, Record<string, string>> = {
     vendedor: `Si tu perfil tiene acceso, aquí puedes registrar y consultar tus breaks de comida. Si no ves el flujo de captura o historial, solicita apoyo de permisos a tu administrador.`
   },
   fines: {
-    superadmin: `Aquí puedes gestionar y auditar todas las multas de la organización. Puedes crear registros, revisar estatus, filtrar por usuario o motivo y dar seguimiento global a incidencias disciplinarias.`,
-    admin: `Aquí puedes registrar multas para tu equipo y consultar el historial de sanciones. Revisa importes, motivos y fechas para mantener control administrativo claro.`,
-    ingeniero: `Aquí puedes consultar tus multas registradas, su motivo y estatus. Si detectas un registro incorrecto, repórtalo con tu administrador para revisión.`,
-    vendedor: `Si tu perfil tiene acceso, aquí puedes consultar tus multas y su detalle. Si no ves información esperada o crees que hay un error, solicita validación con tu administrador.`
+    superadmin: `Aquí llegan solas las incidencias de Asistencia, Almacén y Actividades. Recursos Humanos decide qué procede y tú autorizas los descuentos.`,
+    admin: `Aquí decides qué procede con cada incidencia. Un descuento lo propones tú y lo autoriza Dirección.`,
+    ingeniero: `Las tuyas están en el menú de tu cuenta, en «Mis incidencias». Antes de que se decida puedes contar qué pasó.`,
+    vendedor: `Las tuyas están en el menú de tu cuenta, en «Mis incidencias». Antes de que se decida puedes contar qué pasó.`
   },
   activities: {
     superadmin: `Como superadmin puedes ver, crear, editar y reasignar cualquier actividad de la organización. Tienes acceso total a todos los registros y puedes exportar información global.`,
@@ -224,7 +224,7 @@ const moduleNames: Record<string, string> = {
   warehouse: "Almacenes",
   attendance: "Asistencia",
   "lunch-breaks": "Breaks de Comida",
-  fines: "Multas",
+  fines: "Incidencias y sanciones",
   activities: "Actividades",
   users: "Usuarios",
   hr: "Recursos Humanos",

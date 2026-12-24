@@ -13,7 +13,7 @@ import s from "./MesaPagina.module.css";
 export function MesaPagina({
   titulo,
   descripcion,
-  eyebrow = "Finanzas · Mesa contable",
+  eyebrow = "Contabilidad",
   meta,
   terciarias,
   secundarias,

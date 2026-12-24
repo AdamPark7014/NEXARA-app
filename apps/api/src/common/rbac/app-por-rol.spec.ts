@@ -4,6 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { AuthService } from '../../auth/auth.service';
 import { isCeoEquivalentEmail, isSuperAdminEmail } from '../platform-accounts';
 import { RbacGuard } from '../rbac.guard';
+import { EditaElProyectoGuard } from '../../projects/edita-el-proyecto.guard.js';
 import { UrlAccessGuard } from './url-access.guard';
 import { CostosVehiculosController } from '../../costos/vehiculos/costos-vehiculos.controller';
 import { CotizacionesController } from '../../cotizaciones/cotizaciones.controller';
@@ -87,7 +88,15 @@ async function pasa(user: any, llamada: string): Promise<boolean> {
   };
   try {
     for (const G of r.guardas) {
-      const g = G === RbacGuard ? new RbacGuard(reflector) : G === UrlAccessGuard ? new UrlAccessGuard() : new G();
+      // `EditaElProyectoGuard` consulta quién lleva el proyecto: aquí nadie de la tabla lo lleva.
+      const g =
+        G === RbacGuard
+          ? new RbacGuard(reflector)
+          : G === UrlAccessGuard
+            ? new UrlAccessGuard()
+            : G === EditaElProyectoGuard
+              ? new EditaElProyectoGuard(reflector, { operationalProject: { findUnique: async () => null } } as never)
+              : new G();
       await g.canActivate(ctx);
     }
     return true;

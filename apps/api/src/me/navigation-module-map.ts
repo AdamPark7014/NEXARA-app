@@ -172,6 +172,7 @@ export const PATH_MODULE_HINTS: PathModuleHint[] = [
   { match: /\/orgchart|\/kpis-hr/, android: ['orgchart', 'kpis-hr'], web: ['orgchart', 'kpis-hr'] },
   { match: /\/reuniones|\/meetings/, android: ['reuniones'], web: ['reuniones'] },
   { match: /\/fines/, android: ['fines'], web: ['fines'] },
+  { match: /\/erp\/hr\/incidencias/, android: ['hr', 'fines'], web: ['hr', 'fines'] },
   { match: /\/hr|\/leaves|\/cvs/, android: ['hr', 'cvs', 'fines'], web: ['hr', 'cvs'] },
   // INTEGRA — claves específicas (no ghost integra-acs)
   { match: /\/integra\/alarms/, android: ['integra-alarms'], web: ['integra-alarms'] },

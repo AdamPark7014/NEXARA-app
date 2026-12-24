@@ -297,7 +297,7 @@ export default function EstadosFinancierosPage() {
 
   return (
     <div className={m.page}>
-      <MesaEncabezado eyebrow="Finanzas · Mesa contable" titulo="Estados financieros" junto={junto} acciones={acciones} />
+      <MesaEncabezado eyebrow="Contabilidad" titulo="Estados financieros" junto={junto} acciones={acciones} />
       <ContabilidadSidebar />
 
       <div className={m.stateTabs}>

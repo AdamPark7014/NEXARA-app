@@ -17,6 +17,10 @@ export type ActividadSuelta = {
   /** Cliente o lugar, en texto: nombre del cliente, sucursal o ciudad. */
   lugar?: string | null;
   cotizacionId?: number | null;
+  /** Tiene cliente, de operación o final (venta suelta). Sin decirlo, cuenta `clientId`. */
+  tieneCliente?: boolean;
+  /** Tipo del modelo único (`operativo.almacen`): con `operativo.` se creó sin ligar a nadie. */
+  tipoClave?: string | null;
 };
 
 export type Candidato = {
@@ -25,6 +29,8 @@ export type Candidato = {
   nombre: string;
   clientId?: number | null;
   cliente?: string | null;
+  /** Estado de la cotización (`APPROVED`, `SENT`…), para decir «Cotización aceptada». */
+  estado?: string | null;
 };
 
 export type Sugerencia = {
@@ -124,9 +130,13 @@ export function sugerirPorReglas(a: ActividadSuelta, candidatos: readonly Candid
   if (mejor) return null;
 
   const texto = normalizar(a.titulo);
-  const sinCliente = !a.clientId || relleno;
-  if (RE_INTERNA.test(texto) && !RE_TRABAJO_DE_CLIENTE.test(texto) && sinCliente) {
+  const sinCliente = !(a.tieneCliente ?? Boolean(a.clientId)) || relleno;
+  if (!sinCliente || RE_TRABAJO_DE_CLIENTE.test(texto)) return null;
+  if (RE_INTERNA.test(texto)) {
     return { tipo: 'INTERNA', id: null, nombre: 'Trabajo interno', motivo: 'No es de un cliente: va a indirectos', fuente: 'REGLA' };
+  }
+  if (String(a.tipoClave ?? '').startsWith('operativo.')) {
+    return { tipo: 'INTERNA', id: null, nombre: 'Trabajo interno', motivo: 'Al crearla quedó como interna', fuente: 'REGLA' };
   }
   return null;
 }

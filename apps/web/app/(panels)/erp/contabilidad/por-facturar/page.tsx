@@ -270,7 +270,7 @@ export default function PorFacturarPage() {
 
   return (
     <div className={m.page}>
-      <MesaEncabezado eyebrow="Finanzas · Mesa contable" titulo="Por facturar" acciones={accionesHead} />
+      <MesaEncabezado eyebrow="Contabilidad" titulo="Por facturar" acciones={accionesHead} />
       <div style={{ padding: "0 16px 12px" }}>
         <ArmarFacturaIA />
       </div>

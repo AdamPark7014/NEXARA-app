@@ -3,13 +3,14 @@
  * sueldos no los ve.
  */
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import HorasSinProyecto from "@/app/(panels)/erp/costos/page";
 import CostosPorProyecto from "@/app/(panels)/erp/costos/por-proyecto/page";
 import TarifasDeCosto from "@/app/(panels)/erp/costos/tarifas/page";
+import { EntradaACostos } from "@/components/costos/piezas";
 import SeccionCostos from "@/app/(panels)/erp/proyectos/_componentes/SeccionCostos";
 import { normalizeLegacyPath } from "@/lib/legacy-path-remap";
 
@@ -19,9 +20,12 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
+const avisos = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }));
+vi.mock("@/components/Toast", () => ({ toast: avisos }));
+
 vi.mock("@/components/UserContext", () => ({
   useUser: () => ({
-    user: { id: 9, nombre: "Coordina", email: "c@nexara.com.mx", token: "jwt", permissions: [], isSuperAdmin: false },
+    user: { id: 9, nombre: "Coordina", email: "c@nexara.com.mx", role: "coord_operaciones", roleKey: "coord_operaciones", token: "jwt", permissions: [], isSuperAdmin: false },
     token: "jwt",
     isContextReady: true,
   }),
@@ -37,6 +41,8 @@ function servir(...r: Ruta[]) {
 
 beforeEach(() => {
   llamadas.length = 0;
+  Object.values(avisos).forEach((f) => f.mockClear());
+  window.history.replaceState(null, "", "/erp/costos");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -53,9 +59,11 @@ const ACCESO_LIGA = { incluye: "/costos/acceso", body: { veTodo: false, puedeLig
 const ACCESO_TODO = { incluye: "/costos/acceso", body: { veTodo: true, puedeLigar: true } };
 const SIN_ACCESO = { incluye: "/costos/acceso", body: { veTodo: false, puedeLigar: false } };
 
+const persona = (id: number, nombre: string) => ({ id, nombre, avatarUrl: null });
 const BANDEJA = {
-  periodo: "todo",
-  resumen: { horasTotal: 100, horasLigadas: 20, horasPorLigar: 80, actividades: 2, pctLigado: 20, conSugerencia: 1 },
+  periodo: "este-mes",
+  mes: { anio: 2026, mes: 12 },
+  resumen: { horasTotal: 100, horasLigadas: 20, horasPorLigar: 80, actividades: 2, pctLigado: 20, conSugerencia: 1, ligadasAMano: 0 },
   iaDisponible: true,
   filas: [
     {
@@ -67,6 +75,11 @@ const BANDEJA = {
       horas: 38,
       personas: 2,
       dias: 3,
+      gente: [persona(7, "Ana Ruiz"), persona(8, "Beto Gil")],
+      inicio: "2026-12-10T15:00:00.000Z",
+      fin: "2026-12-14T18:00:00.000Z",
+      dia: "2026-12-10",
+      ultimoDia: "2026-12-14",
       sugerencia: { tipo: "PROYECTO", id: 9, nombre: "CCTV Bodega Norte", motivo: "Es del mismo cliente", fuente: "REGLA" },
     },
     {
@@ -78,82 +91,189 @@ const BANDEJA = {
       horas: 8,
       personas: 1,
       dias: 1,
+      gente: [persona(8, "Beto Gil")],
+      inicio: "2026-12-15T15:00:00.000Z",
+      fin: "2026-12-15T23:00:00.000Z",
+      dia: "2026-12-15",
+      ultimoDia: "2026-12-15",
       sugerencia: null,
     },
   ],
   candidatos: [
     { tipo: "PROYECTO", id: 9, nombre: "CCTV Bodega Norte", cliente: "Bodegas Luna" },
-    { tipo: "COTIZACION", id: 42, nombre: "NEX-0042 · Acceso", cliente: "Colegio Andes" },
+    { tipo: "COTIZACION", id: 42, nombre: "NEX-0042 · Acceso", cliente: "Colegio Andes", estado: "APPROVED" },
   ],
 };
+const SIN = (id: number, resumen = {}) => ({ ...BANDEJA, resumen: { ...BANDEJA.resumen, actividades: 1, ...resumen }, filas: BANDEJA.filas.filter((f) => f.activityId !== id) });
+const { sugerencia: _s, ...DE_ANTES } = BANDEJA.filas[0];
+const LIGADAS = {
+  periodo: "este-mes",
+  mes: BANDEJA.mes,
+  total: 1,
+  filas: [{ ...DE_ANTES, liga: { tipo: "PROYECTO", id: 9, nombre: "CCTV Bodega Norte", por: "Persona Coordina", cuando: "2026-12-23T18:00:00.000Z" } }],
+};
+const panel = () => screen.getByRole("complementary", { name: "A dónde va la actividad elegida" });
+const post = (id: number) => llamadas.find((l) => l.metodo === "POST" && l.url.endsWith(`/por-ligar/${id}`));
+
+describe("Entrada desde Proyectos", () => {
+  it("sale a quien puede ligar horas", async () => {
+    servir(ACCESO_LIGA);
+    render(<EntradaACostos />);
+    expect(await screen.findByRole("link", { name: "Horas sin proyecto" })).toHaveAttribute("href", "/erp/costos");
+  });
+
+  it("a quien no puede no le sale una puerta que se le va a cerrar", async () => {
+    servir(SIN_ACCESO);
+    const { container } = render(<EntradaACostos />);
+    await waitFor(() => expect(llamadas.some((l) => l.url.includes("/costos/acceso"))).toBe(true));
+    expect(container).toBeEmptyDOMElement();
+  });
+});
 
 describe("Horas sin proyecto", () => {
   it("dice cuando la lista no trae todas las actividades", async () => {
     servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: { ...BANDEJA, resumen: { ...BANDEJA.resumen, actividades: 295 } } });
     render(<HorasSinProyecto />);
-    expect(await screen.findByText(/Se ven las 2 actividades con más horas de 295/)).toBeInTheDocument();
+    expect(await screen.findByText(/Se ven las 2 más antiguas de 295/)).toBeInTheDocument();
   });
 
-  it("pinta las horas y aceptar liga con lo sugerido", async () => {
+  it("enseña quién la trabajó, cuándo y a dónde se sugiere", async () => {
     servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: BANDEJA });
-    const user = userEvent.setup();
     render(<HorasSinProyecto />);
-
-    expect(await screen.findByText("Colocar cámaras en acceso principal")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Colocar cámaras en acceso principal" })).toBeInTheDocument();
+    expect(screen.getByText("Ana Ruiz y 1 más · 10 al 14 dic · 3 días · Bodegas Luna")).toBeInTheDocument();
+    expect(screen.getByText("Beto Gil · 15 dic · 9:00 a 17:00")).toBeInTheDocument();
+    expect(screen.getByText("trabajadas en diciembre")).toBeInTheDocument();
     expect(screen.getByText("80 h")).toBeInTheDocument();
-    expect(screen.getByText("Es del mismo cliente")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Aceptar" }));
-    await waitFor(() =>
-      expect(llamadas.find((l) => l.metodo === "POST" && l.url.includes("/por-ligar/50"))?.body).toEqual({ tipo: "PROYECTO", id: 9 }),
-    );
-    expect(await screen.findByText("Ligado")).toBeInTheDocument();
-    // 80 h por ligar menos las 38 h de esa actividad.
-    expect(screen.getByText("42 h")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Deshacer" }));
-    await waitFor(() => expect(llamadas.some((l) => l.metodo === "DELETE" && l.url.includes("/por-ligar/50"))).toBe(true));
-    expect(await screen.findByText("80 h")).toBeInTheDocument();
+    // La sugirió una regla: no se le atribuye a la IA.
+    expect(screen.getByText(/Se sugiere:/)).toBeInTheDocument();
+    expect(screen.queryByText(/La IA sugiere/)).not.toBeInTheDocument();
+    expect(llamadas.some((l) => l.url.includes("periodo=este-mes"))).toBe(true);
   });
 
-  it("sin sugerencia se elige de la lista, y también se puede marcar interno", async () => {
+  it("aceptar liga con lo sugerido, sigue con la de abajo y se deshace", async () => {
     servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: BANDEJA });
     const user = userEvent.setup();
     render(<HorasSinProyecto />);
-    await screen.findByText("Apoyo en sitio");
+    const aceptar = await screen.findByRole("button", { name: /^Aceptar CCTV Bodega Norte/ });
+    servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: SIN(50, { horasPorLigar: 42 }) });
+    await user.click(aceptar);
+    await waitFor(() => expect(post(50)?.body).toEqual({ tipo: "PROYECTO", id: 9 }));
+    expect(await screen.findByText("42 h")).toBeInTheDocument();
+    expect(within(panel()).getByText(/Apoyo en sitio · 8 h de Beto Gil/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Elegir" }));
-    await user.type(screen.getByLabelText("Buscar proyecto o cotización"), "andes");
-    expect(screen.queryByRole("button", { name: /CCTV Bodega Norte/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /NEX-0042/ }));
-    await waitFor(() =>
-      expect(llamadas.find((l) => l.metodo === "POST" && l.url.includes("/por-ligar/51"))?.body).toEqual({ tipo: "COTIZACION", id: 42 }),
-    );
+    const aviso = avisos.success.mock.calls[0][0];
+    expect(aviso.message).toBe("«Colocar cámaras en acceso principal» quedó en CCTV Bodega Norte.");
+    aviso.onUndo();
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === "DELETE" && l.url.endsWith("/por-ligar/50"))).toBe(true));
   });
 
-  it("no enseña dinero", async () => {
+  it("al lado se busca y se elige a dónde va; lo sugerido llega marcado pero ligar es un clic aparte", async () => {
     servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: BANDEJA });
-    const { container } = render(<HorasSinProyecto />);
-    await screen.findByText("Apoyo en sitio");
-    expect(container.textContent).not.toMatch(/\$/);
+    const user = userEvent.setup();
+    render(<HorasSinProyecto />);
+    await screen.findByRole("button", { name: "Apoyo en sitio" });
+    expect(within(panel()).getByRole("radio", { name: /CCTV Bodega Norte/ })).toBeChecked();
+    expect(post(50)).toBeUndefined();
+
+    await user.click(screen.getByRole("button", { name: "Elegir a dónde va Apoyo en sitio" }));
+    expect(within(panel()).getByRole("button", { name: "Ligar" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Buscar proyecto, cotización o cliente"), "andes");
+    expect(within(panel()).queryByRole("radio", { name: /CCTV Bodega Norte/ })).not.toBeInTheDocument();
+    await user.click(within(panel()).getByRole("radio", { name: /NEX-0042/ }));
+    expect(within(panel()).getByText("Cotización aceptada · Colegio Andes")).toBeInTheDocument();
+    await user.click(within(panel()).getByRole("button", { name: "Ligar" }));
+    await waitFor(() => expect(post(51)?.body).toEqual({ tipo: "COTIZACION", id: 42 }));
   });
 
-  it("sugerir con IA avisa cuántas revisó y vuelve a cargar", async () => {
+  it("también se marca como trabajo interno", async () => {
+    servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: BANDEJA });
+    const user = userEvent.setup();
+    render(<HorasSinProyecto />);
+    await user.click(await screen.findByRole("button", { name: "Apoyo en sitio" }));
+    await user.click(within(panel()).getByRole("button", { name: "Es trabajo interno" }));
+    await waitFor(() => expect(post(51)?.body).toEqual({ tipo: "INTERNA", id: null }));
+  });
+
+  it("lo ya ligado se corrige: se cambia a propósito o regresa a las que faltan", async () => {
+    servir(
+      ACCESO_LIGA,
+      { incluye: "/costos/por-ligar/ligadas", body: LIGADAS },
+      { incluye: "/costos/por-ligar?", body: { ...BANDEJA, resumen: { ...BANDEJA.resumen, ligadasAMano: 1 } } },
+    );
+    const user = userEvent.setup();
+    render(<HorasSinProyecto />);
+    await user.click(await screen.findByRole("button", { name: /Ya ligadas/ }));
+    expect(await screen.findByText(/Persona Coordina, 23 dic/)).toBeInTheDocument();
+    expect(within(panel()).getByText("¿A dónde la cambias?")).toBeInTheDocument();
+    // Donde ya está no se vuelve a ligar.
+    expect(within(panel()).getByRole("button", { name: "Ligar" })).toBeDisabled();
+    await user.click(within(panel()).getByRole("radio", { name: /NEX-0042/ }));
+    await user.click(within(panel()).getByRole("button", { name: "Ligar" }));
+    await waitFor(() => expect(post(50)?.body).toEqual({ tipo: "COTIZACION", id: 42, cambiar: true }));
+
+    await user.click(await screen.findByRole("button", { name: /Deshacer la liga/ }));
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === "DELETE" && l.url.endsWith("/por-ligar/50"))).toBe(true));
+  });
+
+  it("si otra persona ya la ligó, dice lo que contestó el servidor y vuelve a leer", async () => {
     servir(
       ACCESO_LIGA,
       { incluye: "/costos/por-ligar?", body: BANDEJA },
-      { metodo: "POST", incluye: "/costos/por-ligar/sugerir", body: { consultadas: 5, sugeridas: 3, iaDisponible: true } },
+      { metodo: "POST", incluye: "/costos/por-ligar/50", status: 409, body: { message: "Persona Cinco ya la ligó." } },
+    );
+    const user = userEvent.setup();
+    render(<HorasSinProyecto />);
+    await user.click(await screen.findByRole("button", { name: /^Aceptar/ }));
+    await waitFor(() => expect(avisos.error).toHaveBeenCalledWith("Persona Cinco ya la ligó."));
+    await waitFor(() => expect(llamadas.filter((l) => l.url.includes("/por-ligar?")).length).toBe(2));
+  });
+
+  it("quien coordina no ve dinero; quien ve costos, lo que falta por ligar y las horas sin sueldo", async () => {
+    servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: BANDEJA });
+    const { container, unmount } = render(<HorasSinProyecto />);
+    await screen.findByRole("button", { name: "Apoyo en sitio" });
+    expect(container.textContent).not.toMatch(/\$/);
+    expect(screen.getByText("con sugerencia lista")).toBeInTheDocument();
+    unmount();
+
+    const conDinero = { ...BANDEJA, resumen: { ...BANDEJA.resumen, costoPorLigar: 9880, horasSinTarifa: 12 }, filas: BANDEJA.filas.map((f) => ({ ...f, costo: 4940 })) };
+    servir(ACCESO_TODO, { incluye: "/costos/por-ligar?", body: conDinero });
+    render(<HorasSinProyecto />);
+    expect(await screen.findByText("$9,880")).toBeInTheDocument();
+    expect(screen.getByText("sin contar 12 h de gente sin sueldo capturado")).toBeInTheDocument();
+    expect(screen.getAllByText("$4,940")).toHaveLength(2);
+  });
+
+  it("sin sueldos capturados no dice que costó cero", async () => {
+    const sin = { ...BANDEJA, resumen: { ...BANDEJA.resumen, costoPorLigar: 0, horasSinTarifa: 80 }, filas: BANDEJA.filas.map((f) => ({ ...f, costo: 0 })) };
+    servir(ACCESO_TODO, { incluye: "/costos/por-ligar?", body: sin });
+    const { container } = render(<HorasSinProyecto />);
+    expect(await screen.findByText("falta capturar los sueldos")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\$0/);
+  });
+
+  it.each([
+    [{ consultadas: 5, sugeridas: 3, quedan: 0, fallo: false }, "success", /revisó 5 actividades y sugirió 3/],
+    [{ consultadas: 25, sugeridas: 9, quedan: 40, fallo: false }, "success", /Quedan 40 por revisar/],
+    [{ consultadas: 0, sugeridas: 0, quedan: 0, fallo: false }, "info", /ya revisó todas/],
+    [{ consultadas: 0, sugeridas: 0, quedan: 7, fallo: true }, "error", /no contestó/],
+  ] as const)("sugerir con IA dice lo que pasó: %o", async (respuesta, tono, texto) => {
+    servir(
+      ACCESO_LIGA,
+      { incluye: "/costos/por-ligar?", body: BANDEJA },
+      { metodo: "POST", incluye: "/costos/por-ligar/sugerir", body: { ...respuesta, iaDisponible: true } },
     );
     const user = userEvent.setup();
     render(<HorasSinProyecto />);
     await user.click(await screen.findByRole("button", { name: "Sugerir con IA" }));
-    expect(await screen.findByText(/revisó 5 actividades y sugirió 3/)).toBeInTheDocument();
+    await waitFor(() => expect(avisos[tono]).toHaveBeenCalledWith(expect.stringMatching(texto)));
   });
 
   it("sin IA no ofrece el botón", async () => {
     servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: { ...BANDEJA, iaDisponible: false } });
     render(<HorasSinProyecto />);
-    await screen.findByText("Apoyo en sitio");
+    await screen.findByRole("button", { name: "Apoyo en sitio" });
     expect(screen.queryByRole("button", { name: "Sugerir con IA" })).not.toBeInTheDocument();
   });
 
@@ -164,10 +284,25 @@ describe("Horas sin proyecto", () => {
     expect(llamadas.some((l) => l.url.includes("/por-ligar"))).toBe(false);
   });
 
-  it("dice el error del servidor", async () => {
+  it("dice el error del servidor y deja reintentar", async () => {
     servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", status: 500, body: { message: "Se cayó la base" } });
+    const user = userEvent.setup();
     render(<HorasSinProyecto />);
     expect(await screen.findByText("Se cayó la base")).toBeInTheDocument();
+    servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: BANDEJA });
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("button", { name: "Apoyo en sitio" })).toBeInTheDocument();
+    expect(screen.queryByText("Se cayó la base")).not.toBeInTheDocument();
+  });
+
+  it("un mes limpio lo dice y ofrece ver los demás", async () => {
+    const limpia = { ...BANDEJA, resumen: { ...BANDEJA.resumen, horasPorLigar: 0, horasLigadas: 100, pctLigado: 100, actividades: 0, conSugerencia: 0 }, filas: [] };
+    servir(ACCESO_LIGA, { incluye: "/costos/por-ligar?", body: limpia });
+    const user = userEvent.setup();
+    render(<HorasSinProyecto />);
+    expect(await screen.findByText("Nada por ligar en diciembre")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ver todos los meses" }));
+    await waitFor(() => expect(llamadas.some((l) => l.url.includes("periodo=todo"))).toBe(true));
   });
 });
 
@@ -254,7 +389,33 @@ describe("Tarifas de costo", () => {
     const user = userEvent.setup();
     render(<TarifasDeCosto />);
     await user.click(await screen.findByRole("button", { name: "Recalcular el libro" }));
-    expect(await screen.findByText(/40 renglones \(3 nuevos, 2 cambiados, 1 quitados\)/)).toBeInTheDocument();
+    await waitFor(() => expect(avisos.success).toHaveBeenCalledWith(expect.stringMatching(/40 renglones \(3 nuevos, 2 cambiados, 1 quitados\)/)));
+  });
+
+  it("quitar un equipo se puede deshacer, y si el servidor no deja se dice", async () => {
+    servir(ACCESO_TODO, { incluye: "/costos/tarifas", body: TARIFAS });
+    const user = userEvent.setup();
+    render(<TarifasDeCosto />);
+    await user.click(await screen.findByRole("button", { name: "Quitar Camioneta" }));
+    await waitFor(() => expect(avisos.success).toHaveBeenCalled());
+    avisos.success.mock.calls[0][0].onUndo();
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === "PATCH" && l.url.endsWith("/fichas/3"))?.body).toEqual({ activo: true }));
+
+    servir(ACCESO_TODO, { incluye: "/costos/tarifas", body: TARIFAS }, { metodo: "DELETE", incluye: "/costos/fichas/3", status: 403, body: { message: "Solo dirección y contabilidad" } });
+    await user.click(await screen.findByRole("button", { name: "Quitar Camioneta" }));
+    await waitFor(() => expect(avisos.error).toHaveBeenCalledWith("Solo dirección y contabilidad"));
+  });
+
+  it("cambiar la categoría de alguien no borra lo que se escribía en los parámetros", async () => {
+    servir(ACCESO_TODO, { incluye: "/costos/tarifas", body: TARIFAS });
+    const user = userEvent.setup();
+    render(<TarifasDeCosto />);
+    const ps = await screen.findByLabelText(/Cuotas IMSS e Infonavit/);
+    await user.clear(ps);
+    await user.type(ps, "28.5");
+    await user.selectOptions(screen.getByLabelText("Categoría de Persona Ocho"), "1");
+    await waitFor(() => expect(avisos.success).toHaveBeenCalledWith("Categoría guardada."));
+    expect(screen.getByLabelText(/Cuotas IMSS e Infonavit/)).toHaveValue("28.5");
   });
 
   it("quien no es CEO ni contadora no pide tarifas ni ve sueldos", async () => {

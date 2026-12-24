@@ -21,7 +21,17 @@ const NOMBRE: Readonly<Record<string, string>> = {
   "erp-videovigilancia": "Diseño de cámaras",
   "employee-payments": "Nómina y pagos",
   invoicing: "Facturar",
-  fines: "Sanciones",
+  fines: "Incidencias",
+};
+
+/** Módulos fuera del menú: su familia no sale del mapa del menú, que los mandaría a «Ajustes». */
+const FAMILIA_FUERA_DEL_MENU: Readonly<Record<string, string>> = {
+  "erp-contabilidad": "Dinero",
+  "erp-costos": "Dinero",
+  accounting: "Dinero",
+  banking: "Dinero",
+  procurement: "Recursos",
+  exports: "Reportes",
 };
 
 const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -32,6 +42,6 @@ export function rotuloDeRuta(pathname: string | null | undefined): string | null
   const nombre = NOMBRE[id] ?? MODULES[id]?.label ?? "";
   if (!nombre) return null;
   const area = AREA_DE_MODULO[id];
-  const familia = area ? VERTIENTES.find((v) => v.clave === area)!.nombre : grupoCore(id);
+  const familia = area ? VERTIENTES.find((v) => v.clave === area)!.nombre : (FAMILIA_FUERA_DEL_MENU[id] ?? grupoCore(id));
   return plano(familia) === plano(nombre) ? nombre : `${familia} · ${nombre}`;
 }

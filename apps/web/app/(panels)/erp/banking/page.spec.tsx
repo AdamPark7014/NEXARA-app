@@ -77,7 +77,9 @@ describe("Bancos", () => {
 
     expect(await screen.findByText("No tienes acceso a las cuentas bancarias.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Contabilidad/ })).toHaveAttribute("href", "/erp/contabilidad");
+    // El de arriba del título y el de la fila de secciones: los dos llevan a la portada.
+    const aContabilidad = screen.getAllByRole("link", { name: "Contabilidad" });
+    expect(aContabilidad.map((a) => a.getAttribute("href"))).toEqual(["/erp/contabilidad", "/erp/contabilidad"]);
   });
 
   it("si falla la recarga, avisa que los saldos son los anteriores y por qué", async () => {

@@ -28,6 +28,12 @@ export class CerrarPeriodoDto {
   justificacion?: string;
 }
 
+export class ReabrirPeriodoDto {
+  @IsString()
+  @MaxLength(1000)
+  motivo!: string;
+}
+
 /**
  * Cierre de periodo del escritorio de la contadora.
  *
@@ -73,6 +79,23 @@ export class PeriodCloseController {
       userAgent: req?.headers?.['user-agent']
         ? String(req.headers['user-agent']).slice(0, 500)
         : undefined,
+    });
+  }
+
+  /** Deshacer un cierre: el mismo permiso que cerrar, con el motivo por escrito. */
+  @Post(':periodId/reabrir')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.ACCOUNTING_CLOSE_PERIOD] })
+  reabrir(
+    @Param('periodId', ParseIntPipe) periodId: number,
+    @Body() dto: ReabrirPeriodoDto,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @Req() req: Request,
+  ) {
+    return this.service.reopenPeriod(periodId, user.id, dto, companyId, {
+      ipAddress: this.clientIp(req),
+      userAgent: req?.headers?.['user-agent'] ? String(req.headers['user-agent']).slice(0, 500) : undefined,
     });
   }
 

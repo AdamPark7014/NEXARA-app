@@ -137,7 +137,7 @@ describe("Por facturar", () => {
     expect(screen.getByRole("link", { name: "Factura libre" })).toHaveAttribute("href", "/erp/invoicing");
 
     // Chips de la Mesa bajo el encabezado, con el activo marcado y su contador.
-    const chips = screen.getByRole("navigation", { name: "Mesa contable" });
+    const chips = screen.getByRole("navigation", { name: "Contabilidad" });
     expect(within(chips).getByRole("link", { name: /Por facturar/ })).toHaveAttribute("aria-current", "page");
 
     await userEvent.click(screen.getByRole("button", { name: "Preparar CFDI" }));

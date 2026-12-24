@@ -125,6 +125,10 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
   // Liz es externa (Adam, 18-12-2026): no lleva asistencia, comidas ni actividades, tampoco abriendo la dirección a mano.
   if (esExterna(user) && resolveV2RoleKey(user) !== ROLES.RH && esRutaDeAsistenciaOComida(pathname)) return false;
 
+  // Coordinación administrativa lleva Contabilidad, pero no sueldos: la API le niega la pre-nómina (`module-policy`).
+  // Lo mismo con el costo por proyecto, que lleva sueldos dentro (`costos-acceso`), y con «Quién cambió qué».
+  if (/^\/erp\/(contabilidad\/(pre-nomina|auditoria)|costos\/por-proyecto)(\/|$)/.test(pathname) && resolveV2RoleKey(user) === ROLES.COORD_ADMIN) return false;
+
   // El Inicio de cuadros es el menú de Core: lo abre cualquier persona interna; no enseña datos, solo sus módulos.
   if (esInicioDeCuadros(pathname)) return resolveV2RoleKey(user) !== ROLES.CLIENTE;
 
@@ -146,6 +150,14 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
 
   const orgKey = resolveOrgRoleKey(user.role, user.orgRoleKey);
   return canAccessUrl(orgKey, pathname, false);
+}
+
+/**
+ * El enlace, solo si esa persona puede abrir a dónde lleva; si no, `undefined` y se queda el texto. Sin esto, un técnico
+ * tocaba el proyecto de su actividad y la plataforma lo regresaba al Inicio sin decirle por qué (24-12-2026).
+ */
+export function enlaceSiPuede(user: UserAccessInput | null | undefined, href: string): string | undefined {
+  return canUserAccessPath(user, href.split(/[?#]/)[0]) ? href : undefined;
 }
 
 function canUserAccessModule(user: UserAccessInput, module: ModuleEntry): boolean {

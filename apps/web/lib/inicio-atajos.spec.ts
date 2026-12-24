@@ -20,8 +20,8 @@ describe("atajosDeVertiente", () => {
     expect(atajosDeVertiente("proyectos", mods("erp-proyectos", "erp-cotizaciones")).map((a) => a.label)).toEqual(["Cotizaciones", "Clientes"]);
   });
 
-  it("Servicios: alta solo a quien gestiona, sus clientes, tickets, anteriores, actividades y cotizaciones", () => {
-    expect(atajosDeVertiente("servicios", mods("erp-servicios"), { gestiona: false }).map((a) => a.label)).toEqual(["Clientes", "Tickets", "Anteriores"]);
+  it("Servicios: alta y anteriores solo a quien gestiona (a los demás la API se los niega), clientes, tickets, actividades y cotizaciones", () => {
+    expect(atajosDeVertiente("servicios", mods("erp-servicios"), { gestiona: false }).map((a) => a.label)).toEqual(["Clientes", "Tickets"]);
     expect(atajosDeVertiente("servicios", mods("erp-servicios", "pizarra", "erp-cotizaciones"), { gestiona: true }).map((a) => a.label)).toEqual([
       "Alta de cliente",
       "Clientes",

@@ -17,6 +17,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { NOTA_DE_CONCILIACION } from './pagos/deshacer-pago.js';
 import { AccountingService } from './accounting.service.js';
 import {
   assertCompanyAccess,
@@ -837,7 +838,7 @@ export class ReconciliationMatchService {
               method: 'SPEI',
               reference: tx.externalRef ?? undefined,
               bankAccountId: tx.bankAccountId,
-              notes: 'Conciliado contra el estado de cuenta',
+              notes: NOTA_DE_CONCILIACION,
               movimientoExistenteId: tx.id,
             },
             userId,

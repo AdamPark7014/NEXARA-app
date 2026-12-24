@@ -37,6 +37,17 @@ describe('sugerencia por reglas', () => {
     expect(sugerirPorReglas({ titulo: 'Revisar equipo', clientId: 10 }, dos)).toBeNull();
   });
 
+  it('la que se creó sin ligar a nadie se sugiere interna, salvo que nombre un trabajo de cliente', () => {
+    const operativa = { tipoClave: 'operativo.tramite', clientId: null };
+    expect(sugerirPorReglas({ titulo: 'Renovar la licencia', ...operativa }, CANDIDATOS)).toMatchObject({ tipo: 'INTERNA', motivo: 'Al crearla quedó como interna' });
+    expect(sugerirPorReglas({ titulo: 'Levantamiento en Cholula', ...operativa }, CANDIDATOS)).toBeNull();
+    expect(sugerirPorReglas({ titulo: 'Apoyo con Bodegas Luna', ...operativa }, CANDIDATOS)).toMatchObject({ tipo: 'PROYECTO', id: 1 });
+  });
+
+  it('con cliente final no es interna aunque hable de facturar', () => {
+    expect(sugerirPorReglas({ titulo: 'Facturar suministro', tieneCliente: true, cliente: 'Papelería Real' }, CANDIDATOS)).toBeNull();
+  });
+
   it('ordenar la bodega es interno', () => {
     expect(sugerirPorReglas({ titulo: 'Ordenar la bodega' }, [])).toMatchObject({ tipo: 'INTERNA', id: null });
   });

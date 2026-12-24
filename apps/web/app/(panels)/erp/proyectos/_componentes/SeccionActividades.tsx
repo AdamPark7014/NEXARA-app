@@ -31,7 +31,8 @@ export default function SeccionActividades(props: SeccionProps) {
   const [errorSinProyecto, setErrorSinProyecto] = useState<string | null>(null);
   const [cargandoSinProyecto, setCargandoSinProyecto] = useState(true);
   const cargarSinProyecto = () => { setCargandoSinProyecto(true); actividadesSinProyecto(props.token, p.id).then((rows) => { setSinProyecto(rows); setErrorSinProyecto(null); }).catch((e) => setErrorSinProyecto(e instanceof Error ? e.message : "No se pudieron cargar las actividades sin proyecto.")).finally(() => setCargandoSinProyecto(false)); };
-  useEffect(() => { cargarSinProyecto(); }, [props.token, p.id, p.activities.length]);
+  // Quien solo consulta el proyecto no ve esa sección: tampoco se pide (la API se la niega).
+  useEffect(() => { if (!props.soloLectura) cargarSinProyecto(); }, [props.token, props.soloLectura, p.id, p.activities.length]);
   const cerrado = p.status === "CANCELLED" || p.status === "COMPLETED";
   const etapaDe = (id?: number | null) => (id ? (p.milestones.find((h) => h.id === id)?.name ?? null) : null);
   return (

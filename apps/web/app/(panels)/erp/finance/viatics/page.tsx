@@ -100,6 +100,8 @@ export default function ViaticosPage() {
   const { user, isContextReady } = useUser();
   const cfg = useMemo(() => getErpViaticsAdminSectionConfig(user), [user]);
   const token = user?.token ?? "";
+  /** Asignar pide `viatics.manage` en la API: al rol administrativo le salía el botón y al guardar le decía que no. */
+  const puedeAsignar = cfg.canAssign && (Boolean(user?.isSuperAdmin) || hasPermission(user, PERMISSIONS.VIATICS_MANAGE));
   const veTodo = cfg.defaultScope === "team";
   /** Depositar genera la póliza: contabilidad, la gestora y dirección (`CONTABILIDAD_MANAGE` en la API, VI-07). */
   const puedeDepositar = hasPermission(user, PERMISSIONS.CONTABILIDAD_MANAGE);
@@ -423,14 +425,14 @@ export default function ViaticosPage() {
       title={cfg.title}
       subtitle={cfg.subtitle}
       actions={
-        cfg.canCreate || cfg.canAssign ? (
+        cfg.canCreate || puedeAsignar ? (
           <>
             {cfg.canCreate ? (
-              <Button variant={cfg.canAssign ? "secondary" : "primary"} iconStart={<AddRoundedIcon />} onClick={() => setPidiendo({ viatico: null })}>
+              <Button variant={puedeAsignar ? "secondary" : "primary"} iconStart={<AddRoundedIcon />} onClick={() => setPidiendo({ viatico: null })}>
                 Solicitar viático
               </Button>
             ) : null}
-            {cfg.canAssign ? (
+            {puedeAsignar ? (
               <Button variant="primary" iconStart={<GroupAddOutlinedIcon />} onClick={() => setAsignando(true)}>
                 Asignar viático
               </Button>

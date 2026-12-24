@@ -22,9 +22,14 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamBoardService } from './team-board.service.js';
 import { puedeDisenarCctvSegunGente } from '../cctv-disenos/acceso-cctv.js';
 import { sinLectura } from './lectura-por-modulo.js';
+import { esDeTodaLaEmpresa } from './equipo-alcance.js';
+import { alcanceDeReportes } from '../exports/reportes/alcance.js';
+import { reportesPara } from '../exports/reportes/catalogo.js';
 
 /** Diseñador de videovigilancia: la matriz se lo abre a soporte, RH, contabilidad y diseño, pero solo entra quien lleva gente. */
 const MODULO_CCTV = 'erp-videovigilancia';
+
+const lista = (v: unknown): string[] => (Array.isArray(v) ? v : []);
 
 /** Prefijo de panel web → PanelId móvil / hub. */
 const PANEL_PREFIXES: Array<{ prefix: string; panel: string }> = [
@@ -104,7 +109,8 @@ export class MeService {
     }
     // Desempeño (`kpis-equipo`): desde el 14-12-2026 lo ve todo el personal (ranking de su rango); ya no se
     // recorta a quien solo se ve a sí mismo.
-    if (companyId && recortada.webModuleIds.includes('supervision')) {
+    // Supervisión y Reportes dependen de la persona y no del rol: quien tiene gente, quien lleva un proyecto…
+    if (companyId && (recortada.webModuleIds.includes('supervision') || recortada.webModuleIds.includes('exports'))) {
       const suyo = { isActive: true, companyMemberships: { some: { companyId } } };
       const [gente, proyecto] = await Promise.all([
         this.prisma.user.findFirst({ where: { managerId: userId, ...suyo }, select: { id: true } }),
@@ -114,10 +120,17 @@ export class MeService {
         }),
       ]);
       const viewer = { id: userId, email: profile?.email ?? null, roleKey: roleKeyRaw ?? null, isSuperAdmin: roleKey === 'super_admin' };
-      if (!abreSupervision(viewer, { tieneGente: Boolean(gente), llevaProyecto: Boolean(proyecto) })) {
-        recortada.webModuleIds = recortada.webModuleIds.filter((m) => m !== 'supervision');
-        recortada.moduleKeys = recortada.moduleKeys.filter((m) => m !== 'supervision');
-        recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, 'supervision'])];
+      const fuera = new Set<string>();
+      if (!abreSupervision(viewer, { tieneGente: Boolean(gente), llevaProyecto: Boolean(proyecto) })) fuera.add('supervision');
+      const reporta = alcanceDeReportes(
+        { ...viewer, puesto: null, accesos: lista((profile as any)?.accesos), permissions: lista((profile as any)?.permissions) },
+        { tieneEquipo: Boolean(gente) || esDeTodaLaEmpresa(viewer), llevaProyectos: Boolean(proyecto) },
+      );
+      if (!reportesPara(reporta).length) fuera.add('exports');
+      if (fuera.size) {
+        recortada.webModuleIds = recortada.webModuleIds.filter((m) => !fuera.has(m));
+        recortada.moduleKeys = recortada.moduleKeys.filter((m) => !fuera.has(m));
+        recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, ...fuera])];
       }
     }
     // Tere / dirección: supervisan sin «Mis actividades».

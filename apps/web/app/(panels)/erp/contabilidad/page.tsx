@@ -1,17 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
+import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
+import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
+import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
+import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
-import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import ReceiptOutlinedIcon from "@mui/icons-material/ReceiptOutlined";
 import {
   Alert,
-  Badge,
   Button,
   ButtonLink,
   Card,
@@ -19,766 +24,488 @@ import {
   DateInput,
   EmptyState,
   Field,
+  FieldGrid,
+  LinkButton,
+  ModulePage,
   SkeletonRows,
   Stat,
   StatRow,
+  buttonClass,
 } from "@/components/base";
-import { MesaPagina } from "@/components/mesa-contable/MesaPagina";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
+import { Ico } from "@/components/cotizaciones/iconos";
+import { filtrarGruposContabilidad, useResumenMesa } from "@/components/erp/ContabilidadSidebar";
+import Modal from "@/components/ui/Modal";
 import { useUser } from "@/components/UserContext";
-import { erpFetch, errorSeguidoDe, formatApiError } from "@/lib/erp-api";
-import { fechaMedia } from "@/lib/mesa-contable";
-import { MENSAJE_SIN_CONEXION } from "@/lib/red-caida";
-import { canUserAccessPath } from "@/lib/user-access";
-import { Money } from "@/components/ui/DataTable";
 import {
-  DESTINOS,
-  PuestaEnMarcha,
-  VacioConPrimerPaso,
-  usePuedeAbrir,
-  type PasoArranque,
-} from "./_arranque";
+  PRESETS,
+  cargarHoy,
+  dineroDeTarjeta,
+  errorDelRango,
+  importeEn,
+  nombreDelRango,
+  otrasMonedas,
+  rangoDe,
+  type AtajoHoy,
+  type HoyContable,
+  type Rango,
+  type TipoPendiente,
+} from "@/lib/contabilidad-hoy";
+import { hoyMx } from "@/lib/incidencias-rh";
+import { MENOS, dineroCorto } from "@/lib/mesa-contable";
+import { formatApiError } from "@/lib/erp-api";
+import { contar, palabra } from "@/lib/plural";
+import { useFiltrosEnUrl } from "@/lib/regreso";
+import { DESTINOS, PuestaEnMarcha, type PasoArranque } from "./_arranque";
 import s from "./hoy.module.css";
 
-type WorkspaceDashboard = {
-  period: { from: string; to: string };
-  cashBalance: number;
-  accountsReceivablePending: number;
-  accountsPayablePending: number;
-  invoicesPeriod: { issued: number; received: number; total: number };
-  prenominaDraftTotal: number;
-  income: number;
-  expense: number;
-  netCashflow: number;
-  agingReceivable: { overdue: number; dueToday: number; next7: number; next30: number };
-  agingPayable: { overdue: number; next7: number; next30: number };
-  alerts: { id: string; severity: "warning" | "danger" | "info"; message: string; href?: string }[];
+const DE_PENDIENTE: Record<TipoPendiente, { icono: ReactNode; color: string }> = {
+  COBRO: { icono: <FileDownloadOutlinedIcon />, color: "mal" },
+  PAGO: { icono: <FileUploadOutlinedIcon />, color: "mal" },
+  NOMINA: { icono: <BadgeOutlinedIcon />, color: "violeta" },
+  TIMBRE: { icono: <ReceiptLongOutlinedIcon />, color: "aviso" },
+  FACTURAR: { icono: <ReceiptLongOutlinedIcon />, color: "violeta" },
+  BANCO: { icono: <AutorenewRoundedIcon />, color: "info" },
+  CIERRE: { icono: <LockOutlinedIcon />, color: "neutro" },
+};
+const DE_ATAJO: Record<AtajoHoy["clave"], { icono: ReactNode; color: string; seccion: string }> = {
+  cobrar: { icono: <FileDownloadOutlinedIcon />, color: "ok", seccion: "cxc" },
+  pagar: { icono: <FileUploadOutlinedIcon />, color: "aviso", seccion: "cxp" },
+  banco: { icono: <AutorenewRoundedIcon />, color: "info", seccion: "conciliacion" },
+  facturas: { icono: <ReceiptLongOutlinedIcon />, color: "violeta", seccion: "facturas" },
+  polizas: { icono: <DescriptionOutlinedIcon />, color: "azul", seccion: "polizas" },
+  cierre: { icono: <LockOutlinedIcon />, color: "neutro", seccion: "cierres" },
 };
 
-/** `YYYY-MM-DD` en hora local: `toISOString` salta al día siguiente por la noche. */
-function isoLocal(d: Date) {
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
+const iguales = (a: Rango | null, b: Rango | null) => a?.from === b?.from && a?.to === b?.to;
 
-function defaultRange() {
-  const to = new Date();
-  const from = new Date(to.getFullYear(), to.getMonth(), 1);
-  return { from: isoLocal(from), to: isoLocal(to) };
-}
-
-function formatMoney(n: number) {
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 0,
-  }).format(n);
-}
-
-/**
- * Qué está mal en el rango, dicho como se corrige. Devuelve el campo culpable
- * para poder marcarlo: un error al pie de una pantalla larga no se lee.
- */
-function validarRango(from: string, to: string): { campo: "from" | "to"; mensaje: string } | null {
-  if (!from) {
-    return { campo: "from", mensaje: "Falta la fecha de inicio. Elige un día para poder consultar." };
-  }
-  if (!to) {
-    return { campo: "to", mensaje: "Falta la fecha final. Elige un día para poder consultar." };
-  }
-  if (from > to) {
-    return {
-      campo: "to",
-      mensaje: "La fecha final es anterior a la inicial. Ponla en el mismo día o después.",
-    };
-  }
-  return null;
-}
-
-/**
- * Dashboard Contadora — responde: qué pasa, qué está mal, qué reviso ahora.
- * No es una pared de KPIs.
- *
- * El orden de lectura es deliberado y se recorre en cinco segundos:
- *   1. la tira de cifras — cuánto hay, cuánto deben, cuánto se debe;
- *   2. lo que requiere atención — cada renglón con su enlace a donde se resuelve;
- *   3. qué vence — una lectura de columnas, no otra rejilla de tarjetas;
- *   4. el contexto del mes, al margen, para quien lo busque.
- */
-export default function ContabilidadDashboardPage() {
+/** Portada de Contabilidad (maqueta del 24-12-2026): lo urgente arriba y cobrar, pagar o cuadrar a un toque. */
+export default function ContabilidadHoyPage() {
   const { user, isContextReady } = useUser();
   const token = user?.token ?? "";
-  const [range, setRange] = useState(defaultRange);
-  const [data, setData] = useState<WorkspaceDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
+  const pathname = usePathname() ?? "";
+  const resumen = useResumenMesa(true, pathname);
+  /** `null` = el mes en curso, que es lo de siempre y no ensucia la dirección. */
+  const [rango, setRango] = useState<Rango | null>(null);
+  const [borrador, setBorrador] = useState<Rango | null>(null);
+  const [avisoRango, setAvisoRango] = useState<ReturnType<typeof errorDelRango>>(null);
+  const [data, setData] = useState<HoyContable | null>(null);
+  const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showPeriod, setShowPeriod] = useState(false);
-  const periodoId = useId();
-
-  // Solo el rango vigente dispara la consulta: el panel de periodo trabaja
-  // sobre un borrador y se aplica a mano, para no lanzar una petición por cada
-  // tecleo en las fechas ni consultar un rango invertido a medio capturar.
-  const [borrador, setBorrador] = useState(range);
-  const [errorRango, setErrorRango] = useState<{ campo: "from" | "to"; mensaje: string } | null>(
-    null,
-  );
-
-  // La última petición gana. Sin esto, dos rangos seguidos podían pintarse en
-  // desorden y dejar en pantalla cifras de un periodo que ya nadie pidió.
   const peticion = useRef(0);
 
-  const load = useCallback(async () => {
+  useFiltrosEnUrl({ desde: rango?.from, hasta: rango?.to }, (leidos) => {
+    const r = { from: leidos.desde ?? "", to: leidos.hasta ?? "" };
+    if (!errorDelRango(r)) setRango(r);
+  });
+
+  const cargar = useCallback(async () => {
     if (!token) return;
-    const turno = ++peticion.current;
-    setLoading(true);
-    setError(null);
+    const n = ++peticion.current;
+    setCargando(true);
     try {
-      const qs = new URLSearchParams({ from: range.from, to: range.to });
-      const json = await erpFetch<WorkspaceDashboard>(
-        `accounting/workspace/dashboard?${qs}`,
-        token,
-      );
-      if (turno !== peticion.current) return;
-      setData(json);
+      const r = await cargarHoy(token, rango);
+      if (n !== peticion.current) return;
+      setData(r);
+      setError(null);
     } catch (e) {
-      if (turno !== peticion.current) return;
-      // Las cifras anteriores se quedan: el aviso dice qué periodo falló y
-      // `periodoVigente` sigue rotulando el que sí está en pantalla.
-      setError(formatApiError(e, "El servidor no respondió."));
+      if (n === peticion.current) setError(formatApiError(e, "No se pudo cargar Contabilidad."));
     } finally {
-      if (turno === peticion.current) setLoading(false);
+      if (n === peticion.current) setCargando(false);
     }
-  }, [token, range.from, range.to]);
-
+  }, [token, rango]);
   useEffect(() => {
-    if (!isContextReady) return;
-    // Sin sesión no hay a quién preguntarle: se corta el esqueleto y se dice
-    // por qué, en vez de dejar «Cargando…» girando para siempre.
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    void load();
-  }, [isContextReady, token, load]);
+    if (isContextReady) void cargar();
+  }, [isContextReady, cargar]);
 
-  const aplicarPeriodo = useCallback(() => {
-    const problema = validarRango(borrador.from, borrador.to);
-    setErrorRango(problema);
-    if (problema) return;
-    setRange(borrador);
-    setShowPeriod(false);
-  }, [borrador]);
+  const hoy = data?.hoy ?? hoyMx();
+  const periodo = data?.periodo ?? rango ?? rangoDe("mes", hoy);
+  const { nombre: dicho, enCurso } = nombreDelRango(periodo, hoy);
 
-  const abrirPeriodo = useCallback(() => {
-    setShowPeriod((v) => {
-      if (!v) {
-        setBorrador(range);
-        setErrorRango(null);
-      }
-      return !v;
-    });
-  }, [range]);
-
-  const sinSesion = isContextReady && !token;
-
-  /** Valor de contexto: «…» cargando, «—» sin respuesta, la cifra si la hay. */
-  const ctx = (valor: ReactNode): ReactNode =>
-    data ? valor : loading ? "…" : <span className={s.sinDato}>—</span>;
-
-  /**
-   * `href` opcional: la API manda alertas sin destino (`alerts[].href`), y un
-   * renglón que parece enlace y no lleva a ningún lado es de los peores
-   * silencios de una pantalla. Sin destino se pinta como texto, no como enlace.
-   */
-  type Atencion = {
-    label: string;
-    detail: string;
-    href?: string;
-    tone: "danger" | "warning" | "info";
+  const elegir = (r: Rango | null) => setRango(r && !iguales(r, rangoDe("mes", hoy)) ? r : null);
+  const aplicar = () => {
+    if (!borrador) return;
+    const mal = errorDelRango(borrador);
+    setAvisoRango(mal);
+    if (mal) return;
+    elegir(borrador);
+    setBorrador(null);
   };
 
-  // Nómina se queda fuera de la Mesa concedida por persona: no se ofrece un enlace que no abre.
-  const veNomina = canUserAccessPath(user, "/erp/contabilidad/pre-nomina");
+  const c = data?.cifras;
+  const espera = !data && !error;
+  /** Cuatro cifras: la nómina solo a quien la ve; en su lugar, lo que falta por facturar. */
+  const cifras = [
+    ...(!c || c.banco
+      ? [
+          <Stat
+            key="banco"
+            label="en el banco hoy"
+            value={c?.banco ? dineroDeTarjeta(c.banco.total) : "—"}
+            hint={c?.banco ? otrasMonedas(c.banco) : null}
+            loading={espera}
+            icon={<AccountBalanceOutlinedIcon />}
+            iconTone="violet"
+            href="/erp/banking"
+          />,
+        ]
+      : []),
+    <Stat
+      key="deben"
+      label="me deben"
+      value={c ? dineroDeTarjeta(c.meDeben.total) : "—"}
+      hint={c ? otrasMonedas(c.meDeben) : null}
+      loading={espera}
+      icon={<FileDownloadOutlinedIcon />}
+      iconTone="success"
+      href="/erp/contabilidad/cuentas-por-cobrar"
+    />,
+    <Stat
+      key="debo"
+      label="debo pagar"
+      value={c ? dineroDeTarjeta(c.deboPagar.total) : "—"}
+      hint={c ? otrasMonedas(c.deboPagar) : null}
+      loading={espera}
+      icon={<FileUploadOutlinedIcon />}
+      iconTone="warning"
+      href="/erp/contabilidad/cuentas-por-pagar"
+    />,
+    ...(c?.nomina
+      ? [
+          <Stat
+            key="nomina"
+            label={palabra(c.nomina.borradores, "nómina en borrador", "nóminas en borrador")}
+            value={c.nomina.borradores}
+            icon={<BadgeOutlinedIcon />}
+            iconTone="violet"
+            href="/erp/contabilidad/pre-nomina"
+          />,
+        ]
+      : [
+          <Stat
+            key="facturar"
+            label="por facturar"
+            value={c?.porFacturar ?? "—"}
+            loading={espera}
+            icon={<ReceiptLongOutlinedIcon />}
+            iconTone="violet"
+            href="/erp/contabilidad/por-facturar"
+          />,
+        ]),
+    ...(c && !c.banco
+      ? [
+          <Stat
+            key="borradores"
+            label={palabra(c.borradores, "factura sin terminar", "facturas sin terminar")}
+            value={c.borradores}
+            icon={<DescriptionOutlinedIcon />}
+            iconTone="neutral"
+            href="/erp/contabilidad/facturas"
+          />,
+        ]
+      : []),
+  ];
 
-  const attention = useMemo(() => {
-    if (!data) return [] as Atencion[];
-    const items: Atencion[] = [];
-    if (data.agingPayable.overdue > 0) {
-      items.push({
-        label: "Pagos vencidos",
-        detail: formatMoney(data.agingPayable.overdue),
-        href: "/erp/contabilidad/cuentas-por-pagar",
-        tone: "danger",
-      });
-    }
-    if (data.agingReceivable.overdue > 0) {
-      items.push({
-        label: "Cobros vencidos",
-        detail: formatMoney(data.agingReceivable.overdue),
-        href: "/erp/contabilidad/cuentas-por-cobrar",
-        tone: "warning",
-      });
-    }
-    for (const a of data.alerts) {
-      if (a.id === "prenomina-draft" && !veNomina) continue;
-      if (items.some((i) => i.href === a.href && i.label === a.message)) continue;
-      items.push({
-        label: a.message,
-        detail: a.severity === "danger" ? "Urgente" : a.severity === "warning" ? "Revisar" : "Pendiente",
-        href: a.href || undefined,
-        tone: a.severity,
-      });
-    }
-    return items.slice(0, 5);
-  }, [data, veNomina]);
-
-  /**
-   * ¿Detrás de estas cifras no hay absolutamente nada? No es lo mismo que «dio
-   * cero»: se exige que TODO lo que el resumen sabe mirar esté vacío —el
-   * disponible, la cartera abierta de los dos lados, las facturas del periodo,
-   * la nómina en borrador, el mes y las alertas—. Con eso, pintar cinco ceros
-   * y una tabla de guiones no informa de nada: ocupa el sitio del primer paso.
-   */
-  const sinCifras = useMemo(() => {
-    if (!data) return false;
-    return (
-      data.cashBalance === 0 &&
-      data.accountsReceivablePending === 0 &&
-      data.accountsPayablePending === 0 &&
-      data.invoicesPeriod.total === 0 &&
-      data.prenominaDraftTotal === 0 &&
-      data.income === 0 &&
-      data.expense === 0 &&
-      data.alerts.length === 0
-    );
-  }, [data]);
-
-  /**
-   * Qué falta para poder operar. El dashboard NO lo dice —manda sumas, no si
-   * existen cuentas, periodos o bancos—, así que cuando no hay cifras se
-   * preguntan los tres catálogos que ya sirven al resto del hub. Solo entonces:
-   * en un mes con movimiento no se gasta ni una petición de más.
-   *
-   * Lo que falla o no se puede consultar queda en `desconocido`; adivinar que
-   * «no hay» porque un 403 no contestó sería inventarse el estado de la empresa.
-   */
-  type EstadoPaso = PasoArranque["estado"];
-  const [arranque, setArranque] = useState<{
-    cuentas: EstadoPaso;
-    periodo: EstadoPaso;
-    banco: EstadoPaso;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!sinCifras || !token) return;
-    let vivo = true;
-    const pedirLista = async (path: string): Promise<unknown[] | null> => {
-      try {
-        const res = await erpFetch<unknown>(path, token);
-        if (Array.isArray(res)) return res;
-        const caja = res as { data?: unknown; items?: unknown };
-        if (Array.isArray(caja?.data)) return caja.data;
-        if (Array.isArray(caja?.items)) return caja.items;
-        return null;
-      } catch {
-        return null;
-      }
-    };
-    void (async () => {
-      const [cuentas, periodos, bancos] = await Promise.all([
-        pedirLista("accounting/accounts"),
-        pedirLista("accounting/accounts/fiscal-periods"),
-        pedirLista("accounting/banking/accounts"),
-      ]);
-      if (!vivo) return;
-      const hay = (lista: unknown[] | null): EstadoPaso =>
-        lista === null ? "desconocido" : lista.length > 0 ? "listo" : "pendiente";
-      setArranque({
-        cuentas: hay(cuentas),
-        // Un periodo cerrado no sirve para trabajar el mes: cuenta el abierto.
-        periodo:
-          periodos === null
-            ? "desconocido"
-            : periodos.some((p) => !(p as { isClosed?: boolean })?.isClosed)
-              ? "listo"
-              : "pendiente",
-        banco: hay(bancos),
-      });
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [sinCifras, token]);
-
-  const pasos: PasoArranque[] = useMemo(
-    () => [
+  const pasos: PasoArranque[] = useMemo(() => {
+    const estado = (listo?: boolean) => (listo === undefined ? ("desconocido" as const) : listo ? ("listo" as const) : ("pendiente" as const));
+    const a = data?.arranque;
+    return [
       {
         id: "cuentas",
         titulo: "Listar las cuentas del negocio",
-        porque: "Es la lista de bolsillos (banco, clientes, gastos…). Sin eso no se anota nada.",
+        porque: "Banco, clientes, proveedores, gastos: sin esa lista no se puede anotar nada.",
         destino: DESTINOS.catalogoCuentas,
-        estado: arranque?.cuentas ?? "desconocido",
+        estado: estado(a?.cuentas),
       },
       {
         id: "periodo",
         titulo: "Abrir el mes en curso",
-        porque: "Define de qué fechas estamos hablando al cobrar y pagar.",
+        porque: "Dice en qué fechas se puede cobrar, pagar y anotar.",
         destino: DESTINOS.periodoFiscal,
-        estado: arranque?.periodo ?? "desconocido",
+        estado: estado(a?.periodo),
       },
       {
         id: "banco",
-        titulo: "Registrar la cuenta bancaria",
-        porque: "Para ver cuánto hay disponible y cuadrar el estado de cuenta.",
+        titulo: "Dar de alta la cuenta del banco",
+        porque: "Para ver cuánto hay y cuadrarlo con el estado de cuenta.",
         destino: DESTINOS.cuentaBancaria,
-        estado: arranque?.banco ?? "desconocido",
-      },
-    ],
-    [arranque],
-  );
-
-  const faltaConfigurar = pasos.some((p) => p.estado === "pendiente");
-  /**
-   * Que ningún paso salga «pendiente» no siempre significa que esté todo: si
-   * los tres quedaron en «desconocido» es que no se pudo preguntar. Con al
-   * menos uno comprobado se puede afirmar algo; sin ninguno, no.
-   */
-  const configVerificada = pasos.some((p) => p.estado === "listo");
-  const modoArranque = sinCifras && faltaConfigurar;
-  const puedeAbrir = usePuedeAbrir();
-
-  const primerPasoPendiente = pasos.find(
-    (p) => p.estado === "pendiente" && puedeAbrir(p.destino.href),
-  );
-
-  const primaryHref = modoArranque
-    ? (primerPasoPendiente?.destino.href ?? "/erp/contabilidad/polizas?tab=cuentas")
-    : (attention.find((a) => a.href)?.href ?? "/erp/contabilidad/cuentas-por-cobrar");
-  const primaryLabel = modoArranque
-    ? (primerPasoPendiente?.destino.etiqueta ?? "Empezar")
-    : attention.some((a) => a.href)
-      ? "Resolver lo pendiente"
-      : "Ver a quién cobrar";
-
-  /**
-   * El periodo que contestó el servidor, no el que se pidió: la API normaliza
-   * el rango (`period` en la respuesta) y si difiere, lo que manda es el suyo.
-   */
-  const periodoVigente = data?.period ?? range;
-
-  /** «del 1 nov 2026 al 21 nov 2026»: el rango como se dice, no como lo guarda el sistema. */
-  const rangoLlano = `del ${fechaMedia(periodoVigente.from)} al ${fechaMedia(periodoVigente.to)}`;
-
-  const rangoConMayuscula = `D${rangoLlano.slice(1)}`;
-
-  /** El mes con nombre cuando el rango cabe en uno; si no, `null` y se usa `rangoLlano`. */
-  const monthLabel = useMemo(() => {
-    const { from, to } = periodoVigente;
-    const d = new Date(`${from}T12:00:00`);
-    if (Number.isNaN(d.getTime())) return null;
-    if (from.slice(0, 7) !== to.slice(0, 7)) return null;
-    return d.toLocaleDateString("es-MX", { month: "long", year: "numeric" });
-  }, [periodoVigente]);
-
-  /**
-   * La tira responde, de izquierda a derecha, las preguntas de la mañana: cuánto
-   * hay, cuánto deben, cuánto se debe, cómo va el periodo y qué está mal. El
-   * color solo entra cuando algo está vencido o hay algo que resolver.
-   */
-  const metrics = useMemo(() => {
-    // Tres estados distintos, tres señales distintas: «…» mientras carga, «—»
-    // cuando no hubo respuesta (sin sesión o error) y la cifra cuando la hay.
-    // Pintar «$0» sin datos sería inventarse un saldo.
-    const cargando: ReactNode | null = data ? null : loading ? "…" : "—";
-    const cobrosVencidos = data?.agingReceivable.overdue ?? 0;
-    const pagosVencidos = data?.agingPayable.overdue ?? 0;
-
-    return [
-      {
-        label: "En el banco",
-        icon: <AccountBalanceOutlinedIcon />,
-        iconTone: "neutral" as const,
-        value: cargando ?? <Money value={data?.cashBalance ?? 0} />,
-        hint: "Lo que hay disponible hoy",
-        href: "/erp/contabilidad/conciliacion",
-      },
-      {
-        label: "Me deben",
-        icon: <PaymentsOutlinedIcon />,
-        iconTone: "neutral" as const,
-        value: cargando ?? <Money value={data?.accountsReceivablePending ?? 0} />,
-        hint: !data
-          ? "Sin dato"
-          : cobrosVencidos > 0
-            ? `${formatMoney(cobrosVencidos)} ya se atrasaron`
-            : "Nadie atrasado",
-        tone: cobrosVencidos > 0 ? ("warning" as const) : ("default" as const),
-        href: "/erp/contabilidad/cuentas-por-cobrar",
-      },
-      {
-        label: "Debo pagar",
-        icon: <ReceiptOutlinedIcon />,
-        iconTone: "neutral" as const,
-        value: cargando ?? <Money value={data?.accountsPayablePending ?? 0} />,
-        hint: !data
-          ? "Sin dato"
-          : pagosVencidos > 0
-            ? `${formatMoney(pagosVencidos)} ya se atrasaron`
-            : "Nada atrasado",
-        tone: pagosVencidos > 0 ? ("danger" as const) : ("default" as const),
-        href: "/erp/contabilidad/cuentas-por-pagar",
-      },
-      {
-        label: "Facturas del periodo",
-        icon: <ReceiptLongOutlinedIcon />,
-        iconTone: "neutral" as const,
-        value: cargando ?? (data?.invoicesPeriod.total ?? 0).toLocaleString("es-MX"),
-        hint: data
-          ? `${data.invoicesPeriod.issued} emitidas · ${data.invoicesPeriod.received} recibidas`
-          : "Sin dato",
-        href: "/erp/contabilidad/facturas",
+        estado: estado(a?.banco),
       },
     ];
-  }, [loading, data]);
+  }, [data]);
+  const sinNada =
+    !!data &&
+    !data.pendientes.length &&
+    !data.cifras.banco?.total &&
+    !data.cifras.meDeben.facturas &&
+    !data.cifras.deboPagar.facturas &&
+    !data.mes.entro &&
+    !data.mes.salio;
+  const empezando = sinNada && pasos.some((p) => p.estado === "pendiente");
 
-  const pasosListos = pasos.filter((p) => p.estado === "listo").length;
+  const enAtajos = new Set(data?.atajos.map((a) => DE_ATAJO[a.clave].seccion));
+  const demas = filtrarGruposContabilidad(user)
+    .flatMap((g) => g.items)
+    .filter((i) => i.id !== "home" && i.id !== "reportes" && !enAtajos.has(i.id) && (i.id !== "prenomina" || data?.acceso.nomina));
 
   return (
-    <MesaPagina
-      titulo="¿Qué hay que hacer hoy?"
-      descripcion={
-        sinSesion
-          ? "Entra con tu cuenta para ver cobros, pagos y banco."
-          : modoArranque
-            ? "Todavía falta preparar lo básico. Empieza por el primer paso."
-            : // Mientras llegan los datos ya dice lo mismo que dirá después: un «Cargando…» de una línea alargaba el encabezado al llegar.
-              `Resumen ${monthLabel ? `de ${monthLabel}` : rangoLlano}: toca una cifra para entrar.`
-      }
-      secundarias={
-        <Button onClick={abrirPeriodo} aria-expanded={showPeriod} aria-controls={periodoId}>
-          Cambiar fechas
-        </Button>
-      }
-      primaria={
-        <ButtonLink variant="primary" href={primaryHref}>
-          {primaryLabel}
-        </ButtonLink>
-      }
-    >
-      {showPeriod && (
-        <Card pad as="div">
-          <form
-            id={periodoId}
-            className={s.periodo}
-            onSubmit={(e) => {
-              e.preventDefault();
-              aplicarPeriodo();
-            }}
-          >
-            <Field label="Desde" error={errorRango?.campo === "from" ? errorRango.mensaje : null}>
-              <DateInput
-                value={borrador.from}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setBorrador((b) => ({ ...b, from: v }));
-                  setErrorRango(null);
-                }}
-              />
-            </Field>
-            <Field label="Hasta" error={errorRango?.campo === "to" ? errorRango.mensaje : null}>
-              <DateInput
-                value={borrador.to}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setBorrador((b) => ({ ...b, to: v }));
-                  setErrorRango(null);
-                }}
-              />
-            </Field>
-            <div className={s.periodoAcciones}>
-              <Button variant="ghost" onClick={() => setShowPeriod(false)}>
-                Cancelar
-              </Button>
-              <Button variant="tonal" type="submit" disabled={loading}>
-                {loading ? "Consultando…" : "Aplicar"}
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {sinSesion && (
-        <Alert
-          tone="warning"
-          role="alert"
-          action={
-            <ButtonLink size="sm" href="/login">
-              Ir a entrar
-            </ButtonLink>
-          }
-        >
-          No hay sesión activa, así que no se puede consultar el resumen. Vuelve a entrar con tu
-          cuenta y la pantalla se llenará sola.
-        </Alert>
-      )}
-
-      {error && (
-        <Alert
-          tone="danger"
-          role="alert"
-          onDismiss={() => setError(null)}
-          action={
-            <Button size="sm" onClick={() => void load()} disabled={loading}>
-              {loading ? "Reintentando…" : "Reintentar"}
-            </Button>
-          }
-        >
-          {error === MENSAJE_SIN_CONEXION
-            ? `No se pudo cargar el resumen ${rangoLlano}. ${error}`
-            : errorSeguidoDe(
-                `No se pudo cargar el resumen ${rangoLlano}. ${error}`,
-                "Si vuelve a fallar, prueba con un rango más corto.",
+    <>
+      <ModulePage
+        card={false}
+        area={`Contabilidad · ${dicho}`}
+        title="¿Qué hay que hacer hoy?"
+        description={
+          data && !data.acceso.facturar ? "Lo que no puede esperar, arriba. Puedes consultarlo todo." : "Lo que no puede esperar arriba; cobrar, pagar o cuadrar el banco a un toque."
+        }
+        secondaryActions={
+          <>
+            <Desplegable
+              etiqueta="Cambiar el periodo"
+              claseBoton={buttonClass("secondary")}
+              boton={
+                <>
+                  <CalendarTodayOutlinedIcon aria-hidden /> Cambiar el periodo
+                </>
+              }
+            >
+              {(cerrar) => (
+                <>
+                  {PRESETS.map((p) => {
+                    const r = rangoDe(p.id, hoy);
+                    const puesto = iguales(r, periodo);
+                    return (
+                      <OpcionDeMenu
+                        key={p.id}
+                        icono={puesto ? <Ico nombre="check" size={16} /> : <span className={s.hueco} aria-hidden />}
+                        onClick={() => {
+                          cerrar();
+                          elegir(r);
+                        }}
+                      >
+                        {p.nombre}
+                        {puesto ? <span className="ui-sr-only">, elegido</span> : null}
+                      </OpcionDeMenu>
+                    );
+                  })}
+                  <OpcionDeMenu
+                    icono={<Ico nombre="clock" size={16} />}
+                    onClick={() => {
+                      cerrar();
+                      setAvisoRango(null);
+                      setBorrador(periodo);
+                    }}
+                  >
+                    Otras fechas
+                  </OpcionDeMenu>
+                </>
               )}
-        </Alert>
-      )}
-
-      {/* Sin una sola cifra detrás, la pantalla deja de ser un tablero y pasa a
-          ser la puesta en marcha: qué falta, en qué orden, y a dónde ir. */}
-      {sinCifras ? (
-        <Card aria-label="Puesta en marcha">
-          <CardHead
-            title={modoArranque ? "Para empezar" : "Aún no hay movimiento"}
-            subtitle={
-              modoArranque
-                ? `${monthLabel ? `En ${monthLabel}` : rangoConMayuscula} todavía no hay dinero registrado. Antes de ver cifras hay que dejar listo lo básico, en este orden.`
-                : undefined
-            }
-            actions={
-              modoArranque ? (
-                <Badge tone={pasosListos > 0 ? "success" : "neutral"}>
-                  {pasosListos} de {pasos.length} listos
-                </Badge>
-              ) : null
-            }
-          />
-
-          {arranque === null ? (
-            <div className={s.revisando} aria-busy="true">
-              <SkeletonRows rows={3} label="Revisando qué falta para empezar" />
-            </div>
-          ) : modoArranque ? (
-            <>
-              <PuestaEnMarcha pasos={pasos} />
-              <p className={s.notaPie}>
-                En cuanto exista el primer movimiento, esta pantalla vuelve sola a las cifras del
-                periodo.
-              </p>
-            </>
-          ) : (
-            <VacioConPrimerPaso
-              title={
-                configVerificada
-                  ? "Todo está listo y todavía no pasa nada"
-                  : "Sin nada registrado en este periodo"
-              }
-              description={
-                configVerificada
-                  ? `La contabilidad ya está configurada, pero ${rangoLlano} no hay facturas, cobros, pagos ni saldo en bancos. Emite la primera factura: aparecerá aquí, en Por cobrar y en el libro de movimientos.`
-                  : `${rangoConMayuscula} no hay facturas, cobros, pagos ni saldo en bancos. Si falta configurar algo no se pudo comprobar desde tu cuenta, así que empieza por lo que sí es tuyo: la primera factura.`
-              }
-              destino={DESTINOS.factura}
-              extra={
-                <Button variant="ghost" onClick={abrirPeriodo}>
-                  Cambiar el periodo
-                </Button>
-              }
-            />
-          )}
-        </Card>
-      ) : (
-        <>
-          {/* Nivel 1 — el estado del dinero en una sola línea. */}
-          <StatRow variant="strip" ariaLabel="En el banco, me deben, debo pagar y facturas del periodo">
-            {metrics.map((m) => (
-              <Stat key={m.href} {...m} />
-            ))}
-          </StatRow>
-
-          <div className={s.columnas}>
-            <div className={s.columna}>
-              {/* Nivel 2 — excepciones: cada una con el enlace a donde se resuelve. */}
-              <Card aria-label="Lo que no puede esperar">
-                <CardHead title="Lo que no puede esperar" />
-                {sinSesion ? (
-                  <EmptyState size="compact" tone="neutral" title="No se pudo revisar: no hay sesión." />
-                ) : loading && !data ? (
-                  <div className={s.revisando} aria-busy="true">
-                    <SkeletonRows rows={2} label="Revisando pendientes" />
-                  </div>
-                ) : !data ? (
-                  // Sin cifras no se puede prometer que no hay nada urgente.
-                  <EmptyState
-                    size="compact"
-                    tone="neutral"
-                    title="No se pudo revisar"
-                    description="Sin la respuesta del servidor no se sabe si hay algo urgente. Vuelve a intentarlo con el botón de arriba."
-                  />
-                ) : attention.length === 0 ? (
+            </Desplegable>
+            <ButtonLink href="/erp/contabilidad/reportes" iconStart={<BarChartRoundedIcon aria-hidden />}>
+              Ver informes
+            </ButtonLink>
+          </>
+        }
+        stats={
+          empezando ? undefined : (
+            <StatRow cols={4} ariaLabel="El dinero de hoy">
+              {cifras}
+            </StatRow>
+          )
+        }
+        before={
+          error ? (
+            <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+              {error}
+            </Alert>
+          ) : null
+        }
+      >
+        <div className={s.columnas} aria-busy={cargando || undefined}>
+          <div className={s.columna}>
+            {empezando ? (
+              <Card aria-label="Para empezar">
+                <CardHead title="Para empezar" subtitle="Todavía no hay dinero registrado. Deja listo lo básico, en este orden." />
+                <PuestaEnMarcha pasos={pasos} />
+              </Card>
+            ) : (
+              <section aria-labelledby="urgente">
+                <h2 id="urgente" className={s.titulo}>
+                  Lo que no puede esperar
+                  {data?.pendientes.length ? <span>{contar(data.pendientes.length, "cosa")}</span> : null}
+                </h2>
+                {!data ? (
+                  error ? (
+                    <EmptyState size="compact" tone="neutral" title="No se pudo revisar" description="Vuelve a intentarlo con el aviso de arriba." />
+                  ) : (
+                    <SkeletonRows rows={4} label="Revisando lo que no puede esperar" />
+                  )
+                ) : data.pendientes.length ? (
+                  <ul className={s.pendientes}>
+                    {data.pendientes.map((p) => (
+                      <li key={p.clave} className={s.pendiente}>
+                        <span className={s.ico} data-color={(DE_PENDIENTE[p.tipo] ?? DE_PENDIENTE.CIERRE).color} aria-hidden="true">
+                          {(DE_PENDIENTE[p.tipo] ?? DE_PENDIENTE.CIERRE).icono}
+                        </span>
+                        <span className={s.texto}>
+                          <strong>{p.titulo}</strong>
+                          <span>{p.detalle}</span>
+                        </span>
+                        {p.importe === null ? null : <span className={s.importe}>{importeEn(p.importe, p.moneda)}</span>}
+                        <ButtonLink
+                          size="sm"
+                          href={p.href}
+                          variant={p.accion === "Cobrar" || p.accion === "Pagar" ? "primary" : "secondary"}
+                          aria-label={`${p.accion}: ${p.titulo}`}
+                          className={s.accion}
+                        >
+                          {p.accion}
+                        </ButtonLink>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
                   <EmptyState
                     size="compact"
                     tone="success"
                     icon={<CheckCircleOutlineRoundedIcon />}
                     title="Nada urgente"
-                    description="Puedes cobrar, pagar o cuadrar el banco cuando quieras."
+                    description="Nadie te debe de más, no hay pagos vencidos y el banco está cuadrado."
                   />
-                ) : (
-                  <ul className={s.pendientes}>
-                    {attention.map((item) => {
-                      const cuerpo = (
-                        <>
-                          <span>{item.label}</span>
-                          <span className={s.pendienteLado}>
-                            <Badge dot size="sm" tone={item.tone === "info" ? "neutral" : item.tone}>
-                              {item.detail}
-                            </Badge>
-                            {item.href ? (
-                              <ChevronRightRoundedIcon className={s.flecha} aria-hidden="true" />
-                            ) : (
-                              <span className={s.sinPantalla}>sin pantalla asociada</span>
-                            )}
-                          </span>
-                        </>
-                      );
-                      return (
-                        <li key={`${item.href ?? "sin-destino"}-${item.label}`}>
-                          {item.href ? (
-                            <Link href={item.href} className={s.pendiente}>
-                              {cuerpo}
-                            </Link>
-                          ) : (
-                            <div className={s.pendiente}>{cuerpo}</div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
                 )}
-              </Card>
+              </section>
+            )}
 
-              {/* Tres puertas claras — no una tabla de vencimientos tipo Excel. */}
-              <section aria-labelledby="hacer-title">
-                <h2 id="hacer-title" className={s.tituloBloque}>
+            {data?.atajos.length ? (
+              <section aria-labelledby="atajos">
+                <h2 id="atajos" className={s.titulo}>
                   Atajos del día
                 </h2>
-                <div className={s.atajos}>
-                  {(
-                    [
-                      {
-                        href: "/erp/contabilidad/cuentas-por-cobrar",
-                        title: "Cobrar",
-                        icon: <PaymentsOutlinedIcon />,
-                        detail:
-                          loading && !data
-                            ? "…"
-                            : data
-                              ? data.agingReceivable.overdue > 0
-                                ? `${formatMoney(data.agingReceivable.overdue)} atrasados`
-                                : "Clientes al corriente"
-                              : "—",
-                      },
-                      {
-                        href: "/erp/contabilidad/cuentas-por-pagar",
-                        title: "Pagar",
-                        icon: <ReceiptOutlinedIcon />,
-                        detail:
-                          loading && !data
-                            ? "…"
-                            : data
-                              ? data.agingPayable.overdue > 0
-                                ? `${formatMoney(data.agingPayable.overdue)} atrasados`
-                                : "Proveedores al corriente"
-                              : "—",
-                      },
-                      {
-                        href: "/erp/contabilidad/conciliacion",
-                        title: "Cuadrar banco",
-                        icon: <AccountBalanceOutlinedIcon />,
-                        detail: "Que el estado de cuenta coincida",
-                      },
-                      {
-                        href: "/erp/contabilidad/cierres",
-                        title: "Cerrar el mes",
-                        icon: <EventAvailableOutlinedIcon />,
-                        detail: "Revisar pendientes y bloquear el periodo",
-                      },
-                    ] as const
-                  ).map((card) => (
-                    <Link key={card.href} href={card.href} className={s.atajo}>
-                      <span className={s.atajoIco} aria-hidden="true">
-                        {card.icon}
-                      </span>
-                      <span className={s.atajoTexto}>
-                        <span className={s.atajoTitulo}>{card.title}</span>
-                        <span className={s.atajoDetalle}>{card.detail}</span>
-                      </span>
-                      <ChevronRightRoundedIcon className={s.flecha} aria-hidden="true" />
-                    </Link>
+                <ul className={s.atajos}>
+                  {data.atajos.map((a) => (
+                    <li key={a.clave}>
+                      <Link href={a.href} className={s.atajo}>
+                        <span className={s.ico} data-color={DE_ATAJO[a.clave].color} aria-hidden="true">
+                          {DE_ATAJO[a.clave].icono}
+                        </span>
+                        <span className={s.texto}>
+                          <strong>{a.titulo}</strong>
+                          <span>{a.detalle}</span>
+                        </span>
+                        <ChevronRightRoundedIcon className={s.flecha} aria-hidden="true" />
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
-            </div>
-
-            {/* Secundario — contexto del mes */}
-            <Card aria-label="Del mes, en corto">
-              <CardHead title="Del mes, en corto" />
-              <dl className={s.contexto}>
-                <CtxRow label="Entró" value={ctx(<Money value={data?.income ?? 0} bold={false} />)} />
-                <CtxRow label="Salió" value={ctx(<Money value={data?.expense ?? 0} bold={false} />)} />
-                <CtxRow label="Quedó" value={ctx(<Money value={data?.netCashflow ?? 0} />)} />
-                <CtxRow
-                  label="Facturas"
-                  value={ctx(
-                    `${data?.invoicesPeriod.total ?? 0} (${data?.invoicesPeriod.issued ?? 0} hechas · ${data?.invoicesPeriod.received ?? 0} recibidas)`,
-                  )}
-                />
-                {veNomina ? (
-                  <CtxRow
-                    label="Nómina en borrador"
-                    value={ctx(<Money value={data?.prenominaDraftTotal ?? 0} bold={false} />)}
-                    href="/erp/contabilidad/pre-nomina"
-                  />
-                ) : null}
-              </dl>
-              <div className={s.contextoPie}>
-                <ButtonLink variant="tertiary" size="sm" href="/erp/contabilidad/reportes">
-                  Ver informes
-                </ButtonLink>
-                <ButtonLink variant="tertiary" size="sm" href="/erp/contabilidad/polizas">
-                  Ver pólizas
-                </ButtonLink>
-              </div>
-            </Card>
+            ) : null}
           </div>
-        </>
-      )}
-    </MesaPagina>
+
+          <div className={s.columna}>
+            {empezando ? null : <EnCorto data={data} dicho={dicho} enCurso={enCurso} fallo={!!error} />}
+            {data && demas.length ? (
+              <section className={s.demas} aria-labelledby="demas">
+                <h2 id="demas" className={s.titulo}>
+                  Todo lo demás
+                </h2>
+                <ul>
+                  {demas.map((i) => {
+                    const n = i.contador ? resumen?.[i.contador] : 0;
+                    return (
+                      <li key={i.id}>
+                        <Link href={i.href}>
+                          {i.label}
+                          {n ? (
+                            <span className={s.cuenta}>
+                              {n}
+                              <span className="ui-sr-only"> {palabra(n, "pendiente")}</span>
+                            </span>
+                          ) : null}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        </div>
+      </ModulePage>
+
+      <Modal
+        open={!!borrador}
+        onClose={() => setBorrador(null)}
+        title="Otras fechas"
+        maxWidth={460}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBorrador(null)}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={aplicar}>
+              Ver esas fechas
+            </Button>
+          </>
+        }
+      >
+        {borrador ? (
+          <FieldGrid>
+            <Field label="Desde" error={avisoRango?.campo === "from" ? avisoRango.mensaje : null}>
+              <DateInput value={borrador.from} onChange={(e) => setBorrador({ ...borrador, from: e.target.value })} />
+            </Field>
+            <Field label="Hasta" error={avisoRango?.campo === "to" ? avisoRango.mensaje : null}>
+              <DateInput value={borrador.to} onChange={(e) => setBorrador({ ...borrador, to: e.target.value })} />
+            </Field>
+          </FieldGrid>
+        ) : null}
+      </Modal>
+    </>
   );
 }
 
-// Un <dl> solo admite <div> con <dt>/<dd> (axe, capataz 19-12): el enlace va dentro del <dt> y cubre la fila entera.
-function CtxRow({ label, value, href }: { label: string; value: ReactNode; href?: string }) {
+/** Lo que de verdad entró y salió en el periodo elegido. */
+function EnCorto({ data, dicho, enCurso, fallo }: { data: HoyContable | null; dicho: string; enCurso: boolean; fallo: boolean }) {
+  const m = data?.mes;
+  const tope = m ? Math.max(m.entro, m.salio, 1) : 1;
+  const filas = m
+    ? [
+        { id: "entro", nombre: "Entró", importe: m.entro, color: "ok" },
+        { id: "salio", nombre: "Salió", importe: m.salio, color: "aviso" },
+        m.quedo < 0 ? { id: "quedo", nombre: "Faltó", importe: m.quedo, color: "mal" } : { id: "quedo", nombre: "Quedó", importe: m.quedo, color: "violeta" },
+      ]
+    : [];
   return (
-    <div className={s.contextoFila} data-enlace={href ? "true" : undefined}>
-      <dt>
-        {href ? (
-          <Link href={href} className={s.contextoEnlace}>
-            {label}
-          </Link>
+    <section className={s.corto} aria-labelledby="corto">
+      <h2 id="corto" className={s.titulo}>
+        {/^(Del|El) |^\d{4}$/.test(dicho) ? "Del periodo, en corto" : "Del mes, en corto"}
+      </h2>
+      {!m ? (
+        fallo ? (
+          <p className={s.nota}>No se pudo revisar.</p>
         ) : (
-          label
-        )}
-      </dt>
-      <dd>{value}</dd>
-    </div>
+          <SkeletonRows rows={3} label="Sumando lo que entró y salió" />
+        )
+      ) : (
+        <>
+          <dl>
+            {filas.map((f) => (
+              <div key={f.id}>
+                <dt>{f.nombre}</dt>
+                <dd>{f.importe < 0 ? dineroCorto(f.importe).replace(MENOS, "") : dineroCorto(f.importe)}</dd>
+                <span className={s.barra} aria-hidden="true">
+                  <span data-color={f.color} style={{ width: `${Math.min(100, (Math.abs(f.importe) / tope) * 100)}%` }} />
+                </span>
+              </div>
+            ))}
+          </dl>
+          {m.desglose.length > 1 ? (
+            <p className={s.nota}>Salió en {m.desglose.map((d) => `${d.etiqueta.toLowerCase()} ${dineroCorto(d.importe)}`).join(", ")}.</p>
+          ) : null}
+          <p className={s.nota}>
+            {dicho}
+            {enCurso ? " hasta hoy" : ""}.{m.sinNomina ? " No incluye los pagos al personal." : ""} Lo de cada proyecto está en la pestaña Costos del proyecto.
+          </p>
+        </>
+      )}
+    </section>
   );
 }

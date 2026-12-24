@@ -17,11 +17,13 @@ import { TICKETS_DE_LIQUIDACION } from '../viaticos/viatico-reparto.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { PERMISOS_DECIDIR_FLUJO } from '../workflow/delegacion-aprobaciones.js';
 import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
+import { papelEnIncidencias } from '../hr/incidencias/incidencias-reglas.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import {
   COMO_SE_DECIDE,
   deBajas,
   deCargos,
+  deIncidencias,
   deEvidencias,
   deFirmas,
   deMotivos,
@@ -81,7 +83,9 @@ export type GrupoDecision = {
     | 'motivos'
     | 'correcciones'
     | 'evidencias'
-    | 'cargos';
+    | 'cargos'
+    // A RH, las que faltan por decidir; a dirección, los descuentos propuestos. Los sugeridos por la nómina son otra cosa.
+    | 'incidencias';
   titulo: string;
   cantidad: number;
   importe: number | null;
@@ -96,7 +100,7 @@ export type GrupoDecision = {
 /** Lo que esta respuesta ya junta: quien también lo lee de su módulo (la bandeja) sabe que no debe sumarlo otra vez. */
 export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
   'gastos', 'vehiculos', 'herramientas', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
-  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'correcciones', 'evidencias', 'cargos',
+  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'correcciones', 'evidencias', 'cargos', 'incidencias',
 ];
 
 const MAX = 20;
@@ -142,6 +146,7 @@ export function puedeDecidirExtra(actor: any) {
     bajas: !externo && esDireccionDeBajas(actor, PLATFORM_OWNER_EMAIL),
     // `assertRhActor(..., true)` mira el rol guardado, no `isSuperAdmin`.
     cargos: !externo && ['ceo', 'dir_admin', 'super_admin'].includes(String(rol)),
+    incidencias: externo ? null : papelEnIncidencias(actor ?? {}),
     // Permisos, motivos, peticiones y evidencias no dependen de un permiso: le tocan a quien es jefe o destinatario.
     interno: !externo,
   };
@@ -253,6 +258,32 @@ export class DecisionesService {
     return filas.map((f) => ({ ...f, persona: nombres.get(f.userId) ?? null }));
   }
 
+  /** A RH, las que nadie ha decidido y no van por un cargo por pérdida; a dirección, los descuentos propuestos. */
+  private async incidenciasMias(papel: 'DIRECCION' | 'RH', yo: number, companyId: number): Promise<any[]> {
+    const db = this.prisma as any;
+    const filas = await db.incidenciaPersonal.findMany({
+      where: {
+        companyId,
+        estado: 'REGISTRADA',
+        ...(papel === 'DIRECCION' ? { decision: 'DESCUENTO', direccion: 'PENDIENTE' } : { decision: null }),
+        NOT: { userId: yo },
+      },
+      orderBy: { fecha: 'asc' },
+      take: 50,
+      select: {
+        id: true, concepto: true, fecha: true, causaDescuento: true, montoPropuesto: true, decisionNota: true, decididaAt: true,
+        version: true, versionPedidaAt: true, createdAt: true, user: { select: { nombre: true } },
+      },
+    });
+    if (papel === 'DIRECCION' || !filas.length) return filas;
+    const cargos = await db.cargoPorPerdida.findMany({
+      where: { companyId, incidenciaId: { in: filas.map((f: any) => f.id) }, estado: { not: 'RECHAZADO' } },
+      select: { incidenciaId: true },
+    });
+    const conCargo = new Set(cargos.map((c: any) => c.incidenciaId));
+    return filas.filter((f: any) => !conCargo.has(f.id));
+  }
+
   /** Lo que su gente le pide corregir (`correcciones/`), con el nombre de quien lo pide. */
   private async correccionesMias(actor: any, yo: number, companyId: number): Promise<any[]> {
     const db = this.prisma as any;
@@ -284,7 +315,7 @@ export class DecisionesService {
     const usuario = { select: { nombre: true } };
     const si = <T>(cuando: boolean, que: string, fn: () => Promise<T[]>) => (cuando ? this.leer(que, fn) : Promise.resolve([] as T[]));
 
-    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, renovaciones, bajas, cargos, motivos, correcciones, solicitudes, evidencias] = await Promise.all([
+    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, renovaciones, bajas, cargos, incidencias, motivos, correcciones, solicitudes, evidencias] = await Promise.all([
       si(puede.viaticos, 'viáticos', () => this.viaticosMios(actor, yo, companyId)),
       si(puede.ticketsViaticos, 'tickets de viáticos', () =>
         db.viatico.findMany({
@@ -340,6 +371,7 @@ export class DecisionesService {
           select: { id: true, hechos: true, montoTotal: true, createdAt: true, user: usuario },
         }),
       ),
+      si(puede.incidencias != null, 'incidencias', () => this.incidenciasMias(puede.incidencias!, yo, companyId)),
       si(true, 'motivos de asistencia', () => this.motivosMios(actor, yo, companyId)),
       si(true, 'correcciones', () => this.correccionesMias(actor, yo, companyId)),
       si(true, 'peticiones de compañeros', () =>
@@ -370,6 +402,7 @@ export class DecisionesService {
       deRenovaciones(renovaciones as any[]),
       deBajas(bajas as any[]),
       deCargos(cargos as any[]),
+      deIncidencias(incidencias as any[], puede.incidencias),
       deMotivos(motivos),
       deSolicitudes(solicitudes as any[]),
       deEvidencias(evidencias),

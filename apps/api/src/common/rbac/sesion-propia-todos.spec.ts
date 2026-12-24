@@ -20,6 +20,10 @@ describe('lo propio de cada quien lo puede abrir cualquier rol', () => {
     ['/api/me/dispositivos/42', 'DELETE'],
     ['/api/me/foto', 'POST'],
     ['/api/me/contrasena', 'POST'],
+    // Mis incidencias (24-12-2026).
+    ['/api/me/incidencias', 'GET'],
+    ['/api/me/incidencias/7', 'GET'],
+    ['/api/me/incidencias/7/version', 'POST'],
   ];
 
   it.each(Object.values(ROLES))('%s', (role) => {

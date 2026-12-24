@@ -21,7 +21,8 @@ describe('IncidenciasPersonalService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
-      nominaDescuento: { create: jest.fn() },
+      nominaDescuento: { create: jest.fn().mockResolvedValue({ id: 100 }), findFirst: jest.fn().mockResolvedValue(null) },
+      medidaDisciplinaria: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
     prisma.$transaction = jest.fn((fn: any) => fn(prisma));
     return { servicio: new IncidenciasPersonalService(prisma), prisma };
@@ -98,5 +99,45 @@ describe('IncidenciasPersonalService', () => {
     await expect(
       servicio.crear({ id: 10 }, 7, { userId: 10, tipo: 'BONO', fecha: '2026-11-10', concepto: 'Bono' }),
     ).rejects.toThrow('otra persona');
+  });
+
+  it('una falta que nómina ya había descontado se liga: el mismo día no se cobra dos veces', async () => {
+    const { servicio, prisma } = crear();
+    prisma.incidenciaPersonal.findMany.mockResolvedValue([{ id: 3, userId: 50, tipo: 'FALTA_INJUSTIFICADA', concepto: 'Falta', monto: 500, fecha: new Date('2026-11-10'), nominaDescuentoId: null }]);
+    prisma.nominaDescuento.findFirst.mockResolvedValue({ id: 88 });
+    expect((await servicio.aplicarSemana({ id: 1 }, 7, '2026-11-10')).aplicadas).toBe(1);
+    expect(prisma.nominaDescuento.create).not.toHaveBeenCalled();
+    expect(prisma.incidenciaPersonal.update.mock.calls[0][0].data).toEqual({ estado: 'APLICADA', nominaDescuentoId: 88 });
+  });
+
+  it('lo que captura RH ya va decidido, salvo que pida dejarlo por decidir', async () => {
+    const { servicio, prisma } = crear();
+    const alta = { userId: 50, tipo: 'OTRO', fecha: '2026-11-10', concepto: 'Llegó sin casco' };
+    await servicio.crear({ id: 10 }, 7, alta);
+    await servicio.crear({ id: 10 }, 7, { ...alta, porDecidir: true });
+    const [uno, dos] = prisma.incidenciaPersonal.create.mock.calls.map((c: any) => c[0].data);
+    expect(uno).toMatchObject({ decision: 'SOLO_REGISTRO', decididaPorId: 10 });
+    expect(dos.decision).toBeUndefined();
+  });
+
+  it('se corrige el día y el tipo de lo que se capturó a mano, no de lo que llegó solo', async () => {
+    const { servicio, prisma } = crear();
+    const fila = { id: 4, userId: 50, estado: 'REGISTRADA', origen: 'RH', decision: 'SOLO_REGISTRO' };
+    prisma.incidenciaPersonal.findFirst.mockResolvedValue(fila);
+    await servicio.actualizar({ id: 10 }, 7, 4, { tipo: 'prestamo', fecha: '2026-12-16' });
+    expect(prisma.incidenciaPersonal.update.mock.calls[0][0].data).toEqual({ tipo: 'PRESTAMO', fecha: new Date('2026-12-16T12:00:00.000Z'), semanaNomina: '2026-12-14' });
+    prisma.incidenciaPersonal.findFirst.mockResolvedValue({ ...fila, origen: 'ASISTENCIA' });
+    await expect(servicio.actualizar({ id: 10 }, 7, 4, { fecha: '2026-12-16' })).rejects.toThrow('no se cambian');
+    prisma.incidenciaPersonal.findFirst.mockResolvedValue({ ...fila, decision: 'LLAMADA_ATENCION' });
+    await expect(servicio.actualizar({ id: 10 }, 7, 4, { tipo: 'OTRO' })).rejects.toThrow('no se cambian');
+  });
+
+  it('cancelar desde la app anula la hoja en borrador; si ya se notificó, no cancela', async () => {
+    const { servicio, prisma } = crear();
+    prisma.incidenciaPersonal.findFirst.mockResolvedValue({ id: 4, userId: 50, estado: 'REGISTRADA', medidaId: 44 });
+    await servicio.actualizar({ id: 10 }, 7, 4, { estado: 'CANCELADA' });
+    expect(prisma.incidenciaPersonal.update.mock.calls[0][0].data).toMatchObject({ estado: 'CANCELADA', decision: 'SIN_EFECTO', decididaPorId: 10 });
+    prisma.medidaDisciplinaria.updateMany.mockResolvedValue({ count: 0 });
+    await expect(servicio.actualizar({ id: 10 }, 7, 4, { estado: 'CANCELADA' })).rejects.toThrow('Anúlala primero');
   });
 });

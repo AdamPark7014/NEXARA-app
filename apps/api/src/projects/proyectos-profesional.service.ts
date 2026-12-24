@@ -45,6 +45,8 @@ import { periodoDto } from '../activities/actividad-periodo.js';
 import { esCerrada } from '../activities/actividad-tiempos.js';
 import { ordenarActividadesDeProyecto } from './proyecto-actividades-orden.js';
 import type { Alcanzador } from '../me/equipo-alcance.js';
+import { assertPuedeVerCliente, puedeVerCliente, type ActorDelPadron } from '../ventas/client-access.js';
+import { PERMISSIONS } from '../common/permissions.js';
 import {
   calcularSalud,
   resumirRequerimientos,
@@ -438,6 +440,20 @@ export class ProyectosProfesionalService {
       );
       throw new BadRequestException(`El proyecto no tiene la ficha mínima: ${faltan}.`);
     }
+  }
+
+  /**
+   * Quien ve al cliente le abre su proyecto (Adam, 17-12-2026). Quien administra actividades sigue como siempre;
+   * a los demás se les pide ver su ficha: un comercial de otra persona no se destapa por abrirle un proyecto.
+   */
+  async assertPuedeAbrirleProyecto(serviceClientId: number, actor: ActorDelPadron & { permissions?: string[] }): Promise<void> {
+    if (actor?.isSuperAdmin || actor?.permissions?.includes(PERMISSIONS.ACTIVITIES_MANAGE)) return;
+    const fichas = await this.prisma.salesClient.findMany({
+      where: { serviceClientId },
+      select: { id: true, tipo: true, ownerId: true, sectors: { select: { sector: true } } },
+    });
+    if (!fichas.length || fichas.some((f) => puedeVerCliente(f, actor))) return;
+    assertPuedeVerCliente(fichas[0], actor);
   }
 
   async crear(

@@ -575,7 +575,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   },
   "erp-contabilidad": {
     id: "erp-contabilidad", panel: PANELS.ERP, path: "/contabilidad",
-    label: "Mesa contable", description: "Hub financiero: CxC, CxP, facturas, conciliación y cierres",
+    label: "Contabilidad", description: "Cobrar, pagar, cuadrar el banco, facturas, pólizas y cierre del mes",
     icon: "📒", allowedRoles: FINANCE_TEAM,
     group: "Finanzas", visible: true,
   },
@@ -726,8 +726,8 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
     group: "Personas", visible: true,
   },
   fines: {
-    id: "fines", panel: PANELS.HR, routePanel: PANELS.ERP, path: "/hr/fines",
-    label: "Multas y sanciones", description: "Sanciones administrativas del personal",
+    id: "fines", panel: PANELS.HR, routePanel: PANELS.ERP, path: "/hr/incidencias",
+    label: "Incidencias y sanciones", description: "Lo que pasó con cada quien y qué procede",
     icon: "⚠️", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.HR_SPECIALIST],
     group: "Personas", visible: true,
   },
@@ -772,10 +772,10 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
     group: "Auditoría", visible: true,
   },
   exports: {
-    id: "exports", panel: PANELS.FINANCE, routePanel: PANELS.ERP, path: "/exports",
-    label: "Exportaciones", description: "Reportes Excel/PDF globales",
-    icon: "📥", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL, R.ACCOUNTANT],
-    group: "Finanzas", visible: true,
+    id: "exports", panel: PANELS.ERP, path: "/exports",
+    label: "Reportes", description: "Excel o PDF con el periodo que elijas",
+    icon: "📥", allowedRoles: ANY_INTERNAL,
+    group: "Auditoría", visible: true,
   },
   "notifications-center": {
     id: "notifications-center", panel: PANELS.ERP, path: "/notifications-center",

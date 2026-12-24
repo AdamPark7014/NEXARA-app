@@ -5,6 +5,7 @@ function preparar() {
   const prisma = {
     user: { findUnique: jest.fn().mockResolvedValue({ isActive: true }) },
     servicioCliente: { findMany: jest.fn().mockResolvedValue([]) },
+    clienteFinal: { findMany: jest.fn().mockResolvedValue([{ id: 3, nombre: 'Consultorio Norte' }]) },
     serviceClient: { findMany: jest.fn().mockResolvedValue([{ id: 90, name: 'Cadena Sur', salesClients: [{ id: 12 }] }, { id: 91, name: 'Museo del Valle', salesClients: [] }]) },
     activity: {
       create: jest.fn(),
@@ -61,9 +62,17 @@ describe('clientes de Servicios para quien no ve el padrón', () => {
     expect(prisma.serviceClient.findMany.mock.calls[0][0].where).toEqual({ companyId: 7, isActive: true, servicioCliente: { is: { archivadoEn: null } } });
   });
 
+  it('los comerciales salen por su cliente final, sin los archivados y solo con su nombre', async () => {
+    const { servicio, prisma } = preparar();
+    expect(await servicio.clientesComerciales(7)).toEqual([{ clienteFinalId: 3, name: 'Consultorio Norte' }]);
+    expect(prisma.clienteFinal.findMany.mock.calls[0][0]).toMatchObject({ where: { companyId: 7, archivadoAt: null }, select: { id: true, nombre: true } });
+  });
+
   it('sin empresa no devuelve nada', async () => {
     const { servicio, prisma } = preparar();
     expect(await servicio.clientesDeServicio(null)).toEqual([]);
+    expect(await servicio.clientesComerciales(null)).toEqual([]);
     expect(prisma.serviceClient.findMany).not.toHaveBeenCalled();
+    expect(prisma.clienteFinal.findMany).not.toHaveBeenCalled();
   });
 });

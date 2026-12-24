@@ -125,7 +125,8 @@ export const SAT_FORMA_PAGO: Record<string, string> = {
 export function satFormaPagoLabel(clave: string | null | undefined): string {
   const raw = (clave ?? "").trim();
   if (!raw) return "—";
-  return SAT_FORMA_PAGO[raw.padStart(2, "0")] ?? raw;
+  // La base la guarda como «FP03»; el SAT, como «03».
+  return SAT_FORMA_PAGO[raw.replace(/^FP/i, "").padStart(2, "0")] ?? raw;
 }
 
 /** Catálogo `c_UsoCFDI` del SAT — para qué dijo el receptor que usaría la factura. */

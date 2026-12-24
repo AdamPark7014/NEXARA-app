@@ -128,8 +128,19 @@ export class AccountsController {
   @Patch('fiscal-periods/:id/reopen')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.ACCOUNTING_CLOSE_PERIOD] })
-  reopenPeriod(@Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
-    return this.service.reopenFiscalPeriod(+id, companyId);
+  async reopenPeriod(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    // Tampoco reabre en silencio: misma bitácora que workspace/cierres. Esta pantalla no pide el motivo, y así queda dicho.
+    await this.periodClose.reopenPeriod(
+      +id,
+      user.id,
+      { motivo: 'Reabierto desde la vista anterior de periodos, que no pide el motivo.' },
+      companyId,
+    );
+    return { id: +id, isClosed: false, closedAt: null, closedById: null };
   }
 
   @Get('reports/pdf')

@@ -140,8 +140,11 @@ export class CostosProyectoService {
     return { deProyecto, deCotizacion, internas };
   }
 
-  /** Lista para CEO y contadora: cuánto va costando cada proyecto y qué queda sin ligar. */
-  async lista(companyId: number | null, actor: ActorCostos, soloResumen = false) {
+  /**
+   * Lista para CEO y contadora: cuánto va costando cada proyecto y qué queda sin ligar.
+   * `paraReporte`: también los archivados y cancelados, y cuánto se presupuestó. Quien llama decide a quién se lo enseña.
+   */
+  async lista(companyId: number | null, actor: ActorCostos, soloResumen = false, opciones: { paraReporte?: boolean } = {}) {
     const veTodo = veTodoCostos(actor);
     const coordina = puedeLigarHoras(actor);
     if (!soloResumen && !veTodo) throw new ForbiddenException('Solo dirección y contabilidad ven los costos de todos');
@@ -156,7 +159,7 @@ export class CostosProyectoService {
       }),
       leerPaginasCostos((skip) => this.prisma.operationalProject.findMany({
         skip, take: 500,
-        where: { companyId: tenantId, deletedAt: null, archivadoAt: null, status: { not: 'CANCELLED' },
+        where: { companyId: tenantId, deletedAt: null, ...(opciones.paraReporte ? {} : { archivadoAt: null, status: { not: 'CANCELLED' as const } }),
           ...(!veTodo && !coordina ? { OR: [{ responsableId: actor.id! }, { vendorId: actor.id! }] } : {}),
         },
         select: {
@@ -201,6 +204,7 @@ export class CostosProyectoService {
         margenCotizado: ganancia ? margenCotizado : null,
         semaforoMargen: !ganancia || margenReal?.pct == null ? null : margenReal.pct < 0 ? 'rojo' : margenCotizado?.pct == null ? null : margenReal.pct >= margenCotizado.pct - 5 ? 'verde' : 'ambar',
         sobrecosto: cotizado != null && costo > cotizado,
+        ...(opciones.paraReporte ? { costoCotizado: cotizado == null ? null : redondear(cotizado) } : {}),
       };
     });
 

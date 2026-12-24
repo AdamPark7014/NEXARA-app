@@ -30,4 +30,12 @@ export class VigilanteHallazgosController {
     const usuarioId = Number.isInteger(Number(user?.id)) && Number(user.id) > 0 ? Number(user.id) : null;
     return this.hallazgos.descartar(id, usuarioId, dto.nota);
   }
+
+  @Post('hallazgos/:id/recuperar')
+  @HttpCode(200)
+  @RBAC({ permissions: [PERMISSIONS.CONSOLE_ADMIN] })
+  recuperar(@CurrentUser() user: any, @Param('id', ParseIntPipe) id: number) {
+    if (!esDePlataforma(user)) throw new ForbiddenException('Solo la plataforma recupera hallazgos del vigilante.');
+    return this.hallazgos.recuperar(id);
+  }
 }

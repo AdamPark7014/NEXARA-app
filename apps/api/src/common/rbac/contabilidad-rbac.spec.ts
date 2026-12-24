@@ -244,6 +244,22 @@ describe('Otros roles · el workspace contable les responde 403', () => {
     expect(permisos).not.toContain(PERMISSIONS.ACCOUNTING_VIEW);
   });
 
+  it('la portada de Contabilidad y «Deshacer» siguen la misma regla', () => {
+    for (const role of [...sinContabilidad, ROLES.ADMINISTRATIVO]) {
+      expect(puede(role, '/api/accounting/workspace/mesa/hoy')).toBe(false);
+      expect(puede(role, '/api/accounting/workspace/conciliacion/3/deshacer', 'POST')).toBe(false);
+      expect(puede(role, '/api/accounting/workspace/cierres/3/reabrir', 'POST')).toBe(false);
+    }
+    for (const role of [ROLES.CONTABILIDAD, ROLES.DIR_ADMIN]) {
+      expect(puede(role, '/api/accounting/workspace/mesa/hoy')).toBe(true);
+      expect(puede(role, '/api/accounting/workspace/conciliacion/3/deshacer', 'POST')).toBe(true);
+      expect(puede(role, '/api/accounting/workspace/cierres/3/reabrir', 'POST')).toBe(true);
+      expect(puede(role, '/api/accounting/invoices/payments/3/deshacer', 'POST')).toBe(true);
+    }
+    // Quien factura registra cobros: también deshace el que registró por error.
+    expect(puede(ROLES.ADMINISTRATIVO, '/api/accounting/invoices/payments/3/deshacer', 'POST')).toBe(true);
+  });
+
   it('RH ve prenómina por su lado, pero no el workspace contable', () => {
     expect(puede(ROLES.RH, '/erp/finance/prenomina')).toBe(true);
     expect(puede(ROLES.RH, '/api/accounting/workspace/dashboard')).toBe(false);

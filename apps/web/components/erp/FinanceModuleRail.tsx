@@ -13,14 +13,14 @@ import { canUserAccessPath } from "@/lib/user-access";
  * Solo enseña lo que la persona puede abrir: quien factura por su puesto no ve pólizas ni bancos.
  */
 const FINANCE_LINKS = [
-  { id: "hub", label: "Mesa contable", href: "/erp/contabilidad" },
+  { id: "hub", label: "Contabilidad", href: "/erp/contabilidad" },
   { id: "polizas", label: "Pólizas y cuentas", href: "/erp/contabilidad/polizas" },
   { id: "invoicing", label: "Facturación", href: "/erp/invoicing" },
   { id: "banking", label: "Bancos", href: "/erp/banking" },
   { id: "viatics", label: "Viáticos", href: "/erp/finance/viatics" },
   { id: "expenses", label: "Gastos", href: "/erp/finance/expenses" },
   { id: "payments", label: "Nómina", href: "/erp/finance/employee-payments", moduleId: "employee-payments" },
-  { id: "prenomina", label: "Pre-nómina", href: "/erp/finance/prenomina" },
+  { id: "prenomina", label: "Pre-nómina", href: "/erp/finance/prenomina", moduleId: "employee-payments" },
 ] as const;
 
 export default function FinanceModuleRail() {

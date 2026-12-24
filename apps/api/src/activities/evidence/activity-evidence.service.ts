@@ -59,9 +59,8 @@ import {
 import { MENSAJE_EVIDENCIA_COTIZACION, cotizacionYaEnviada } from '../../cotizaciones/actividad-de-cotizacion.js';
 import { leerRevisores } from '../../me/revision-evidencias.js';
 import { ETIQUETA_PRIORIDAD, etiquetaDe } from '../../common/excel/etiquetas.js';
+import { rutaDeArchivoSubido } from '../../common/archivo-subido.js';
 import { generarReporteHistorialEvidencias, type FilaDeHistorial } from './reporte-historial-evidencias-pdf.js';
-import fs from 'fs';
-import path from 'path';
 import { parseWorkDate, parseWorkDateEnd, workDayStart } from '../../common/time/workday.js';
 
 import { esDeEscritorio, tipoDeActividad } from '../tipos-actividad.js';
@@ -1695,53 +1694,6 @@ export class ActivityEvidenceService {
       return normalized ? `/uploads/${normalized}`.replace(/\/uploads\/+/, '/uploads/') : '';
     };
 
-    const resolveUploadPath = (fileUrl?: string | null) => {
-      if (!fileUrl) return null;
-      const raw = fileUrl.trim();
-      if (!raw) return null;
-
-      const sanitized = raw.replace(/\\+/g, '/').replace(/[?#].*$/, '').trim();
-      if (!sanitized) return null;
-
-      const resolveExisting = (relativePath: string) => {
-        const cleaned = relativePath.replace(/^\/+/, '');
-        const candidates = [
-          path.resolve(process.cwd(), 'uploads', cleaned),
-          path.resolve(process.cwd(), '..', 'uploads', cleaned),
-          path.resolve(process.cwd(), '..', '..', 'uploads', cleaned),
-          path.resolve(process.cwd(), 'apps', 'api', 'uploads', cleaned),
-          path.resolve(__dirname, '..', '..', '..', 'uploads', cleaned),
-          path.resolve(__dirname, '..', '..', '..', '..', 'uploads', cleaned),
-        ];
-
-        for (const candidate of candidates) {
-          try {
-            if (fs.existsSync(candidate)) return candidate;
-          } catch {
-            // Continue trying next candidate.
-          }
-        }
-        return null;
-      };
-
-      if (sanitized.startsWith('/uploads/')) return resolveExisting(sanitized.replace(/^\/uploads\//, ''));
-      if (sanitized.startsWith('/activities/')) return resolveExisting(sanitized.replace(/^\//, ''));
-      if (sanitized.startsWith('activities/')) return resolveExisting(sanitized);
-      if (sanitized.startsWith('/api/uploads/')) return resolveExisting(sanitized.replace(/^\/api\/uploads\//, ''));
-
-      if (/^https?:\/\//i.test(sanitized)) {
-        try {
-          const parsed = new URL(sanitized);
-          if (parsed.pathname.startsWith('/uploads/')) return resolveExisting(parsed.pathname.replace(/^\/uploads\//, ''));
-          if (parsed.pathname.startsWith('/activities/')) return resolveExisting(parsed.pathname.replace(/^\//, ''));
-        } catch {
-          return null;
-        }
-      }
-
-      return null;
-    };
-
     const approvedCount = evidences.filter((item) => item.reviewStatus === 'APPROVED').length;
     const rejectedCount = evidences.filter((item) => item.reviewStatus === 'REJECTED').length;
     const pendingCount = evidences.length - approvedCount - rejectedCount;
@@ -1762,7 +1714,7 @@ export class ActivityEvidenceService {
         .filter((medio) => Boolean(medio.url))
         .map(({ etiqueta, tipo, url }) => {
           const esPdf = tipo === 'pdf' || url.toLowerCase().endsWith('.pdf');
-          return { etiqueta, tipo: esPdf ? ('pdf' as const) : ('imagen' as const), ruta: esPdf ? null : resolveUploadPath(url) };
+          return { etiqueta, tipo: esPdf ? ('pdf' as const) : ('imagen' as const), ruta: esPdf ? null : rutaDeArchivoSubido(url) };
         });
       return {
         fecha: evidence.completedAt || evidence.updatedAt || evidence.createdAt || null,

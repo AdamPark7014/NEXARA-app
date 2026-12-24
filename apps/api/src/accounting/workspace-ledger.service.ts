@@ -938,6 +938,8 @@ export class AccountingWorkspaceLedgerService {
         { transactionDate: { gte: f.fromDay, lte: f.toDay } },
         { isDebit },
         sinConciliar,
+        // El que respalda un cobro o pago ya registrado sale en «Cobros» o «Pagos»: aquí contaría el dinero dos veces.
+        { vinculos: { none: { origen: 'PAGO' } } },
         { bankAccount: { is: { ...companyWhere(tenantId) } } },
       ];
 

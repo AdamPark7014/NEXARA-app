@@ -26,6 +26,7 @@ import { useUser } from "@/components/UserContext";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
+import { decidirAusencia } from "@/lib/ausencias-api";
 import { getHrSectionConfig } from "@/lib/section-views";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
@@ -112,11 +113,16 @@ type LeaveRequest = {
   startDate: string;
   endDate: string;
   days: number;
+  horaDesde?: string | null;
+  horaHasta?: string | null;
   reason?: string | null;
   rejectionReason?: string | null;
   createdAt: string;
   user?: { id: number; nombre: string; email?: string } | null;
   approvedBy?: { id: number; nombre: string } | null;
+  /** Lo dice la API: dirección decide todos; Recursos Humanos, todos menos el suyo. */
+  puedeDecidir?: boolean;
+  puedeRegresar?: boolean;
 };
 
 type PerformanceReview = {
@@ -524,8 +530,8 @@ export default function HrPage() {
     if (!user?.token) return;
     setBusyId(`leave-${leave.id}`);
     try {
-      const updated = await apiFetch(`hr/leaves/${leave.id}/approve`, user.token, { method: "PATCH" });
-      setLeaves((prev) => prev.map((l) => (l.id === leave.id ? { ...l, ...updated } : l)));
+      await decidirAusencia(user.token, leave.id, true);
+      await loadLeaves();
     } catch (e) {
       setActionErr(formatApiError(e, "No se pudo aprobar la solicitud."));
     } finally {
@@ -546,31 +552,28 @@ export default function HrPage() {
       peligro: true,
       fn: async (motivo) => {
         if (!user?.token) return;
-        const updated = await apiFetch(`hr/leaves/${leave.id}/regresar`, user.token, {
+        await apiFetch(`hr/leaves/${leave.id}/regresar`, user.token, {
           method: "POST",
           body: JSON.stringify({ motivo }),
         });
-        setLeaves((prev) => prev.map((l) => (l.id === leave.id ? { ...l, ...updated } : l)));
+        await loadLeaves();
       },
     });
   };
 
   const rejectLeave = (leave: LeaveRequest) => {
-    setConfirmState({
-      title: "Rechazar permiso",
-      message: `¿Rechazar la solicitud de ${leave.user?.nombre ?? "esta persona"}? Se le notificará como rechazada por Recursos Humanos.`,
-      confirmLabel: "Rechazar",
-      fn: async () => {
+    setActionErr(null);
+    setPedirRegreso({
+      titulo: "Rechazar permiso",
+      etiqueta: "Motivo",
+      descripcion: `Se le avisa a ${leave.user?.nombre ?? "esta persona"} con el motivo que escribas.`,
+      confirmar: "Rechazar",
+      minimo: 3,
+      peligro: true,
+      fn: async (motivo) => {
         if (!user?.token) return;
-        try {
-          const updated = await apiFetch(`hr/leaves/${leave.id}/reject`, user.token, {
-            method: "PATCH",
-            body: JSON.stringify({ rejectionReason: "Rechazada desde RRHH" }),
-          });
-          setLeaves((prev) => prev.map((l) => (l.id === leave.id ? { ...l, ...updated } : l)));
-        } catch (e) {
-          setActionErr(formatApiError(e, "No se pudo rechazar la solicitud."));
-        }
+        await decidirAusencia(user.token, leave.id, false, motivo);
+        await loadLeaves();
       },
     });
   };
@@ -788,24 +791,27 @@ export default function HrPage() {
       </div>
     ) },
     { key: "range", label: "Fechas", render: (l) => (
-      <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
-        {shortDate(l.startDate)} – {shortDate(l.endDate)}
-      </span>
+      <div style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
+        {l.startDate.slice(0, 10) === l.endDate.slice(0, 10) ? shortDate(l.startDate) : `${shortDate(l.startDate)} – ${shortDate(l.endDate)}`}
+        {l.horaDesde && l.horaHasta ? <div style={muted}>De {l.horaDesde} a {l.horaHasta}</div> : null}
+      </div>
     ), width: 210 },
-    { key: "days", label: "Días", render: (l) => <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{l.days}</strong>, width: 70, numeric: true, align: "right" },
+    { key: "days", label: "Días", render: (l) => l.horaDesde && l.horaHasta
+      ? <span style={muted}>Horas</span>
+      : <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{l.days}</strong>, width: 70, numeric: true, align: "right" },
     { key: "reason", label: "Motivo", render: (l) => l.reason ? <span style={{ fontSize: 13 }}>{l.reason}</span> : <span style={muted}>Sin motivo</span> },
-    { key: "status", label: "Estado", width: 250, render: (l) => (
+    { key: "status", label: "Estado", width: 300, render: (l) => (
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <Tag size="sm" dot variant={l.status === "APPROVED" ? "positive" : l.status === "REJECTED" ? "danger" : l.status === "CANCELLED" ? "neutral" : "warning"}>
           {LEAVE_STATUS_LABEL[l.status] ?? "Sin estado"}
         </Tag>
-        {l.status === "PENDING" && cfg.canEdit && (
+        {l.puedeDecidir && (
           <>
             <Button size="sm" variant="primary" loading={busyId === `leave-${l.id}`} onClick={() => void approveLeave(l)}>Aprobar</Button>
             <Button size="sm" variant="ghost" onClick={() => rejectLeave(l)}>Rechazar</Button>
           </>
         )}
-        {(l.status === "APPROVED" || l.status === "REJECTED") && cfg.canEdit && (
+        {l.puedeRegresar && (
           <Button size="sm" variant="ghost" onClick={() => regresarLeave(l)}>Regresar</Button>
         )}
       </div>

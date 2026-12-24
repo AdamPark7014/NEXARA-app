@@ -6,6 +6,8 @@ import { Alert, Badge, Button, ButtonLink, LinkButton, SkeletonRows } from "@/co
 import Corregir from "@/components/correcciones/Corregir";
 import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import { Ico } from "@/components/cotizaciones/iconos";
+import { useUser } from "@/components/UserContext";
+import { enlaceSiPuede } from "@/lib/user-access";
 import { NOMBRE_TIPO, ligaDe, obtenerDocumento, type DocumentoFicha } from "@/lib/documentos-api";
 import { formatApiError } from "@/lib/erp-api";
 import Hoja, { fechaDeHoja } from "./Hoja";
@@ -81,8 +83,9 @@ export default function FichaDocumento({
   const emitido = d.estado === "EMITIDO";
   const acceso = d.acceso;
   const otro = `/erp/documentos/nuevo?desde=${d.id}`;
+  const { user } = useUser();
   const liga = d.proyecto
-    ? `/erp/proyectos/${d.proyecto.id}`
+    ? enlaceSiPuede(user, `/erp/proyectos/${d.proyecto.id}`)
     : d.clienteFinal
       ? `/erp/operativo?area=comercial&vista=clientes&cliente=${d.clienteFinal.id}`
       : null;

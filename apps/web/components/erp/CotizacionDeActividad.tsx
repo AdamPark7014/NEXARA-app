@@ -96,9 +96,13 @@ export default function CotizacionDeActividad({
       <div className={s.caja}>
         <p className={s.texto}>
           Cotización{" "}
-          <Link href={conRegreso(`/erp/cotizaciones/${cotizacion.id}`, aqui())} className={s.liga}>
-            {cotizacion.quoteNumber}
-          </Link>{" "}
+          {puedeCotizar ? (
+            <Link href={conRegreso(`/erp/cotizaciones/${cotizacion.id}`, aqui())} className={s.liga}>
+              {cotizacion.quoteNumber}
+            </Link>
+          ) : (
+            cotizacion.quoteNumber
+          )}{" "}
           · {estadoEnEspanol(cotizacion.status)}
           {cotizacion.total != null ? ` · ${formatoMoneda(Number(cotizacion.total))}` : ""}
           <br />

@@ -37,7 +37,9 @@ export type ClaveDecision =
   | "ordenesCompra"
   | "motivos"
   | "evidencias"
-  | "cargos";
+  | "cargos"
+  | "correcciones"
+  | "incidencias";
 
 export type RutaDecision = { metodo: "PATCH" | "POST"; ruta: string; cuerpo?: Record<string, unknown>; campoMotivo?: string };
 export type ComoSeDecide = { aprobar: RutaDecision; rechazar: RutaDecision };
@@ -134,5 +136,5 @@ export async function decidir(
 export const MODELOS_DE_DECISION: ReadonlySet<string> = new Set([
   "Viatico", "Expense", "VehicleControl", "ToolRequest", "ToolRenewal", "Cotizacion", "CotizacionParticipante", "Fine", "WorkflowApproval",
   "SolicitudAprobacionRh", "UserDeactivationRequest", "ActivityPeerRequest", "PurchaseRequisition", "MotivoAviso", "CargoPorPerdida",
-  "ActivityEvidence",
+  "ActivityEvidence", "SolicitudCorreccion", "IncidenciaPersonal",
 ]);

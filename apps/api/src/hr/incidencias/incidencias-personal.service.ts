@@ -3,14 +3,17 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PLATFORM_OWNER_EMAIL } from '../../common/platform-accounts.js';
 import { esDireccion } from '../../users/user-creation-policy.js';
-import { ROLES } from '../../common/rbac/roles.v2.js';
-import { domingoDe, lunesDe } from '../../employee-payments/control-nomina.js';
+import { lunesDe } from '../../employee-payments/control-nomina.js';
 import type { TipoIncidenciaPersonal } from '@prisma/client';
+import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service.js';
+import { descontar, semanaAbierta } from './incidencias-nomina.js';
+import { APLICABLES_A_NOMINA, PRIVADAS, papelEnIncidencias } from './incidencias-reglas.js';
 
 type Sesion = { id?: number | string | null; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
 
@@ -19,14 +22,15 @@ const TIPOS: ReadonlySet<string> = new Set([
   'INCAPACIDAD', 'VACACIONES', 'HORAS_EXTRA', 'BONO', 'DESCUENTO', 'PRESTAMO', 'OTRO',
 ]);
 
-const APLICABLES = new Set(['DESCUENTO', 'FALTA_INJUSTIFICADA', 'PRESTAMO']);
-
 const sinAcentos = (v: string) =>
   String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 
 @Injectable()
 export class IncidenciasPersonalService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly avisos?: NotificationHierarchyService,
+  ) {}
 
   private async actor(sesion: Sesion, companyId: number) {
     if (!Number.isSafeInteger(companyId) || companyId <= 0) throw new ForbiddenException('Selecciona una empresa válida.');
@@ -41,7 +45,7 @@ export class IncidenciasPersonalService {
   }
 
   private puedeEscribir(actor: { email: string | null; roleKey: string | null; isSuperAdmin?: boolean }) {
-    if (esDireccion(actor, PLATFORM_OWNER_EMAIL) || actor.roleKey === ROLES.RH) return true;
+    if (papelEnIncidencias(actor)) return true;
     throw new ForbiddenException('Solo RH o dirección registran incidencias.');
   }
 
@@ -69,7 +73,7 @@ export class IncidenciasPersonalService {
     if (filtros.userId) where.userId = filtros.userId;
     if (filtros.tipo && TIPOS.has(filtros.tipo)) where.tipo = filtros.tipo;
 
-    const esStaff = esDireccion(actor, PLATFORM_OWNER_EMAIL) || actor.roleKey === ROLES.RH;
+    const esStaff = Boolean(papelEnIncidencias(actor));
     if (!esStaff) {
       const gente = await this.prisma.user.findMany({
         where: { managerId: actor.id, companyMemberships: { some: { companyId } } },
@@ -77,6 +81,7 @@ export class IncidenciasPersonalService {
       });
       const permitidos = [actor.id, ...gente.map((g) => g.id)];
       where.userId = { in: filtros.userId ? permitidos.filter((id) => id === filtros.userId) : permitidos };
+      where.OR = [{ userId: actor.id }, { tipo: { notIn: [...PRIVADAS] } }];
     }
 
     return this.prisma.incidenciaPersonal.findMany({
@@ -148,6 +153,8 @@ export class IncidenciasPersonalService {
         justificanteUrl: String(body.justificanteUrl ?? '').trim() || null,
         semanaNomina,
         creadoPorId: actor.id,
+        // Lo que RH captura ya es su decisión, salvo que pida dejarla por decidir (p. ej. para oír antes a la persona).
+        ...(body.porDecidir === true ? {} : { decision: 'SOLO_REGISTRO', decididaPorId: actor.id, decididaAt: new Date() }),
       },
     });
   }
@@ -162,6 +169,19 @@ export class IncidenciasPersonalService {
     if (row.estado === 'CANCELADA') throw new BadRequestException('Está cancelada.');
 
     const data: any = {};
+    // Solo se corrige de qué día o de qué tipo es lo que se capturó a mano y no tiene medida; lo que llegó solo sale de los registros.
+    if (body.tipo != null || body.fecha != null) {
+      if (row.origen !== 'RH' || (row.decision != null && row.decision !== 'SOLO_REGISTRO')) throw new BadRequestException('El día y el tipo de esta incidencia no se cambian.');
+      if (body.tipo != null) {
+        data.tipo = String(body.tipo).trim().toUpperCase();
+        if (!TIPOS.has(data.tipo)) throw new BadRequestException('Tipo de incidencia no válido.');
+      }
+      if (body.fecha != null) {
+        const fecha = this.fechaValida(String(body.fecha).trim());
+        data.fecha = new Date(`${fecha}T12:00:00.000Z`);
+        data.semanaNomina = lunesDe(fecha);
+      }
+    }
     if (body.concepto != null) {
       data.concepto = String(body.concepto).trim();
       if (data.concepto.length < 2 || data.concepto.length > 200) throw new BadRequestException('El concepto debe tener entre 2 y 200 caracteres.');
@@ -170,7 +190,17 @@ export class IncidenciasPersonalService {
     if (body.monto !== undefined) data.monto = this.numero(body.monto);
     if (body.autorizadoPorId !== undefined) data.autorizadoPorId = body.autorizadoPorId ? Number(body.autorizadoPorId) : null;
     if (body.justificanteUrl !== undefined) data.justificanteUrl = String(body.justificanteUrl ?? '').trim() || null;
-    if (body.estado === 'CANCELADA') data.estado = 'CANCELADA';
+    if (body.estado === 'CANCELADA') {
+      if (row.medidaId) {
+        const anulada = await this.prisma.medidaDisciplinaria.updateMany({ where: { id: row.medidaId, companyId, estado: { in: ['BORRADOR', 'ANULADA'] } }, data: { estado: 'ANULADA' } });
+        if (anulada.count !== 1) throw new BadRequestException('Ya se le notificó la llamada de atención. Anúlala primero en «Medidas».');
+      }
+      Object.assign(data, {
+        estado: 'CANCELADA', decision: 'SIN_EFECTO', decisionNota: String(body.motivo ?? '').trim().slice(0, 500) || row.decisionNota,
+        decididaPorId: actor.id, decididaAt: new Date(), direccion: null, medidaId: null,
+      });
+      void this.avisos?.decisionTomada('IncidenciaPersonal', id, companyId);
+    }
     return this.prisma.incidenciaPersonal.update({ where: { id, companyId, estado: 'REGISTRADA' }, data });
   }
 
@@ -178,30 +208,24 @@ export class IncidenciasPersonalService {
     const actor = await this.actor(sesion, companyId);
     this.puedeEscribir(actor);
     // Auditoría 19-12: pasar descuentos, faltas y préstamos a la nómina mueve dinero; lo autoriza dirección.
-    if (!esDireccion(actor, PLATFORM_OWNER_EMAIL)) {
+    if (papelEnIncidencias(actor) !== 'DIRECCION') {
       throw new ForbiddenException('Pasar descuentos a la nómina lo autoriza dirección.');
     }
     const lunes = lunesDe(this.fechaValida(String(semana ?? '').trim()));
     return this.prisma.$transaction(async (tx) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(lunes)) throw new BadRequestException('Semana inválida.');
 
-      const nomina = await tx.nominaSemana.upsert({
-        create: { companyId, inicio: new Date(`${lunes}T12:00:00.000Z`), fin: new Date(`${domingoDe(lunes)}T12:00:00.000Z`) },
-        update: {},
-        where: { companyId_inicio: { companyId, inicio: new Date(`${lunes}T12:00:00.000Z`) } },
-      });
-      const abierta = await tx.nominaSemana.updateMany({ where: { id: nomina.id, companyId, estado: { not: 'CERRADA' } }, data: { fin: nomina.fin } });
-      if (abierta.count !== 1) {
-        throw new BadRequestException('La semana de nómina está cerrada; no se puede aplicar.');
-      }
-      const semanaId = nomina.id;
+      const semanaId = await semanaAbierta(tx, companyId, lunes);
+      if (!semanaId) throw new BadRequestException('La semana de nómina está cerrada; no se puede aplicar.');
 
       const filas = await tx.incidenciaPersonal.findMany({
         where: {
           companyId,
           semanaNomina: lunes,
           estado: 'REGISTRADA',
-          tipo: { in: [...APLICABLES] as TipoIncidenciaPersonal[] },
+          // La que dirección regresó, o la que nadie ha decidido, no entra con las demás de la semana.
+          decision: 'SOLO_REGISTRO',
+          tipo: { in: [...APLICABLES_A_NOMINA] as TipoIncidenciaPersonal[] },
           monto: { not: null },
         },
       });
@@ -215,21 +239,12 @@ export class IncidenciasPersonalService {
           where: { id: f.id, companyId, estado: 'REGISTRADA', nominaDescuentoId: null, updatedAt: f.updatedAt }, data: { estado: 'APLICADA' },
         });
         if (reclamada.count !== 1) continue;
-        const desc = await tx.nominaDescuento.create({
-          data: {
-            semanaId,
-            companyId,
-            userId: f.userId,
-            concepto: f.concepto,
-            monto,
-            sugerido: false,
-            fecha: f.fecha,
-            creadoPorId: actor.id,
-          },
+        const nominaDescuentoId = await descontar(tx, {
+          companyId, semanaId, userId: f.userId, dia: f.fecha.toISOString().slice(0, 10), esFalta: f.tipo === 'FALTA_INJUSTIFICADA', concepto: f.concepto, monto, actorId: actor.id,
         });
         await tx.incidenciaPersonal.update({
           where: { id: f.id, companyId },
-          data: { estado: 'APLICADA', nominaDescuentoId: desc.id },
+          data: { estado: 'APLICADA', nominaDescuentoId },
         });
         aplicadas += 1;
       }
@@ -328,6 +343,9 @@ export class IncidenciasPersonalService {
           monto: Number.isFinite(monto as number) ? monto : null,
           semanaNomina: lunesDe(fecha),
           creadoPorId: actor.id,
+          decision: 'SOLO_REGISTRO',
+          decididaPorId: actor.id,
+          decididaAt: new Date(),
         },
       });
       creadas.push(created);

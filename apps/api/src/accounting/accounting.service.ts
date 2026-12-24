@@ -615,6 +615,11 @@ export class AccountingService {
     await this.resolveOpenFiscalPeriodId(date, null, companyId);
   }
 
+  /** Lo mismo, para los servicios de al lado que mueven dinero ya registrado (`pagos/deshacer-pago.service.ts`). */
+  exigirPeriodoAbierto(fecha: Date, companyId?: number | null) {
+    return this.assertDateNotInClosedPeriod(fecha, companyId);
+  }
+
   // ── Journal Entries ───────────────────────────────────────────────
   private generateEntryNumber(companyId: number): Promise<string> {
     return this.folio.next('JOURNAL_ENTRY', companyId);
@@ -2987,6 +2992,15 @@ export class AccountingService {
     return this.prisma.bankAccount.findMany({
       where: { isActive: true, ...companyWhere(tenantId) },
       orderBy: { name: 'asc' },
+    });
+  }
+
+  /** Lo mínimo para elegir la cuenta de un cobro: ni saldo, ni número, ni CLABE. */
+  async cuentasDeCobro(companyId?: number | null) {
+    return this.prisma.bankAccount.findMany({
+      where: { isActive: true, ...companyWhere(requireCompanyId(companyId)) },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, bankName: true, currency: true },
     });
   }
 

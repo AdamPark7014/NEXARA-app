@@ -5,12 +5,16 @@
  * traen horas sin tener proyecto y cuánta mano de obra sigue sin ligar. Contrato: `/api/costos/proyectos`.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import BusinessCenterOutlinedIcon from "@mui/icons-material/BusinessCenterOutlined";
+import EngineeringOutlinedIcon from "@mui/icons-material/EngineeringOutlined";
+import PercentRoundedIcon from "@mui/icons-material/PercentRounded";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import { useUser } from "@/components/UserContext";
-import { ButtonLink, EmptyState } from "@/components/base";
-import { Aviso } from "@/components/mesa-contable/piezas";
-import { Banda, CostosSinRespuesta, Kpi, c, useAccesoCostos } from "@/components/costos/piezas";
+import { Alert, ButtonLink, EmptyState, LinkButton, SkeletonRows, Stat, StatRow } from "@/components/base";
+import { CostosSinRespuesta, PaginaCostos, c, useAccesoCostos } from "@/components/costos/piezas";
 import { formatApiError } from "@/lib/erp-api";
+import { puedeEntrarAModulo } from "@/lib/user-access";
 import {
   getListaProyectos,
   horas,
@@ -21,55 +25,74 @@ import {
 } from "@/lib/costos";
 
 export default function CostosPorProyecto() {
-  const { token } = useUser();
+  const { token, user } = useUser();
+  const verProyectos = puedeEntrarAModulo(user, "erp-proyectos");
   const acceso = useAccesoCostos(token);
   const [datos, setDatos] = useState<ListaProyectos | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const cargar = useCallback(async () => {
+    if (!token) return;
+    setError(null);
+    try {
+      setDatos(await getListaProyectos(token));
+    } catch (e) {
+      setError(formatApiError(e, "No se pudieron leer los costos."));
+    }
+  }, [token]);
   useEffect(() => {
-    if (!token || !acceso?.veTodo) return;
-    getListaProyectos(token)
-      .then(setDatos)
-      .catch((e) => setError(formatApiError(e, "No se pudieron leer los costos.")));
-  }, [token, acceso?.veTodo]);
+    if (acceso?.veTodo) void cargar();
+  }, [acceso?.veTodo, cargar]);
 
-  if (acceso?.sinRespuesta) return <CostosSinRespuesta acceso={acceso} titulo="Por proyecto" />;
+  if (acceso?.sinRespuesta) return <CostosSinRespuesta acceso={acceso} titulo="Costos por proyecto" />;
 
   if (acceso && !acceso.veTodo) {
     return (
-      <div className={c.page}>
-        <Banda acceso={acceso} titulo="Por proyecto" />
-        <EmptyState title="Esta vista es de dirección y contabilidad" description="Los costos de tus proyectos están en la pestaña Costos de cada uno." />
-      </div>
+      <PaginaCostos acceso={acceso} titulo="Costos por proyecto">
+        <EmptyState
+          tone="neutral"
+          title="Esta vista es de dirección y contabilidad"
+          description="Los costos de tus proyectos están en la pestaña Costos de cada uno."
+        />
+      </PaginaCostos>
     );
   }
 
   const mo = datos?.manoDeObra;
   const pctSinLigar = mo && mo.importe > 0 ? Math.round((mo.importeSinLigar / mo.importe) * 1000) / 10 : null;
 
+  const cargando = !mo && !error;
+  const mucho = Boolean(pctSinLigar && pctSinLigar > 20);
   return (
-    <div className={c.page}>
-      <Banda
-        acceso={acceso}
-        titulo="Por proyecto"
-        subtitulo="El libro se calcula de noche con lo que la operación registra. No cambia nómina, facturas ni pólizas."
-      >
-        <div className={c.kpis}>
-          <Kpi cifra={pesos(mo?.importe)} texto={`Mano de obra real · ${horas(mo?.horas)}`} />
-          <Kpi cifra={pesos(mo?.importeSinLigar)} texto={`Sin ligar a nada · ${horas(mo?.horasSinLigar)}`} tono={pctSinLigar && pctSinLigar > 20 ? "mal" : "ok"} />
-          <Kpi cifra={pesos(mo?.importeInterno)} texto={`Trabajo interno · ${horas(mo?.horasInternas)}`} />
-          <Kpi cifra={pct(pctSinLigar)} texto="De la mano de obra sigue sin ligar" tono={pctSinLigar && pctSinLigar > 20 ? "mal" : "ok"} />
-        </div>
-      </Banda>
-
-      {error ? <Aviso tono="danger" role="alert">{error}</Aviso> : null}
-
-      <section className={c.card} aria-label="Proyectos">
-        <h2 className={c.cardTitle}>Proyectos</h2>
-        <p className={c.hint}>Consulta venta, costo real y margen en el listado único de Proyectos.</p>
-        <ButtonLink href="/erp/proyectos" variant="secondary">Ver proyectos y margen real</ButtonLink>
-      </section>
-
+    <PaginaCostos
+      acceso={acceso}
+      titulo="Costos por proyecto"
+      subtitulo="Se calculan de noche con lo que la operación registra. No cambian nómina, facturas ni pólizas."
+      acciones={verProyectos ? <ButtonLink href="/erp/proyectos">Ver proyectos y margen real</ButtonLink> : null}
+      cifras={
+        <StatRow cols={4} ariaLabel="Mano de obra">
+          <Stat label={`mano de obra real · ${horas(mo?.horas)}`} value={pesos(mo?.importe)} loading={cargando} icon={<EngineeringOutlinedIcon />} iconTone="info" />
+          <Stat
+            label={`sin ligar a nada · ${horas(mo?.horasSinLigar)}`}
+            value={pesos(mo?.importeSinLigar)}
+            loading={cargando}
+            icon={<WarningAmberRoundedIcon />}
+            iconTone={mucho ? "danger" : "success"}
+            href="/erp/costos?periodo=todo"
+          />
+          <Stat label={`trabajo interno · ${horas(mo?.horasInternas)}`} value={pesos(mo?.importeInterno)} loading={cargando} icon={<BusinessCenterOutlinedIcon />} iconTone="violet" />
+          <Stat label="de la mano de obra sigue sin ligar" value={pct(pctSinLigar)} loading={cargando} icon={<PercentRoundedIcon />} iconTone={mucho ? "danger" : "success"} />
+        </StatRow>
+      }
+      aviso={
+        error ? (
+          <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+            {error}
+          </Alert>
+        ) : null
+      }
+    >
+      {cargando ? <SkeletonRows rows={4} label="Cargando costos" /> : null}
       {datos?.cotizacionesSinProyecto.length ? (
         <section className={`${c.card} ${c.scroll}`} aria-label="Cotizaciones con horas y sin proyecto">
           <h2 className={c.cardTitle}>Cotizaciones con horas y sin proyecto</h2>
@@ -100,7 +123,13 @@ export default function CostosPorProyecto() {
           </table>
           <p className={c.hint}>Lo gastado en la cotización pasa solo al proyecto que nazca de ella. Si no se gana, es costo de venta.</p>
         </section>
+      ) : datos ? (
+        <EmptyState
+          tone="success"
+          title="Ninguna cotización con horas se quedó sin proyecto"
+          description="Lo que cuesta cada proyecto está en su pestaña Costos y en el listado de Proyectos."
+        />
       ) : null}
-    </div>
+    </PaginaCostos>
   );
 }

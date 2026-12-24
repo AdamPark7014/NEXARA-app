@@ -7,7 +7,7 @@ import s from "./PestanasPersonas.module.css";
 
 /**
  * Fusiones de Personas (Adam, 11-12-2026): «Usuarios + Plantilla RH + Perfiles» es un solo lugar y
- * «Bitácora de incidencias + Multas y sanciones» es otro. Cada página conserva lo suyo; estas
+ * «Incidencias y sanciones» es otro, con las multas de antes al lado. Cada página conserva lo suyo; estas
  * pestañas las unen y solo muestran lo que la persona puede abrir.
  */
 export type GrupoPersonas = "usuarios" | "incidencias";
@@ -18,8 +18,8 @@ export const PESTANAS: Record<GrupoPersonas, { id: string; modulo: string; etiqu
     { id: "plantilla", modulo: "hr", etiqueta: "Plantilla y expedientes", href: "/erp/hr" },
   ],
   incidencias: [
-    { id: "bitacora", modulo: "hr", etiqueta: "Bitácora de incidencias", href: "/erp/hr/incidencias" },
-    { id: "sanciones", modulo: "fines", etiqueta: "Multas y sanciones", href: "/erp/hr/fines" },
+    { id: "incidencias", modulo: "fines", etiqueta: "Incidencias", href: "/erp/hr/incidencias" },
+    { id: "sanciones", modulo: "fines", etiqueta: "Multas de antes", href: "/erp/hr/fines" },
   ],
 };
 

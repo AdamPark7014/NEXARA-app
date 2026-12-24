@@ -48,6 +48,30 @@ describe('autorización del panel de contabilidad', () => {
   });
 });
 
+describe('cuánto se paga al personal', () => {
+  const panel = {
+    prenominaDraftTotal: 48000,
+    alerts: [{ id: 'prenomina-draft' }, { id: 'vencidas' }],
+  };
+  const pedir = (user: object, politica = true) =>
+    new AccountingWorkspaceController(
+      { getWorkspaceDashboard: async () => panel } as any,
+      { puedeUsar: async () => politica } as any,
+    ).dashboard(undefined, undefined, 7, user as any) as Promise<typeof panel>;
+
+  it('no llega a quien no abre Nómina: ni la cifra ni el aviso', async () => {
+    const res = await pedir({ id: 4, roleKey: 'coord_admin', permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] });
+    expect(res.prenominaDraftTotal).toBe(0);
+    expect(res.alerts.map((a) => a.id)).toEqual(['vencidas']);
+  });
+
+  it('a dirección sí, salvo que la empresa tenga Nómina apagada', async () => {
+    const direccion = { id: 1, roleKey: 'ceo', permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] };
+    expect((await pedir(direccion)).prenominaDraftTotal).toBe(48000);
+    expect((await pedir(direccion, false)).prenominaDraftTotal).toBe(0);
+  });
+});
+
 describe('contrato de getWorkspaceDashboard', () => {
   it('el método existe en AccountingService', () => {
     expect(typeof AccountingService.prototype.getWorkspaceDashboard).toBe('function');

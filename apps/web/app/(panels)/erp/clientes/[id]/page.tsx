@@ -72,7 +72,7 @@ import {
 } from "@/lib/ops-operational-api";
 import { etiquetaEstado, formatoFecha, listarProyectos, situacionClientesDeProyecto, type ProyectoFila } from "@/lib/proyectos-api";
 import { casaDeLaFicha, leerSituaciones, situacionDe, type SituacionCliente } from "@/lib/clientes-de-proyecto";
-import { canUserAccessPath } from "@/lib/user-access";
+import { canUserAccessPath, enlaceSiPuede } from "@/lib/user-access";
 import { avisoAlDesactivarProyecto, avisoAlEliminarProyecto } from "@/lib/avisos-proyecto";
 import { nombreSector } from "../sectores";
 import { TiposCliente } from "../_componentes/TiposCliente";
@@ -574,9 +574,13 @@ export default function ClienteDetallePage() {
                   <AccountTreeOutlinedIcon fontSize="inherit" />
                 </span>
                 <div className={styles.proyectoTexto}>
-                  <Link href={conRegreso(`/erp/proyectos/${p.id}`, casa.ficha(client.id))} className={styles.proyectoNombre}>
-                    {p.title}
-                  </Link>
+                  {enlaceSiPuede(user, `/erp/proyectos/${p.id}`) ? (
+                    <Link href={conRegreso(`/erp/proyectos/${p.id}`, casa.ficha(client.id))} className={styles.proyectoNombre}>
+                      {p.title}
+                    </Link>
+                  ) : (
+                    <span className={styles.proyectoNombre}>{p.title}</span>
+                  )}
                   <span className={styles.proyectoSub}>
                     <span>{plazo ?? "Sin fechas"}</span>
                     {p.responsable?.nombre ? <span>Responsable: {p.responsable.nombre}</span> : null}

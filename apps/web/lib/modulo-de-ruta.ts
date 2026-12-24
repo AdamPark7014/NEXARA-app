@@ -19,11 +19,19 @@ function urlsDeModulos(): ReadonlyArray<{ url: string; id: ModuleId }> {
   return tabla;
 }
 
+/** Pantallas que cuelgan de un módulo aunque su dirección no lo diga: las multas de antes, las hojas y lo propio. */
+const DE_OTRO_MODULO: ReadonlyArray<{ url: string; id: ModuleId }> = [
+  { url: "/erp/hr/fines", id: "fines" },
+  { url: "/erp/hr/medidas", id: "fines" },
+  { url: "/erp/hr/cargos-perdida", id: "fines" },
+  { url: "/erp/mis-incidencias", id: "fines" },
+];
+
 export function moduloDeRuta(pathname: string | null | undefined): ModuleId | null {
   if (!pathname) return null;
   const ruta = pathname.split("?")[0]!.replace(/\/+$/, "") || "/";
   let mejor: { url: string; id: ModuleId } | null = null;
-  for (const m of urlsDeModulos()) {
+  for (const m of [...urlsDeModulos(), ...DE_OTRO_MODULO]) {
     const coincide = ruta === m.url || ruta.startsWith(`${m.url}/`);
     if (coincide && (mejor === null || m.url.length > mejor.url.length)) mejor = m;
   }

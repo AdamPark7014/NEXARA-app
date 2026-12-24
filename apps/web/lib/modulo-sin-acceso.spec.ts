@@ -12,6 +12,12 @@ describe("módulo sin acceso por la dirección", () => {
     expect(moduloDeRuta("/erp/almacen")?.id).toBe("erp-almacen");
   });
 
+  it("la pre-nómina es parte de Nómina: quien no lleva Nómina tampoco la abre por la dirección", () => {
+    expect(moduloDeRuta("/erp/finance/prenomina")?.id).toBe("employee-payments");
+    expect(moduloSinAcceso("/erp/hr/prenomina", ["employee-payments"])?.label).toBe("Nómina");
+    expect(moduloSinAcceso("/erp/hr/prenomina", ["hr"])).toBeNull();
+  });
+
   it("solo bloquea lo que la API ocultó", () => {
     expect(moduloSinAcceso("/erp/finance/expenses", ["expenses-admin"])?.label).toBe("Gastos");
     expect(moduloSinAcceso("/erp/finance/expenses", ["employee-payments"])).toBeNull();

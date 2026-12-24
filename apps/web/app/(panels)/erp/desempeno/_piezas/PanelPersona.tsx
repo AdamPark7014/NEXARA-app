@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { Alert, Avatar, Button, ButtonLink, SkeletonRows } from "@/components/base";
+import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { RUTA_INCIDENCIAS, RUTA_MIS_INCIDENCIAS } from "@/lib/incidencias-rh";
+import { puedeEntrarAModulo } from "@/lib/user-access";
 import { columnasDelPeriodo, fetchDetalle, type Detalle, type Fila, type Periodo } from "@/lib/desempeno-ranking";
 import HablarCon from "./HablarCon";
 import QueBajo from "./QueBajo";
@@ -29,6 +33,7 @@ export default function PanelPersona({
 }) {
   const id = fila.persona.id;
   const { desde, hasta } = rango;
+  const { user } = useUser();
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
@@ -99,6 +104,12 @@ export default function PanelPersona({
           />
           {detalle.veDetalle ? <QueBajo detalle={detalle} titulo={`Qué ${mio ? "te" : "le"} bajó ${periodo === "semana" ? "la semana" : "el mes"}`} /> : null}
           {detalle.lectura ? <p className={s.lectura}>{detalle.lectura}</p> : null}
+          {/* Quien las decide va al módulo; quien solo lleva gente consulta lo que se les registró. */}
+          {mio || !detalle.veDetalle ? null : (
+            <Link className={s.aparte} href={puedeEntrarAModulo(user as never, "fines") ? RUTA_INCIDENCIAS : `${RUTA_MIS_INCIDENCIAS}?de=equipo`}>
+              Ver incidencias
+            </Link>
+          )}
         </>
       ) : null}
 

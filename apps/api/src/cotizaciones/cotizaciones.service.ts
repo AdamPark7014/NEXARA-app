@@ -148,10 +148,10 @@ import {
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /** Lo que hace falta de una partida para medir su margen. */
-const SELECT_PARTIDA_MARGEN = { unitPrice: true, unitCost: true, qty: true, discount: true, marginPercent: true } as const;
+export const SELECT_PARTIDA_MARGEN = { unitPrice: true, unitCost: true, qty: true, discount: true, marginPercent: true } as const;
 
 /** El proyecto, cliente de servicio o cliente final donde quedó. */
-function aDondeSeMando(quote: any): { tipo: 'PROYECTO' | 'SERVICIO' | 'OPERATIVO'; id: number; nombre: string } | null {
+export function aDondeSeMando(quote: any): { tipo: 'PROYECTO' | 'SERVICIO' | 'OPERATIVO'; id: number; nombre: string } | null {
   if (quote.servicioCliente) return { tipo: 'SERVICIO', id: quote.servicioCliente.id, nombre: quote.servicioCliente.nombre };
   if (quote.clienteFinal) return { tipo: 'OPERATIVO', id: quote.clienteFinal.id, nombre: quote.clienteFinal.nombre };
   const proyecto = quote.proyecto ?? quote.proyectos?.[0] ?? null;

@@ -4,6 +4,7 @@ import { ExpensesController } from '../expenses/expenses.controller.js';
 import { ControlNominaController } from '../employee-payments/control-nomina.controller.js';
 import { UsersController } from '../users/users.controller.js';
 import { FinesController } from '../fines/fines.controller.js';
+import { IncidenciasPersonalController } from '../hr/incidencias/incidencias-personal.controller.js';
 import { InvoicesController } from '../accounting/invoices.controller.js';
 import { ProyectosProfesionalController } from '../projects/proyectos-profesional.controller.js';
 import { GestionViaticosController } from '../gestion-viaticos/gestion-viaticos.controller.js';
@@ -24,6 +25,7 @@ const CONTROLADORES: Record<string, any> = {
   ControlNominaController,
   UsersController,
   FinesController,
+  IncidenciasPersonalController,
   InvoicesController,
   ProyectosProfesionalController,
   GestionViaticosController,
@@ -56,7 +58,8 @@ describe('lectura por módulo: el menú solo enseña lo que se puede leer', () =
   });
 
   it.each(LECTURA_POR_MODULO.map((l) => [l.pagina, l] as const))('%s abre claves de menú', (_p, l) => {
-    expect(clavesDePagina(l.pagina).web.length > 0 || Boolean(l.seccion)).toBe(true);
+    // Un renglón puede ser solo de la web o solo de las apps, cuando abren pantallas distintas.
+    expect(l.web.length + l.app.length > 0 || Boolean(l.seccion)).toBe(true);
     // Cada clave existe en lo que la ruta de esa página abre: no se esconde un módulo que no es suyo.
     const abre = deriveModuleKeysFromPaths([l.pagina]);
     for (const k of l.web) expect(abre.webModuleIds).toContain(k);
@@ -86,6 +89,13 @@ describe('lectura por módulo: el menú solo enseña lo que se puede leer', () =
     const ca = menuDe(ROLES.COORD_ADMIN).web;
     for (const m of ['hr', 'fines', 'employee-payments']) expect(ca).not.toContain(m);
     expect(ca).toContain('gestion-viaticos');
+  });
+
+  it('«Incidencias y sanciones» en la web es de quien las decide; el supervisor general ve las de su gente en otra pantalla', () => {
+    const l = LECTURA_POR_MODULO.find((x) => x.pagina === '/erp/hr/incidencias')!;
+    const abre = (rol: RoleKey) => puedeLeer(l, { roleKey: rol, permisos: permisosDe(rol), isSuperAdmin: false });
+    for (const rol of [ROLES.RH, ROLES.CEO, ROLES.DIR_ADMIN]) expect({ rol, abre: abre(rol) }).toEqual({ rol, abre: true });
+    for (const rol of [ROLES.DIR_OPERACIONES, ROLES.COORD_OPERACIONES, ROLES.COORD_ADMIN, ROLES.ADMINISTRATIVO, ROLES.ING_CAMPO]) expect({ rol, abre: abre(rol) }).toEqual({ rol, abre: false });
   });
 
   it('Mesa de viáticos: la gestora y la contadora sí; Dirección administrativa no', () => {

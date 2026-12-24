@@ -8,11 +8,14 @@ import { RBAC, RbacGuard } from '../../common/rbac.guard.js';
 import { UrlAccessGuard } from '../../common/rbac/url-access.guard.js';
 import { PERMISSIONS } from '../../common/permissions.js';
 import { ModulePolicyService } from '../../common/tenant/module-policy.service.js';
-import type { UsuarioDePolitica } from '../../common/tenant/module-policy.js';
+import { esSuperAdmin, type UsuarioDePolitica } from '../../common/tenant/module-policy.js';
 import { PorFacturarService } from './por-facturar.service.js';
 import { PagosGastosService } from './pagos-gastos.service.js';
 import { EstadosFinancierosService } from './estados-financieros.service.js';
 import { RevisionFacturaService } from './revision-factura.service.js';
+import { HoyContableService } from './hoy.service.js';
+import type { AccesoHoy } from './hoy.js';
+import { esContadoraNomina, veNominaCompleta } from '../../employee-payments/nomina-alcance.js';
 
 class OrigenDto {
   @IsString()
@@ -52,7 +55,24 @@ class LigarBancoDto {
 
 const VER = [PERMISSIONS.CONTABILIDAD_VIEW, PERMISSIONS.ACCOUNTING_VIEW, PERMISSIONS.INVOICING_VIEW];
 
-type UsuarioMesa = UsuarioDePolitica & { id: number };
+export type UsuarioMesa = UsuarioDePolitica & { id: number; permissions?: string[] };
+
+/**
+ * Qué botones le tocan en la portada: los mismos permisos que piden las rutas que escriben, para que nadie vea uno
+ * que el servidor le va a negar. La nómina pide además `contabilidad.manage`, que la Mesa por persona no trae, y estar
+ * entre quienes ven sueldos (`nomina-alcance`): coordinación administrativa administra contabilidad, pero no sueldos.
+ */
+export function accesoDeLaPortada(user: UsuarioMesa, politicaDeNomina: boolean): AccesoHoy {
+  const todo = esSuperAdmin(user);
+  const tiene = (...p: string[]) => todo || p.some((x) => (user.permissions ?? []).includes(x));
+  return {
+    facturar: tiene(PERMISSIONS.INVOICING_MANAGE),
+    verBanco: tiene(PERMISSIONS.BANKING_VIEW),
+    cuadrar: tiene(PERMISSIONS.BANKING_RECONCILE),
+    cerrar: tiene(PERMISSIONS.ACCOUNTING_CLOSE_PERIOD),
+    nomina: politicaDeNomina && tiene(PERMISSIONS.CONTABILIDAD_MANAGE) && (veNominaCompleta(user) || esContadoraNomina(user)),
+  };
+}
 
 /**
  * Mesa contable: el espacio de la contadora (por facturar, pagos y gastos, estados financieros).
@@ -66,6 +86,7 @@ export class MesaContableController {
     private readonly pagosGastos: PagosGastosService,
     private readonly estados: EstadosFinancierosService,
     private readonly revision: RevisionFacturaService,
+    private readonly portada: HoyContableService,
     private readonly policy: ModulePolicyService,
   ) {}
 
@@ -74,6 +95,19 @@ export class MesaContableController {
     if (String(origen ?? '').toUpperCase() === 'NOMINA') {
       await this.policy.exigir('employee-payments', user, companyId);
     }
+  }
+
+  /** Portada de Contabilidad: lo que no puede esperar, los atajos del día y el dinero del periodo. */
+  @Get('hoy')
+  @RBAC({ anyPermissions: VER })
+  async hoy(
+    @CurrentUser() user: UsuarioMesa,
+    @CurrentCompanyId() companyId: number | null,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    const verNomina = await this.policy.puedeUsar('employee-payments', user, companyId);
+    return this.portada.hoy(companyId, { from, to }, accesoDeLaPortada(user, verNomina));
   }
 
   @Get('resumen')

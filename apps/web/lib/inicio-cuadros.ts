@@ -143,6 +143,20 @@ export function regresoDeCuadros(
   // La ficha del cliente final es de Comercial: regresa a su lista, no a Operativo.
   if (/^\/erp\/operativo\/clientes\/\d+/.test(pathname ?? "")) return { href: "/erp/operativo?area=comercial&vista=clientes", label: "Clientes finales", alInicio: false };
   const ruta = String(pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+  // Contabilidad está fuera del menú (Adam, 11-12-2026): sus secciones regresan a su portada, no al Inicio.
+  if (/^\/erp\/contabilidad\/.+/.test(ruta)) return { href: "/erp/contabilidad", label: "Contabilidad", alInicio: false };
+  // Las hojas y las multas de antes se abren desde Incidencias; la propia, desde su lista.
+  if (/^\/erp\/mis-incidencias\/\d+$/.test(ruta)) return { href: "/erp/mis-incidencias", label: "Mis incidencias", alInicio: false };
+  const incidencias = /^\/erp\/hr\/(fines|medidas|cargos-perdida)(\/|$)/.test(ruta) ? modulos.find((m) => m.url === "/erp/hr/incidencias") : undefined;
+  if (incidencias) return { href: incidencias.url, label: incidencias.label, alInicio: false };
+  // Costos tampoco está en el menú: se entra desde Proyectos o, quien no lo tiene, desde Contabilidad.
+  if (/^\/erp\/costos\/.+/.test(ruta)) return { href: "/erp/costos", label: "Horas sin proyecto", alInicio: false };
+  if (ruta === "/erp/costos") {
+    const proyectos = modulos.find((m) => m.url === "/erp/proyectos");
+    return { href: proyectos?.url ?? "/erp/contabilidad", label: proyectos?.label ?? "Contabilidad", alInicio: false };
+  }
+  // El Centro de control se abre desde Parámetros; no lleva cuadro propio.
+  if (ruta === "/erp/control") return { href: "/erp/settings", label: "Parámetros", alInicio: false };
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
   const padre = modulos
     .filter((m) => m.url && ruta.startsWith(`${m.url}/`))
@@ -180,6 +194,7 @@ export const FRASE_DE_MODULO: Readonly<Record<string, string>> = {
   "erp-organigrama": "Quién reporta a quién",
   orgchart: "Quién reporta a quién",
   approvals: "Lo que esperas decidir",
+  fines: "Qué pasó y qué procede",
   chat: "Equipo y clientes",
   settings: "Parámetros",
 };
