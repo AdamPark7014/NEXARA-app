@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,7 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,7 +72,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
  * Pagos a empleados (`/erp/finance/employee-payments`) en el teléfono.
  *
  * Adam (04-11-2026): «pagos empleados deberían poder realizar acciones en móvil». Solo dirección lo
- * abre: registra un pago en borrador y lo marca pagado, con confirmación. Cada pago es una fila densa
+ * abre: registra un pago en borrador, lo marca pagado con confirmación, y al tocar la fila lo corrige o lo anula. Cada pago es una fila densa
  * que contesta, en este orden, lo que se pregunta con el teléfono en la mano: **a quién**, **cuánto**,
  * **de qué periodo** y **si el dinero ya salió**. Nada es optimista: la fila cambia cuando el servidor
  * confirma, y si contesta error se enseña su mensaje.
@@ -95,6 +100,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
     val snackbar = rememberNxSnackbarHostState()
     var registrando by remember { mutableStateOf(false) }
     var confirmando by remember { mutableStateOf<PagoEmpleadoDto?>(null) }
+    var corrigiendo by remember { mutableStateOf<PagoEmpleadoDto?>(null) }
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
@@ -210,7 +216,14 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                             ) {
                                 visibles.forEachIndexed { i, pago ->
                                     if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
-                                    FilaDePago(pago, onMarcarPagado = { confirmando = pago })
+                                    FilaDePago(
+                                        pago,
+                                        onMarcarPagado = { confirmando = pago },
+                                        onCorregir = {
+                                            vm.limpiarAccion()
+                                            corrigiendo = pago
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -245,6 +258,20 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
         )
     }
 
+    corrigiendo?.let { pago ->
+        HojaCorregirPago(
+            pago = pago,
+            enviando = accion.enviando,
+            error = accion.error,
+            onGuardar = { cambios, comprobante -> vm.corregir(pago, cambios, comprobante) { corrigiendo = null } },
+            onAnular = { vm.anular(pago) { corrigiendo = null } },
+            onCerrar = {
+                corrigiendo = null
+                vm.limpiarAccion()
+            },
+        )
+    }
+
     if (registrando) {
         HojaRegistrarPago(
             personas = personas,
@@ -270,7 +297,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
  * pantalla: leída pieza a pieza sonaría a lista de palabras sueltas.
  */
 @Composable
-private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
+private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit, onCorregir: () -> Unit) {
     val empleado = PagosRules.empleadoTexto(pago)
     val concepto = PagosRules.conceptoTexto(pago)
     val contexto = PagosRules.contextoTexto(pago)
@@ -288,12 +315,24 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
         pagadoEl?.let { append("$it. ") }
     }
 
+    val seCorrige = CorregirPagoRules.puedeAbrir(pago)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(enabled = seCorrige, onClick = onCorregir)
             .heightIn(min = NxUi.TouchH)
             .padding(horizontal = 12.dp, vertical = 10.dp)
-            .clearAndSetSemantics { contentDescription = descripcion },
+            .clearAndSetSemantics {
+                contentDescription = descripcion
+                if (seCorrige) {
+                    role = Role.Button
+                    onClick(label = "Corregir o anular") {
+                        onCorregir()
+                        true
+                    }
+                }
+            },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -341,6 +380,14 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
                 textAlign = TextAlign.End,
             )
             NxStatusChip(estado.etiqueta, nxTonoDeColor(PagosRules.colorDe(estado)))
+        }
+        if (seCorrige) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = NxColors.Muted,
+                modifier = Modifier.align(Alignment.CenterVertically).size(18.dp),
+            )
         }
     }
 

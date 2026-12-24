@@ -711,6 +711,19 @@ extension DemoStore {
             estado.pagos[indice]["journalEntryId"] = 4000 + id % 1000
             return (200, estado.pagos[indice])
         }
+        if parts.count == 2, method == "PATCH" || method == "DELETE", let id = Int(parts[1]) {
+            guard let indice = estado.pagos.firstIndex(where: { ($0["id"] as? Int) == id }) else {
+                return porRolError(404, "Pago no encontrado")
+            }
+            if method == "DELETE" {
+                let anulado = estado.pagos.remove(at: indice)
+                return (200, anulado)
+            }
+            for (campo, valor) in porRolCampos(body) where ["concepto", "note", "amount", "periodFrom", "periodTo"].contains(campo) {
+                estado.pagos[indice][campo] = campo.hasPrefix("period") ? "\(valor)T00:00:00.000Z" : valor
+            }
+            return (200, estado.pagos[indice])
+        }
         return (200, method == "GET" ? [DemoJSON]() as Any : DemoJSON() as Any)
     }
 
