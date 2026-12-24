@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 06:39 México (12:39 UTC) · Android vuelve a compilar: marcas de conflicto olvidadas en la grabación de Reuniones** (hilo «Igualar la app con la web»). El commit 777d725 dejó `<<<<<<< Updated upstream` dentro de `GrabacionPanel.kt`. Se quitaron y el archivo quedó igual que en 5be5431. Plataformas: Android hecho · Web, API e iOS no aplica.
 - **2026-12-24 06:33 México (12:33 UTC) · Pedirle una actividad a un compañero, también en Android e iPhone** (hilo «Igualar la app con la web»).
   - En «Mis actividades» de las dos apps: «Pedirle algo a un compañero» (persona con buscador, qué se pide y detalle) y «Solicitudes entre compañeros» (las que me piden, con aceptar o rechazar con motivo; las que pedí, en qué van y cancelar). Dirección y RH siguen asignando directo.
   - Nuevo en las tres: cancelar una solicitud propia que nadie ha contestado (`POST me/activity-requests/:id/cancelar`). Sin migración.
