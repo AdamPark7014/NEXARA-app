@@ -170,7 +170,7 @@ async function jornada() {
   for (const q of ['lizeth.antonio', 'gerencia']) await pide(q, 'PATCH', `/vehicles/${prestada.id}/approve`, { action: 'approve' }, 'autorizar vehículo');
 
   for (const [toolName, model, serialNumber] of [['Taladro inalámbrico', 'DCD771', 'TL-0091'], ['Ponchadora de red', 'RJ45 Pro', 'PN-0233'], ['Escalera de tijera', '6 peldaños', 'ES-0014']]) {
-    await pide('lizeth.antonio', 'POST', '/tool-requests/inventory', await forma({ toolName, model, serialNumber }, { panoramicPhoto: 1, serialPhoto: 1 }), `alta de herramienta ${toolName}`);
+    await pide('administracion.ventas', 'POST', '/tool-requests/inventory', await forma({ toolName, model, serialNumber }, { panoramicPhoto: 1, serialPhoto: 1 }), `alta de herramienta ${toolName}`);
   }
   const libres = await pide('qa.campo', 'GET', '/tool-requests/inventory/search?q=a');
   if (libres[0]) await pide('qa.campo', 'POST', '/tool-requests', { usuarioId: id['qa.campo'], inventoryItemId: libres[0].id, reason: 'Fijar las cámaras del acceso', startDate: hora(1), expectedReturnDate: hora(6), destino: 'PROYECTO', proyectoId }, 'pedir herramienta');
