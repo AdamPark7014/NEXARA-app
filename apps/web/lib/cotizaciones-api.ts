@@ -219,6 +219,10 @@ export type CotizacionRow = {
   aceptadaAt?: string | null;
   /** El proyecto que nació de ella, si ya existe. */
   proyectoId?: number | null;
+  /** Lo que deja sobre su costo, en %. `null`: no se puede medir (faltan costos). Una API vieja no lo trae. */
+  margen?: number | null;
+  /** Solo en «Mandadas»: dónde quedó. */
+  mandadaA?: { tipo: "PROYECTO" | "SERVICIO" | "OPERATIVO"; id: number; nombre: string } | null;
   revision?: number;
   /** El folio sigue la nomenclatura (`NEX-LJ75100126-0007…`). Los viejos (`NXR-2026-…`) no. */
   conNomenclatura?: boolean;
@@ -232,6 +236,25 @@ export type CotizacionRow = {
   elaboro?: AutorCotizacion | null;
   intervinieron: Array<{ userId: number; nombre: string; siglas: string; rol: string }>;
   actividades?: Array<{ id: number; anNumber?: string | null }>;
+};
+
+/** Cuánto deja la cotización contra la meta de la empresa (`tablero-cotizaciones.ts` de la API). */
+export type MargenDeCotizacion = {
+  porcentaje: number | null;
+  meta: number;
+  /** Debajo de este la autoriza dirección. `null` = no se exige. */
+  minimo: number | null;
+  /** Lo que falta vender, sin IVA, para llegar a la meta. */
+  falta: number | null;
+  /** Partidas sin costo ni margen: por ellas no se mide. */
+  sinCosto: number;
+  flojo: { grupo: string; etiqueta: string; porcentaje: number } | null;
+};
+
+/** La firma de dirección. `motivo: null` = no hace falta. */
+export type AutorizacionDeCotizacion = {
+  motivo: "monto" | "margen" | null;
+  estado: "por_pedir" | "pendiente" | "autorizada" | null;
 };
 
 export type CotizacionDetalle = {
@@ -269,6 +292,11 @@ export type CotizacionDetalle = {
   hilo?: HiloNegocio | null;
   /** La empresa exige decir para qué es (proyecto, cliente de servicio o cliente final) y esta todavía no lo dice. */
   faltaDestino?: boolean;
+  /** Los tres siguientes solo vienen al abrirla (`GET core/:id`), no en lo que contesta una acción. */
+  margen?: MargenDeCotizacion | null;
+  autorizacion?: AutorizacionDeCotizacion | null;
+  /** `restringida`: nadie más entra a ella, salvo dirección. */
+  laVen?: { restringida: boolean; personas: Array<{ id: number; nombre: string; avatarUrl: string | null }> } | null;
   sentToEmail?: string | null;
   clientName?: string | null;
   clientCompany?: string | null;
@@ -363,6 +391,32 @@ async function cotFetch<T>(path: string, token: string, init?: RequestInit): Pro
 export type ActividadParaCotizar = { id: number; anNumber: string; titulo: string; estatus: string; iniciada: boolean };
 export function actividadesParaCotizar(token: string) {
   return cotFetch<ActividadParaCotizar[]>("cotizaciones/para-cotizar", token);
+}
+
+/** Las que ya se mandaron a su proyecto, servicio o cliente final: no estorban en la lista de trabajo, pero se les sigue la pista. */
+export function listarCotizacionesMandadas(token: string) {
+  return cotFetch<CotizacionRow[]>("cotizaciones/mandadas", token);
+}
+
+/** Las cuatro cifras de arriba, con lo que ve quien pregunta. */
+export type ResumenCotizaciones = {
+  mes: { cuantas: number; montos: Array<{ moneda: string; total: number }> };
+  margenMedio: number | null;
+  meta: number;
+  minimo: number | null;
+  borradoresViejos: number;
+  diasBorradorViejo: number;
+  esperanSeguimiento: { trabajo: number; mandadas: number };
+  diasSeguimiento: number;
+  soloMias: boolean;
+};
+export function resumenDeCotizaciones(token: string) {
+  return cotFetch<ResumenCotizaciones>("cotizaciones/resumen", token);
+}
+
+/** Le pide a dirección que la autorice, sin enviarla. Pedirla dos veces no duplica la solicitud. */
+export function pedirAprobacion(token: string, id: number) {
+  return cotFetch<AutorizacionDeCotizacion>(`cotizaciones/${id}/pedir-aprobacion`, token, { method: "POST" });
 }
 
 /** El archivo: lo vencido, fuera de la lista de trabajo (Adam, 18-12-2026). Misma fila que la lista. */

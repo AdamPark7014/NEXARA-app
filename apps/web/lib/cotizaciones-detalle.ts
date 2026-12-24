@@ -50,6 +50,50 @@ export function etapasDe(d: Pick<CotizacionDetalle, "estado" | "sentAt" | "hilo"
   return etapas;
 }
 
+/**
+ * Los pasos del panel de la lista: Borrador › Aprobación › Enviada › Ganada. «Aprobación» solo sale si esta la necesita
+ * (margen debajo del mínimo o monto sobre el tope); el proyecto y la factura se siguen en la ficha.
+ */
+export function pasosDelPanel(d: Pick<CotizacionDetalle, "estado" | "sentAt" | "hilo" | "autorizacion">): Etapa[] {
+  const [borrador, enviada, final] = etapasDe(d);
+  const firma = d.autorizacion?.motivo ? d.autorizacion.estado : null;
+  if (!firma) return [borrador!, enviada!, final!];
+  return [
+    { ...borrador!, estado: firma === "por_pedir" ? "actual" : "hecha" },
+    { id: "aprobacion", label: "Aprobación", estado: firma === "pendiente" ? "actual" : firma === "autorizada" ? "hecha" : "pendiente" },
+    // Ya firmada, lo que sigue es mandarla.
+    { ...enviada!, estado: firma === "autorizada" ? "actual" : enviada!.estado },
+    final!,
+  ];
+}
+
+/** Lo que dice el botón grande del panel. `esperar` no se puede tocar: la tiene dirección. */
+export type AccionDePanel = "pedir-aprobacion" | "esperar" | AccionDeDetalle;
+
+export function accionDelPanel(d: Pick<CotizacionDetalle, "estado" | "bloqueada" | "hilo" | "autorizacion">, faltas: readonly string[]): AccionDePanel {
+  if (d.estado === "BORRADOR") {
+    if (faltas.length) return "editar";
+    if (d.autorizacion?.motivo && d.autorizacion.estado === "por_pedir") return "pedir-aprobacion";
+    if (d.autorizacion?.motivo && d.autorizacion.estado === "pendiente") return "esperar";
+    return "enviar";
+  }
+  if (d.estado === "APROBADA" && !d.hilo?.proyecto) return "ganada";
+  return planDeAcciones(d, false).principal;
+}
+
+/** El renglón que explica por qué el botón es ese. `null` si no hay nada que explicar. */
+export function porQueEsaAccion(d: Pick<CotizacionDetalle, "estado" | "autorizacion" | "margen">, faltas: readonly string[]): string | null {
+  if (d.estado !== "BORRADOR") return null;
+  if (faltas.length) return `Para enviarla falta ${faltas.join(" y ")}.`;
+  const { motivo, estado } = d.autorizacion ?? { motivo: null, estado: null };
+  if (!motivo) return null;
+  if (estado === "autorizada") return "Dirección ya la autorizó: se puede enviar.";
+  if (estado === "pendiente") return "Ya la tiene dirección. Te avisamos cuando conteste.";
+  return motivo === "margen"
+    ? `Con margen debajo de ${d.margen?.minimo ?? 10} %, la autoriza dirección antes de enviarse.`
+    : "Por su monto, la autoriza dirección antes de enviarse.";
+}
+
 /* ─── Acciones del flujo ───────────────────────────────────────────────── */
 
 export type AccionDeDetalle =

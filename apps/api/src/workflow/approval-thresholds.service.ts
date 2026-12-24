@@ -27,6 +27,12 @@ export type PeticionTope = {
   margen?: number | null;
 };
 
+/** `motivo: null` = no hace falta (o quien pregunta es de dirección). */
+export type EstadoDeAutorizacion = {
+  motivo: 'monto' | 'margen' | null;
+  estado: 'por_pedir' | 'pendiente' | 'autorizada' | null;
+};
+
 /**
  * Exige la autorización de dirección cuando el monto supera el tope de la empresa.
  *
@@ -65,57 +71,79 @@ export class ApprovalThresholdService {
   }
 
   async exigir(p: PeticionTope): Promise<void> {
-    if (p.actorId == null || !Number.isFinite(Number(p.actorId))) return;
-    const umbrales = await this.umbrales(p.companyId);
+    const { umbrales, motivo, estado } = await this.revisar(p);
+    if (!motivo || estado === 'autorizada') return;
+    if (estado === 'por_pedir') await this.solicitar(p);
+    const yaPedida = estado === 'pendiente';
+    throw new ConflictException(
+      motivo === 'margen'
+        ? mensajeMargenBajo(Number(p.margen), Number(umbrales.margenMinimoCotizacion), yaPedida)
+        : mensajeDeAutorizacion(p.tipo, p.monto, yaPedida),
+    );
+  }
+
+  /** ¿Necesita la firma de dirección quien pregunta, por qué, y en qué va? No pide nada. */
+  async consultar(p: PeticionTope): Promise<EstadoDeAutorizacion> {
+    const { motivo, estado } = await this.revisar(p);
+    return { motivo, estado };
+  }
+
+  /** «Pedir aprobación» antes de intentar enviarla. Pedirla dos veces no duplica la solicitud. */
+  async pedir(p: PeticionTope): Promise<EstadoDeAutorizacion> {
+    const { motivo, estado } = await this.revisar(p);
+    if (estado !== 'por_pedir') return { motivo, estado };
+    await this.solicitar(p);
+    return { motivo, estado: 'pendiente' };
+  }
+
+  private async revisar(p: PeticionTope): Promise<EstadoDeAutorizacion & { umbrales: UmbralesAprobacion }> {
+    const umbrales = p.actorId == null || !Number.isFinite(Number(p.actorId)) ? {} : await this.umbrales(p.companyId);
+    const porMonto = requiereAutorizacion(umbrales, p.tipo, p.monto);
     const porMargen = p.tipo === 'COTIZACION' && margenBajo(umbrales, p.margen);
-    if (!requiereAutorizacion(umbrales, p.tipo, p.monto) && !porMargen) return;
+    if (!porMonto && !porMargen) return { umbrales, motivo: null, estado: null };
 
     const actor = await this.prisma.user.findUnique({
       where: { id: Number(p.actorId) },
       select: { roleKey: true, role: { select: { nombre: true, accesoConsoleAdmin: true } } },
     });
-    if (esAprobadorDeRespaldo(actor)) return;
+    if (esAprobadorDeRespaldo(actor)) return { umbrales, motivo: null, estado: null };
 
+    const motivo = porMonto ? 'monto' : 'margen';
     const entityType = ENTITY_TYPE_DE_TOPE[p.tipo];
-
     // ¿Ya la autorizó dirección?
     const autorizada = await this.prisma.workflowInstance.findFirst({
       where: { companyId: p.companyId, entityType, entityId: p.entityId, isComplete: true, isCancelled: false },
       select: { id: true },
     });
-    if (autorizada) return;
+    if (autorizada) return { umbrales, motivo, estado: 'autorizada' };
 
     // ¿Ya hay una solicitud abierta? (`requestApproval` no duplica; esto solo cambia el mensaje.)
     const abierta = await this.prisma.workflowInstance.findFirst({
       where: { companyId: p.companyId, entityType, entityId: p.entityId, isComplete: false, isCancelled: false },
       select: { id: true },
     });
+    return { umbrales, motivo, estado: abierta ? 'pendiente' : 'por_pedir' };
+  }
 
-    if (!abierta) {
-      try {
-        await this.asegurarDefinicion(p.tipo, entityType, p.companyId);
-        await this.workflow.requestApproval({
-          entityType,
-          entityId: p.entityId,
-          startedById: Number(p.actorId),
-          companyId: p.companyId,
-        });
-      } catch (error) {
-        // Sin poder pedirla, igual no se deja pasar: el mensaje dice qué hacer.
-        this.logger.warn(
-          `No se pudo pedir la autorización de ${p.tipo} #${p.entityId}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        throw new ConflictException(
-          `${ETIQUETA_TOPE[p.tipo]} supera el tope de aprobación de esta empresa y no se pudo pedir la autorización a dirección: avísale a dirección.`,
-        );
-      }
+  private async solicitar(p: PeticionTope): Promise<void> {
+    const entityType = ENTITY_TYPE_DE_TOPE[p.tipo];
+    try {
+      await this.asegurarDefinicion(p.tipo, entityType, p.companyId);
+      await this.workflow.requestApproval({
+        entityType,
+        entityId: p.entityId,
+        startedById: Number(p.actorId),
+        companyId: p.companyId,
+      });
+    } catch (error) {
+      // Sin poder pedirla, igual no se deja pasar: el mensaje dice qué hacer.
+      this.logger.warn(
+        `No se pudo pedir la autorización de ${p.tipo} #${p.entityId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw new ConflictException(
+        `${ETIQUETA_TOPE[p.tipo]} supera el tope de aprobación de esta empresa y no se pudo pedir la autorización a dirección: avísale a dirección.`,
+      );
     }
-
-    throw new ConflictException(
-      porMargen && !requiereAutorizacion(umbrales, p.tipo, p.monto)
-        ? mensajeMargenBajo(Number(p.margen), Number(umbrales.margenMinimoCotizacion), Boolean(abierta))
-        : mensajeDeAutorizacion(p.tipo, p.monto, Boolean(abierta)),
-    );
   }
 
   /** El flujo de OC ya viene sembrado; el de cotizaciones por monto se crea la primera vez. */

@@ -60,4 +60,12 @@ describe("Nueva cotización empieza desde su actividad iniciada (Adam, 18-12-202
     expect(await screen.findByText("Primero registra tu entrada de hoy.")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("un rechazo de la API se lee como frase, no como código", async () => {
+    mias.iniciarMiActividad.mockRejectedValue(new Error(JSON.stringify({ statusCode: 422, code: "X", message: "Pon los dos en el mismo día.", path: "/api/me/activities" })));
+    render(<EmpezarDesdeActividad resto={new URLSearchParams()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Iniciar y cotizar" }));
+    expect(await screen.findByText("Pon los dos en el mismo día.")).toBeInTheDocument();
+    expect(screen.queryByText(/statusCode/)).not.toBeInTheDocument();
+  });
 });

@@ -112,7 +112,7 @@ export class ArchivoCotizacionesController {
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
   @Get('archivo')
   lista(@CurrentUser() user: any, @Query() query: PaginationQueryDto, @CurrentCompanyId() companyId: number | null) {
-    return this.cotizaciones.listaCore(query, companyId, user, true);
+    return this.cotizaciones.listaCore(query, companyId, user, 'archivo');
   }
 
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })

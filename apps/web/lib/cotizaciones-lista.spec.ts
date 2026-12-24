@@ -5,16 +5,25 @@ import {
   contarPorEstado,
   diasParaVencer,
   enPeriodo,
+  esOrden,
+  estaPendiente,
   filtrosPuestos,
+  ganadasSinProyecto,
+  largoDeMargen,
+  montoCompacto,
+  montoLimpio,
+  montoSinCentavos,
   ordenar,
   pasaFiltros,
   pideAtencion,
-  resumenDeLista,
+  pistaDeMargen,
   responsablesDe,
   seguimientoDe,
   SIN_FILTROS,
   sumarImportes,
+  textoDeMargen,
   tonoDeEstado,
+  tonoDeMargen,
   vecinosEnLista,
 } from "./cotizaciones-lista";
 
@@ -41,11 +50,11 @@ function fila(extra: Partial<CotizacionRow> = {}): CotizacionRow {
 
 describe("tonoDeEstado", () => {
   it("cada estado real tiene su tono", () => {
-    expect(tonoDeEstado("BORRADOR")).toBe("neutral");
+    expect(tonoDeEstado("BORRADOR")).toBe("warn");
     expect(tonoDeEstado("ENVIADA")).toBe("info");
     expect(tonoDeEstado("APROBADA")).toBe("ok");
     expect(tonoDeEstado("RECHAZADA")).toBe("bad");
-    expect(tonoDeEstado("VENCIDA")).toBe("warn");
+    expect(tonoDeEstado("VENCIDA")).toBe("neutral");
   });
 });
 
@@ -126,20 +135,71 @@ describe("sumarImportes: solo si todas traen importe y comparten moneda", () => 
   });
 });
 
-describe("resumenDeLista: las dos cifras de arriba", () => {
-  it("por cerrar = enviadas; por iniciar = ganadas sin proyecto", () => {
-    const r = resumenDeLista([
+describe("ganadasSinProyecto: el aviso de arriba", () => {
+  it("cuenta y suma solo las ganadas que no tienen proyecto", () => {
+    const r = ganadasSinProyecto([
       fila({ id: 1, estado: "ENVIADA", total: 100 }),
-      fila({ id: 2, estado: "ENVIADA", total: 50 }),
       fila({ id: 3, estado: "APROBADA", proyectoId: null, total: 30 }),
       fila({ id: 4, estado: "APROBADA", proyectoId: 8, total: 999 }),
-      fila({ id: 5, estado: "BORRADOR", total: 999 }),
     ]);
-    expect(r.porCerrar).toEqual({ cuantas: 2, suma: { total: 150, moneda: "MXN" } });
-    expect(r.porIniciar).toEqual({ cuantas: 1, suma: { total: 30, moneda: "MXN" } });
+    expect(r).toEqual({ cuantas: 1, suma: { total: 30, moneda: "MXN" } });
   });
-  it("sin nada que decir, cuenta cero y sin suma", () => {
-    expect(resumenDeLista([fila()]).porCerrar).toEqual({ cuantas: 0, suma: null });
+  it("sin ninguna, cuenta cero y sin suma", () => {
+    expect(ganadasSinProyecto([fila()])).toEqual({ cuantas: 0, suma: null });
+  });
+});
+
+describe("importes: cada lugar con el detalle que le toca", () => {
+  it("en la tarjeta sin centavos; en el panel, los centavos solo si los hay", () => {
+    expect(montoSinCentavos(486200.08)).toBe("$486,200");
+    expect(montoLimpio(3950)).toBe("$3,950");
+    expect(montoLimpio(89180.7)).toBe("$89,180.70");
+  });
+  it("en las cifras de arriba, corto", () => {
+    expect(montoCompacto(2_400_000)).toBe("$2.4 M");
+    expect(montoCompacto(486_200)).toBe("$486 mil");
+    expect(montoCompacto(9_500)).toBe("$9,500");
+    expect(montoCompacto(1_200_000, "USD")).toBe("USD 1.2 M");
+  });
+});
+
+describe("margen contra la meta", () => {
+  it("verde en la meta, ámbar debajo, rojo debajo del mínimo o a pérdida", () => {
+    expect(tonoDeMargen(20, 20, 10)).toBe("ok");
+    expect(tonoDeMargen(12.3, 20, 10)).toBe("aviso");
+    expect(tonoDeMargen(9.9, 20, 10)).toBe("mal");
+    expect(tonoDeMargen(5, 20, null)).toBe("aviso");
+    expect(tonoDeMargen(-3, 20, null)).toBe("mal");
+  });
+  it("la barra no se sale: la meta va a dos tercios y lo demás se topa", () => {
+    expect(largoDeMargen(20, 20)).toEqual({ barra: 67, meta: 67 });
+    expect(largoDeMargen(80, 20)).toEqual({ barra: 100, meta: 67 });
+    expect(largoDeMargen(-5, 20)).toEqual({ barra: 0, meta: 67 });
+  });
+  it("la pista dice qué lo baja, o qué falta para medirlo; con el margen en la meta no dice nada", () => {
+    const flojo = { grupo: "MANO_OBRA", etiqueta: "Mano de obra", porcentaje: 0 };
+    expect(textoDeMargen(12.34)).toBe("12.3 %");
+    expect(pistaDeMargen({ porcentaje: 12, falta: 500, sinCosto: 0, flojo })).toBe("Lo que más lo baja es «Mano de obra»: va a costo.");
+    expect(pistaDeMargen({ porcentaje: 12, falta: 500, sinCosto: 0, flojo: { ...flojo, porcentaje: -4 } })).toBe("Lo que más lo baja es «Mano de obra»: está 4 % debajo de su costo.");
+    expect(pistaDeMargen({ porcentaje: 12, falta: 500, sinCosto: 0, flojo: { ...flojo, porcentaje: 6.5 } })).toBe("Lo que más lo baja es «Mano de obra»: deja 6.5 %.");
+    expect(pistaDeMargen({ porcentaje: null, falta: null, sinCosto: 2, flojo: null })).toBe("Falta el costo de 2 partidas para saber cuánto deja.");
+    expect(pistaDeMargen({ porcentaje: 25, falta: 0, sinCosto: 0, flojo })).toBeNull();
+  });
+});
+
+describe("pendientes: lo que cuentan las cifras de arriba", () => {
+  it("borrador viejo: sin tocar más días que el plazo", () => {
+    expect(estaPendiente(fila({ updatedAt: "2026-11-01T18:00:00.000Z" }), "viejos", AHORA)).toBe(true);
+    expect(estaPendiente(fila(), "viejos", AHORA)).toBe(false);
+    expect(estaPendiente(fila({ estado: "ENVIADA", updatedAt: "2026-11-01T18:00:00.000Z" }), "viejos", AHORA)).toBe(false);
+  });
+  it("espera seguimiento: enviada hace los días del plazo o más; el plazo lo dice la API", () => {
+    const enviada = fila({ estado: "ENVIADA", sentAt: "2026-12-01T17:00:00.000Z" });
+    expect(estaPendiente(enviada, "seguimiento", AHORA)).toBe(true);
+    expect(estaPendiente(enviada, "seguimiento", AHORA, { viejo: 15, seguimiento: 5 })).toBe(false);
+    expect(estaPendiente(fila({ estado: "ENVIADA", sentAt: null }), "seguimiento", AHORA)).toBe(false);
+    expect(pasaFiltros(enviada, { ...SIN_FILTROS, pendiente: "seguimiento" }, AHORA)).toBe(true);
+    expect(pasaFiltros(fila(), { ...SIN_FILTROS, pendiente: "seguimiento" }, AHORA)).toBe(false);
   });
 });
 
@@ -219,6 +279,13 @@ describe("agrupar y ordenar", () => {
     expect(ordenar(filas, "monto-desc").map((r) => r.id)).toEqual([2, 4, 3, 5]);
     expect(ordenar(filas, "monto-asc").map((r) => r.id)).toEqual([5, 3, 4, 2]);
     expect(ordenar(filas, "recientes").map((r) => r.id)).toEqual([5, 4, 3, 2]);
+  });
+
+  it("por margen: la de menor margen primero y las que no se pueden medir al final", () => {
+    const conMargen = [fila({ id: 1, margen: null }), fila({ id: 2, margen: 24 }), fila({ id: 3, margen: -2 }), fila({ id: 4 })];
+    expect(ordenar(conMargen, "margen-asc").map((r) => r.id)).toEqual([3, 2, 4, 1]);
+    expect(esOrden("margen-asc")).toBe(true);
+    expect(esOrden("folio")).toBe(false);
   });
 });
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import { Alert, Button, Input, Select, Textarea } from "@/components/base";
 import DictadoBoton from "@/components/DictadoBoton";
 import { formatApiError } from "@/lib/erp-api";
+import { textoDeExcel } from "@/lib/excel-a-texto";
 import { unirDictado } from "@/lib/use-dictado";
 import {
   formatoFecha,
@@ -127,6 +129,7 @@ export default function CotizarConIA({
   excluir,
   hayPartidas,
   moneda,
+  importar = false,
   onUsar,
   onPartirDe,
 }: {
@@ -136,6 +139,8 @@ export default function CotizarConIA({
   /** Ya se capturó a mano: sin una propuesta abierta, la caja deja de estorbar. */
   hayPartidas: boolean;
   moneda: string;
+  /** Se llegó por «Importar de mi Excel»: el foco va a elegir el archivo. */
+  importar?: boolean;
   onUsar: (datos: DatosDePropuesta) => void;
   onPartirDe: (id: number, cliente: { salesClientId: number | null; nombre: string } | null) => Promise<void>;
 }) {
@@ -153,6 +158,30 @@ export default function CotizarConIA({
   const [filas, setFilas] = useState<FilaPropuesta[]>([]);
   const [extras, setExtras] = useState<FilaPropuesta[]>([]);
   const [copiando, setCopiando] = useState(false);
+
+  const archivo = useRef<HTMLInputElement>(null);
+  const botonExcel = useRef<HTMLButtonElement>(null);
+  const [leyendo, setLeyendo] = useState(false);
+  useEffect(() => {
+    if (importar) botonExcel.current?.focus();
+  }, [importar]);
+
+  /** Las filas del Excel pasan a la caja, para verlas antes de armar nada. */
+  async function traerExcel(elegido: File | undefined) {
+    if (!elegido) return;
+    setLeyendo(true);
+    setError(null);
+    try {
+      const lista = await textoDeExcel(elegido);
+      setTexto(lista.slice(0, MAX_TEXTO));
+      if (lista.length > MAX_TEXTO) setError("La lista es muy larga: se trajeron las primeras filas. Arma esta parte y luego trae el resto.");
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo leer el Excel"));
+    } finally {
+      setLeyendo(false);
+      if (archivo.current) archivo.current.value = "";
+    }
+  }
 
   const margenActual = porcentajeMargen(margen);
 
@@ -254,6 +283,17 @@ export default function CotizarConIA({
           />
           <div className={s.fila}>
             <DictadoBoton disabled={pensando} onTexto={(frase) => setTexto((actual) => unirDictado(actual, frase).slice(0, MAX_TEXTO))} />
+            <Button ref={botonExcel} iconStart={<UploadFileOutlinedIcon />} loading={leyendo} disabled={pensando} onClick={() => archivo.current?.click()}>
+              Elegir mi Excel
+            </Button>
+            <input
+              ref={archivo}
+              type="file"
+              hidden
+              accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+              aria-label="Archivo de Excel"
+              onChange={(e) => void traerExcel(e.target.files?.[0])}
+            />
             <span className={s.pista}>También puedes pegar una lista de Excel o del mayorista: eso no gasta IA.</span>
             <Button variant="primary" className={s.empuja} onClick={() => void armar()} disabled={!texto.trim()} loading={pensando} kbd="Ctrl+Enter">
               {pensando ? "Armando…" : "Armar cotización"}

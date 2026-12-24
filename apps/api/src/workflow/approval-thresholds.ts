@@ -123,11 +123,21 @@ export function margenDeCotizacion(
   partidas: readonly PartidaParaMargen[],
   margenGeneral: unknown,
 ): { capturado: boolean; porcentaje: number | null } {
+  const { capturado, porcentaje } = cuentasDeMargen(partidas, margenGeneral);
+  return { capturado, porcentaje };
+}
+
+/** Lo mismo que `margenDeCotizacion`, con la venta (sin IVA) y el costo de los que sale. `null` si no se puede medir. */
+export function cuentasDeMargen(
+  partidas: readonly PartidaParaMargen[],
+  margenGeneral: unknown,
+): { capturado: boolean; porcentaje: number | null; venta: number | null; costo: number | null } {
+  const sinMedir = { porcentaje: null, venta: null, costo: null };
   const general = num(margenGeneral);
   const todasConCosto = partidas.length > 0 && partidas.every((p) => num(p.unitCost) != null);
   const algunaConMargen = partidas.some((p) => num(p.marginPercent) != null);
   const capturado = general != null || algunaConMargen || todasConCosto;
-  if (!partidas.length) return { capturado, porcentaje: null };
+  if (!partidas.length) return { capturado, ...sinMedir };
   let venta = 0;
   let costo = 0;
   for (const p of partidas) {
@@ -140,11 +150,11 @@ export function margenDeCotizacion(
     if (costoUnitario != null) costo += costoUnitario * qty;
     else if (margenPropio != null && margenPropio > -100) costo += ventaPartida / (1 + margenPropio / 100);
     else if (general != null) costo += ventaPartida;
-    else return { capturado, porcentaje: null };
+    else return { capturado, ...sinMedir };
   }
   venta *= 1 + (general ?? 0) / 100;
-  if (costo <= 0) return { capturado, porcentaje: null };
-  return { capturado, porcentaje: Math.round(((venta - costo) / costo) * 10_000) / 100 };
+  if (costo <= 0) return { capturado, ...sinMedir };
+  return { capturado, porcentaje: Math.round(((venta - costo) / costo) * 10_000) / 100, venta, costo };
 }
 
 /** ¿El margen queda debajo del mínimo de la empresa? Sin mínimo o sin margen medible, no. */

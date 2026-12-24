@@ -8,7 +8,7 @@
  * Los filtros y las agrupaciones son del lado del cliente porque la API entrega la lista de trabajo
  * completa (hasta `TOPE_LISTA_CORE`) y solo filtra por texto.
  */
-import { ESTADOS, ESTADO_LABEL, formatoMoneda, type CotizacionRow, type EstadoCotizacion } from "./cotizaciones-api";
+import { ESTADOS, ESTADO_LABEL, formatoMoneda, type CotizacionRow, type EstadoCotizacion, type MargenDeCotizacion } from "./cotizaciones-api";
 
 const ZONA = "America/Mexico_City";
 const DIA = 24 * 60 * 60 * 1000;
@@ -17,7 +17,7 @@ export const DIAS_POR_VENCER = 3;
 
 export type TonoChip = "ok" | "warn" | "bad" | "info" | "brand" | "neutral";
 
-/** El tono del chip de cada estado: borrador apagado, enviada azul, ganada verde, perdida roja, vencida ámbar. */
+/** El tono de cada estado (maqueta del 24-12-2026): borrador ámbar, enviada azul, ganada verde, perdida roja, vencida apagada. */
 export function tonoDeEstado(estado: EstadoCotizacion): TonoChip {
   switch (estado) {
     case "ENVIADA":
@@ -27,9 +27,9 @@ export function tonoDeEstado(estado: EstadoCotizacion): TonoChip {
     case "RECHAZADA":
       return "bad";
     case "VENCIDA":
-      return "warn";
-    default:
       return "neutral";
+    default:
+      return "warn";
   }
 }
 
@@ -190,14 +190,61 @@ export function textoDeSuma(suma: SumaImportes | null): string | null {
   return suma ? formatoMoneda(suma.total, suma.moneda) : null;
 }
 
-/** Las dos cifras de arriba: lo que espera respuesta y lo ganado que falta arrancar. Solo con datos. */
-export function resumenDeLista(rows: ReadonlyArray<CotizacionRow>) {
-  const enviadas = rows.filter((r) => r.estado === "ENVIADA");
-  const porIniciar = rows.filter((r) => r.estado === "APROBADA" && !r.proyectoId);
-  return {
-    porCerrar: { cuantas: enviadas.length, suma: sumarImportes(enviadas) },
-    porIniciar: { cuantas: porIniciar.length, suma: sumarImportes(porIniciar) },
-  };
+/** Lo ganado que todavía no tiene proyecto: cuántas y cuánto suman. */
+export function ganadasSinProyecto(rows: ReadonlyArray<CotizacionRow>): { cuantas: number; suma: SumaImportes | null } {
+  const filas = rows.filter((r) => r.estado === "APROBADA" && !r.proyectoId);
+  return { cuantas: filas.length, suma: sumarImportes(filas) };
+}
+
+/** «$3,950» si es cerrado y «$89,180.70» si trae centavos: el importe exacto, sin ceros de más. */
+export function montoLimpio(total: number, moneda = "MXN"): string {
+  return Math.round(total * 100) % 100 === 0 ? montoSinCentavos(total, moneda) : formatoMoneda(total, moneda);
+}
+
+/** «$486,200»: en la tarjeta va sin centavos; el importe exacto está en el detalle. */
+export function montoSinCentavos(total: number, moneda = "MXN"): string {
+  return new Intl.NumberFormat("es-MX", { style: "currency", currency: (moneda || "MXN").toUpperCase(), maximumFractionDigits: 0 }).format(total);
+}
+
+/** «$2.4 M», «$486 mil»: para una cifra de arriba. */
+export function montoCompacto(total: number, moneda = "MXN"): string {
+  const signo = (moneda || "MXN").toUpperCase() === "MXN" ? "$" : `${moneda.toUpperCase()} `;
+  if (Math.abs(total) >= 1_000_000) return `${signo}${(total / 1_000_000).toLocaleString("es-MX", { maximumFractionDigits: total >= 10_000_000 ? 1 : 2 })} M`;
+  if (Math.abs(total) >= 10_000) return `${signo}${Math.round(total / 1000).toLocaleString("es-MX")} mil`;
+  return `${signo}${Math.round(total).toLocaleString("es-MX")}`;
+}
+
+/* ─── Margen contra la meta ────────────────────────────────────────────── */
+
+export type TonoMargen = "ok" | "aviso" | "mal";
+
+/** Verde en la meta o arriba; ámbar entre el mínimo y la meta; rojo debajo del mínimo (la firma dirección). */
+export function tonoDeMargen(porcentaje: number, meta: number, minimo: number | null): TonoMargen {
+  if (porcentaje >= meta) return "ok";
+  return minimo != null && porcentaje < minimo ? "mal" : porcentaje <= 0 ? "mal" : "aviso";
+}
+
+/** De 0 a 100: hasta dónde llega la barra y dónde va la raya de la meta. La meta queda a dos tercios. */
+export function largoDeMargen(porcentaje: number, meta: number): { barra: number; meta: number } {
+  const tope = Math.max(meta * 1.5, 1);
+  const aPorciento = (n: number) => Math.round(Math.min(100, Math.max(0, (n / tope) * 100)));
+  return { barra: aPorciento(porcentaje), meta: aPorciento(meta) };
+}
+
+export function textoDeMargen(porcentaje: number): string {
+  return `${porcentaje.toLocaleString("es-MX", { maximumFractionDigits: 1 })} %`;
+}
+
+/** Qué hacer con un margen corto, en una línea y con lo que de verdad se sabe. `null` si no hay nada que decir. */
+export function pistaDeMargen(m: Pick<MargenDeCotizacion, "porcentaje" | "falta" | "sinCosto" | "flojo">): string | null {
+  if (m.porcentaje == null) {
+    if (!m.sinCosto) return null;
+    return `Falta el costo de ${m.sinCosto === 1 ? "1 partida" : `${m.sinCosto} partidas`} para saber cuánto deja.`;
+  }
+  if (!m.falta || !m.flojo) return null;
+  const { etiqueta, porcentaje } = m.flojo;
+  const deja = porcentaje < 0 ? `está ${textoDeMargen(-porcentaje)} debajo de su costo` : porcentaje < 0.5 ? "va a costo" : `deja ${textoDeMargen(porcentaje)}`;
+  return `Lo que más lo baja es «${etiqueta}»: ${deja}.`;
 }
 
 /* ─── Filtros ──────────────────────────────────────────────────────────── */
@@ -244,6 +291,20 @@ export function responsablesDe(rows: ReadonlyArray<CotizacionRow>): Responsable[
   return [...vistos.entries()].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
+/** Lo que una cifra de arriba deja ver al tocarla. */
+export type Pendiente = "viejos" | "seguimiento";
+export const PENDIENTES: Record<Pendiente, string> = { viejos: "Borradores viejos", seguimiento: "Esperan seguimiento" };
+
+/** En días: cuándo un borrador ya es viejo y cuándo una enviada pide que alguien pregunte. Los dice la API. */
+export type Plazos = { viejo: number; seguimiento: number };
+export const PLAZOS_RESPALDO: Plazos = { viejo: 15, seguimiento: 3 };
+
+export function estaPendiente(row: Pick<CotizacionRow, "estado" | "updatedAt" | "createdAt" | "sentAt">, cual: Pendiente, ahora = new Date(), plazos = PLAZOS_RESPALDO): boolean {
+  const horasDesde = (iso: string | null | undefined) => (iso ? (ahora.getTime() - new Date(iso).getTime()) / 3_600_000 : -1);
+  if (cual === "viejos") return row.estado === "BORRADOR" && horasDesde(row.updatedAt ?? row.createdAt) > plazos.viejo * 24;
+  return row.estado === "ENVIADA" && horasDesde(row.sentAt) >= plazos.seguimiento * 24;
+}
+
 export type FiltrosLista = {
   q: string;
   segmento: string | null;
@@ -251,9 +312,10 @@ export type FiltrosLista = {
   /** Ids de quienes elaboraron; vacío = todos. */
   responsables: number[];
   soloSinProyecto: boolean;
+  pendiente: Pendiente | null;
 };
 
-export const SIN_FILTROS: FiltrosLista = { q: "", segmento: null, periodo: null, responsables: [], soloSinProyecto: false };
+export const SIN_FILTROS: FiltrosLista = { q: "", segmento: null, periodo: null, responsables: [], soloSinProyecto: false, pendiente: null };
 
 export function textoCoincide(row: CotizacionRow, q: string): boolean {
   const texto = q.trim().toLowerCase();
@@ -271,12 +333,13 @@ export function textoCoincide(row: CotizacionRow, q: string): boolean {
 }
 
 /** Todo menos el estado: las fichas de estado cuentan sobre lo que dejan pasar los demás filtros. */
-export function pasaFiltros(row: CotizacionRow, f: FiltrosLista, ahora = new Date()): boolean {
+export function pasaFiltros(row: CotizacionRow, f: FiltrosLista, ahora = new Date(), plazos = PLAZOS_RESPALDO): boolean {
   return (
     (!f.segmento || row.segmento === f.segmento) &&
     enPeriodo(row, f.periodo, ahora) &&
     (!f.responsables.length || (row.elaboro ? f.responsables.includes(row.elaboro.id) : false)) &&
     (!f.soloSinProyecto || (row.estado === "APROBADA" && !row.proyectoId)) &&
+    (!f.pendiente || estaPendiente(row, f.pendiente, ahora, plazos)) &&
     textoCoincide(row, f.q)
   );
 }
@@ -289,17 +352,29 @@ export function contarPorEstado(rows: ReadonlyArray<CotizacionRow>): Record<Esta
 
 /** Cuántos filtros hay puestos además de la búsqueda y el estado (el número del botón «Filtros»). */
 export function filtrosPuestos(f: FiltrosLista): number {
-  return (f.segmento ? 1 : 0) + (f.periodo ? 1 : 0) + (f.responsables.length ? 1 : 0) + (f.soloSinProyecto ? 1 : 0);
+  return (f.segmento ? 1 : 0) + (f.periodo ? 1 : 0) + (f.responsables.length ? 1 : 0) + (f.soloSinProyecto ? 1 : 0) + (f.pendiente ? 1 : 0);
 }
 
 /* ─── Orden y grupos ───────────────────────────────────────────────────── */
 
-export type Orden = "recientes" | "monto-desc" | "monto-asc";
+export const ORDENES = [
+  { id: "recientes", label: "Las más recientes" },
+  { id: "monto-desc", label: "Mayor importe" },
+  { id: "monto-asc", label: "Menor importe" },
+  { id: "margen-asc", label: "Menor margen" },
+] as const;
+export type Orden = (typeof ORDENES)[number]["id"];
 
-export function ordenar<T extends Pick<CotizacionRow, "total" | "createdAt" | "id">>(rows: ReadonlyArray<T>, orden: Orden): T[] {
+export function esOrden(valor: unknown): valor is Orden {
+  return ORDENES.some((o) => o.id === valor);
+}
+
+export function ordenar<T extends Pick<CotizacionRow, "total" | "createdAt" | "id" | "margen">>(rows: ReadonlyArray<T>, orden: Orden): T[] {
   const copia = [...rows];
   if (orden === "monto-desc") return copia.sort((a, b) => Number(b.total) - Number(a.total) || b.id - a.id);
   if (orden === "monto-asc") return copia.sort((a, b) => Number(a.total) - Number(b.total) || b.id - a.id);
+  // Las que no se pueden medir van al final: no son las de menor margen.
+  if (orden === "margen-asc") return copia.sort((a, b) => (a.margen ?? Infinity) - (b.margen ?? Infinity) || b.id - a.id);
   return copia.sort((a, b) => b.id - a.id);
 }
 

@@ -95,6 +95,25 @@ export async function triggerFileDownload(
   fallbackAnchorDownload(fileUrl, fileName);
 }
 
+/**
+ * Abre el archivo en otra pestaña para verlo (un PDF). La pestaña se abre con el clic, antes de pedirlo: después, el
+ * navegador la bloquearía. En el teléfono se comparte o se descarga, como siempre.
+ */
+export async function abrirArchivo(fileUrl: string, fileName: string, options: DownloadOptions = {}): Promise<void> {
+  if (typeof window === "undefined" || !fileUrl) return;
+  if (isCapacitorNative() || isLikelyMobileDevice()) return triggerFileDownload(fileUrl, fileName, options);
+  const pestana = window.open("", "_blank");
+  const blob = await blobFromUrl(fileUrl, options.authToken);
+  if (!blob?.size) {
+    pestana?.close();
+    throw new Error("No se pudo abrir el archivo");
+  }
+  const objectUrl = URL.createObjectURL(options.mimeType ? new Blob([blob], { type: options.mimeType }) : blob);
+  if (pestana) pestana.location.href = objectUrl;
+  else fallbackAnchorDownload(objectUrl, fileName);
+  revokeObjectUrlLater(objectUrl, 120_000);
+}
+
 export async function triggerBlobDownload(
   blob: Blob,
   fileName: string,

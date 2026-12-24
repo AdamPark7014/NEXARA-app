@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { CostoDeHoy, CotizacionDetalle, PartidaCotizacion } from "./cotizaciones-api";
-import { desgloseDeTotal, etapasDe, faltasParaEnviar, formaDePago, indicadoresDe, planDeAcciones, renglonesDe, responsableDe, tiempoDeEntrega } from "./cotizaciones-detalle";
+import {
+  accionDelPanel,
+  desgloseDeTotal,
+  etapasDe,
+  faltasParaEnviar,
+  formaDePago,
+  indicadoresDe,
+  pasosDelPanel,
+  planDeAcciones,
+  porQueEsaAccion,
+  renglonesDe,
+  responsableDe,
+  tiempoDeEntrega,
+} from "./cotizaciones-detalle";
 import { cuandoEnPalabras, fechaLarga } from "./cotizaciones-lista";
 
 const etapas = (estado: CotizacionDetalle["estado"], extra: Partial<CotizacionDetalle> = {}) =>
@@ -76,6 +89,50 @@ describe("planDeAcciones: un solo primario según el estado", () => {
   it("perdida y vencida se retoman como borrador", () => {
     expect(planDeAcciones({ estado: "RECHAZADA", bloqueada: true }, true).principal).toBe("retomar");
     expect(planDeAcciones({ estado: "VENCIDA", bloqueada: true }, true).principal).toBe("retomar");
+  });
+});
+
+describe("el panel de la lista: en qué paso va y qué sigue", () => {
+  type Firma = NonNullable<CotizacionDetalle["autorizacion"]>;
+  const borrador = (autorizacion: Partial<Firma> | null = null) => ({
+    estado: "BORRADOR" as const,
+    bloqueada: false,
+    sentAt: null,
+    hilo: null,
+    margen: null,
+    autorizacion: autorizacion as Firma | null,
+  });
+  const pasos = (d: Parameters<typeof pasosDelPanel>[0]) => pasosDelPanel(d).map((p) => `${p.label}:${p.estado}`);
+
+  it("sin firma de por medio son tres pasos; el proyecto y la factura se siguen en su ficha", () => {
+    expect(pasos(borrador())).toEqual(["Borrador:actual", "Enviada:pendiente", "Ganada:pendiente"]);
+    expect(pasos({ estado: "APROBADA", sentAt: "2026-12-01T10:00:00Z", hilo: null, autorizacion: null })).toEqual(["Borrador:hecha", "Enviada:hecha", "Ganada:hecha"]);
+  });
+
+  it("si la autoriza dirección, «Aprobación» va entre el borrador y el envío", () => {
+    expect(pasos(borrador({ motivo: "margen", estado: "por_pedir" }))).toEqual(["Borrador:actual", "Aprobación:pendiente", "Enviada:pendiente", "Ganada:pendiente"]);
+    expect(pasos(borrador({ motivo: "margen", estado: "pendiente" }))).toEqual(["Borrador:hecha", "Aprobación:actual", "Enviada:pendiente", "Ganada:pendiente"]);
+    expect(pasos(borrador({ motivo: "monto", estado: "autorizada" }))).toEqual(["Borrador:hecha", "Aprobación:hecha", "Enviada:actual", "Ganada:pendiente"]);
+  });
+
+  it("el botón grande es el siguiente paso de verdad", () => {
+    expect(accionDelPanel(borrador(), [])).toBe("enviar");
+    // Primero lo que le falta; pedir la firma de algo incompleto no sirve.
+    expect(accionDelPanel(borrador({ motivo: "margen", estado: "por_pedir" }), ["el correo del cliente"])).toBe("editar");
+    expect(accionDelPanel(borrador({ motivo: "margen", estado: "por_pedir" }), [])).toBe("pedir-aprobacion");
+    expect(accionDelPanel(borrador({ motivo: "margen", estado: "pendiente" }), [])).toBe("esperar");
+    expect(accionDelPanel(borrador({ motivo: "margen", estado: "autorizada" }), [])).toBe("enviar");
+    expect(accionDelPanel({ estado: "ENVIADA", bloqueada: true, hilo: null, autorizacion: null }, [])).toBe("ganada");
+    expect(accionDelPanel({ estado: "APROBADA", bloqueada: true, hilo: null, autorizacion: null }, [])).toBe("ganada");
+  });
+
+  it("y debajo dice por qué", () => {
+    expect(porQueEsaAccion(borrador(), [])).toBeNull();
+    expect(porQueEsaAccion(borrador(), ["el correo del cliente", "una partida"])).toBe("Para enviarla falta el correo del cliente y una partida.");
+    expect(porQueEsaAccion(borrador({ motivo: "margen", estado: "por_pedir" }), [])).toMatch(/^Con margen debajo de 10 %, la autoriza dirección/);
+    expect(porQueEsaAccion(borrador({ motivo: "monto", estado: "por_pedir" }), [])).toMatch(/^Por su monto, la autoriza dirección/);
+    expect(porQueEsaAccion(borrador({ motivo: "monto", estado: "pendiente" }), [])).toMatch(/^Ya la tiene dirección/);
+    expect(porQueEsaAccion({ ...borrador({ motivo: "monto", estado: "por_pedir" }), estado: "ENVIADA" }, [])).toBeNull();
   });
 });
 

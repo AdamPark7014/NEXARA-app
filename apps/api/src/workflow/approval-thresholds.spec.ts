@@ -151,6 +151,24 @@ describe('ApprovalThresholdService.exigir', () => {
     expect(workflow.requestApproval).not.toHaveBeenCalled();
   });
 
+  it('«Pedir aprobación» la solicita sin rechazar, y preguntar no pide nada', async () => {
+    const { servicio, workflow } = crear();
+    await expect(servicio.consultar(cot())).resolves.toEqual({ motivo: 'monto', estado: 'por_pedir' });
+    expect(workflow.requestApproval).not.toHaveBeenCalled();
+    await expect(servicio.pedir(cot())).resolves.toEqual({ motivo: 'monto', estado: 'pendiente' });
+    expect(workflow.requestApproval).toHaveBeenCalledTimes(1);
+  });
+
+  it('pedirla dos veces, o cuando no hace falta, no crea otra solicitud', async () => {
+    const abierta = crear({ abierta: true });
+    await expect(abierta.servicio.pedir(cot())).resolves.toEqual({ motivo: 'monto', estado: 'pendiente' });
+    const autorizada = crear({ autorizada: true });
+    await expect(autorizada.servicio.pedir(cot())).resolves.toEqual({ motivo: 'monto', estado: 'autorizada' });
+    const direccion = crear({ actor: DIRECCION });
+    await expect(direccion.servicio.pedir(cot())).resolves.toEqual({ motivo: null, estado: null });
+    for (const c of [abierta, autorizada, direccion]) expect(c.workflow.requestApproval).not.toHaveBeenCalled();
+  });
+
   it('OC: usa el flujo «toda OC» que ya existe y no crea definición', async () => {
     const { servicio, workflow } = crear({ sinDefinicion: true });
     await expect(servicio.exigir({ tipo: 'PURCHASE_ORDER', entityId: 9, monto: 30000, actorId: 11, companyId: 7 })).rejects.toBeInstanceOf(ConflictException);

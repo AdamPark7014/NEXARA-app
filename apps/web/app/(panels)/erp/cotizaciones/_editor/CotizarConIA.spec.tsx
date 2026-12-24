@@ -354,4 +354,24 @@ describe("CotizarConIA", () => {
       expect(interpretar.mock.calls[0]![2]).toMatchObject({ moneda: "MXN" });
     });
   });
+
+  describe("traer la lista de un Excel", () => {
+    it("pone las filas en la caja para verlas, sin armar nada todavía", async () => {
+      render(<CotizarConIA token="t" excluir={null} hayPartidas={false} moneda="MXN" importar onUsar={vi.fn()} onPartirDe={vi.fn()} />);
+      expect(screen.getByRole("button", { name: "Elegir mi Excel" })).toHaveFocus();
+      const hoja = Object.assign(new File([""], "lista.csv", { type: "text/csv" }), { text: async () => "Cantidad,Concepto,Precio\n10,Cámara bala,3950\n" });
+      await userEvent.upload(screen.getByLabelText("Archivo de Excel"), hoja);
+      await waitFor(() => expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("10\tCámara bala\t3950"));
+      expect(interpretar).not.toHaveBeenCalled();
+    });
+
+    it("si el archivo no sirve, dice por qué y deja lo escrito", async () => {
+      render(<CotizarConIA token="t" excluir={null} hayPartidas={false} moneda="MXN" onUsar={vi.fn()} onPartirDe={vi.fn()} />);
+      await userEvent.type(screen.getByRole("textbox"), "14 cámaras");
+      const vacia = Object.assign(new File([""], "vacia.csv", { type: "text/csv" }), { text: async () => "\n" });
+      await userEvent.upload(screen.getByLabelText("Archivo de Excel"), vacia);
+      expect(await screen.findByText(/La hoja está vacía/)).toBeInTheDocument();
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("14 cámaras");
+    });
+  });
 });

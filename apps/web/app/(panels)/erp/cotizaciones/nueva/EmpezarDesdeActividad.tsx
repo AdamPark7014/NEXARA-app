@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/components/UserContext";
 import { Alert, Button, ButtonLink, Field, Input, PageHead } from "@/components/base";
 import { actividadesParaCotizar, type ActividadParaCotizar } from "@/lib/cotizaciones-api";
+import { formatApiError } from "@/lib/erp-api";
 import { createMyActivity, iniciarMiActividad } from "@/lib/my-activities-api";
 import s from "./EmpezarDesdeActividad.module.css";
 
@@ -34,7 +35,7 @@ export default function EmpezarDesdeActividad({ resto }: { resto: URLSearchParam
       setLista(await actividadesParaCotizar(token));
     } catch (e) {
       setLista([]);
-      setError(e instanceof Error ? e.message : "No se pudieron cargar tus actividades.");
+      setError(formatApiError(e, "No se pudieron cargar tus actividades."));
     }
   }, [token]);
 
@@ -50,7 +51,7 @@ export default function EmpezarDesdeActividad({ resto }: { resto: URLSearchParam
       await iniciarMiActividad(token, id);
       router.push(rutaDelEditor(id, resto));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo iniciar la actividad.");
+      setError(formatApiError(e, "No se pudo iniciar la actividad."));
       setOcupado(null);
     }
   }
@@ -73,7 +74,7 @@ export default function EmpezarDesdeActividad({ resto }: { resto: URLSearchParam
       await iniciarMiActividad(token, creada.id);
       router.push(rutaDelEditor(creada.id, resto));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo crear la actividad.");
+      setError(formatApiError(e, "No se pudo crear la actividad."));
       setOcupado(null);
     }
   }
@@ -120,7 +121,7 @@ export default function EmpezarDesdeActividad({ resto }: { resto: URLSearchParam
             <Input value={que} onChange={(e) => setQue(e.target.value)} maxLength={180} aria-label="Qué vas a cotizar y para quién" />
           </Field>
         </div>
-        <Button type="button" variant="primary" onClick={() => void crearEIniciar()} disabled={ocupado !== null || que.trim().length < 6}>
+        <Button type="button" variant="primary" className={s.boton} onClick={() => void crearEIniciar()} disabled={ocupado !== null || que.trim().length < 6}>
           {ocupado === "nueva" ? "Creando…" : "Crear, iniciar y cotizar"}
         </Button>
       </div>

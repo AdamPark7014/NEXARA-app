@@ -2,31 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, ButtonLink, Historial } from "@/components/base";
 import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
-import DialogoMasivo from "@/components/cotizaciones/DialogoMasivo";
 import { Ico } from "@/components/cotizaciones/iconos";
 import { Persona } from "@/components/cotizaciones/persona";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
-import {
-  actualizarCotizacion,
-  costosDeHoyDeCotizacion,
-  enviarCotizacion,
-  formatoMoneda,
-  obtenerCotizacion,
-  refoliarCotizacion,
-  urlPdfCotizacion,
-  urlPdfCotizacionInterno,
-  type CostoDeHoy,
-  type CotizacionDetalle,
-  type CotizacionRow,
-} from "@/lib/cotizaciones-api";
+import { formatoMoneda, refoliarCotizacion, type CotizacionDetalle } from "@/lib/cotizaciones-api";
 import {
   desgloseDeTotal,
   etapasDe,
-  faltasParaEnviar,
   formaDePago,
   indicadoresDe,
   planDeAcciones,
@@ -38,34 +24,11 @@ import {
 import { fechaLarga, leerOrdenDeLista, seguimientoDe, tonoDeEstado, vecinosEnLista } from "@/lib/cotizaciones-lista";
 import { esCorreo, unidadParaCantidad } from "@/lib/cotizacion-documento";
 import { folioCorto } from "@/lib/cotizacion-folio";
-import { formatApiError } from "@/lib/erp-api";
-import { triggerFileDownload } from "@/lib/file-download";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
-import { conRegreso, useRegreso } from "@/lib/regreso";
-import { avisarCotizacionGuardada } from "./eventos";
-import { DialogoGanada, DialogoPerdida } from "../_editor/ComoTermino";
-import DialogoEnvio from "../_editor/DialogoEnvio";
-import MandarA from "./MandarA";
+import { useRegreso } from "@/lib/regreso";
+import { esPeligrosa, etiquetaDeAccion, iconoDeAccion, useAccionesDeCotizacion, useCostosDeHoy } from "../_editor/acciones";
 import s from "./detalle.module.css";
-
-type Dialogo = null | "enviar" | "ganada" | "perdida" | "pasar" | "revisar" | "descartar" | "mandar";
-
-const ETIQUETA: Record<AccionDeDetalle, string> = {
-  enviar: "Enviar al cliente",
-  editar: "Editar",
-  pdf: "PDF para el cliente",
-  "pdf-interno": "PDF interno",
-  retomar: "Retomar como borrador",
-  revision: "Crear revisión",
-  pasar: "Pasar a un compañero",
-  revisar: "Marcar como revisada",
-  descartar: "Descartar",
-  ganada: "La ganamos",
-  perdida: "La perdimos",
-  proyecto: "Ver el proyecto",
-  editor: "Abrir el editor",
-};
 
 /** En el teléfono el botón comparte el renglón con el primario y el menú (≈ 130 px): una palabra, el nombre completo va en `aria-label`. */
 const ETIQUETA_TELEFONO: Partial<Record<AccionDeDetalle, string>> = {
@@ -74,21 +37,6 @@ const ETIQUETA_TELEFONO: Partial<Record<AccionDeDetalle, string>> = {
   pasar: "Pasar",
   revisar: "Revisada",
   revision: "Revisión",
-};
-
-const ICONO: Partial<Record<AccionDeDetalle, Parameters<typeof Ico>[0]["nombre"]>> = {
-  enviar: "send",
-  editar: "pencil",
-  pdf: "pdf",
-  "pdf-interno": "pdf",
-  retomar: "pencil",
-  revision: "copy",
-  pasar: "user",
-  revisar: "eye",
-  descartar: "ban",
-  ganada: "trophy",
-  proyecto: "folder",
-  editor: "pencil",
 };
 
 /** Lo que falta para enviar, dicho como una tarea y con el nombre del cliente a la vista. */
@@ -118,31 +66,19 @@ export default function DetalleCotizacion({
   const veCostos = hasPermission(user, PERMISSIONS.COTIZACIONES_ACCESS);
   const regreso = useRegreso({ href: "/erp/cotizaciones", label: "Cotizaciones" });
   const movil = useAnchoMenorQue(721);
-  const [dialogo, setDialogo] = useState<Dialogo>(null);
-  const [ocupado, setOcupado] = useState<AccionDeDetalle | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [costos, setCostos] = useState<Record<number, CostoDeHoy> | null>(null);
+  const costos = useCostosDeHoy(detalle, veCostos);
   const [vecinos, setVecinos] = useState<ReturnType<typeof vecinosEnLista>>(null);
 
   const id = detalle.id;
-  const hrefEditor = conRegreso(`/erp/cotizaciones/${id}?editar=1`, `/erp/cotizaciones/${id}`);
+  const { ejecutar, correr, abrirMandar, dialogos, ocupado, error, setError, faltas, hrefEditor } = useAccionesDeCotizacion({
+    detalle,
+    alActualizar,
+    regreso: `/erp/cotizaciones/${id}`,
+  });
 
   // «3 de 10»: solo si se llegó desde la lista (el orden se guardó en la pestaña); por enlace directo no hay vecinos.
   useEffect(() => setVecinos(vecinosEnLista(id, leerOrdenDeLista())), [id]);
 
-  // Lo que cuesta distinto hoy en CT, solo para quien ve costos. Si falla, la pantalla sigue sin ese aviso.
-  useEffect(() => {
-    if (!token || !veCostos || detalle.estado === "APROBADA") return;
-    let vivo = true;
-    costosDeHoyDeCotizacion(token, id)
-      .then((c) => vivo && setCostos(c))
-      .catch(() => vivo && setCostos(null));
-    return () => {
-      vivo = false;
-    };
-  }, [token, veCostos, id, detalle.estado]);
-
-  const faltas = useMemo(() => faltasParaEnviar(detalle), [detalle]);
   const lista = detalle.estado !== "BORRADOR" || faltas.length === 0;
   const plan = useMemo(() => {
     const base = planDeAcciones(detalle, veCostos);
@@ -169,50 +105,6 @@ export default function DetalleCotizacion({
   const entrega = tiempoDeEntrega(detalle);
   const vigencia = fechaLarga(detalle.validUntil);
   const cliente = detalle.clientCompany?.trim() || detalle.clientName?.trim() || "Sin cliente";
-  const filaParaDialogos = useMemo(() => ({ id, folio: detalle.folio, estado: detalle.estado }) as unknown as CotizacionRow, [id, detalle.folio, detalle.estado]);
-
-  const recargar = useCallback(async () => {
-    if (!token) return;
-    alActualizar(await obtenerCotizacion(token, id));
-    avisarCotizacionGuardada(id);
-  }, [token, id, alActualizar]);
-
-  async function correr(accion: AccionDeDetalle, hacer: () => Promise<unknown>, falla: string) {
-    setError(null);
-    setOcupado(accion);
-    try {
-      await hacer();
-    } catch (e) {
-      setError(formatApiError(e, falla));
-    } finally {
-      setOcupado(null);
-    }
-  }
-
-  const descargar = (interno: boolean) =>
-    correr(
-      interno ? "pdf-interno" : "pdf",
-      () =>
-        triggerFileDownload(interno ? urlPdfCotizacionInterno(id) : urlPdfCotizacion(id), `${detalle.folio}${interno ? "-interno" : ""}.pdf`, {
-          authToken: token ?? undefined,
-          mimeType: "application/pdf",
-        }),
-      "No se pudo descargar el PDF",
-    );
-
-  // Retomar o crear revisión: la API guarda la versión que vio el cliente y la deja como borrador; se sigue en el editor.
-  const retomar = (accion: "retomar" | "revision") =>
-    correr(
-      accion,
-      async () => {
-        if (!token) return;
-        await actualizarCotizacion(token, id, { status: "BORRADOR" });
-        avisarCotizacionGuardada(id);
-        toast.success("La versión enviada quedó guardada y ya puedes editar.");
-        router.push(hrefEditor);
-      },
-      "No se pudo retomar la cotización",
-    );
 
   const asignarFolio = () =>
     correr(
@@ -225,35 +117,7 @@ export default function DetalleCotizacion({
       "No se pudo asignar el folio",
     );
 
-  function ejecutar(accion: AccionDeDetalle) {
-    switch (accion) {
-      case "enviar":
-        return setDialogo("enviar");
-      case "editar":
-      case "editor":
-        return router.push(hrefEditor);
-      case "pdf":
-        return void descargar(false);
-      case "pdf-interno":
-        return void descargar(true);
-      case "retomar":
-      case "revision":
-        return void retomar(accion);
-      case "pasar":
-      case "revisar":
-      case "descartar":
-      case "ganada":
-      case "perdida":
-        return setDialogo(accion);
-      case "proyecto":
-        return detalle.hilo?.proyecto ? router.push(`/erp/proyectos/${detalle.hilo.proyecto.id}`) : undefined;
-    }
-  }
-
-  const etiquetaDe = (a: AccionDeDetalle) => (a === "revision" ? `Crear revisión R${(detalle.revision || 1) + 1}` : ETIQUETA[a]);
-  const icono = (a: AccionDeDetalle) => (ICONO[a] ? <Ico nombre={ICONO[a]!} size={16} /> : null);
   const inhabilitada = (a: AccionDeDetalle) => a === "enviar" && !lista;
-  const peligrosa = (a: AccionDeDetalle) => a === "perdida" || a === "descartar";
 
   // En el teléfono caben el primario, un secundario y el menú: lo demás pasa al menú «Más acciones».
   const todos = [plan.principal, ...plan.secundarias];
@@ -313,16 +177,16 @@ export default function DetalleCotizacion({
         {botones.map((a, i) => (
           <Button
             key={a}
-            variant={i === 0 ? "primary" : peligrosa(a) ? "danger-ghost" : "secondary"}
-            iconStart={icono(a)}
+            variant={i === 0 ? "primary" : esPeligrosa(a) ? "danger-ghost" : "secondary"}
+            iconStart={iconoDeAccion(a)}
             loading={ocupado === a}
             disabled={Boolean(ocupado) || inhabilitada(a)}
             onClick={() => ejecutar(a)}
             aria-describedby={inhabilitada(a) ? "falta-para-enviar" : undefined}
-            aria-label={movil && ETIQUETA_TELEFONO[a] ? etiquetaDe(a) : undefined}
-            title={movil && ETIQUETA_TELEFONO[a] ? etiquetaDe(a) : undefined}
+            aria-label={movil && ETIQUETA_TELEFONO[a] ? etiquetaDeAccion(a, detalle) : undefined}
+            title={movil && ETIQUETA_TELEFONO[a] ? etiquetaDeAccion(a, detalle) : undefined}
           >
-            {movil && ETIQUETA_TELEFONO[a] ? ETIQUETA_TELEFONO[a] : etiquetaDe(a)}
+            {movil && ETIQUETA_TELEFONO[a] ? ETIQUETA_TELEFONO[a] : etiquetaDeAccion(a, detalle)}
           </Button>
         ))}
         {/* «Mandar a…» siempre está: Cotizaciones es solo para borradores (paquete C, 14-12). */}
@@ -339,7 +203,7 @@ export default function DetalleCotizacion({
                 icono={<Ico nombre="send" size={16} />}
                 onClick={() => {
                   cerrar();
-                  setDialogo("mandar");
+                  abrirMandar();
                 }}
               >
                 Mandar a proyecto, servicio o cliente final
@@ -347,14 +211,14 @@ export default function DetalleCotizacion({
               ...enMenu.map((a) => (
                 <OpcionDeMenu
                   key={a}
-                  icono={icono(a)}
-                  peligro={peligrosa(a)}
+                  icono={iconoDeAccion(a)}
+                  peligro={esPeligrosa(a)}
                   onClick={() => {
                     cerrar();
                     ejecutar(a);
                   }}
                 >
-                  {etiquetaDe(a)}
+                  {etiquetaDeAccion(a, detalle)}
                 </OpcionDeMenu>
               )),
             ]}
@@ -659,69 +523,7 @@ export default function DetalleCotizacion({
         </aside>
       </div>
 
-      {dialogo === "mandar" ? (
-        <MandarA
-          id={id}
-          folio={folioCorto(detalle.folio)}
-          onCerrar={() => setDialogo(null)}
-          onMandada={(ruta) => {
-            setDialogo(null);
-            router.push(ruta);
-          }}
-        />
-      ) : null}
-      {dialogo === "enviar" ? (
-        <DialogoEnvio
-          detalle={detalle}
-          cliente={detalle.clientName ?? ""}
-          proyecto={detalle.projectName ?? ""}
-          correoCliente={detalle.clientEmail ?? ""}
-          siglasUsuario={detalle.elaboro?.id === user?.id ? (detalle.elaboro?.siglas ?? null) : detalle.participantes.find((p) => p.userId === user?.id)?.siglas}
-          faltas={faltas}
-          onCerrar={() => setDialogo(null)}
-          onEnviar={async (datos) => {
-            if (!token) return;
-            const enviada = await enviarCotizacion(token, id, datos);
-            setDialogo(null);
-            await recargar();
-            toast.success(`Enviada a ${datos.email} como ${enviada.quoteNumber}.`);
-          }}
-        />
-      ) : null}
-      {dialogo === "ganada" ? (
-        <DialogoGanada
-          detalle={detalle}
-          onCerrar={() => setDialogo(null)}
-          onSinProyecto={(mensaje) => {
-            setDialogo(null);
-            setError(mensaje);
-            void recargar().catch(() => undefined);
-          }}
-        />
-      ) : null}
-      {dialogo === "perdida" ? (
-        <DialogoPerdida
-          detalle={detalle}
-          onCerrar={() => setDialogo(null)}
-          onHecho={(d) => {
-            setDialogo(null);
-            alActualizar(d);
-            avisarCotizacionGuardada(id);
-            toast.success("Quedó como perdida, con su motivo.");
-          }}
-        />
-      ) : null}
-      {dialogo === "pasar" || dialogo === "revisar" || dialogo === "descartar" ? (
-        <DialogoMasivo
-          accion={dialogo}
-          filas={[filaParaDialogos]}
-          onCerrar={() => setDialogo(null)}
-          onTerminar={(hechas) => {
-            setDialogo(null);
-            if (hechas.length) void recargar().catch((e) => setError(formatApiError(e, "No se pudo actualizar la cotización")));
-          }}
-        />
-      ) : null}
+      {dialogos}
     </div>
   );
 }

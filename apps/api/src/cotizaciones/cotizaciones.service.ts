@@ -1,5 +1,6 @@
 import { conservarPartidas } from './conservar-partidas.js';
-import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
+import { reglasActivas, veTodasLasCotizaciones, whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
+import { inicioDeMesMx } from '../crm/crm-reglas.js';
 import { seccionesDelCliente } from '../activities/seccion-del-cliente.js';
 import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino, vaASuClienteFinal, type ClienteDeLaCotizacion } from './destino-cotizacion.js';
 import {
@@ -28,7 +29,7 @@ import {
   evaluarEdicion,
   type ContextoChoque,
 } from '../common/edicion-simultanea/edicion-simultanea.js';
-import { ApprovalThresholdService } from '../workflow/approval-thresholds.service.js';
+import { ApprovalThresholdService, type EstadoDeAutorizacion } from '../workflow/approval-thresholds.service.js';
 import { ENTITY_TYPE_DE_TOPE, margenDeCotizacion } from '../workflow/approval-thresholds.js';
 type PartidaMargen = Parameters<typeof margenDeCotizacion>[0][number];
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
@@ -84,6 +85,16 @@ import {
   transicionPermitida,
 } from './estado-cotizacion.js';
 import { agruparPartidas, incluyeInstalacion, totalesPorGrupo } from './partidas-grupos.js';
+import {
+  DIAS_BORRADOR_VIEJO,
+  META_MARGEN,
+  margenMedio,
+  margenParaPantalla,
+  montosPorMoneda,
+  personasQueLaVen,
+  type ListaDeCotizaciones,
+} from './tablero-cotizaciones.js';
+import { reglasSeguimientoDesde } from './seguimiento-cotizacion.js';
 import { MAX_FILAS_A_LEER, filtroDePartidas, partidasFrecuentes } from './partidas-frecuentes.js';
 import { leerCatalogoDeHoy } from './costo-de-hoy.consulta.js';
 import { conCostoDeHoy, modelosComparables, umbralAvisoDesde, type CostoDeHoy } from './costo-de-hoy.js';
@@ -135,6 +146,17 @@ import {
 } from './envio-interno.js';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** Lo que hace falta de una partida para medir su margen. */
+const SELECT_PARTIDA_MARGEN = { unitPrice: true, unitCost: true, qty: true, discount: true, marginPercent: true } as const;
+
+/** El proyecto, cliente de servicio o cliente final donde quedó. */
+function aDondeSeMando(quote: any): { tipo: 'PROYECTO' | 'SERVICIO' | 'OPERATIVO'; id: number; nombre: string } | null {
+  if (quote.servicioCliente) return { tipo: 'SERVICIO', id: quote.servicioCliente.id, nombre: quote.servicioCliente.nombre };
+  if (quote.clienteFinal) return { tipo: 'OPERATIVO', id: quote.clienteFinal.id, nombre: quote.clienteFinal.nombre };
+  const proyecto = quote.proyecto ?? quote.proyectos?.[0] ?? null;
+  return proyecto ? { tipo: 'PROYECTO', id: proyecto.id, nombre: proyecto.title } : null;
+}
 
 const normalizeStatus = (status?: string) => {
   if (!status) return undefined;
@@ -822,21 +844,98 @@ export class CotizacionesService {
     };
   }
 
-  /** Detalle para Core (lista/editor): igual que `findOne`, pero presentado. */
-  async detalleCore(id: number, companyId?: number | null) {
+  /**
+   * Detalle para Core (lista/editor): igual que `findOne`, pero presentado. Con quien pregunta trae además lo que pinta
+   * el panel de la lista: cuánto margen deja, si necesita la firma de dirección y quiénes la ven.
+   */
+  async detalleCore(id: number, companyId?: number | null, actor?: Actor) {
     const quote = await this.findOne(id, companyId);
-    return this.presentar(quote);
+    const ficha = await this.presentar(quote);
+    if (!actor) return ficha;
+    const umbrales = await this.aprobacionPorMonto?.umbrales(quote.companyId).catch(() => null);
+    const margen = margenParaPantalla(ficha.items, quote.marginPercent, umbrales?.margenMinimoCotizacion);
+    // Solo un borrador puede pedirla. Si no se pudo saber, el envío la exige de todos modos.
+    const autorizacion: EstadoDeAutorizacion =
+      ficha.estado === ESTADO.BORRADOR
+        ? await (this.aprobacionPorMonto?.consultar(this.peticionDeAutorizacion(quote, actor.id)) ?? Promise.reject(new Error('sin topes'))).catch(
+            () => ({ motivo: null, estado: null }),
+          )
+        : { motivo: null, estado: null };
+    return { ...ficha, margen, autorizacion, laVen: { restringida: reglasActivas(), personas: personasQueLaVen(ficha) } };
+  }
+
+  /** La misma pregunta que se hace al enviarla: por monto o por margen debajo del mínimo. */
+  private peticionDeAutorizacion(
+    quote: { id: number; total: unknown; companyId: number; items?: PartidaMargen[]; marginPercent?: unknown },
+    actorId?: number | null,
+  ) {
+    return {
+      tipo: 'COTIZACION' as const,
+      entityId: quote.id,
+      monto: Number(quote.total),
+      actorId,
+      companyId: quote.companyId,
+      margen: margenDeCotizacion(quote.items ?? [], quote.marginPercent).porcentaje,
+    };
+  }
+
+  /** «Pedir aprobación»: le llega a dirección antes de intentar enviarla. La cotización sigue en borrador. */
+  async pedirAprobacion(id: number, userId?: number, companyId?: number | null) {
+    const quote = await this.findOne(id, companyId);
+    if (estadoDesdeDb(quote.status) !== ESTADO.BORRADOR) {
+      throw new BadRequestException('Solo un borrador pide aprobación: esta ya salió.');
+    }
+    if (!quote.items?.length) throw new BadRequestException('Agrega al menos una partida antes de pedir la aprobación.');
+    if (!this.aprobacionPorMonto) throw new ServiceUnavailableException('No se pudo pedir la aprobación. Intenta de nuevo.');
+    return this.aprobacionPorMonto.pedir(this.peticionDeAutorizacion(quote as never, userId));
+  }
+
+  /**
+   * Las cuatro cifras de Cotizaciones, con lo que ve quien pregunta. «Cotizado» y el margen son de todo lo que se hizo
+   * este mes, también lo que ya se mandó a su proyecto; los borradores viejos y lo que espera respuesta, de hoy.
+   */
+  async resumenCore(companyId?: number | null, actor?: Actor, ahora = new Date()) {
+    const reglas = reglasSeguimientoDesde(await this.parametros?.cotizaciones(companyId ?? null).catch(() => null));
+    const diasSeguimiento = reglas.diasSeguimiento[0]!;
+    const haceDias = (n: number) => new Date(ahora.getTime() - n * 24 * 60 * 60 * 1000);
+    const visibles = { ...companyWhere(companyId ?? null), ...(actor ? { AND: [whereCotizacionesVisibles(actor)] } : {}) };
+    const esperan = { ...visibles, archivadaAt: null, status: CotizacionStatus.SENT, sentAt: { lte: haceDias(diasSeguimiento) } };
+    const [delMes, borradoresViejos, esperanTrabajo, esperanTodas, umbrales] = await Promise.all([
+      this.db.cotizacion.findMany({
+        where: { ...visibles, createdAt: { gte: inicioDeMesMx(ahora) }, status: { not: CotizacionStatus.REJECTED } },
+        select: { total: true, currency: true, marginPercent: true, items: { select: SELECT_PARTIDA_MARGEN } },
+      }),
+      this.db.cotizacion.count({
+        where: { ...visibles, archivadaAt: null, ...SOLO_SIN_DESTINO, status: CotizacionStatus.DRAFT, updatedAt: { lt: haceDias(DIAS_BORRADOR_VIEJO) } },
+      }),
+      this.db.cotizacion.count({ where: { ...esperan, ...SOLO_SIN_DESTINO } }),
+      this.db.cotizacion.count({ where: esperan }),
+      this.aprobacionPorMonto?.umbrales(Number(companyId) || 0).catch(() => null),
+    ]);
+    return {
+      mes: { cuantas: delMes.length, montos: montosPorMoneda(delMes) },
+      margenMedio: margenMedio(delMes),
+      meta: META_MARGEN,
+      minimo: umbrales?.margenMinimoCotizacion ?? null,
+      borradoresViejos,
+      diasBorradorViejo: DIAS_BORRADOR_VIEJO,
+      esperanSeguimiento: { trabajo: esperanTrabajo, mandadas: esperanTodas - esperanTrabajo },
+      diasSeguimiento,
+      /** Quien pregunta solo ve las suyas y a las que lo sumaron. */
+      soloMias: reglasActivas() && !veTodasLasCotizaciones(actor),
+    };
   }
 
   /** Lista para Core: folio, cliente, segmento, estado, total y quién intervino. */
-  async listaCore(query: PaginationQueryDto | undefined, companyId?: number | null, actor?: Actor, archivo = false) {
+  async listaCore(query: PaginationQueryDto | undefined, companyId?: number | null, actor?: Actor, cual: ListaDeCotizaciones = 'trabajo') {
     const where = {
       ...companyWhere(companyId ?? null),
       // Lo vencido vive en «Archivo» (`archivo-cotizaciones.ts`, Adam 18-12-2026): se ve y se reactiva, no se borra.
-      archivadaAt: archivo ? { not: null } : null,
-      // Solo borradores: lo mandado a un proyecto, servicio o cliente final vive allá (`destino-cotizacion.ts`).
-      ...SOLO_SIN_DESTINO,
-      ...(actor ? { AND: [whereCotizacionesVisibles(actor)] } : {}),
+      archivadaAt: cual === 'archivo' ? { not: null } : null,
+      // Solo borradores: lo mandado a un proyecto, servicio o cliente final vive allá (`destino-cotizacion.ts`). «Mandadas»
+      // es para que quien las hizo les siga la pista: no las regresa a la lista de trabajo.
+      ...(cual === 'mandadas' ? {} : SOLO_SIN_DESTINO),
+      AND: [...(actor ? [whereCotizacionesVisibles(actor)] : []), ...(cual === 'mandadas' ? [{ NOT: SOLO_SIN_DESTINO }] : [])],
       ...(query?.search
         ? {
             OR: [
@@ -880,7 +979,15 @@ export class CotizacionesService {
           include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
         },
         actividades: { select: { id: true, anNumber: true }, take: 3 },
-        proyectos: { where: { deletedAt: null, status: { not: 'CANCELLED' } }, select: { id: true }, take: 1 },
+        proyectos: { where: { deletedAt: null, status: { not: 'CANCELLED' } }, select: { id: true, title: true }, take: 1 },
+        items: { select: SELECT_PARTIDA_MARGEN },
+        ...(cual === 'mandadas'
+          ? {
+              proyecto: { select: { id: true, title: true } },
+              servicioCliente: { select: { id: true, nombre: true } },
+              clienteFinal: { select: { id: true, nombre: true } },
+            }
+          : {}),
       },
     });
 
@@ -925,6 +1032,9 @@ export class CotizacionesService {
         enviadaPor: quote.enviadaPor ?? null,
         aceptadaAt: quote.aceptadaAt ?? null,
         proyectoId: quote.proyectos?.[0]?.id ?? null,
+        /** Cuánto deja sobre su costo, en %. `null` = no se puede medir (faltan costos). */
+        margen: margenDeCotizacion(quote.items ?? [], quote.marginPercent).porcentaje,
+        ...(cual === 'mandadas' ? { mandadaA: aDondeSeMando(quote) } : {}),
         revision: quote.revision,
         elaboro: autor
           ? {
@@ -1748,14 +1858,7 @@ export class CotizacionesService {
     }
     // Si la empresa fijó un tope y esta cotización lo supera, o deja menos margen del mínimo, sale solo con la
     // autorización de dirección.
-    await this.aprobacionPorMonto?.exigir({
-      tipo: 'COTIZACION',
-      entityId: id,
-      monto: Number(quote.total),
-      actorId: senderId ?? quote.createdById,
-      companyId: quote.companyId,
-      margen: margen.porcentaje,
-    });
+    await this.aprobacionPorMonto?.exigir({ ...this.peticionDeAutorizacion(quote, senderId ?? quote.createdById), entityId: id });
   }
 
   private async folioDeEnvio(quote: any, id: number, senderId?: number) {

@@ -1,0 +1,109 @@
+/* Margen contra la meta: barra con la raya de la meta. Colores sólidos y sobrios, los mismos en los dos temas. */
+
+.barra {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-track);
+}
+
+.lleno {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--ui-solido-ok);
+}
+
+.barra[data-tono="aviso"] .lleno {
+  background: var(--ui-solido-aviso);
+}
+
+.barra[data-tono="mal"] .lleno {
+  background: var(--ui-solido-mal);
+}
+
+.meta {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ui-fg);
+}
+
+.chico {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rotulo,
+.sinDato {
+  color: var(--ui-fg-2);
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sinDato {
+  color: var(--ui-fg-3);
+}
+
+.caja {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface-2);
+}
+
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cabeza b {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ui-fg);
+}
+
+.cabeza b[data-tono="ok"] {
+  color: var(--ui-success-text);
+}
+
+.cabeza b[data-tono="aviso"] {
+  color: var(--ui-warning-text);
+}
+
+.cabeza b[data-tono="mal"] {
+  color: var(--ui-danger-text);
+}
+
+.pista {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg);
+}
+
+.pista svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ui-warning-text);
+}

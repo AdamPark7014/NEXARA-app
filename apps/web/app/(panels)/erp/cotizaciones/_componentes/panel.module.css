@@ -1,0 +1,374 @@
+/* Cotizaciones · la elegida, al lado de la lista. El ancho lo dicta el panel (`container panel`, de MaestroDetalle). */
+
+.panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 22px 22px;
+}
+
+.panel > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.arriba {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.folio {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+  overflow-wrap: anywhere;
+}
+
+.mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ui-fg-3);
+  cursor: pointer;
+}
+
+.mas:hover,
+.mas[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible,
+.mandar:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+}
+
+.titulo {
+  margin-top: -4px !important;
+  font-family: var(--ui-font-display);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin-top: -8px !important;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+}
+
+.sub a {
+  color: var(--ui-brand-text);
+  text-underline-offset: 3px;
+}
+
+.nota {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* ─── Pasos ────────────────────────────────────────────────────────────── */
+
+.pasos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--ui-fg-3);
+  white-space: nowrap;
+}
+
+.pasos li + li {
+  flex: 1 1 auto;
+}
+
+/* La raya que une un paso con el siguiente. */
+.pasos li + li::before {
+  content: "";
+  flex: 1 1 8px;
+  min-width: 6px;
+  height: 1px;
+  background: var(--ui-border-strong);
+}
+
+.punto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pasos li[data-estado="actual"] {
+  font-weight: 650;
+  color: var(--ui-fg);
+}
+
+.pasos li[data-estado="actual"] .punto {
+  border-color: var(--ui-accion);
+  background: var(--ui-accion);
+  color: var(--ui-accion-fg);
+}
+
+.pasos li[data-estado="hecha"] {
+  color: var(--ui-fg-2);
+}
+
+.pasos li[data-estado="hecha"] .punto {
+  border-color: transparent;
+  background: var(--ui-success-bg);
+  color: var(--ui-success-text);
+}
+
+.pasos li[data-estado="mala"] {
+  font-weight: 650;
+  color: var(--ui-danger-text);
+}
+
+.pasos li[data-estado="mala"] .punto {
+  border-color: transparent;
+  background: var(--ui-danger-bg);
+}
+
+/* ─── Partidas ─────────────────────────────────────────────────────────── */
+
+.partidas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+/* La hoja global pinta marco, fondo y esquinas en las tablas: aquí va lisa sobre el panel. */
+.partidas,
+.partidas thead,
+.partidas thead th {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.partidas thead th {
+  height: auto;
+  padding: 0 0 8px 12px;
+  border-bottom: 1px solid var(--ui-border-strong);
+  font-family: var(--ui-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ui-fg-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.partidas td {
+  padding: 9px 0 9px 12px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-fg-2);
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.partidas thead th:first-child,
+.partidas td:first-child {
+  width: 100%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.partidas td:first-child {
+  color: var(--ui-fg);
+}
+
+.partidas td:last-child {
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.ct {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.granTotal {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.granTotal small {
+  font-size: 13px;
+}
+
+.granTotal b {
+  font-family: var(--ui-font-display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+}
+
+/* ─── Quién la ve y qué sigue ──────────────────────────────────────────── */
+
+.gente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+
+.caras {
+  display: inline-flex;
+  align-items: center;
+}
+
+.caras > * + *:not(:global(.ui-sr-only)) {
+  margin-left: -6px;
+}
+
+.caras > *:not(:global(.ui-sr-only)) {
+  box-shadow: 0 0 0 2px var(--ui-surface);
+}
+
+.otras {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 14px;
+  background: var(--ui-active);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.mandar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-boton-radio);
+  background: var(--ui-surface);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ui-fg);
+  cursor: pointer;
+}
+
+.mandar:hover,
+.mandar[aria-expanded="true"] {
+  background: var(--ui-hover);
+}
+
+.botones {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, auto);
+  gap: 10px;
+}
+
+.botones > * {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.porQue {
+  margin-top: -4px !important;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ui-fg-3);
+  text-align: center;
+}
+
+@container panel (max-width: 440px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .titulo {
+    font-size: 19px;
+  }
+
+  .pasos {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .pasos li + li {
+    flex: 0 0 auto;
+  }
+
+  .pasos li + li::before {
+    flex: 0 0 8px;
+  }
+
+  /* El precio unitario cede su lugar: cantidad e importe bastan, y completa está en su pantalla. */
+  .precio {
+    display: none;
+  }
+
+  .botones {
+    grid-auto-flow: row;
+  }
+}
+
+@media (pointer: coarse) {
+  .mas,
+  .mandar {
+    min-width: 44px;
+    height: 44px;
+  }
+}

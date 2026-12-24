@@ -20,7 +20,7 @@ function NuevaCotizacion() {
   // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
   if (!activityId) return <EmpezarDesdeActividad resto={new URLSearchParams(qs.toString())} />;
   // La llave vuelve a montar el editor si cambia la actividad o la plantilla.
-  return <EditorCotizacion key={`${activityId}-${plantillaId ?? ""}`} inicial={null} activityId={activityId} plantillaId={plantillaId} />;
+  return <EditorCotizacion key={`${activityId}-${plantillaId ?? ""}`} inicial={null} activityId={activityId} plantillaId={plantillaId} importar={qs.get("importar") === "1"} />;
 }
 
 export default function NuevaCotizacionPage() {

@@ -83,6 +83,22 @@ export class CotizacionesController {
     return this.cotizacionesService.listaCore(query, companyId, user);
   }
 
+  /** Las que ya se mandaron a su proyecto, servicio o cliente final: la misma fila, con a dónde. Va antes de `:id`. */
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Get('mandadas')
+  mandadas(@CurrentUser() user: any, @Query() query: PaginationQueryDto, @CurrentCompanyId() companyId: number | null) {
+    return this.cotizacionesService.listaCore(query, companyId, user, 'mandadas');
+  }
+
+  /** Las cuatro cifras de arriba, con lo que ve quien pregunta. Va antes de `:id`. */
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Get('resumen')
+  resumen(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.cotizacionesService.resumenCore(companyId, user);
+  }
+
   /** A quién se le puede pedir revisión: personal activo de la empresa. Va antes de `:id`. */
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
@@ -230,10 +246,11 @@ export class CotizacionesController {
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
   @Get('core/:id')
   detalleCore(
+    @CurrentUser() user: any,
     @Param('id', ParseIntPipe) id: number,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.cotizacionesService.detalleCore(id, companyId);
+    return this.cotizacionesService.detalleCore(id, companyId, user);
   }
 
   /** Lo que hoy cuesta distinto en CT, por partida: para avisar al partir de esta cotización. Devuelve costos. */
@@ -385,6 +402,18 @@ export class CotizacionesController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.cotizacionesService.revisar(id, user?.id, companyId);
+  }
+
+  /** Le pide a dirección que la autorice (margen debajo del mínimo o monto sobre el tope), sin enviarla. */
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Post(':id/pedir-aprobacion')
+  pedirAprobacion(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.cotizacionesService.pedirAprobacion(id, user?.id, companyId);
   }
 
   @UseGuards(RbacGuard)

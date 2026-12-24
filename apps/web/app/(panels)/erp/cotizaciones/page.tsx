@@ -1,72 +1,112 @@
 "use client";
 
-import { useFiltrosEnUrl } from "@/lib/regreso";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, ButtonLink, FranjaVertiente, InfoPopover, LinkButton, SkeletonRows } from "@/components/base";
-import { toast } from "@/components/Toast";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
+import BarChartRoundedIcon from "@mui/icons-material/BarChartRounded";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutlined";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  EmptyState,
+  FilterChip,
+  FilterChips,
+  FranjaVertiente,
+  InfoPopover,
+  LinkButton,
+  MaestroDetalle,
+  ModulePage,
+  Segmented,
+  SkeletonRows,
+  Stat,
+  StatRow,
+  useConDetalle,
+} from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
-import { BarraDeBusqueda, FichasDeEstado, Paginador } from "@/components/cotizaciones/ControlesDeLista";
+import { BarraDeBusqueda, Paginador } from "@/components/cotizaciones/ControlesDeLista";
 import DialogoMasivo from "@/components/cotizaciones/DialogoMasivo";
 import { Ico } from "@/components/cotizaciones/iconos";
-import TablaCotizaciones from "@/components/cotizaciones/TablaCotizaciones";
+import ListaCotizaciones, { tonoDeInsignia } from "@/components/cotizaciones/ListaCotizaciones";
 import {
   ESTADOS,
+  ESTADO_LABEL,
   SEGMENTOS,
-  obtenerCotizacion,
   listarCotizaciones,
-  urlPdfCotizacion,
-  type CotizacionDetalle,
+  listarCotizacionesMandadas,
+  resumenDeCotizaciones,
   type CotizacionRow,
   type EstadoCotizacion,
+  type ResumenCotizaciones,
 } from "@/lib/cotizaciones-api";
 import {
+  PENDIENTES,
+  PLAZOS_RESPALDO,
   SIN_FILTROS,
   agrupar,
   contarPorEstado,
   esAgrupacion,
+  esOrden,
   esPeriodo,
+  ganadasSinProyecto,
   guardarOrdenDeLista,
+  montoCompacto,
   ordenar,
   pasaFiltros,
   responsablesDe,
-  resumenDeLista,
   sumarImportes,
+  textoDeMargen,
   textoDeSuma,
   type Agrupacion,
   type FiltrosLista,
   type Orden,
+  type Pendiente,
 } from "@/lib/cotizaciones-lista";
 import { partesDelFolio } from "@/lib/cotizacion-folio";
 import type { AccionMasiva } from "@/lib/cotizaciones-masivo";
-import ModuloTile from "@/components/ui/ModuloTile";
-import { seccionesDeProyectos } from "@/lib/secciones-de-area";
-import { triggerFileDownload } from "@/lib/file-download";
 import { formatApiError } from "@/lib/erp-api";
-import { DialogoGanada, DialogoPerdida } from "./_editor/ComoTermino";
+import { useFiltrosEnUrl } from "@/lib/regreso";
+import { seccionesDeProyectos } from "@/lib/secciones-de-area";
 import FolioExplicado from "./_editor/FolioExplicado";
-import s from "@/components/cotizaciones/cotizaciones.module.css";
+import PanelCotizacion from "./_componentes/PanelCotizacion";
+import s from "./cotizaciones.module.css";
 
 const POR_PAGINA = 100;
-const AGRUPAR_INICIAL: Agrupacion = "semana";
+/** Metas de respaldo mientras llega el resumen (o si la API todavía no lo trae). */
+const META = 20;
+
+/** «En trabajo» son las que todavía se mueven; «Mandadas», las que ya están dentro de su proyecto, servicio o cliente. */
+type Lista = "trabajo" | "mandadas";
+
+function alternar<T>(previo: ReadonlySet<T>, valor: T): ReadonlySet<T> {
+  const siguiente = new Set(previo);
+  if (!siguiente.delete(valor)) siguiente.add(valor);
+  return siguiente;
+}
 
 export default function CotizacionesPage() {
   const { user, token } = useUser();
   const router = useRouter();
-  const [items, setItems] = useState<CotizacionRow[]>([]);
+  const conDetalle = useConDetalle();
+  const [lista, setLista] = useState<Lista>("trabajo");
+  const [enTrabajo, setEnTrabajo] = useState<CotizacionRow[] | null>(null);
+  const [mandadas, setMandadas] = useState<CotizacionRow[] | null>(null);
+  const [resumen, setResumen] = useState<ResumenCotizaciones | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sinPermiso, setSinPermiso] = useState(false);
   const [filtros, setFiltros] = useState<FiltrosLista>(SIN_FILTROS);
   const [estado, setEstado] = useState<EstadoCotizacion | null>(null);
-  const [agrupa, setAgrupa] = useState<Agrupacion>(AGRUPAR_INICIAL);
+  const [agrupa, setAgrupa] = useState<Agrupacion>("ninguna");
   const [orden, setOrden] = useState<Orden>("recientes");
   const [pagina, setPagina] = useState(0);
   const [colapsados, setColapsados] = useState<ReadonlySet<string>>(new Set());
-  const [seleccion, setSeleccion] = useState<ReadonlySet<number>>(new Set());
+  const [elegida, setElegida] = useState<number | null>(null);
+  /** `null` = no se está marcando. */
+  const [seleccion, setSeleccion] = useState<ReadonlySet<number> | null>(null);
   const [masiva, setMasiva] = useState<AccionMasiva | null>(null);
-  const [decision, setDecision] = useState<{ tipo: "ganada" | "perdida"; detalle: CotizacionDetalle } | null>(null);
   const buscador = useRef<HTMLInputElement>(null);
 
   const cargar = useCallback(async () => {
@@ -74,8 +114,13 @@ export default function CotizacionesPage() {
     setCargando(true);
     setError(null);
     setSinPermiso(false);
+    // Las cifras son un extra: si fallan, la lista se ve igual.
+    void resumenDeCotizaciones(token)
+      .then(setResumen)
+      .catch(() => undefined);
     try {
-      setItems(await listarCotizaciones(token));
+      if (lista === "mandadas") setMandadas(await listarCotizacionesMandadas(token));
+      else setEnTrabajo(await listarCotizaciones(token));
     } catch (e) {
       // Un fallo al refrescar avisa arriba, pero NO borra lo que ya estaba en pantalla.
       if ((e as { status?: number }).status === 403) setSinPermiso(true);
@@ -83,7 +128,7 @@ export default function CotizacionesPage() {
     } finally {
       setCargando(false);
     }
-  }, [token]);
+  }, [token, lista]);
 
   useEffect(() => {
     void cargar();
@@ -93,12 +138,16 @@ export default function CotizacionesPage() {
   useFiltrosEnUrl(
     {
       q: filtros.q,
+      lista: lista === "mandadas" ? lista : null,
       segmento: filtros.segmento,
       estado,
       sinProyecto: filtros.soloSinProyecto ? "1" : null,
+      pendiente: filtros.pendiente,
       periodo: filtros.periodo,
       resp: filtros.responsables.length ? filtros.responsables.join(",") : null,
-      agrupar: agrupa === AGRUPAR_INICIAL ? null : agrupa,
+      agrupar: agrupa === "ninguna" ? null : agrupa,
+      orden: orden === "recientes" ? null : orden,
+      ver: elegida ? String(elegida) : null,
     },
     (leidos) => {
       setFiltros((f) => ({
@@ -106,6 +155,7 @@ export default function CotizacionesPage() {
         q: leidos.q ?? f.q,
         segmento: leidos.segmento && (SEGMENTOS as readonly string[]).includes(leidos.segmento) ? leidos.segmento : f.segmento,
         soloSinProyecto: Boolean(leidos.sinProyecto) || f.soloSinProyecto,
+        pendiente: leidos.pendiente && leidos.pendiente in PENDIENTES ? (leidos.pendiente as Pendiente) : f.pendiente,
         periodo: esPeriodo(leidos.periodo) ? leidos.periodo : f.periodo,
         responsables: leidos.resp
           ? leidos.resp
@@ -114,19 +164,28 @@ export default function CotizacionesPage() {
               .filter((n) => Number.isInteger(n))
           : f.responsables,
       }));
+      if (leidos.lista === "mandadas") setLista("mandadas");
       if (leidos.estado && (ESTADOS as readonly string[]).includes(leidos.estado)) setEstado(leidos.estado as EstadoCotizacion);
       if (esAgrupacion(leidos.agrupar)) setAgrupa(leidos.agrupar);
+      if (esOrden(leidos.orden)) setOrden(leidos.orden);
+      if (Number(leidos.ver)) setElegida(Number(leidos.ver));
     },
   );
 
   const cambiarFiltros = (cambio: Partial<FiltrosLista>) => setFiltros((f) => ({ ...f, ...cambio }));
   const elegirEstado = (e: EstadoCotizacion | null) => {
-    setFiltros((f) => ({ ...f, soloSinProyecto: false }));
+    setFiltros((f) => ({ ...f, soloSinProyecto: false, pendiente: null }));
     setEstado(e);
   };
   const quitarFiltros = () => {
     setFiltros(SIN_FILTROS);
     setEstado(null);
+  };
+  /** Una cifra de arriba: deja solo lo que cuenta, en la lista donde está. */
+  const verPendientes = (cual: Pendiente, donde: Lista) => {
+    setLista(donde);
+    setEstado(null);
+    setFiltros({ ...SIN_FILTROS, pendiente: cual });
   };
 
   // «/» busca, «n» abre una nueva (fuera de campos de texto).
@@ -146,288 +205,367 @@ export default function CotizacionesPage() {
   }, [router]);
 
   // ─── Lo que se ve ────────────────────────────────────────────────────
+  const recibidas = lista === "mandadas" ? mandadas : enTrabajo;
+  const items = useMemo(() => recibidas ?? [], [recibidas]);
+  const meta = resumen?.meta ?? META;
+  const minimo = resumen?.minimo ?? null;
+  const plazos = useMemo(
+    () => (resumen ? { viejo: resumen.diasBorradorViejo, seguimiento: resumen.diasSeguimiento } : PLAZOS_RESPALDO),
+    [resumen],
+  );
   const ahora = useMemo(() => new Date(), [items]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Lo que dejan pasar los filtros, antes del estado: las fichas cuentan sobre esto. */
-  const delasFacetas = useMemo(() => items.filter((r) => pasaFiltros(r, filtros, ahora)), [items, filtros, ahora]);
+  const delasFacetas = useMemo(() => items.filter((r) => pasaFiltros(r, filtros, ahora, plazos)), [items, filtros, ahora, plazos]);
   const conteo = useMemo(() => contarPorEstado(delasFacetas), [delasFacetas]);
-  const visibles = useMemo(
-    () => ordenar(delasFacetas.filter((r) => !estado || r.estado === estado), orden),
-    [delasFacetas, estado, orden],
-  );
-  const resumen = useMemo(() => resumenDeLista(items), [items]);
+  const visibles = useMemo(() => ordenar(delasFacetas.filter((r) => !estado || r.estado === estado), orden), [delasFacetas, estado, orden]);
   const responsables = useMemo(() => responsablesDe(items), [items]);
+  const porIniciar = useMemo(() => ganadasSinProyecto(items), [items]);
 
   const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
   const paginaActual = Math.min(pagina, paginas - 1);
   const filasDePagina = useMemo(() => visibles.slice(paginaActual * POR_PAGINA, (paginaActual + 1) * POR_PAGINA), [visibles, paginaActual]);
   const grupos = useMemo(() => agrupar(filasDePagina, agrupa, ahora), [filasDePagina, agrupa, ahora]);
-  const sumaVista = useMemo(() => sumarImportes(visibles), [visibles]);
+  const sumaVista = useMemo(() => textoDeSuma(sumarImportes(visibles)), [visibles]);
   /** Solo cuentan las marcadas que siguen a la vista: un filtro nuevo no deja marcadas escondidas. */
-  const marcadas = useMemo(() => visibles.filter((r) => seleccion.has(r.id)), [visibles, seleccion]);
-  const sumaMarcadas = useMemo(() => sumarImportes(marcadas), [marcadas]);
+  const marcadas = useMemo(() => (seleccion ? visibles.filter((r) => seleccion.has(r.id)) : []), [visibles, seleccion]);
+  /** La que se ve al lado: la elegida o, si un filtro la quitó, la primera de la lista. */
+  const abierta = useMemo(
+    () => (conDetalle && !seleccion ? (visibles.find((r) => r.id === elegida) ?? grupos[0]?.filas[0] ?? null) : null),
+    [conDetalle, seleccion, visibles, elegida, grupos],
+  );
 
   // Otra vista: se vuelve a la primera página.
-  const claveDeVista = JSON.stringify([filtros, estado, orden]);
+  const claveDeVista = JSON.stringify([lista, filtros, estado, orden]);
   useEffect(() => setPagina(0), [claveDeVista]);
 
   // La ficha del detalle dice «3 de 10» y tiene anterior y siguiente: el orden en que se ve la lista.
   useEffect(() => {
-    if (!cargando) guardarOrdenDeLista(agrupar(visibles, agrupa, ahora).flatMap((g) => g.filas.map((r) => r.id)));
-  }, [visibles, agrupa, ahora, cargando]);
+    if (recibidas) guardarOrdenDeLista(agrupar(visibles, agrupa, ahora).flatMap((g) => g.filas.map((r) => r.id)));
+  }, [visibles, agrupa, ahora, recibidas]);
 
-  const hayFiltros = Boolean(filtros.q.trim() || estado || filtros.segmento || filtros.periodo || filtros.responsables.length || filtros.soloSinProyecto);
-  const primeraCarga = cargando && items.length === 0;
+  const primeraCarga = cargando && recibidas === null;
+  const hayFiltros = Boolean(filtros.q.trim() || estado || filtros.segmento || filtros.periodo || filtros.responsables.length || filtros.soloSinProyecto || filtros.pendiente);
   /** Vacío de verdad: cero registros, no «las cifras dieron cero». */
-  const sinRegistros = !cargando && items.length === 0 && !error && !sinPermiso;
+  const sinRegistros = recibidas?.length === 0;
+  const empezando = sinRegistros && lista === "trabajo" && !(resumen?.mes.cuantas || resumen?.esperanSeguimiento.mandadas);
   const viejos = useMemo(() => items.filter((r) => r.necesitaRefolio).length, [items]);
   // El ejemplo de la explicación es una cotización real con nomenclatura, si la hay.
   const ejemplo = useMemo(
     () => items.find((r) => partesDelFolio(r.folio)?.cadena.length) ?? items.find((r) => partesDelFolio(r.folio)) ?? null,
     [items],
   );
-
-  const abrirDecision = async (row: CotizacionRow, tipo: "ganada" | "perdida") => {
-    if (!token) return;
-    setError(null);
-    try {
-      setDecision({ tipo, detalle: await obtenerCotizacion(token, row.id) });
-    } catch (e) {
-      setError(formatApiError(e, "No se pudo abrir la cotización"));
-    }
-  };
-
-  const descargarPdf = async (row: CotizacionRow) => {
-    try {
-      await triggerFileDownload(urlPdfCotizacion(row.id), `${row.folio}.pdf`, { authToken: token ?? undefined, mimeType: "application/pdf" });
-    } catch (e) {
-      toast.error({ message: formatApiError(e, "No se pudo descargar el PDF") });
-    }
-  };
-
-  const cifraPorCerrar = resumen.porCerrar;
-  const cifraPorIniciar = resumen.porIniciar;
+  const seguimiento = resumen?.esperanSeguimiento;
+  const cuantasSeguimiento = (seguimiento?.trabajo ?? 0) + (seguimiento?.mandadas ?? 0);
+  const montosDelMes = resumen?.mes.montos ?? [];
 
   return (
-    <div className={s.pagina} data-con-barra={marcadas.length ? "true" : undefined}>
-      <FranjaVertiente
-        clave="proyectos"
-        activa="cotizaciones"
-        secciones={seccionesDeProyectos(user, { aqui: "cotizaciones", cuentas: { cotizaciones: items.length || null } })}
-      />
-      <header className={s.cabeza}>
-        <div className={s.tituloFila}>
-          <ModuloTile moduleId="erp-cotizaciones" size={28} />
-          <h1 className={s.titulo}>
-            Cotizaciones
-            {items.length ? <span className={s.cuenta}>{items.length === 1 ? "1 en total" : `${items.length} en total`}</span> : null}
-          </h1>
-        </div>
-        <span className={s.soloEscritorio}>
-        <InfoPopover label="¿Cómo se lee un folio?" title="Cómo se lee un folio">
-          <FolioExplicado
-            folio={ejemplo?.folio ?? "NEX-LJ75100126-0007-JA.CE-R2"}
-            elaboro={ejemplo?.elaboro ?? null}
-            intervinieron={ejemplo?.intervinieron ?? []}
-            revision={ejemplo?.revision}
+    <div className={s.pagina} data-con-barra={marcadas.length ? "" : undefined}>
+      <ModulePage
+        franja={
+          <FranjaVertiente
+            clave="proyectos"
+            activa="cotizaciones"
+            secciones={seccionesDeProyectos(user, { aqui: "cotizaciones", cuentas: { cotizaciones: enTrabajo?.length || null } })}
           />
-          <p style={{ margin: "10px 0 0" }}>
-            El folio lo emite el servidor al crear la cotización, con la nomenclatura de RH de quien la hace y su propio consecutivo. Al enviarla se
-            agregan las siglas de quienes intervinieron (revisó, aprobó, envió) y, desde el segundo envío, la revisión. El tipo no va en el folio: es un
-            filtro.
-          </p>
-        </InfoPopover>
-        </span>
-        <span className={s.espacio} />
-        {primeraCarga && !items.length ? (
-          // Mientras llega la lista se aparta el lugar de las cifras: en el teléfono pasan a un renglón propio y empujaban todo lo de abajo.
-          <div className={s.cifras} aria-hidden="true">
-            <span className={`ui-skeleton ${s.cifraEsq}`} />
-            <span className={`ui-skeleton ${s.cifraEsq}`} />
-          </div>
-        ) : null}
-        {items.length ? (
-          <div className={s.cifras} aria-label="Resumen de cotizaciones">
-            {cifraPorCerrar.cuantas ? (
-              <button type="button" className={s.cifra} onClick={() => elegirEstado("ENVIADA")} title="Ver las enviadas">
-                <span className={s.cifraRotulo}>
-                  Por cerrar · {cifraPorCerrar.cuantas === 1 ? "1 enviada" : `${cifraPorCerrar.cuantas} enviadas`}
-                </span>
-                <span className={s.cifraValor}>{textoDeSuma(cifraPorCerrar.suma) ?? cifraPorCerrar.cuantas}</span>
-              </button>
-            ) : null}
-            {cifraPorIniciar.cuantas ? (
-              <button
-                type="button"
-                className={s.cifra}
-                onClick={() => {
-                  setEstado("APROBADA");
-                  cambiarFiltros({ soloSinProyecto: true });
+        }
+        title="Cotizaciones"
+        tertiaryActions={
+          // En el teléfono no ocupa un control: el folio se explica en su ficha.
+          conDetalle ? (
+            <InfoPopover label="¿Cómo se lee un folio?" title="Cómo se lee un folio">
+              <FolioExplicado
+                folio={ejemplo?.folio ?? "NEX-LJ75100126-0007-JA.CE-R2"}
+                elaboro={ejemplo?.elaboro ?? null}
+                intervinieron={ejemplo?.intervinieron ?? []}
+                revision={ejemplo?.revision}
+              />
+              <p style={{ margin: "10px 0 0" }}>
+                El folio lo emite el servidor al crear la cotización, con la nomenclatura de RH de quien la hace y su propio consecutivo. Al enviarla se
+                agregan las siglas de quienes intervinieron (revisó, aprobó, envió) y, desde el segundo envío, la revisión. El tipo no va en el folio: es
+                un filtro.
+              </p>
+            </InfoPopover>
+          ) : null
+        }
+        secondaryActions={
+          <>
+            {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
+            <ButtonLink variant="secondary" href="/erp/cotizaciones/archivo">
+              Archivo
+            </ButtonLink>
+            <ButtonLink variant="secondary" href="/erp/cotizaciones/nueva?importar=1" iconStart={<Ico nombre="file" />}>
+              Importar de mi Excel
+            </ButtonLink>
+          </>
+        }
+        primaryAction={
+          empezando ? null : (
+            <ButtonLink variant="primary" href="/erp/cotizaciones/nueva" iconStart={<Ico nombre="plus" />}>
+              Nueva cotización
+            </ButtonLink>
+          )
+        }
+        stats={
+          sinPermiso ? null : (
+            <StatRow cols={4} ariaLabel="Resumen de cotizaciones">
+              <Stat
+                label={resumen?.soloMias === false ? "cotizado este mes" : "cotizaste este mes"}
+                value={montosDelMes.length ? montoCompacto(montosDelMes[0]!.total, montosDelMes[0]!.moneda) : resumen ? "$0" : "—"}
+                title={montosDelMes.length > 1 ? `Además, ${montosDelMes.slice(1).map((m) => montoCompacto(m.total, m.moneda)).join(" y ")}` : `${resumen?.mes.cuantas ?? 0} este mes`}
+                loading={!resumen && cargando}
+                icon={<DescriptionOutlinedIcon />}
+                iconTone="info"
+              />
+              <Stat
+                label={`de margen · meta ${meta} %`}
+                value={resumen?.margenMedio == null ? "—" : textoDeMargen(resumen.margenMedio)}
+                title="Margen medio: lo que se gana sobre lo que cuesta, en las cotizaciones que se pueden medir"
+                loading={!resumen && cargando}
+                icon={<BarChartRoundedIcon />}
+                iconTone={resumen?.margenMedio != null && resumen.margenMedio >= meta ? "success" : "danger"}
+              />
+              <Stat
+                label="borradores viejos"
+                value={resumen?.borradoresViejos ?? "—"}
+                title={`Sin tocar en más de ${plazos.viejo} días`}
+                loading={!resumen && cargando}
+                icon={<InsertDriveFileOutlinedIcon />}
+                iconTone="warning"
+                pressed={filtros.pendiente === "viejos"}
+                onClick={() => (filtros.pendiente === "viejos" ? quitarFiltros() : verPendientes("viejos", "trabajo"))}
+                ariaLabel={`Ver los ${resumen?.borradoresViejos ?? 0} borradores viejos`}
+              />
+              <Stat
+                label="esperan seguimiento"
+                value={resumen ? cuantasSeguimiento : "—"}
+                title={`Enviadas hace ${plazos.seguimiento} días o más, sin respuesta`}
+                loading={!resumen && cargando}
+                icon={<AccessTimeRoundedIcon />}
+                iconTone="info"
+                pressed={filtros.pendiente === "seguimiento"}
+                onClick={() =>
+                  filtros.pendiente === "seguimiento" ? quitarFiltros() : verPendientes("seguimiento", (seguimiento?.mandadas ?? 0) > (seguimiento?.trabajo ?? 0) ? "mandadas" : "trabajo")
+                }
+                ariaLabel={`Ver las ${cuantasSeguimiento} que esperan seguimiento`}
+              />
+            </StatRow>
+          )
+        }
+        before={
+          viejos || error || porIniciar.cuantas ? (
+            <>
+              {error ? (
+                <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+                  {error}
+                </Alert>
+              ) : null}
+              {porIniciar.cuantas && !filtros.soloSinProyecto ? (
+                <Alert
+                  tone="success"
+                  action={
+                    <LinkButton
+                      onClick={() => {
+                        setEstado("APROBADA");
+                        setFiltros({ ...SIN_FILTROS, soloSinProyecto: true });
+                      }}
+                    >
+                      Ver
+                    </LinkButton>
+                  }
+                >
+                  {porIniciar.cuantas === 1 ? "1 ganada todavía sin proyecto" : `${porIniciar.cuantas} ganadas todavía sin proyecto`}
+                  {porIniciar.suma ? `: ${textoDeSuma(porIniciar.suma)}` : ""}.
+                </Alert>
+              ) : null}
+              {viejos ? (
+                <Alert
+                  tone="warning"
+                  action={
+                    <LinkButton
+                      onClick={() => {
+                        setFiltros(SIN_FILTROS);
+                        setEstado("BORRADOR");
+                      }}
+                    >
+                      Ver borradores
+                    </LinkButton>
+                  }
+                >
+                  {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
+                </Alert>
+              ) : null}
+            </>
+          ) : null
+        }
+        card={false}
+      >
+        {sinPermiso ? (
+          <EmptyState
+            titleAs="h2"
+            tone="neutral"
+            icon={<Ico nombre="eye" size={22} />}
+            title="No tienes permiso para ver las cotizaciones"
+            description="Tu rol no incluye este módulo. Si lo necesitas, pídeselo a quien administra los accesos."
+          />
+        ) : (
+          <>
+            <div className={s.filtros}>
+              <FilterChips ariaLabel="Filtrar por estado">
+                <FilterChip active={!estado} count={delasFacetas.length} dot="neutral" onClick={() => elegirEstado(null)}>
+                  Todas
+                </FilterChip>
+                {ESTADOS.map((e) => (
+                  <FilterChip key={e} active={estado === e} count={conteo[e]} dot={tonoDeInsignia(e)} onClick={() => elegirEstado(estado === e ? null : e)}>
+                    {ESTADO_LABEL[e]}
+                  </FilterChip>
+                ))}
+              </FilterChips>
+              <Segmented
+                ariaLabel="Qué cotizaciones"
+                value={lista}
+                onChange={(l) => {
+                  setLista(l);
+                  setSeleccion(null);
                 }}
-                title="Ver las ganadas que faltan por arrancar"
-              >
-                <span className={s.cifraRotulo}>
-                  Ganadas · {cifraPorIniciar.cuantas === 1 ? "1 por iniciar" : `${cifraPorIniciar.cuantas} por iniciar`}
-                </span>
-                <span className={s.cifraValor}>{textoDeSuma(cifraPorIniciar.suma) ?? cifraPorIniciar.cuantas}</span>
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
-        <ButtonLink variant="secondary" href="/erp/cotizaciones/archivo">
-          Archivo
-        </ButtonLink>
-        {sinRegistros ? null : (
-          <ButtonLink variant="primary" href="/erp/cotizaciones/nueva" iconStart={<Ico nombre="plus" />} kbd="N">
-            Nueva cotización
-          </ButtonLink>
-        )}
-      </header>
+                items={[
+                  { id: "trabajo", label: "En trabajo", count: filtros.pendiente === "seguimiento" ? seguimiento?.trabajo : undefined },
+                  {
+                    id: "mandadas",
+                    label: "Mandadas",
+                    title: "Las que ya están en su proyecto, servicio o cliente final",
+                    count: filtros.pendiente === "seguimiento" ? seguimiento?.mandadas : undefined,
+                  },
+                ]}
+              />
+            </div>
 
-      {viejos || error ? (
-        <div className={s.avisos}>
-          {viejos ? (
-            <Alert
-              tone="warning"
-              action={
-                // En el teléfono la ficha «Borrador» de abajo hace lo mismo: un control menos en la primera pantalla.
-                <span className={s.soloEscritorio}>
-                  <LinkButton
-                    onClick={() => {
-                      setEstado("BORRADOR");
-                      cambiarFiltros({ q: "" });
-                    }}
-                  >
-                    Ver borradores
-                  </LinkButton>
-                </span>
+            <MaestroDetalle
+              etiqueta="La cotización elegida"
+              detalle={
+                abierta ? <PanelCotizacion key={abierta.id} fila={abierta} onCambio={() => void cargar()} /> : null
               }
             >
-              {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
-            </Alert>
-          ) : null}
-          {error ? (
-            <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
-              {error}
-            </Alert>
-          ) : null}
-        </div>
-      ) : null}
+              <div className={s.columna}>
+                <BarraDeBusqueda
+                  ref={buscador}
+                  filtros={filtros}
+                  onFiltros={cambiarFiltros}
+                  onQuitarTodo={quitarFiltros}
+                  responsables={responsables}
+                  agrupar={agrupa}
+                  onAgrupar={(a) => {
+                    setAgrupa(a);
+                    setColapsados(new Set());
+                  }}
+                  orden={orden}
+                  onOrdenar={setOrden}
+                  marcando={seleccion !== null}
+                  onMarcar={(si) => setSeleccion(si ? new Set() : null)}
+                />
+                {seleccion ? (
+                  <p className={s.marcando}>
+                    Marca las que quieras mover juntas.
+                    <LinkButton onClick={() => setSeleccion(marcadas.length === visibles.length ? new Set() : new Set(visibles.map((r) => r.id)))}>
+                      {marcadas.length === visibles.length && visibles.length ? "Quitar todas" : "Marcar todas"}
+                    </LinkButton>
+                    <LinkButton onClick={() => setSeleccion(null)}>Terminar</LinkButton>
+                  </p>
+                ) : null}
 
-      {sinPermiso ? (
-        <div className={s.tarjeta}>
-          <div className={s.vacio}>
-            <span className={s.vacioIcono}>
-              <Ico nombre="eye" size={22} />
-            </span>
-            <h2>No tienes permiso para ver las cotizaciones</h2>
-            <p>Tu rol no incluye este módulo. Si lo necesitas, pídeselo a quien administra los accesos.</p>
-          </div>
-        </div>
-      ) : sinRegistros ? (
-        <div className={s.tarjeta}>
-          <div className={s.vacio}>
-            <span className={s.vacioIcono}>
-              <Ico nombre="file" size={22} />
-            </span>
-            <h2>Todavía no hay cotizaciones</h2>
-            <p>Elige el cliente y el proyecto, captura las partidas y la cotización toma su folio sola. Desde ahí la mandas por correo.</p>
-            <ButtonLink variant="primary" href="/erp/cotizaciones/nueva">
-              Crear la primera
-            </ButtonLink>
-          </div>
-        </div>
-      ) : (
-        <>
-          <BarraDeBusqueda
-            ref={buscador}
-            filtros={filtros}
-            onFiltros={cambiarFiltros}
-            onQuitarTodo={quitarFiltros}
-            responsables={responsables}
-            agrupar={agrupa}
-            onAgrupar={(a) => {
-              setAgrupa(a);
-              setColapsados(new Set());
-            }}
-          />
-          <div className={s.fichasFila}>
-            <FichasDeEstado conteo={conteo} total={delasFacetas.length} activo={estado} onElegir={elegirEstado} />
-            <span className={s.espacio} />
-            {!primeraCarga && visibles.length && paginas > 1 ? (
-              <Paginador
-                desde={paginaActual * POR_PAGINA + 1}
-                hasta={paginaActual * POR_PAGINA + filasDePagina.length}
-                total={visibles.length}
-                pagina={paginaActual}
-                paginas={paginas}
-                onPagina={setPagina}
-              />
-            ) : null}
-          </div>
+                {primeraCarga ? (
+                  <SkeletonRows rows={6} label="Cargando las cotizaciones" />
+                ) : visibles.length ? (
+                  <ListaCotizaciones
+                    grupos={grupos}
+                    agrupada={agrupa !== "ninguna"}
+                    meta={meta}
+                    minimo={minimo}
+                    ahora={ahora}
+                    elegida={abierta?.id ?? null}
+                    onElegir={conDetalle ? setElegida : undefined}
+                    seleccion={seleccion}
+                    onAlternar={(id) => setSeleccion((previa) => alternar(previa ?? new Set(), id))}
+                    colapsados={colapsados}
+                    onColapsar={(clave) => setColapsados((previo) => alternar(previo, clave))}
+                  />
+                ) : items.length ? (
+                  <EmptyState
+                    titleAs="h2"
+                    tone="neutral"
+                    icon={<Ico nombre="filter" size={22} />}
+                    title="Nada con estos filtros"
+                    description={hayFiltros ? "Quita alguno para ver más cotizaciones." : "No hay cotizaciones que mostrar."}
+                    action={<Button onClick={quitarFiltros}>Quitar filtros</Button>}
+                  />
+                ) : empezando ? (
+                  <EmptyState
+                    titleAs="h2"
+                    icon={<Ico nombre="file" size={22} />}
+                    title="Todavía no hay cotizaciones"
+                    description="Elige el cliente y el proyecto, captura las partidas y la cotización toma su folio sola. Desde ahí la mandas por correo."
+                    action={
+                      <ButtonLink variant="primary" href="/erp/cotizaciones/nueva">
+                        Crear la primera
+                      </ButtonLink>
+                    }
+                  />
+                ) : sinRegistros ? (
+                  <EmptyState
+                    titleAs="h2"
+                    tone="neutral"
+                    icon={<Ico nombre="file" size={22} />}
+                    title={lista === "mandadas" ? "Todavía no mandas ninguna" : "Nada en trabajo"}
+                    description={
+                      lista === "mandadas"
+                        ? "Al mandar una cotización a su proyecto, servicio o cliente final, queda aquí para seguirle la pista."
+                        : "Todas tus cotizaciones ya están en su proyecto, servicio o cliente final."
+                    }
+                    action={
+                      <Button onClick={() => setLista(lista === "mandadas" ? "trabajo" : "mandadas")}>{lista === "mandadas" ? "Ver las de trabajo" : "Ver las mandadas"}</Button>
+                    }
+                  />
+                ) : null}
 
-          {primeraCarga ? (
-            <div className={s.tarjeta} aria-busy="true">
-              <div className={s.esqueleto}>
-                <SkeletonRows rows={6} label="Cargando las cotizaciones" />
+                {visibles.length ? (
+                  <div className={s.pie}>
+                    <span>
+                      {visibles.length === 1 ? "1 cotización" : `${visibles.length} cotizaciones`}
+                      {sumaVista ? (
+                        <>
+                          {" · "}
+                          <b>{sumaVista}</b>
+                        </>
+                      ) : null}
+                    </span>
+                    {paginas > 1 ? (
+                      <Paginador
+                        desde={paginaActual * POR_PAGINA + 1}
+                        hasta={paginaActual * POR_PAGINA + filasDePagina.length}
+                        total={visibles.length}
+                        pagina={paginaActual}
+                        paginas={paginas}
+                        onPagina={setPagina}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+                {resumen?.soloMias && items.length ? (
+                  <p className={s.privacidad}>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="5" y="11" width="14" height="9" rx="2" />
+                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                    </svg>
+                    Las cotizaciones de otras personas no aparecen aquí. Solo las tuyas y a las que te sumaron.
+                  </p>
+                ) : null}
               </div>
-            </div>
-          ) : visibles.length ? (
-            <TablaCotizaciones
-              grupos={grupos}
-              agrupada={agrupa !== "ninguna"}
-              cuantas={visibles.length}
-              suma={sumaVista}
-              orden={orden}
-              onOrden={setOrden}
-              ahora={ahora}
-              acciones={{ onDecidir: (row, tipo) => void abrirDecision(row, tipo), onPdf: (row) => void descargarPdf(row) }}
-              seleccion={seleccion}
-              onAlternar={(id) =>
-                setSeleccion((previa) => {
-                  const siguiente = new Set(previa);
-                  if (siguiente.has(id)) siguiente.delete(id);
-                  else siguiente.add(id);
-                  return siguiente;
-                })
-              }
-              onAlternarVarias={(ids, marcar) =>
-                setSeleccion((previa) => {
-                  const siguiente = new Set(previa);
-                  for (const id of ids) {
-                    if (marcar) siguiente.add(id);
-                    else siguiente.delete(id);
-                  }
-                  return siguiente;
-                })
-              }
-              colapsados={colapsados}
-              onColapsar={(clave) =>
-                setColapsados((previo) => {
-                  const siguiente = new Set(previo);
-                  if (siguiente.has(clave)) siguiente.delete(clave);
-                  else siguiente.add(clave);
-                  return siguiente;
-                })
-              }
-            />
-          ) : items.length ? (
-            <div className={s.tarjeta}>
-              <div className={s.vacio}>
-                <span className={s.vacioIcono}>
-                  <Ico nombre="filter" size={22} />
-                </span>
-                <h2>Nada con estos filtros</h2>
-                <p>{hayFiltros ? "Quita alguno para ver más cotizaciones." : "No hay cotizaciones que mostrar."}</p>
-                <Button onClick={quitarFiltros}>Quitar filtros</Button>
-              </div>
-            </div>
-          ) : null}
-        </>
-      )}
+            </MaestroDetalle>
+          </>
+        )}
+      </ModulePage>
 
       {marcadas.length ? (
-        <BarraMasiva cuantas={marcadas.length} suma={textoDeSuma(sumaMarcadas)} onAccion={setMasiva} onQuitar={() => setSeleccion(new Set())} />
+        <BarraMasiva cuantas={marcadas.length} suma={textoDeSuma(sumarImportes(marcadas))} onAccion={setMasiva} onQuitar={() => setSeleccion(new Set())} />
       ) : null}
       {masiva ? (
         <DialogoMasivo
@@ -437,30 +575,9 @@ export default function CotizacionesPage() {
           onTerminar={(hechas) => {
             setMasiva(null);
             if (hechas.length) {
-              setSeleccion((previa) => new Set([...previa].filter((id) => !hechas.some((h) => h.id === id))));
+              setSeleccion((previa) => new Set([...(previa ?? [])].filter((id) => !hechas.some((h) => h.id === id))));
               void cargar();
             }
-          }}
-        />
-      ) : null}
-      {decision?.tipo === "ganada" ? (
-        <DialogoGanada
-          detalle={decision.detalle}
-          onCerrar={() => setDecision(null)}
-          onSinProyecto={(mensaje) => {
-            setDecision(null);
-            setError(mensaje);
-            void cargar();
-          }}
-        />
-      ) : null}
-      {decision?.tipo === "perdida" ? (
-        <DialogoPerdida
-          detalle={decision.detalle}
-          onCerrar={() => setDecision(null)}
-          onHecho={() => {
-            setDecision(null);
-            void cargar();
           }}
         />
       ) : null}

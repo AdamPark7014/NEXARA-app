@@ -1,18 +1,22 @@
 "use client";
 
 import { forwardRef } from "react";
-import { Button, Kbd } from "@/components/base";
-import { ESTADOS, ESTADO_LABEL, SEGMENTOS, SEGMENTO_LABEL, type EstadoCotizacion } from "@/lib/cotizaciones-api";
+import { Button } from "@/components/base";
+import { SEGMENTOS, SEGMENTO_LABEL } from "@/lib/cotizaciones-api";
 import {
   AGRUPACIONES,
+  ORDENES,
+  PENDIENTES,
   PERIODOS,
   etiquetaDePeriodo,
   filtrosPuestos,
   type Agrupacion,
   type FiltrosLista,
+  type Orden,
+  type Pendiente,
   type Responsable,
 } from "@/lib/cotizaciones-lista";
-import { Desplegable } from "./desplegable";
+import { Desplegable, OpcionDeMenu } from "./desplegable";
 import { Ico } from "./iconos";
 import s from "./cotizaciones.module.css";
 
@@ -51,9 +55,21 @@ function Eleccion({
   );
 }
 
+function OpcionDeVista({ marcada, onClick, children }: { marcada: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" role="menuitemradio" aria-checked={marcada} className={s.opcion} onClick={onClick}>
+      <span className={s.opcionMarca} aria-hidden="true">
+        {marcada ? <Ico nombre="check" size={14} strokeWidth={2.4} /> : null}
+      </span>
+      {children}
+    </button>
+  );
+}
+
 /**
  * Barra de búsqueda con facetas: el texto, las fichas de lo que ya se filtró (cada una se quita sola),
- * «Filtros (n)» y «Agrupar». Solo ofrece facetas que salen de datos que la lista de verdad trae.
+ * «Filtros (n)» y «Vista» (agrupar, ordenar, marcar varias). Solo ofrece facetas que salen de datos que la lista de
+ * verdad trae.
  */
 export const BarraDeBusqueda = forwardRef<
   HTMLInputElement,
@@ -64,12 +80,16 @@ export const BarraDeBusqueda = forwardRef<
     responsables: Responsable[];
     agrupar: Agrupacion;
     onAgrupar: (a: Agrupacion) => void;
+    orden: Orden;
+    onOrdenar: (o: Orden) => void;
+    /** Marcando varias para una acción en lote. */
+    marcando: boolean;
+    onMarcar: (marcando: boolean) => void;
   }
->(function BarraDeBusqueda({ filtros, onFiltros, onQuitarTodo, responsables, agrupar, onAgrupar }, ref) {
+>(function BarraDeBusqueda({ filtros, onFiltros, onQuitarTodo, responsables, agrupar, onAgrupar, orden, onOrdenar, marcando, onMarcar }, ref) {
   const puestos = filtrosPuestos(filtros);
   const nombreDe = (id: number) => responsables.find((r) => r.id === id)?.nombre ?? "Otra persona";
   const resp = filtros.responsables;
-  const agrupacionActual = AGRUPACIONES.find((a) => a.id === agrupar)!;
 
   return (
     <div className={s.controles} role="search">
@@ -88,6 +108,7 @@ export const BarraDeBusqueda = forwardRef<
             <Faceta k="Tipo" v={SEGMENTO_LABEL[filtros.segmento as keyof typeof SEGMENTO_LABEL] ?? filtros.segmento} onQuitar={() => onFiltros({ segmento: null })} />
           ) : null}
           {filtros.soloSinProyecto ? <Faceta k="Ganadas" v="Sin proyecto" onQuitar={() => onFiltros({ soloSinProyecto: false })} /> : null}
+          {filtros.pendiente ? <Faceta k="Pendientes" v={PENDIENTES[filtros.pendiente]} onQuitar={() => onFiltros({ pendiente: null })} /> : null}
         </span>
         <label htmlFor="buscar-cotizaciones" className="ui-sr-only">
           Buscar cotizaciones
@@ -102,7 +123,6 @@ export const BarraDeBusqueda = forwardRef<
           placeholder="Buscar folio o cliente"
           autoComplete="off"
         />
-        <Kbd>/</Kbd>
       </div>
 
       <Desplegable
@@ -163,6 +183,11 @@ export const BarraDeBusqueda = forwardRef<
             <Eleccion tipo="checkbox" marcada={filtros.soloSinProyecto} onClick={() => onFiltros({ soloSinProyecto: !filtros.soloSinProyecto })}>
               Ganadas sin proyecto
             </Eleccion>
+            {(Object.keys(PENDIENTES) as Pendiente[]).map((p) => (
+              <Eleccion key={p} tipo="checkbox" marcada={filtros.pendiente === p} onClick={() => onFiltros({ pendiente: filtros.pendiente === p ? null : p })}>
+                {PENDIENTES[p]}
+              </Eleccion>
+            ))}
             <div className={s.panelPie}>
               <Button size="sm" variant="ghost" disabled={!puestos && !filtros.q} onClick={onQuitarTodo}>
                 Quitar filtros
@@ -173,66 +198,61 @@ export const BarraDeBusqueda = forwardRef<
       </Desplegable>
 
       <Desplegable
-        etiqueta={`Agrupar: ${agrupacionActual.label}`}
+        etiqueta="Vista"
         alinear="fin"
         boton={
           <>
             <Ico nombre="layers" />
-            {agrupar === "ninguna" ? "Agrupar" : `Agrupar: ${agrupacionActual.label}`}
+            Vista
           </>
         }
         claseBoton={s.botonControl}
       >
-        {(cerrar) =>
-          AGRUPACIONES.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              role="menuitemradio"
-              aria-checked={agrupar === a.id}
-              className={s.opcion}
-              onClick={() => {
-                onAgrupar(a.id);
-                cerrar();
-              }}
-            >
-              <span className={s.opcionMarca} aria-hidden="true">
-                {agrupar === a.id ? <Ico nombre="check" size={14} strokeWidth={2.4} /> : null}
-              </span>
-              {a.label}
-            </button>
-          ))
-        }
+        {(cerrar) => (
+          <>
+            <p className={s.panelTitulo}>Agrupar por</p>
+            {AGRUPACIONES.map((a) => (
+              <OpcionDeVista
+                key={a.id}
+                marcada={agrupar === a.id}
+                onClick={() => {
+                  onAgrupar(a.id);
+                  cerrar();
+                }}
+              >
+                {a.label}
+              </OpcionDeVista>
+            ))}
+            <p className={s.panelTitulo}>Ordenar</p>
+            {ORDENES.map((o) => (
+              <OpcionDeVista
+                key={o.id}
+                marcada={orden === o.id}
+                onClick={() => {
+                  onOrdenar(o.id);
+                  cerrar();
+                }}
+              >
+                {o.label}
+              </OpcionDeVista>
+            ))}
+            <div className={s.panelPie}>
+              <OpcionDeMenu
+                icono={<Ico nombre="check" />}
+                onClick={() => {
+                  onMarcar(!marcando);
+                  cerrar();
+                }}
+              >
+                {marcando ? "Dejar de marcar" : "Marcar varias"}
+              </OpcionDeMenu>
+            </div>
+          </>
+        )}
       </Desplegable>
     </div>
   );
 });
-
-/** Fichas de estado con su conteo: «Todas 10 · Borrador 4 · Enviada 2…». Las que no tienen nada no estorban. */
-export function FichasDeEstado({
-  conteo,
-  total,
-  activo,
-  onElegir,
-}: {
-  conteo: Record<EstadoCotizacion, number>;
-  total: number;
-  activo: EstadoCotizacion | null;
-  onElegir: (e: EstadoCotizacion | null) => void;
-}) {
-  return (
-    <div className={s.fichas} role="group" aria-label="Filtrar por estado" data-scroll-x>
-      <button type="button" className={s.ficha} aria-pressed={!activo} onClick={() => onElegir(null)}>
-        Todas <span className={s.fichaN}>{total}</span>
-      </button>
-      {ESTADOS.filter((e) => conteo[e] > 0 || activo === e).map((e) => (
-        <button key={e} type="button" className={s.ficha} aria-pressed={activo === e} onClick={() => onElegir(activo === e ? null : e)}>
-          {ESTADO_LABEL[e]} <span className={s.fichaN}>{conteo[e]}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** «1–10 de 10 ‹ ›»: la página de la vista. */
 export function Paginador({

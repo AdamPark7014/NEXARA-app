@@ -236,11 +236,14 @@ export default function EditorCotizacion({
   inicial,
   activityId,
   plantillaId,
+  importar,
 }: {
   inicial: CotizacionDetalle | null;
   activityId?: number | null;
   /** «Nueva desde plantilla» (`/erp/cotizaciones/nueva?plantilla=`). */
   plantillaId?: number | null;
+  /** Se llegó por «Importar de mi Excel». */
+  importar?: boolean;
 }) {
   const { token, user } = useUser();
   const regreso = useRegreso({ href: "/erp/cotizaciones", label: "Cotizaciones" });
@@ -1038,6 +1041,7 @@ export default function EditorCotizacion({
               excluir={id}
               hayPartidas={doc.partidas.length > 0}
               moneda={doc.moneda}
+              importar={importar}
               onUsar={usarPropuesta}
               onPartirDe={partirDeAnterior}
             />

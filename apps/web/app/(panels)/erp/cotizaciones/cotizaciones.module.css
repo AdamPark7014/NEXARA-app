@@ -1,0 +1,74 @@
+/* Cotizaciones · la página (maqueta del 24-12-2026). Las tarjetas y el panel traen su propio estilo. */
+
+.pagina {
+  min-width: 0;
+}
+
+/* Lugar para la barra de lo marcado, que flota abajo. */
+.pagina[data-con-barra] {
+  padding-bottom: 72px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+
+.columna {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.columna > * {
+  min-width: 0;
+}
+
+.marcando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 2px 4px;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pie b {
+  font-weight: 650;
+  color: var(--ui-fg);
+}
+
+.privacidad {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: var(--ui-fila-radio);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-2);
+}
+
+.privacidad svg {
+  flex: none;
+  margin-top: 1px;
+}
