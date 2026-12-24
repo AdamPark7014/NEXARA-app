@@ -12,9 +12,14 @@ on:
         description: "Solo estas cuentas, separadas por espacio (vacío = todas)"
         required: false
         default: ""
+      modo:
+        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día tocando la app"
+        type: choice
+        options: [recorrido, tareas]
+        default: recorrido
 
 concurrency:
-  group: android-perfiles
+  group: android-perfiles-${{ inputs.modo }}
   cancel-in-progress: false
 
 permissions:
@@ -146,6 +151,8 @@ jobs:
 
       - name: Recorrer la app
         if: env.TOCAN != ''
+        env:
+          MODO: ${{ inputs.modo }}
         run: |
           set -euo pipefail
           export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -162,7 +169,7 @@ jobs:
           # La API rechaza un host que no conoce (10.0.2.2): el emulador llega a ella como «localhost».
           adb reverse tcp:4000 tcp:4000
           adb install -r "$RUNNER_TEMP/perfiles.apk"
-          python3 scripts/perfiles/recorrer_android.py build/perfiles $TOCAN
+          python3 "scripts/perfiles/$([ "$MODO" = tareas ] && echo tareas || echo recorrer)_android.py" build/perfiles $TOCAN
 
       - name: Láminas
         if: always() && env.TOCAN != ''
@@ -195,13 +202,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: hojas-*
-          path: docs/perfiles-capturas/android
+          path: docs/perfiles-capturas/${{ inputs.modo == 'tareas' && 'android-tareas' || 'android' }}
           merge-multiple: true
 
       - name: Guardar en main
         run: |
           set -euo pipefail
-          git add docs/perfiles-capturas/android
+          git add docs/perfiles-capturas
           git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

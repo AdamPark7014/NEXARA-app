@@ -201,14 +201,18 @@ def recorrer(cuenta):
         capturar(carpeta, f"{nombre}-abajo")
 
 
-def main():
-    SALIDA.mkdir(parents=True, exist_ok=True)
+def preparar():
     adb("root")
     adb("wait-for-device")
     for orden in ("cmd alarm set-timezone America/Mexico_City", "settings put global window_animation_scale 0", "settings put global transition_animation_scale 0",
                   "settings put secure immersive_mode_confirmations confirmed", "settings put global captive_portal_mode 0", "cmd uimode night no",
                   "cmd overlay enable com.android.internal.systemui.navbar.gestural"):
         sh(orden)
+
+
+def main():
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    preparar()
     try:
         for cuenta in sys.argv[2:]:
             try:
@@ -220,4 +224,5 @@ def main():
         print("\nAvisos:", *(avisos or ["ninguno"]), sep="\n- ")
 
 
-main()
+if __name__ == "__main__":
+    main()
