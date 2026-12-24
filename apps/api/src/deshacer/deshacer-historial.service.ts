@@ -67,6 +67,7 @@ import {
   quienCambioDespues,
   type TipoDeshacible,
 } from './deshacer-historial-reglas.js';
+import { llevaElProyectoConId } from '../projects/edita-el-proyecto.guard.js';
 import { DESHACEDORES, exigirActor, type ActorDeEdicion, type Deshacedor } from './deshacer-historial-tipos.js';
 
 /** Cuánto se espera a que el expediente anote la entrada nueva (algunos servicios anotan sin esperar, después de contestar). */
@@ -132,7 +133,14 @@ export class DeshacerHistorialService {
       if (acceso.motivo === 'sin-precios') throw new ForbiddenException('Este historial lleva montos y tu perfil no tiene «Ver precios».');
       throw new NotFoundException('No encontramos ese registro.');
     }
-    if (!puedeEditarPorGuardas(p.user, deshacedor.guardas, p.registroId)) throw new ForbiddenException(MENSAJE_SIN_PERMISO_EDITAR);
+    const { guardas } = deshacedor;
+    // Quien lleva el proyecto lo edita sin administrar actividades (`EditaElProyectoGuard`): también deshace su cambio.
+    const puede =
+      puedeEditarPorGuardas(p.user, guardas, p.registroId) ||
+      (guardas.oLoLleva === true &&
+        puedeEditarPorGuardas(p.user, { ...guardas, permissions: [] }, p.registroId) &&
+        (await llevaElProyectoConId(this.prisma, actor, p.registroId)));
+    if (!puede) throw new ForbiddenException(MENSAJE_SIN_PERMISO_EDITAR);
 
     // 4 y 5. Lo demás, de uno en uno por registro: dos toques a la vez se turnan y el segundo ya ve la entrada del primero.
     // En observar no se escribe nada, así que no hace falta el candado.

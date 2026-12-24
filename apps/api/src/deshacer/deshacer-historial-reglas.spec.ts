@@ -218,7 +218,9 @@ describe('(c) quien hoy puede editar: las guardas de la ruta de edición', () =>
       const deLaRuta = rbac(controlador, metodo);
       const declarados = (deLaRuta?.anyPermissions ?? deLaRuta?.permissions ?? []) as string[];
       const guardas = GUARDAS_DE_EDICION[tipo];
-      expect([...guardas.permissions, ...(guardas.oBasta ?? [])].sort()).toEqual([...declarados].sort());
+      // Con `oLoLleva` la ruta deja pasar el permiso básico y `EditaElProyectoGuard` revisa que lo lleve.
+      const conQuienLoLleva = guardas.oLoLleva ? [PERMISSIONS.CONSOLE_ACCESS] : [];
+      expect([...guardas.permissions, ...(guardas.oBasta ?? []), ...conQuienLoLleva].sort()).toEqual([...declarados].sort());
     }
   });
 

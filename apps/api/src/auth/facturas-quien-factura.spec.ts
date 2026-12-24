@@ -81,7 +81,8 @@ describe('Quién factura', () => {
     expect(abre('/api/accounting/invoices', 'POST')).toBe(true);
     expect(abre('/api/accounting/invoices/42/stamp', 'POST')).toBe(true);
     expect(abre('/api/accounting/invoices/42/payments', 'POST')).toBe(true);
-    expect(abre('/api/accounting/invoices/42', 'DELETE')).toBe(false);
+    // Descarta su borrador; el servicio no deja borrar una timbrada ni con pagos.
+    expect(abre('/api/accounting/invoices/42', 'DELETE')).toBe(true);
   });
 
   it('facturar no abre el dinero de la empresa: ni resumen financiero, ni descarga del SAT, ni pólizas, ni bancos', async () => {

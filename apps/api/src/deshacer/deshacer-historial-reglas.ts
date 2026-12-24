@@ -212,6 +212,8 @@ export type GuardasDeEdicion = {
   permissions: readonly string[];
   /** Otro permiso que por sí solo también abre la ruta (`anyPermissions` del controlador). */
   oBasta?: readonly string[];
+  /** También entra quien lleva el registro, sin `permissions` (proyectos: `EditaElProyectoGuard`). Lo revisa el servicio. */
+  oLoLleva?: true;
 };
 
 /** Quien edita: el `req.user` de la sesión, con lo que miran las guardas de rol. */
@@ -257,6 +259,6 @@ export function puedeEditarPorGuardas(user: QuienEdita | null | undefined, guard
 /** Las guardas de edición de cada tipo de la lista blanca: las de la ruta que usa la pantalla. La prueba las compara con los decoradores. */
 export const GUARDAS_DE_EDICION: Record<TipoDeshacible, GuardasDeEdicion> = {
   Activity: { ruta: (id) => `/api/activities/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.ACTIVITIES_MANAGE], oBasta: [PERMISSIONS.HR_MANAGE] },
-  OperationalProject: { ruta: (id) => `/api/proyectos/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.ACTIVITIES_MANAGE] },
+  OperationalProject: { ruta: (id) => `/api/proyectos/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.ACTIVITIES_MANAGE], oLoLleva: true },
   VehicleAsset: { ruta: (id) => `/api/vehicles/inventory/${id}`, metodo: 'PATCH', permissions: [PERMISSIONS.VEHICLES_INVENTORY] },
 };

@@ -146,7 +146,10 @@ function armarMundo(opciones: Opciones = {}) {
     },
     auditLog,
     activity: delegado('activity'),
-    operationalProject: delegado('operationalProject'),
+    operationalProject: {
+      ...delegado('operationalProject'),
+      findUnique: jest.fn(async ({ where }: Fila) => registros.operationalProject.find((r) => r['id'] === where['id']) ?? null),
+    },
     vehicleAsset: delegado('vehicleAsset'),
     user: {
       findMany: jest.fn(async ({ where }: Fila = {}) => {
@@ -1074,8 +1077,18 @@ describe('proyecto y vehículo, por su propio camino de edición', () => {
     noEscribio(m);
   });
 
-  it('proyecto: sin el permiso de gestionar actividades (el de su ruta de edición), 403', async () => {
+  it('proyecto: quien lo lleva deshace su cambio aunque no administre actividades', async () => {
     const m = armarMundo();
+    await m.cambiar('OperationalProject', 40, 'title', 'Bodega norte', 'Bodega norte (nueva)', 3);
+    const id = (await m.historial('OperationalProject', 40))[0]!.id;
+    alSegundo(5);
+    await m.pedir({ tipo: 'OperationalProject', registroId: 40, entradaId: id, user: sesion(3, [PERMISSIONS.CONSOLE_ACCESS]) });
+    expect(m.registros.operationalProject[0]!['title']).toBe('Bodega norte');
+  });
+
+  it('proyecto: sin llevarlo ni administrar actividades, 403', async () => {
+    const m = armarMundo();
+    m.registros.operationalProject[0]!['responsableId'] = 4;
     await m.cambiar('OperationalProject', 40, 'title', 'Bodega norte', 'Bodega norte (nueva)', 3);
     const id = (await m.historial('OperationalProject', 40))[0]!.id;
     alSegundo(5);

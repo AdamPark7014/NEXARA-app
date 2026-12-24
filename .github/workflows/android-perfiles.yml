@@ -113,7 +113,8 @@ jobs:
           JWT_SECRET="$(openssl rand -hex 32)" PORT=4000 REDIS_URL=redis://localhost:6379 AUTH_RATE_LIMIT_MAX=1000 GLOBAL_RATE_LIMIT_MAX=100000 \
             UPLOADS_ROOT="$RUNNER_TEMP/archivos" TENANT_ALLOW_PRIMARY_FALLBACK=1 \
             nohup node "$(ls dist/main.js dist/src/main.js 2>/dev/null | head -1)" > "$RUNNER_TEMP/api.log" 2>&1 &
-          for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:4000/api/health && exit 0; sleep 2; done
+          # Contesta 503 si el disco de la máquina va lleno: aquí basta con que conteste.
+          for _ in $(seq 60); do curl -s -o /dev/null http://localhost:4000/api/health && exit 0; sleep 2; done
           tail -40 "$RUNNER_TEMP/api.log"; exit 1
 
       - name: Empresa ficticia y un día de trabajo
