@@ -121,6 +121,8 @@ export type RequisitoConCheck = {
   productId: number | null;
   producto: { id: number; sku: string; nombre: string } | null;
   toolId: number | null;
+  /** De dónde sale: kit personal o inventario. */
+  toolSource?: string | null;
   herramienta: { id: number; nombre: string; serie: string } | null;
   /** Último palomeo. `null` = nadie lo ha revisado. */
   check: {

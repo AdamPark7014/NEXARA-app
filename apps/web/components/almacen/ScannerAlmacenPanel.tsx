@@ -111,6 +111,8 @@ export default function ScannerAlmacenPanel() {
   const [error, setError] = useState<string | null>(null);
   /** Código de la búsqueda que falló: el botón Reintentar lo vuelve a pedir. */
   const [codigoReintento, setCodigoReintento] = useState<string | null>(null);
+  /** El producto elegido ya tenía otro código: se pide confirmar el cambio en el mismo aviso. */
+  const [porReemplazar, setPorReemplazar] = useState<CatalogProduct | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [hit, setHit] = useState<HallazgoDeCodigo | null>(null);
   const [warehouses, setWarehouses] = useState<Array<{ id: number; name: string }>>([]);
@@ -140,6 +142,7 @@ export default function ScannerAlmacenPanel() {
   const mostrarError = useCallback((mensaje: string | null, reintentarCodigo?: string) => {
     setError(mensaje);
     setCodigoReintento(mensaje && reintentarCodigo ? reintentarCodigo : null);
+    setPorReemplazar(null);
   }, []);
 
   useEffect(() => {
@@ -443,13 +446,14 @@ export default function ScannerAlmacenPanel() {
     };
   }, [busqueda, modo, token]);
 
-  const ligar = async (producto: CatalogProduct) => {
+  const ligar = async (producto: CatalogProduct, reemplazar = false) => {
     if (!desconocido || !token) return;
     setSaving(true);
     mostrarError(null);
     try {
       const actualizado = await asignarCodigoAProducto(token, producto.id, {
         codigo: desconocido.codigo,
+        ...(reemplazar ? { reemplazar: true } : {}),
       });
       setHit({
         match: "producto",
@@ -460,7 +464,9 @@ export default function ScannerAlmacenPanel() {
       setOkMsg(`Código ligado a ${actualizado.name}. Desde ahora el lector lo reconoce.`);
       cerrarDesconocido();
     } catch (e) {
-      mostrarError(formatApiError(e, "No se pudo ligar el código al producto"));
+      const mensaje = formatApiError(e, "No se pudo ligar el código al producto");
+      mostrarError(mensaje);
+      if (!reemplazar && mensaje.includes("reemplazarlo")) setPorReemplazar(producto);
     } finally {
       setSaving(false);
     }
@@ -513,7 +519,11 @@ export default function ScannerAlmacenPanel() {
               role="alert"
               onDismiss={() => mostrarError(null)}
               action={
-                codigoReintento ? (
+                porReemplazar ? (
+                  <Button variant="secondary" size={TACTIL} loading={saving} onClick={() => void ligar(porReemplazar, true)}>
+                    Reemplazar el código
+                  </Button>
+                ) : codigoReintento ? (
                   <Button
                     variant="secondary"
                     size={TACTIL}

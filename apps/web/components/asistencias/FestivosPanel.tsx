@@ -464,6 +464,8 @@ function Editor({
   const cambia = (parcial: Partial<Borrador>) => setBorrador({ ...b, ...parcial });
   const nuevo = b.existente == null;
   const deLey = b.existente?.origen === "LEY";
+  // Guardar sobre un día que ya está en la lista lo reemplazaba sin avisar.
+  const yaEsta = nuevo ? datos.items.find((f) => f.fecha === b.fecha) : undefined;
   const dow = new Date(`${b.fecha}T12:00:00Z`).getUTCDay();
   const finDeSemana = dow === 0 || dow === 6;
   const duracion = duracionHorario(b.horaEntrada, b.horaSalida);
@@ -475,6 +477,7 @@ function Editor({
   const avisoDia = sumaDias(b.fecha, -DIAS_DE_AVISO);
   const valido =
     Boolean(b.fecha) &&
+    !yaEsta &&
     (deLey || b.nombre.trim().length > 0) &&
     (b.modo !== "HORARIO" || duracion != null) &&
     (b.modo === "NO_SE_LABORA" || !b.soloAlgunos || b.personas.length > 0);
@@ -514,6 +517,7 @@ function Editor({
               <div className={s.campos}>
                 <Field label="Fecha" required>
                   <DateInput value={b.fecha} min={datos.hoy} onChange={(e) => cambia({ fecha: e.target.value })} />
+                  {yaEsta ? <span role="alert">Ese día ya está en la lista como «{yaEsta.nombre}». Ábrelo desde ahí para cambiarlo.</span> : null}
                 </Field>
                 <Field label="Nombre del día" required>
                   <Input

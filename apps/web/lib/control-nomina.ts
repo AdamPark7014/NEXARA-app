@@ -438,7 +438,8 @@ export function normalizarControl(raw: unknown, semanaPedida: string): ControlSe
     total: numONull(f.total),
     notaFila: texto(f.notaFila),
     notaFilaOrigen: f.notaFilaOrigen === "auto" || f.notaFilaOrigen === "manual" ? f.notaFilaOrigen : null,
-    pagoId: numONull(f.pagoId),
+    // La API manda el pago completo en `pago`; `pagoId` es la forma anterior.
+    pagoId: numONull(f.pagoId) ?? numONull((f.pago as { id?: unknown } | null | undefined)?.id),
     puesto: texto(f.puesto),
   }));
   const formula = Array.isArray(r.formula)

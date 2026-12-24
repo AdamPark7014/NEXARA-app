@@ -282,7 +282,8 @@ export class ProcurementService {
       update: {
         description: dto.description?.trim() || undefined,
         apiUrl: dto.apiUrl?.trim() || undefined,
-        rfc: dto.rfc?.trim().toUpperCase() || undefined,
+        // Ausente no toca el RFC; vacío lo borra (uno mal capturado no tenía cómo quitarse).
+        rfc: dto.rfc === undefined ? undefined : dto.rfc.trim().toUpperCase() || null,
         isActive: true,
       },
       create: {
@@ -325,6 +326,16 @@ export class ProcurementService {
   }, userId: number) {
     if (!dto.supplierId && !dto.supplierName) {
       throw new BadRequestException('Se requiere supplierId o supplierName');
+    }
+    if (!Array.isArray(dto.items) || !dto.items.length) {
+      throw new BadRequestException('Agrega al menos un artículo a la orden de compra');
+    }
+    for (const i of dto.items) {
+      const nombre = i.description?.trim();
+      if (!nombre) throw new BadRequestException('Cada artículo de la orden necesita su descripción');
+      // Pedido en cajas: la cantidad la da la presentación y la revisa `convertirCaptura`.
+      if (i.cantidadCapturada == null && !(Number(i.quantity) > 0)) throw new BadRequestException(`${nombre}: escribe cuántas piezas se piden`);
+      if (!Number.isFinite(Number(i.unitPrice)) || Number(i.unitPrice) < 0) throw new BadRequestException(`${nombre}: el precio no es válido`);
     }
     const companyId = await resolveRequiredCompanyId(this.prisma, dto.companyId);
     let supplierId = dto.supplierId;
@@ -1292,7 +1303,8 @@ export class ProcurementService {
       data: {
         unitPrice: new Prisma.Decimal(dto.unitPrice),
         leadTimeDays: dto.leadTimeDays ?? null,
-        notes: dto.notes?.trim() || null,
+        // La web guarda solo precio y días: sin esto borraba la nota que se escribió desde el teléfono.
+        ...(dto.notes === undefined ? {} : { notes: dto.notes?.trim() || null }),
         quotedAt: new Date(),
       },
     });
@@ -1340,8 +1352,9 @@ export class ProcurementService {
     });
 
     const bestPriceSupplierId = suppliers.find((s) => s.quotedLines === s.totalLines)?.supplierId ?? null;
+    // Sin días capturados no se sabe cuándo entrega: antes contaba como «hoy» y ganaba.
     const bestLeadTimeSupplierId = [...suppliers]
-      .filter((s) => s.quotedLines === s.totalLines)
+      .filter((s) => s.quotedLines === s.totalLines && s.lines.every((l) => l.leadTimeDays != null))
       .sort((a, b) => a.maxLeadTimeDays - b.maxLeadTimeDays)[0]?.supplierId ?? null;
 
     return { rfq, suppliers, bestPriceSupplierId, bestLeadTimeSupplierId };

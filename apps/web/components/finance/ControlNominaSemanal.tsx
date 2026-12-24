@@ -207,7 +207,8 @@ export default function ControlNominaSemanal({
   const cerrada = estado?.estado === "cerrado";
   const verMontos = vigente ? montosVisibles(vigente) : true;
   const permisos = vigente?.permisos;
-  const puedeEditar = Boolean(canEdit && verMontos && (permisos?.editar ?? true) && !cerrada);
+  // RH corrige días y notas sin ver importes; sueldo y descuentos siguen ocultos para quien no ve montos.
+  const puedeEditar = Boolean((permisos?.editar ?? (canEdit && verMontos)) && !cerrada);
   // La API dice si se puede cerrar (la contadora cierra aunque no edite filas); sin el dato, como antes.
   const puedeCerrar = Boolean(verMontos && !cerrada && (permisos?.cerrar ?? (canEdit && (permisos?.editar ?? true))));
   const puedeReabrir = Boolean(verMontos && cerrada && (permisos?.reabrir ?? (canEdit && (permisos?.editar ?? true))));

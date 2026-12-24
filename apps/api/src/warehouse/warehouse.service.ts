@@ -63,6 +63,8 @@ export class WarehouseService {
         })
       )?.id;
     if (companyId == null) throw new BadRequestException('Empresa requerida para crear almacén');
+    if (!dto.name?.trim()) throw new BadRequestException('Escribe el nombre del almacén');
+    if (!dto.code?.trim()) throw new BadRequestException('Escribe la clave del almacén, por ejemplo ALM-01');
     return this.prisma.warehouse.create({
       data: {
         code: dto.code.trim().toUpperCase(),
@@ -523,6 +525,9 @@ export class WarehouseService {
 
     if (normalizedType === 'TRANSFER' && (!dto.fromWarehouseId || !dto.toWarehouseId)) {
       throw new BadRequestException('Transferencias requieren almacén origen y destino');
+    }
+    if (normalizedType === 'TRANSFER' && Number(dto.fromWarehouseId) === Number(dto.toWarehouseId)) {
+      throw new BadRequestException('El almacén de origen y el de destino son el mismo: elige otro destino');
     }
     if (!dto.fromWarehouseId && !dto.toWarehouseId) {
       throw new BadRequestException('El movimiento requiere almacén de origen y/o destino');

@@ -1392,8 +1392,11 @@ export class ViaticosService implements OnModuleInit {
    */
   async markPagado(id: number, actorId?: number, companyId?: number | null, pago: { comprobanteUrl?: string | null; monto?: number | null } = {}) {
     const viatico = await this.findOne(id, undefined, companyId);
+    if (viatico?.estatus === 'Pagado') {
+      throw new BadRequestException('Este viático ya está pagado: no hace falta registrarlo otra vez. Actualiza la pantalla.');
+    }
     if (!viatico || viatico.estatus !== 'Aprobado') {
-      throw new BadRequestException('Solo viáticos aprobados por CEO pueden marcarse como pagados');
+      throw new BadRequestException('Este viático todavía no está aprobado: se paga cuando dirección lo aprueba.');
     }
     const autorizado = this.amountOf({ montoSolicitado: viatico.montoAprobado ?? viatico.montoSolicitado });
     const enNomina = (await pagadoPorNomina(this.prisma, companyId ?? viatico.companyId, [id])).get(id) ?? [];

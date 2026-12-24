@@ -386,9 +386,9 @@ describe('viáticos · dos toques a la vez', () => {
     expect(auditLog.create).toHaveBeenCalledTimes(1);
   });
 
-  it('pagar uno que ya no está aprobado sigue diciendo lo de siempre y no anota', async () => {
+  it('pagar uno que ya está pagado lo dice y no anota', async () => {
     const { conHistorial, auditLog } = armarBase({ estatus: 'Pagado' });
-    await expect(conHistorial.markPagado(50, 8, EMPRESA)).rejects.toThrow('aprobados por CEO');
+    await expect(conHistorial.markPagado(50, 8, EMPRESA)).rejects.toThrow('ya está pagado');
     await vaciar();
     expect(auditLog.create).not.toHaveBeenCalled();
   });

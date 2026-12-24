@@ -200,6 +200,8 @@ export class ActivityToolsService {
           ? { id: fila.product.id, sku: fila.product.sku, nombre: fila.product.name }
           : null,
         toolId: fila.toolId,
+        // Quien edita la lista manda esto de vuelta: sin él, lo del kit personal volvía a pedirse al inventario.
+        toolSource: fila.toolSource ?? null,
         herramienta: fila.tool
           ? { id: fila.tool.id, nombre: fila.tool.toolName, serie: fila.tool.serialNumber }
           : null,

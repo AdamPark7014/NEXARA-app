@@ -736,6 +736,16 @@ export class EmployeePaymentsService {
       }
     }
 
+    // Ya tiene póliza: con otro importe o persona, la contabilidad diría una cosa y el pago otra.
+    if (
+      existing.status === STATUS.PAGADO &&
+      existing.journalEntryId &&
+      ((dto.amount !== undefined && Number(dto.amount) !== Number(existing.amount)) ||
+        (dto.userId !== undefined && Number(dto.userId) !== existing.userId))
+    ) {
+      throw new ConflictException('Este pago ya está pagado y contabilizado: el importe y la persona no se cambian. Si está mal, anúlalo y regístralo otra vez.');
+    }
+
     const data: Prisma.EmployeePaymentUpdateInput = {};
     if (dto.userId !== undefined) {
       const userId = Number(dto.userId);

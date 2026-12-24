@@ -544,8 +544,16 @@ export default function ProcurementPage() {
   const savePo = async () => {
     if (!token) return;
     if (!poForm.supplierName.trim()) { setPoErr("Escribe el proveedor."); return; }
-    const items = poItems.filter((i) => i.description.trim() && Number(i.unitPrice) > 0);
+    // Un renglón vacío se ignora; uno a medias se avisa, para que no desaparezca de la orden sin decirlo.
+    const items = poItems.filter((i) => i.description.trim() || Number(i.unitPrice) > 0);
     if (!items.length) { setPoErr("Agrega al menos un artículo con descripción y precio."); return; }
+    const incompleto = items.find((i) => !i.description.trim() || !(Number(i.unitPrice) > 0) || !(Number(i.quantity) > 0));
+    if (incompleto) {
+      setPoErr(incompleto.description.trim()
+        ? `A «${incompleto.description.trim()}» le falta ${Number(incompleto.quantity) > 0 ? "el precio" : "la cantidad"}.`
+        : "Hay un artículo con precio y sin descripción: complétalo o quítalo.");
+      return;
+    }
     setSavingPo(true);
     setPoErr(null);
     try {
@@ -812,10 +820,10 @@ export default function ProcurementPage() {
     try {
       await apiFetch("procurement/purchase-orders/suppliers", token, {
         method: "POST",
-        body: JSON.stringify({ name, rfc: rfc.trim().toUpperCase() || undefined }),
+        body: JSON.stringify({ name, rfc: rfc.trim().toUpperCase() }),
       });
       setSuppliers((prev) => prev.map((sp) => (sp.id === supplierId ? { ...sp, rfc: rfc.trim().toUpperCase() || null } : sp)));
-      toast.success(`RFC de ${name} guardado`);
+      toast.success(rfc.trim() ? `RFC de ${name} guardado` : `RFC de ${name} borrado`);
     } catch (e) {
       toast.error(errorLegible(e, "No se pudo guardar el RFC"));
     } finally {
@@ -844,7 +852,7 @@ export default function ProcurementPage() {
       });
       setShowRfqForm(false);
       setRfqForm({ ...emptyRfqForm });
-      toast.success("Cotización pedida a los proveedores elegidos");
+      toast.success("Comparación creada. Pide los precios a cada proveedor y captúralos aquí.");
       void load();
     } catch (e) {
       toast.error(errorLegible(e, "No se pudo pedir la cotización"));
