@@ -173,7 +173,7 @@ struct SupervisionView: View {
     private func delEquipo(_ datos: PlanesSupervision, _ recibidos: [PlanDiario]) -> some View {
         let faltan = datos.faltantes ?? []
         let choques = datos.indicadores?.conflictosHorario ?? []
-        if !recibidos.isEmpty { NxCifrasEnLinea(cifras: cifrasDelPlan(datos, recibidos)) }
+        if !recibidos.isEmpty { NxCifrasCompactas(cifras: cifrasDelPlan(datos, recibidos)) }
         if !choques.isEmpty {
             NxFormGroup(header: "Se enciman a la misma hora") {
                 ForEach(Array(choques.enumerated()), id: \.offset) { i, c in
@@ -206,21 +206,13 @@ struct SupervisionView: View {
         }
     }
 
-    private func cifrasDelPlan(_ datos: PlanesSupervision, _ recibidos: [PlanDiario]) -> [NxCifraEnLinea] {
-        let sin = datos.indicadores?.personasSinAsignacion ?? 0
-        let programadas = datos.indicadores?.actividadesProgramadas ?? 0
-        var cifras = [NxCifraEnLinea(
-            id: "recibidos", valor: String(recibidos.count), etiqueta: recibidos.count == 1 ? "plan recibido" : "planes recibidos"
-        )]
-        if programadas > 0 {
-            cifras.append(NxCifraEnLinea(id: "actividades", valor: String(programadas), etiqueta: programadas == 1 ? "actividad" : "actividades"))
-        }
-        if sin > 0 {
-            cifras.append(NxCifraEnLinea(
-                id: "sin", valor: String(sin), etiqueta: sin == 1 ? "persona sin nada" : "personas sin nada", pideAccion: true
-            ))
-        }
-        return cifras
+    /// Las mismas tres cifras de Android; la que va en cero no se pinta.
+    private func cifrasDelPlan(_ datos: PlanesSupervision, _ recibidos: [PlanDiario]) -> [NxCifraCompacta] {
+        [
+            NxCifraCompacta(id: "recibidos", valor: String(recibidos.count), etiqueta: "Planes recibidos"),
+            NxCifraCompacta(id: "actividades", valor: String(datos.indicadores?.actividadesProgramadas ?? 0), etiqueta: "Actividades"),
+            NxCifraCompacta(id: "sin", valor: String(datos.indicadores?.personasSinAsignacion ?? 0), etiqueta: "Personas sin nada"),
+        ]
     }
 
     private func recibido(_ plan: PlanDiario) -> some View {
@@ -317,10 +309,8 @@ struct SupervisionView: View {
 
     @ViewBuilder
     private func resumen(personas: [PersonaCierre], totales: [String: Int], plan: String?) -> some View {
-        NxCifrasEnLinea(cifras: SupervisionReglas.cifras.compactMap { c in
-            let n = totales[c.clave] ?? 0
-            guard n > 0 else { return nil }
-            return NxCifraEnLinea(id: c.clave, valor: String(n), etiqueta: c.etiqueta, pideAccion: c.clave == "no_cumplidas" || c.clave == "faltas")
+        NxCifrasCompactas(cifras: SupervisionReglas.cifras.map { c in
+            NxCifraCompacta(id: c.clave, valor: String(totales[c.clave] ?? 0), etiqueta: c.etiqueta)
         })
         if let plan { Text(plan).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2) }
         if personas.isEmpty {
