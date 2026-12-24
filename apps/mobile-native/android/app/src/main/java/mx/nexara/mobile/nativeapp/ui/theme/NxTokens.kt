@@ -36,8 +36,6 @@ object NxTokens {
         val Border = Color(0xFFE6E9EF)
         val BorderSubtle = Color(0xFFEEF0F4)
         val BorderStrong = Color(0xFFCDD5DE)
-        /** Contorno de los campos en reposo: suave, uno solo en toda la app (iPhone `NxColors.campo`). */
-        val BorderField = Color(0xFFBCC5D2)
     }
 
     object Dark {

@@ -59,10 +59,10 @@ struct EditorDocumentoSheet: View {
                 campo("Atención", $datos.atencion, "Opcional")
                 VStack(alignment: .leading, spacing: 6) {
                     Text("De qué es").font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
-                    Picker("De qué es", selection: $datos.destino) {
-                        ForEach(DocumentosRules.destinos, id: \.clave) { Text($0.nombre).tag($0.clave) }
-                    }
-                    .pickerStyle(.segmented)
+                    NxFormChips(
+                        opciones: DocumentosRules.destinos.map { NxOpcion(id: $0.clave, titulo: $0.nombre) },
+                        seleccion: datos.destino
+                    ) { datos.destino = $0 }
                     liga
                 }
                 VStack(alignment: .leading, spacing: 6) {

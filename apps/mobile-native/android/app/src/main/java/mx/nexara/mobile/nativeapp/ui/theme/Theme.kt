@@ -61,7 +61,8 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = NxMaqueta.Claro.Fondo,
     inverseSurface = NxMaqueta.Claro.Texto,
     inverseOnSurface = NxTokens.Light.Bg,
-    outline = NxTokens.Light.BorderField,
+    // Contorno de los campos en reposo: suave, uno solo en toda la app (iPhone `NxColors.campo`).
+    outline = Color(0xFFBCC5D2),
     outlineVariant = NxMaqueta.Claro.Filo,
     error = NxTokens.Light.DangerText,
     onError = Color.White,

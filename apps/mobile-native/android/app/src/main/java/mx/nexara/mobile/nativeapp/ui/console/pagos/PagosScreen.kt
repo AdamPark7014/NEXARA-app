@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +48,6 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -393,14 +394,8 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit, onCorr
 
     // Va aparte de la fila: su lector de pantalla se lee de una vez y dejaría al botón sin voz.
     if (PagosRules.puedeMarcarPagado(pago)) {
-        MoreBotonContorno(
-            onClick = onMarcarPagado,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
-                .heightIn(min = NxUi.TouchH),
-        ) {
-            Text("Marcar pagado", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
+        Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp), contentAlignment = Alignment.CenterEnd) {
+            NxBotonDeFila(titulo = "Marcar pagado", onClick = onMarcarPagado)
         }
     }
 }

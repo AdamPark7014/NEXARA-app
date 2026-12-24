@@ -144,7 +144,7 @@ jobs:
   android:
     name: Android · assembleDebug
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v4
@@ -171,7 +171,8 @@ jobs:
         working-directory: apps/mobile-native/android
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug test --no-daemon
+          # Un compilador a la vez: debug y release juntos agotaban los 6 GB del compilador de Kotlin.
+          ./gradlew :app:assembleDebug test --no-daemon --max-workers=1
 
       # Un `e.message` de Retrofit es literalmente "HTTP 403 Forbidden". Puesto
       # en un `Text(...)` eso es lo que lee el usuario --y lo que acabo en las

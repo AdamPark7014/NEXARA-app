@@ -12,7 +12,7 @@ import SwiftUI
 /// visitas cubrió el viaje solo al volver.
 ///
 /// Es una `NxSheet` (SISTEMA-APPS, ronda 2): «Cancelar» arriba a la izquierda y «Pedir» arriba a la derecha,
-/// que dice por qué está apagado. «¿En qué?» es una `NxChoiceList` (selección visible) y el proyecto o el
+/// que dice por qué está apagado. «¿En qué?» son `NxFormChips` (selección visible) y el proyecto o el
 /// cliente de servicio, una fila que abre su propia hoja.
 struct NuevoViaticoView: View {
     /// Recibe el mensaje que hay que enseñar (enviado, o en cola sin conexión).
@@ -91,13 +91,12 @@ struct NuevoViaticoView: View {
                     habilitado: !enviando
                 )
 
-                NxFormGroup(header: "¿En qué?") {
-                    NxChoiceList(
-                        opciones: rubros.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
-                        seleccion: categoria,
-                        habilitado: !enviando
-                    ) { categoriaElegida = $0 }
-                }
+                NxFormChips(
+                    header: "¿En qué?",
+                    opciones: rubros.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                    seleccion: categoria,
+                    habilitado: !enviando
+                ) { categoriaElegida = $0 }
 
                 GrupoDeFotoViatico(
                     titulo: "Foto del ticket (opcional)",

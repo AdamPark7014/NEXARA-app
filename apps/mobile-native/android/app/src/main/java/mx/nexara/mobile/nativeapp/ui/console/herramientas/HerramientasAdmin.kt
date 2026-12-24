@@ -33,7 +33,6 @@ import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenHerramientasDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
@@ -77,7 +76,7 @@ internal fun LazyListScope.bloquePorAprobar(
                 val detalles = resumen?.porAprobar?.firstOrNull { it.id == prestamo.id }
                 FilaPorAprobar(
                     titulo = HerramientasRules.tituloPrestamo(prestamo),
-                    chip = "Por aprobar",
+                    chip = POR_APROBAR,
                     persona = HerramientasRules.personaDe(prestamo),
                     detalle = HerramientasRules.datosDeRevision(prestamo) +
                         listOfNotNull(SeguimientoHerramientas.paraQue(detalles?.para)),
@@ -126,47 +125,51 @@ private fun FilaPorAprobar(
     onOtraFecha: (() -> Unit)? = null,
 ) {
     FilaDeHerramienta {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    titulo,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                NxStatusChip(chip, NxTone.Warning)
-            }
-            Text(persona, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-            detalle.forEach { renglon ->
-                Text(renglon, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2)
+        // Lo que decide, en tres líneas: la pieza, quién la pide y para cuándo; el resto sale en «Revisar».
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                titulo,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = NxColors.Slate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (chip == POR_APROBAR) persona else "$persona · $chip",
+                fontSize = 13.sp,
+                color = NxColors.Slate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            detalle.joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
+                Text(it, fontSize = 13.sp, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             motivo?.trim()?.takeIf { it.isNotEmpty() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("«$it»", fontSize = 13.sp, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             // Por qué no se podría entregar hoy: se dice antes de aprobar, no en la ventanilla.
             estorbo?.trim()?.takeIf { it.isNotEmpty() }?.let {
-                Text("$it.", style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+                Text("$it.", fontSize = 13.sp, color = NxColors.WarningText)
             }
         }
         when {
-            esMio -> Text("La pediste tú: la aprueba dirección.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-            opera -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoreBotonContorno(
-                    onClick = onRevisar,
-                    enabled = !enviando,
-                    modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
-                ) { Text("Revisar ›", fontWeight = FontWeight.SemiBold) }
+            esMio -> Text("La pediste tú: la aprueba dirección.", fontSize = 13.sp, color = NxColors.Muted)
+            opera -> Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 onOtraFecha?.let {
-                    TextButton(onClick = it, enabled = !enviando, modifier = Modifier.heightIn(min = AlturaToque)) {
-                        Text("Otra fecha", fontWeight = FontWeight.SemiBold)
-                    }
+                    TextButton(onClick = it, enabled = !enviando) { Text("Otra fecha", fontWeight = FontWeight.SemiBold) }
                 }
+                NxBotonDeFila(titulo = "Revisar", onClick = onRevisar, habilitado = !enviando)
             }
         }
     }
 }
+
+private const val POR_APROBAR = "Por aprobar"
 
 /** Decidir una solicitud: los datos, «Aprobar» abajo y «Rechazar…», que pide el motivo en la misma hoja (iOS `HojaRevisarSolicitud`). */
 @Composable

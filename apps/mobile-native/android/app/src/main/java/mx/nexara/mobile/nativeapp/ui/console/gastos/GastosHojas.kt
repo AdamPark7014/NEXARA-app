@@ -2,9 +2,9 @@ package mx.nexara.mobile.nativeapp.ui.console.gastos
 
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
@@ -20,19 +20,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.LocalContentColor
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -44,16 +43,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.ui.common.CampoDeComprobante
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
@@ -434,8 +432,6 @@ internal fun HojaDeAltaDeGasto(
     ) -> Unit,
     onCerrar: () -> Unit,
 ) {
-    val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
     var importe by remember { mutableStateOf("") }
     var concepto by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf(GastosRules.CATEGORIA_POR_OMISION) }
@@ -455,134 +451,114 @@ internal fun HojaDeAltaDeGasto(
         tieneTicket = ticket != null,
     )
 
-    NxModalSheet(onDismissRequest = onCerrar, sheetState = estadoHoja) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                "Registrar un gasto",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = NxColors.Slate,
-            )
-
-            CampoImporte(
-                valor = importe,
-                onValorChange = { importe = it },
-                label = "¿Cuánto?",
-                ayuda = "Pesos, con IVA incluido.",
-                enabled = !enviando,
-                imeAction = ImeAction.Next,
-            )
-
-            NxFormTextField(
-                value = concepto,
-                onValueChange = { concepto = it },
-                label = "¿En qué se gastó?",
-                singleLine = false,
-                minLines = 2,
-                imeAction = ImeAction.Done,
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxDenseSectionHeader(title = "Categoría")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GastosRules.CATEGORIAS.forEach { opcion ->
-                        NxFilterChip(
-                            selected = categoria == opcion,
-                            onClick = { categoria = opcion },
-                            enabled = !enviando,
-                            label = { Text(opcion) },
-                            modifier = Modifier.heightIn(min = AlturaToque),
-                        )
-                    }
-                }
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Registrar un gasto",
+        fraccionDeAlto = 0.92f,
+        etiquetaAccion = "Registrar gasto",
+        accionHabilitada = falta == null && !enviando,
+        accionCargando = enviando,
+        motivoDeshabilitada = falta,
+        onAccion = {
+            val foto = ticket
+            if (falta == null && foto != null) {
+                onRegistrar(concepto, importe, categoria, recurrente, dia, foto)
             }
+        },
+    ) {
+        CampoImporte(
+            valor = importe,
+            onValorChange = { importe = it },
+            label = "¿Cuánto?",
+            ayuda = "Pesos, con IVA incluido.",
+            enabled = !enviando,
+            imeAction = ImeAction.Next,
+        )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxDenseSectionHeader(
-                    title = "¿Cuándo?",
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    dias.forEach { opcion ->
-                        NxFilterChip(
-                            selected = dia == opcion.valorApi,
-                            onClick = { dia = opcion.valorApi },
-                            enabled = !enviando,
-                            label = { Text(opcion.etiqueta) },
-                            modifier = Modifier.heightIn(min = AlturaToque),
-                        )
-                    }
-                }
-                DatePickerField(
-                    label = "Otra fecha",
-                    value = dia.takeIf { d -> dias.none { it.valorApi == d } }.orEmpty(),
-                    onValueChange = { if (!enviando) dia = GastosRules.diaPermitido(it) },
-                )
-            }
+        NxFormTextField(
+            value = concepto,
+            onValueChange = { concepto = it },
+            label = "¿En qué se gastó?",
+            singleLine = false,
+            minLines = 2,
+            imeAction = ImeAction.Done,
+        )
 
-            NxFilterChip(
-                selected = recurrente,
-                onClick = { recurrente = !recurrente },
-                enabled = !enviando,
-                label = { Text("Se repite cada mes") },
-                modifier = Modifier.heightIn(min = AlturaToque),
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                NxDenseSectionHeader(
-                    title = "Foto del ticket",
-                    hint = "Obligatoria: sin ella el gasto no se puede deducir.",
-                )
-                ticket?.let { foto ->
-                    Image(
-                        bitmap = foto.preview.asImageBitmap(),
-                        contentDescription = "Ticket fotografiado",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                            .clip(RoundedCornerShape(NxUi.RadiusLg)),
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxDenseSectionHeader(title = "Categoría")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GastosRules.CATEGORIAS.forEach { opcion ->
+                    NxFilterChip(
+                        selected = categoria == opcion,
+                        onClick = { categoria = opcion },
+                        enabled = !enviando,
+                        label = { Text(opcion) },
+                        modifier = Modifier.heightIn(min = AlturaToque),
                     )
                 }
-                MoreBotonContorno(
-                    onClick = { camaraAbierta = true },
-                    enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) {
-                    Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(if (ticket == null) "Tomar foto del ticket" else "Tomar otra")
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxDenseSectionHeader(
+                title = "¿Cuándo?",
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                dias.forEach { opcion ->
+                    NxFilterChip(
+                        selected = dia == opcion.valorApi,
+                        onClick = { dia = opcion.valorApi },
+                        enabled = !enviando,
+                        label = { Text(opcion.etiqueta) },
+                        modifier = Modifier.heightIn(min = AlturaToque),
+                    )
                 }
             }
+            DatePickerField(
+                label = "Otra fecha",
+                value = dia.takeIf { d -> dias.none { it.valorApi == d } }.orEmpty(),
+                onValueChange = { if (!enviando) dia = GastosRules.diaPermitido(it) },
+            )
+        }
 
-            BotonDeAccion(
-                texto = "Registrar gasto",
-                enviando = enviando,
-                habilitado = falta == null,
-                onClick = {
-                    val foto = ticket
-                    if (falta == null && foto != null) {
-                        onRegistrar(concepto, importe, categoria, recurrente, dia, foto)
-                    }
-                },
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = AlturaToque)
+                .toggleable(value = recurrente, enabled = !enviando, role = Role.Switch) { recurrente = it },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Se repite cada mes", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
+            Switch(checked = recurrente, onCheckedChange = null, enabled = !enviando)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            NxDenseSectionHeader(
+                title = "Foto del ticket",
+                hint = "Obligatoria: sin ella el gasto no se puede deducir.",
             )
-            Text(
-                // Lo que falta, o lo que pasa si no hay señal. Nunca los dos:
-                // con el formulario a medias, la cola todavía no viene a cuento.
-                falta ?: "Sin señal se guarda en la cola con su foto y sale solo al volver la red.",
-                fontSize = 13.sp,
-                color = if (falta != null) NxColors.Warning else NxColors.Muted,
-            )
-            TextButton(
-                onClick = onCerrar,
+            ticket?.let { foto ->
+                Image(
+                    bitmap = foto.preview.asImageBitmap(),
+                    contentDescription = "Ticket fotografiado",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .clip(RoundedCornerShape(NxUi.RadiusLg)),
+                )
+            }
+            MoreBotonContorno(
+                onClick = { camaraAbierta = true },
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) { Text("Cancelar") }
+            ) {
+                Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(if (ticket == null) "Tomar foto del ticket" else "Tomar otra")
+            }
         }
+        Text("Sin señal se guarda en la cola con su foto y sale solo al volver la red.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
     }
 
     if (camaraAbierta) {
