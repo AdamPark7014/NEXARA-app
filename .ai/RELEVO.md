@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 22:16 México / 24-12 04:16 UTC (claude-code, nube, hilo «Crear portal de clientes con chats por proyecto»). Una sala por proyecto. En main, SIN DESPLEGAR. Sin migración.**
+  - **API** (`apps/api/src/salas/`, bea24866 y 7358f755, sin migración): canal privado `proyecto-<id>` con carriles Cliente, Campo y
+    Administración. `GET /api/chat/salas/proyecto/:id`; portal `GET/POST /api/client-portal/projects/:id/sala`. El carril Cliente solo
+    existe si el cliente tiene acceso al portal; quien sale del proyecto sale de su carril.
+  - **Web** (7358f755): botón «Sala del proyecto» en la ficha, sección «Proyectos» en el chat, «Mensajes del proyecto» en `/tickets`.
+  - **Android / iOS** (este commit): `proyecto-<id>` se reconoce como sala con carriles, y el cliente tiene «Mensajes del proyecto» en
+    su portal (Tickets). Los mensajes del cliente no se encolan sin señal.
+  - Sin desplegar. La nube no compila Android: se compila en la laptop con este commit. iOS lo compila `ios-screenshots.yml`.
+  - Android compilado en la laptop sobre 50043862: 35 pruebas pasaron, 0 fallaron (ChatSala, ServicioPortalRules, OfflineQueueRules, CapturasPortalServicio).
 - **23-12 22:05 México / 24-12 04:05 UTC (claude-code, nube, hilo «Llevar la app Android a 10»). Android: main no compilaba desde 163eb45; corregido el error que marcó la CI.**
   - `ChatPremium.kt`: `ChatBotonNuevo` había quedado entre el comentario con `@Composable` de `ChatBotonMarca` y su función, así que una llevaba la anotación dos veces («This annotation is not repeatable»). Cada una vuelve a tener la suya. No cambia nada en pantalla.
   - Falta: ver en verde el trabajo «Android · assembleDebug» de la CI (la nube no tiene SDK de Android).
@@ -2785,16 +2794,6 @@
   - Documento: https://claude.ai/artifact/2gDqVGYRTvdu2PsNyyDQqE · copia en `C:\dev\datos\proyectos-claude\nexara\propuesta-autocorreccion-2026-11-27\PROPUESTA.md`.
   - Espera de Adam: llave nueva de Anthropic (la IA de producción sigue en 401 desde el 21-11), OK para la ola 1, OK para la muestra del inicio en 3D y las 10 ideas de ChatGPT (no están en la PC).
   - Paridad: Web, API, Android e iOS no aplican (no hubo cambio de producto).
-
-## 2026-12-23 22:16 México (2026-12-24 04:16 UTC) · hilo «Crear portal de clientes con chats por proyecto»: una sala por proyecto
-
-- **API** (`apps/api/src/salas/`, bea24866 y 7358f755, sin migración): canal privado `proyecto-<id>` con carriles Cliente, Campo y
-  Administración. `GET /api/chat/salas/proyecto/:id`; portal `GET/POST /api/client-portal/projects/:id/sala`. El carril Cliente solo
-  existe si el cliente tiene acceso al portal; quien sale del proyecto sale de su carril.
-- **Web** (7358f755): botón «Sala del proyecto» en la ficha, sección «Proyectos» en el chat, «Mensajes del proyecto» en `/tickets`.
-- **Android / iOS** (este commit): `proyecto-<id>` se reconoce como sala con carriles, y el cliente tiene «Mensajes del proyecto» en
-  su portal (Tickets). Los mensajes del cliente no se encolan sin señal.
-- Sin desplegar. La nube no compila Android: se compila en la laptop con este commit. iOS lo compila `ios-screenshots.yml`.
 
 ## 21-12-2026 11:45 México (17:45 UTC) · hilo nube «Retomar donde quedó la otra sesión»
 
