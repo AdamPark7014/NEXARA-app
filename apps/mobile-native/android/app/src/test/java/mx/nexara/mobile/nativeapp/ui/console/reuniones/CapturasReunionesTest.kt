@@ -105,14 +105,17 @@ class CapturasReunionesTest {
     private fun persona(id: Long, nombre: String, puesto: String? = null) = PersonaBreveDto(id = id, nombre = nombre, avatarUrl = DatosDeCaptura.foto(nombre), puesto = puesto)
 
     private val valeria = persona(1, DatosDeCaptura.VALERIA)
-    private val diego = persona(2, DatosDeCaptura.DIEGO)
-    private val mariana = persona(3, DatosDeCaptura.MARIANA)
-    private val rodrigo = persona(4, DatosDeCaptura.RODRIGO)
-    private val andrea = persona(5, DatosDeCaptura.ANDREA)
-    private val ivan = persona(6, DatosDeCaptura.IVAN)
-    private val joel = persona(7, DatosDeCaptura.JOEL)
-    private val brenda = persona(8, DatosDeCaptura.BRENDA)
+    private val diego = persona(2, DatosDeCaptura.DIEGO, "Ingeniero de campo")
+    private val mariana = persona(3, DatosDeCaptura.MARIANA, "Coordinadora de proyectos")
+    private val rodrigo = persona(4, DatosDeCaptura.RODRIGO, "Ingeniero de redes")
+    private val andrea = persona(5, DatosDeCaptura.ANDREA, "Encargada de almacén")
+    private val ivan = persona(6, DatosDeCaptura.IVAN, "Técnico de servicio")
+    private val joel = persona(7, DatosDeCaptura.JOEL, "Técnico instalador")
+    private val brenda = persona(8, DatosDeCaptura.BRENDA, "Ingeniera de soporte")
     private val equipo = listOf(valeria, diego, mariana, rodrigo, andrea, ivan, joel, brenda)
+
+    /** Como llega del servidor: por nombre, y quien usa el teléfono marcado. */
+    private val paraElegir = equipo.map { if (it == valeria) it.copy(nombre = "${it.nombre} (tú)") else it }.sortedBy { it.nombre.orEmpty().lowercase() }
 
     private val santaElena = DeQueEsDto("PROYECTO", 10, "Clínica Santa Elena", "Proyecto · Clínica Santa Elena")
     private val parque = DeQueEsDto("SERVICIO", 11, "Parque Industrial San José", "Cliente de servicio · Parque Industrial San José")
@@ -267,7 +270,7 @@ class CapturasReunionesTest {
 
     private val conduce = ReunionDetalleUiState(
         cargando = false, reunion = cierre, puedeConducir = true, miId = 1, hoy = "2026-12-04", buscandoMinuta = false, videollamadasActivas = true,
-        grabacion = grabada, propuestas = MinutaRules.propuestasDe(minuta), personas = equipo,
+        grabacion = grabada, propuestas = MinutaRules.propuestasDe(minuta), personas = paraElegir,
     )
     private val aprobada = conduce.copy(
         reunion = cierre.copy(minuta = "APROBADA", acuerdos = guardados),
@@ -443,7 +446,7 @@ class CapturasReunionesTest {
     @Test
     fun quienesEstan() = capturar("40-quienes-estan.png", tema = false) {
         Raiz(lista)
-        HojaPersonas(titulo = "¿Quién está en la reunión?", subtitulo = "Solo ellos y sus jefes verán la reunión, la minuta y los acuerdos. Dirección las ve todas.", personas = equipo, elegidas = setOf(2, 4), varias = true, onDismiss = {}, onConfirmar = {}, etiqueta = { "Empezar a grabar" }, nota = "A los de fuera los agregas después, en los datos de la reunión.")
+        HojaPersonas(titulo = "¿Quién está en la reunión?", subtitulo = "Solo ellos y sus jefes verán la reunión, la minuta y los acuerdos. Dirección las ve todas.", personas = paraElegir, elegidas = setOf(2, 4), varias = true, onDismiss = {}, onConfirmar = {}, etiqueta = { "Empezar a grabar" }, nota = "A los de fuera los agregas después, en los datos de la reunión.")
     }
 
     @Test @Config(sdk = [35], qualifiers = "w412dp-h1600dp-xxhdpi", application = Application::class)

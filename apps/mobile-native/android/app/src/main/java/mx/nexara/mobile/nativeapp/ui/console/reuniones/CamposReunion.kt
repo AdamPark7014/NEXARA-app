@@ -198,7 +198,6 @@ internal fun HojaPersonas(
     NxSheet(
         onDismiss = onDismiss,
         titulo = titulo,
-        subtitulo = subtitulo,
         fraccionDeAlto = 0.85f,
         etiquetaAccion = if (varias) etiqueta(marcadas.size) else null,
         onAccion = if (varias) ({ onConfirmar(marcadas) }) else null,
@@ -206,7 +205,12 @@ internal fun HojaPersonas(
         accionCargando = guardando,
         motivoDeshabilitada = motivoSinNadie.takeIf { marcadas.isEmpty() },
     ) {
-        nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+        val explicacion = listOfNotNull(subtitulo, nota)
+        if (explicacion.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                explicacion.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+            }
+        }
         NxSearchField(value = busqueda, onValueChange = { busqueda = it }, placeholder = "Buscar por nombre")
         when {
             cargando && personas.isEmpty() -> Text("Cargando al equipo…", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, modifier = Modifier.padding(vertical = 16.dp))
