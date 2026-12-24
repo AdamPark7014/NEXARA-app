@@ -40,6 +40,12 @@
   - Regreso: imágenes `:prev`, respaldo `/root/respaldos-predeploy/nexara-20261224-080730-antes-303301d1.dump`. Antes de regresar, cambiar los avisos `SERVICIO_ASIGNADO` y `PURCHASE_ORDER_REJECTED` a un tipo que la versión anterior conozca: si no, falla al leer notificaciones.
   - Ojo: los días de semanas de nómina abiertas se miden ahora con las 10:00; revisar a esos cinco antes de pagar. Disco al 89 % (8.6 GB libres): liberar antes de la próxima.
   - Plataformas: Web y API desplegadas; Android e iOS pendientes de publicar (piden OK de Adam).
+- **24-12 02:50 México / 24-12 08:50 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Android e iPhone iguales, pantalla por pantalla. En main, sin publicar en tiendas.**
+  - Adam (24-12 08:08 UTC): «asegúrate que ya homologues al 100% las apps móviles».
+  - Reglas comunes: encabezado de módulo de un renglón con el «+» arriba a la derecha (Android `NxCabeceraAcciones`), hojas con «Cancelar» arriba y el botón de acción abajo, listas agrupadas con separador fino, la cuenta solo en el encabezado de la lista.
+  - Igualadas: Inicio y mapas, Mis actividades, Mi equipo, Traslados, Aprobaciones, Vehículos, Proyectos, Cotizaciones, Viáticos, Gastos, Pagos, Asistencia, Chat, Asignar con IA, Desempeño, Herramientas, Mis recibos y Almacén.
+  - Por comparar con capturas nuevas: nómina, perfil, detalle de recibo, detalle de actividad y tema oscuro.
+  - Plataformas: Web no aplica. API no aplica. Android e iOS hecho en código; compilan solo en CI.
 - **24-12 01:15 México / 07:15 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). Capturas de iPad 13" para App Store y suite de iOS en verde. Nada publicado.**
   - `ios-screenshots.yml` acepta la clase `13` (iPad Pro 13", 2064x2752): 8 láminas en `docs/store/ios-screenshots/ipad-13`, vistas a ojo. `asc_publicar.py` las sube con `accion=capturas` si existen; esa subida NO se ha probado contra Apple.
   - El recorrido reconoce la barra superior del iPad (`escritorio-logo`, `escritorio-chat`, `escritorio-buscar`): en 13" no hay pestañas.
