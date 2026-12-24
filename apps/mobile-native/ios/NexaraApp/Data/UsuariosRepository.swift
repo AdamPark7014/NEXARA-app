@@ -27,6 +27,7 @@ struct UsuarioCuenta: Decodable, Hashable, Identifiable {
     /// Teléfono de la persona (tanda 2, 20-12-2026): `GET users` lo manda como `telefono` a quien ya ve a esa persona.
     /// Va al final a propósito (valor `nil` por omisión): el inicializador de siempre sigue sirviendo.
     var telefono: String?
+    var avatarUrl: String?
 }
 
 final class UsuariosRepository {

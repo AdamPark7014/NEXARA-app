@@ -37,4 +37,5 @@ data class UsuarioCuentaDto(
     /** `low` · `medium` · `high`, calculado por la API. */
     val riskLevel: String? = null,
     val activeSessions: Int? = null,
+    val avatarUrl: String? = null,
 )

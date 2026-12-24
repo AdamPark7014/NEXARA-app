@@ -796,7 +796,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Reuniones -> "Reuniones"
         ConsoleRoutes.Usuarios -> "Usuarios"
         ConsoleRoutes.Servicios -> "Servicios"
-        ConsoleRoutes.Operativo -> "Operativo"
+        ConsoleRoutes.Operativo -> OperativoRules.areaVisible.value.etiqueta
         ConsoleRoutes.Ventas -> "Ventas"
         ConsoleRoutes.Documentos -> "Documentos"
         ConsoleRoutes.Supervision -> "Supervisión"
@@ -979,6 +979,7 @@ fun ConsoleNavHost(
                 else -> CoreExtraModule.entries.firstOrNull { it.key == claveDeModulo }
                     ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
             }
+            val dibujoDeModulo = if (currentRoute == ConsoleRoutes.Operativo && OperativoRules.areaVisible.value == OperativoRules.Area.COMERCIAL) "comercial" else claveDeModulo
             if (conCabeceraGrande) {
                 // Actividades, Chat y Asistencia (maqueta v4) llevan solo título y su acción: la campana y la foto viven en Inicio, igual que en iPhone.
                 val sinPerfil = enRaizDeModulo || currentRoute in listOf(ConsoleRoutes.Activities, ConsoleRoutes.Chat, ConsoleRoutes.Attendance)
@@ -993,7 +994,7 @@ fun ConsoleNavHost(
                     onBack = if (enRaizDeModulo) ({ navController.popBackStack() }) else null,
                     moduloIcono = if (enRaizDeModulo) iconoDeModulo else null,
                     moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
-                    moduloClave = claveDeModulo,
+                    moduloClave = dibujoDeModulo,
                 )
             } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
                 NxTopBar(
@@ -1007,7 +1008,7 @@ fun ConsoleNavHost(
                     // En escritorio la raíz del módulo lleva su cuadro; en el detalle, solo la tinta de la barra.
                     moduloIcono = if (ConsoleRoutes.esRaizDeModulo(currentRoute)) iconoDeModulo else null,
                     moduloColor = if (ConsoleRoutes.esRaizDeModulo(currentRoute)) tintaDeModulo?.relleno else null,
-                    moduloClave = claveDeModulo,
+                    moduloClave = dibujoDeModulo,
                     // Las acciones que declara la pantalla («Nueva» en Cotizaciones) también van en la barra de las pantallas hijas.
                     actions = { cabeceraDestino.contenido?.invoke(this) },
                     // Bajo la barra de la web ya no lleva el margen de la barra de estado.

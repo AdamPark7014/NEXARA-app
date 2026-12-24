@@ -164,12 +164,17 @@ struct AsignarViaticoView: View {
                     } else {
                         ForEach(Array(coinciden.enumerated()), id: \.element.id) { indice, persona in
                             if indice > 0 { NxInsetDivider() }
-                            NxFormRow(persona.nombre, onClick: { elegidas = AsignarViaticoRules.alternar(elegidas, persona.id) }) {
-                                Image(systemName: elegidas.contains(persona.id) ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 20, weight: .regular))
-                                    .foregroundStyle(elegidas.contains(persona.id) ? NxColors.brandText : NxColors.muted)
-                                    .accessibilityLabel(elegidas.contains(persona.id) ? "Elegida" : "Sin elegir")
-                            }
+                            NxFila(
+                                titulo: persona.nombre,
+                                onClick: { elegidas = AsignarViaticoRules.alternar(elegidas, persona.id) },
+                                leading: { NxAvatar(nombre: persona.nombre, url: nil, size: 36, estilo: .persona) },
+                                trailing: {
+                                    Image(systemName: elegidas.contains(persona.id) ? "checkmark.circle.fill" : "circle")
+                                        .font(.system(size: 20, weight: .regular))
+                                        .foregroundStyle(elegidas.contains(persona.id) ? NxColors.brandText : NxColors.muted)
+                                        .accessibilityLabel(elegidas.contains(persona.id) ? "Elegida" : "Sin elegir")
+                                }
+                            )
                         }
                     }
                 }

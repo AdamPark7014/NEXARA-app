@@ -265,7 +265,7 @@ private fun BotonCantidad(icono: ImageVector, descripcion: String, habilitado: B
 @Composable
 private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = NxColors.Brand,
-    unfocusedBorderColor = NxColors.BorderStrong,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
     focusedContainerColor = NxColors.Card,
     unfocusedContainerColor = NxColors.Card,
 )

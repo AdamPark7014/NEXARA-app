@@ -177,6 +177,15 @@ private struct NxBrandNavBarInteriorKey: PreferenceKey {
     }
 }
 
+/// El título (y el dibujo) que pide la pantalla de adentro: Operativo se abre como «Comercial» desde su cuadro.
+struct NxTituloDeAreaKey: PreferenceKey {
+    static let defaultValue: String? = nil
+
+    static func reduce(value: inout String?, nextValue: () -> String?) {
+        value = value ?? nextValue()
+    }
+}
+
 private struct NxBrandNavBarModifier: ViewModifier {
     let title: String?
     let showsBell: Bool
@@ -190,6 +199,8 @@ private struct NxBrandNavBarModifier: ViewModifier {
     @Environment(\.nxOpenNotifications) private var openNotifications
     @Environment(\.nxAcentoModulo) private var acentoHeredado
     @State private var hayOtraDentro = false
+    /// «Comercial»: título propio del área; su dibujo es el del mismo nombre.
+    @State private var area: String?
 
     private var tintaModulo: NxTinta? {
         guard let modulo, let datos = ModulosRules.porClave(modulo) else { return nil }
@@ -216,6 +227,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         conTitulo(
             content
                 .onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
+                .onPreferenceChange(NxTituloDeAreaKey.self) { area = $0 }
                 .environment(\.nxAcentoModulo, tintaModulo?.relleno ?? acentoHeredado)
         )
         // Homologación con Android (Adam, 24-12-2026: «que sean igualitos»): el título va en la misma fila que la flecha y las
@@ -232,7 +244,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         .toolbar {
             if muestraTitulo {
                 ToolbarItem(placement: .principal) {
-                    NxBrandNavTitle(text: title ?? "", estilo: estilo, modulo: modulo, grande: tituloGrande)
+                    NxBrandNavTitle(text: area ?? title ?? "", estilo: estilo, modulo: area?.lowercased() ?? modulo, grande: tituloGrande)
                 }
             }
             if muestraCampana {

@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import android.content.Intent
 import android.net.Uri
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,28 +22,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.access.RoleKeys
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -101,9 +96,6 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
             }
             if (state.pestana != PersonalRules.Pestana.CUENTAS) return@LazyColumn
 
-            if (state.contexto?.puede == true) {
-                item(key = "alta") { NxPrimaryButton(text = "Dar de alta", icon = Icons.Filled.Add, onClick = { abiertaAlta.value = true }) }
-            }
             state.hecho?.let { item(key = "hecho") { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) } }
 
             // Ola 2 (punto 6): los focos en la fila compacta de filtros y la búsqueda detrás de la lupa (solo con más de seis cuentas).
@@ -163,11 +155,19 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                         }
                     }
                 } else {
-                    item(key = "cabecera") { MoreCabecera(titulo = state.foco.etiqueta, trailing = "${visibles.size}") }
-                    items(visibles, key = { it.id }) { u -> TarjetaDeCuenta(u, ahora, onOpen = { vm.abrir(u.id) }) }
+                    item(key = "cuentas") {
+                        NxSeccionMaqueta(if (state.foco == UsuariosRules.Foco.TODAS) "Cuentas" else state.foco.etiqueta) {
+                            NxGrupo(vidrio = true) {
+                                visibles.forEachIndexed { i, u -> FilaDeCuenta(u, ahora, separador = i < visibles.lastIndex, onOpen = { vm.abrir(u.id) }) }
+                            }
+                        }
+                    }
                 }
             }
-
+        }
+        // «Dar de alta» es el «+» de la barra, como en los demás módulos.
+        if (state.pestana == PersonalRules.Pestana.CUENTAS && state.contexto?.puede == true) {
+            MoreFab(text = "Dar de alta", onClick = { abiertaAlta.value = true })
         }
     }
 
@@ -214,28 +214,24 @@ private fun tono(estado: UsuariosRules.Estado): NxTone = when (estado) {
     UsuariosRules.Estado.INACTIVA -> NxTone.Neutral
 }
 
+/** Una cuenta en su renglón: foto, nombre, puesto y último acceso. */
 @Composable
-private fun TarjetaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onOpen: () -> Unit) {
+private fun FilaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, separador: Boolean, onOpen: () -> Unit) {
     val estado = UsuariosRules.estado(u, ahora)
-    MoreTarjeta(onClick = onOpen) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Text(
-                u.nombre?.trim().orEmpty().ifEmpty { "Sin nombre" },
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            // Activa es lo normal: solo se marca lo que pide atención (bloqueada, inactiva, riesgo alto).
-            if (estado != UsuariosRules.Estado.ACTIVA) NxStatusChip(estado.etiqueta, tono(estado))
-            else if (u.riskLevel == "high") NxStatusChip("Riesgo alto", NxTone.Danger)
-        }
-        UsuariosRules.subtitulo(u).takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(UsuariosRules.ultimoAcceso(u, ahora), style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+    // Activa es lo normal: solo se marca lo que pide atención (bloqueada, inactiva, riesgo alto).
+    val marca = when {
+        estado != UsuariosRules.Estado.ACTIVA -> estado.etiqueta to tono(estado)
+        u.riskLevel == "high" -> "Riesgo alto" to NxTone.Danger
+        else -> null
     }
+    NxFila(
+        principal = u.nombre?.trim().orEmpty().ifEmpty { "Sin nombre" },
+        secundario = listOf(UsuariosRules.subtitulo(u), UsuariosRules.ultimoAcceso(u, ahora)).filter { it.isNotBlank() }.joinToString("\n"),
+        inicio = { NxAvatar(u.nombre, fotoUrl = u.avatarUrl, lado = 40.dp, semilla = u.id.toString()) },
+        fin = marca?.let { (texto, tono) -> { NxStatusChip(texto, tono) } },
+        onClick = onOpen,
+        separador = separador,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

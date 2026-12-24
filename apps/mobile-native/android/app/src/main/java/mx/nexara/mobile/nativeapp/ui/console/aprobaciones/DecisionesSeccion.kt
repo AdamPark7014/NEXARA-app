@@ -1,10 +1,11 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.AlertDialog
@@ -32,8 +33,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
@@ -55,7 +54,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
  */
 
 /** Alto de los botones de decisión: 52 dp, como los del resto de la pantalla (se pulsa caminando). */
-private val ALTO_BOTON_DECISION = 52.dp
 
 /** Las filas de «Lo que me toca decidir», dentro de la lista de la pantalla. No pinta nada si no hay grupos ni error. */
 internal fun LazyListScope.seccionDecisiones(
@@ -117,7 +115,7 @@ private fun GrupoDeDecisiones(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(title = grupo.titulo, subtitle = DecisionesRules.resumen(grupo))
-        NxGrupo {
+        NxGrupo(vidrio = true) {
             grupo.elementos.forEachIndexed { i, elemento ->
                 FilaDeDecision(
                     elemento = elemento,
@@ -174,41 +172,30 @@ internal fun FilaDeDecision(
             null
         } else {
             {
+                // Acciones de renglón (maqueta v4): a la derecha y suaves; el par de botones grandes por solicitud llenaba la pantalla.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when (botones) {
                         DecisionesRules.Botones.DECIDIR -> {
-                            NxSecondaryButton(
-                                text = "Rechazar",
+                            TextButton(
                                 onClick = onRechazar,
                                 enabled = !bloqueada,
-                                contentColor = NxTheme.colors.dangerText,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = ALTO_BOTON_DECISION)
-                                    .semantics { contentDescription = "Rechazar ${elemento.titulo}" },
-                            )
-                            NxPrimaryButton(
-                                text = DecisionesRules.textoAccion(elemento),
+                                modifier = Modifier.semantics { contentDescription = "Rechazar ${elemento.titulo}" },
+                            ) { Text("Rechazar", color = if (bloqueada) NxTheme.colors.fg2 else NxTheme.colors.dangerText) }
+                            NxBotonDeFila(
+                                if (enCamino) "Enviando…" else DecisionesRules.textoAccion(elemento),
                                 onClick = { if (elemento.confirmar != null) confirmando = true else onAprobar() },
-                                // La fila en camino conserva su color con el indicador; las demás se apagan.
-                                enabled = !bloqueada || enCamino,
-                                loading = enCamino,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = ALTO_BOTON_DECISION)
-                                    .semantics { contentDescription = "${DecisionesRules.textoAccion(elemento)} ${elemento.titulo}" },
+                                habilitado = !bloqueada && !enCamino,
+                                modifier = Modifier.semantics { contentDescription = "${DecisionesRules.textoAccion(elemento)} ${elemento.titulo}" },
                             )
                         }
-                        DecisionesRules.Botones.REVISAR -> NxSecondaryButton(
-                            text = DecisionesRules.textoAccion(elemento),
+                        DecisionesRules.Botones.REVISAR -> NxBotonDeFila(
+                            DecisionesRules.textoAccion(elemento),
                             onClick = onRevisar,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = ALTO_BOTON_DECISION)
-                                .semantics { contentDescription = "Revisar ${elemento.titulo}" },
+                            modifier = Modifier.semantics { contentDescription = "Revisar ${elemento.titulo}" },
                         )
                         DecisionesRules.Botones.NINGUNO -> Unit
                     }

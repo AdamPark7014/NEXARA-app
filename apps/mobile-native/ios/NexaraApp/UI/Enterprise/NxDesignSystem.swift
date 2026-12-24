@@ -58,6 +58,8 @@ enum NxSpacing {
 enum NxRadius {
     static let s: CGFloat = 8
     static let m: CGFloat = 12
+    /// Campos de texto, fecha y selección.
+    static let campo: CGFloat = 14
     /// UN solo radio para los tres niveles de botón (lleno, tintado, de texto) y para las acciones compactas de fila
     /// (Ola 1, 19-12-2026). Maquetas 16-12-2026: `boton_telefono` 16; las tarjetas van en `l`.
     static let boton: CGFloat = 16

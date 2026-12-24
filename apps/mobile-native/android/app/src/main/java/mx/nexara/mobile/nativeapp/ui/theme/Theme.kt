@@ -61,7 +61,7 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = NxMaqueta.Claro.Fondo,
     inverseSurface = NxMaqueta.Claro.Texto,
     inverseOnSurface = NxTokens.Light.Bg,
-    outline = NxTokens.Light.BorderStrong,
+    outline = NxTokens.Light.BorderField,
     outlineVariant = NxMaqueta.Claro.Filo,
     error = NxTokens.Light.DangerText,
     onError = Color.White,
@@ -112,7 +112,8 @@ private val DarkColors = darkColorScheme(
 
 /** Los radios: campo 8 · botón 16 · tarjeta, grupo y hoja 20 · píldora (chips e insignias). */
 val NexaraShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
+    // 14: es el radio de los campos de texto y de los menús.
+    extraSmall = RoundedCornerShape(14.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(20.dp),

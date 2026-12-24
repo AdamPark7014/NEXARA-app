@@ -1,5 +1,14 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import android.Manifest
 import android.content.pm.PackageManager
@@ -28,9 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -62,7 +69,6 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 
 /** Qué simbologías lee el escáner: menos formatos = lectura más rápida y menos falsos. */
 enum class FormatosDeEscaneo(val mlKit: IntArray) {
@@ -104,33 +110,29 @@ fun EscanearOEscribirCodigo(
         if (valor.isNotEmpty() && !buscando) onCodigo(valor)
     }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = { escaneando = true },
+    // Un solo renglón: el código a mano (se manda con «Buscar» del teclado) y, a un toque, la cámara. Igual que en iPhone.
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxSearchField(
+            value = manual,
+            onValueChange = { manual = it.take(CodigoBarrasRules.LARGO_MAXIMO + 8) },
+            placeholder = if (buscando) "Buscando…" else etiquetaCampo,
             enabled = !buscando,
-            colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            keyboardOptions = KeyboardOptions(
+                capitalization = if (mayusculas) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
+                imeAction = ImeAction.Search,
+            ),
+            keyboardActions = KeyboardActions(onSearch = { enviar() }),
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(NxShapes.Boton)
+                .background(NxTheme.colors.brandSoft)
+                .clickable(enabled = !buscando, role = Role.Button, onClickLabel = "Escanear con la cámara") { escaneando = true },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(if (buscando) "Buscando…" else "Escanear con la cámara", fontWeight = FontWeight.Bold)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = manual,
-                onValueChange = { manual = it.take(CodigoBarrasRules.LARGO_MAXIMO + 8) },
-                label = { Text(etiquetaCampo) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = if (mayusculas) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
-                    imeAction = ImeAction.Search,
-                ),
-                keyboardActions = KeyboardActions(onSearch = { enviar() }),
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(
-                onClick = { enviar() },
-                enabled = !buscando && manual.isNotBlank(),
-                modifier = Modifier.heightIn(min = 52.dp),
-            ) { Text("Buscar") }
+            Icon(Icons.Outlined.QrCodeScanner, contentDescription = "Escanear con la cámara", tint = NxTheme.colors.brandText)
         }
     }
 

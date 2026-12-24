@@ -77,7 +77,7 @@ import androidx.compose.ui.unit.sp
  * tarjeta y grupo 20 (UNO solo, también la hoja) · píldora (chips e insignias). Ola 1 de UI/UX de teléfono, 19-12-2026.
  */
 object NxShapes {
-    val Field = RoundedCornerShape(8.dp)
+    val Field = RoundedCornerShape(14.dp)
     /** Radio de TODOS los botones. */
     val Boton = RoundedCornerShape(16.dp)
     val Button = RoundedCornerShape(12.dp)

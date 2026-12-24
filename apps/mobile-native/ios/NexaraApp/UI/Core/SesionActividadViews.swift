@@ -281,8 +281,8 @@ struct ActivityOutlinedField: View {
                 .padding(.vertical, 12)
                 .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                        .strokeBorder(isError ? NxColors.danger : NxColors.borderStrong, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
+                        .strokeBorder(isError ? NxColors.danger : NxColors.campo, lineWidth: 1)
                 )
                 .disabled(!enabled)
             if let supporting, !supporting.isEmpty {

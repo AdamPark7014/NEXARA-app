@@ -335,9 +335,9 @@ struct MarcoDelineado<Contenido: View>: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, minHeight: minAlto, alignment: .leading)
             .overlay {
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.campo, style: .continuous)
                     .strokeBorder(
-                        error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.borderStrong),
+                        error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.campo),
                         lineWidth: enfocado || error ? 2 : 1
                     )
             }

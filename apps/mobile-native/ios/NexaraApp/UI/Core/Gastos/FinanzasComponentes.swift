@@ -32,7 +32,7 @@ struct FinanzasCampoContorno: View {
 
     private var colorBorde: Color {
         if error != nil { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.borderStrong
+        return foco ? NxColors.brand : NxColors.campo
     }
 
     private var colorEtiqueta: Color {
@@ -143,7 +143,7 @@ struct FinanzasCampoImporte: View {
 
     private var colorBorde: Color {
         if error != nil { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.borderStrong
+        return foco ? NxColors.brand : NxColors.campo
     }
 
     var body: some View {

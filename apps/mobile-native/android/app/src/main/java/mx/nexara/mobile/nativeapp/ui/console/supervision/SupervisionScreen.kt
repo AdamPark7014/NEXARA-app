@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.supervision
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -359,7 +360,15 @@ private fun AnotarPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, on
     val yaMando = SupervisionRules.recibidos(datos).any { it.autorId == autor && it.acceso?.editar == true }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (ajenas.isEmpty()) {
-            NxSecondaryButton("Anotar un plan", onClick = { onHoja(HojaSupervision.Pegar(DestinoRenglon.Ajeno)) }, modifier = Modifier.fillMaxWidth())
+            NxGrupo(vidrio = true) {
+                NxFila(
+                    principal = "Anotar un plan",
+                    secundario = "El que llegó por WhatsApp o de palabra",
+                    inicio = { NxIconoTintado("actividades") },
+                    onClick = { onHoja(HojaSupervision.Pegar(DestinoRenglon.Ajeno)) },
+                    separador = false,
+                )
+            }
         } else {
             PorMandar(
                 vm, ajenas, DestinoRenglon.Ajeno,

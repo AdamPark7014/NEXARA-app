@@ -365,7 +365,7 @@ internal fun CorregirFormularioContenido(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = NxColors.Brand,
-                unfocusedBorderColor = NxColors.BorderStrong,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 cursorColor = NxColors.Brand,
             ),
             modifier = Modifier.fillMaxWidth(),

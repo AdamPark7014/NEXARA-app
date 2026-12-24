@@ -41,29 +41,22 @@ struct EscanerDeCodigos: View {
     }
 
     var body: some View {
-        MoreTarjeta {
-            Text(titulo)
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.fg)
-                .accessibilityAddTraits(.isHeader)
-            Text(EscaneoReglas.subtituloEscaner(enAlmacen: enAlmacen, puedeAbrirAlmacen: puedeAbrirAlmacen))
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            // La acción llena de la pantalla es escanear; con un resultado a la vista, la llena es la del
-            // resultado (entregar, recibir, registrar) y escanear pasa a contorno.
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
             HerrEscanearOEscribir(
                 titulo: titulo,
                 formatos: formatos,
                 buscando: buscando,
                 etiquetaCampo: EscaneoReglas.etiquetaCampoEscaner(puedeAbrirAlmacen: puedeAbrirAlmacen),
-                mayusculas: !enAlmacen,
-                primario: resultado == nil
+                mayusculas: !enAlmacen
             ) { valor in
                 Task { await buscar(valor) }
             }
+            if error != nil || aviso != nil || resultado != nil { MoreTarjeta { respuesta } }
+        }
+    }
 
+    @ViewBuilder
+    private var respuesta: some View {
             if let error {
                 Text(error)
                     .font(NxType.bodyMedium)
@@ -78,7 +71,6 @@ struct EscanerDeCodigos: View {
             }
 
             resultadoVista
-        }
     }
 
     @ViewBuilder
@@ -172,7 +164,7 @@ struct EscanerDeCodigos: View {
 
 // MARK: - Escanear o escribir
 
-/// Escanear con la cámara y, debajo, UN solo campo de búsqueda para escribir el código a mano
+/// UN solo campo de búsqueda para escribir el código a mano, con la cámara a un lado
 /// (etiquetas rotas o sin luz): el mismo `NxSearchField` de toda la app, sin un botón «Buscar» aparte
 /// (la tecla «Buscar» del teclado lo manda). Un lector USB o Bluetooth que teclea el código y Enter
 /// entra por el mismo campo. Entrega el texto tal cual; quien lo usa lo limpia y valida.
@@ -182,35 +174,32 @@ struct HerrEscanearOEscribir: View {
     let buscando: Bool
     var etiquetaCampo: String = "Código de barras"
     var mayusculas: Bool = false
-    /// Con `true` el botón de la cámara es el lleno de la pantalla; con `false`, de contorno.
-    var primario: Bool = true
     let onCodigo: (String) -> Void
 
     @State private var escaneando = false
     @State private var manual = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if primario {
-                NxPrimaryButton(
-                    buscando ? "Buscando…" : "Escanear con la cámara",
-                    systemImage: "barcode.viewfinder",
-                    enabled: !buscando
-                ) { escaneando = true }
-            } else {
-                NxSecondaryButton(
-                    buscando ? "Buscando…" : "Escanear con la cámara",
-                    systemImage: "barcode.viewfinder",
-                    enabled: !buscando,
-                    fullWidth: true
-                ) { escaneando = true }
-            }
-            NxSearchField(text: $manual, placeholder: etiquetaCampo, enabled: !buscando)
+        // Un solo renglón: el código a mano y, a un toque, la cámara. Igual que en Android.
+        HStack(spacing: NxSpacing.s) {
+            NxSearchField(text: $manual, placeholder: buscando ? "Buscando…" : etiquetaCampo, enabled: !buscando)
                 .textInputAutocapitalization(mayusculas ? .characters : .never)
                 .keyboardType(.asciiCapable)
                 .onSubmit { enviar() }
+            Button {
+                NxHaptics.tick()
+                escaneando = true
+            } label: {
+                Image(systemName: "barcode.viewfinder")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(width: 48, height: 48)
+                    .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+            }
+            .buttonStyle(NxPressableStyle())
+            .disabled(buscando)
+            .accessibilityLabel("Escanear con la cámara")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .fullScreenCover(isPresented: $escaneando) {
             BarcodeScannerSheet(
                 titulo: titulo,

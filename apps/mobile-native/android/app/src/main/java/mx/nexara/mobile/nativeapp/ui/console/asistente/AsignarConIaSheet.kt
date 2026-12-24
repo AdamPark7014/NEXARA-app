@@ -1131,7 +1131,7 @@ private fun CampoTexto(valor: String, etiqueta: String, habilitado: Boolean, min
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NxColors.Brand,
-            unfocusedBorderColor = NxColors.BorderStrong,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             focusedContainerColor = NxColors.Card,
             unfocusedContainerColor = NxColors.Card,
             cursorColor = NxColors.Brand,

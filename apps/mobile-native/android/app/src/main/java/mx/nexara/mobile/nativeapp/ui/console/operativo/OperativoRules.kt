@@ -47,6 +47,9 @@ object OperativoRules {
     @Volatile
     var areaPedida: Area? = null
 
+    /** El área que está a la vista: da el título («Comercial» u «Operativo») y el dibujo de la barra. */
+    val areaVisible = androidx.compose.runtime.mutableStateOf(Area.entries.first())
+
     /** Lo que abre cada tarjeta del Inicio dentro de Operativo; null = no es de este módulo. */
     fun areaDeTarjeta(v: mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.Vertiente): Area? = when (v) {
         mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.Vertiente.COMERCIAL -> Area.COMERCIAL

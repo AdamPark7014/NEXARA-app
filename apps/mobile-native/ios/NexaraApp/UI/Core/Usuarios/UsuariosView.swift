@@ -44,6 +44,7 @@ struct UsuariosView: View {
             .padding(.vertical, NxSpacing.screenH)
         }
         .nxScreenBackground()
+        .nxAddButton("Dar de alta", visible: pestana == .cuentas && contexto?.puede == true) { dandoDeAlta = true }
         .refreshable { await cargar() }
         .task { if usuarios == nil { await cargar() } }
         .onChange(of: pestana) { _, _ in hecho = nil }
@@ -87,9 +88,6 @@ struct UsuariosView: View {
         let todos = usuarios ?? []
         let conteos = UsuariosRules.conteos(todos, ahora: ahora)
         let visibles = UsuariosRules.aplicar(todos, foco: foco, consulta: consulta, ahora: ahora)
-        if contexto?.puede == true {
-            NxPrimaryButton("Dar de alta", systemImage: "plus") { dandoDeAlta = true }
-        }
         if let hecho { Text(hecho).font(NxType.bodySmall).foregroundStyle(NxColors.muted) }
         FilaDePastillasDeConsulta(
             pastillas: UsuariosRules.Foco.allCases.map { f in
@@ -118,19 +116,42 @@ struct UsuariosView: View {
             if visibles.isEmpty {
                 vacio(todos: todos)
             } else {
-                MoreCabecera(titulo: foco.etiqueta, trailing: "\(visibles.count)")
-                ForEach(visibles) { u in
-                    Button {
-                        hecho = nil
-                        abierta = u
-                    } label: {
-                        TarjetaDeCuenta(usuario: u, ahora: ahora)
+                NxSeccionMaqueta(foco == .todas ? "Cuentas" : foco.etiqueta) {
+                    NxAgrupada(vidrio: true) {
+                        ForEach(Array(visibles.enumerated()), id: \.element.id) { i, u in
+                            if i > 0 { NxAgrupadaDivisor() }
+                            fila(u, ahora: ahora)
+                        }
                     }
-                    .buttonStyle(NxPressableStyle())
-                    .accessibilityIdentifier("usuario-tarjeta")
                 }
             }
         }
+    }
+
+    /// Una cuenta en su renglón: foto, nombre, puesto y último acceso.
+    private func fila(_ u: UsuarioCuenta, ahora: Date) -> some View {
+        let estado = UsuariosRules.estado(u, ahora: ahora)
+        let riesgo = estado == .activa && u.riskLevel == "high"
+        let lineas = [UsuariosRules.subtitulo(u), UsuariosRules.ultimoAcceso(u, ahora: ahora)].filter { !$0.isEmpty }
+        return NxFila(
+            titulo: u.nombre?.nilSiVacio ?? "Sin nombre",
+            subtitulo: lineas.joined(separator: "\n"),
+            chevron: estado == .activa && !riesgo,
+            onClick: {
+                hecho = nil
+                abierta = u
+            },
+            leading: { NxAvatar(nombre: u.nombre ?? "", url: u.avatarUrl, size: 40, estilo: .persona) },
+            trailing: {
+                // Activa es lo normal: solo se marca lo que pide atención.
+                if estado != .activa {
+                    NxStatusChip(text: estado.rawValue, tone: tono(estado)).fixedSize()
+                } else if riesgo {
+                    NxStatusChip(text: "Riesgo alto", tone: .danger).fixedSize()
+                }
+            }
+        )
+        .accessibilityIdentifier("usuario-tarjeta")
     }
 
     @ViewBuilder
@@ -186,39 +207,6 @@ private func tono(_ estado: UsuariosRules.Estado) -> NxTone {
     case .bloqueada: return .danger
     case .activa: return .success
     case .inactiva: return .neutral
-    }
-}
-
-private struct TarjetaDeCuenta: View {
-    let usuario: UsuarioCuenta
-    let ahora: Date
-
-    var body: some View {
-        let estado = UsuariosRules.estado(usuario, ahora: ahora)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                Text(usuario.nombre?.nilSiVacio ?? "Sin nombre")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                // Activa es lo normal: solo se marca lo que pide atención.
-                if estado != .activa {
-                    NxStatusChip(text: estado.rawValue, tone: tono(estado)).fixedSize()
-                } else if usuario.riskLevel == "high" {
-                    NxStatusChip(text: "Riesgo alto", tone: .danger).fixedSize()
-                }
-            }
-            let sub = UsuariosRules.subtitulo(usuario)
-            if !sub.isEmpty {
-                Text(sub).font(NxType.bodySmall).foregroundStyle(NxColors.muted).lineLimit(1)
-            }
-            Text(UsuariosRules.ultimoAcceso(usuario, ahora: ahora))
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCard(padding: NxSpacing.screenH)
     }
 }
 
