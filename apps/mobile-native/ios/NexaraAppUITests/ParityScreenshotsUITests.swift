@@ -2050,13 +2050,13 @@ final class ParityScreenshotsUITests: XCTestCase {
                 omitir("nomina-pagar-\(periodo.lowercased()): no está el periodo")
             }
         }
-        let persona = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Luis Fernando Torres")).firstMatch
+        let persona = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Javier Morales Ortega")).firstMatch
         if tocarSiExiste([persona], timeout: 5, pausa: 1.5) {
             capturar("nomina-pagar-persona")
             app.swipeUp()
             capturar("nomina-pagar-persona-abajo")
         } else {
-            omitir("nomina-pagar-persona: no se encontró a Luis Fernando Torres")
+            omitir("nomina-pagar-persona: no se encontró a Javier Morales Ortega")
         }
         guard abrirModulo("perfil", "Mi perfil", rol: "personal") else { return }
         let acceso = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Vacaciones y permisos")).firstMatch

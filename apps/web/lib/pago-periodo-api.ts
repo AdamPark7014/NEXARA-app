@@ -178,7 +178,7 @@ export function asistenciaCorta(a: Asistencia | null): string {
     a.faltasJustificadas ? veces(a.faltasJustificadas, "justificada", "justificadas") : null,
     a.vacaciones ? `${a.vacaciones} de vacaciones` : null,
     a.retardos ? veces(a.retardos, "retardo", "retardos") : null,
-    a.minutosExtraAprobados ? `${minutosAHorasTexto(a.minutosExtraAprobados)} extra` : null,
+    a.minutosExtraAprobados ? `${minutosAHorasTexto(a.minutosExtraAprobados)} extra`.replace(/ /g, "\u00a0") : null,
   ]
     .filter(Boolean)
     .join(" · ");

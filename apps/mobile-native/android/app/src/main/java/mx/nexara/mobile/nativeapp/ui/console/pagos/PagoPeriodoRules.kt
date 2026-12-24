@@ -82,7 +82,7 @@ object PagoPeriodoRules {
             si(a.faltasJustificadas) { veces(it, "justificada", "justificadas") },
             si(a.vacaciones) { "$it de vacaciones" },
             si(a.retardos) { veces(it, "retardo", "retardos") },
-            si(a.minutosExtraAprobados) { "${HorariosRules.horas(it)} extra" },
+            si(a.minutosExtraAprobados) { "${HorariosRules.horas(it)} extra".replace(' ', '\u00A0') },
         ).joinToString(" · ")
     }
 

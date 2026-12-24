@@ -92,7 +92,7 @@ enum PagoPeriodoReglas {
         si(a.faltasJustificadas) { veces($0, "justificada", "justificadas") }
         si(a.vacaciones) { "\($0) de vacaciones" }
         si(a.retardos) { veces($0, "retardo", "retardos") }
-        si(a.minutosExtraAprobados) { "\(HorariosReglas.horas($0)) extra" }
+        si(a.minutosExtraAprobados) { "\(HorariosReglas.horas($0)) extra".replacingOccurrences(of: " ", with: "\u{00A0}") }
         return partes.joined(separator: " · ")
     }
 
