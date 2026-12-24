@@ -37,6 +37,8 @@ class OfflineQueueRulesTest {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/correccion", "PATCH"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/quitar-entrada", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/uniforme", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/activity-evidence/9/geocerca/alertas/3/revision", "POST"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/activity-evidence/9/geocerca/alertas/3/justificacion", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/justificaciones/7", "DELETE"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/deshacer-salida", "POST"))
         // Lo que sí se encola de la asistencia no cambia: la checada propia y el estado de ubicación.

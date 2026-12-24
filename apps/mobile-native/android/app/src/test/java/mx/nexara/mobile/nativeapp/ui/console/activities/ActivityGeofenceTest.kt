@@ -43,4 +43,25 @@ class ActivityGeofenceTest {
             m,
         )
     }
+
+    @Test
+    fun `el chip de la salida dice en que va la revision`() {
+        assertEquals("Sin justificar", ActivityGeofence.estadoAlerta("ABIERTA", null))
+        assertEquals("Justificada", ActivityGeofence.estadoAlerta("JUSTIFICADA", null))
+        assertEquals("Justificada · por revisar", ActivityGeofence.estadoAlerta("JUSTIFICADA", "pendiente"))
+        assertEquals("Justificada · aceptada", ActivityGeofence.estadoAlerta("JUSTIFICADA", "aceptada"))
+        // Objetar la regresa a ABIERTA: manda la revisión, no el estatus.
+        assertEquals("Objetada", ActivityGeofence.estadoAlerta("ABIERTA", "objetada"))
+    }
+
+    @Test
+    fun `solo se revisa una justificada que nadie ha decidido`() {
+        assertEquals(true, ActivityGeofence.porRevisar("JUSTIFICADA", null))
+        assertEquals(true, ActivityGeofence.porRevisar("JUSTIFICADA", "pendiente"))
+        assertEquals(false, ActivityGeofence.porRevisar("JUSTIFICADA", "aceptada"))
+        assertEquals(false, ActivityGeofence.porRevisar("ABIERTA", "objetada"))
+        assertEquals(false, ActivityGeofence.porRevisar("ABIERTA", null))
+        assertEquals(false, ActivityGeofence.notaObjecionLista("  no  "))
+        assertEquals(true, ActivityGeofence.notaObjecionLista("no fue"))
+    }
 }

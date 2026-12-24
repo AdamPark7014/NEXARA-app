@@ -552,4 +552,15 @@ class CoreActivitiesRepository(context: Context) {
 
     suspend fun justificarZona(activityId: Long, alertId: Long, motivo: String, fotoBase64: String?): GeocercaAlertaDto =
         api.justificarZona(activityId, alertId, JustificarZonaRequest(motivo = motivo, fotoBase64 = fotoBase64))
+
+    /** [notaObjecion] null = aceptar; con texto = objetar con esa nota. */
+    suspend fun revisarZona(activityId: Long, alertId: Long, notaObjecion: String?): GeocercaAlertaDto =
+        api.revisarZona(
+            activityId,
+            alertId,
+            mx.nexara.mobile.nativeapp.data.api.RevisarZonaRequest(
+                decision = if (notaObjecion == null) "aceptar" else "objetar",
+                nota = notaObjecion?.trim(),
+            ),
+        )
 }

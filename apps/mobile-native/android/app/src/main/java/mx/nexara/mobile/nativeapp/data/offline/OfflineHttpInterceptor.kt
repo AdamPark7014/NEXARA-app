@@ -283,6 +283,9 @@ class OfflineHttpInterceptor(
          */
         private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada|uniforme))/?$""")
 
+        /** Aceptar u objetar una salida de zona: si otro ya la decidió, el rechazo se tiene que ver ahora. */
+        private val REVISION_DE_ZONA = Regex("""/geocerca/alertas/\d+/revision/?$""")
+
         /**
          * Decidir lo de «Lo que me toca decidir» de la bandeja de Aprobaciones (Adam, 20-12-2026): autorizar o rechazar un gasto
          * (`PATCH expenses/7/approve`), aprobar o rechazar un préstamo de vehículo (`PATCH vehicles/7/approve`) o una herramienta
@@ -309,6 +312,7 @@ class OfflineHttpInterceptor(
             if (INCIDENCIA_DE_ACTIVIDAD.containsMatchIn(ruta)) return false
             if (GESTION_DE_SERVICIOS.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
+            if (REVISION_DE_ZONA.containsMatchIn(ruta)) return false
             if (esDecisionDeBandeja(ruta)) return false
             if (esIniciarActividad(ruta)) return false
             if (esDecisionDeViatico(ruta)) return false

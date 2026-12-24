@@ -21,7 +21,8 @@ enum ActivityGeofenceUI {
 
     /// Tono del chip de la salida (Android `NxStatusChip(…, NxTone.Info / Warning)`).
     static func alertTone(_ alert: ActivityGeofenceAlert) -> NxTone {
-        alert.isJustified ? .info : .warning
+        if alert.revision == "objetada" { return .danger }
+        return alert.isJustified ? .info : .warning
     }
 
     /// Chip de la zona según la última lectura (Android: «Dentro de 500 m»,
@@ -144,7 +145,7 @@ struct ActivityGeofenceAlertRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 NxStatusChip(
-                    text: alert.isJustified ? "Justificada" : "Sin justificar",
+                    text: alert.estadoTexto,
                     tone: ActivityGeofenceUI.alertTone(alert)
                 )
             }
@@ -159,6 +160,13 @@ struct ActivityGeofenceAlertRow: View {
                 Text("Motivo: \(alert.justificacion ?? "")")
                     .font(.system(size: 12))
                     .foregroundStyle(NxColors.fg)
+                    .geoLinea(12)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let objecion = alert.textoObjecion {
+                Text(objecion)
+                    .font(.system(size: 12))
+                    .foregroundStyle(ActivityGeofenceUI.rojoTexto)
                     .geoLinea(12)
                     .fixedSize(horizontal: false, vertical: true)
             }
