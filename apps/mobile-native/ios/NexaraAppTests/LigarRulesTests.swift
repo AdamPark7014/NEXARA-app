@@ -44,10 +44,17 @@ final class LigarRulesTests: XCTestCase {
     }
 
     func testFaltaHastaElegir() {
-        XCTAssertEqual(LigarRules.falta(.proyecto, proyecto: nil, servicio: 3, comercial: nil), "Elige el proyecto")
+        XCTAssertEqual(LigarRules.falta(.proyecto, proyecto: nil, servicio: 3, comercial: nil), "Elige el proyecto.")
         XCTAssertNil(LigarRules.falta(.servicio, proyecto: nil, servicio: 3, comercial: nil))
-        XCTAssertEqual(LigarRules.falta(.comercial, proyecto: nil, servicio: nil, comercial: nil), "Elige el cliente comercial")
+        XCTAssertEqual(LigarRules.falta(.comercial, proyecto: nil, servicio: nil, comercial: nil), "Elige el cliente comercial.")
         XCTAssertNil(LigarRules.falta(.interno, proyecto: nil, servicio: nil, comercial: nil))
+    }
+
+    func testPorQueNoEsDeCampo() {
+        XCTAssertNil(LigarRules.notaDeCampo(.proyecto, soloAdministrativa: false))
+        XCTAssertEqual(LigarRules.notaDeCampo(.proyecto, soloAdministrativa: true), "Es una cotización o un plano: es administrativa.")
+        XCTAssertEqual(LigarRules.notaDeCampo(.interno, soloAdministrativa: false), "El trabajo de campo es para un cliente.")
+        XCTAssertNotNil(LigarRules.notaDeCampo(.comercial, soloAdministrativa: false))
     }
 
     func testElPedidoSoloLlevaElIdDeSuDestino() {

@@ -111,6 +111,10 @@ data class ActivityDto(
     val estandarCambiadoMotivo: String? = null,
     /** Actividad comercial: su cotización ligada. */
     val cotizacion: ActivityCotizacionDto? = null,
+    /** El proyecto del que es, si es de uno. */
+    val project: ActivityProyectoDto? = null,
+    /** De esta actividad sale un plano del proyecto (reestructura 3.16). */
+    val cctvDisenoId: Long? = null,
 )
 
 /** A dónde va la actividad (tiempo estándar con traslado). */
@@ -253,6 +257,8 @@ data class ActivityAssigneeRefDto(
     val minutosPlan: Double? = null,
     val minutosReales: Double? = null,
 )
+
+data class ActivityProyectoDto(val id: Long? = null, val title: String? = null)
 
 data class ActivityAssigneeUserDto(
     val id: Long? = null,

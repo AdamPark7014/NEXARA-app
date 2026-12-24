@@ -349,8 +349,8 @@ class CapturasModulosTest {
     @Composable
     private fun Ficha() {
         ActivityHeaderV2(detail = detalle, sesion = null, modifier = Modifier.padding(vertical = 8.dp))
-        ActividadTiempoCard(detail = detalle, miFila = null, avanceEvidencia = 0.5f, pasosTexto = "2/4")
         ActivityPlaceCard(detail = detalle, onOpenMap = {}, posicion = dondeEstoy.punto)
+        ActividadTiempoCard(detail = detalle, miFila = null, avanceEvidencia = 0.5f, pasosTexto = "2/4")
         ActivityStepsCard(pasos = pasosFicha, onOpen = {})
         // El dock de la pantalla real (en la app va fijo abajo; aquí, al final de la lista): la acción principal con el botón de marca.
         ActivityDock(label = "Tomar fotos\n2 de 4", onPrimary = {}, icon = NxGlyph.PHOTO.icon, hint = "Faltan 2 fotos para seguir.")

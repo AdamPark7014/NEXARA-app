@@ -14,7 +14,7 @@ object ContactoRules {
         LLAMAR("Llamar", "android.intent.action.DIAL"),
         WHATSAPP("WhatsApp", "android.intent.action.VIEW"),
         CORREO("Correo", "android.intent.action.SENDTO"),
-        MAPA("Mapa", "android.intent.action.VIEW"),
+        MAPA("Cómo llegar", "android.intent.action.VIEW"),
     }
 
     /** Lo que se abre al tocar: [uri] ya armado y [tipo] para el ícono y la acción de Android. */
@@ -55,14 +55,6 @@ object ContactoRules {
         correo(correo)?.let { add(Accion(Tipo.CORREO, it)) }
         mapa(direccion)?.let { add(Accion(Tipo.MAPA, it)) }
     }
-
-    /** Solo las de «cómo llegar» y «llamar» (la actividad no necesita WhatsApp ni correo en la tarjeta). */
-    fun llegarYLlamar(telefono: String?, direccion: String?): List<Accion> =
-        acciones(telefono, null, direccion).filter { it.tipo == Tipo.LLAMAR || it.tipo == Tipo.MAPA }
-
-    /** «Cómo llegar» se rotula así en la actividad (en la ficha del cliente se llama «Mapa»). */
-    fun etiqueta(a: Accion, comoLlegar: Boolean = false): String =
-        if (comoLlegar && a.tipo == Tipo.MAPA) "Cómo llegar" else a.tipo.etiqueta
 
     /** Lo que se ofrece en la fila de una persona: [escribir] (su mensaje directo en Chat) y [llamar] (`tel:`, si hay teléfono). */
     data class AccionesPersona(val escribir: Boolean, val llamar: String?) {

@@ -40,6 +40,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.bg
 
 /**
  * Lo que dirección e Iván ven de toda la empresa: por aprobar, préstamos e inventario, y los diálogos

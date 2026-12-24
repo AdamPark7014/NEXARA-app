@@ -125,10 +125,12 @@ struct ActivityTiempoCard: View {
     var dichoMin: Int?
     var preguntar = false
     var soyQuienEjecuta = false
+    /// Pasos de evidencia hechos de los que lleva (el trazo interior del anillo) y su texto «2/4» para el centro.
+    var avanceEvidencia: Double?
+    var pasosTexto: String?
 
     private static let tenue = NxColors.muted
     private static let pie = NxColors.muted
-    fileprivate static let verde = NxColors.brandText
 
     var body: some View {
         if ActividadTiempoRules.visible(medidor) {
@@ -136,13 +138,13 @@ struct ActivityTiempoCard: View {
         }
     }
 
-    /// Anillo y píldora de estado: verde en tiempo, ámbar cerca del tope, rojo excedida.
-    private var tono: (anillo: Color, pildora: Color, texto: Color) {
+    /// Píldora de estado: verde en tiempo, ámbar cerca del tope, rojo excedida.
+    private var tono: (pildora: Color, texto: Color) {
         switch medidor.estado {
-        case .enTiempo: return (Self.verde, NxColors.brandText.opacity(0.22), NxColors.brandText)
-        case .cerca: return (NxColors.warningText, NxColors.warningText.opacity(0.2), NxColors.warningText)
-        case .excedida: return (NxColors.dangerText, NxColors.dangerText.opacity(0.2), NxColors.dangerText)
-        case .sinPlan: return (Self.verde, NxColors.surface, NxColors.muted)
+        case .enTiempo: return (NxColors.brandText.opacity(0.22), NxColors.brandText)
+        case .cerca: return (NxColors.warningText.opacity(0.2), NxColors.warningText)
+        case .excedida: return (NxColors.dangerText.opacity(0.2), NxColors.dangerText)
+        case .sinPlan: return (NxColors.surface, NxColors.muted)
         }
     }
 
@@ -164,7 +166,22 @@ struct ActivityTiempoCard: View {
             }
             HStack(alignment: .center, spacing: 16) {
                 if medidor.plan != nil {
-                    ActivityTiempoAnillo(avance: medidor.avance ?? 0, color: colores.anillo)
+                    // Por fuera el tiempo contra el plan; por dentro, la evidencia (si la actividad la lleva).
+                    NxAnilloBrillo(
+                        avanceTiempo: medidor.avance ?? 0,
+                        avanceEvidencia: avanceEvidencia,
+                        excedida: medidor.estado == .excedida,
+                        tamano: 96
+                    ) {
+                        if let pasosTexto {
+                            Text(pasosTexto)
+                                .font(NxFont.display(size: 18))
+                                .monospacedDigit()
+                                .foregroundStyle(NxColors.fg)
+                                .lineLimit(1)
+                        }
+                    }
+                    .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ActividadTiempoRules.realTexto(medidor))
@@ -213,31 +230,9 @@ struct ActivityTiempoCard: View {
         .nxCardSurface()
         // Con la pregunta hay botones: si se combina, VoiceOver no llega a ellos.
         .accessibilityElement(children: preguntar && soyQuienEjecuta ? .contain : .combine)
-        .accessibilityLabel("Tiempo\(enCurso ? ", en curso" : ""). \(ActividadTiempoRules.etiquetaAccesible(medidor))")
+        .accessibilityLabel("Tiempo\(enCurso ? ", en curso" : ""). \(ActividadTiempoRules.etiquetaAccesible(medidor))\(pasosTexto.map { ". Evidencia \($0)" } ?? "")")
     }
 }
-
-/// Anillo de 84 pt: pista blanca tenue y el avance encima, empezando arriba.
-private struct ActivityTiempoAnillo: View {
-    let avance: Double
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(NxColors.border, lineWidth: 9)
-            Circle()
-                .trim(from: 0, to: CGFloat(min(1, max(0, avance))))
-                .stroke(color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        // El trazo va centrado en el círculo: 75 + 9 = 84 de lado.
-        .frame(width: 75, height: 75)
-        .padding(4.5)
-        .accessibilityHidden(true)
-    }
-}
-
 
 // MARK: - Costo directo
 

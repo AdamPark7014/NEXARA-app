@@ -110,7 +110,7 @@ fun ActividadTiempoCard(
             Text("Tiempo", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TiempoTenue)
             if (enCurso) {
                 Text(
-                    "en curso",
+                    "En curso",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = NxTheme.colors.brandText,

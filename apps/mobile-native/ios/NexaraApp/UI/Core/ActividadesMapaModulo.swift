@@ -4,8 +4,8 @@ import MapKit
 // MARK: - Mapas de Actividades «Obra» (21-12-2026)
 //
 // Los mapas de MapKit nativo del módulo Actividades, con el tema del sistema (oscuro en tema oscuro):
-//  · `ActividadesMapaFranja`: la franja de arriba de la actividad protagonista y de la ficha. Sin interacción (la pantalla
-//    sigue desplazándose con el dedo encima); chips de vidrio con el estado, el semáforo, el lugar y «Cómo llegar».
+//  · `ActividadesMapaFranja`: el mapa de la tarjeta «Dónde es» de la ficha. Sin interacción (la pantalla sigue
+//    desplazándose con el dedo encima); chips de vidrio con la dirección y la distancia.
 //  · `ActividadesMapaRuta`: el mapa a pantalla completa de la Ruta del día: paradas numeradas, la línea entre ellas y, si
 //    ya hay permiso, el punto de quien mira.
 // Las reglas (punto válido, encuadre, distancia) son las de Inicio (`InicioMapaReglas`) y las de la Ruta
@@ -68,54 +68,25 @@ struct ActividadesMapaPuntoPropio: View {
     }
 }
 
-// MARK: - La franja de la actividad protagonista y de la ficha
+// MARK: - La franja de la ficha
 
-/// La franja de mapa: ancho completo, esquinas superiores del radio de la tarjeta. Arriba, el estado («1 · En curso») y el
-/// semáforo, que abren la actividad; abajo, el lugar y «Cómo llegar» (Mapas con indicaciones en coche). Tocar el mapa
-/// también abre las indicaciones. La franja va 1 pt hacia adentro para que el borde de la tarjeta quede a la vista.
+/// La franja de mapa de la tarjeta «Dónde es» de la ficha (Android `ActivityPlaceCard`): el pin del lugar y, si ya se
+/// sabe, el punto de quien mira; abajo, la dirección y qué tan lejos está. Tocarla abre las indicaciones.
 struct ActividadesMapaFranja: View {
     let destino: InicioMapaReglas.Destino
-    /// El cliente o proyecto de la actividad; si falta, la dirección del destino.
-    let lugar: String?
-    let estadoTexto: String
-    let estadoTono: NxTone
-    var semaforoTexto: String? = nil
-    var semaforoColor: Color? = nil
-    /// El número de la actividad en la cola (dentro del pin); nil = el punto del lugar sin número.
-    var numero: Int? = nil
-    var alto: CGFloat = 112
-    /// La ficha dice además qué tan lejos está quien mira («A 1,2 km», «Ya estás en el sitio»).
-    var conCercania: Bool = false
-    /// Qué hace tocar el estado y el semáforo (en la lista abre la actividad). nil = no se tocan (la ficha ya ES la actividad).
-    let onDetalle: (() -> Void)?
+    /// El nombre con el que se abre Mapas (el cliente o la sucursal).
+    let lugar: String
+    var alto: CGFloat = 148
 
     @State private var propia: InicioMapaReglas.Punto?
     @State private var camara: MapCameraPosition
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var tamanoLetra
 
-    init(
-        destino: InicioMapaReglas.Destino,
-        lugar: String?,
-        estadoTexto: String,
-        estadoTono: NxTone,
-        semaforoTexto: String? = nil,
-        semaforoColor: Color? = nil,
-        numero: Int? = nil,
-        alto: CGFloat = 112,
-        conCercania: Bool = false,
-        onDetalle: (() -> Void)? = nil
-    ) {
+    init(destino: InicioMapaReglas.Destino, lugar: String, alto: CGFloat = 148) {
         self.destino = destino
         self.lugar = lugar
-        self.estadoTexto = estadoTexto
-        self.estadoTono = estadoTono
-        self.semaforoTexto = semaforoTexto
-        self.semaforoColor = semaforoColor
-        self.numero = numero
         self.alto = alto
-        self.conCercania = conCercania
-        self.onDetalle = onDetalle
         _camara = State(
             initialValue: .region(InicioMapaReglas.encuadreAhora(lugar: destino.punto, propia: nil).region)
         )
@@ -125,61 +96,54 @@ struct ActividadesMapaFranja: View {
         InicioMapaReglas.encuadreAhora(lugar: destino.punto, propia: propia)
     }
 
-    private var nombreDelLugar: String? {
-        let cliente = (lugar ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !cliente.isEmpty { return cliente }
-        return destino.direccion
-    }
-
     private var cercania: String? {
-        guard conCercania else { return nil }
-        return ActividadesPremiumReglas.textoCercania(lugar: destino.punto, propia: propia)
+        ActividadesPremiumReglas.textoCercania(lugar: destino.punto, propia: propia)
     }
 
     var body: some View {
-        ZStack {
-            mapa
-            // Tocar el mapa abre las indicaciones. La capa va aparte porque el mapa no recibe toques; para VoiceOver y las
-            // pruebas de interfaz el camino es el botón «Cómo llegar».
-            Rectangle()
-                .fill(Color.clear)
-                .contentShape(Rectangle())
-                .onTapGesture { abrirIndicaciones() }
-                .accessibilityHidden(true)
-            VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    chipEstado
-                    Spacer(minLength: 8)
-                    chipSemaforo
-                }
-                Spacer(minLength: 0)
-                HStack(alignment: .bottom, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        chipLugar
-                        chipCercania
+        Button {
+            NxHaptics.tick()
+            InicioMapaIndicaciones.abrir(punto: destino.punto, nombre: lugar)
+        } label: {
+            ZStack(alignment: .bottom) {
+                mapa
+                HStack(alignment: .center, spacing: 8) {
+                    if let direccion = destino.direccion {
+                        ActividadesMapaChip {
+                            HStack(spacing: 6) {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(NxColors.brandText)
+                                Text(direccion)
+                                    .font(NxV2Type.notaFuerte)
+                                    .foregroundStyle(NxColors.fg)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
+                        }
                     }
-                    Spacer(minLength: 8)
-                    botonComoLlegar
+                    Spacer(minLength: 0)
+                    if let cercania {
+                        ActividadesMapaChip {
+                            Text(cercania)
+                                .font(NxV2Type.notaFuerte)
+                                .foregroundStyle(NxColors.fg)
+                                .lineLimit(1)
+                        }
+                        .fixedSize()
+                    }
                 }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            // Con letra de accesibilidad los chips crecen: la franja también, para que no se encimen ni se corten.
+            .frame(height: tamanoLetra.isAccessibilitySize ? alto * 1.4 : alto)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity)
-        // Con letra de accesibilidad los chips crecen: la franja también, para que no se encimen ni se corten.
-        .frame(height: tamanoLetra.isAccessibilitySize ? alto * 1.7 : alto)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: NxRadius.l - 1,
-                bottomLeadingRadius: 0,
-                bottomTrailingRadius: 0,
-                topTrailingRadius: NxRadius.l - 1,
-                style: .continuous
-            )
-        )
-        .padding(.top, 1)
-        .padding(.horizontal, 1)
-        .accessibilityElement(children: .contain)
+        .buttonStyle(.plain)
+        .clipped()
+        .accessibilityLabel(["Mapa de \(lugar)", cercania].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityHint("Abre Mapas con las indicaciones")
         .accessibilityIdentifier("actividades-mapa-franja")
         .task { await seguirPosicion() }
         .onChange(of: encuadre) { _, nuevo in moverCamara(nuevo) }
@@ -190,7 +154,7 @@ struct ActividadesMapaFranja: View {
     private var mapa: some View {
         Map(position: $camara, interactionModes: []) {
             Annotation("", coordinate: destino.punto.coordenada, anchor: .center) {
-                ActividadesMapaPin(numero: numero, seleccionada: false)
+                ActividadesMapaPin()
             }
             // Ya en el sitio (<80 m): solo el pin del lugar (dos pines encimados no dicen nada).
             if let propia, !InicioMapaReglas.enElSitio(lugar: destino.punto, propia: propia) {
@@ -200,150 +164,8 @@ struct ActividadesMapaFranja: View {
             }
         }
         .mapStyle(.standard)
-        // El mapa se funde con la tarjeta por abajo; los chips de abajo van encima, sin máscara.
-        .mask(
-            LinearGradient(
-                stops: [
-                    Gradient.Stop(color: Color.black, location: 0.62),
-                    Gradient.Stop(color: Color.clear, location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    // MARK: Chips
-
-    @ViewBuilder
-    private var chipEstado: some View {
-        let chip = ActividadesMapaChip {
-            HStack(spacing: 6) {
-                Circle().fill(estadoTono.solid).frame(width: 8, height: 8)
-                Text(estadoTexto)
-                    .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-            }
-        }
-        if let onDetalle {
-            Button(action: onDetalle) {
-                chip
-                    .frame(minHeight: NxMetrics.minTap, alignment: .top)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            // La cabecera de la tarjeta lleva estado, semáforo y lugar para VoiceOver y abre lo mismo.
-            .accessibilityHidden(true)
-        } else {
-            chip
-                .padding(.vertical, 4)
-                .accessibilityHidden(true)
-        }
-    }
-
-    @ViewBuilder
-    private var chipSemaforo: some View {
-        if let semaforoTexto {
-            if let onDetalle {
-                Button(action: onDetalle) {
-                    ActividadesMapaChip {
-                        HStack(spacing: 6) {
-                            Circle().fill(semaforoColor ?? NxColors.muted).frame(width: 8, height: 8)
-                            Text(semaforoTexto)
-                                .font(NxV2Type.notaFuerte)
-                                .foregroundStyle(NxColors.fg)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(NxColors.muted)
-                        }
-                    }
-                    .frame(minHeight: NxMetrics.minTap, alignment: .top)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(NxPressableStyle())
-                .accessibilityHidden(true)
-            } else {
-                ActividadesMapaChip {
-                    HStack(spacing: 6) {
-                        Circle().fill(semaforoColor ?? NxColors.muted).frame(width: 8, height: 8)
-                        Text(semaforoTexto)
-                            .font(NxV2Type.notaFuerte)
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
-                    }
-                }
-                .padding(.vertical, 4)
-                .accessibilityHidden(true)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var chipLugar: some View {
-        if let nombre = nombreDelLugar {
-            ActividadesMapaChip {
-                HStack(spacing: 6) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(NxColors.brandText)
-                    Text(nombre)
-                        .font(NxV2Type.notaFuerte)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-            }
-            .accessibilityHidden(true)
-        }
-    }
-
-    @ViewBuilder
-    private var chipCercania: some View {
-        if let cercania {
-            ActividadesMapaChip {
-                Text(cercania)
-                    .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(NxColors.fg2)
-                    .lineLimit(1)
-            }
-            .accessibilityLabel(cercania)
-        }
-    }
-
-    private var botonComoLlegar: some View {
-        Button {
-            abrirIndicaciones()
-        } label: {
-            ActividadesMapaChip {
-                HStack(spacing: 6) {
-                    Image(systemName: "location.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .accessibilityHidden(true)
-                    Text(InicioMapaReglas.tituloComoLlegar)
-                        .font(NxV2Type.notaFuerte)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(NxColors.brandText)
-            }
-            .fixedSize()
-            .frame(minHeight: NxMetrics.minTap, alignment: .bottom)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(NxPressableStyle())
-        .accessibilityLabel(InicioMapaReglas.etiquetaComoLlegar(lugar: nombreDelLugar))
-        .accessibilityHint("Abre Mapas con las indicaciones")
-        .accessibilityIdentifier("actividades-como-llegar")
-    }
-
-    // MARK: Acciones
-
-    private func abrirIndicaciones() {
-        NxHaptics.tick()
-        InicioMapaIndicaciones.abrir(punto: destino.punto, nombre: nombreDelLugar)
     }
 
     private func moverCamara(_ nuevo: InicioMapaReglas.Encuadre) {

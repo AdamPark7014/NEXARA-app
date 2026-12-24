@@ -103,6 +103,19 @@ object LigarRules {
             clase = claseFinal(destino, clase, soloAdministrativa),
         )
 
+    /** «Proyecto Renovación CCTV · de campo», «Servicio de TEKSERVE · administrativa», «Interna (oficina) · administrativa». */
+    fun resumen(o: LigarOpcionesDto): String {
+        val a = o.actual
+        val donde = when (Destino.de(a?.destino)) {
+            Destino.PROYECTO -> o.proyectos?.firstOrNull { it.id == a?.projectId }?.nombre?.let { "Proyecto $it" } ?: "Proyecto"
+            Destino.SERVICIO -> o.clientesServicio?.firstOrNull { it.id == a?.clientId }?.nombre?.let { "Servicio de $it" } ?: "Servicio"
+            Destino.COMERCIAL ->
+                o.clientesComerciales?.firstOrNull { it.id == a?.clienteFinalId }?.nombre?.let { "Cliente comercial $it" } ?: "Cliente comercial"
+            Destino.INTERNO -> "Interna (oficina)"
+        }
+        return "$donde · ${if (a?.clase?.lowercase() == CAMPO) "de campo" else "administrativa"}"
+    }
+
     /** «ANFORA · Planta», «Hotel Centro» o null: de quién es, en palabras (como `deQuienTexto` de la web). */
     fun deQuienTexto(a: TeamBoardOpenActivityDto?): String? {
         if (a == null) return null

@@ -207,16 +207,6 @@ enum ActivityDetailRules {
         return p == "alta" || p == "urgente"
     }
 
-    /// «Plan 2 h · real 2 h 30 min» (`ActivitySemaforo.planRealTexto`).
-    static func planRealTexto(plan: Double?, real: Double?) -> String? {
-        let p = (plan ?? 0) > 0 ? plan : nil
-        let r = (real ?? 0) > 0 ? real : nil
-        if let p, let r { return "Plan \(ActivityDetailFormat.minutes(p)) · real \(ActivityDetailFormat.minutes(r))" }
-        if let p { return "Plan \(ActivityDetailFormat.minutes(p))" }
-        if let r { return "Real \(ActivityDetailFormat.minutes(r))" }
-        return nil
-    }
-
     /// «Asignada por Luis Pérez»; `nil` si nadie la asignó.
     static func asignadaPorTexto(_ nombre: String?) -> String? {
         let n = shortName(nombre)
@@ -426,9 +416,8 @@ enum ActivityDetailRules {
 
 // MARK: - Cabecera
 
-/// Cabecera compacta (`ActivityHeaderV2`): UN chip de estado (más una alerta solo si la hay: atrasada o
-/// urgente), el título a 22, «Servicio · AN-0156» en 13 `muted` (el folio va secundario, nunca como
-/// etiqueta suelta ni en mono) y, solo si hay, «Asignada por Y · Plan/Real».
+/// Cabecera compacta (`ActivityHeaderV2`): el título, el estado con sus alertas (solo si las hay) y una línea con el tipo,
+/// el folio y quién la asignó. El plan y lo real van en la tarjeta «Tiempo» y en la tira.
 struct ActivityHeaderV2: View {
     let activityId: Int
     let titulo: String
@@ -439,8 +428,6 @@ struct ActivityHeaderV2: View {
     let prioridad: String?
     let semaforo: String?
     let asignadoPor: String?
-    let minutosPlan: Double?
-    let minutosReales: Double?
     let sesion: SesionActividad?
     let isDespacho: Bool
 
@@ -452,61 +439,52 @@ struct ActivityHeaderV2: View {
         return "Actividad #\(activityId)"
     }
 
-    private var folioTexto: String {
-        folio.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    /// Lo que no cabe en la fila de chips: quién la asignó y el plan contra lo real.
+    /// «Servicio · Folio AN-0156 · Asignada por Luis Pérez».
     private var meta: String {
-        [
+        let f = folio.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [
+            CoreStatusUI.kind(coreKind, ticketTypeCustom: ticketTypeCustom),
+            f.isEmpty ? nil : "Folio \(f)",
             ActivityDetailRules.asignadaPorTexto(asignadoPor),
-            ActivityDetailRules.planRealTexto(plan: minutosPlan, real: minutosReales),
         ]
         .compactMap { $0 }
         .joined(separator: " · ")
     }
 
-    /// «Servicio · AN-0156».
-    private var tipoYFolio: String {
-        [CoreStatusUI.kind(coreKind, ticketTypeCustom: ticketTypeCustom), folioTexto.isEmpty ? nil : folioTexto]
-            .compactMap { $0 }
-            .joined(separator: " · ")
-    }
-
     var body: some View {
         let estado = ActivityDetailRules.estado(estatus: estatus, sesion: sesion)
         VStack(alignment: .leading, spacing: 6) {
-            CoreFlowLayout(spacing: 6) {
+            Text(tituloMostrado)
+                .font(NxType.titleMedium)
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            CoreFlowLayout(spacing: 8) {
                 NxStatusChip(text: estado.label, tone: ActivityDetailRules.estadoTono(estado.label))
-                // Una sola alerta: el semáforo en rojo o ámbar; si no, «Urgente».
+                // Solo lo que pide mirar: en tiempo no necesita un chip más.
                 if ActivityDetailRules.luzRelevante(semaforo), let luz = ActivityDetailRules.luz(semaforo) {
                     NxStatusChip(text: luz.etiqueta, tone: luz.etiqueta == "Atrasada" ? .danger : .warning)
-                } else if ActivityDetailRules.isUrgent(prioridad) {
+                }
+                if ActivityDetailRules.isUrgent(prioridad) {
                     NxStatusChip(text: "Urgente", tone: .danger)
                 }
                 if isDespacho {
-                    NxStatusChip(text: "Despacho", tone: .info, systemImage: "paperplane")
+                    NxStatusChip(text: "Despacho", tone: .brand, systemImage: "paperplane")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(tituloMostrado)
-                .font(NxType.titleLarge)
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if !tipoYFolio.isEmpty {
-                Text(tipoYFolio)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-            }
             if !meta.isEmpty {
-                Text(meta)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    Image(systemName: ActivityDetailRules.kindSymbol(coreKind))
+                        .font(.system(size: 13, weight: .medium))
+                        .accessibilityHidden(true)
+                    Text(meta)
+                        .font(NxType.bodySmall)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .foregroundStyle(NxColors.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -515,21 +493,58 @@ struct ActivityHeaderV2: View {
 
 // MARK: - Sitio y datos
 
-/// Dónde es el trabajo (`ActivityPlaceCard`): cliente, sucursal y «Cómo llegar» si se sabe dónde es (coordenadas o dirección).
+/// Dónde es el trabajo (`ActivityPlaceCard`): con coordenadas, el mapa del lugar y «Cómo llegar» con el botón de marca; sin
+/// ellas, el nombre y «Cómo llegar» a la búsqueda por dirección. Si el cliente trae teléfono o correo, «Contacto en sitio».
 struct ActivityPlaceCard: View {
     let titulo: String
     let detalle: String
+    let destino: InicioMapaReglas.Destino?
     let mapsURL: URL?
+    let contacto: ContactoDatos
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let destino {
+                ActividadesMapaFranja(destino: destino, lugar: titulo)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                nombre
+                if let destino {
+                    NxBotonMarca(InicioMapaReglas.tituloComoLlegar, systemImage: "location.fill", compacto: true) {
+                        NxHaptics.tick()
+                        InicioMapaIndicaciones.abrir(punto: destino.punto, nombre: titulo)
+                    }
+                    .accessibilityLabel(InicioMapaReglas.etiquetaComoLlegar(lugar: titulo))
+                    .accessibilityIdentifier("actividades-como-llegar")
+                }
+                if ContactoRules.hayAcciones(contacto) {
+                    Text("CONTACTO EN SITIO")
+                        .font(NxV2Type.nota)
+                        .fontWeight(.semibold)
+                        .tracking(0.8)
+                        .foregroundStyle(NxColors.fg2)
+                        .accessibilityLabel("Contacto en sitio")
+                        .accessibilityAddTraits(.isHeader)
+                    ContactoBarra(datos: contacto)
+                }
+            }
+            .padding(12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nxCardSurface()
+    }
+
+    private var nombre: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: "mappin.and.ellipse")
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(NxColors.infoText)
-                .frame(width: 44, height: 44)
-                .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                .accessibilityHidden(true)
+            if destino == nil {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(NxColors.infoText)
+                    .frame(width: 44, height: 44)
+                    .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(titulo)
                     .font(NxType.titleSmall)
@@ -543,15 +558,15 @@ struct ActivityPlaceCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let mapsURL {
+            if destino == nil, let mapsURL {
                 Button {
                     openURL(mapsURL)
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "map")
+                        Image(systemName: "location")
                             .font(.system(size: 15, weight: .semibold))
                             .frame(width: 18, height: 18)
-                        Text("Cómo llegar").font(NxType.labelLarge)
+                        Text(InicioMapaReglas.tituloComoLlegar).font(NxType.labelLarge)
                     }
                     .foregroundStyle(NxColors.brandText)
                     .padding(.horizontal, 14)
@@ -562,9 +577,6 @@ struct ActivityPlaceCard: View {
                 .buttonStyle(NxPressableStyle())
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface()
     }
 }
 
@@ -754,13 +766,17 @@ struct ActivityStepsCard: View {
             let hechos = ActivityDockRules.hechos(pasos)
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
-                    // El avance se dice una sola vez, en la barra («40 %»); el encabezado no repite la cuenta.
-                    Text("Pasos de evidencia")
-                        .font(NxType.titleMedium)
-                        .foregroundStyle(NxColors.fg)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
-                    NxProgressBar(valor: Double(hechos) / Double(max(pasos.count, 1)))
+                    HStack(alignment: .center, spacing: 8) {
+                        Text("Pasos de evidencia")
+                            .font(NxType.titleMedium)
+                            .foregroundStyle(NxColors.fg)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("\(hechos) de \(pasos.count)")
+                            .font(NxType.labelMedium)
+                            .foregroundStyle(NxColors.fg2)
+                    }
+                    NxProgressBar(valor: Double(hechos) / Double(max(pasos.count, 1)), mostrarNumero: false, altura: 8)
                         .accessibilityValue("\(hechos) de \(pasos.count) pasos")
                 }
                 .padding(.horizontal, NxSpacing.screenH)
@@ -793,14 +809,19 @@ struct ActivityStepsCard: View {
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
+                if actual {
+                    NxStatusChip(text: "Sigue", tone: .brand)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 10)
             .frame(minHeight: NxMetrics.minTap)
+            .background(actual ? NxColors.brandSoft.opacity(0.6) : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())

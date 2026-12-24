@@ -1304,7 +1304,7 @@ class CapturasV2Test {
             etiquetaCancelar = "Cancelar",
             fondo = { Column(Modifier.fillMaxSize()) { TrasladosDeCaptura() } },
         ) {
-            LigarContenido(o, estado, onEstado = {}, falta = null, error = null)
+            LigarContenido(o, estado, onEstado = {}, error = null)
         }
     }
 
