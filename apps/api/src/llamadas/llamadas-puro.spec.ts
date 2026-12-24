@@ -15,6 +15,7 @@ import {
   type ContextoCliente,
 } from './recepcion';
 import { codigoInvitados, configVideo, firmarPase } from './sala-token';
+import { ESPERA_ULTIMA_PARTE_MS, aceptaParteDeAudio } from './audio-minuta';
 
 const PERSONAS = [
   { id: 13, nombre: 'Carolina Juárez Álvarez' },
@@ -170,3 +171,34 @@ describe('resumen corto para el cliente', () => {
   });
 });
 
+
+describe('quién puede subir audio para la minuta', () => {
+  const ahora = new Date('2026-12-24T18:00:00Z').getTime();
+  const hace = (ms: number) => new Date(ahora - ms);
+  const enCurso = { estado: 'EN_CURSO', contestadaAt: hace(300_000), terminadaAt: null };
+  const dentro = { estado: 'DENTRO', entroAt: hace(300_000), salioAt: null };
+
+  it('quien está dentro de una llamada en curso', () => {
+    expect(aceptaParteDeAudio(enCurso, dentro, ahora)).toBe(true);
+  });
+
+  it('quien acaba de colgar: su última parte llega después de avisar que salió', () => {
+    const terminada = { ...enCurso, estado: 'TERMINADA', terminadaAt: hace(3_000) };
+    const salio = { ...dentro, estado: 'SALIO', salioAt: hace(3_000) };
+    expect(aceptaParteDeAudio(terminada, salio, ahora)).toBe(true);
+    expect(aceptaParteDeAudio(enCurso, salio, ahora)).toBe(true);
+  });
+
+  it('pasada la espera ya no: la minuta se está escribiendo', () => {
+    const terminada = { ...enCurso, estado: 'TERMINADA', terminadaAt: hace(ESPERA_ULTIMA_PARTE_MS + 1) };
+    const salio = { ...dentro, estado: 'SALIO', salioAt: hace(ESPERA_ULTIMA_PARTE_MS + 1) };
+    expect(aceptaParteDeAudio(terminada, salio, ahora)).toBe(false);
+    expect(aceptaParteDeAudio(enCurso, salio, ahora)).toBe(false);
+  });
+
+  it('nadie que no haya entrado, ni en una llamada que nadie contestó', () => {
+    expect(aceptaParteDeAudio(enCurso, { estado: 'SONANDO', entroAt: null, salioAt: null }, ahora)).toBe(false);
+    expect(aceptaParteDeAudio(enCurso, { estado: 'RECHAZO', entroAt: null, salioAt: hace(1_000) }, ahora)).toBe(false);
+    expect(aceptaParteDeAudio({ estado: 'SONANDO', contestadaAt: null, terminadaAt: null }, dentro, ahora)).toBe(false);
+  });
+});

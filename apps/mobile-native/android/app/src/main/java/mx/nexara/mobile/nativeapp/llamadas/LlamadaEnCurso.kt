@@ -2,13 +2,7 @@ package mx.nexara.mobile.nativeapp.llamadas
 
 import android.content.Context
 import android.util.Log
-import io.livekit.android.LiveKit
-import io.livekit.android.events.RoomEvent
 import io.livekit.android.room.Room
-import io.livekit.android.room.participant.Participant
-import io.livekit.android.room.track.LocalVideoTrack
-import io.livekit.android.room.track.Track
-import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,15 +14,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
-
-/** Un cuadro del mosaico: una persona, con su video si lo tiene prendido. */
-data class Cuadro(
-    val clave: String,
-    val nombre: String,
-    val video: VideoTrack?,
-    val local: Boolean,
-    val hablando: Boolean,
-)
 
 data class SesionLlamada(
     val llamadaId: Long = 0,
@@ -42,6 +27,12 @@ data class SesionLlamada(
     val mosaico: List<Cuadro> = emptyList(),
     val contestadaMs: Long? = null,
     val terminada: Boolean = false,
+    /** Las llamadas llevan minuta (Parámetros › Llamadas). */
+    val minuta: Boolean = false,
+    /** Este teléfono es el que la graba; si no, la graba alguien más de la llamada. */
+    val grabando: Boolean = false,
+    /** Lo que la IA va anotando, con lo más nuevo arriba. */
+    val notas: List<String> = emptyList(),
 )
 
 /**
@@ -54,7 +45,8 @@ object LlamadaEnCurso {
     private val _estado = MutableStateFlow(SesionLlamada())
     val estado: StateFlow<SesionLlamada> = _estado
 
-    private var room: Room? = null
+    private var sala: SalaVideo? = null
+    private var grabadora: GrabadoraLlamada? = null
     private var trabajos = mutableListOf<Job>()
 
     fun activa(): Boolean = _estado.value.llamadaId > 0 && !_estado.value.terminada
@@ -73,20 +65,20 @@ object LlamadaEnCurso {
         LlamadaServicio.iniciar(app, id, LlamadaTextos.titulo(llamada, LlamadasRepository(app).yoId()), video)
         trabajos += alcance.launch { conectar(app, llamada, video) }
         trabajos += alcance.launch { seguir(app, id) }
+        trabajos += alcance.launch { minuta(app, id) }
     }
 
     private suspend fun conectar(app: Context, llamada: LlamadaDto, video: Boolean) {
         val repo = LlamadasRepository(app)
         try {
             val pase = llamada.pase?.takeIf { !it.url.isNullOrBlank() && !it.token.isNullOrBlank() } ?: repo.pase(llamada.id ?: 0)
-            val r = LiveKit.create(app)
-            room = r
-            trabajos += alcance.launch { escuchar(r) }
-            r.connect(pase.url.orEmpty(), pase.token.orEmpty())
-            r.localParticipant.setMicrophoneEnabled(true)
-            if (video) runCatching { r.localParticipant.setCameraEnabled(true) }
-            _estado.update { it.copy(conectando = false, conectado = true, error = null) }
-            refrescarMosaico()
+            val s = SalaVideo(alcance, ::fotoDe) { e ->
+                _estado.update { it.copy(conectado = e.conectado, reconectando = e.reconectando, microfono = e.microfono, camara = e.camara, mosaico = e.mosaico) }
+            }
+            sala = s
+            s.conectar(app, pase, microfono = true, camara = video)
+            _estado.update { it.copy(conectando = false, error = null) }
+            revisarGrabacion(app)
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo conectar: ${e.message}")
             _estado.update {
@@ -98,17 +90,8 @@ object LlamadaEnCurso {
         }
     }
 
-    private suspend fun escuchar(r: Room) {
-        r.events.events.collect { e ->
-            when (e) {
-                is RoomEvent.Reconnecting -> _estado.update { it.copy(reconectando = true) }
-                is RoomEvent.Reconnected -> _estado.update { it.copy(reconectando = false) }
-                is RoomEvent.Disconnected -> _estado.update { it.copy(conectado = false) }
-                else -> Unit
-            }
-            refrescarMosaico()
-        }
-    }
+    private fun fotoDe(identidad: String): String? =
+        _estado.value.llamada?.participantes?.firstOrNull { it.userId != null && "u:${it.userId}" == identidad }?.foto
 
     /** El servidor manda: quién está, si ya contestaron, si terminó. Cada 3 s (sin socket en la app). */
     private suspend fun seguir(app: Context, id: Long) {
@@ -124,6 +107,8 @@ object LlamadaEnCurso {
                     return
                 }
                 _estado.update { it.copy(llamada = l, contestadaMs = contestadaMs(l) ?: it.contestadaMs) }
+                sala?.refrescar()
+                revisarGrabacion(app)
             } catch (e: Exception) {
                 fallos++
                 if (fallos == 3) Log.w(TAG, "Sin respuesta del servidor: ${e.message}")
@@ -131,44 +116,55 @@ object LlamadaEnCurso {
         }
     }
 
-    private fun refrescarMosaico() {
-        val r = room ?: return
-        val hablan = r.activeSpeakers.mapNotNull { it.identity?.value }.toSet()
-        val local = r.localParticipant
-        val cuadros = mutableListOf(cuadro(local, "Tú", true, hablan))
-        r.remoteParticipants.values.forEach { p -> cuadros += cuadro(p, p.name ?: "Invitado", false, hablan) }
-        _estado.update { it.copy(mosaico = cuadros) }
-    }
-
-    private fun cuadro(p: Participant, nombre: String, local: Boolean, hablan: Set<String>): Cuadro {
-        val pub = p.getTrackPublication(Track.Source.CAMERA)
-        val track = pub?.takeIf { !it.muted }?.track as? VideoTrack
-        return Cuadro(p.identity?.value ?: nombre, nombre, track, local, p.identity?.value in hablan)
-    }
-
-    fun alternarMicrofono() {
-        val r = room ?: return
-        val nuevo = !_estado.value.microfono
-        _estado.update { it.copy(microfono = nuevo) }
-        alcance.launch { runCatching { r.localParticipant.setMicrophoneEnabled(nuevo) } }
-    }
-
-    fun alternarCamara() {
-        val r = room ?: return
-        val nuevo = !_estado.value.camara
-        _estado.update { it.copy(camara = nuevo) }
-        alcance.launch {
-            runCatching { r.localParticipant.setCameraEnabled(nuevo) }
-            refrescarMosaico()
+    /** ¿Lleva minuta? Si sí, trae las notas de la IA cada 30 s mientras hablan (igual que la web). */
+    private suspend fun minuta(app: Context, id: Long) {
+        val repo = LlamadasRepository(app)
+        if (!repo.minuta()) return
+        _estado.update { it.copy(minuta = true) }
+        revisarGrabacion(app)
+        while (alcance.isActive) {
+            if (_estado.value.llamada?.estado == "EN_CURSO") {
+                runCatching { repo.notas(id) }.onSuccess { n -> if (n.isNotEmpty()) _estado.update { it.copy(notas = n) } }
+            }
+            delay(30_000)
         }
     }
 
-    fun voltearCamara() {
-        val t = room?.localParticipant?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
-        runCatching { t.switchCamera() }
+    /** Graba solo un aparato: se revisa cada vez que alguien entra o sale. Si se va quien grababa, sigue el siguiente. */
+    private fun revisarGrabacion(app: Context) {
+        val s = _estado.value
+        val r = sala?.room
+        val contestada = s.contestadaMs
+        val repo = LlamadasRepository(app)
+        val toca = s.conectado && LlamadaMinuta.meTocaGrabar(s.llamada, repo.yoId(), s.minuta)
+        if (r != null && contestada != null && toca) {
+            if (grabadora != null) return
+            grabadora = GrabadoraLlamada(r, contestada, { _estado.value.microfono }) { repo.subirParte(s.llamadaId, it) }
+                .also { it.iniciar(alcance) }
+        } else {
+            if (grabadora == null) return
+            soltarGrabadora()
+        }
+        _estado.update { it.copy(grabando = grabadora != null) }
     }
 
-    fun salaActual(): Room? = room
+    private fun soltarGrabadora() {
+        grabadora?.terminar(alcance)
+        grabadora = null
+    }
+
+    /** Lo que contestó el servidor a algo que se pidió desde la pantalla (dejar pasar a alguien). */
+    fun actualizar(l: LlamadaDto) {
+        if (l.id == _estado.value.llamadaId && !_estado.value.terminada) _estado.update { it.copy(llamada = l) }
+    }
+
+    fun alternarMicrofono() { sala?.alternarMicrofono() }
+
+    fun alternarCamara() { sala?.alternarCamara() }
+
+    fun voltearCamara() { sala?.voltearCamara() }
+
+    fun salaActual(): Room? = sala?.room
 
     /** Colgar: avisa al servidor y suelta todo. */
     fun colgar(context: Context) {
@@ -182,14 +178,13 @@ object LlamadaEnCurso {
     fun terminar(context: Context) = cerrarLocal(context.applicationContext)
 
     private fun cerrarLocal(app: Context) {
+        // Antes de cerrar la sala: el último tramo se corta aquí y sube aunque ya se haya colgado.
+        soltarGrabadora()
         trabajos.forEach { it.cancel() }
         trabajos = mutableListOf()
-        room?.let { r ->
-            runCatching { r.disconnect() }
-            runCatching { r.release() }
-        }
-        room = null
-        _estado.update { it.copy(conectado = false, conectando = false, terminada = true, mosaico = emptyList()) }
+        sala?.cerrar()
+        sala = null
+        _estado.update { it.copy(conectado = false, conectando = false, terminada = true, grabando = false, mosaico = emptyList()) }
         LlamadaServicio.detener(app)
     }
 

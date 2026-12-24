@@ -23,6 +23,7 @@ struct ServicioPortalView: View {
 
     @StateObject private var modelo = ServicioPortalModel()
     @State private var pestana: ServicioPortalPestana = .tickets
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $pestana) {
@@ -40,6 +41,9 @@ struct ServicioPortalView: View {
         // Las pantallas que se empujan usan `portalChrome` (la misma barra verde con «Cerrar sesión» del portal de clientes).
         .environment(\.portalLogout, onExit)
         .task { await modelo.arrancar() }
+        .task(id: scenePhase == .active) {
+            if scenePhase == .active { await modelo.vigilarLlamadas() }
+        }
     }
 }
 
@@ -52,36 +56,41 @@ private struct ServicioPortalBarra: ViewModifier {
     let onExit: () -> Void
 
     func body(content: Content) -> some View {
-        content
-            .nxBrandNavBar(title: nil, estilo: .portal)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
-                        Text(modelo.tituloBarra)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Color.white)
+        VStack(spacing: 0) {
+            // Arriba de las tres pestañas, como en la web; la ve la cuenta del cliente, no sus sucursales.
+            if !modelo.esSucursal { ServicioPortalInvitaciones(lista: modelo.invitaciones) }
+            content
+        }
+        .nxScreenBackground()
+        .nxBrandNavBar(title: nil, estilo: .portal)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(modelo.tituloBarra)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .accessibilityAddTraits(.isHeader)
+                    if let sub = modelo.subtituloBarra {
+                        Text(sub)
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(Color.white.opacity(0.8))
                             .lineLimit(1)
                             .truncationMode(.tail)
-                            .accessibilityAddTraits(.isHeader)
-                        if let sub = modelo.subtituloBarra {
-                            Text(sub)
-                                .font(.system(size: 12, weight: .regular))
-                                .foregroundStyle(Color.white.opacity(0.8))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
                     }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onExit) {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                            .foregroundStyle(Color.white)
-                    }
-                    .tint(Color.white)
-                    .accessibilityLabel("Salir")
-                    .accessibilityIdentifier("portal-salir")
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: onExit) {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                        .foregroundStyle(Color.white)
+                }
+                .tint(Color.white)
+                .accessibilityLabel("Salir")
+                .accessibilityIdentifier("portal-salir")
+            }
+        }
     }
 }
 

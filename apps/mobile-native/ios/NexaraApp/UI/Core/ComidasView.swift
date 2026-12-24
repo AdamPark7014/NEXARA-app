@@ -626,9 +626,15 @@ private struct LunchTeamRowCard: View {
             header
             if let record = row.registro {
                 recordDetail(record)
-                if let registroCorregible {
-                    CorregirBoton(modulo: .comida, registro: registroCorregible, alAbrir: true, onHecho: onCorregido)
-                }
+            }
+            if let registroCorregible {
+                CorregirBoton(
+                    modulo: .comida,
+                    registro: registroCorregible,
+                    alAbrir: true,
+                    etiqueta: row.registro == nil ? "Poner comida" : "Corregir",
+                    onHecho: onCorregido
+                )
             }
         }
         // Una sola señal de estado por tarjeta: los chips de arriba. Sin borde de color.

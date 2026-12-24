@@ -14,17 +14,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
 import mx.nexara.mobile.nativeapp.data.api.EstadoGrabacionDto
 import mx.nexara.mobile.nativeapp.data.api.ConfirmarAcuerdosRequest
 import mx.nexara.mobile.nativeapp.data.api.InvitadoExternoRequest
 import mx.nexara.mobile.nativeapp.data.api.NotasGuardadasDto
 import mx.nexara.mobile.nativeapp.data.api.NuevoAcuerdoRequest
+import mx.nexara.mobile.nativeapp.data.api.ResumenClienteDto
 import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.TextoParteDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaBreveDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.GrabacionReunionesRepository
 import mx.nexara.mobile.nativeapp.data.console.ReunionesRepository
+import mx.nexara.mobile.nativeapp.llamadas.LlamadasRepository
+import mx.nexara.mobile.nativeapp.llamadas.ResumenClienteRules
 import mx.nexara.mobile.nativeapp.reuniones.ColaPartes
 import mx.nexara.mobile.nativeapp.reuniones.CortadorPartes
 import mx.nexara.mobile.nativeapp.reuniones.GrabacionActiva
@@ -36,7 +41,7 @@ import retrofit2.HttpException
 /** Lo que se está haciendo ahora: una sola acción a la vez (el doble toque no manda dos veces). */
 enum class AccionReunion {
     VIDEO, CERRAR, CANCELAR, LISTA, ACUERDO, ACUERDO_ESTADO, INVITADOS, CONCLUIR, REGENERAR, BORRAR, ENVIAR,
-    GUARDAR_ACUERDOS, EDITAR_MINUTA, TEXTO, TRANSCRIPCION, PDF,
+    GUARDAR_ACUERDOS, EDITAR_MINUTA, TEXTO, TRANSCRIPCION, PDF, CLIENTE, RESUMEN,
 }
 
 data class ReunionDetalleUiState(
@@ -51,6 +56,13 @@ data class ReunionDetalleUiState(
     val tituloPdf: String = "Acta de la reunión",
     // Videollamada
     val videollamadasActivas: Boolean = false,
+    /** Los clientes que quien mira puede invitar (vacío: no se le ofrece) y lo que contestó el servidor al invitar. */
+    val clientesInvitables: List<ClienteInvitableDto> = emptyList(),
+    val invitacion: ClienteInvitadoDto? = null,
+    /** Resumen corto para el cliente, solo en la reunión de una llamada de cliente que se atendió. */
+    val resumenCliente: ResumenClienteDto? = null,
+    val resumenGuardia: String? = null,
+    val resumenCarril: String? = null,
     // Grabación (lo que dice el servidor)
     val grabacion: EstadoGrabacionDto? = null,
     val grabacionNegada: Boolean = false,
@@ -79,6 +91,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     private val contexto: Context = app.applicationContext
     private val repo = ReunionesRepository(contexto)
     private val grabaciones = GrabacionReunionesRepository(contexto)
+    private val llamadas = LlamadasRepository(contexto)
     private val _state = MutableStateFlow(ReunionDetalleUiState())
     val state: StateFlow<ReunionDetalleUiState> = _state
     private var id: Long? = null
@@ -99,6 +112,7 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
                 val r = repo.reunion(reunionId)
                 _state.update { it.copy(cargando = false, reunion = r) }
                 if (conduce) cargarDeConductor(reunionId)
+                cargarLlamadas(reunionId, r)
             } catch (e: Throwable) {
                 _state.update { it.copy(cargando = false, error = e.toUserMessage("No se pudo abrir la reunión")) }
             }
@@ -110,13 +124,22 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
     /** Lo que solo ve quien conduce: si hay grabación, si las videollamadas están encendidas y qué quedó en el teléfono. */
     private fun cargarDeConductor(reunionId: Long) {
         viewModelScope.launch {
-            val activas = repo.videollamadasDisponibles()
-            _state.update { it.copy(videollamadasActivas = activas) }
-        }
-        viewModelScope.launch {
             consultarGrabacion(reunionId, primera = true)
             subirLoQueQuedo(reunionId)
             vigilar(reunionId)
+        }
+    }
+
+    /** Videollamada y cliente: no depende de conducir la junta, sino de a quién atiende quien mira. Decide el servidor. */
+    private fun cargarLlamadas(reunionId: Long, r: ReunionDetalleDto) {
+        viewModelScope.launch {
+            if (!repo.videollamadasDisponibles()) return@launch
+            _state.update { it.copy(videollamadasActivas = true) }
+            when (r.estado) {
+                "CANCELADA" -> Unit
+                "REALIZADA" -> llamadas.resumenDeReunion(reunionId)?.takeIf { it.terminada == true }?.let { v -> _state.update { it.copy(resumenCliente = v) } }
+                else -> llamadas.clientesInvitables().let { c -> _state.update { it.copy(clientesInvitables = c) } }
+            }
         }
     }
 
@@ -413,6 +436,40 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** A la cuenta principal del cliente, una por una. El servidor vuelve videollamada la reunión y manda el enlace. */
+    fun invitarCliente(clienteId: Long, alTerminar: () -> Unit) {
+        val reunionId = id ?: return
+        ejecutar(AccionReunion.CLIENTE) {
+            val v = llamadas.invitarClienteAReunion(reunionId, clienteId)
+            _state.update { s ->
+                s.copy(invitacion = v, reunion = s.reunion?.copy(videollamada = true, salaCodigo = v.codigo ?: s.reunion.salaCodigo))
+            }
+            alTerminar()
+            refrescarReunion()
+        }
+    }
+
+    fun mandarResumen(texto: String, confirmarGuardia: Boolean, alTerminar: () -> Unit) {
+        val llamadaId = _state.value.resumenCliente?.llamadaId ?: return
+        ejecutar(AccionReunion.RESUMEN) {
+            try {
+                val r = llamadas.enviarResumen(llamadaId, texto.trim(), confirmarGuardia)
+                _state.update { it.copy(resumenGuardia = null, resumenCarril = r.carril, resumenCliente = it.resumenCliente?.copy(enviadoAt = r.enviadoAt), mensaje = "Resumen mandado al cliente") }
+                alTerminar()
+            } catch (e: HttpException) {
+                val texto409 = e.toUserMessage(mensajeDeFallo(AccionReunion.RESUMEN))
+                if (ResumenClienteRules.esGuardia(e.code(), texto409)) {
+                    _state.update { it.copy(resumenGuardia = texto409) }
+                } else {
+                    _state.update { it.copy(avisoError = texto409) }
+                }
+            }
+        }
+    }
+
+    /** «Corregirlo»: se quita el aviso del guardia y se vuelve al texto. */
+    fun corregirResumen() = _state.update { it.copy(resumenGuardia = null) }
+
     fun cerrarReunion(notas: String?) {
         val reunionId = id ?: return
         ejecutar(AccionReunion.CERRAR, exito = "Reunión marcada como realizada") {
@@ -505,6 +562,8 @@ class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         AccionReunion.TEXTO -> "No se pudo escribir la minuta con ese texto"
         AccionReunion.TRANSCRIPCION -> "No se pudo bajar la transcripción"
         AccionReunion.PDF -> "No se pudo bajar el PDF"
+        AccionReunion.CLIENTE -> "No se pudo invitar"
+        AccionReunion.RESUMEN -> "No se pudo mandar"
     }
 
     private fun ejecutar(accion: AccionReunion, exito: String? = null, bloque: suspend () -> Unit) {

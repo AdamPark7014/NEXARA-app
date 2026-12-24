@@ -1,8 +1,11 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 
 /**
@@ -17,6 +20,10 @@ import retrofit2.http.Path
  * | Agregar · pasar             | `POST llamadas/{id}/sumar|pasar`                 |
  * | Pase de video (10 min)      | `GET llamadas/{id}/pase`                         |
  * | Entrar a una reunión        | `POST llamadas/reuniones/{meetingId}/entrar`     |
+ * | Dejar pasar a un invitado   | `POST llamadas/{id}/invitados/{pid}` `{pasa}`    |
+ * | Audio y notas de la minuta  | `POST llamadas/{id}/grabacion/partes` · `GET llamadas/{id}/grabacion` |
+ * | Invitar cliente             | `POST llamadas/{id}/clientes` · `POST llamadas/reuniones/{meetingId}/clientes` |
+ * | Resumen para el cliente     | `GET llamadas/reuniones/{meetingId}/resumen-cliente` · `POST llamadas/{id}/resumen-cliente` |
  *
  * La regla de quién entra, a quién le suena y qué se graba vive en el servidor; la app solo la consume.
  * Todo anulable: un campo que el servidor deje de mandar no tumba la pantalla.
@@ -68,7 +75,47 @@ interface LlamadasApi {
     /** Invita a la cuenta principal del cliente a la llamada en curso: le llega el enlace a su portal y a su correo. */
     @POST("llamadas/{id}/clientes")
     suspend fun invitarCliente(@Path("id") id: Long, @Body cuerpo: InvitarClienteRequest): ClienteInvitadoDto
+
+    /** Lo mismo desde Reuniones: además la vuelve videollamada (sin sala no hay enlace que mandar). */
+    @POST("llamadas/reuniones/{meetingId}/clientes")
+    suspend fun invitarClienteAReunion(@Path("meetingId") meetingId: Long, @Body cuerpo: InvitarClienteRequest): ClienteInvitadoDto
+
+    /** Sala de espera: deja pasar (o no) a quien llegó con el enlace. */
+    @POST("llamadas/{id}/invitados/{pid}")
+    suspend fun admitir(@Path("id") id: Long, @Path("pid") participanteId: Long, @Body cuerpo: AdmitirRequest): LlamadaDto
+
+    /** Una parte (~1 min) del audio de la llamada, para su minuta (multipart `audio`, `parte`, `inicioMs`, `duracionMs`). */
+    @Multipart
+    @POST("llamadas/{id}/grabacion/partes")
+    suspend fun subirParte(@Path("id") id: Long, @Part partes: List<MultipartBody.Part>): ParteSubidaDto
+
+    /** Las notas que la IA va tomando mientras hablan. */
+    @GET("llamadas/{id}/grabacion")
+    suspend fun notas(@Path("id") id: Long): EstadoGrabacionDto
+
+    /** Resumen corto para el cliente; 404 si la reunión no es una llamada de cliente, 403 si no la atendiste. */
+    @GET("llamadas/reuniones/{meetingId}/resumen-cliente")
+    suspend fun resumenDeReunion(@Path("meetingId") meetingId: Long): ResumenClienteDto
+
+    @POST("llamadas/{id}/resumen-cliente")
+    suspend fun enviarResumen(@Path("id") id: Long, @Body cuerpo: EnviarResumenRequest): ResumenEnviadoDto
 }
+
+data class AdmitirRequest(val pasa: Boolean)
+
+data class ResumenClienteDto(
+    val llamadaId: Long? = null,
+    val meetingId: Long? = null,
+    val terminada: Boolean? = null,
+    /** GRABANDO · CONCLUYENDO · LISTA · ERROR, o nada si no hubo grabación. */
+    val minuta: String? = null,
+    val enviadoAt: String? = null,
+    val borrador: String? = null,
+)
+
+data class EnviarResumenRequest(val texto: String, val confirmarGuardia: Boolean)
+
+data class ResumenEnviadoDto(val enviadoAt: String? = null, val carril: String? = null)
 
 data class ClienteInvitableDto(
     val clienteId: Long = 0L,
@@ -83,6 +130,7 @@ data class InvitarClienteRequest(val clienteId: Long)
 data class ClienteInvitadoDto(
     val cliente: String? = null,
     val link: String? = null,
+    val codigo: String? = null,
     val enSala: Boolean? = null,
     val porCorreo: Boolean? = null,
 )

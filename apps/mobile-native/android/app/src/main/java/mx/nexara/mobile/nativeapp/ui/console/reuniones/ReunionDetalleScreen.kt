@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddTask
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Videocam
@@ -55,6 +56,7 @@ import mx.nexara.mobile.nativeapp.data.api.AcuerdoDto
 import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.ReunionDto
 import mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity
+import mx.nexara.mobile.nativeapp.llamadas.LlamadaTextos
 import mx.nexara.mobile.nativeapp.reuniones.GrabacionActiva
 import mx.nexara.mobile.nativeapp.ui.common.PdfViewerScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
@@ -77,7 +79,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
-private enum class HojaDetalle { NINGUNA, ASISTENCIA, ACUERDO, INVITADOS, TEXTO, CERRAR, EDITAR_MINUTA }
+private enum class HojaDetalle { NINGUNA, ASISTENCIA, ACUERDO, INVITADOS, TEXTO, CERRAR, EDITAR_MINUTA, CLIENTE, RESUMEN }
 private enum class Confirmar { NINGUNA, CANCELAR, REGENERAR, ENVIAR, BORRAR }
 private enum class PermisoMic { LIBRE, EXPLICAR, NEGADO }
 
@@ -249,8 +251,22 @@ fun ReunionDetalleScreen(reunionId: Long, vm: ReunionDetalleViewModel = viewMode
                 }
             }
             // Videollamada.
-            if (r.id != null && abierta && (r.videollamada == true || (conduce && s.videollamadasActivas))) {
-                item(key = "video") { VideollamadaBloque(r, conduce, s, onEntrar = { ctx.startActivity(LlamadaActivity.reunion(ctx, r.id)) }, onAlternar = { haptics.tick(); vm.alternarVideollamada() }, onCopiar = { copiar(ctx, it) }, onCompartir = { compartir(ctx, it) }) }
+            if (r.id != null && abierta && (r.videollamada == true || (s.videollamadasActivas && (conduce || s.clientesInvitables.isNotEmpty())))) {
+                item(key = "video") {
+                    VideollamadaBloque(
+                        r,
+                        conduce,
+                        s,
+                        onEntrar = { ctx.startActivity(LlamadaActivity.reunion(ctx, r.id)) },
+                        onAlternar = { haptics.tick(); vm.alternarVideollamada() },
+                        onCopiar = { copiar(ctx, it) },
+                        onCompartir = { compartir(ctx, it) },
+                        onInvitarCliente = { hoja = HojaDetalle.CLIENTE },
+                    )
+                }
+            }
+            s.resumenCliente?.let { v ->
+                item(key = "resumen-cliente") { ResumenClienteBloque(v, s.resumenCarril) { vm.corregirResumen(); hoja = HojaDetalle.RESUMEN } }
             }
             // Conducir: lista, acuerdos, invitados, cerrar, cancelar.
             if (conduce && r.estado != "CANCELADA") {
@@ -351,6 +367,24 @@ fun ReunionDetalleScreen(reunionId: Long, vm: ReunionDetalleViewModel = viewMode
             HojaDetalle.EDITAR_MINUTA -> s.grabacion?.minuta?.let { m ->
                 HojaEditarMinuta(m, s, onDismiss = { hoja = HojaDetalle.NINGUNA }, onGuardar = { e -> vm.editarMinuta(MinutaRules.cuerpoDeEdicion(e)) { hoja = HojaDetalle.NINGUNA } })
             }
+            HojaDetalle.CLIENTE -> HojaInvitarCliente(
+                clientes = s.clientesInvitables,
+                enviando = s.ocupado == AccionReunion.CLIENTE,
+                error = s.avisoError,
+                onDismiss = { hoja = HojaDetalle.NINGUNA },
+                onInvitar = { clienteId -> haptics.tick(); vm.invitarCliente(clienteId) { hoja = HojaDetalle.NINGUNA } },
+            )
+            HojaDetalle.RESUMEN -> s.resumenCliente?.let { v ->
+                HojaResumenCliente(
+                    v = v,
+                    guardia = s.resumenGuardia,
+                    enviando = s.ocupado == AccionReunion.RESUMEN,
+                    error = s.avisoError,
+                    onDismiss = { hoja = HojaDetalle.NINGUNA },
+                    onCorregir = vm::corregirResumen,
+                    onMandar = { texto, confirmar -> haptics.tick(); vm.mandarResumen(texto, confirmar) { hoja = HojaDetalle.NINGUNA } },
+                )
+            }
             HojaDetalle.NINGUNA -> Unit
         }
     }
@@ -445,7 +479,7 @@ private fun PermisoMicrofonoCard(negado: Boolean, onPermitir: () -> Unit, onAhor
 }
 
 @Composable
-private fun VideollamadaBloque(
+internal fun VideollamadaBloque(
     r: ReunionDetalleDto,
     conduce: Boolean,
     s: ReunionDetalleUiState,
@@ -453,17 +487,23 @@ private fun VideollamadaBloque(
     onAlternar: () -> Unit,
     onCopiar: (String) -> Unit,
     onCompartir: (String) -> Unit,
+    onInvitarCliente: () -> Unit,
 ) {
     val encendida = r.videollamada == true
     val enlace = r.salaCodigo?.takeIf { it.isNotBlank() }?.let { "https://nexara.com.mx/sala/$it" }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (encendida) {
             NxPrimaryButton(text = "Entrar a la videollamada", onClick = onEntrar, icon = Icons.Outlined.Videocam, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
-            if (conduce && enlace != null) {
+            if (enlace != null) {
                 NxCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Enlace para invitados de fuera", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
                         Text(enlace, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                        Text(
+                            "El link vale solo el día de la reunión; los de fuera esperan a que alguien de dentro los deje pasar.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NxColors.Muted,
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             NxSecondaryButton(text = "Copiar", onClick = { onCopiar(enlace) }, icon = Icons.Outlined.ContentCopy, modifier = Modifier.weight(1f))
                             NxSecondaryButton(text = "Compartir", onClick = { onCompartir(enlace) }, icon = Icons.Outlined.Share, modifier = Modifier.weight(1f))
@@ -471,8 +511,7 @@ private fun VideollamadaBloque(
                     }
                 }
             }
-            if (conduce) NxTextButton(text = "Quitar la videollamada", onClick = onAlternar, enabled = s.ocupado == null, contentColor = NxColors.DangerText, modifier = Modifier.fillMaxWidth())
-        } else {
+        } else if (conduce) {
             NxSecondaryButton(
                 text = "Iniciar videollamada",
                 onClick = onAlternar,
@@ -482,6 +521,15 @@ private fun VideollamadaBloque(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             )
             NxInfoNote("La videollamada queda ligada a esta reunión: entran los convocados desde la app y los de fuera con un enlace.")
+        }
+        if (s.clientesInvitables.isNotEmpty()) {
+            NxSecondaryButton(text = "Invitar cliente", onClick = onInvitarCliente, enabled = s.ocupado == null, icon = Icons.Outlined.PersonAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))
+        }
+        s.invitacion?.let { v ->
+            Text(LlamadaTextos.avisoDeInvitacion(v), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+        }
+        if (encendida && conduce) {
+            NxTextButton(text = "Quitar la videollamada", onClick = onAlternar, enabled = s.ocupado == null, contentColor = NxColors.DangerText, modifier = Modifier.fillMaxWidth())
         }
     }
 }

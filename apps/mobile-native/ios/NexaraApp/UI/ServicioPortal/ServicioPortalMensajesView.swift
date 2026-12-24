@@ -19,7 +19,9 @@ struct ServicioPortalMensajesView: View {
                         NxEmptyState(
                             title: "Mensajes",
                             subtitle: "Tu cuenta todavía no tiene conversación con NEXARA. Llámanos o levanta un ticket.",
-                            systemImage: "bubble.left.and.bubble.right"
+                            systemImage: "bubble.left.and.bubble.right",
+                            actionLabel: modelo.puedeLlamar ? "Llamar a NEXARA" : nil,
+                            onAction: modelo.puedeLlamar ? { LlamadaClienteCentro.shared.llamar() } : nil
                         )
                     }
                 }
@@ -41,16 +43,19 @@ struct ServicioPortalMensajesView: View {
             if ServicioPortalRules.muestraCarriles(esSucursal: modelo.esSucursal, carriles: modelo.carriles) {
                 chips
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(modelo.proyecto?.nombre ?? ServicioPortalRules.tituloCarril(carril))
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                Text(modelo.proyecto != nil ? ServicioPortalRules.avisoProyecto : ServicioPortalRules.avisoCarril(esSucursal: modelo.esSucursal))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(modelo.proyecto?.nombre ?? ServicioPortalRules.tituloCarril(carril))
+                        .font(NxType.titleMedium)
+                        .foregroundStyle(NxColors.fg)
+                    Text(modelo.proyecto != nil ? ServicioPortalRules.avisoProyecto : ServicioPortalRules.avisoCarril(esSucursal: modelo.esSucursal))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if modelo.puedeLlamar { ServicioPortalLlamar() }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 8)
             lista(filas)

@@ -15,6 +15,11 @@ final class ServicioPortalModel: ObservableObject {
     /// Aviso verde de arriba («Listo. Tu folio es…»).
     @Published var aviso: String?
 
+    // MARK: Llamadas
+    /// «Llamar a NEXARA» solo se ofrece si el servidor dice que están encendidas.
+    @Published var llamadasActivas = false
+    @Published var invitaciones: [InvitacionPortalDto] = []
+
     // MARK: Tickets
     @Published var verCerrados = false
     /// `nil` mientras carga por primera vez.
@@ -70,6 +75,21 @@ final class ServicioPortalModel: ObservableObject {
         yo = y
         esSucursal = y.tipo == "sucursal"
     }
+
+    /// Videollamadas de hoy y si se ofrece «Llamar», mientras la app está a la vista. Con una por empezar pregunta cada 15 s
+    /// para abrirla sola; si no, cada minuto. Si falla no se enseña error: es un extra de la pantalla.
+    func vigilarLlamadas() async {
+        while !Task.isCancelled {
+            if let e = try? await LlamadaClienteRepository.shared.estadoPortal(), !Task.isCancelled {
+                llamadasActivas = e.activas == true
+                invitaciones = LlamadaClienteRules.vigentes(e.invitaciones)
+            }
+            try? await Task.sleep(nanoseconds: LlamadaClienteRules.cadaSegundos(invitaciones) * 1_000_000_000)
+        }
+    }
+
+    /// La sala de un proyecto no llama: «Llamar a NEXARA» es de la cuenta de servicio, como en la web.
+    var puedeLlamar: Bool { llamadasActivas && proyecto == nil }
 
     /// Una petición cancelada (se fue la pantalla, nuevo jalón) no es un error que enseñar.
     private func fueCancelada(_ error: Error) -> Bool {

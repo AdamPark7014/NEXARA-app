@@ -1409,7 +1409,7 @@ struct NxAvatar: View {
 
 /// La foto de un avatar: se pide con la sesión y solo se pinta cuando ya llegó; mientras tanto, o si falla, no
 /// pinta nada y se ven las iniciales de abajo.
-private struct NxAvatarFoto: View {
+struct NxAvatarFoto: View {
     let url: String
 
     @State private var imagen: UIImage?

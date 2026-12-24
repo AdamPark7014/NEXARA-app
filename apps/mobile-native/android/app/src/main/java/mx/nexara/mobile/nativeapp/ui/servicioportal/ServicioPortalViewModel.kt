@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CajaContrasenaBody
 import mx.nexara.mobile.nativeapp.data.api.CajaFichaBody
 import mx.nexara.mobile.nativeapp.data.api.CajaPortalVistaDto
+import mx.nexara.mobile.nativeapp.data.api.InvitacionPortalDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalApi
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalCarrilDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalConformidadBody
@@ -25,11 +26,17 @@ import mx.nexara.mobile.nativeapp.data.api.ServicioPortalNuevoBody
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalTicketDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalYoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.llamadas.LlamadaClienteRepository
+import mx.nexara.mobile.nativeapp.llamadas.LlamadaClienteRules
 
 data class ServicioPortalUiState(
     val yo: ServicioPortalYoDto? = null,
     val esSucursal: Boolean = false,
     val aviso: String? = null,
+    // ── Llamadas ──
+    /** «Llamar a NEXARA» solo se ofrece si el servidor dice que están encendidas. */
+    val llamadasActivas: Boolean = false,
+    val invitaciones: List<InvitacionPortalDto> = emptyList(),
     // ── Tickets ──
     val verCerrados: Boolean = false,
     val tickets: List<ServicioPortalTicketDto>? = null,
@@ -88,6 +95,8 @@ class ServicioPortalViewModel(app: Application) : AndroidViewModel(app), PortalA
     val state: StateFlow<ServicioPortalUiState> = _state
     private var arrancado = false
     private var sondeo: Job? = null
+    private val llamadas = LlamadaClienteRepository(app)
+    private var vigiaLlamadas: Job? = null
 
     fun arrancar() {
         if (arrancado) return
@@ -99,6 +108,26 @@ class ServicioPortalViewModel(app: Application) : AndroidViewModel(app), PortalA
     }
 
     override fun avisar(m: String?) = _state.update { it.copy(aviso = m) }
+
+    // ── Llamadas ────────────────────────────────────────────────────────────────────────────────────
+
+    /** Con una videollamada por empezar pregunta cada 15 s para abrirla sola; si no, cada minuto. Solo con la app a la vista. */
+    fun empezarLlamadas() {
+        if (vigiaLlamadas?.isActive == true) return
+        vigiaLlamadas = viewModelScope.launch {
+            while (isActive) {
+                runCatching { llamadas.estadoPortal() }.onSuccess { e ->
+                    _state.update { it.copy(llamadasActivas = e.activas == true, invitaciones = LlamadaClienteRules.vigentes(e.invitaciones)) }
+                }
+                delay(LlamadaClienteRules.cadaMs(_state.value.invitaciones))
+            }
+        }
+    }
+
+    fun pararLlamadas() {
+        vigiaLlamadas?.cancel()
+        vigiaLlamadas = null
+    }
 
     // ── Tickets ─────────────────────────────────────────────────────────────────────────────────────
 

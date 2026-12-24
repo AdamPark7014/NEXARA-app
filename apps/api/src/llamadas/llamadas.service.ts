@@ -57,6 +57,7 @@ import {
   type TurnoRecepcion,
 } from './recepcion.js';
 import { codigoInvitados, configVideo, firmarPase, nombreSala, type ConfigVideo } from './sala-token.js';
+import { ESPERA_ULTIMA_PARTE_MS, aceptaParteDeAudio } from './audio-minuta.js';
 
 export type Actor = Alcanzador & { nombre?: string | null };
 
@@ -537,7 +538,7 @@ export class LlamadasService implements OnModuleDestroy {
   // ── Grabación para la minuta ─────────────────────────────────────────
 
   /**
-   * Graba quien está dentro (el navegador mezcla el audio de todos y sube partes de ~1 minuto). Va por aquí y no
+   * Graba quien está dentro (el navegador o la app mezcla el audio de todos y sube partes de ~1 minuto). Va por aquí y no
    * por `/grabaciones-reuniones`, que es solo de quien conduce reuniones: Adam quiere minuta de TODA llamada.
    */
   async grabacionParte(
@@ -550,7 +551,7 @@ export class LlamadasService implements OnModuleDestroy {
     const config = await this.config(companyId);
     if (!config.minuta) throw new ForbiddenException('La minuta de llamadas está apagada.');
     const { llamada, yo } = await this.miParticipacion(actor, id);
-    if (yo.estado !== 'DENTRO' || llamada.estado !== 'EN_CURSO' || !llamada.meetingId) {
+    if (!llamada.meetingId || !aceptaParteDeAudio(llamada, yo, Date.now())) {
       throw new BadRequestException('Solo se graba una llamada en curso.');
     }
     return this.grabacion.subirParte(llamada.meetingId, cuerpo as never, archivo as never, companyId);
@@ -1070,7 +1071,7 @@ export class LlamadasService implements OnModuleDestroy {
     this.avisarSala(id, 'llamada:terminada', { estado });
     // Espera unos segundos a que llegue la última parte de audio antes de escribir la minuta.
     if (llamada.contestadaAt) {
-      const t = setTimeout(() => void this.concluirGrabacion(llamada), 20_000);
+      const t = setTimeout(() => void this.concluirGrabacion(llamada), ESPERA_ULTIMA_PARTE_MS + 2_000);
       t.unref?.();
     }
     if (llamada.meetingId && llamada.origen !== 'REUNION' && llamada.contestadaAt) {

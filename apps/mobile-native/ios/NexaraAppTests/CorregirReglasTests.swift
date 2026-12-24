@@ -21,6 +21,20 @@ final class CorregirReglasTests: XCTestCase {
         XCTAssertEqual(CorregirReglas.cuerpo(hora, b), CorregirCuerpo(clave: "hora-salida", motivo: "salí más tarde", hora: "18:02", fecha: nil))
     }
 
+    func testUnaComidaQueFaltoViajaConSusDosHoras() {
+        var poner = hora
+        poner.clave = "poner-comida"
+        poner.campos = ["hora", "regreso"].map { CampoCorreccion(clave: $0, tipo: "hora", etiqueta: $0, obligatorio: true) }
+        var b = CorregirReglas.Borrador(motivo: "Se me pasó registrarla", campos: ["hora": "15:10", "regreso": ""])
+        XCTAssertEqual(CorregirReglas.falta(poner, b, minimo: 10), "Pon la hora")
+        b.campos["regreso"] = "15:55"
+        XCTAssertNil(CorregirReglas.falta(poner, b, minimo: 10))
+        XCTAssertEqual(
+            CorregirReglas.cuerpo(poner, b),
+            CorregirCuerpo(clave: "poner-comida", motivo: "Se me pasó registrarla", hora: "15:10", fecha: nil, regreso: "15:55")
+        )
+    }
+
     func testDiceQueFaltaAntesDeMandar() {
         let sinHora = CorregirReglas.Borrador(motivo: "Me equivoqué de hora", campos: ["hora": ""])
         XCTAssertEqual(CorregirReglas.falta(hora, sinHora, minimo: 10), "Pon la hora")

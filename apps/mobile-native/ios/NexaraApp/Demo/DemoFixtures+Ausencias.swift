@@ -82,6 +82,7 @@ extension DemoStore {
                 dj(["id": p.id, "nombre": p.nombre, "puesto": p.puesto, "puedeAsignar": true])
             },
             "ausencias": delMes,
+            "decididas": [ausenciaDemo(8104, 102, "PERSONAL", "Permiso con goce", "REJECTED", enDias: 5, dias: 1, motivo: "Trámite en el banco")],
         ]))
     }
 

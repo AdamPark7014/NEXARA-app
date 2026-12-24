@@ -285,6 +285,13 @@ struct FichaAusenciaView: View {
                 Nota(texto: comoVa)
                 ErrorEnHoja(texto: modelo.errorEnvio)
                 acciones
+                if ausencia.estado == "APPROVED" || ausencia.estado == "REJECTED" {
+                    CorregirBoton(modulo: .permiso, registro: String(ausencia.id), version: ausencia.estado ?? "") {
+                        Task {
+                            if nombre == nil { await modelo.cargarMio() } else { await modelo.cargarEquipo() }
+                        }
+                    }
+                }
             }
         }
     }

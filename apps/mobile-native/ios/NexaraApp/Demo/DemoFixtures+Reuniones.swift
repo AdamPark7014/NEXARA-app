@@ -17,6 +17,8 @@ private struct DemoReunionesEstado {
     var notas: [Int: String] = [:]
     var cambios: [Int: DemoJSON] = [:]
     var videollamadas: Set<Int> = [9003]
+    /// Resúmenes ya mandados al cliente: id de reunión → cuándo.
+    var resumenes: [Int: String] = [:]
     var asistentes: [Int: [DemoJSON]] = [:]
     var invitados: [Int: [DemoJSON]] = [:]
     var acuerdosExtra: [Int: [DemoJSON]] = [:]
@@ -65,6 +67,9 @@ extension DemoStore {
              "estado": "PROGRAMADA", "facilitador": dj(["id": 101, "nombre": "Luis Hernández"]), "asistentes": 7, "acuerdos": 0, "videollamada": true]),
             dj(["id": 9002, "tipo": "DIARIA", "titulo": "", "fecha": fxDia(0), "horaInicio": "18:30",
              "estado": "PROGRAMADA", "facilitador": dj(["id": 101, "nombre": "Luis Hernández"]), "asistentes": 5, "acuerdos": 0]),
+            // La reunión de una llamada de cliente que ya se atendió: trae su resumen por mandar.
+            dj(["id": 9004, "tipo": "EXTRAORDINARIA", "titulo": "Llamada con Grupo Alameda", "fecha": fxDia(-1), "horaInicio": "12:10",
+             "estado": "REALIZADA", "facilitador": dj(["id": 1, "nombre": "Ana López"]), "asistentes": 2, "acuerdos": 0]),
             dj(["id": 9001, "tipo": "CIERRE_SEMANAL", "titulo": "Junta de cierre · semana 49", "fecha": fxDia(-3), "horaInicio": "17:00",
              "estado": "REALIZADA", "facilitador": dj(["id": 101, "nombre": "Luis Hernández"]), "asistentes": 6, "acuerdos": 3]),
         ]
@@ -303,6 +308,52 @@ extension DemoStore {
             let enlace: Any = activa ? ("https://nexara.com.mx/sala/demo\(id)" as Any) : NSNull()
             return dj(["id": id, "videollamada": activa, "salaCodigo": codigo, "link": enlace])
         }
+    }
+
+    // MARK: El cliente en una reunión
+
+    /// `GET llamadas/clientes-invitables`: los clientes que lleva quien entra.
+    func fxClientesInvitables() -> [DemoJSON] {
+        [
+            dj(["clienteId": 31, "nombre": "Constructora Torre A", "contacto": "Ing. Marta Salas", "conPortal": true, "conCorreo": true]),
+            dj(["clienteId": 32, "nombre": "Grupo Alameda", "contacto": "Héctor Rivas", "conPortal": true, "conCorreo": true]),
+            dj(["clienteId": 33, "nombre": "Clínica San Gabriel", "contacto": "Laura Méndez", "conPortal": false, "conCorreo": true]),
+            dj(["clienteId": 34, "nombre": "Bodegas del Valle", "contacto": NSNull(), "conPortal": false, "conCorreo": false]),
+        ]
+    }
+
+    /// `POST llamadas/reuniones/:id/clientes`: la reunión se vuelve videollamada y al cliente le llega el enlace.
+    func routeInvitarCliente(id: Int, json: DemoJSON) -> (payload: Any, status: Int) {
+        guard let cliente = fxClientesInvitables().first(where: { ($0["clienteId"] as? Int) == (json["clienteId"] as? Int) }) else {
+            return (dj(["message": "Ese cliente no lo llevas tú."]), 403)
+        }
+        conReunionesDemo { e in _ = e.videollamadas.insert(id) }
+        return (dj([
+            "cliente": cliente["nombre"] ?? "", "enSala": cliente["conPortal"] ?? false, "porCorreo": cliente["conCorreo"] ?? false,
+            "codigo": "demo\(id)", "link": "https://nexara.com.mx/sala/demo\(id)",
+        ]), 201)
+    }
+
+    /// `GET llamadas/reuniones/:id/resumen-cliente`: solo la reunión de la llamada de Grupo Alameda lo tiene.
+    func fxResumenCliente(id: Int) -> DemoJSON? {
+        guard id == 9004 else { return nil }
+        let enviado = conReunionesDemo { e in e.resumenes[id] }
+        return dj([
+            "llamadaId": id, "meetingId": id, "terminada": true, "minuta": "LISTA",
+            "enviadoAt": enviado.map { $0 as Any } ?? NSNull(),
+            "borrador": "Te compartimos el resumen de tu llamada con NEXARA.\n\nLo que vimos: la cámara 3 del estacionamiento se queda sin imagen por las noches.\n\nLo que acordamos:\n• El técnico va mañana a revisar la fuente de la cámara.\n• Les mandamos el reporte con fotos al terminar.\n\nSi algo no quedó como lo platicamos, respóndenos aquí.",
+        ])
+    }
+
+    /// `POST llamadas/:id/resumen-cliente`: el guardia pregunta antes de mandar un precio, como el servidor.
+    func routeResumenCliente(id: Int, json: DemoJSON) -> (payload: Any, status: Int) {
+        let texto = (json["texto"] as? String) ?? ""
+        if texto.contains("$"), (json["confirmarGuardia"] as? Bool) != true {
+            return (dj(["message": "El texto menciona un precio. ¿Se lo mandas así?"]), 409)
+        }
+        let ahora = DemoClock.iso(Date())
+        conReunionesDemo { e in e.resumenes[id] = ahora }
+        return (dj(["enviadoAt": ahora, "carril": "Cliente directo"]), 201)
     }
 
     // MARK: Grabación y minuta

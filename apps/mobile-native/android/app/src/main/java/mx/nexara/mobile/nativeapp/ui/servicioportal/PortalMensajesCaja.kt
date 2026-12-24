@@ -63,6 +63,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalMensajeDto
+import mx.nexara.mobile.nativeapp.llamadas.LlamadaClienteActivity
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
@@ -95,6 +96,11 @@ internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAccion
         }
     }
 
+    val ctx = LocalContext.current
+    // La sala de un proyecto no llama: «Llamar a NEXARA» es de la cuenta de servicio, como en la web.
+    val puedeLlamar = state.llamadasActivas && proyecto == null
+    val llamar = { ctx.startActivity(LlamadaClienteActivity.llamar(ctx)) }
+
     if (state.cargandoSala && state.carriles.isEmpty()) {
         NxSkeletonList(itemCount = 4, modifier = Modifier.padding(NxMedidas.MargenLateral))
         return
@@ -103,7 +109,12 @@ internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAccion
         if (state.errorSala != null) {
             NxErrorState(state.errorSala, onRetry = { vm.reintentarSala() })
         } else {
-            NxEmptyState(title = "Mensajes", subtitle = "Tu cuenta todavía no tiene conversación con NEXARA. Llámanos o levanta un ticket.")
+            NxEmptyState(
+                title = "Mensajes",
+                subtitle = "Tu cuenta todavía no tiene conversación con NEXARA. Llámanos o levanta un ticket.",
+                actionLabel = if (puedeLlamar) "Llamar a NEXARA" else null,
+                onAction = if (puedeLlamar) llamar else null,
+            )
         }
         return
     }
@@ -136,9 +147,16 @@ internal fun PortalMensajesScreen(state: ServicioPortalUiState, vm: PortalAccion
                 }
             }
         }
-        Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp)) {
-            Text(proyecto ?: ServicioPortalRules.tituloCarril(carril), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            Text(if (proyecto != null) ServicioPortalRules.AVISO_PROYECTO else ServicioPortalRules.avisoCarril(state.esSucursal), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(proyecto ?: ServicioPortalRules.tituloCarril(carril), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                Text(if (proyecto != null) ServicioPortalRules.AVISO_PROYECTO else ServicioPortalRules.avisoCarril(state.esSucursal), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+            if (puedeLlamar) BotonLlamarNexara(llamar)
         }
         LazyColumn(
             state = lista,

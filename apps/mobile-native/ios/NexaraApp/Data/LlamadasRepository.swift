@@ -30,8 +30,17 @@ struct LlamadaParticipanteDto: Decodable, Equatable, Identifiable {
     let foto: String?
     let rol: String?
     let estado: String?
+    /// La empresa de quien entró con el enlace de invitados.
+    var empresa: String? = nil
 
     var idEstable: String { "\(id ?? -1)" }
+}
+
+/// Un turno de lo que el cliente habló con el asistente antes de que se la pasaran a una persona.
+struct LlamadaTurnoDto: Decodable, Equatable {
+    /// `cliente` o el asistente.
+    let rol: String?
+    let texto: String?
 }
 
 struct LlamadaDto: Decodable, Equatable, Identifiable {
@@ -51,6 +60,8 @@ struct LlamadaDto: Decodable, Equatable, Identifiable {
     let yo: LlamadaYoDto?
     let participantes: [LlamadaParticipanteDto]?
     let pase: LlamadaPaseDto?
+    /// Lo que el cliente le dijo a la IA (solo en llamadas de cliente).
+    var recepcion: [LlamadaTurnoDto]? = nil
 }
 
 /// Alguien del equipo para «Agregar» o «Pasar». `GET /llamadas/colegas` (16-12-2026) trae también el área de llamadas
@@ -82,6 +93,38 @@ struct ClienteInvitadoDto: Decodable, Equatable {
     let link: String?
     let enSala: Bool?
     let porCorreo: Bool?
+    /// El código de la sala: al invitar desde una reunión, la vuelve videollamada.
+    var codigo: String? = nil
+}
+
+/// Las notas que la IA va tomando mientras hablan (`GET /llamadas/:id/grabacion`).
+struct LlamadaGrabacionDto: Decodable {
+    struct Nota: Decodable { let notas: Tramo? }
+    struct Tramo: Decodable {
+        let decisiones: [String]?
+        let acuerdos: [Acuerdo]?
+        let temas: [Tema]?
+        let pendientes: [String]?
+    }
+    struct Acuerdo: Decodable { let que: String?; let responsable: String? }
+    struct Tema: Decodable { let titulo: String?; let puntos: [String]? }
+    let notas: [Nota]?
+}
+
+/// Resumen corto para el cliente: el borrador que sale de la minuta, y si ya se le mandó.
+struct ResumenClienteDto: Decodable, Equatable {
+    let llamadaId: Int64?
+    let meetingId: Int64?
+    let terminada: Bool?
+    /// GRABANDO · CONCLUYENDO · LISTA · ERROR, o nada si no hubo grabación.
+    let minuta: String?
+    var enviadoAt: String?
+    let borrador: String?
+}
+
+struct ResumenEnviadoDto: Decodable, Equatable {
+    let enviadoAt: String?
+    let carril: String?
 }
 
 final class LlamadasRepository {
@@ -155,6 +198,45 @@ final class LlamadasRepository {
     func invitarCliente(_ id: Int64, clienteId: Int64) async throws -> ClienteInvitadoDto {
         struct Cuerpo: Encodable { let clienteId: Int64 }
         return try JSONDecoder().decode(ClienteInvitadoDto.self, from: try await api.postJSON("llamadas/\(id)/clientes", body: Cuerpo(clienteId: clienteId)))
+    }
+
+    /// Lo mismo desde Reuniones: además la vuelve videollamada (sin sala no hay enlace que mandar).
+    func invitarClienteAReunion(_ meetingId: Int64, clienteId: Int64) async throws -> ClienteInvitadoDto {
+        struct Cuerpo: Encodable { let clienteId: Int64 }
+        return try JSONDecoder().decode(ClienteInvitadoDto.self, from: try await api.postJSON("llamadas/reuniones/\(meetingId)/clientes", body: Cuerpo(clienteId: clienteId)))
+    }
+
+    /// Sala de espera: deja pasar (o no) a quien llegó con el enlace.
+    func admitir(_ id: Int64, participanteId: Int64, pasa: Bool) async throws -> LlamadaDto {
+        struct Cuerpo: Encodable { let pasa: Bool }
+        return try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/\(id)/invitados/\(participanteId)", body: Cuerpo(pasa: pasa)))
+    }
+
+    /// Una parte (~1 min) del audio de la llamada, para su minuta.
+    func subirParte(_ id: Int64, _ parte: ParteLlamada) async throws {
+        _ = try await api.uploadMultipart(
+            "llamadas/\(id)/grabacion/partes",
+            fields: ["parte": String(parte.numero), "inicioMs": String(parte.inicioMs), "duracionMs": String(parte.duracionMs)],
+            fileField: "audio",
+            fileData: parte.audio,
+            fileName: "parte-\(parte.numero).m4a",
+            mimeType: "audio/mp4"
+        )
+    }
+
+    func notas(_ id: Int64) async throws -> [String] {
+        LlamadaMinuta.notasEnVivo(try JSONDecoder().decode(LlamadaGrabacionDto.self, from: try await api.get("llamadas/\(id)/grabacion")).notas)
+    }
+
+    /// `nil` si no toca: la reunión no es una llamada de cliente, o quien mira no la atendió.
+    func resumenDeReunion(_ meetingId: Int64) async -> ResumenClienteDto? {
+        guard let data = try? await api.get("llamadas/reuniones/\(meetingId)/resumen-cliente") else { return nil }
+        return try? JSONDecoder().decode(ResumenClienteDto.self, from: data)
+    }
+
+    func enviarResumen(_ llamadaId: Int64, texto: String, confirmarGuardia: Bool) async throws -> ResumenEnviadoDto {
+        struct Cuerpo: Encodable { let texto: String; let confirmarGuardia: Bool }
+        return try JSONDecoder().decode(ResumenEnviadoDto.self, from: try await api.postJSON("llamadas/\(llamadaId)/resumen-cliente", body: Cuerpo(texto: texto, confirmarGuardia: confirmarGuardia)))
     }
 
     /// El equipo por área y con quién está libre. Si el API todavía no tiene `llamadas/colegas`, la lista de siempre.

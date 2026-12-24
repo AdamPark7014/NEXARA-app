@@ -5,6 +5,7 @@ import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
+import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
 
 /**
  * Textos de la llamada: los mismos que la web (`components/llamadas`). Puro (sin Android) para probarlo en JVM.
@@ -58,6 +59,18 @@ object LlamadaTextos {
         }
         return null
     }
+
+    /** Debajo del nombre en una llamada de cliente: el ticket y de qué se trata, como en la cabecera de la web. */
+    fun asunto(l: LlamadaDto): String? =
+        listOfNotNull(l.ticketFolio, l.motivo.takeIf { l.origen.equals("CLIENTE", true) })
+            .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }
+
+    /** Quién es en la llamada: su puesto, su empresa o «Cliente». */
+    fun detalleParticipante(p: ParticipanteDto): String? =
+        p.puesto?.takeIf { it.isNotBlank() } ?: p.empresa?.takeIf { it.isNotBlank() } ?: "Cliente".takeIf { p.rol == "CLIENTE" }
+
+    fun privacidad(minuta: Boolean): String =
+        if (minuta) "Esta llamada se graba para su minuta. La ven quienes estuvieron, sus jefes y dirección." else "Esta llamada no se graba."
 
     /** El error de red o del servidor, dicho para la persona (Retrofit solo trae «HTTP 403»). */
     fun error(mensaje: String?): String {

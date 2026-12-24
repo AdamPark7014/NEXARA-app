@@ -34,6 +34,21 @@ enum LlamadaTextos {
         return otros.isEmpty ? "Llamada" : otros.joined(separator: ", ")
     }
 
+    /// Debajo del nombre en una llamada de cliente: el ticket y de qué se trata, como en la cabecera de la web.
+    static func asunto(_ l: LlamadaDto) -> String? {
+        let partes = [l.ticketFolio, l.origen?.uppercased() == "CLIENTE" ? l.motivo : nil].compactMap { $0?.nilSiVacio }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
+    /// Quién es en la llamada: su puesto, su empresa o «Cliente».
+    static func detalleParticipante(_ p: LlamadaParticipanteDto) -> String? {
+        p.puesto?.nilSiVacio ?? p.empresa?.nilSiVacio ?? (p.rol == "CLIENTE" ? "Cliente" : nil)
+    }
+
+    static func privacidad(minuta: Bool) -> String {
+        minuta ? "Esta llamada se graba para su minuta. La ven quienes estuvieron, sus jefes y dirección." : "Esta llamada no se graba."
+    }
+
     /// Cuántos cuadros van en cada fila del mosaico (como la web). De pie: dos personas una sobre otra, luego de dos en
     /// dos y desde siete de tres en tres. Acostado: hasta cuatro en una sola fila, luego de tres en tres. Una fila con
     /// menos cuadros va centrada y con el mismo ancho que las demás.
