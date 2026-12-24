@@ -15,5 +15,7 @@ Oficina o administrativa
 Facturas, reportes, captura y pendientes de oficina.
 Compra de material
 Comprar o pedir material al proveedor.
+Recolección o almacén
+Trabajo en oficina o bodega
 Volver
 Nueva actividad
