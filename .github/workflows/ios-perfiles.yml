@@ -1,0 +1,164 @@
+name: iOS · recorrido por perfil
+
+# Gemelo de `android-perfiles.yml`: la app de iPhone REAL (Debug, simulador, sin modo demo) contra la API REAL de este
+# commit con la empresa ficticia de `scripts/perfiles/sembrar.cjs`. En Debug la app ya llama a http://localhost:3001/api y
+# el simulador comparte la red de la máquina. Láminas en docs/perfiles-capturas/ios. No toca producción.
+
+on:
+  workflow_dispatch:
+    inputs:
+      perfiles:
+        description: "Solo estas cuentas, separadas por espacio (vacío = todas)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-perfiles
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  recorrido:
+    runs-on: macos-15
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        cuentas:
+          - "qa.campo operaciones direccion.operaciones"
+          - "lizeth.antonio tere.garcia administracion.ventas"
+          - "gerencia finanzas qa.arquitecto"
+    env:
+      DATABASE_URL: postgresql://prueba:solo-para-esta-corrida@localhost:5432/perfiles
+      API: http://localhost:3001/api
+      TZ: America/Mexico_City
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Qué cuentas tocan aquí
+        env:
+          PEDIDAS: ${{ inputs.perfiles }}
+          MIAS: ${{ matrix.cuentas }}
+        run: |
+          set -euo pipefail
+          TOCAN=""
+          for c in $MIAS; do
+            if [ -z "$PEDIDAS" ] || [[ " $PEDIDAS " == *" $c "* ]]; then TOCAN="$TOCAN $c"; fi
+          done
+          echo "TOCAN=${TOCAN# }" >> "$GITHUB_ENV"
+
+      - name: Compilar la app y el recorrido
+        if: env.TOCAN != ''
+        working-directory: apps/mobile-native/ios
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          UDID="$(python3 scripts/elegir-simulador.py NEXARA-perfiles)"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild build-for-testing -project NexaraApp.xcodeproj -scheme NexaraApp -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= \
+            | grep -E "error:|BUILD|\*\*" || true
+          test -n "$(find "$RUNNER_TEMP/dd/Build/Products" -name '*.xctestrun')"
+
+      - name: Servidor de este commit
+        if: env.TOCAN != ''
+        run: |
+          set -euo pipefail
+          brew install postgresql@16 redis jq > /dev/null
+          PG="$(brew --prefix postgresql@16)/bin"
+          LC_ALL=C "$PG/initdb" -D "$RUNNER_TEMP/pg" -U prueba -A trust -E UTF8 > /dev/null
+          LC_ALL=C "$PG/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 5432" -l "$RUNNER_TEMP/pg.log" -w start
+          "$PG/createdb" -h localhost -U prueba perfiles
+          nohup redis-server --port 6379 --save "" > "$RUNNER_TEMP/redis.log" 2>&1 &
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx prisma generate --schema apps/api/prisma/schema.prisma > /dev/null
+          npm run prisma:deploy --workspace=apps/api | tail -3
+          npm run prisma:seed --workspace=apps/api | tail -5
+          npm run build --workspace=apps/api
+          CLAVE="$(openssl rand -hex 12)"
+          echo "::add-mask::$CLAVE"
+          echo "PERFILES_CLAVE=$CLAVE" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/archivos"
+          cd apps/api
+          JWT_SECRET="$(openssl rand -hex 32)" PORT=3001 REDIS_URL=redis://localhost:6379 AUTH_RATE_LIMIT_MAX=1000 GLOBAL_RATE_LIMIT_MAX=100000 \
+            UPLOADS_ROOT="$RUNNER_TEMP/archivos" TENANT_ALLOW_PRIMARY_FALLBACK=1 \
+            nohup node "$(ls dist/main.js dist/src/main.js 2>/dev/null | head -1)" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 90); do curl -sf -o /dev/null http://localhost:3001/api/health && exit 0; sleep 2; done
+          tail -40 "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: Empresa ficticia y un día de trabajo
+        if: env.TOCAN != ''
+        run: |
+          node scripts/perfiles/sembrar.cjs cuentas > /dev/null
+          node scripts/perfiles/sembrar.cjs dia | tee "$RUNNER_TEMP/dia.txt"
+
+      - name: Recorrer la app
+        if: env.TOCAN != ''
+        working-directory: apps/mobile-native/ios
+        run: |
+          set -uo pipefail
+          xcrun simctl location "$UDID" set 19.0414,-98.2063 || true
+          for c in $TOCAN; do
+            xcrun simctl uninstall "$UDID" mx.nexara.mobile.NexaraApp || true
+            xcrun simctl keychain "$UDID" reset || true
+            TEST_RUNNER_PERFILES_CUENTAS="$c" TEST_RUNNER_PERFILES_CLAVE="$PERFILES_CLAVE" TEST_RUNNER_PERFILES_SALIDA="$GITHUB_WORKSPACE/build/perfiles" \
+              xcodebuild test-without-building -project NexaraApp.xcodeproj -scheme NexaraApp -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+              -only-testing:NexaraAppUITests/PerfilesUITests 2>&1 | grep -E "error:|Test Case|\*\*" | tail -15
+          done
+          test -d "$GITHUB_WORKSPACE/build/perfiles"
+
+      - name: Láminas
+        if: always() && env.TOCAN != ''
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/py/bin/python" scripts/perfiles/hojas.py build/perfiles build/hojas
+          PRIMERA="${TOCAN%% *}"
+          for c in $TOCAN; do mkdir -p "build/hojas/textos/$c"; cp "build/perfiles/$c/"*.txt "build/hojas/textos/$c/" || true; done
+          { cat build/perfiles/avisos-*.txt; echo; echo "Un día de trabajo por la API:"; cat "$RUNNER_TEMP/dia.txt"
+            echo; echo "Respuestas con error que recibió la app:"; grep -a '^{' "$RUNNER_TEMP/api.log" | jq -rR 'fromjson? | select(.status >= 400) | "\(.status) \(.method) \(.path) · usuario \(.user.id? // .user? // "-" | tostring | .[0:40]) · \(.message | tostring | .[0:160])"' | sort | uniq -c | sort -rn | head -60
+          } > "build/hojas/avisos-$PRIMERA.txt" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always() && env.TOCAN != ''
+        with:
+          name: hojas-ios-${{ strategy.job-index }}
+          path: build/hojas
+          retention-days: 14
+
+  guardar:
+    needs: recorrido
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hojas-ios-*
+          path: docs/perfiles-capturas/ios
+          merge-multiple: true
+
+      - name: Guardar en main
+        run: |
+          set -euo pipefail
+          git add docs/perfiles-capturas/ios
+          git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "chore(ios): recorrido por perfil [skip ci]"
+          for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "::error::No se pudo guardar en main"; exit 1
