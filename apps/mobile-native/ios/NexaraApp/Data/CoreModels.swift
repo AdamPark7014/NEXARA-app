@@ -1167,6 +1167,8 @@ struct HerramientasChecklist: Decodable, Hashable {
     let listos: Int?
     let pendientes: [String]?
     let completo: Bool?
+    /// El responsable lleva su kit personal.
+    let usesPersonalKit: Bool?
 
     var items: [HerramientaRequisito] { requisitos ?? [] }
     var listosCount: Int { listos ?? items.filter(\.listo).count }

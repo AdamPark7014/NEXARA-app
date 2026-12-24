@@ -1018,6 +1018,8 @@ data class HerramientasChecklistDto(
     val listos: Int? = null,
     val pendientes: List<String>? = null,
     val completo: Boolean? = null,
+    /** El responsable lleva su kit personal. */
+    val usesPersonalKit: Boolean? = null,
 )
 
 /** `POST me/activities/:id/herramientas/:requirementId/check`. */

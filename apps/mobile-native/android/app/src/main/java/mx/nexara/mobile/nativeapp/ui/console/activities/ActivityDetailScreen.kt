@@ -554,6 +554,10 @@ fun ActivityDetailScreen(
                                     HerramientasChecklistSection(
                                         activityId = detail.id,
                                         refreshKey = recarga,
+                                        puedeGestionar = canManage,
+                                        puedeDefinir = canManage && !TrayectoRules.cancelada(detail.estatus) &&
+                                            !TrayectoRules.entregada(detail.estatus, !flow?.exitPhotoUrl.isNullOrBlank()),
+                                        onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
                                     )
                                     // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
                                     DatosDeEquiposSection(activityId = detail.id, puedeLlenar = captura, refreshKey = recarga)
