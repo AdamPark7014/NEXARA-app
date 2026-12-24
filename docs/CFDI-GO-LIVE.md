@@ -40,6 +40,23 @@ Leyenda:
 | Perfil fiscal en Core (`company_profile` id 1) | Corregido con los datos reales (antes RFC genérico y sin CP). El respaldo del registro anterior está en `/root/company_profile_1_antes_20261029.csv`. La revisión previa da el emisor completo y válido |
 | Adaptador Facturama | Reescrito el 29-oct (ver §8): baja el XML, cancela por `Id`, no duplica en reintentos, Pagos 2.0 con IVA por documento |
 
+**Actualización 24-dic-2026: la integración está completa, falta la cuenta.** Core hace todo el ciclo en web, Android e iPhone,
+probado contra un Facturama simulado (`pac/facturama-simulado.testing.ts`), sin timbrar nada real.
+
+| Cosa | Estado |
+|---|---|
+| Lo que falta para timbrar | Que Facturama acepte la cuenta (el 24-dic seguía respondiendo 401) y crear las series A y P. Nada de código |
+| Conexión | `GET accounting/invoices/pac-conexion` dice si Facturama contesta, en qué ambiente y qué series faltan. Las tres pantallas lo enseñan antes de timbrar; con la cuenta sin acceso, «Timbrar» no se ofrece |
+| Series | «Crear series» en la pantalla de facturas (`POST accounting/invoices/pac-series`), para dirección y contabilidad. Ya no hace falta entrar al portal |
+| Timbrado a medias | La factura que se quedó en «timbrando» se puede retomar: antes busca si ya se emitió, para no duplicarla |
+| Cancelar | Si el SAT pide la aceptación del cliente, la factura sigue vigente («Cancelación en espera») hasta que conteste. Se revisa sola cada mañana a las 8:30 o con «Revisar respuesta». Al quedar cancelada, su póliza se revierte |
+| Complemento de pago | Se timbra al registrar el pago o después, se manda y se cancela aparte. Los impuestos mezclados (16 %, 0 % y retenciones) van en proporción |
+| Correo | «Enviar» manda el PDF y el XML adjuntos, con copias y mensaje, y guarda cuándo y a quién |
+| Sigue sin soportarse | Factura global a «PUBLICO EN GENERAL», clientes extranjeros (XEXX), IEPS, y pago en otra moneda que la de su factura. Se frena con un aviso, no se timbra mal |
+
+Al comprar la anualidad: 1) la pantalla de facturas debe decir que ya conecta; 2) «Crear series»; 3) una sola factura real, con
+el visto bueno de Adam (etapa 4).
+
 Cómo comprobarlo en cualquier momento, sin riesgo (solo lee):
 
 ```bash
@@ -235,8 +252,8 @@ Lo que hay que saber:
 
 - **Aceptación del receptor.** En general, cancelar facturas de más de $1,000 pesos requiere que el cliente acepte (tiene 72 horas; si no responde, se considera aceptada). Hay excepciones. *(Confirmar con el contador.)* Mientras el cliente no responde, el SAT muestra la cancelación **en proceso**.
 - **Plazo.** El SAT limita hasta cuándo se puede cancelar (en general hasta el último día de febrero del año siguiente al de emisión). *(Confirmar el plazo vigente con el contador.)*
-- **El sistema marca la factura como cancelada al instante**, aunque el SAT la deje "en proceso" o el cliente la rechace (ver riesgo 6). Después de cancelar, **consultar el estatus real**: en el detalle de la factura, botón de consulta ante el SAT, o el Verificador del SAT.
-- **La póliza contable no se revierte sola** (sección 7). Reversarla a mano en Contabilidad → Pólizas. Si la factura tenía cobros registrados, también hay que tratarlos.
+- **Mientras el cliente no conteste, la factura sigue vigente** y se ve como «Cancelación en espera» (24-dic-2026). Se revisa sola cada mañana; «Revisar respuesta» lo pregunta en el momento.
+- **La póliza se revierte sola** cuando la factura queda cancelada. Si la factura tenía cobros registrados, hay que tratarlos.
 - No se puede timbrar ni cancelar con fecha en un **periodo contable cerrado**.
 - Para un descuento, devolución o ajuste **parcial** conviene una **nota de crédito** (`POST /api/accounting/invoices/:id/credit-note`, tipo Egreso relacionado al UUID original) en lugar de cancelar.
 
@@ -249,7 +266,7 @@ Lo que hay que saber:
   `Factura timbrada SIN póliza contable — requiere asiento manual. facturaId=… folio=… uuid=… total=…`
 - **No hay ningún proceso que la detecte o la regenere.** Cómo encontrarlas: la revisión previa cuenta `facturas.timbradasSinPoliza` (con `--db`), o en el servidor `docker logs nexara-api | grep "SIN póliza"`.
 - **Cómo repararla:** crear en Contabilidad el asiento equivalente con **exactamente** esa referencia (`INV-STAMP-<id>`), con la fecha de la factura y el periodo abierto.
-- **Cancelación:** la póliza **no** se revierte automáticamente. Reversar (contrapóliza) a mano.
+- **Cancelación:** la póliza se revierte sola (contrapóliza) cuando el SAT da por cancelada la factura.
 - **Cobros:** cada cobro tiene su propia póliza (`PAY-<id>`): Debe bancos, Haber cuentas por cobrar.
 
 ---
@@ -339,7 +356,7 @@ Batería en sandbox del 29-oct:
 | 14 | medio | `pac/adapters/facturama.adapter.ts:44, 85`; ausencias | Fijos: `Exportacion=01` y `ObjetoImp=02`. No hay **IVA exento**, ni **IEPS** (el sistema lo suma al total en `accounting.service.ts:1722,1730` pero ni el adaptador ni el constructor lo emiten → total del CFDI ≠ total del ERP), ni **factura a "público en general"** (`XAXX010101000` exige nodo de información global, que no existe). |
 | 15 | bajo | `pac/adapters/facturama.adapter.ts:60-64, 83-87` | Manda importes de impuestos **sin redondear** (`base * tasa`); el redondeo a centavos que sí hace el ERP (`cfdi-xml.builder.ts:43`) no se aplica en este camino. Verificar que los totales coincidan (etapa 3). |
 | 16 | bajo | `accounting/accounting.service.ts:2031-2034` vs `facturama.adapter.ts:37` | El folio guardado se corta a 12 dígitos pero al PAC se manda completo; y se deriva quitando letras del número interno (`A-1` y `B-1` → `1`). |
-| 17 | bajo | `pac/sat.service.ts:351-361` | La consulta de estatus ante el SAT usa un `GET` con JSON; el servicio público del SAT es un servicio web SOAP. Es probable que devuelva "Error de consulta". Usar el Verificador web del SAT mientras tanto. |
+| 17 | resuelto 24-dic | `pac/sat.service.ts` | La consulta de estatus ante el SAT usaba un `GET` con JSON y el servicio es SOAP: siempre daba «Error de consulta». Ya se pide como SOAP. **Confirmar con la primera factura real** (el sandbox no reporta al SAT). |
 | 18 | bajo | `pac/pac.service.ts:41-44,144` | Con un `PAC_PROVIDER` mal escrito, `provider` conserva el texto pero el adaptador es mock; `getPacInfo` reporta el valor mal escrito. La revisión previa lo detecta como bloqueo. |
 | 19 | informativo | `pac/cfdi-xml.builder.ts:207, 235-276, 342, 326` | Solo aplica si se cambia a **SW/Finkok** (sellado local): la cadena original omite los nodos de impuestos, el total de traslados fija 16 %, y el complemento de pago fija IVA 16 % y solo toma el primer documento. **No usar SW/Finkok sin corregir esto.** Con Facturama no se usa. |
 | 20 | informativo | `apps/web/lib/sales-api.ts:1207` | No hay botón en la web para facturar desde una cotización/proyecto; `invoiceSalesProject` no se usa en ninguna pantalla. |

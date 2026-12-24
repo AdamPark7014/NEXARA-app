@@ -7,12 +7,15 @@ import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import {
+  CancelComplementDto,
   CancelInvoiceDto,
   CreateCreditNoteDto,
   CreateInvoiceDto,
+  EnviarFacturaDto,
   RegisterPaymentDto,
   UpdateInvoiceDraftDto,
 } from './dto/invoice.dto.js';
+import { FacturasEntregaService } from './facturas/facturas-entrega.service.js';
 import { ListInvoicesQueryDto } from './dto/list-query.dto.js';
 
 import { DescargaMasivaService } from '../pac/descarga-masiva/descarga-masiva.service.js';
@@ -22,6 +25,7 @@ export class InvoicesController {
   constructor(
     private readonly service: AccountingService,
     private readonly descargaMasiva: DescargaMasivaService,
+    private readonly entrega: FacturasEntregaService,
   ) {}
 
   @Post()
@@ -79,6 +83,29 @@ export class InvoicesController {
   @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
   pacInfo() {
     return this.service.getPacInfo();
+  }
+
+  @Get('resumen')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
+  resumen(@CurrentCompanyId() companyId: number | null) {
+    return this.service.getInvoicesResumen(companyId);
+  }
+
+  /** ¿Contesta el proveedor de timbrado y están las series? No gasta folios. `forzar=1` no usa lo guardado. */
+  @Get('pac-conexion')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
+  pacConexion(@CurrentCompanyId() companyId: number | null, @Query('forzar') forzar?: string) {
+    return this.entrega.conexion(companyId, forzar === '1');
+  }
+
+  /** Da de alta en Facturama las series que falten: es configuración de la cuenta, pide contabilidad. */
+  @Post('pac-series')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE, PERMISSIONS.ACCOUNTING_MANAGE] })
+  pacSeries(@CurrentCompanyId() companyId: number | null) {
+    return this.entrega.crearSeries(companyId);
   }
 
   @Get('overdue')
@@ -160,6 +187,57 @@ export class InvoicesController {
     return this.service.stampPaymentComplement(+paymentId, user.id, companyId);
   }
 
+  @Get('payments/:paymentId/xml')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
+  async complementXml(
+    @Param('paymentId') paymentId: string,
+    @Res() res: Response,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    const xml = await this.service.getComplementXml(+paymentId, companyId);
+    res.setHeader('Content-Type', xml.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${xml.filename}"`);
+    res.send(xml.body);
+  }
+
+  @Get('payments/:paymentId/pdf')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
+  async complementPdf(
+    @Param('paymentId') paymentId: string,
+    @Res() res: Response,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    const pdf = await this.service.getComplementPdf(+paymentId, companyId);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${pdf.filename}"`);
+    res.send(pdf.body);
+  }
+
+  @Patch('payments/:paymentId/cancel-complement')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  cancelComplement(
+    @Param('paymentId') paymentId: string,
+    @Body() dto: CancelComplementDto,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.service.cancelPaymentComplement(+paymentId, dto, companyId);
+  }
+
+  @Post('payments/:paymentId/send')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  sendComplement(
+    @Param('paymentId') paymentId: string,
+    @CurrentUser() user: { id: number },
+    @Body() dto: EnviarFacturaDto,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.entrega.enviarComplemento(+paymentId, dto, user.id, companyId);
+  }
+
   @Get(':id/xml')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
@@ -196,7 +274,7 @@ export class InvoicesController {
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
   findOne(@Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
-    return this.service.getInvoice(+id, companyId);
+    return this.service.getInvoiceFicha(+id, companyId);
   }
 
   @Patch(':id')
@@ -286,6 +364,30 @@ export class InvoicesController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.service.cancelInvoice(+id, dto, user.id, companyId);
+  }
+
+  /** ¿Ya contestó el cliente la cancelación? */
+  @Post(':id/cancel/refresh')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  refreshCancel(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.service.refreshCancellation(+id, user.id, companyId);
+  }
+
+  @Post(':id/send')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  send(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: number },
+    @Body() dto: EnviarFacturaDto,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.entrega.enviarFactura(+id, dto, user.id, companyId);
   }
 
   @Delete(':id')

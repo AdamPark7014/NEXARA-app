@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type {
+  ConexionPac,
+  EstadoCfdiPac,
   IPacAdapter,
   PacCancelInput,
   PacCancelResult,
@@ -111,6 +113,51 @@ export class PacService {
       throw new Error(`El PAC ${this.adapter.provider} no entrega el PDF del CFDI`);
     }
     return this.adapter.downloadPdf(pacDocumentId);
+  }
+
+  /** ¿El adaptador sabe entregar el PDF de este CFDI? */
+  get entregaPdf(): boolean {
+    return Boolean(this.adapter.downloadPdf);
+  }
+
+  /** ¿Se puede reintentar un timbrado sin riesgo de duplicarlo? */
+  get reintentoSeguro(): boolean {
+    return Boolean(this.adapter.reintentoSeguro);
+  }
+
+  /** ¿Arma los impuestos del complemento cuando la factura mezcla tasas o lleva retenciones? */
+  get complementoConVariosImpuestos(): boolean {
+    return this.adapter.provider === 'facturama' || this.adapter.provider === 'mock';
+  }
+
+  async downloadXml(pacDocumentId: string): Promise<string | null> {
+    return this.adapter.downloadXml ? this.adapter.downloadXml(pacDocumentId) : null;
+  }
+
+  async estadoCfdi(pacDocumentId: string): Promise<EstadoCfdiPac> {
+    return this.adapter.estadoCfdi ? this.adapter.estadoCfdi(pacDocumentId) : 'desconocido';
+  }
+
+  private conexionGuardada: { valor: ConexionPac; hasta: number } | null = null;
+
+  /**
+   * Le toca la puerta al proveedor sin gastar folios. Se guarda un rato: la pantalla de facturas la pide al abrir y
+   * con credenciales rechazadas muchos intentos seguidos pueden bloquear la cuenta.
+   */
+  async conexion(forzar = false): Promise<ConexionPac | null> {
+    if (!this.adapter.conexion) return null;
+    const ahora = Date.now();
+    if (!forzar && this.conexionGuardada && this.conexionGuardada.hasta > ahora) return this.conexionGuardada.valor;
+    const valor = await this.adapter.conexion();
+    const minutos = valor.estado === 'conectado' ? 30 : valor.estado === 'credenciales' ? 10 : 1;
+    this.conexionGuardada = { valor, hasta: ahora + minutos * 60_000 };
+    return valor;
+  }
+
+  async crearSerie(sucursalId: string, serie: string, descripcion: string): Promise<void> {
+    if (!this.adapter.crearSerie) throw new Error(`El PAC ${this.adapter.provider} no da de alta series desde aquí`);
+    await this.adapter.crearSerie(sucursalId, serie, descripcion);
+    this.conexionGuardada = null;
   }
 
   /** Diagnóstico del CSD cargado (sin exponer llaves). */

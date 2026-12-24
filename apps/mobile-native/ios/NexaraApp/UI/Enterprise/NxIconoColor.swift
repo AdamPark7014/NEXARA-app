@@ -28,7 +28,7 @@ enum NxIconoColor {
         "erp-cotizaciones": "cotizaciones", "erp-documentos": "documentos", "erp-ventas": "ventas",
         "erp-servicios": "servicios", "servicios": "servicios", "erp-operativo": "operativo", "operativo": "operativo",
         "comercial": "comercial", "erp-almacen": "almacen", "erp-herramientas": "herramientas",
-        "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "viatics": "maleta",
+        "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "invoicing": "factura", "viatics": "maleta",
         "erp-pagos-empleados": "pagos", "erp-aprobaciones": "aprobaciones", "supervision": "actividades", "users": "usuarios",
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio": "inicio", "tab-actividades": "actividades", "tab-chat": "chat",

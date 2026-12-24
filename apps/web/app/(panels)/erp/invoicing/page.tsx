@@ -48,11 +48,14 @@ import {
   COMMERCIAL_LABEL,
   CopyableRef,
   Dot,
+  estadoComercial,
   fiscalState,
   FootNote,
   NoticeStack,
   type Notice,
 } from "./_parts";
+import { textoDeTimbrado, useConexionTimbrado } from "./_entrega";
+import { ConceptosEditor, conceptoNuevo, conceptosDe, problemaDeConceptos, type Concepto } from "./_conceptos";
 import s from "./invoicing.module.css";
 import { aFechaLocal, formatoFechaLocal } from "@/lib/fecha-calendario";
 
@@ -67,9 +70,25 @@ interface InvoiceRow {
   paidAmount?: number | string;
   cfdiUuid?: string | null;
   satPaymentMethod?: string | null;
+  isCancelled?: boolean;
+  cancelRequestedAt?: string | null;
+  esNotaCredito?: boolean;
+  vencida?: boolean;
   receptorName?: string | null;
   emisorName?: string | null;
 }
+
+const RESUMEN_VACIO = { facturas: 0, facturado: 0, cobrado: 0, porCobrar: 0, porTimbrar: 0, canceladas: 0, vencidas: 0 };
+
+/** Cliente con los datos de su constancia, que rellenan el receptor. */
+type ClienteFiscal = {
+  id: number;
+  name: string;
+  legalName?: string | null;
+  taxId?: string | null;
+  fiscalZipCode?: string | null;
+  fiscalRegime?: string | null;
+};
 
 async function apiFetch(path: string, token: string, init: RequestInit = {}) {
   const res = await fetch(buildApiUrl(path), {
@@ -170,16 +189,16 @@ export default function InvoicingPage() {
    * campo no estorba.
    */
   const [suppliers, setSuppliers] = useState<Array<{ id: number; name: string; rfc?: string | null }>>([]);
-  const [salesClients, setSalesClients] = useState<Array<{ id: number; name: string; taxId?: string | null }>>([]);
+  const [salesClients, setSalesClients] = useState<ClienteFiscal[]>([]);
   /** Clientes que no cupieron en el recorrido: se avisa, no se recorta callando. */
   const [clientesParciales, setClientesParciales] = useState<Parcial | null>(null);
   /** Errores de timbrar/cancelar que mueren con el ConfirmDialog si solo hay toast. */
   const [actionError, setActionError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
-  const [pacInfo, setPacInfo] = useState<{ provider?: string; configured?: boolean; productionWarning?: string | null; env?: string; csd?: { configured?: boolean } } | null>(null);
   // Sin servicio de timbrado conectado, «Timbrar» se muestra deshabilitado (07-11).
-  const pacBloqueado = Boolean(pacInfo && (pacInfo.configured === false || pacInfo.productionWarning));
+  const puedeCrearSeries = user?.isSuperAdmin || ["ceo", "super_admin", "dir_admin", "contabilidad"].includes(user?.roleKey ?? "");
+  const { conexion, aviso: avisoTimbrado, bloqueado: pacBloqueado } = useConexionTimbrado(token, Boolean(puedeCrearSeries));
   const [issuerProfile, setIssuerProfile] = useState<{ emisorRfc?: string | null; emisorName?: string | null; emisorZipCode?: string | null; source?: string } | null>(null);
   const [rfcValidation, setRfcValidation] = useState<{ valid?: boolean; message?: string } | null>(null);
   const [form, setForm] = useState({
@@ -194,14 +213,12 @@ export default function InvoicingPage() {
     satPaymentForm: "03",
     issueDate: todayStamp(),
     dueDate: todayStamp(new Date(Date.now() + 30 * 86400000)),
-    description: "",
-    quantity: 1,
-    unitPrice: 0,
-    satProductKey: "80101500",
-    satUnitKey: "E48",
+    conceptos: [conceptoNuevo()] as Concepto[],
   });
   /** Filtro de tipo de la última carga buena: si un reintento falla con otro filtro, la lista vieja ya no aplica. */
   const loadedFilterRef = useRef<string | null>(null);
+
+  const [resumen, setResumen] = useState(RESUMEN_VACIO);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -214,7 +231,11 @@ export default function InvoicingPage() {
       const apiType = apiTypeParam(filter);
       const params = new URLSearchParams({ limit: "100" });
       if (apiType) params.set("type", apiType);
-      const data = await apiFetch(`accounting/invoices?${params}`, token);
+      const [data, cifras] = await Promise.all([
+        apiFetch(`accounting/invoices?${params}`, token),
+        apiFetch("accounting/invoices/resumen", token),
+      ]);
+      setResumen(cifras);
       setItems(Array.isArray(data) ? data : (data?.data ?? []));
       loadedFilterRef.current = filter;
     } catch (e) {
@@ -229,13 +250,6 @@ export default function InvoicingPage() {
 
   useEffect(() => {
     if (!token) return;
-    void apiFetch("accounting/invoices/pac-info", token)
-      .then((data) => setPacInfo(data))
-      .catch(() => setPacInfo(null));
-  }, [token]);
-
-  useEffect(() => {
-    if (!token) return;
     void apiFetch("accounting/banking/accounts", token)
       .then((data) => setBankAccounts(Array.isArray(data) ? data : []))
       .catch(() => setBankAccounts([]));
@@ -246,7 +260,7 @@ export default function InvoicingPage() {
     void apiFetch("procurement/purchase-orders/suppliers", token)
       .then((data) => setSuppliers(Array.isArray(data) ? data : (data?.data ?? [])))
       .catch(() => setSuppliers([]));
-    void fetchCatalogo<{ id: number; name: string; taxId?: string | null }>("ventas/clientes", token)
+    void fetchCatalogo<ClienteFiscal>("ventas/clientes", token)
       .then(({ filas, parcial }) => {
         setSalesClients(filas);
         setClientesParciales(parcial);
@@ -271,7 +285,7 @@ export default function InvoicingPage() {
         (f.emisorName ?? "").toLowerCase().includes(q)
       );
     }
-    if (filterStatus) rows = rows.filter((f) => f.status === filterStatus);
+    if (filterStatus) rows = rows.filter((f) => estadoComercial(f) === filterStatus);
     if (highlightId) {
       const id = Number(highlightId);
       if (!Number.isNaN(id)) rows = [...rows].sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
@@ -300,37 +314,8 @@ export default function InvoicingPage() {
     }
   };
 
-  /** Un solo recorrido del libro para todas las cifras de la tira. */
-  const { facturadoMes, porTimbrar, canceladas, vencidas, incomeCount, cobrado, pendiente } = useMemo(() => {
-    let facturado = 0;
-    let cobradoSum = 0;
-    let pendienteSum = 0;
-    let ingresos = 0;
-    let borradores = 0;
-    let canceladasN = 0;
-    let vencidasN = 0;
-    for (const f of items) {
-      if (f.status === "DRAFT") borradores += 1;
-      if (f.status === "CANCELLED") canceladasN += 1;
-      if (f.status === "OVERDUE") vencidasN += 1;
-      if (displayInvoiceType(f.type) === "INCOME" && f.status !== "CANCELLED") {
-        const total = Number(f.totalAmount);
-        ingresos += 1;
-        facturado += total;
-        if (f.status === "PAID") cobradoSum += total;
-        else pendienteSum += total;
-      }
-    }
-    return {
-      facturadoMes: facturado,
-      porTimbrar: borradores,
-      canceladas: canceladasN,
-      vencidas: vencidasN,
-      incomeCount: ingresos,
-      cobrado: cobradoSum,
-      pendiente: pendienteSum,
-    };
-  }, [items]);
+  /** Las cifras las suma la API sobre todas las facturas: la lista llega de cien en cien. */
+  const { facturado, facturas: incomeCount, cobrado, porCobrar: pendiente, porTimbrar, canceladas, vencidas } = resumen;
 
   const stamp = (inv: InvoiceRow) => {
     if (!token) return;
@@ -354,6 +339,26 @@ export default function InvoicingPage() {
     });
   };
 
+  const eliminar = (inv: InvoiceRow) => {
+    if (!token) return;
+    setConfirmState({
+      title: "Eliminar borrador",
+      message: `¿Eliminar el borrador ${inv.invoiceNumber}? No se ha timbrado, así que ante el SAT no pasa nada.`,
+      confirmLabel: "Eliminar",
+      danger: true,
+      fn: async () => {
+        setActionError(null);
+        try {
+          await apiFetch(`accounting/invoices/${inv.id}`, token, { method: "DELETE" });
+          toast.success("Borrador eliminado");
+          void load();
+        } catch (e) {
+          setActionError(`Error al eliminar ${inv.invoiceNumber}: ${formatApiError(e, "No se pudo eliminar")}`);
+        }
+      },
+    });
+  };
+
   const cancel = async (inv: InvoiceRow) => {
     if (!token) return;
     setConfirmState({
@@ -364,7 +369,9 @@ export default function InvoicingPage() {
       fn: async () => {
     setActionError(null);
     try {
-      await apiFetch(`accounting/invoices/${inv.id}/cancel`, token, { method: "PATCH", body: JSON.stringify({ cancelReason: "02" }) });
+      const r = await apiFetch(`accounting/invoices/${inv.id}/cancel`, token, { method: "PATCH", body: JSON.stringify({ cancelReason: "02" }) });
+      if (r?.cancelacionPendiente) toast.info("Solicitud enviada: falta que el cliente la acepte. La factura sigue vigente.");
+      else toast.success("Factura cancelada ante el SAT");
       void load();
     } catch (e) {
       const msg = formatApiError(e, "No se pudo cancelar");
@@ -446,11 +453,7 @@ export default function InvoicingPage() {
       satPaymentForm: "03",
       issueDate: todayStamp(),
       dueDate: todayStamp(new Date(Date.now() + 30 * 86400000)),
-      description: "",
-      quantity: 1,
-      unitPrice: 0,
-      satProductKey: "80101500",
-      satUnitKey: "E48",
+      conceptos: [conceptoNuevo()],
     });
     setShowForm(true);
   };
@@ -475,10 +478,9 @@ export default function InvoicingPage() {
         cfdiUsage?: string;
         satPaymentMethod?: string;
         satPaymentForm?: string;
-        items?: Array<{ description?: string; quantity?: number | string; unitPrice?: number | string; satProductKey?: string; satUnitKey?: string }>;
+        items?: Parameters<typeof conceptosDe>[0];
       };
-      const item = full.items?.[0];
-      const satForm = full.satPaymentForm?.replace(/^FP/, "") ?? "03";
+      const satForm = full.satPaymentMethod === "PPD" ? "03" : full.satPaymentForm?.replace(/^FP/, "") ?? "03";
       setForm({
         type: full.type === "ACCOUNTS_PAYABLE" ? "EXPENSE" : "INCOME",
         counterpartyId: "",
@@ -491,11 +493,7 @@ export default function InvoicingPage() {
         satPaymentForm: satForm,
         issueDate: full.issueDate?.slice(0, 10) ?? todayStamp(),
         dueDate: full.dueDate?.slice(0, 10) ?? todayStamp(),
-        description: item?.description ?? "",
-        quantity: Number(item?.quantity ?? 1),
-        unitPrice: Number(item?.unitPrice ?? 0),
-        satProductKey: item?.satProductKey ?? "80101500",
-        satUnitKey: item?.satUnitKey ?? "E48",
+        conceptos: conceptosDe(full.items),
       });
     } catch (e) {
       setFormErr(e instanceof Error ? e.message : "No se pudo cargar la factura");
@@ -522,12 +520,9 @@ export default function InvoicingPage() {
       setFormErr("Indica el código postal del receptor.");
       return;
     }
-    if (!form.description.trim()) {
-      setFormErr("Indica el concepto de la factura.");
-      return;
-    }
-    if (!(form.unitPrice > 0)) {
-      setFormErr("El precio unitario debe ser mayor a cero.");
+    const problema = problemaDeConceptos(form.conceptos);
+    if (problema) {
+      setFormErr(problema);
       return;
     }
     setSaving(true);
@@ -540,15 +535,15 @@ export default function InvoicingPage() {
       receptorZipCode: form.receptorZipCode.trim() || undefined,
       receptorRegime: form.receptorRegime.trim() || undefined,
       cfdiUsage: form.cfdiUsage,
-      items: [{
-        description: form.description.trim(),
-        quantity: form.quantity,
-        unitPrice: form.unitPrice,
-        taxRate: 16,
-        satProductKey: form.satProductKey.trim() || "80101500",
-        satUnitKey: form.satUnitKey.trim() || "E48",
-        unitName: "Servicio",
-      }],
+      // PPD siempre va con «99 · Por definir»: el SAT rechaza otra cosa.
+      satPaymentMethod: form.satPaymentMethod,
+      satPaymentForm: form.satPaymentMethod === "PPD" ? "99" : form.satPaymentForm,
+      items: form.conceptos.map(({ clave: _clave, ...c }) => ({
+        ...c,
+        description: c.description.trim(),
+        satProductKey: c.satProductKey.trim(),
+        satUnitKey: c.satUnitKey.trim(),
+      })),
     };
     try {
       if (editingInvoice) {
@@ -558,8 +553,6 @@ export default function InvoicingPage() {
           method: "POST",
           body: JSON.stringify({
             type: form.type === "INCOME" ? "ACCOUNTS_RECEIVABLE" : "ACCOUNTS_PAYABLE",
-            satPaymentForm: form.satPaymentForm,
-            satPaymentMethod: form.satPaymentMethod,
             // Ligar la factura es lo que la hace aparecer en cuentas por cobrar
             // o por pagar del expediente correcto. Sin esto quedaba suelta.
             ...(form.counterpartyId
@@ -611,7 +604,7 @@ export default function InvoicingPage() {
           <div className={s.celda}>
             <span className={s.nombre}>{f.receptorName ?? f.emisorName ?? "—"}</span>
             <span className={s.sub}>
-              {t === "INCOME" ? "Ingreso" : "Egreso"}
+              {t !== "INCOME" ? "Egreso" : f.esNotaCredito ? "Nota de crédito" : "Ingreso"}
               {f.satPaymentMethod ? ` · ${f.satPaymentMethod}` : ""}
             </span>
           </div>
@@ -643,7 +636,7 @@ export default function InvoicingPage() {
       key: "issueDate", label: "Emisión",
       render: (f) => {
         const days = Math.floor((Date.now() - (aFechaLocal(f.issueDate)?.getTime() ?? Date.now())) / 86400000);
-        const isPending = f.status !== "PAID" && f.status !== "CANCELLED";
+        const isPending = !f.esNotaCredito && f.status !== "PAID" && f.status !== "CANCELLED";
         const antiguedad = days >= 60 ? `${s.sub} ${s.subAlerta}` : days >= 30 ? `${s.sub} ${s.subAviso}` : s.sub;
         return (
           <div className={s.celda}>
@@ -664,7 +657,7 @@ export default function InvoicingPage() {
       key: "status", label: "Estado", width: 150,
       render: (f) => {
         const fiscal = fiscalState(f);
-        const comercial = COMMERCIAL_LABEL[f.status] ?? f.status.replace(/_/g, " ");
+        const comercial = COMMERCIAL_LABEL[estadoComercial(f)] ?? f.status.replace(/_/g, " ");
         return (
           <div className={s.celda}>
             <Badge dot size="sm" tone={fiscal.tone} title={fiscal.title}>{fiscal.label}</Badge>
@@ -684,9 +677,14 @@ export default function InvoicingPage() {
           {f.status === "DRAFT" && cfg.canCreate && (
             <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); void openEditDraft(f); }}>Editar</Button>
           )}
-          {cfg.canDelete && f.status !== "CANCELLED" && <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); void cancel(f); }}>Cancelar</Button>}
-          {f.status === "DRAFT" && <Button size="sm" variant="secondary" disabled={pacBloqueado} title={pacBloqueado ? "Todavía no se puede timbrar: falta conectar el servicio de timbrado." : undefined} onClick={(e) => { e.stopPropagation(); void stamp(f); }}>Timbrar</Button>}
-          {cfg.canCreate && f.status !== "DRAFT" && f.status !== "CANCELLED" && f.status !== "PAID" && (
+          {f.status === "DRAFT" && !f.cfdiUuid && cfg.canCreate && (
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); eliminar(f); }}>Eliminar</Button>
+          )}
+          {cfg.canCreate && f.cfdiUuid && !f.cancelRequestedAt && f.status !== "CANCELLED" && displayInvoiceType(f.type) === "INCOME" && (
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); void cancel(f); }}>Cancelar</Button>
+          )}
+          {f.status === "DRAFT" && displayInvoiceType(f.type) === "INCOME" && <Button size="sm" variant="secondary" disabled={pacBloqueado} title={pacBloqueado ? conexion?.mensaje ?? undefined : undefined} onClick={(e) => { e.stopPropagation(); void stamp(f); }}>Timbrar</Button>}
+          {cfg.canCreate && !f.esNotaCredito && !["DRAFT", "STAMPING", "CANCELLED", "CREDITED", "PAID"].includes(f.status) && (
             <Button size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); openPayment(f); }}>Pago</Button>
           )}
         </div>
@@ -702,30 +700,7 @@ export default function InvoicingPage() {
   if (actionError) {
     notices.push({ id: "action", level: "critical", text: actionError, onDismiss: () => setActionError(null) });
   }
-  if (pacInfo?.productionWarning) {
-    notices.push({
-      id: "pac-prod",
-      level: "critical",
-      text: pacInfo.productionWarning,
-      action: { label: "Configuración", href: "/erp/settings" },
-    });
-  }
-  if (pacInfo && pacInfo.configured === false) {
-    notices.push({
-      id: "pac-creds",
-      level: "critical",
-      text: "No se puede timbrar ninguna factura: falta conectar el servicio de timbrado.",
-      action: { label: "Configuración", href: "/erp/settings" },
-    });
-  }
-  if (pacInfo?.csd?.configured === false && pacInfo.provider !== "facturama") {
-    notices.push({
-      id: "csd",
-      level: "warning",
-      text: "Falta el certificado de sello digital: sin él las facturas no se pueden sellar.",
-      action: { label: "Configuración", href: "/erp/settings" },
-    });
-  }
+  if (avisoTimbrado) notices.push(avisoTimbrado);
 
   const hasFilters = Boolean(searchQ.trim() || filter || filterStatus || invoiceRef);
   const clearFilters = () => { setSearchQ(""); setFilter(""); setFilterStatus(""); };
@@ -735,7 +710,7 @@ export default function InvoicingPage() {
     { key: "receptorName", label: "Cliente/Receptor", format: (v) => v ? String(v) : "—" },
     { key: "totalAmount", label: "Total" },
     { key: "cfdiUuid", label: "UUID", format: (v) => (v ? String(v) : "") },
-    { key: "status", label: "Estado", format: (v) => COMMERCIAL_LABEL[String(v ?? "")] ?? String(v ?? "").replace(/_/g, " ") },
+    { key: "status", label: "Estado", format: (_v, f) => COMMERCIAL_LABEL[estadoComercial(f)] ?? f.status },
     { key: "issueDate", label: "Fecha", format: (v) => v ? String(v).slice(0, 10) : "" },
   ], "facturas");
 
@@ -744,7 +719,7 @@ export default function InvoicingPage() {
    * ---------------------------------------------------------------- */
   const primeraCarga = loading && items.length === 0;
   const sinFacturas = !loading && !error && visibleItems.length === 0 && !hasFilters;
-  const cobranzaPct = facturadoMes > 0 ? Math.round((cobrado / facturadoMes) * 100) : 0;
+  const cobranzaPct = facturado > 0 ? Math.round((cobrado / facturado) * 100) : 0;
   const conteoTexto =
     hasFilters && visibleItems.length !== items.length
       ? `${visibleItems.length} de ${items.length} facturas`
@@ -821,8 +796,8 @@ export default function InvoicingPage() {
             <StatRow variant="strip" ariaLabel="Resumen de facturación">
               <Stat
                 label="Facturado"
-                value={<Money value={facturadoMes} compact />}
-                hint={`${incomeCount} CFDI de ingreso`}
+                value={<Money value={facturado} compact />}
+                hint={incomeCount === 1 ? "1 factura" : `${incomeCount} facturas`}
                 icon={<ReceiptLongOutlinedIcon />}
                 iconTone="neutral"
                 loading={primeraCarga}
@@ -833,7 +808,7 @@ export default function InvoicingPage() {
                 hint={`${cobranzaPct}% del facturado`}
                 icon={<PaymentsOutlinedIcon />}
                 iconTone="neutral"
-                tone={cobranzaPct === 100 && facturadoMes > 0 ? "success" : "default"}
+                tone={cobranzaPct === 100 && facturado > 0 ? "success" : "default"}
                 loading={primeraCarga}
               />
               <Stat
@@ -920,6 +895,8 @@ export default function InvoicingPage() {
                 <option value="PARTIALLY_PAID">Pago parcial</option>
                 <option value="PAID">Pagada</option>
                 <option value="OVERDUE">Vencida</option>
+                <option value="CREDITED">Con nota de crédito</option>
+                <option value="NOTA">Notas de crédito</option>
                 <option value="CANCELLED">Cancelada</option>
               </Select>
               {invoiceRef || highlightId ? (
@@ -945,18 +922,10 @@ export default function InvoicingPage() {
         </ListCard>
 
         {/* Configuración y metadatos, al final y en gris. */}
-        {(pacInfo || canceladas > 0) && (
+        {(conexion || canceladas > 0) && (
           <FootNote>
-            {pacInfo && (
-              <>
-                {/* En palabras de quien factura, no «PAC MOCK» (capataz 19-12). */}
-                <span>{pacInfo.provider === "mock" ? "Timbrado de prueba: las facturas no son fiscales" : `Timbra con ${pacInfo.provider ? pacInfo.provider[0].toUpperCase() + pacInfo.provider.slice(1) : "—"}`}</span>
-                <Dot />
-                <span>{pacInfo.configured ? "conectado" : "sin conectar"}</span>
-                {pacInfo.env ? (<><Dot /><span>{/^prod/i.test(pacInfo.env) ? "producción" : /sandbox|test|dev/i.test(pacInfo.env) ? "pruebas" : pacInfo.env}</span></>) : null}
-              </>
-            )}
-            {pacInfo && canceladas > 0 && <Dot />}
+            {conexion && <span>{textoDeTimbrado(conexion)}</span>}
+            {conexion && canceladas > 0 && <Dot />}
             {canceladas > 0 && (
               <span>
                 <LinkButton onClick={() => setFilterStatus(filterStatus === "CANCELLED" ? "" : "CANCELLED")}>
@@ -1036,8 +1005,10 @@ export default function InvoicingPage() {
                     counterpartyId: id,
                     // Se rellena el receptor con lo que ya está capturado en su
                     // ficha, en vez de pedir que lo vuelvan a teclear igual.
-                    receptorName: nombre ?? f.receptorName,
+                    receptorName: cliente?.legalName || nombre || f.receptorName,
                     receptorRfc: rfc ?? f.receptorRfc,
+                    receptorZipCode: cliente?.fiscalZipCode || f.receptorZipCode,
+                    receptorRegime: cliente?.fiscalRegime?.replace(/^R/, "") || f.receptorRegime,
                   }));
                 }}
               >
@@ -1074,11 +1045,15 @@ export default function InvoicingPage() {
           <Field label="Régimen receptor" hint="Clave del catálogo c_RegimenFiscal. 601 = General de ley personas morales.">
             <Input value={form.receptorRegime} onChange={(e) => setForm((f) => ({ ...f, receptorRegime: e.target.value }))} placeholder="601" />
           </Field>
-          <Field label="Uso CFDI" hint="Lo elige quien recibe la factura; si no lo sabes, P01.">
+          <Field label="Uso CFDI" hint="Lo elige quien recibe la factura. G03 es lo más común.">
             <Select value={form.cfdiUsage} onChange={(e) => setForm((f) => ({ ...f, cfdiUsage: e.target.value }))}>
               <option value="G03">G03 — Gastos en general</option>
               <option value="I04">I04 — Equipo de cómputo</option>
-              <option value="P01">P01 — Por definir</option>
+              <option value="G01">G01 — Adquisición de mercancías</option>
+              <option value="I01">I01 — Construcciones</option>
+              <option value="I02">I02 — Mobiliario y equipo de oficina</option>
+              <option value="I08">I08 — Otra maquinaria y equipo</option>
+              <option value="S01">S01 — Sin efectos fiscales</option>
             </Select>
           </Field>
           <Field label="Método de pago SAT" hint="PPD obliga a timbrar un complemento por cada pago recibido.">
@@ -1087,19 +1062,19 @@ export default function InvoicingPage() {
               <option value="PPD">PPD — Pago en parcialidades (requiere complemento)</option>
             </Select>
           </Field>
-          <Field label="Forma de pago" hint="Con qué instrumento se cobra. Catálogo c_FormaPago.">
-            <Select value={form.satPaymentForm} onChange={(e) => setForm((f) => ({ ...f, satPaymentForm: e.target.value }))}>
+          <Field label="Forma de pago" hint={form.satPaymentMethod === "PPD" ? "En PPD va por definir: se indica en cada pago." : "Cómo pagó el cliente."}>
+            <Select
+              value={form.satPaymentMethod === "PPD" ? "99" : form.satPaymentForm}
+              disabled={form.satPaymentMethod === "PPD"}
+              onChange={(e) => setForm((f) => ({ ...f, satPaymentForm: e.target.value }))}
+            >
               <option value="03">03 — Transferencia</option>
               <option value="01">01 — Efectivo</option>
-              <option value="04">04 — Tarjeta</option>
-              <option value="99">99 — Por definir</option>
+              <option value="02">02 — Cheque</option>
+              <option value="04">04 — Tarjeta de crédito</option>
+              <option value="28">28 — Tarjeta de débito</option>
+              {form.satPaymentMethod === "PPD" ? <option value="99">99 — Por definir</option> : null}
             </Select>
-          </Field>
-          <Field label="Clave SAT producto" hint="Catálogo c_ClaveProdServ. 80101500 = servicios de consultoría.">
-            <Input value={form.satProductKey} onChange={(e) => setForm((f) => ({ ...f, satProductKey: e.target.value }))} placeholder="80101500" />
-          </Field>
-          <Field label="Clave SAT unidad" hint="Catálogo c_ClaveUnidad. E48 = unidad de servicio.">
-            <Input value={form.satUnitKey} onChange={(e) => setForm((f) => ({ ...f, satUnitKey: e.target.value }))} placeholder="E48" />
           </Field>
           <Field label="Emisión">
             <DateInput value={form.issueDate} onChange={(e) => setForm((f) => ({ ...f, issueDate: e.target.value }))} />
@@ -1107,16 +1082,8 @@ export default function InvoicingPage() {
           <Field label="Vencimiento" hint="Fecha límite de pago; con ella se calcula el vencido.">
             <DateInput value={form.dueDate} onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))} />
           </Field>
-          <Field label="Concepto" fullWidth hint="Aparece tal cual en el CFDI que recibe el cliente.">
-            <Input value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder="Servicio de instalación CCTV" />
-          </Field>
-          <Field label="Cantidad">
-            <Input type="number" min={1} value={form.quantity} onChange={(e) => setForm((f) => ({ ...f, quantity: +e.target.value }))} />
-          </Field>
-          <Field label="Precio unitario" hint="Pesos, antes de IVA. El 16% se agrega al timbrar.">
-            <Input type="number" min={0} step="0.01" value={form.unitPrice || ""} onChange={(e) => setForm((f) => ({ ...f, unitPrice: +e.target.value }))} />
-          </Field>
         </FieldGrid>
+        <ConceptosEditor conceptos={form.conceptos} onChange={(conceptos) => setForm((f) => ({ ...f, conceptos }))} />
         {formErr && (
           <div className={s.errorModal}>
             <Alert tone="danger" role="alert">{formErr}</Alert>

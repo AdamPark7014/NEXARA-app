@@ -409,7 +409,7 @@ enum ChatLigas {
 
     /// Destino de una ruta interna (`/erp/…`): la ficha cuando la app la tiene,
     /// su sección si no, y la web del panel cuando la app no tiene la pantalla
-    /// (facturas, la asistencia de otra persona). Nunca deja a nadie en Inicio sin
+    /// (la asistencia de otra persona). Nunca deja a nadie en Inicio sin
     /// explicación. `nil` si no es una ruta interna (persona, URL externa).
     static func destino(_ href: String, usuarioActualId: Int64) -> ChatDestinoLiga? {
         let limpio = href.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -421,8 +421,6 @@ enum ChatLigas {
                 let propia = DeepLinkDestination.core(CoreLink(module: .asistencias))
                 if usuarioActualId > 0, liga.id == usuarioActualId { return .app(propia) }
                 return web ?? .app(propia)
-            case .factura:
-                return web
             case .cotizacion:
                 return .cotizacion(id: Int(liga.id))
             default:

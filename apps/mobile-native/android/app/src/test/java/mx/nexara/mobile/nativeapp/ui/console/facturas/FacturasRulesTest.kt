@@ -1,0 +1,212 @@
+package mx.nexara.mobile.nativeapp.ui.console.facturas
+
+import mx.nexara.mobile.nativeapp.data.SessionUser
+import mx.nexara.mobile.nativeapp.data.api.FacturaComplementoDto
+import mx.nexara.mobile.nativeapp.data.api.FacturaConceptoDto
+import mx.nexara.mobile.nativeapp.data.api.FacturaDto
+import mx.nexara.mobile.nativeapp.data.api.FacturaPagoDto
+import mx.nexara.mobile.nativeapp.data.api.FacturaPagoRespuestaDto
+import mx.nexara.mobile.nativeapp.data.api.FacturasConexionDto
+import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturasRules.Concepto
+import mx.nexara.mobile.nativeapp.ui.console.facturas.FacturasRules.Filtro
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FacturasRulesTest {
+    private val borrador = FacturaDto(
+        id = 1, invoiceNumber = "FAC-1", type = "ACCOUNTS_RECEIVABLE", status = "DRAFT", receptorName = "Cliente de prueba",
+        receptorRfc = "XAXX010101000", totalAmount = "1160", paidAmount = "0", satPaymentMethod = "PUE", issueDate = "2026-12-24T00:00:00.000Z",
+    )
+    private val timbrada = borrador.copy(id = 2, status = "SENT", cfdiUuid = "uuid", satPaymentMethod = "PPD")
+    private val cancelada = timbrada.copy(id = 3, status = "CANCELLED", isCancelled = true)
+    private val pagada = timbrada.copy(id = 4, status = "PAID", paidAmount = "1160")
+    private val nota = timbrada.copy(id = 5, esNotaCredito = true)
+    private val egreso = FacturaDto(id = 6, type = "ACCOUNTS_PAYABLE", status = "DRAFT", emisorName = "Proveedor", totalAmount = "500.5", paidAmount = "100")
+
+    private fun concepto(cantidad: String = "1", precio: String = "1000") = Concepto(clave = 1, descripcion = "Servicio", cantidad = cantidad, precio = precio)
+
+    @Test
+    fun `el estado dice lo fiscal hasta que se timbra y luego el cobro`() {
+        assertEquals("Sin timbrar", FacturasRules.estadoDeFila(borrador).first)
+        assertEquals("Enviada", FacturasRules.estadoDeFila(timbrada).first)
+        assertEquals("Timbrada · PPD", FacturasRules.estadoFiscal(timbrada).first)
+        assertEquals("Cancelada", FacturasRules.estadoDeFila(cancelada).first)
+        assertEquals("Cancelación en espera", FacturasRules.estadoDeFila(timbrada.copy(cancelRequestedAt = "2026-12-24T10:00:00Z")).first)
+        assertEquals("Vencida", FacturasRules.estadoDeFila(timbrada.copy(vencida = true)).first)
+        assertEquals("Nota de crédito", FacturasRules.estadoDeFila(nota).first)
+        // Un egreso no se timbra aquí: no le falta nada fiscal.
+        assertEquals("Borrador", FacturasRules.estadoDeFila(egreso).first)
+    }
+
+    @Test
+    fun `las fechas de calendario no se recorren un dia`() {
+        assertEquals("24 de diciembre de 2026", FacturasRules.fechaLarga("2026-12-24T00:00:00.000Z"))
+        assertEquals("—", FacturasRules.fecha(null))
+    }
+
+    @Test
+    fun `cada filtro ensena lo suyo`() {
+        val todas = listOf(borrador, timbrada, cancelada, pagada, nota, egreso)
+        fun ids(f: Filtro, q: String = "") = FacturasRules.aplicar(todas, f, q).map { it.id }
+        assertEquals(6, ids(Filtro.TODAS).size)
+        assertEquals(listOf(1L), ids(Filtro.POR_TIMBRAR))
+        assertEquals(listOf(2L), ids(Filtro.POR_COBRAR))
+        assertEquals(listOf(4L), ids(Filtro.PAGADAS))
+        assertEquals(listOf(5L), ids(Filtro.NOTAS))
+        assertEquals(listOf(6L), ids(Filtro.EGRESOS))
+        assertEquals(listOf(3L), ids(Filtro.CANCELADAS))
+        assertEquals(listOf(6L), ids(Filtro.TODAS, "  proveedor "))
+        assertTrue(ids(Filtro.TODAS, "nadie").isEmpty())
+    }
+
+    @Test
+    fun `solo se ofrece lo que se puede`() {
+        assertTrue(FacturasRules.puedeTimbrar(borrador))
+        assertTrue(FacturasRules.puedeTimbrar(borrador.copy(status = "STAMPING", timbradoAtorado = true)))
+        assertFalse(FacturasRules.puedeTimbrar(borrador.copy(status = "STAMPING")))
+        assertFalse(FacturasRules.puedeTimbrar(timbrada))
+        assertFalse(FacturasRules.puedeTimbrar(egreso))
+
+        assertTrue(FacturasRules.puedePagar(timbrada))
+        assertTrue(FacturasRules.puedePagar(egreso))
+        assertFalse(FacturasRules.puedePagar(pagada))
+        assertFalse(FacturasRules.puedePagar(nota))
+        assertFalse(FacturasRules.puedePagar(egreso.copy(purchaseOrderId = 3, matchStatus = "VARIANCE")))
+        assertTrue(FacturasRules.puedePagar(egreso.copy(purchaseOrderId = 3, matchStatus = "WAIVED")))
+
+        assertTrue(FacturasRules.puedeAcreditar(timbrada))
+        assertFalse(FacturasRules.puedeAcreditar(nota))
+        assertFalse(FacturasRules.puedeAcreditar(cancelada))
+        assertTrue(FacturasRules.puedeCancelar(timbrada))
+        assertFalse(FacturasRules.puedeCancelar(timbrada.copy(cancelRequestedAt = "2026-12-24")))
+        assertFalse(FacturasRules.puedeEliminar(timbrada))
+    }
+
+    @Test
+    fun `el boton grande sigue el camino de la factura`() {
+        assertEquals(PrincipalDeFactura.TIMBRAR, principalDe(borrador, edita = true))
+        assertEquals(PrincipalDeFactura.ENVIAR, principalDe(timbrada, edita = true))
+        assertEquals(PrincipalDeFactura.PAGAR, principalDe(timbrada.copy(emailSentAt = "2026-12-24"), edita = true))
+        assertNull(principalDe(cancelada, edita = true))
+        assertNull(principalDe(borrador, edita = false))
+    }
+
+    @Test
+    fun `falta el complemento solo en parcialidades`() {
+        val pago = FacturaPagoDto(id = 1, amount = "100")
+        assertTrue(FacturasRules.faltaComplemento(timbrada, pago))
+        assertFalse(FacturasRules.faltaComplemento(timbrada, pago.copy(cfdiPaymentUuid = "u")))
+        assertFalse(FacturasRules.faltaComplemento(timbrada.copy(satPaymentMethod = "PUE"), pago))
+    }
+
+    @Test
+    fun `sin acceso no se timbra, con el proveedor caido se deja intentar`() {
+        assertFalse(FacturasRules.timbradoBloqueado(null))
+        assertFalse(FacturasRules.timbradoBloqueado(FacturasConexionDto(estado = "conectado")))
+        assertFalse(FacturasRules.timbradoBloqueado(FacturasConexionDto(estado = "sin_respuesta")))
+        assertTrue(FacturasRules.timbradoBloqueado(FacturasConexionDto(estado = "credenciales")))
+        assertEquals("Timbra con Facturama", FacturasRules.textoDeTimbrado(FacturasConexionDto(proveedor = "facturama", ambiente = "produccion")))
+        assertTrue(FacturasRules.textoDeTimbrado(FacturasConexionDto(proveedor = "facturama", ambiente = "pruebas")).endsWith("no son fiscales"))
+    }
+
+    @Test
+    fun `el pago dice si el complemento quedo`() {
+        assertEquals("Pago registrado", FacturasRules.avisoDePago(FacturaPagoRespuestaDto()))
+        assertEquals("Pago registrado y complemento timbrado", FacturasRules.avisoDePago(FacturaPagoRespuestaDto(FacturaComplementoDto("u"))))
+        assertTrue(FacturasRules.avisoDePago(FacturaPagoRespuestaDto(complementStampWarning = "sin saldo")).contains("no se timbró: sin saldo"))
+    }
+
+    @Test
+    fun `el total adelanta lo mismo que cobra el servidor`() {
+        assertEquals(116_000L, FacturasRules.total(listOf(concepto())))
+        assertEquals(231_999L, FacturasRules.total(listOf(concepto(precio = "1999.99"))))
+        // Honorarios: IVA 16, ISR 10 e IVA retenido 10.6667.
+        assertEquals(95_333L, FacturasRules.total(listOf(concepto().copy(retIsr = 10.0, retIva = 10.6667))))
+        assertEquals(104_400L, FacturasRules.total(listOf(concepto().copy(descuento = 100.0))))
+    }
+
+    @Test
+    fun `se dice lo primero que falta`() {
+        val vacio = FacturasRules.Borrador(emision = "2026-12-24", vencimiento = "2027-01-23")
+        assertTrue(FacturasRules.falta(vacio)!!.contains("cliente"))
+        val conNombre = vacio.copy(nombre = "Cliente")
+        assertTrue(FacturasRules.falta(conNombre)!!.contains("código postal"))
+        val conCp = conNombre.copy(cp = "72000")
+        assertEquals("Agrega al menos un concepto", FacturasRules.falta(conCp))
+        assertEquals("El precio debe ser mayor a cero.", FacturasRules.falta(conCp.copy(conceptos = listOf(concepto(precio = "")))))
+        assertTrue(FacturasRules.falta(conCp.copy(conceptos = listOf(concepto(), concepto(cantidad = "0"))))!!.startsWith("Concepto 2:"))
+        assertNull(FacturasRules.falta(conCp.copy(conceptos = listOf(concepto()))))
+    }
+
+    @Test
+    fun `lo que se manda respeta al SAT`() {
+        val b = FacturasRules.Borrador(
+            contraparteId = 7, nombre = " Cliente ", rfc = "xaxx010101000", cp = "72000", metodo = "PPD", emision = "2026-12-24",
+            vencimiento = "2027-01-23", conceptos = listOf(concepto(precio = "1,500.50")),
+        )
+        val nueva = FacturasRules.cuerpo(b, nueva = true)
+        assertEquals("ACCOUNTS_RECEIVABLE", nueva.type)
+        assertEquals(7L, nueva.clientId)
+        assertEquals("99", nueva.satPaymentForm)
+        assertEquals("XAXX010101000", nueva.receptorRfc)
+        assertEquals("Cliente", nueva.receptorName)
+        assertEquals(1500.5, nueva.items.single().unitPrice, 0.0)
+        assertEquals("03", FacturasRules.cuerpo(b.copy(metodo = "PUE"), nueva = true).satPaymentForm)
+        // Al editar no se cambia de tipo ni de cliente.
+        val edicion = FacturasRules.cuerpo(b, nueva = false)
+        assertNull(edicion.type)
+        assertNull(edicion.clientId)
+    }
+
+    @Test
+    fun `un borrador guardado vuelve a la pantalla sin perder nada`() {
+        val b = FacturasRules.borradorDe(
+            borrador.copy(
+                receptorRegime = "R626", satPaymentForm = "FP01", receptorZipCode = "72000",
+                items = listOf(FacturaConceptoDto(description = "Cámara", quantity = "2.0000", unitPrice = "1500.50", taxRate = "8.00", isrRetRate = "1.25", ivaRetRate = "0")),
+            ),
+        )
+        assertEquals("626", b.regimen)
+        assertEquals("01", b.forma)
+        val c = b.conceptos.single()
+        assertEquals("2", c.cantidad)
+        assertEquals("1500.5", c.precio)
+        assertEquals("8", c.iva)
+        assertEquals(1.25, c.retIsr!!, 0.0)
+        assertNull(c.retIva)
+    }
+
+    @Test
+    fun `correos y motivos`() {
+        assertEquals(listOf("a@b.mx", "c@d.mx"), FacturasRules.correos("a@b.mx; c@d.mx, a@b.mx"))
+        assertTrue(FacturasRules.correoValido("pagos@empresa.com.mx"))
+        assertFalse(FacturasRules.correoValido("pagos@empresa"))
+        assertNull(FacturasRules.problemaDeCancelacion("02", ""))
+        assertFalse(FacturasRules.problemaDeCancelacion("01", "corto").isNullOrBlank())
+        assertNull(FacturasRules.problemaDeCancelacion("01", "ad662d33-6934-459c-a128-bdf0393e0f44"))
+    }
+
+    @Test
+    fun `los numeros se teclean o se pegan como salgan`() {
+        assertEquals("1500.00", decimal("1,500.00"))
+        assertEquals("1500.50", decimal("1500,50"))
+        assertEquals("2.123456", decimal("2.1234567"))
+        assertEquals("12", decimal("a12"))
+    }
+
+    @Test
+    fun `facturan los mismos puestos que en la web`() {
+        fun con(rol: String, superAdmin: Boolean = false) =
+            SessionUser(id = 1, nombre = "Prueba", email = "prueba@demo.invalid", role = rol, department = "", token = "", roleKey = rol, isSuperAdmin = superAdmin)
+        listOf("ceo", "dir_admin", "contabilidad", "administrativo").forEach { assertTrue(it, PorRol.puedeFacturar(con(it))) }
+        listOf("rh", "coord_admin", "arquitecto", "tecnico").forEach { assertFalse(it, PorRol.puedeFacturar(con(it))) }
+        assertTrue(PorRol.puedeFacturar(con("rh", superAdmin = true)))
+        assertFalse(PorRol.puedeCrearSeriesDeFactura(con("administrativo")))
+        assertTrue(PorRol.puedeCrearSeriesDeFactura(con("contabilidad")))
+        assertFalse(PorRol.puedeFacturar(null))
+    }
+}

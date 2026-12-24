@@ -88,6 +88,7 @@ enum ModulosRules {
         deExtra(.gastos, familia: .dinero, variacion: 14, icono: "creditcard"),
         deExtra(.pagosEmpleados, familia: .dinero, variacion: -8, icono: "dollarsign.circle"),
         deExtra(.viaticos, familia: .dinero, variacion: -30, icono: "banknote"),
+        deExtra(.facturas, familia: .dinero, variacion: -19, icono: "doc.plaintext"),
         deExtra(.usuarios, familia: .plataforma, variacion: -30, icono: "person.crop.circle.badge.checkmark"),
         deExtra(.control, familia: .plataforma, variacion: 0, icono: "slider.horizontal.3", corta: "Control"),
     ]
@@ -439,6 +440,8 @@ enum ModulosRules {
             return "Pagos al personal"
         case .viaticos:
             return rol == .direccion ? "Aprueba y asigna viáticos" : "Pide y comprueba con tu ticket"
+        case .facturas:
+            return "Timbra, cobra y manda el PDF"
         case .control:
             return "Estado y avisos del sistema"
         case .reuniones:

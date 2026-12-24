@@ -1,4 +1,6 @@
 import type {
+  ConexionPac,
+  EstadoCfdiPac,
   IPacAdapter,
   PacCancelInput,
   PacCancelResult,
@@ -7,12 +9,35 @@ import type {
   PacStampResult,
 } from '../pac.types.js';
 
+function pdfDePrueba(renglones: string[]): Buffer {
+  const texto = renglones.map((r, i) => `BT /F1 18 Tf 60 ${720 - i * 30} Td (${r.replace(/[()\\]/g, '')}) Tj ET`).join('\n');
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${texto.length} >>\nstream\n${texto}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const posiciones = objetos.map((o, i) => {
+    const desde = pdf.length;
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return desde;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n`;
+  pdf += posiciones.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('');
+  pdf += `trailer << /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(pdf, 'latin1');
+}
+
 /**
  * Adapter mock — sin llamada externa, genera UUID estilo CFDI 4.0 y XML placeholder.
  * Útil en dev/staging cuando no hay credenciales reales de PAC.
  */
 export class MockPacAdapter implements IPacAdapter {
   readonly provider = 'mock' as const;
+  readonly reintentoSeguro = true;
 
   async stamp(input: PacStampInput): Promise<PacStampResult> {
     const uuid = this.generateUuid();
@@ -24,6 +49,7 @@ export class MockPacAdapter implements IPacAdapter {
       xml: this.buildXmlPlaceholder(input, uuid),
       pdfUrl: null,
       provider: 'mock',
+      pacDocumentId: `mock-${uuid}`,
     };
   }
 
@@ -46,7 +72,21 @@ export class MockPacAdapter implements IPacAdapter {
       xml: `<?xml version="1.0" encoding="UTF-8"?><cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" TipoDeComprobante="P" mock="true"><cfdi:Complemento><pago20:Pagos xmlns:pago20="http://www.sat.gob.mx/Pagos20"><pago20:Pago Monto="${input.payment.amount.toFixed(2)}"/></pago20:Pagos></cfdi:Complemento><tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="${uuid}" SelloCFD="MOCK_SELLO"/></cfdi:Comprobante>`,
       pdfUrl: null,
       provider: 'mock',
+      pacDocumentId: `mock-${uuid}`,
     };
+  }
+
+  /** PDF de una hoja que dice que es de prueba: sirve para ensayar la descarga y el envío. */
+  async downloadPdf(pacDocumentId: string): Promise<Buffer> {
+    return pdfDePrueba(['COMPROBANTE DE PRUEBA', 'SIN VALIDEZ FISCAL', pacDocumentId.replace(/^mock-/, 'UUID ')]);
+  }
+
+  async estadoCfdi(): Promise<EstadoCfdiPac> {
+    return 'vigente';
+  }
+
+  async conexion(): Promise<ConexionPac> {
+    return { estado: 'conectado', sucursales: [{ id: 'prueba', nombre: 'Pruebas', codigoPostal: null, series: ['A', 'P'] }] };
   }
 
   private generateUuid(): string {

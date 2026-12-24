@@ -4626,6 +4626,11 @@ model Invoice {
   substitutionUuid    String?            @db.VarChar(80)
   /// Id del CFDI en el PAC: Facturama lo pide para cancelar y para bajar el PDF.
   pacDocumentId       String?            @db.VarChar(80)
+  /// Se pidió cancelar y el cliente todavía no contesta: ante el SAT sigue vigente.
+  cancelRequestedAt   DateTime?
+  /// Último envío por correo (PDF y XML) al cliente.
+  emailSentAt         DateTime?
+  emailSentTo         String?            @db.VarChar(400)
   // ── end CFDI ──
   createdById         Int?
   companyId           Int
@@ -4831,7 +4836,7 @@ model InvoiceItem {
   iepsAmount          Decimal?               @db.Decimal(14, 2)
   isrRetRate          Decimal?               @db.Decimal(5, 2)
   isrRetAmount        Decimal?               @db.Decimal(14, 2)
-  ivaRetRate          Decimal?               @db.Decimal(5, 4)
+  ivaRetRate          Decimal?               @db.Decimal(7, 4)
   ivaRetAmount        Decimal?               @db.Decimal(14, 2)
   // ── end SAT ──
   purchaseOrderItemId Int?
@@ -4864,6 +4869,10 @@ model Payment {
   operationNumber String?         @db.VarChar(50)
   cfdiPaymentUuid String?         @db.VarChar(80) // UUID del complemento de pago
   pacDocumentId   String?         @db.VarChar(80) // Id del complemento en el PAC (para bajar su XML/PDF)
+  cfdiXml         String? // XML del complemento de pago
+  /// Complemento cancelado: libera `cfdiPaymentUuid` para volver a timbrarlo y deja el rastro del anterior.
+  cfdiCancelledAt   DateTime?
+  cfdiCancelledUuid String?       @db.VarChar(80)
   // ── end MX ──
   createdById     Int?
   companyId       Int

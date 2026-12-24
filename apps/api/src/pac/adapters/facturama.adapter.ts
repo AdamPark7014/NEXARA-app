@@ -1,6 +1,8 @@
 import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { cents } from '../cfdi-xml.builder.js';
 import type {
+  ConexionPac,
+  EstadoCfdiPac,
   IPacAdapter,
   PacCancelInput,
   PacCancelResult,
@@ -128,6 +130,14 @@ function pista(detalle: string): string {
   return `${/[.!?]$/.test(detalle.trim()) ? '' : '.'} ${encontradas.join(' ')}`;
 }
 
+function estadoDeFacturama(valor: unknown): EstadoCfdiPac {
+  const v = String(valor ?? '').toLowerCase();
+  if (v === 'canceled' || v === 'cancelled') return 'cancelado';
+  if (v.includes('pending')) return 'pendiente';
+  if (v === 'active') return 'vigente';
+  return 'desconocido';
+}
+
 /** Atributos del nodo TimbreFiscalDigital (no de otros nodos con `UUID`, como CfdiRelacionado). */
 function atributoTimbre(xml: string, nombre: string): string | null {
   const nodo = /<[^>]*TimbreFiscalDigital\b[^>]*>/.exec(xml)?.[0];
@@ -137,6 +147,7 @@ function atributoTimbre(xml: string, nombre: string): string | null {
 
 export class FacturamaAdapter implements IPacAdapter {
   readonly provider = 'facturama' as const;
+  readonly reintentoSeguro = true;
   private readonly logger = new Logger(FacturamaAdapter.name);
 
   constructor(
@@ -200,6 +211,59 @@ export class FacturamaAdapter implements IPacAdapter {
       return Buffer.from(String(archivo.Content), 'base64');
     } catch (err) {
       throw this.comoHttp(err, 'descarga del PDF');
+    }
+  }
+
+  async downloadXml(pacDocumentId: string): Promise<string> {
+    const xml = await this.descargarXml(pacDocumentId);
+    if (!xml) throw new ServiceUnavailableException('Facturama no entregó el XML de este CFDI. Reintenta en unos minutos.');
+    return xml;
+  }
+
+  async estadoCfdi(pacDocumentId: string): Promise<EstadoCfdiPac> {
+    try {
+      const cfdi = await this.llamar('GET', `/cfdi/${encodeURIComponent(pacDocumentId)}?type=issued`, undefined, 'consulta');
+      return estadoDeFacturama(cfdi?.Status);
+    } catch (err) {
+      throw this.comoHttp(err, 'consulta');
+    }
+  }
+
+  /** Solo consulta (`GET`): no gasta folios. */
+  async conexion(): Promise<ConexionPac> {
+    try {
+      const lista = await this.llamar('GET', '/BranchOffice', undefined, 'consulta de sucursales');
+      const sucursales = await Promise.all(
+        (Array.isArray(lista) ? lista : [])
+          .filter((s: any) => s?.Id)
+          .map(async (s: any) => {
+            const series = await this.llamar('GET', `/serie/${encodeURIComponent(s.Id)}`, undefined, 'consulta de series');
+            return {
+              id: String(s.Id),
+              nombre: String(s.Name || 'Sucursal'),
+              codigoPostal: s.Address?.ZipCode ? String(s.Address.ZipCode) : null,
+              series: (Array.isArray(series) ? series : []).map((x: any) => String(x?.Name ?? '')).filter(Boolean),
+            };
+          }),
+      );
+      return { estado: 'conectado', sucursales };
+    } catch (err) {
+      if (err instanceof FacturamaSinRespuesta) return { estado: 'sin_respuesta', sucursales: [] };
+      if (err instanceof ServiceUnavailableException) return { estado: 'credenciales', sucursales: [] };
+      throw err;
+    }
+  }
+
+  async crearSerie(sucursalId: string, serie: string, descripcion: string): Promise<void> {
+    try {
+      await this.llamar(
+        'POST',
+        `/serie/${encodeURIComponent(sucursalId)}`,
+        { IdBranchOffice: sucursalId, Name: serie, Description: descripcion.slice(0, 50) },
+        `alta de la serie ${serie}`,
+      );
+    } catch (err) {
+      throw this.comoHttp(err, `alta de la serie ${serie}`);
     }
   }
 
@@ -326,7 +390,15 @@ export class FacturamaAdapter implements IPacAdapter {
       AmountPaid: cents(d.amountPaid),
       ImpSaldoInsoluto: cents(d.remainingBalance),
       TaxObject: '02',
-      Taxes: [{ Name: 'IVA', Rate: tasa, Base: base, Total: seisDecimales(base * tasa), IsRetention: false }],
+      Taxes: d.impuestos?.length
+        ? d.impuestos.map((i) => ({
+            Name: i.nombre,
+            Rate: seisDecimales(i.tasa),
+            Base: seisDecimales(i.base),
+            Total: seisDecimales(i.importe),
+            IsRetention: i.retencion,
+          }))
+        : [{ Name: 'IVA', Rate: tasa, Base: base, Total: seisDecimales(base * tasa), IsRetention: false }],
     };
   }
 
@@ -464,8 +536,13 @@ export class FacturamaAdapter implements IPacAdapter {
   private async cancelar(input: PacCancelInput): Promise<PacCancelResult> {
     const id = input.pacDocumentId || (await this.buscarIdPorUuid(input));
     const actual = await this.llamar('GET', `/cfdi/${encodeURIComponent(id)}?type=issued`, undefined, 'consulta');
-    if (String(actual?.Status || '').toLowerCase() === 'canceled') {
+    const previo = estadoDeFacturama(actual?.Status);
+    if (previo === 'cancelado') {
       return { accepted: true, acuse: null, cancelledAt: new Date(), provider: 'facturama' };
+    }
+    // Ya hay una solicitud esperando al cliente: pedirla otra vez no la acelera y puede gastar otro folio.
+    if (previo === 'pendiente') {
+      return { accepted: false, pendiente: true, plazo: null, acuse: null, cancelledAt: new Date(), provider: 'facturama' };
     }
     const qs = new URLSearchParams({ type: 'issued', motive: input.cancelReason });
     // La doc avisa: mandar uuidReplacement (aunque vaya vacío) fuera del motivo 01 hace fallar la cancelación.
@@ -486,13 +563,15 @@ export class FacturamaAdapter implements IPacAdapter {
       };
     }
     if (estado === 'pending') {
-      // Se lanza en vez de devolver `accepted: false` para que el ERP no la marque cancelada:
-      // ante el SAT sigue vigente hasta que el cliente responda.
-      throw new BadRequestException(
-        `El SAT recibió la solicitud de cancelación del CFDI ${input.uuid}, pero el cliente tiene que aceptarla` +
-          `${r?.ExpirationDate ? ` (plazo: ${r.ExpirationDate})` : ''}. Mientras no responda la factura sigue vigente; ` +
-          'vuelve a cancelarla cuando responda para dejarla registrada.',
-      );
+      // Ante el SAT sigue vigente hasta que el cliente responda: el ERP la deja «en espera», no cancelada.
+      return {
+        accepted: false,
+        pendiente: true,
+        plazo: r?.ExpirationDate ? String(r.ExpirationDate) : null,
+        acuse: null,
+        cancelledAt: new Date(),
+        provider: 'facturama',
+      };
     }
     throw new BadRequestException(
       `Facturama no canceló el CFDI ${input.uuid}: ${r?.Message || r?.AcuseStatusDetails || 'sin detalle'}.`,

@@ -292,6 +292,9 @@ extension DemoStore {
         case "crm":
             let r = routeVentas(method: method, parts: parts, query: query, json: json)
             return reply(r.payload, status: r.status)
+        case "accounting":
+            // Facturación (`DemoFixtures+Facturas`); `accounting/dinero` se contesta antes.
+            return routeFacturas(method: method, parts: parts)
         case "supervision":
             let r = routeSupervision(method: method, parts: parts)
             return reply(r.payload, status: r.status)

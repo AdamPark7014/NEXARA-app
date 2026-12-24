@@ -83,7 +83,21 @@ export interface PacPaymentComplementInput {
     remainingBalance: number; // ImpSaldoInsoluto
     /** Tasa de IVA de la factura pagada, en porcentaje (16, 8, 0). Si falta se asume 16. */
     ivaRate?: number | null;
+    /**
+     * Impuestos de lo pagado, ya en proporción. Va cuando la factura mezcla tasas o lleva retenciones; sin él se
+     * calcula un solo traslado con `ivaRate`.
+     */
+    impuestos?: ImpuestoDocumentoPagado[];
   }>;
+}
+
+export interface ImpuestoDocumentoPagado {
+  nombre: 'IVA' | 'ISR';
+  /** Fracción (0.16), no porcentaje. */
+  tasa: number;
+  base: number;
+  importe: number;
+  retencion: boolean;
 }
 
 export interface PacStampResult {
@@ -120,10 +134,31 @@ export interface PacCancelInput {
 }
 
 export interface PacCancelResult {
+  /** `true` solo si ante el SAT ya quedó cancelado. */
   accepted: boolean;
+  /** El SAT recibió la solicitud y falta que el cliente la acepte: el CFDI sigue vigente. */
+  pendiente?: boolean;
+  /** Hasta cuándo puede contestar el cliente, como lo dice el PAC. */
+  plazo?: string | null;
   acuse?: string | null;
   cancelledAt: Date;
   provider: PacProvider;
+}
+
+/** Cómo está hoy un CFDI en el PAC. */
+export type EstadoCfdiPac = 'vigente' | 'cancelado' | 'pendiente' | 'desconocido';
+
+export interface SucursalPac {
+  id: string;
+  nombre: string;
+  codigoPostal: string | null;
+  series: string[];
+}
+
+/** Resultado de tocar la puerta del PAC sin gastar folios. */
+export interface ConexionPac {
+  estado: 'conectado' | 'credenciales' | 'sin_respuesta';
+  sucursales: SucursalPac[];
 }
 
 export interface IPacAdapter {
@@ -134,4 +169,17 @@ export interface IPacAdapter {
   stampPayment?(input: PacPaymentComplementInput): Promise<PacStampResult>;
   /** PDF del CFDI que generó el PAC, por su `pacDocumentId`. Opcional por adapter. */
   downloadPdf?(pacDocumentId: string): Promise<Buffer>;
+  /** XML del CFDI, por su `pacDocumentId`. Opcional por adapter. */
+  downloadXml?(pacDocumentId: string): Promise<string>;
+  /** Cómo está el CFDI en el PAC, sin cambiar nada. Opcional por adapter. */
+  estadoCfdi?(pacDocumentId: string): Promise<EstadoCfdiPac>;
+  /** ¿Contesta el PAC, y qué sucursales y series tiene? Opcional por adapter. */
+  conexion?(): Promise<ConexionPac>;
+  /** Da de alta una serie en una sucursal. Opcional por adapter. */
+  crearSerie?(sucursalId: string, serie: string, descripcion: string): Promise<void>;
+  /**
+   * Reintentar no duplica: antes de timbrar busca un CFDI vigente con la misma serie y folio. Solo así se puede
+   * retomar una factura que se quedó en «timbrando».
+   */
+  readonly reintentoSeguro?: boolean;
 }

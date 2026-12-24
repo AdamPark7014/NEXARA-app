@@ -12,7 +12,6 @@ import {
   Alert,
   Badge,
   Button,
-  ButtonLink,
   Card,
   CardHead,
   Checkbox,
@@ -36,16 +35,25 @@ import { toast } from "@/components/Toast";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import Modal from "@/components/ui/Modal";
 import { formatApiError } from "@/lib/erp-api";
-import { saveBlob, todayStamp } from "@/components/finance/download";
+import { todayStamp } from "@/components/finance/download";
 import {
   COMMERCIAL_LABEL,
   CopyableRef,
   Dot,
+  estadoComercial,
   fiscalState,
   FootNote,
   NoticeStack,
   type Notice,
 } from "../_parts";
+import {
+  bajarArchivo,
+  EnviarModal,
+  facturasFetch,
+  NotaCreditoModal,
+  textoDeTimbrado,
+  useConexionTimbrado,
+} from "../_entrega";
 import s from "./ficha.module.css";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
 
@@ -67,6 +75,7 @@ interface PaymentRecord {
   reference?: string;
   notes?: string;
   cfdiPaymentUuid?: string | null;
+  cfdiCancelledUuid?: string | null;
 }
 
 interface InvoiceDetail {
@@ -81,8 +90,15 @@ interface InvoiceDetail {
   cfdiUuid?: string | null;
   satPaymentMethod?: string | null;
   isCancelled?: boolean;
-  cfdiRelationType?: string | null;
-  pdfUrl?: string | null;
+  esNotaCredito?: boolean;
+  vencida?: boolean;
+  tieneXml?: boolean;
+  tienePdf?: boolean;
+  timbradoAtorado?: boolean;
+  correoSugerido?: string | null;
+  cancelRequestedAt?: string | null;
+  emailSentAt?: string | null;
+  emailSentTo?: string | null;
   receptorName?: string | null;
   receptorRfc?: string | null;
   emisorName?: string | null;
@@ -148,7 +164,14 @@ export default function InvoiceDetailPage() {
   const [invoice, setInvoice] = useState<InvoiceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pacInfo, setPacInfo] = useState<{ provider?: string; configured?: boolean; productionWarning?: string | null; env?: string; csd?: { configured?: boolean } } | null>(null);
+  const puedeCrearSeries = user?.isSuperAdmin || ["ceo", "super_admin", "dir_admin", "contabilidad"].includes(user?.roleKey ?? "");
+  const { conexion, aviso: avisoTimbrado, bloqueado: pacBloqueado } = useConexionTimbrado(token, Boolean(puedeCrearSeries));
+  const [envio, setEnvio] = useState<{ path: string; titulo: string; correo: string } | null>(null);
+  const [showNota, setShowNota] = useState(false);
+  const [revisando, setRevisando] = useState(false);
+  const [timbrandoPago, setTimbrandoPago] = useState<number | null>(null);
+  /** A qué le aplica el modal de cancelar: la factura o el complemento de un pago. */
+  const [pagoACancelar, setPagoACancelar] = useState<number | null>(null);
   const [showPayment, setShowPayment] = useState(false);
   const [payForm, setPayForm] = useState({
     amount: "",
@@ -192,23 +215,22 @@ export default function InvoiceDetailPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    if (!token) return;
-    void apiFetch("accounting/invoices/pac-info", token)
-      .then((data) => setPacInfo(data))
-      .catch(() => setPacInfo(null));
-  }, [token]);
+  const bajar = (tipo: "pdf" | "xml") => bajarArchivo(`${id}/${tipo}`, `${invoice?.invoiceNumber ?? id}.${tipo}`, token, `el ${tipo.toUpperCase()}`);
 
-  const downloadXml = async () => {
-    if (!token || !id) return;
+  /** ¿Ya contestó el cliente la cancelación? */
+  const revisarCancelacion = async () => {
+    if (revisando) return;
+    setRevisando(true);
     try {
-      const res = await fetch(buildApiUrl(`accounting/invoices/${id}/xml`), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(await res.text().catch(() => `HTTP ${res.status}`));
-      saveBlob(await res.blob(), `${invoice?.invoiceNumber ?? id}.xml`);
+      const r = await facturasFetch(`${id}/cancel/refresh`, token, { method: "POST" });
+      if (r.resultado === "cancelada") toast.success("El cliente aceptó: la factura quedó cancelada");
+      else if (r.resultado === "rechazada") toast.warning("El cliente rechazó la cancelación: la factura sigue vigente");
+      else toast.info("El cliente todavía no contesta");
+      void load();
     } catch (e) {
-      toast.error(formatApiError(e, "No se pudo descargar el XML"));
+      toast.error(formatApiError(e, "No se pudo revisar la cancelación"));
+    } finally {
+      setRevisando(false);
     }
   };
 
@@ -291,36 +313,38 @@ export default function InvoiceDetailPage() {
     setCancelErr(null);
     setCancelling(true);
     try {
-      await apiFetch(`accounting/invoices/${id}/cancel`, token, {
-        method: "PATCH",
-        body: JSON.stringify({
-          cancelReason,
-          substitutionUuid: cancelReason === "01" ? substitutionUuid.trim() : undefined,
-        }),
+      const cuerpo = JSON.stringify({
+        cancelReason,
+        substitutionUuid: cancelReason === "01" ? substitutionUuid.trim() : undefined,
       });
-      toast.success("Factura cancelada ante el SAT");
+      if (pagoACancelar) {
+        await facturasFetch(`payments/${pagoACancelar}/cancel-complement`, token, { method: "PATCH", body: cuerpo });
+        toast.success("Complemento cancelado. El pago sigue registrado y le puedes timbrar otro.");
+      } else {
+        const r = await facturasFetch(`${id}/cancel`, token, { method: "PATCH", body: cuerpo });
+        if (r?.cancelacionPendiente) toast.info("Solicitud enviada: falta que el cliente la acepte. La factura sigue vigente.");
+        else toast.success("Factura cancelada ante el SAT");
+      }
       setShowCancel(false);
       void load();
     } catch (e) {
-      const msg = formatApiError(e, "No se pudo cancelar la factura");
+      const msg = formatApiError(e, pagoACancelar ? "No se pudo cancelar el complemento" : "No se pudo cancelar la factura");
       setCancelErr(msg);
       toast.error(msg);
     } finally { setCancelling(false); }
   };
 
-  const createCreditNote = async () => {
-    if (!token || !id) return;
-    try {
-      const nc = await apiFetch(`accounting/invoices/${id}/credit-note`, token, { method: "POST", body: JSON.stringify({}) });
-      toast.success(`Nota de crédito ${nc.invoiceNumber} creada en borrador`);
-      router.push(conRegreso(`/erp/invoicing/${nc.id}`, `/erp/invoicing/${id}`));
-    } catch (e) {
-      toast.error(formatApiError(e, "No se pudo crear la nota de crédito"));
-    }
+  const abrirCancelar = (pago: number | null) => {
+    setPagoACancelar(pago);
+    setCancelReason("02");
+    setSubstitutionUuid("");
+    setCancelErr(null);
+    setShowCancel(true);
   };
 
   const stampComplement = async (paymentId: number) => {
-    if (!token) return;
+    if (!token || timbrandoPago) return;
+    setTimbrandoPago(paymentId);
     setActionError(null);
     try {
       const data = await apiFetch(`accounting/invoices/payments/${paymentId}/stamp-complement`, token, { method: "POST" });
@@ -330,6 +354,8 @@ export default function InvoiceDetailPage() {
       const msg = formatApiError(e, "Error al timbrar complemento");
       setActionError(msg);
       toast.error(msg);
+    } finally {
+      setTimbrandoPago(null);
     }
   };
 
@@ -366,7 +392,7 @@ export default function InvoiceDetailPage() {
 
   const pendingAmount = useMemo(() => {
     if (!invoice) return 0;
-    return Math.max(0, invoice.totalAmount - (invoice.paidAmount ?? 0));
+    return Math.max(0, Math.round((Number(invoice.totalAmount) - Number(invoice.paidAmount ?? 0)) * 100) / 100);
   }, [invoice]);
 
   const needsThreeWay =
@@ -428,8 +454,10 @@ export default function InvoiceDetailPage() {
     }));
   };
 
-  const canPay = canEdit && invoice.status !== "PAID" && invoice.status !== "CANCELLED";
-  const canStamp = canEdit && invoice.status === "DRAFT" && !invoice.cfdiUuid;
+  const esNota = Boolean(invoice.esNotaCredito);
+  const comercial = estadoComercial(invoice);
+  const canPay = canEdit && !esNota && pendingAmount > 0 && !["PAID", "CANCELLED", "CREDITED", "STAMPING"].includes(invoice.status);
+  const canStamp = canEdit && isIncome && !invoice.cfdiUuid && (invoice.status === "DRAFT" || Boolean(invoice.timbradoAtorado));
   const botonPago = canPay ? (
     <Button
       variant={canStamp ? "secondary" : "primary"}
@@ -441,15 +469,14 @@ export default function InvoiceDetailPage() {
     </Button>
   ) : null;
   // Sin servicio de timbrado conectado el botón no se ofrece como si fuera a funcionar (07-11).
-  const pacBloqueado = Boolean(pacInfo && (pacInfo.configured === false || pacInfo.productionWarning));
   const botonTimbrar = canStamp ? (
     <Button
       variant="primary"
       onClick={() => void stampInvoice()}
       disabled={stamping || pacBloqueado}
-      title={pacBloqueado ? "Todavía no se puede timbrar: falta conectar el servicio de timbrado." : undefined}
+      title={pacBloqueado ? conexion?.mensaje ?? undefined : undefined}
     >
-      {stamping ? "Timbrando…" : "Timbrar CFDI"}
+      {stamping ? "Timbrando…" : invoice.timbradoAtorado ? "Retomar timbrado" : "Timbrar CFDI"}
     </Button>
   ) : null;
 
@@ -469,12 +496,20 @@ export default function InvoiceDetailPage() {
       onDismiss: () => setError(null),
     });
   }
-  if (pacInfo?.productionWarning) {
+  if (avisoTimbrado && canStamp) notices.push(avisoTimbrado);
+  if (invoice.timbradoAtorado) {
     notices.push({
-      id: "pac-prod",
-      level: "critical",
-      text: pacInfo.productionWarning,
-      action: { label: "Configuración", href: "/erp/settings" },
+      id: "atorado",
+      level: "warning",
+      text: "El timbrado se quedó a medias. Al retomarlo se busca primero si ya se emitió, así que no se duplica.",
+    });
+  }
+  if (invoice.cancelRequestedAt && !invoice.isCancelled) {
+    notices.push({
+      id: "cancelacion",
+      level: "warning",
+      text: `Se pidió cancelar el ${formatoFechaLocal(invoice.cancelRequestedAt, { day: "numeric", month: "long" })} y el cliente todavía no acepta. La factura sigue vigente.`,
+      action: canEdit ? { label: "Revisar respuesta", busy: revisando, onClick: () => void revisarCancelacion() } : undefined,
     });
   }
   if (needsThreeWay) {
@@ -524,8 +559,8 @@ export default function InvoiceDetailPage() {
           meta={
             <>
               <Badge dot tone={fiscal.tone} title={fiscal.title}>{fiscal.label}</Badge>
-              <Badge dot tone={STATUS_TONE[invoice.status] ?? "neutral"}>
-                {COMMERCIAL_LABEL[invoice.status] ?? invoice.status}
+              <Badge dot tone={STATUS_TONE[comercial] ?? "neutral"}>
+                {COMMERCIAL_LABEL[comercial] ?? comercial}
               </Badge>
             </>
           }
@@ -540,10 +575,11 @@ export default function InvoiceDetailPage() {
           <Stat
             label="Total"
             value={<Money value={invoice.totalAmount} />}
-            hint={isIncome ? "por cobrar al cliente" : "por pagar al proveedor"}
+            hint={esNota ? "a favor del cliente" : isIncome ? "por cobrar al cliente" : "por pagar al proveedor"}
             icon={<ReceiptLongOutlinedIcon />}
             iconTone="neutral"
           />
+          {!esNota && (<>
           <Stat
             label="Pagado"
             value={<Money value={invoice.paidAmount ?? 0} />}
@@ -557,17 +593,18 @@ export default function InvoiceDetailPage() {
             value={<Money value={pendingAmount} />}
             hint={
               pendingAmount > 0
-                ? invoice.status === "OVERDUE"
+                ? invoice.vencida
                   ? "fuera de plazo"
                   : invoice.dueDate
                     ? `vence ${formatoFechaLocal(invoice.dueDate, { day: "numeric", month: "short" })}`
                     : "saldo abierto"
                 : "sin saldo"
             }
-            tone={pendingAmount > 0 && invoice.status === "OVERDUE" ? "danger" : pendingAmount > 0 ? "warning" : "default"}
+            tone={pendingAmount > 0 && invoice.vencida ? "danger" : pendingAmount > 0 ? "warning" : "default"}
             icon={<PendingActionsOutlinedIcon />}
             iconTone="neutral"
           />
+          </>)}
         </StatRow>
 
         {/* Lo facturado. */}
@@ -621,8 +658,22 @@ export default function InvoiceDetailPage() {
                   <span className={s.pagoFecha}>{formatoFechaLocal(p.paymentDate, { day: "numeric", month: "short" })}</span>
                   <span className={s.pagoMonto}><Money value={p.amount} /></span>
                   <div className={s.pagoAccion}>
-                    {canEdit && invoice.satPaymentMethod === "PPD" && invoice.cfdiUuid && !p.cfdiPaymentUuid ? (
-                      <Button size="sm" variant="secondary" onClick={() => void stampComplement(p.id)}>Timbrar comp.</Button>
+                    {canEdit && isIncome && invoice.satPaymentMethod === "PPD" && invoice.cfdiUuid && !invoice.isCancelled && !p.cfdiPaymentUuid ? (
+                      <Button size="sm" variant="secondary" disabled={pacBloqueado || timbrandoPago === p.id} onClick={() => void stampComplement(p.id)}>
+                        {timbrandoPago === p.id ? "Timbrando…" : "Timbrar comp."}
+                      </Button>
+                    ) : null}
+                    {p.cfdiPaymentUuid ? (
+                      <>
+                        <Button size="sm" variant="ghost" onClick={() => void bajarArchivo(`payments/${p.id}/pdf`, `complemento-${invoice.invoiceNumber}-${p.id}.pdf`, token, "el PDF")}>PDF</Button>
+                        <Button size="sm" variant="ghost" onClick={() => void bajarArchivo(`payments/${p.id}/xml`, `complemento-${invoice.invoiceNumber}-${p.id}.xml`, token, "el XML")}>XML</Button>
+                        {canEdit ? (
+                          <>
+                            <Button size="sm" variant="ghost" onClick={() => setEnvio({ path: `payments/${p.id}/send`, titulo: "Enviar complemento de pago", correo: invoice.correoSugerido ?? "" })}>Enviar</Button>
+                            <Button size="sm" variant="ghost" onClick={() => abrirCancelar(p.id)}>Cancelar</Button>
+                          </>
+                        ) : null}
+                      </>
                     ) : null}
                   </div>
                 </li>
@@ -637,22 +688,27 @@ export default function InvoiceDetailPage() {
             title="CFDI"
             actions={
               <>
-                {invoice.cfdiUuid && (
-                  <Button size="sm" variant="ghost" onClick={() => void downloadXml()}>XML</Button>
+                {canEdit && isIncome && invoice.cfdiUuid && !invoice.isCancelled && (
+                  <Button size="sm" onClick={() => setEnvio({ path: `${id}/send`, titulo: `Enviar ${invoice.invoiceNumber}`, correo: invoice.correoSugerido ?? "" })}>
+                    Enviar por correo
+                  </Button>
                 )}
-                {invoice.cfdiUuid && invoice.pdfUrl && (
-                  <ButtonLink size="sm" variant="ghost" href={invoice.pdfUrl} target="_blank" rel="noopener noreferrer">PDF</ButtonLink>
+                {invoice.tienePdf && (
+                  <Button size="sm" variant="ghost" onClick={() => void bajar("pdf")}>PDF</Button>
+                )}
+                {invoice.tieneXml && (
+                  <Button size="sm" variant="ghost" onClick={() => void bajar("xml")}>XML</Button>
                 )}
                 {invoice.cfdiUuid && (
                   <Button size="sm" variant="ghost" onClick={() => void checkSatStatus()} disabled={checkingSat}>
                     {checkingSat ? "Consultando…" : "Estatus SAT"}
                   </Button>
                 )}
-                {canEdit && invoice.cfdiUuid && !invoice.isCancelled && invoice.cfdiRelationType !== "01" && (
-                  <Button size="sm" variant="ghost" onClick={() => void createCreditNote()}>Nota de crédito</Button>
+                {canEdit && isIncome && invoice.cfdiUuid && !invoice.isCancelled && !esNota && invoice.status !== "CREDITED" && (
+                  <Button size="sm" variant="ghost" onClick={() => setShowNota(true)}>Nota de crédito</Button>
                 )}
-                {canEdit && invoice.cfdiUuid && !invoice.isCancelled && (
-                  <Button size="sm" onClick={() => { setCancelErr(null); setShowCancel(true); }}>Cancelar CFDI</Button>
+                {canEdit && isIncome && invoice.cfdiUuid && !invoice.isCancelled && !invoice.cancelRequestedAt && (
+                  <Button size="sm" variant="ghost" onClick={() => abrirCancelar(null)}>Cancelar CFDI</Button>
                 )}
               </>
             }
@@ -684,6 +740,14 @@ export default function InvoiceDetailPage() {
                 </dd>
               </div>
             )}
+            {invoice.emailSentAt && (
+              <div className={`${s.dato} ${s.datoAncho}`}>
+                <dt>Enviada por correo</dt>
+                <dd className={s.datoSec}>
+                  {formatoFechaLocal(invoice.emailSentAt, { day: "numeric", month: "long", year: "numeric" })} a {invoice.emailSentTo}
+                </dd>
+              </div>
+            )}
             {invoice.description && lines.length > 0 && (
               <div className={`${s.dato} ${s.datoAncho}`}>
                 <dt>Concepto</dt>
@@ -694,13 +758,9 @@ export default function InvoiceDetailPage() {
         </Card>
 
         {/* Metadatos de configuración, al final y en gris. */}
-        {pacInfo && (
+        {conexion && (
           <FootNote>
-            {/* En palabras de quien factura, no «PAC MOCK» (capataz 19-12). */}
-                <span>{pacInfo.provider === "mock" ? "Timbrado de prueba: las facturas no son fiscales" : `Timbra con ${pacInfo.provider ? pacInfo.provider[0].toUpperCase() + pacInfo.provider.slice(1) : "—"}`}</span>
-            <Dot />
-            <span>{pacInfo.configured ? "conectado" : "sin conectar"}</span>
-            {pacInfo.env ? (<><Dot /><span>{/^prod/i.test(pacInfo.env) ? "producción" : /sandbox|test|dev/i.test(pacInfo.env) ? "pruebas" : pacInfo.env}</span></>) : null}
+            <span>{textoDeTimbrado(conexion)}</span>
             {invoice.satPaymentMethod === "PPD" ? (<><Dot /><span>PPD: complemento por cada pago</span></>) : null}
           </FootNote>
         )}
@@ -709,7 +769,7 @@ export default function InvoiceDetailPage() {
       <Modal
         open={showCancel}
         onClose={() => setShowCancel(false)}
-        title="Cancelar CFDI ante el SAT"
+        title={pagoACancelar ? "Cancelar complemento ante el SAT" : "Cancelar CFDI ante el SAT"}
         footer={
           <>
             <Button size="sm" variant="ghost" onClick={() => setShowCancel(false)}>Cerrar</Button>
@@ -750,7 +810,9 @@ export default function InvoiceDetailPage() {
           )}
         </FieldGrid>
         <p className={s.aviso}>
-          La cancelación se envía al SAT y no se puede deshacer.
+          {pagoACancelar
+            ? "Se cancela solo el complemento: el pago sigue registrado y le puedes timbrar otro."
+            : "La cancelación se envía al SAT y no se puede deshacer. En algunos casos el cliente tiene que aceptarla; mientras, la factura sigue vigente."}
         </p>
         {cancelErr && (
           <div className={s.errorModal}>
@@ -812,6 +874,14 @@ export default function InvoiceDetailPage() {
           </div>
         )}
       </Modal>
+
+      <EnviarModal destino={envio} token={token} onClose={() => setEnvio(null)} onEnviado={() => void load()} />
+      <NotaCreditoModal
+        factura={showNota ? { id: invoice.id, folio: invoice.invoiceNumber } : null}
+        token={token}
+        onClose={() => setShowNota(false)}
+        onCreada={(nc) => router.push(conRegreso(`/erp/invoicing/${nc}`, `/erp/invoicing/${id}`))}
+      />
 
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
     </>
