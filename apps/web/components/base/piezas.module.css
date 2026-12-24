@@ -127,6 +127,12 @@
   min-width: 0;
 }
 
+/* Una tabla sin marco al final de la tarjeta sigue sus esquinas; si no, el último renglón las tapa en cuadro. */
+.card > [data-flush="true"]:last-child {
+  border-bottom-right-radius: calc(var(--ui-card-radius, 16px) - 1px);
+  border-bottom-left-radius: calc(var(--ui-card-radius, 16px) - 1px);
+}
+
 .cardPad {
   padding: var(--ui-card-pad, 20px);
 }

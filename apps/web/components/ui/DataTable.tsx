@@ -92,11 +92,14 @@ type Props<T> = {
   /** Alto máximo si esta tabla debe tener scroll propio; sin él, se desplaza la página. */
   maxHeight?: number | string;
   className?: string;
-  /** Acciones por fila (columna final); visibles al pasar el mouse o con foco, siempre en táctil. */
+  /** Acciones por fila (columna final), siempre a la vista. */
   rowActions?: (row: T) => ReactNode;
   /** Encabezado (solo lector de pantalla) de la columna de acciones. */
   rowActionsLabel?: string;
-  /** Acciones siempre a la vista, sin pasar el mouse: para las que deciden algo (autorizar, rechazar). */
+  /**
+   * Por omisión las acciones se ven siempre: escondidas hasta pasar el mouse, la gente creía que no tenía el botón.
+   * `false` las deja solo al pasar el mouse o con foco (en táctil se ven igual).
+   */
   rowActionsAlwaysVisible?: boolean;
   /** Casilla por fila y en la cabecera. Controlado: `selectedKeys` + `onSelectionChange`. */
   selectable?: boolean;
@@ -156,7 +159,7 @@ export default function DataTable<T>({
   className,
   rowActions,
   rowActionsLabel = "Acciones",
-  rowActionsAlwaysVisible = false,
+  rowActionsAlwaysVisible = true,
   selectable = false,
   selectedKeys,
   onSelectionChange,

@@ -9,7 +9,8 @@ import s from "./cotizaciones.module.css";
  * Panel flotante que cuelga de un botón: menú de acciones («⋯» de una fila) o panel de filtros.
  *
  * Va en el `<body>` con posición fija, así la tarjeta con `overflow` de la tabla no lo recorta. Se cierra con
- * Esc (y devuelve el foco al botón), con un clic fuera y al desplazarse o cambiar el tamaño de la ventana.
+ * Esc (y devuelve el foco al botón) y con un clic fuera. Al desplazarse sigue a su botón, y se cierra si este sale
+ * de la pantalla: cerrarse con cualquier movimiento lo hacía parpadear si se tocaba con la página aún en marcha.
  * Con `rol="menu"` las flechas ↑ ↓ recorren las opciones.
  */
 export function Desplegable({
@@ -44,9 +45,9 @@ export function Desplegable({
     if (devolverFoco) botonRef.current?.focus();
   }, []);
 
-  // Se coloca al abrir, ya con el tamaño real del panel: bajo el botón, o encima si abajo no cabe.
-  useLayoutEffect(() => {
-    if (!abierto || !botonRef.current || !panelRef.current) return;
+  // Con el tamaño real del panel: bajo el botón, o encima si abajo no cabe.
+  const colocar = useCallback(() => {
+    if (!botonRef.current || !panelRef.current) return;
     const b = botonRef.current.getBoundingClientRect();
     const p = panelRef.current.getBoundingClientRect();
     const margen = 8;
@@ -55,7 +56,11 @@ export function Desplegable({
     let top = b.bottom + 6;
     if (top + p.height > window.innerHeight - margen && b.top - p.height - 6 > margen) top = b.top - p.height - 6;
     setPosicion({ top, left });
-  }, [abierto, alinear]);
+  }, [alinear]);
+
+  useLayoutEffect(() => {
+    if (abierto) colocar();
+  }, [abierto, colocar]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -77,7 +82,13 @@ export function Desplegable({
         items[siguiente]!.focus();
       }
     };
-    const alMover = () => cerrar();
+    const alMover = (e: Event) => {
+      // El desplazamiento de dentro del propio panel no lo mueve.
+      if (e.target instanceof Node && panelRef.current?.contains(e.target)) return;
+      const b = botonRef.current?.getBoundingClientRect();
+      if (!b || b.bottom < 0 || b.top > window.innerHeight) cerrar();
+      else colocar();
+    };
     document.addEventListener("pointerdown", alPulsar);
     document.addEventListener("keydown", alTeclear);
     window.addEventListener("resize", alMover);
@@ -88,7 +99,7 @@ export function Desplegable({
       window.removeEventListener("resize", alMover);
       window.removeEventListener("scroll", alMover, true);
     };
-  }, [abierto, cerrar, rol]);
+  }, [abierto, cerrar, colocar, rol]);
 
   // Al abrir un menú, el foco va a la primera opción.
   useEffect(() => {
