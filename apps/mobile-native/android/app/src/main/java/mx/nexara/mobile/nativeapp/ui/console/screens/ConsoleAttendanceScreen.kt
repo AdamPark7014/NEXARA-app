@@ -170,6 +170,8 @@ data class AttendancePersona(
     /** Id de la última entrada y salida del día: con ellos «Corregir» cambia la hora, quita o deshace (20-12-2026). */
     val entradaId: Long? = null,
     val salidaId: Long? = null,
+    /** Uniforme en la foto de entrada: sí, no o sin revisar (null). */
+    val uniformeOk: Boolean? = null,
 )
 
 data class AttendanceUiState(
@@ -285,6 +287,7 @@ internal fun mapPersonas(
             salidaIso = salida?.timestamp,
             entradaId = entrada?.id,
             salidaId = salida?.id,
+            uniformeOk = entrada?.uniformeOk,
             fotoEntrada = fotoEntrada,
             fotoSalida = fotoSalida,
             mapaEntrada = mapaUrl(
@@ -439,6 +442,18 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         withContext(Dispatchers.IO) {
             repo.justificarFalta(userId = userId, fecha = fecha, motivo = FaltasJustificadas.motivoLimpio(motivo))
         }
+        refresh(initial = false)
+    }
+
+    /** El día vuelve a «Sin entrada». Lanza el error del servidor para que el diálogo lo muestre. */
+    suspend fun quitarJustificacion(id: Long) {
+        withContext(Dispatchers.IO) { repo.quitarJustificacion(id) }
+        refresh(initial = false)
+    }
+
+    /** Uniforme de la foto de entrada; [ok] null lo deja sin revisar. */
+    suspend fun marcarUniforme(entradaId: Long, ok: Boolean?) {
+        withContext(Dispatchers.IO) { repo.marcarUniforme(entradaId, ok) }
         refresh(initial = false)
     }
 
@@ -965,6 +980,7 @@ private fun EquipoTab(
     var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
     /** Persona a la que Christian le está justificando la falta. */
     var justificando by remember { mutableStateOf<AttendancePersona?>(null) }
+    var quitandoFalta by remember { mutableStateOf<AttendancePersona?>(null) }
     /** Fila abierta: el detalle se ve a petición, para que la lista siga siendo lista. */
     var expandida by rememberSaveable { mutableStateOf<Long?>(null) }
     // «Corregir» (poner/cambiar/deshacer/quitar una checada): qué puede hacer quien mira lo dice la API; la hoja la abre cada fila.
@@ -1162,6 +1178,14 @@ private fun EquipoTab(
                                     yoId = yoId,
                                     // Solo Christian, en un día sin entrada que no sea futuro.
                                     onJustificar = if (puedeJustificarseA(persona)) ({ justificando = persona }) else null,
+                                    onQuitarJustificacion = if (vm.puedeJustificar && persona.justificacion?.id != null) {
+                                        { quitandoFalta = persona }
+                                    } else {
+                                        null
+                                    },
+                                    uniforme = persona.entradaId?.takeIf { persona.userId != yoId }?.let { entradaId ->
+                                        { UniformeControl(persona.uniformeOk, entradaId) { ok -> vm.marcarUniforme(entradaId, ok) } }
+                                    },
                                     onCorregir = if (hayCorreccion) ({ corrigiendoId = persona.userId }) else null,
                                     bitacoraDia = if (expandida == persona.userId) {
                                         {
@@ -1201,6 +1225,18 @@ private fun EquipoTab(
                 },
             )
         }
+    }
+
+    quitandoFalta?.let { persona ->
+        QuitarJustificacionDialog(
+            nombre = persona.nombre,
+            dia = etiquetaDia(state.fecha, esHoy),
+            onDismiss = { quitandoFalta = null },
+            onConfirm = {
+                persona.justificacion?.id?.let { vm.quitarJustificacion(it) }
+                quitandoFalta = null
+            },
+        )
     }
 
     justificando?.let { persona ->
@@ -1594,6 +1630,10 @@ internal fun PersonaRow(
     yoId: Long? = null,
     /** «Corregir» (poner, cambiar, deshacer o quitar una checada): solo si la API le da alguna opción a quien mira (20-12-2026). */
     onCorregir: (() -> Unit)? = null,
+    /** «Quitar justificación» del día (los mismos que justifican). */
+    onQuitarJustificacion: (() -> Unit)? = null,
+    /** «Uniforme: sí / no» junto a la foto de entrada; null = no se ofrece. */
+    uniforme: (@Composable () -> Unit)? = null,
     /** «Cambios de este día» de la persona; solo se pasa con la fila abierta. */
     bitacoraDia: (@Composable () -> Unit)? = null,
 ) {
@@ -1702,13 +1742,16 @@ internal fun PersonaRow(
                     }
                 }
 
-                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null || onCorregir != null) {
+                uniforme?.invoke()
+
+                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null || onQuitarJustificacion != null || onCorregir != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         persona.mapaEntrada?.let { url -> AccionTexto("Mapa de entrada", NxColors.BrandDark) { onAbrir(url) } }
                         persona.mapaSalida?.let { url -> AccionTexto("Mapa de salida", NxColors.BrandDark) { onAbrir(url) } }
                         onJustificar?.let { justificar ->
                             AccionTexto("Justificar falta", AttendanceEstado.JUSTIFICADA.tono(), onClick = justificar)
                         }
+                        onQuitarJustificacion?.let { quitar -> AccionTexto("Quitar justificación", NxColors.DangerText, onClick = quitar) }
                         onCorregir?.let { corregir ->
                             AccionTexto("Corregir", NxColors.BrandDark, onClick = corregir)
                         }

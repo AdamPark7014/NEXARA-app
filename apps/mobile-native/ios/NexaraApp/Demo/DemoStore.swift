@@ -96,6 +96,8 @@ final class DemoStore: @unchecked Sendable {
     var stockAltas: [String: DemoJSON] = [:]
     /// Mínimo cambiado en la sesión, por id de existencia.
     var stockMinimos: [Int: Double] = [:]
+    /// Uniforme revisado por id de entrada (`attendance/:id/uniforme`); sin llave = sin revisar.
+    var uniformes: [Int: Bool] = [:]
     /// Código de barras ligado en la sesión → id de la semilla.
     var stockCodigos: [String: Int] = [:]
     var prestamosHerramienta: [Int: String] = [:]
@@ -175,6 +177,7 @@ final class DemoStore: @unchecked Sendable {
         stockAjustes = [:]
         stockAltas = [:]
         stockMinimos = [:]
+        uniformes = [:]
         stockCodigos = [:]
         prestamosHerramienta = [:]
         messages = [:]

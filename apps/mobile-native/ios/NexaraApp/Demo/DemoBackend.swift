@@ -706,8 +706,12 @@ extension DemoStore {
             let tipo = (json["type"] as? String ?? "entrada").lowercased()
             return reply(dj(["message": tipo == "salida" ? "Salida registrada" : "Entrada registrada"]))
         }
-        guard Int(sub) != nil else { return nil }
+        guard let id = Int(sub) else { return nil }
         switch (method, tercera) {
+        case ("PATCH", "uniforme"):
+            let ok = json["ok"] as? Bool
+            uniformes[id] = ok
+            return reply(dj(["message": ok == nil ? "Uniforme sin revisar" : ok == true ? "Con uniforme" : "Sin uniforme"]))
         case ("PATCH", "correccion"):
             return reply(dj(["message": "Checada corregida"]))
         case ("POST", "deshacer-salida"):

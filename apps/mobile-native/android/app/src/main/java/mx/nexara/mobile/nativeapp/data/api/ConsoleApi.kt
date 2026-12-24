@@ -436,6 +436,8 @@ data class AttendanceEventDto(
     val correcciones: List<AttendanceCorreccionDto>? = null,
     /** Id de la checada: con él se corrige, se deshace o se quita (la API del equipo lo manda; `history` propio, no siempre). */
     val id: Long? = null,
+    /** Uniforme en la foto de entrada: sí, no o sin revisar (null). */
+    val uniformeOk: Boolean? = null,
 )
 
 /** Corrección de una checada (solo dirección y RH): antes → después, con motivo. */
@@ -764,6 +766,14 @@ interface ConsoleApi {
     /** Justificar la falta de un día sin checada. Solo Christian; no crea checadas. */
     @POST("attendance/justificaciones")
     suspend fun justificarFalta(@Body body: JustificarFaltaRequest): okhttp3.ResponseBody
+
+    /** El día vuelve a «Sin entrada». Los mismos que justifican. */
+    @retrofit2.http.DELETE("attendance/justificaciones/{id}")
+    suspend fun quitarJustificacion(@Path("id") id: Long): okhttp3.ResponseBody
+
+    /** `{ ok: true | false | null }`: cuerpo a mano porque Moshi omite los nulos y aquí null es «sin revisar». */
+    @retrofit2.http.PATCH("attendance/{id}/uniforme")
+    suspend fun marcarUniforme(@Path("id") attendanceId: Long, @Body body: okhttp3.RequestBody): okhttp3.ResponseBody
 
     /** Qué correcciones de asistencia puede hacer quien pregunta (web y apps enseñan solo esos botones). */
     @GET("attendance/correccion/permisos")

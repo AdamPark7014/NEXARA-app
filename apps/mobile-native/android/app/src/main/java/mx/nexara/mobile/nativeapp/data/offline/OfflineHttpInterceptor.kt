@@ -281,7 +281,7 @@ class OfflineHttpInterceptor(
          * «hecho» de algo que el servidor puede rechazar horas después, con la nómina de por medio. «Deshacer la salida» ya va
          * por `/deshacer`.
          */
-        private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada))/?$""")
+        private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada|uniforme))/?$""")
 
         /**
          * Decidir lo de «Lo que me toca decidir» de la bandeja de Aprobaciones (Adam, 20-12-2026): autorizar o rechazar un gasto

@@ -55,6 +55,8 @@ struct AttendancePunch: Hashable, Identifiable {
     let cierreAutomatico: Bool
     let accuracyM: Double?
     let correcciones: [AttendanceCorreccion]
+    /// Uniforme en la foto de entrada: sí, no o sin revisar (`nil`).
+    let uniformeOk: Bool?
 
     var id: String { "\(type)-\(timestamp)" }
     var isEntry: Bool { type.lowercased().hasPrefix("entrada") }
@@ -100,6 +102,7 @@ struct AttendancePunch: Hashable, Identifiable {
         cierreAutomatico = Self.flag(raw["cierreAutomatico"])
         accuracyM = StockParse.dbl(raw["accuracyM"])
         correcciones = AttendanceCorreccion.list(raw["correcciones"])
+        uniformeOk = raw["uniformeOk"] as? Bool
     }
 }
 
@@ -340,6 +343,27 @@ final class AsistenciasRepository {
             "attendance/justificaciones",
             body: Body(userId: userId, fecha: fecha, motivo: motivo)
         )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// El día vuelve a «Sin entrada». Los mismos que justifican.
+    func quitarJustificacion(id: Int) async throws {
+        try await CoreRepository.requireOnline()
+        try await api.delete("attendance/justificaciones/\(id)")
+    }
+
+    /// Uniforme de la foto de entrada; `nil` = otra vez sin revisar (viaja como `null`, que `Encodable` omitiría solo).
+    func marcarUniforme(entradaId: Int, ok: Bool?) async throws {
+        struct Body: Encodable {
+            let ok: Bool?
+            enum CodingKeys: String, CodingKey { case ok }
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                try c.encode(ok, forKey: .ok)
+            }
+        }
+        try await CoreRepository.requireOnline()
+        let data = try await api.patchJSON("attendance/\(entradaId)/uniforme", body: Body(ok: ok), soloEnLinea: true)
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 

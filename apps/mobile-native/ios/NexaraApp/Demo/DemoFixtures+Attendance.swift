@@ -43,7 +43,10 @@ extension DemoStore {
             "timestamp": DemoClock.iso(time),
             "deviceInfo": DemoStore.deviceInfo,
         ])
-        if let id { json["id"] = id }
+        if let id {
+            json["id"] = id
+            if type == "entrada", let ok = uniformes[id] { json["uniformeOk"] = ok }
+        }
         if !photo.isEmpty { json["photoUrl"] = photo }
         if type == "entrada" {
             json["entryLatitude"] = lat

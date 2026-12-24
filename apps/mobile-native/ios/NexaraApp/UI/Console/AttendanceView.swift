@@ -424,6 +424,28 @@ final class AttendanceVM: ObservableObject {
         }
     }
 
+    /// Quita una justificación puesta por error y recarga. Devuelve el error legible o `nil`.
+    func quitarJustificacion(id: Int) async -> String? {
+        do {
+            try await AsistenciasRepository.shared.quitarJustificacion(id: id)
+            await loadTeam(initial: false)
+            return nil
+        } catch {
+            return error.toUserMessage(fallback: "No se pudo quitar la justificación")
+        }
+    }
+
+    /// Uniforme de la foto de entrada (`nil` = sin revisar) y recarga. Devuelve el error legible o `nil`.
+    func marcarUniforme(entradaId: Int, ok: Bool?) async -> String? {
+        do {
+            try await AsistenciasRepository.shared.marcarUniforme(entradaId: entradaId, ok: ok)
+            await loadTeam(initial: false)
+            return nil
+        } catch {
+            return error.toUserMessage(fallback: "No se pudo guardar el uniforme")
+        }
+    }
+
     /// GPS del equipo y mi trayecto del día (solo dirección).
     func loadTrajectory() async {
         guard canSeeTrajectory else { return }

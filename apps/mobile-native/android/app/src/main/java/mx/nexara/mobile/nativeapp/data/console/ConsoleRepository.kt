@@ -290,6 +290,12 @@ class ConsoleRepository(context: Context) {
         api.justificarFalta(JustificarFaltaRequest(userId = userId, fecha = fecha, motivo = motivo.trim())).close()
     }
 
+    suspend fun quitarJustificacion(id: Long) = api.quitarJustificacion(id).close()
+
+    /** [ok] null = otra vez sin revisar. */
+    suspend fun marcarUniforme(attendanceId: Long, ok: Boolean?) =
+        api.marcarUniforme(attendanceId, "{\"ok\":$ok}".toRequestBody("application/json".toMediaType())).close()
+
     /**
      * Checada (contrato A): la hora que vale es la del servidor, así que ya no
      * se manda `timestamp`. `capturedAt` viaja como referencia y solo se usa

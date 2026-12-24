@@ -23,6 +23,8 @@ struct AsistenciasEquipoTab: View {
     @State private var justificando: AttendanceJustifyTarget?
     /// «Corregir»: poner o cambiar una checada, deshacer una salida o quitar una entrada (Adam, 20-12-2026).
     @State private var corrigiendo: CorreccionPedida?
+    @State private var quitandoFalta: QuitarFaltaPedida?
+    @State private var errorFalta: String?
 
     /// La salida cerrada por accidente, una hora mal puesta… de hoy o de los seis días anteriores.
     private var corregirMiJornada: some View {
@@ -69,6 +71,27 @@ struct AsistenciasEquipoTab: View {
             ) { motivo in
                 await vm.justifyAbsence(userId: target.userId, motivo: motivo)
             }
+        }
+        .alert(
+            "¿Quitar la justificación?",
+            isPresented: Binding(get: { quitandoFalta != nil }, set: { if !$0 { quitandoFalta = nil } }),
+            presenting: quitandoFalta
+        ) { pedida in
+            Button("Quitar", role: .destructive) {
+                Task { errorFalta = await vm.quitarJustificacion(id: pedida.id) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: { pedida in
+            Text("\(pedida.nombre) · \(Self.minuscula(AttendanceClock.etiquetaDia(vm.dateString, esHoy: vm.isToday))). El día vuelve a «Sin entrada».")
+        }
+        .alert(
+            "No se pudo quitar",
+            isPresented: Binding(get: { errorFalta != nil }, set: { if !$0 { errorFalta = nil } }),
+            presenting: errorFalta
+        ) { _ in
+            Button("Entendido", role: .cancel) {}
+        } message: { texto in
+            Text(texto)
         }
         .sheet(item: $corrigiendo) { pedida in
             CorreccionAsistenciaSheet(
@@ -157,6 +180,8 @@ struct AsistenciasEquipoTab: View {
                         },
                         onPhoto: onPhoto,
                         onJustificar: justificar(row),
+                        onQuitarJustificacion: quitarJustificacion(row),
+                        marcarUniforme: uniforme(row),
                         fecha: vm.dateString,
                         versionBitacora: vm.versionBitacora,
                         onCorregir: corregir(row)
@@ -178,6 +203,18 @@ struct AsistenciasEquipoTab: View {
         ) && row.estado == .ausente
         guard ofrece else { return nil }
         return { justificando = AttendanceJustifyTarget(userId: row.member.userId, nombre: row.member.displayName) }
+    }
+
+    /// «Quitar justificación»: los mismos que justifican, en un día ya justificado.
+    private func quitarJustificacion(_ row: AttendanceDayRow) -> (() -> Void)? {
+        guard vm.canJustifyAbsence, let id = row.justification?.id else { return nil }
+        return { quitandoFalta = QuitarFaltaPedida(id: id, nombre: row.member.displayName) }
+    }
+
+    /// Uniforme de la foto de entrada: de los demás, nunca el propio. Quién más puede lo decide el servidor.
+    private func uniforme(_ row: AttendanceDayRow) -> ((Bool?) async -> String?)? {
+        guard !row.isMe, let id = row.entryPunch?.serverId else { return nil }
+        return { ok in await vm.marcarUniforme(entradaId: id, ok: ok) }
     }
 
     /// «Corregir»: solo si el API le deja a quien mira alguna acción que tenga sentido para esta persona y este día
@@ -211,6 +248,10 @@ private struct PersonaRow: View {
     let onToggle: () -> Void
     let onPhoto: (CorePhotoItem) -> Void
     let onJustificar: (() -> Void)?
+    /// «Quitar justificación» del día (`nil` = no se ofrece).
+    let onQuitarJustificacion: (() -> Void)?
+    /// Uniforme de la foto de entrada; devuelve el error legible (`nil` = no se ofrece).
+    let marcarUniforme: ((Bool?) async -> String?)?
     /// Día que se ve (`AAAA-MM-DD`): «Cambios de este día» lo pide.
     let fecha: String
     /// Cambia tras cada corrección: la ficha abierta vuelve a leer «Cambios de este día».
@@ -353,6 +394,11 @@ private struct PersonaRow: View {
                 }
             }
 
+            if let marcarUniforme {
+                UniformeControl(valor: row.entryPunch?.uniformeOk, marcar: marcarUniforme)
+                    .id(row.entryPunch?.serverId)
+            }
+
             acciones
         }
         // «Cambios de este día»: se lee al abrir la ficha y otra vez si cambia el día, lo checado o tras una corrección.
@@ -444,6 +490,9 @@ private struct PersonaRow: View {
             }
             if let onJustificar {
                 botonContorno("Justificar falta", action: onJustificar)
+            }
+            if let onQuitarJustificacion {
+                botonContorno("Quitar justificación", action: onQuitarJustificacion)
             }
             NavigationLink {
                 TeamMemberDetailView(userId: row.member.userId, nombre: row.member.displayName)

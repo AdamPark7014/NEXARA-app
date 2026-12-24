@@ -288,7 +288,8 @@ final class ApiClient {
         // salida); encoladas llegarían horas después sobre una jornada que ya cambió y nadie vería el rechazo.
         if path == "attendance/registro-asistido" { return true }
         if path.hasPrefix("attendance/"),
-           path.hasSuffix("/correccion") || path.hasSuffix("/deshacer-salida") || path.hasSuffix("/quitar-entrada") {
+           path.hasSuffix("/correccion") || path.hasSuffix("/deshacer-salida") || path.hasSuffix("/quitar-entrada")
+            || path.hasSuffix("/uniforme") {
             return true
         }
         // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió (24-12-2026).
