@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 04:47 México (24-12 10:47 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Documentos en las dos apps como la pantalla nueva de la web.**
+  - Al tocar un documento se lee su hoja y de ahí salen Editar, PDF, Emitir, «Otro igual», borrar y «Corregir». Los botones vienen de `acceso` (`GET documentos/:id`); con un servidor anterior se usa la regla de antes.
+  - Lista: «Míos» y cada destino con cuántos hay (`GET documentos/resumen`), y «Ver más antiguos» en vez de cortarse a 100 sin decirlo.
+  - iPhone: ya se edita un borrador y se ve la vista previa antes de guardar; antes mandaba a la web. Salir con cambios pregunta primero.
+  - Android: emitir desde el editor guarda antes lo escrito.
+  - Verificado: reglas de Android 7/7 y de iPhone 7/7, tipos de Android sin errores nuevos. Los tipos de SwiftUI los revisa la CI. No se probó contra producción ni en un teléfono real.
+  - Plataformas: Web no aplica (la hizo «Construir las maquetas aprobadas») · API no aplica · Android hecho · iOS hecho, falta su compilación en CI.
 - **24-12-2026 04:42 México (24-12 10:42 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Viáticos y gastos: asignar a varias personas, facturar tickets y quitar un gasto desde el teléfono.**
   - Asignar viático: el mismo importe a una o varias personas (hasta 50) en una sola captura, con periodo, actividades y vehículo en «Más datos», y la cuenta total escrita antes de mandar. Usa `POST viatics/assign/lote`, como la web, y se puede deshacer.
   - «Por facturar» lee la lista completa (`GET gestion-viaticos/por-facturar`) y ya no solo los que vencen hoy. La contadora sube el XML, el PDF o los dos, o lo marca como no facturable (con confirmación); la gestora la ve sin botones.

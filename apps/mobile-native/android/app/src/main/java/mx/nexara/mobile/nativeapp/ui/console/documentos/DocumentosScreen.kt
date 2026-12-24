@@ -49,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.DocumentoFilaDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenDocumentosDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.DocumentosRepository
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
@@ -56,6 +57,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionRules
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.OpcionesMandarA
+import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Cuales
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Datos
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Destino
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Estado
@@ -80,15 +82,15 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
-/** Id de «Nuevo documento» en el editor (los reales son > 0). */
+/** Id de «Nuevo documento» (los reales son > 0). */
 private const val NUEVO = -1L
 
 private val ALTURA_TOQUE = 48.dp
 
 /**
  * Documentos (`/erp/documentos`): cartas, oficios e informes con la portada de las cotizaciones. Lista con
- * pestañas por destino, estado y búsqueda; el editor guarda borradores, arma la vista previa en PDF y emite.
- * Emitido ya no se cambia: se ve y se comparte el PDF.
+ * pestañas por destino, estado y búsqueda; al tocar uno se lee su hoja ([FichaDocumento]) y de ahí se edita, se emite
+ * o se hace otro igual.
  */
 @Composable
 fun DocumentosScreen() {
@@ -100,6 +102,11 @@ fun DocumentosScreen() {
     var buscar by rememberSaveable { mutableStateOf("") }
     var buscarYa by rememberSaveable { mutableStateOf("") }
     var abierto by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editando by rememberSaveable { mutableStateOf(false) }
+    /** «Hacer otro igual»: de cuál se copia. */
+    var copiaDe by rememberSaveable { mutableStateOf<Long?>(null) }
+    var limite by rememberSaveable { mutableIntStateOf(DocumentosRules.DE_UN_JALON) }
+    var resumen by remember { mutableStateOf<ResumenDocumentosDto?>(null) }
     var recarga by remember { mutableIntStateOf(0) }
 
     var filas by remember { mutableStateOf<List<DocumentoFilaDto>?>(null) }
@@ -110,12 +117,13 @@ fun DocumentosScreen() {
         delay(250)
         buscarYa = buscar
     }
-    val destino = DocumentosRules.PESTANAS[pestana]
-    LaunchedEffect(pestana, estado, buscarYa, recarga) {
+    val cuales = Cuales.entries[pestana]
+    LaunchedEffect(estado, buscarYa, recarga) { resumen = repo.resumen(estado.clave, buscarYa) }
+    LaunchedEffect(pestana, estado, buscarYa, limite, recarga) {
         cargando = true
         error = null
         try {
-            filas = repo.listar(destino?.clave, estado.clave, buscarYa)
+            filas = repo.listar(cuales.destino?.clave, estado.clave, buscarYa, mios = cuales == Cuales.MIOS, limite = limite)
         } catch (e: Exception) {
             error = e.toUserMessage("No se pudieron cargar los documentos")
         } finally {
@@ -124,27 +132,54 @@ fun DocumentosScreen() {
     }
 
     abierto?.let { id ->
-        EditorDocumento(
-            repo = repo,
-            id = id.takeIf { it > 0 },
-            onCerrar = { cambio ->
-                abierto = null
-                if (cambio) recarga++
-            },
-            onAbrir = { nuevo -> abierto = nuevo; recarga++ },
-        )
+        if (id > 0 && !editando) {
+            FichaDocumento(
+                repo = repo,
+                id = id,
+                onVolver = { abierto = null },
+                onEditar = { editando = true },
+                onOtroIgual = {
+                    copiaDe = id
+                    abierto = NUEVO
+                },
+                onCambio = { recarga++ },
+            )
+        } else {
+            EditorDocumento(
+                repo = repo,
+                id = id.takeIf { it > 0 },
+                copiaDe = copiaDe,
+                onCerrar = { cambio ->
+                    // De uno que ya existe se vuelve a su hoja; de una copia, a la de donde salió.
+                    if (id < 0) abierto = copiaDe
+                    copiaDe = null
+                    editando = false
+                    if (cambio) recarga++
+                },
+                onAbrir = { nuevo ->
+                    copiaDe = null
+                    editando = false
+                    abierto = nuevo
+                    recarga++
+                },
+            )
+        }
         return
     }
 
-    val hayFiltro = destino != null || estado != Estado.TODOS || buscarYa.isNotBlank()
+    val hayFiltro = cuales != Cuales.TODOS || estado != Estado.TODOS || buscarYa.isNotBlank()
     NxScreenScaffold(
         isRefreshing = cargando && filas != null,
         onRefresh = { recarga++ },
         cabeceraFija = {
             NxTabs(
-                options = DocumentosRules.PESTANAS.map(DocumentosRules::etiquetaPestana),
+                options = Cuales.entries.map { it.etiqueta },
                 selectedIndex = pestana,
-                onSelect = { pestana = it },
+                onSelect = {
+                    pestana = it
+                    limite = DocumentosRules.DE_UN_JALON
+                },
+                conteos = Cuales.entries.map { DocumentosRules.conteo(it, resumen) },
             )
             Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar folio, asunto o destinatario")
@@ -178,6 +213,9 @@ fun DocumentosScreen() {
                 else -> {
                     if (error != null) item(key = "error") { NxErrorBlock(error!!, onRetry = { recarga++ }) }
                     items(lista, key = { it.id }) { f -> FilaDocumento(f, onClick = { abierto = f.id }) }
+                    if (lista.size >= limite) {
+                        item(key = "mas") { NxSecondaryButton(text = "Ver más antiguos", loading = cargando, onClick = { limite += DocumentosRules.OTROS }) }
+                    }
                 }
             }
         }
@@ -225,13 +263,14 @@ private fun FilaDocumento(f: DocumentoFilaDto, onClick: () -> Unit) {
 }
 
 /**
- * Ficha y editor de un documento. [id] null = nuevo. [onCerrar] dice si algo cambió para recargar la lista;
- * [onAbrir] pasa al documento recién creado.
+ * Editor de un borrador. [id] null = nuevo, en blanco o copiado de [copiaDe]. [onCerrar] dice si algo cambió para
+ * recargar; [onAbrir] pasa a la hoja del recién creado o emitido.
  */
 @Composable
 private fun EditorDocumento(
     repo: DocumentosRepository,
     id: Long?,
+    copiaDe: Long?,
     onCerrar: (Boolean) -> Unit,
     onAbrir: (Long) -> Unit,
 ) {
@@ -241,7 +280,7 @@ private fun EditorDocumento(
 
     var ficha by remember(id) { mutableStateOf<DocumentoFilaDto?>(null) }
     var datos by remember(id) { mutableStateOf(Datos()) }
-    var cargando by remember(id) { mutableStateOf(id != null) }
+    var cargando by remember(id) { mutableStateOf(id != null || copiaDe != null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var aviso by remember(id) { mutableStateOf<String?>(null) }
     var cambios by remember(id) { mutableStateOf(false) }
@@ -257,14 +296,14 @@ private fun EditorDocumento(
         opciones = DestinoCotizacionRules.opcionesMandarA(repo.opciones(), repo.opcionesServicio())
     }
     LaunchedEffect(id, recarga) {
-        if (id == null) return@LaunchedEffect
+        val leer = id ?: copiaDe ?: return@LaunchedEffect
         cargando = true
         error = null
         try {
-            val f = repo.uno(id)
-            ficha = f
+            val f = repo.uno(leer)
+            if (id != null) ficha = f
             datos = DocumentosRules.desde(f)
-            cambios = false
+            cambios = id == null
         } catch (e: Exception) {
             error = e.toUserMessage("No se pudo abrir el documento")
         } finally {
@@ -275,7 +314,7 @@ private fun EditorDocumento(
     val emitido = DocumentosRules.emitido(ficha)
     val editable = DocumentosRules.puedeEditar(ficha, sesion?.id, sesion?.isSuperAdmin == true)
     val falta = DocumentosRules.falta(datos)
-    val salir = { if (cambios && editable) confirmar = "salir" else onCerrar(huboCambio) }
+    val salir: () -> Unit = { if (cambios && editable) confirmar = "salir" else onCerrar(huboCambio) }
     BackHandler(onBack = salir)
 
     fun accion(nombre: String, bloque: suspend () -> Unit) {
@@ -289,7 +328,6 @@ private fun EditorDocumento(
                 error = e.toUserMessage(
                     when (nombre) {
                         "emitir" -> "No se pudo emitir"
-                        "borrar" -> "No se pudo eliminar"
                         "pdf" -> "No se pudo armar el PDF"
                         else -> "No se pudo guardar"
                     },
@@ -302,7 +340,7 @@ private fun EditorDocumento(
 
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = salir) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a Documentos") }
+            IconButton(onClick = salir) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
             Column(Modifier.weight(1f)) {
                 Text(
                     when {
@@ -335,7 +373,8 @@ private fun EditorDocumento(
             error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
 
             if (!editable) {
-                FichaSoloLectura(ficha!!, emitido)
+                HojaDocumento(ficha!!)
+                Text(DocumentosRules.pista(ficha!!, false), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             } else {
                 NxSectionTitle(title = "Tipo")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -401,16 +440,7 @@ private fun EditorDocumento(
             Modifier.fillMaxWidth().background(NxColors.Card).padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!editable) {
-                if (emitido) {
-                    NxPrimaryButton(
-                        text = "Ver PDF",
-                        icon = Icons.Outlined.PictureAsPdf,
-                        loading = ocupado == "pdf",
-                        onClick = { accion("pdf") { pdf = repo.pdf(ficha!!.id, ficha?.folio) } },
-                    )
-                }
-            } else {
+            if (editable) {
                 NxPrimaryButton(
                     text = if (id == null) "Guardar borrador" else "Guardar cambios",
                     enabled = falta == null && (cambios || id == null) && ocupado == null,
@@ -441,17 +471,11 @@ private fun EditorDocumento(
                     if (id != null) {
                         NxSecondaryButton(
                             text = "Emitir",
-                            // Emite lo guardado: primero se guardan los cambios.
-                            enabled = falta == null && !cambios && ocupado == null,
+                            enabled = falta == null && ocupado == null,
                             loading = ocupado == "emitir",
                             onClick = { confirmar = "emitir" },
                             modifier = Modifier.weight(1f),
                         )
-                    }
-                }
-                if (id != null) {
-                    TextButton(onClick = { confirmar = "borrar" }, enabled = ocupado == null, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("Eliminar borrador", color = NxColors.DangerText)
                     }
                 }
             }
@@ -485,7 +509,6 @@ private fun EditorDocumento(
                 Text(
                     when (que) {
                         "emitir" -> "¿Emitir el documento?"
-                        "borrar" -> "¿Eliminar este borrador?"
                         else -> "¿Salir sin guardar?"
                     },
                 )
@@ -493,8 +516,7 @@ private fun EditorDocumento(
             text = {
                 Text(
                     when (que) {
-                        "emitir" -> "Al emitirlo ya no se puede editar."
-                        "borrar" -> "Se borra y no se puede recuperar."
+                        "emitir" -> DocumentosRules.AL_EMITIR
                         else -> "Los cambios que no guardaste se pierden."
                     },
                 )
@@ -504,14 +526,14 @@ private fun EditorDocumento(
                     confirmar = null
                     when (que) {
                         "emitir" -> accion("emitir") {
+                            // Emite lo escrito: primero se guarda lo que falte.
+                            if (cambios) {
+                                repo.guardar(id!!, datos.aBody())
+                                cambios = false
+                                huboCambio = true
+                            }
                             repo.emitir(id!!)
-                            huboCambio = true
-                            aviso = "Documento emitido."
-                            recarga++
-                        }
-                        "borrar" -> accion("borrar") {
-                            repo.eliminar(id!!)
-                            onCerrar(true)
+                            onAbrir(id)
                         }
                         else -> onCerrar(huboCambio)
                     }
@@ -519,7 +541,6 @@ private fun EditorDocumento(
                     Text(
                         when (que) {
                             "emitir" -> "Emitir"
-                            "borrar" -> "Eliminar"
                             else -> "Salir"
                         },
                         color = if (que == "emitir") NxColors.BrandDark else NxColors.DangerText,
@@ -528,35 +549,6 @@ private fun EditorDocumento(
             },
             dismissButton = { TextButton(onClick = { confirmar = null }) { Text("Cancelar") } },
         )
-    }
-}
-
-@Composable
-private fun FichaSoloLectura(f: DocumentoFilaDto, emitido: Boolean) {
-    NxCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Dato("Tipo", Tipo.de(f.tipo).nombre)
-            Dato("Asunto", f.titulo.orEmpty())
-            Dato("Va ligado a", "${Destino.de(f.destino).nombre} · ${DocumentosRules.ligaDe(f)}")
-            f.destinatario?.takeIf { it.isNotBlank() }?.let { Dato("Para", it) }
-            f.atencion?.takeIf { it.isNotBlank() }?.let { Dato("Atención", it) }
-            f.autor?.nombre?.let { Dato("Lo hizo", it) }
-            Dato(if (emitido) "Emitido" else "Última edición", DocumentosRules.fechaDe(f))
-        }
-    }
-    if (!f.cuerpo.isNullOrBlank()) {
-        NxCard { Text(f.cuerpo, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate) }
-    }
-    if (!emitido) {
-        Text("Solo quien lo hizo puede cambiar este borrador.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-    }
-}
-
-@Composable
-private fun Dato(etiqueta: String, valor: String) {
-    Column {
-        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-        Text(valor, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
     }
 }
 

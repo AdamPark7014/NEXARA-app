@@ -13,7 +13,7 @@ import retrofit2.http.Streaming
 /**
  * Documentos (`apps/api/src/documentos`, paquete E): cartas, oficios, informes y constancias con la portada de las
  * cotizaciones. Cada uno va ligado a un proyecto, a un cliente de servicio, a un cliente final o queda interno.
- * Espejo web: `apps/web/lib/documentos-api.ts`. La API decide quién edita (solo su autor, y solo en borrador).
+ * Espejo web: `apps/web/lib/documentos-api.ts`. La API decide quién edita y lo dice en `acceso`.
  */
 interface DocumentosApi {
     @GET("documentos")
@@ -21,7 +21,13 @@ interface DocumentosApi {
         @Query("destino") destino: String? = null,
         @Query("estado") estado: String? = null,
         @Query("buscar") buscar: String? = null,
+        @Query("mios") mios: String? = null,
+        @Query("limite") limite: Int? = null,
     ): List<DocumentoFilaDto>
+
+    /** Cuántos hay de cada uno con el mismo estado y la misma búsqueda. */
+    @GET("documentos/resumen")
+    suspend fun resumen(@Query("estado") estado: String? = null, @Query("buscar") buscar: String? = null): ResumenDocumentosDto
 
     @GET("documentos/{id}")
     suspend fun uno(@Path("id") id: Long): DocumentoFilaDto
@@ -84,7 +90,18 @@ data class DocumentoFilaDto(
     val servicioTicketId: Long? = null,
     val createdById: Long? = null,
     val servicio: String? = null,
+    val acceso: AccesoDocumentoDto? = null,
 )
+
+/** Lo que la API le deja hacer con este documento a quien lo abre: de aquí salen los botones. */
+data class AccesoDocumentoDto(
+    val editar: Boolean? = null,
+    val emitir: Boolean? = null,
+    val eliminar: Boolean? = null,
+    val corregir: Boolean? = null,
+)
+
+data class ResumenDocumentosDto(val todos: Int? = null, val mios: Int? = null, val destinos: Map<String, Int>? = null)
 
 data class DocumentoDatosBody(
     val tipo: String,

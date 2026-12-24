@@ -1,8 +1,11 @@
 package mx.nexara.mobile.nativeapp.ui.console.documentos
 
+import mx.nexara.mobile.nativeapp.data.api.AccesoDocumentoDto
 import mx.nexara.mobile.nativeapp.data.api.DocumentoFilaDto
 import mx.nexara.mobile.nativeapp.data.api.DocumentoProyectoDto
 import mx.nexara.mobile.nativeapp.data.api.OpcionNombreDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenDocumentosDto
+import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Cuales
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Datos
 import mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosRules.Destino
 import org.junit.Assert.assertEquals
@@ -62,5 +65,31 @@ class DocumentosRulesTest {
         val ficha = DocumentosRules.desde(borrador.copy(titulo = "Oficio", tipo = "OFICIO", destino = "OPERATIVO", clienteFinal = OpcionNombreDto(3, "BUAP")))
         assertEquals(DocumentosRules.Tipo.OFICIO, ficha.tipo)
         assertEquals(3L to "BUAP", ficha.clienteFinal)
+    }
+
+    @Test
+    fun losBotonesSalenDeLoQueDiceLaApi() {
+        val ajeno = DocumentoFilaDto(id = 1, estado = "BORRADOR", createdById = 9, acceso = AccesoDocumentoDto(editar = true))
+        assertTrue(DocumentosRules.puedeEditar(ajeno, 4, false))
+        assertFalse(DocumentosRules.puedeEditar(ajeno.copy(acceso = AccesoDocumentoDto(editar = false)), 9, true))
+        assertTrue(DocumentosRules.pista(ajeno, false).startsWith("Es un borrador de otra persona"))
+        assertTrue(DocumentosRules.pista(ajeno, true).startsWith("Mientras es borrador"))
+    }
+
+    @Test
+    fun leeElCuerpoComoElPdf() {
+        val b = DocumentosRules.bloques("## Alcance\nSe revisaron\nlas cámaras.\n\n- Una\n• Dos\nFin")
+        assertEquals(
+            listOf("TITULO:Alcance", "PARRAFO:Se revisaron las cámaras.", "VINETA:Una", "VINETA:Dos", "PARRAFO:Fin"),
+            b.map { "${it.tipo}:${it.texto}" },
+        )
+        assertTrue(DocumentosRules.bloques(null).isEmpty())
+    }
+
+    @Test
+    fun cadaPestanaDiceCuantosHay() {
+        val r = ResumenDocumentosDto(todos = 5, mios = 2, destinos = mapOf("PROYECTO" to 3))
+        assertEquals(listOf(5, 2, 3, null), listOf(Cuales.TODOS, Cuales.MIOS, Cuales.PROYECTO, Cuales.INTERNO).map { DocumentosRules.conteo(it, r) })
+        assertNull(DocumentosRules.conteo(Cuales.TODOS, null))
     }
 }

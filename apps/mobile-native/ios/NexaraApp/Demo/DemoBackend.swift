@@ -1048,7 +1048,7 @@ extension DemoStore {
             var viatico = makeViatico(
                 id: nextViaticoId,
                 userId: persona,
-                estatus: "Asignado",
+                estatus: "Aprobado",
                 categoria: json["categoria"] as? String ?? "OTROS",
                 motivo: json["motivo"] as? String ?? "",
                 solicitado: monto,

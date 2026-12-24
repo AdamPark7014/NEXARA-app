@@ -2,8 +2,8 @@ import PDFKit
 import SwiftUI
 
 // Documentos (reestructura 12.3; web `/erp/documentos`, `lib/documentos-api.ts`): cartas, oficios, informes y
-// constancias con la portada de las cotizaciones. En el teléfono: la lista, su PDF, un alta sencilla y emitir. La API
-// decide quién entra (el mismo público que cotiza) y valida todo; aquí solo se guía.
+// constancias con la portada de las cotizaciones. En el teléfono: la lista, la hoja para leer, su PDF, escribir o corregir
+// un borrador, emitirlo y hacer otro igual. La API decide quién entra y qué puede hacer cada quien (`acceso`).
 
 // MARK: - Modelo
 
@@ -23,13 +23,22 @@ struct DocumentoFila: Decodable, Identifiable, Equatable, Hashable {
     var autor: String?
     var cuerpo: String?
     var atencion: String?
+    var puesto: String?
+    var proyectoId: Int?
+    var clienteFinalId: Int?
+    var servicioClienteId: Int?
+    var servicioTicketId: Int?
+    /// Solo en la ficha.
+    var acceso: AccesoDocumento?
 
     private enum CodingKeys: String, CodingKey {
         case id, folio, tipo, titulo, destinatario, estado, destino, updatedAt, emitidoAt, proyecto, clienteFinal,
-             servicio, autor, cuerpo, atencion
+             servicio, autor, cuerpo, atencion, servicioClienteId, servicioTicketId, acceso
     }
 
     private struct Ref: Decodable {
+        let id: Int?
+        let puesto: String?
         let title: String?
         let nombre: String?
     }
@@ -45,15 +54,38 @@ struct DocumentoFila: Decodable, Identifiable, Equatable, Hashable {
         destino = (try? c.decodeIfPresent(String.self, forKey: .destino)) ?? "INTERNO"
         updatedAt = try? c.decodeIfPresent(String.self, forKey: .updatedAt)
         emitidoAt = try? c.decodeIfPresent(String.self, forKey: .emitidoAt)
-        proyecto = (try? c.decodeIfPresent(Ref.self, forKey: .proyecto))?.title
-        clienteFinal = (try? c.decodeIfPresent(Ref.self, forKey: .clienteFinal))?.nombre
+        let suProyecto = try? c.decodeIfPresent(Ref.self, forKey: .proyecto)
+        proyecto = suProyecto?.title
+        proyectoId = suProyecto?.id
+        let suCliente = try? c.decodeIfPresent(Ref.self, forKey: .clienteFinal)
+        clienteFinal = suCliente?.nombre
+        clienteFinalId = suCliente?.id
         servicio = try? c.decodeIfPresent(String.self, forKey: .servicio)
-        autor = (try? c.decodeIfPresent(Ref.self, forKey: .autor))?.nombre
+        let suAutor = try? c.decodeIfPresent(Ref.self, forKey: .autor)
+        autor = suAutor?.nombre
+        puesto = suAutor?.puesto
+        servicioClienteId = try? c.decodeIfPresent(Int.self, forKey: .servicioClienteId)
+        servicioTicketId = try? c.decodeIfPresent(Int.self, forKey: .servicioTicketId)
+        acceso = try? c.decodeIfPresent(AccesoDocumento.self, forKey: .acceso)
         cuerpo = try? c.decodeIfPresent(String.self, forKey: .cuerpo)
         atencion = try? c.decodeIfPresent(String.self, forKey: .atencion)
     }
 
     var emitido: Bool { estado == "EMITIDO" }
+}
+
+/// Lo que la API le deja hacer con este documento a quien lo abre: de aquí salen los botones.
+struct AccesoDocumento: Decodable, Equatable, Hashable {
+    var editar: Bool?
+    var emitir: Bool?
+    var eliminar: Bool?
+    var corregir: Bool?
+}
+
+struct ResumenDocumentos: Decodable, Equatable {
+    var todos: Int?
+    var mios: Int?
+    var destinos: [String: Int]?
 }
 
 struct DocumentoDatos: Encodable, Equatable {
@@ -90,6 +122,106 @@ enum DocumentosRules {
         }
     }
 
+    /// Pestañas de la lista. «Míos» también trae lo que Nexi le dejó ahí a esta persona.
+    enum Cuales: String, CaseIterable {
+        case todos, mios
+        case proyecto = "PROYECTO"
+        case servicio = "SERVICIO"
+        case operativo = "OPERATIVO"
+        case interno = "INTERNO"
+
+        var etiqueta: String {
+            switch self {
+            case .todos: return "Todos"
+            case .mios: return "Míos"
+            case .proyecto: return "Proyectos"
+            case .servicio: return "Servicios"
+            case .operativo: return "Clientes finales"
+            case .interno: return "Internos"
+            }
+        }
+
+        var destino: String? { self == .todos || self == .mios ? nil : rawValue }
+    }
+
+    static func conteo(_ c: Cuales, _ r: ResumenDocumentos?) -> Int? {
+        switch c {
+        case .todos: return r?.todos
+        case .mios: return r?.mios
+        default: return r?.destinos?[c.rawValue]
+        }
+    }
+
+    /// Cuántos se piden de entrada; «Ver más antiguos» agrega `otros`.
+    static let deUnJalon = 100
+    static let otros = 200
+
+    static let alEmitir = "Lleva la fecha de hoy y ya no se edita. Si después hay que cambiar algo, haces otro a partir de este."
+
+    enum TipoBloque: String { case titulo, parrafo, vineta }
+
+    struct Bloque: Equatable {
+        let tipo: TipoBloque
+        let texto: String
+    }
+
+    /// Cómo se lee lo escrito, igual que el PDF: «## » es apartado, «- » viñeta y lo demás, párrafos.
+    static func bloques(_ cuerpo: String?) -> [Bloque] {
+        var salida: [Bloque] = []
+        var parrafo: [String] = []
+        func cerrar() {
+            if !parrafo.isEmpty {
+                let palabras = parrafo.joined(separator: " ").split(whereSeparator: \.isWhitespace)
+                salida.append(Bloque(tipo: .parrafo, texto: palabras.joined(separator: " ")))
+            }
+            parrafo = []
+        }
+        for crudo in (cuerpo ?? "").components(separatedBy: .newlines) {
+            let linea = crudo.trimmingCharacters(in: .whitespaces)
+            let gatos = linea.prefix { $0 == "#" }.count
+            if linea.isEmpty {
+                cerrar()
+            } else if (1...3).contains(gatos), let texto = trasElSigno(linea, gatos) {
+                cerrar()
+                salida.append(Bloque(tipo: .titulo, texto: texto))
+            } else if let signo = linea.first, "-•*".contains(signo), let texto = trasElSigno(linea, 1) {
+                cerrar()
+                salida.append(Bloque(tipo: .vineta, texto: texto))
+            } else {
+                parrafo.append(linea)
+            }
+        }
+        cerrar()
+        return salida
+    }
+
+    /// Lo que va después del signo; `nil` si no lleva espacio o no dice nada («-5 grados» no es viñeta).
+    private static func trasElSigno(_ linea: String, _ largo: Int) -> String? {
+        let resto = linea.dropFirst(largo)
+        guard resto.first?.isWhitespace == true else { return nil }
+        let texto = resto.trimmingCharacters(in: .whitespaces)
+        return texto.isEmpty ? nil : texto
+    }
+
+    /// La ficha del servidor, lista para el editor (también para «Hacer otro igual»).
+    static func desde(_ f: DocumentoFila) -> DocumentoDatos {
+        DocumentoDatos(
+            tipo: f.tipo, titulo: f.titulo, destinatario: f.destinatario ?? "", atencion: f.atencion ?? "", cuerpo: f.cuerpo ?? "",
+            destino: f.destino, proyectoId: f.proyectoId, servicioClienteId: f.servicioClienteId,
+            servicioTicketId: f.servicioTicketId, clienteFinalId: f.clienteFinalId
+        )
+    }
+
+    /// Lo dice la API; con un servidor anterior, un borrador se puede y la API contesta si no.
+    static func puedeEditar(_ f: DocumentoFila) -> Bool { f.acceso?.editar ?? !f.emitido }
+
+    /// Lo que se puede hacer con él y por qué, en una frase.
+    static func pista(_ f: DocumentoFila, fecha: String) -> String {
+        if f.emitido { return "Lo emitió \(f.autor ?? "su autor") el \(fecha). Ya no se edita." }
+        if puedeEditar(f) { return "Mientras es borrador se puede editar. Emitir le pone la fecha y lo cierra." }
+        return "Es un borrador de \(f.autor ?? "otra persona"): solo quien lo hizo o Dirección lo cambia."
+    }
+
     /// Lo que falta para guardar, en palabras (igual que `faltaParaGuardar` de la web).
     static func falta(_ d: DocumentoDatos) -> String? {
         if d.titulo.trimmingCharacters(in: .whitespacesAndNewlines).count < 4 { return "Escribe el asunto" }
@@ -113,11 +245,25 @@ enum DocumentosRules {
 enum DocumentosRepository {
     private struct Vacio: Encodable {}
 
-    static func listar(estado: String?, buscar: String) async throws -> [DocumentoFila] {
+    private static func filtros(_ estado: String?, _ buscar: String) -> [String: String] {
         var q: [String: String] = [:]
         if let estado { q["estado"] = estado }
         let b = buscar.trimmingCharacters(in: .whitespacesAndNewlines)
         if !b.isEmpty { q["buscar"] = b }
+        return q
+    }
+
+    /// Los contadores son un extra: si fallan, la lista se ve igual.
+    static func resumen(estado: String?, buscar: String) async -> ResumenDocumentos? {
+        guard let data = try? await ApiClient.shared.get("documentos/resumen", query: filtros(estado, buscar)) else { return nil }
+        return try? JSONDecoder().decode(ResumenDocumentos.self, from: data)
+    }
+
+    static func listar(_ cuales: DocumentosRules.Cuales, estado: String?, buscar: String, limite: Int) async throws -> [DocumentoFila] {
+        var q = filtros(estado, buscar)
+        q["limite"] = String(limite)
+        if cuales == .mios { q["mios"] = "1" }
+        if let destino = cuales.destino { q["destino"] = destino }
         let data = try await ApiClient.shared.get("documentos", query: q)
         return try JSONDecoder().decode([DocumentoFila].self, from: data)
     }
@@ -137,6 +283,17 @@ enum DocumentosRepository {
         return try JSONDecoder().decode(R.self, from: data).id
     }
 
+    static func guardar(_ id: Int, _ d: DocumentoDatos) async throws {
+        try await CoreRepository.requireOnline()
+        _ = try await ApiClient.shared.patchJSON("documentos/\(id)", body: DocumentosRules.limpio(d))
+    }
+
+    /// El PDF tal como saldría, sin guardar.
+    static func vistaPrevia(_ d: DocumentoDatos) async throws -> Data {
+        try await CoreRepository.requireOnline()
+        return try await ApiClient.shared.postJSON("documentos/vista-previa", body: DocumentosRules.limpio(d))
+    }
+
     static func emitir(_ id: Int) async throws {
         try await CoreRepository.requireOnline()
         _ = try await ApiClient.shared.postJSON("documentos/\(id)/emitir", body: Vacio())
@@ -153,6 +310,9 @@ enum DocumentosRepository {
 struct DocumentosView: View {
     @State private var estado = CoreExtrasEstado<[DocumentoFila]>()
     @State private var filtro: String? = nil
+    @State private var cuales = DocumentosRules.Cuales.todos
+    @State private var limite = DocumentosRules.deUnJalon
+    @State private var resumen: ResumenDocumentos?
     @State private var buscar = ""
     @State private var nuevo = false
     @State private var abierto: DocumentoFila?
@@ -162,6 +322,14 @@ struct DocumentosView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxFilterBar(horizontalPadding: 0) {
+                    ForEach(DocumentosRules.Cuales.allCases, id: \.self) { c in
+                        NxFilterPill(label: c.etiqueta, count: DocumentosRules.conteo(c, resumen), selected: cuales == c) {
+                            cuales = c
+                            limite = DocumentosRules.deUnJalon
+                        }
+                    }
+                }
                 NxSegmented(options: filtros.map(\.nombre), selectedIndex: filtros.firstIndex { $0.clave == filtro } ?? 0) { i in
                     filtro = filtros[i].clave
                 }
@@ -176,12 +344,12 @@ struct DocumentosView: View {
                 } else if let lista = estado.datos {
                     if lista.isEmpty {
                         NxEmptyState(
-                            title: buscar.isEmpty ? "Sin documentos" : "Nada coincide",
-                            subtitle: buscar.isEmpty ? "Cartas, oficios e informes salen aquí con su PDF." : "Prueba con otro folio o asunto.",
+                            title: hayFiltro ? "Nada con estos filtros" : "Sin documentos",
+                            subtitle: hayFiltro ? "Prueba con otro filtro o búsqueda." : "Una carta, un oficio o un informe sale con la misma portada que las cotizaciones.",
                             systemImage: "doc.richtext",
-                            actionLabel: buscar.isEmpty ? "Nuevo documento" : nil,
+                            actionLabel: hayFiltro ? nil : "Nuevo documento",
                             accionPrimaria: true,
-                            onAction: buscar.isEmpty ? { nuevo = true } : nil
+                            onAction: hayFiltro ? nil : { nuevo = true }
                         )
                     } else {
                         VStack(spacing: 0) {
@@ -192,6 +360,9 @@ struct DocumentosView: View {
                             }
                         }
                         .nxCard(padding: 0)
+                        if lista.count >= limite {
+                            NxSecondaryButton("Ver más antiguos", fullWidth: true) { limite += DocumentosRules.otros }
+                        }
                     }
                 }
             }
@@ -200,16 +371,17 @@ struct DocumentosView: View {
         }
         .background(NxColors.surface)
         .nxAddButton("Nuevo documento") { nuevo = true }
-        .task(id: "\(filtro ?? "")|\(buscar)") {
+        .task(id: "\(cuales.rawValue)|\(filtro ?? "")|\(buscar)|\(limite)") {
             if !buscar.isEmpty { try? await Task.sleep(nanoseconds: 350_000_000) }
             await cargar()
         }
         .refreshable { await cargar() }
         .navigationDestination(item: $abierto) { d in
             DocumentoDetalleView(id: d.id) { Task { await cargar() } }
+                .id(d.id)
         }
         .sheet(isPresented: $nuevo) {
-            NuevoDocumentoSheet { id in
+            EditorDocumentoSheet { id in
                 nuevo = false
                 Task {
                     await cargar()
@@ -217,6 +389,10 @@ struct DocumentosView: View {
                 }
             }
         }
+    }
+
+    private var hayFiltro: Bool {
+        cuales != .todos || filtro != nil || !buscar.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private func fila(_ d: DocumentoFila) -> some View {
@@ -246,33 +422,48 @@ struct DocumentosView: View {
 
     private func cargar() async {
         estado.empezar()
+        async let cuantos = DocumentosRepository.resumen(estado: filtro, buscar: buscar)
         do {
-            estado.exito(try await DocumentosRepository.listar(estado: filtro, buscar: buscar))
+            estado.exito(try await DocumentosRepository.listar(cuales, estado: filtro, buscar: buscar, limite: limite))
         } catch {
             estado.fallo(error.toUserMessage(fallback: "No se pudieron cargar los documentos"))
         }
+        if let cuantos = await cuantos { resumen = cuantos }
     }
 }
 
 // MARK: - Detalle
 
-private struct PdfAbierto: Identifiable, Hashable {
+struct PdfAbierto: Identifiable, Hashable {
     let id = UUID()
     let titulo: String
     let data: Data
 }
 
 struct DocumentoDetalleView: View {
-    let id: Int
     var onCambio: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @State private var id: Int
+    @State private var escribiendo: Escribiendo?
     @State private var estado = CoreExtrasEstado<DocumentoFila>()
     @State private var trabajando = false
     @State private var error: String?
     @State private var pdf: PdfAbierto?
     @State private var confirmarEmitir = false
     @State private var confirmarBorrar = false
+
+    init(id: Int, onCambio: @escaping () -> Void = {}) {
+        _id = State(initialValue: id)
+        self.onCambio = onCambio
+    }
+
+    /// Editar este borrador o hacer otro a partir de él.
+    private struct Escribiendo: Identifiable {
+        let documento: DocumentoFila
+        let otroIgual: Bool
+        var id: String { "\(documento.id)-\(otroIgual)" }
+    }
 
     var body: some View {
         ScrollView {
@@ -291,7 +482,14 @@ struct DocumentoDetalleView: View {
         .background(NxColors.surface)
         .navigationTitle(estado.datos?.folio.nilSiVacio ?? "Documento")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await cargar() }
+        .task(id: id) { await cargar() }
+        .sheet(item: $escribiendo) { e in
+            EditorDocumentoSheet(de: e.documento, otroIgual: e.otroIgual) { guardado in
+                escribiendo = nil
+                onCambio()
+                if guardado == id { Task { await cargar() } } else { id = guardado }
+            }
+        }
         .navigationDestination(item: $pdf) { p in
             PDFViewerScreen(title: p.titulo, data: p.data)
                 .nxBrandNavBar(title: p.titulo, showsBell: false)
@@ -299,50 +497,55 @@ struct DocumentoDetalleView: View {
         .confirmationDialog("¿Emitir el documento?", isPresented: $confirmarEmitir, titleVisibility: .visible) {
             Button("Emitir") { Task { await emitir() } }
         } message: {
-            Text("Se le da folio y ya no se puede editar.")
+            Text(DocumentosRules.alEmitir)
         }
         .confirmationDialog("¿Borrar el borrador?", isPresented: $confirmarBorrar, titleVisibility: .visible) {
             Button("Borrar", role: .destructive) { Task { await borrar() } }
+        } message: {
+            Text("Se quita de la lista de todos.")
         }
     }
 
     @ViewBuilder
     private func contenido(_ d: DocumentoFila) -> some View {
-        HStack {
-            NxStatusChip(text: d.emitido ? "Emitido" : "Borrador", tone: d.emitido ? .success : .neutral)
-            Text(DocumentosRules.nombreTipo(d.tipo)).font(NxV2Type.nota).foregroundStyle(NxColors.fg2)
+        let editable = DocumentosRules.puedeEditar(d)
+        let emite = d.acceso?.emitir ?? editable
+        HojaDocumento(d: d)
+        Text(DocumentosRules.pista(d, fecha: HojaDocumento.fecha(d)))
+            .font(NxV2Type.nota)
+            .foregroundStyle(NxColors.fg2)
+            .fixedSize(horizontal: false, vertical: true)
+        if let error { NxErrorBlock(message: error) }
+        if emite {
+            NxPrimaryButton("Emitir", systemImage: "checkmark.seal", loading: trabajando, enabled: !trabajando) { confirmarEmitir = true }
+        } else {
+            NxPrimaryButton("Ver PDF", systemImage: "doc.richtext", loading: trabajando, enabled: !trabajando) { Task { await abrirPdf(d) } }
         }
-        Text(d.titulo).font(NxV2Type.titulo).foregroundStyle(NxColors.fg)
+        HStack(spacing: NxSpacing.s) {
+            if editable {
+                NxSecondaryButton("Editar", enabled: !trabajando, fullWidth: true) { escribiendo = Escribiendo(documento: d, otroIgual: false) }
+            }
+            if emite {
+                NxSecondaryButton("PDF", enabled: !trabajando, fullWidth: true) { Task { await abrirPdf(d) } }
+            }
+            NxSecondaryButton("Otro igual", enabled: !trabajando, fullWidth: true) { escribiendo = Escribiendo(documento: d, otroIgual: true) }
+        }
         NxAgrupada(titulo: "Datos") {
-            filaDato("Para", d.destinatario?.nilSiVacio ?? "—")
-            if let at = d.atencion?.nilSiVacio { NxAgrupadaDivisor(); filaDato("Atención", at) }
+            filaDato("Tipo", DocumentosRules.nombreTipo(d.tipo))
             NxAgrupadaDivisor()
             filaDato("De qué es", DocumentosRules.liga(d))
-            if let autor = d.autor { NxAgrupadaDivisor(); filaDato("Lo hizo", autor) }
         }
-        if let cuerpo = d.cuerpo?.nilSiVacio {
-            NxAgrupada(titulo: "Contenido") {
-                Text(cuerpo)
-                    .font(NxV2Type.cuerpo)
-                    .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
+        if d.acceso?.corregir == true {
+            CorregirBoton(modulo: .documento, registro: String(d.id), version: d.estado) {
+                onCambio()
+                Task { await cargar() }
             }
         }
-        if let error { NxErrorBlock(message: error) }
-        NxPrimaryButton("Ver PDF", systemImage: "doc.richtext", loading: trabajando, enabled: !trabajando) {
-            Task { await abrirPdf(d) }
-        }
-        if !d.emitido {
-            NxSecondaryButton("Emitir", systemImage: "checkmark.seal", fullWidth: true) { confirmarEmitir = true }
-                .disabled(trabajando)
-            Button("Borrar borrador", role: .destructive) { confirmarBorrar = true }
+        if d.acceso?.eliminar ?? editable {
+            Button("Borrar el borrador", role: .destructive) { confirmarBorrar = true }
                 .font(NxV2Type.secundarioFuerte)
                 .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
                 .disabled(trabajando)
-            Text("Para editar el contenido largo, ábrelo en la web.")
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
         }
     }
 
@@ -405,114 +608,6 @@ struct DocumentoDetalleView: View {
             dismiss()
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo borrar")
-        }
-    }
-}
-
-// MARK: - Alta
-
-struct NuevoDocumentoSheet: View {
-    let onCreado: (Int) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var datos = DocumentoDatos()
-    @State private var opciones = OpcionesDestino()
-    @State private var guardando = false
-    @State private var error: String?
-
-    private var falta: String? { DocumentosRules.falta(datos) }
-
-    var body: some View {
-        NxSheet(
-            title: "Nuevo documento",
-            actionLabel: "Guardar",
-            actionEnabled: falta == nil && !guardando,
-            actionLoading: guardando,
-            disabledReason: falta,
-            size: .alta,
-            onCancel: { dismiss() },
-            onAction: { Task { await guardar() } }
-        ) {
-            VStack(alignment: .leading, spacing: 14) {
-                Picker("Tipo", selection: $datos.tipo) {
-                    ForEach(DocumentosRules.tipos, id: \.clave) { Text($0.nombre).tag($0.clave) }
-                }
-                .pickerStyle(.menu)
-                campo("Asunto", $datos.titulo, "Por ejemplo: Entrega de equipo instalado")
-                campo("Para", $datos.destinatario, "Nombre o empresa")
-                campo("Atención", $datos.atencion, "Opcional")
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("De qué es").font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
-                    Picker("De qué es", selection: $datos.destino) {
-                        ForEach(DocumentosRules.destinos, id: \.clave) { Text($0.nombre).tag($0.clave) }
-                    }
-                    .pickerStyle(.segmented)
-                    liga
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Contenido").font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
-                    TextEditor(text: $datos.cuerpo)
-                        .frame(minHeight: 160)
-                        .padding(8)
-                        .scrollContentBackground(.hidden)
-                        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
-                        .accessibilityLabel("Contenido")
-                }
-                Text("Sale como borrador; lo emites desde su ficha.")
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                if let error { NxErrorBlock(message: error) }
-            }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 12)
-        }
-        .task { opciones = await CotizacionesRepository.shared.opcionesDestino() }
-    }
-
-    @ViewBuilder
-    private var liga: some View {
-        switch datos.destino {
-        case "PROYECTO": selector("Proyecto", opciones.proyectos, $datos.proyectoId)
-        case "SERVICIO": selector("Cliente de servicio", opciones.clientes, $datos.servicioClienteId)
-        case "OPERATIVO": selector("Cliente final", opciones.clientesFinales, $datos.clienteFinalId)
-        default:
-            Text("No es de ningún cliente: queda como documento interno.")
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
-        }
-    }
-
-    private func selector(_ titulo: String, _ lista: [OpcionDestino], _ sel: Binding<Int?>) -> some View {
-        Picker(titulo, selection: sel) {
-            Text("Elige…").tag(Int?.none)
-            ForEach(lista) { Text($0.nombre).tag(Int?.some($0.id)) }
-        }
-        .pickerStyle(.menu)
-    }
-
-    private func campo(_ titulo: String, _ texto: Binding<String>, _ ayuda: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(titulo).font(NxV2Type.secundarioFuerte).foregroundStyle(NxColors.fg)
-            TextField(ayuda, text: texto)
-                .textFieldStyle(.plain)
-                .padding(12)
-                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
-        }
-    }
-
-    private func guardar() async {
-        guard falta == nil, !guardando else { return }
-        guardando = true
-        error = nil
-        defer { guardando = false }
-        do {
-            let id = try await DocumentosRepository.crear(datos)
-            NxHaptics.exito()
-            onCreado(id)
-        } catch {
-            self.error = error.toUserMessage(fallback: "No se pudo guardar el documento")
         }
     }
 }
