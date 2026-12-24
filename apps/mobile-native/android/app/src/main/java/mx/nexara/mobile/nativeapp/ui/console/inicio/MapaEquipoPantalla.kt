@@ -77,6 +77,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 
 /*
  * «Tu equipo en el mapa» a pantalla completa (Adam, 24-12-2026: «tiene que ser una forma en la que embebido en la aplicación te muestre la
@@ -158,6 +159,7 @@ internal fun MapaEquipoPantalla(
         onDismissRequest = { if (elegido != null) elegido = null else onCerrar() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        NxVentanaCompleta()
         Surface(Modifier.fillMaxSize(), color = NxTheme.colors.surface) {
             MapaEquipoContenido(
                 personas = remember(ubicaciones, miId) { InicioMapaRules.equipoEnCampo(ubicaciones, miId) },

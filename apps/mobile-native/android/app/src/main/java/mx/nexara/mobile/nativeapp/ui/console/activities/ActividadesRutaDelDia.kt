@@ -315,6 +315,7 @@ internal fun RutaDelDiaPantalla(
         )
     }
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta()
         Surface(Modifier.fillMaxSizeRuta(), color = NxTheme.colors.surface) {
             RutaDelDiaContenido(
                 estado = estado,
