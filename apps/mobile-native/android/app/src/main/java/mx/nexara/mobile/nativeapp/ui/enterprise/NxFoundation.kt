@@ -178,9 +178,10 @@ fun NxSecondaryButton(
         interactionSource = fuente,
         modifier = modifier.nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
-        border = null,
+        // Maqueta v4 (24-12, igual que iPhone): fondo neutro con un filo fino; el color va solo en la letra.
+        border = androidx.compose.foundation.BorderStroke(0.75.dp, NxColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = contentColor.copy(alpha = 0.11f),
+            containerColor = NxColors.Sunken,
             contentColor = contentColor,
             disabledContainerColor = NxColors.Sunken,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).

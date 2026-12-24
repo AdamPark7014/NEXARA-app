@@ -1,14 +1,17 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
+import mx.nexara.mobile.nativeapp.data.api.AttendanceEventDto
 import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
 import mx.nexara.mobile.nativeapp.data.api.attendanceCoord
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.pinDePersona
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 
 /**
@@ -85,6 +88,10 @@ object AsistenciaPremiumRules {
         val abierto: Boolean,
         val esHoy: Boolean,
         val futuro: Boolean,
+        /** La primera entrada y la última salida del día, si el rango las trae. */
+        val entrada: Instant? = null,
+        val salida: Instant? = null,
+        val justificada: Boolean = false,
     ) {
         /** «L», «M», «M»… (la inicial del día en español). */
         val inicial: String
@@ -98,8 +105,15 @@ object AsistenciaPremiumRules {
     fun lunesDe(dia: LocalDate): LocalDate = dia.with(DayOfWeek.MONDAY)
 
     /** Los siete días de la semana de [hoy] con lo trabajado en cada uno (`attendance/range`); sin dato, 0. */
-    fun semana(dias: List<AttendanceDayDto>, hoy: LocalDate): List<DiaSemana> {
-        val lunes = lunesDe(hoy)
+    fun semana(
+        dias: List<AttendanceDayDto>,
+        hoy: LocalDate,
+        lunes: LocalDate = lunesDe(hoy),
+        checadas: List<AttendanceEventDto> = emptyList(),
+        justificadas: Set<String> = emptySet(),
+    ): List<DiaSemana> {
+        val porDia = checadas.mapNotNull { e -> parseInstante(e.timestamp)?.let { it to e.type } }
+            .groupBy { it.first.atZone(NxFormat.ZONA_MEXICO).toLocalDate() }
         val porFecha = dias.groupBy { it.date.take(10) }
         return (0..6).map { i ->
             val f = lunes.plusDays(i.toLong())
@@ -110,6 +124,9 @@ object AsistenciaPremiumRules {
                 abierto = delDia.any { it.isOpen == true },
                 esHoy = f == hoy,
                 futuro = f.isAfter(hoy),
+                entrada = porDia[f].orEmpty().filter { it.second.equals("entrada", true) }.minOfOrNull { it.first },
+                salida = porDia[f].orEmpty().filter { it.second.equals("salida", true) }.maxOfOrNull { it.first },
+                justificada = f.toString() in justificadas,
             )
         }
     }

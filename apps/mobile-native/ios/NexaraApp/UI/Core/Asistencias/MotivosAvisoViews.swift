@@ -41,7 +41,7 @@ struct MotivoAvisoFranja: View {
                         .foregroundStyle(NxColors.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // Nivel 3 (renglón de vidrio con flecha): el botón de la tarjeta es «Cerrar mi jornada» / «Registrar
+                // Nivel 3 (renglón de vidrio con flecha): el botón de la tarjeta es «Terminar jornada» / «Registrar
                 // entrada»; dejar un motivo es la salida honesta, no una segunda acción grande (Asistencia «Obra», 20-12-2026).
                 Button {
                     error = nil
@@ -66,10 +66,7 @@ struct MotivoAvisoFranja: View {
                             .foregroundStyle(NxColors.muted)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
-                    .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                     .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                 }
                 .buttonStyle(.plain)

@@ -506,7 +506,11 @@ final class AsistenciaPremiumTests: XCTestCase {
         let filas = Reglas.filasHoy(entrada: entrada, comida: comida, salida: nil, ahora: entrada.addingTimeInterval(6 * 3600))
         XCTAssertEqual(filas[0].tono, .marca)
         XCTAssertEqual(filas[1].valor, "30 min")
-        XCTAssertEqual(filas[2].subtitulo, "Al cerrar tu jornada")
+        XCTAssertEqual(filas[2].subtitulo, "Al terminar tu jornada")
+        XCTAssertEqual(
+            Reglas.filasHoy(entrada: entrada, comida: nil, salida: nil, ahora: entrada, ventanaComida: "15:00 a 16:00")[1].subtitulo,
+            "Te toca de 15:00 a 16:00"
+        )
     }
 
     func testFilasSemana() {
@@ -515,5 +519,31 @@ final class AsistenciaPremiumTests: XCTestCase {
         XCTAssertEqual(filas.map(\.valor), ["37.2 h", "4 de 4", "08:54"])
         XCTAssertEqual(filas[1].tono, .marca)
         XCTAssertEqual(Reglas.horasDecimal(2400), "40 h")
+    }
+
+    // MARK: Equipo en listas (maqueta v4, 24-12-2026)
+
+    func testCifrasDelEquipoYFiltro() {
+        let estados: [AttendanceEstado] = [.presente, .presente, .completo, .sinSalida, .ausente, .justificada]
+        let conComida = AsistenciaEquipoListas.cifras(estados, enComida: 1)
+        XCTAssertEqual(conComida.map(\.valor), ["4", "1", "1"])
+        XCTAssertEqual(conComida.last?.etiqueta, "En comida")
+        XCTAssertEqual(AsistenciaEquipoListas.cifras(estados, enComida: nil).last?.etiqueta, "Ya salieron")
+        XCTAssertTrue(AsistenciaEquipoListas.cifras([], enComida: 3).isEmpty)
+        XCTAssertEqual(AsistenciaEquipoListas.secciones(filtro: AsistenciaEquipoListas.sinEntrada).map(\.estado), [.ausente])
+        XCTAssertEqual(AsistenciaEquipoListas.secciones(filtro: nil).first?.estado, .ausente)
+    }
+
+    func testLineaDeCadaPersona() {
+        func linea(_ estado: AttendanceEstado, trabajando: Bool = false, hoy: Bool = true) -> String {
+            AttendanceUx.lineaDeFila(
+                estado: estado, entrada: nil, salida: nil, departamento: "Operaciones",
+                trabajandoSinEntrada: trabajando, esHoy: hoy
+            )
+        }
+        XCTAssertEqual(linea(.ausente), "Aún sin entrada hoy")
+        XCTAssertEqual(linea(.ausente, hoy: false), "No registró entrada")
+        XCTAssertEqual(linea(.ausente, trabajando: true), "Con actividad en curso, sin entrada")
+        XCTAssertEqual(linea(.presente), "Jornada abierta · Operaciones")
     }
 }

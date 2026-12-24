@@ -549,6 +549,13 @@ enum AsistenciaPremiumReglas {
         }
     }
 
+    /// «08:52 a 18:04», «Entrada 08:52» o nil si no checó.
+    static func tramoDelDia(_ dia: DiaHistorial) -> String? {
+        guard let entrada = dia.entrada else { return nil }
+        guard let salida = dia.salida else { return "Entrada \(AttendanceClock.shortTime(entrada))" }
+        return "\(AttendanceClock.shortTime(entrada)) a \(AttendanceClock.shortTime(salida))"
+    }
+
     /// El historial de la semana en texto plano, para compartir («Exportar»).
     static func textoExportable(etiqueta: String, dias: [DiaHistorial], resumen: ResumenSemana) -> String {
         var lineas = ["Mi historial de asistencia · \(etiqueta)"]
@@ -644,7 +651,13 @@ enum AsistenciaPremiumReglas {
     }
 
     /// Entrada, Comida y Salida de hoy, con la hora a la derecha. Solo lo que ya trae la asistencia: nada se inventa.
-    static func filasHoy(entrada: Date?, comida: Comida?, salida: Date?, ahora: Date) -> [FilaLista] {
+    static func filasHoy(
+        entrada: Date?,
+        comida: Comida?,
+        salida: Date?,
+        ahora: Date,
+        ventanaComida: String? = nil
+    ) -> [FilaLista] {
         var filas: [FilaLista] = []
         if let entrada {
             filas.append(FilaLista(id: "entrada", dibujo: "asistencia", titulo: "Entrada",
@@ -668,7 +681,8 @@ enum AsistenciaPremiumReglas {
             }
         } else {
             filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
-                                   subtitulo: "Sin registrar todavía", valor: "—", tono: .apagado))
+                                   subtitulo: ventanaComida.map { "Te toca de \($0)" } ?? "Sin registrar todavía",
+                                   valor: "—", tono: .apagado))
         }
         if let salida {
             filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
@@ -676,7 +690,7 @@ enum AsistenciaPremiumReglas {
                                    valor: AttendanceClock.shortTime(salida), tono: .normal))
         } else {
             filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
-                                   subtitulo: entrada == nil ? "Después de tu entrada" : "Al cerrar tu jornada",
+                                   subtitulo: entrada == nil ? "Después de tu entrada" : "Al terminar tu jornada",
                                    valor: "—", tono: .apagado))
         }
         return filas

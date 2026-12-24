@@ -509,6 +509,47 @@ enum AttendanceUx {
         }
     }
 
+    /// Las horas a la derecha de cada persona («4 h 33 min»); nil si no hay nada que contar o la jornada quedó sin salida.
+    static func horasDeFila(estado: AttendanceEstado, entrada: String?, salida: String?, ahora: Date) -> String? {
+        guard let inicio = AttendanceClock.parse(entrada) else { return nil }
+        let segundos: TimeInterval
+        switch estado {
+        case .presente: segundos = NxClock.resolve(ahora).timeIntervalSince(inicio)
+        case .completo:
+            guard let fin = AttendanceClock.parse(salida) else { return nil }
+            segundos = fin.timeIntervalSince(inicio)
+        case .sinSalida, .justificada, .ausente: return nil
+        }
+        guard segundos >= 60, segundos < jornadaOlvidada else { return nil }
+        return NxFormat.duracion(segundos: segundos)
+    }
+
+    /// La línea de cada persona: «Entrada 08:31 · Operaciones», «08:31 a 18:02», «Aún sin entrada hoy».
+    static func lineaDeFila(
+        estado: AttendanceEstado,
+        entrada: String?,
+        salida: String?,
+        departamento: String,
+        trabajandoSinEntrada: Bool,
+        esHoy: Bool
+    ) -> String {
+        let depto = departamento.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hora = AttendanceClock.parse(entrada).map { AttendanceClock.shortTime($0) }
+        let partes: [String?]
+        switch estado {
+        case .ausente:
+            if trabajandoSinEntrada { return "Con actividad en curso, sin entrada" }
+            return esHoy ? "Aún sin entrada hoy" : "No registró entrada"
+        case .justificada: return "Con justificación"
+        case .presente: partes = [hora.map { "Entrada \($0)" } ?? "Jornada abierta", depto]
+        case .sinSalida: partes = [hora.map { "Entrada \($0)" }, "no registró su salida"]
+        case .completo:
+            let fin = AttendanceClock.parse(salida).map { AttendanceClock.shortTime($0) }
+            if let hora, let fin { partes = ["\(hora) a \(fin)", depto] } else { partes = ["Jornada cerrada", depto] }
+        }
+        return partes.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
     /// Lo que se lee bajo el chip de quien no checó: qué falta hacer (el jefe pregunta por qué).
     static func notaSinEntrada(trabajando: Bool) -> String {
         trabajando ? "Con actividad en curso · falta preguntar por qué" : "Falta preguntar por qué"

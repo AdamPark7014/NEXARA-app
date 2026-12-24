@@ -628,7 +628,7 @@ private struct InicioHeader: View {
 }
 
 /// La jornada de hoy. Técnico (`compacta`): UNA línea bajo el saludo («En jornada · entrada 08:52 · GPS activo»,
-/// lo trabajado a la derecha) con «Comida» y «Cerrar mi jornada» como texto; sin entrada sigue siendo la tarjeta
+/// lo trabajado a la derecha) con «Comida» y «Terminar jornada» como texto; sin entrada sigue siendo la tarjeta
 /// con su botón «Registrar entrada». Dirección general: la tarjeta blanca de siempre (Android `JornadaHero` +
 /// `JornadaTarjeta`): el estado y su único botón, y la fila de comida mientras la jornada está abierta. La checada
 /// es la misma de Asistencias (foto + GPS + aviso de rechazo) a través de `AttendanceVM`.
@@ -643,7 +643,7 @@ private struct InicioJornadaCard: View {
     /// La meta del día, en la misma lista que la jornada.
     var meta: (hechas: Int, total: Int)? = nil
     let onMark: (String) -> Void
-    /// «Cerrar mi jornada»: abre la hoja que dice qué se detiene.
+    /// «Terminar jornada»: abre la hoja que dice qué se detiene.
     let onTerminar: () -> Void
     /// «Deshacer · quedan N min», dentro de los 10 minutos.
     let onDeshacer: () -> Void
@@ -781,10 +781,10 @@ private struct InicioJornadaCard: View {
     }
 
     private var botonTerminar: some View {
-        botonTexto("Cerrar mi jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
+        botonTexto("Terminar jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
     }
 
-    /// Acción compacta de la jornada («Comida», «Cerrar mi jornada», «Ver jornada»): el nivel 2 compacto del sistema de
+    /// Acción compacta de la jornada («Comida», «Terminar jornada», «Ver jornada»): el nivel 2 compacto del sistema de
     /// botones (`NxPillButtonStyle` tintado: 44 pt, radio único `NxRadius.boton`, relleno suave de marca, sin marco). Antes
     /// era una cápsula a la medida de 34 pt que no se parecía a ningún otro botón (Ola 2, 19-12).
     private func botonTexto(_ titulo: String, systemImage: String?, cargando: Bool, accion: @escaping () -> Void) -> some View {
@@ -868,7 +868,7 @@ private struct InicioJornadaCard: View {
                     Text(detalle)
                         .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
-                        // «Cerrar mi jornada» es ancho: el detalle tiene menos lugar en la jornada abierta.
+                        // «Terminar jornada» es ancho: el detalle tiene menos lugar en la jornada abierta.
                         .lineLimit(jornada == .enJornada ? 3 : 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -878,7 +878,7 @@ private struct InicioJornadaCard: View {
                     EmptyView()
                 case .enJornada:
                     InicioJornadaBoton(
-                        title: "Cerrar mi jornada",
+                        title: "Terminar jornada",
                         systemImage: nil,
                         primario: false,
                         loading: vm.checkInLoading,
@@ -952,7 +952,7 @@ private struct InicioJornadaCard: View {
 }
 
 /// Botón de la tarjeta de jornada (Android `JornadaBoton`): 44 de alto, radio 12; «Entrada»
-/// verde lleno, «Cerrar mi jornada» (sin icono) y «Ver» de contorno.
+/// verde lleno, «Terminar jornada» (sin icono) y «Ver» de contorno.
 private struct InicioJornadaBoton: View {
     let title: String
     let systemImage: String?

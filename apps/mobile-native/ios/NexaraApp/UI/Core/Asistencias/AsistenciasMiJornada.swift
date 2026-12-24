@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Mi jornada, en la MISMA tarjeta que Inicio (SISTEMA-APPS: una sola jerarquía): el icono del estado,
 /// el título, UNA línea de ayuda y un solo botón (Android `MiJornadaCard`). «Registrar entrada» es el
-/// único primario de la pantalla; «Cerrar mi jornada» y «Deshacer» son de contorno. Sin cronómetro con
+/// único primario de la pantalla; «Terminar jornada» y «Deshacer» son de contorno. Sin cronómetro con
 /// segundos: el tiempo corrido va en la línea de ayuda («Desde las 14:05 · 4 h 5 min»).
 struct MiJornadaCard: View {
     @ObservedObject var vm: AttendanceVM
@@ -174,7 +174,7 @@ struct MiJornadaCard: View {
         if siguiente != nil || vm.checkInLoading {
             if siguiente == "salida" {
                 NxSecondaryButton(
-                    vm.checkInLoading ? "Registrando…" : "Cerrar mi jornada",
+                    vm.checkInLoading ? "Registrando…" : "Terminar jornada",
                     loading: vm.checkInLoading,
                     fullWidth: true
                 ) {
@@ -225,35 +225,5 @@ struct MiJornadaCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-/// Rastreo activo: se dice en pantalla, no solo en el indicador del sistema
-/// (Android `GpsJornadaAviso`). «Dejar de compartir» es un botón de contorno, no texto suelto.
-struct GpsJornadaAviso: View {
-    let onDetener: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                AsisIconText(
-                    text: "Compartiendo ubicación de jornada",
-                    systemImage: AsisIcono.gps,
-                    fontSize: 13,
-                    weight: .semibold,
-                    color: NxColors.fg,
-                    iconSize: 16
-                )
-                Text("Se apaga sola al registrar tu salida.")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.fg2)
-            }
-            Button("Dejar de compartir", action: onDetener)
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 }

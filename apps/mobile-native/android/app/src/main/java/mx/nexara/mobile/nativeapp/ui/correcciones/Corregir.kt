@@ -98,6 +98,8 @@ fun CorregirBoton(
     dias: List<CorregirRules.Dia> = emptyList(),
     alAbrir: Boolean = false,
     etiqueta: String = "Corregir",
+    /** Como último renglón de una lista agrupada (Asistencia), con su línea divisoria, en vez de botón suelto. */
+    comoFila: Boolean = false,
 ) {
     val contexto = LocalContext.current
     val repo = remember(contexto) { CorreccionesRepository(contexto.applicationContext) }
@@ -148,17 +150,31 @@ fun CorregirBoton(
     }
 
     if (perezoso || abierta || CorregirRules.hayAlgo(datos)) {
-        NxTextButton(
-            text = etiqueta,
-            icon = Icons.AutoMirrored.Outlined.Undo,
-            modifier = modifier,
-            onClick = {
-                error = null
-                dia = registro
-                elegida = if (perezoso) null else CorregirRules.directa(datos)
-                abierta = true
-            },
-        )
+        val abrir = {
+            error = null
+            dia = registro
+            elegida = if (perezoso) null else CorregirRules.directa(datos)
+            abierta = true
+        }
+        if (comoFila) {
+            androidx.compose.material3.HorizontalDivider(color = mx.nexara.mobile.nativeapp.ui.enterprise.NxColors.BorderSubtle)
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+                titulo = etiqueta,
+                subtitulo = "Si algo quedó mal registrado",
+                modifier = modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = abrir),
+                izquierda = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado("actividades") },
+                derecha = {
+                    androidx.compose.material3.Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = mx.nexara.mobile.nativeapp.ui.enterprise.NxColors.Muted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+            )
+        } else {
+            NxTextButton(text = etiqueta, icon = Icons.AutoMirrored.Outlined.Undo, modifier = modifier, onClick = abrir)
+        }
     }
 
     if (!abierta) return

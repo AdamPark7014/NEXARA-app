@@ -497,12 +497,15 @@ private struct NxSecondaryButtonBody: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.primaryButtonHeight)
-            // Revisión estricta 07-12: «tintado» de iOS en vez de contorno gris. Repetido fila por fila, el contorno
-            // daba aspecto de formulario; el relleno suave del color del botón (verde, rojo en «Rechazar») pesa menos
-            // que el primario y se reconoce como botón sin marco.
+            // Maqueta v4 (24-12): fondo neutro con un filo fino; el color va solo en la letra (rojo en «Terminar jornada»).
+            // Teñido de verde o rojo a todo lo ancho pesaba más que el botón principal.
             .background(
-                isEnabled ? tint.opacity(configuration.isPressed ? 0.2 : 0.11) : NxColors.sunken,
+                configuration.isPressed ? NxColors.border : NxColors.sunken,
                 in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
+                    .strokeBorder(NxColors.border, lineWidth: 0.75)
             )
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)

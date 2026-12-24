@@ -1199,7 +1199,7 @@ struct NxUnderlineTabs<ID: Hashable>: View {
                     ForEach(tabs) { tab in pestana(tab).id(tab.id) }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 6)
+                .padding(.vertical, 2)
             }
             .onAppear { lector.scrollTo(selection, anchor: .center) }
             .onChange(of: selection) { _, nueva in
@@ -1217,19 +1217,19 @@ struct NxUnderlineTabs<ID: Hashable>: View {
             HStack(spacing: 6) {
                 if let systemImage = tab.systemImage {
                     Image(systemName: systemImage)
-                        .font(Font.system(.subheadline, weight: .medium))
-                        .frame(width: 17, height: 17)
+                        .font(Font.system(.footnote, weight: .medium))
+                        .frame(width: 15, height: 15)
                         .accessibilityHidden(true)
                 }
                 Text(tab.title)
-                    .font(Font.system(.subheadline, weight: .semibold))
+                    .font(Font.system(.footnote, weight: .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(on ? NxColors.surface : NxColors.fg)
-            .padding(.horizontal, 16)
-            .frame(height: 38)
+            .foregroundStyle(on ? NxColors.surface : NxColors.fg2)
+            .padding(.horizontal, 14)
+            .frame(height: NxMetrics.chipHeight)
             .background(on ? NxColors.fg : NxColors.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(on ? Color.clear : NxColors.borderSubtle, lineWidth: 1))
+            .overlay(Capsule().strokeBorder(on ? Color.clear : NxColors.border, lineWidth: 1))
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Capsule())
         }

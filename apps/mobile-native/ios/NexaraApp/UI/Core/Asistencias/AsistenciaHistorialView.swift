@@ -2,8 +2,7 @@ import SwiftUI
 
 // MARK: - Mi historial (Asistencia «Obra», 20-12-2026)
 //
-// La semana de lunes a viernes de la persona: el anillo de horas contra la jornada semanal, los días con jornada, la entrada
-// media y un renglón por día con su entrada, su salida, sus horas y cómo quedó. Los datos son los de `attendance/range`
+// La semana de lunes a viernes de la persona: horas, días con jornada y entrada promedio en una lista, y un renglón por día con su entrada, su salida, sus horas y cómo quedó. Los datos son los de `attendance/range`
 // (lo propio, el mismo que alimenta «Tu semana» del Perfil): nada se recalcula.
 //
 // Falta de API: «A tiempo / Retardo» por día y «Retardos N» necesitan que el API mande la tolerancia de cada día; el rango
@@ -11,7 +10,6 @@ import SwiftUI
 
 struct AsistenciaHistorialView: View {
     @StateObject private var semana = AsistenciaSemanaModelo()
-    @Environment(\.dynamicTypeSize) private var tamano
 
     private var etiqueta: String { AsistenciaPremiumReglas.etiquetaSemana(lunes: semana.lunes) }
 
@@ -53,56 +51,15 @@ struct AsistenciaHistorialView: View {
     // MARK: Resumen
 
     private var tarjetaResumen: some View {
-        let resumen = semana.resumen
-        return Group {
-            if tamano.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 14) {
-                    anillo(resumen)
-                    leyendas(resumen)
+        let filas = AsistenciaPremiumReglas.filasSemana(semana.resumen)
+        return NxAgrupada(vidrio: true) {
+            ForEach(Array(filas.enumerated()), id: \.element.id) { i, fila in
+                if i > 0 { NxAgrupadaDivisor() }
+                NxFilaMaqueta(.dibujo(fila.dibujo), titulo: fila.titulo, subtitulo: fila.subtitulo) {
+                    NxValorFila(valor: fila.valor, color: fila.tono == .marca ? NxColors.brandText : NxColors.fg)
                 }
-            } else {
-                HStack(alignment: .center, spacing: 18) {
-                    anillo(resumen)
-                    leyendas(resumen)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                .accessibilityElement(children: .combine)
             }
-        }
-        .padding(NxSpacing.screenH)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxVidrio()
-    }
-
-    private func anillo(_ resumen: AsistenciaPremiumReglas.ResumenSemana) -> some View {
-        NxAnilloBrillo(avanceTiempo: resumen.avance, avanceEvidencia: nil, tamano: 116) {
-            VStack(spacing: 0) {
-                Text(AsistenciaPremiumReglas.horasDecimalesTexto(resumen.minutos))
-                    .font(NxV2Type.cifra)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("de \(resumen.metaMinutos / 60) h")
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.horizontal, 18)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(NxFormat.duracion(minutos: resumen.minutos)) de \(resumen.metaMinutos / 60) horas de la semana"
-        )
-    }
-
-    private func leyendas(_ resumen: AsistenciaPremiumReglas.ResumenSemana) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            AsistenciaLeyenda(
-                titulo: "Días con jornada",
-                valor: "\(resumen.diasConJornada) de \(resumen.diasTranscurridos)"
-            )
-            AsistenciaLeyenda(titulo: "Entrada media", valor: resumen.entradaMedia ?? "—")
         }
     }
 
@@ -130,59 +87,39 @@ struct AsistenciaHistorialView: View {
                         .contentShape(Rectangle())
                 }
             }
-            VStack(spacing: 0) {
+            NxAgrupada(vidrio: true) {
                 ForEach(Array(semana.dias.enumerated()), id: \.offset) { indice, dia in
-                    if indice > 0 { NxRowDivider() }
+                    if indice > 0 { NxAgrupadaDivisor() }
                     fila(dia)
                 }
             }
-            .nxVidrio()
         }
     }
 
+    /// «Lunes 14 / 08:52 a 18:04» y sus horas a la derecha; sin horas, cómo quedó el día.
     private func fila(_ dia: AsistenciaPremiumReglas.DiaHistorial) -> some View {
-        let horas = AsistenciaPremiumReglas.lineaDelDiaHistorial(dia)
-        let detalle = horas.isEmpty ? AsistenciaPremiumReglas.detalleVacio(dia.estado) : horas
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 12) {
-                textosDeFila(dia, detalle: detalle)
-                NxStatusChip(text: dia.estado.etiqueta, tone: tono(dia.estado))
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                textosDeFila(dia, detalle: detalle)
-                NxStatusChip(text: dia.estado.etiqueta, tone: tono(dia.estado))
+        NxFilaMaqueta(
+            .ninguna,
+            titulo: dia.esHoy ? "\(dia.corto) · hoy" : dia.corto,
+            subtitulo: AsistenciaPremiumReglas.tramoDelDia(dia)
+        ) {
+            if dia.minutos > 0 {
+                NxValorFila(valor: NxFormat.duracion(minutos: dia.minutos))
+            } else {
+                Text(dia.estado.etiqueta)
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(color(dia.estado))
             }
         }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
-    private func textosDeFila(_ dia: AsistenciaPremiumReglas.DiaHistorial, detalle: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(dia.corto)
-                .font(NxV2Type.cuerpoFuerte)
-                .foregroundStyle(dia.esHoy ? NxColors.brandText : NxColors.fg)
-            if !detalle.isEmpty {
-                Text(detalle)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                    .monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// El tono de cada estado, el mismo que usa la lista del equipo para los suyos.
-    private func tono(_ estado: AsistenciaPremiumReglas.EstadoDia) -> NxTone {
+    private func color(_ estado: AsistenciaPremiumReglas.EstadoDia) -> Color {
         switch estado {
-        case .enJornada: return .success
-        case .completa: return .info
-        case .sinSalida, .sinRegistro: return .warning
-        case .justificada: return .brand
-        case .porVenir: return .neutral
+        case .enJornada, .completa: return NxColors.successText
+        case .sinSalida, .sinRegistro: return NxColors.warningText
+        case .justificada: return NxColors.brandText
+        case .porVenir: return NxColors.muted
         }
     }
 }

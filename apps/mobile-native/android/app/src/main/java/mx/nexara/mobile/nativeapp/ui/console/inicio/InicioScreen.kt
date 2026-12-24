@@ -785,7 +785,7 @@ internal fun JornadaTarjeta(
             } else {
                 // Con letra grande los dos botones se apilan (igual que en iOS).
                 val comida: @Composable () -> Unit = { NxSecondaryButton(text = "Comida", onClick = onComida, icon = Icons.Outlined.Restaurant, compacto = true) }
-                val cerrar: @Composable () -> Unit = { NxSecondaryButton(text = "Cerrar mi jornada", onClick = onSalida, enabled = !loading, compacto = true) }
+                val cerrar: @Composable () -> Unit = { NxSecondaryButton(text = "Terminar jornada", onClick = onSalida, enabled = !loading, compacto = true) }
                 val hueco = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
                 if (LocalDensity.current.fontScale >= 1.3f) {
                     Column(hueco, verticalArrangement = Arrangement.spacedBy(4.dp)) { comida(); cerrar() }
@@ -835,7 +835,7 @@ internal fun JornadaTarjeta(
                 // Sin entrada, el botón va abajo a todo lo ancho (maqueta de teléfono: la acción grande y verde).
                 InicioRules.Jornada.SIN_ENTRADA -> Unit
                 InicioRules.Jornada.EN_JORNADA -> JornadaBoton(
-                    text = "Cerrar mi jornada",
+                    text = "Terminar jornada",
                     icon = null,
                     primario = false,
                     loading = loading,

@@ -1,9 +1,14 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import android.app.Application
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirRules
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,12 +17,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -58,16 +60,19 @@ import mx.nexara.mobile.nativeapp.data.api.AttendanceCurrentDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceEventDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceJustificacionDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceRangeUserDto
+import mx.nexara.mobile.nativeapp.data.api.ComidaMiDiaDto
 import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
 import mx.nexara.mobile.nativeapp.data.api.RiesgoSalidaDto
 import mx.nexara.mobile.nativeapp.data.api.attendanceCoord
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.ComidasRepository
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.ui.common.ImageDataUrl
 import mx.nexara.mobile.nativeapp.ui.common.LocationPermissionBanner
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.common.rememberAsegurarUbicacion
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesTiraDeCifras
 import mx.nexara.mobile.nativeapp.ui.console.guardias.GuardiasRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaHoja
@@ -81,10 +86,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
@@ -112,7 +117,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
 import mx.nexara.mobile.nativeapp.util.JornadaGps
-import mx.nexara.mobile.nativeapp.ui.console.inicio.EquipoEnCampoMapa
 
 /*
  * Asistencias — espejo de apps/web/app/(panels)/erp/asistencias/page.tsx.
@@ -170,6 +174,8 @@ data class AttendancePersona(
     val salidaId: Long? = null,
     /** Uniforme en la foto de entrada: sí, no o sin revisar (null). */
     val uniformeOk: Boolean? = null,
+    /** Solo el departamento (la línea de la lista); [subtitulo] trae puesto y departamento. */
+    val departamento: String = "",
 )
 
 data class AttendanceUiState(
@@ -182,7 +188,6 @@ data class AttendanceUiState(
     /** 422 «ubicación simulada»: se muestra en un diálogo, no como una línea más. */
     val checkInBloqueo: String? = null,
     val fecha: String = hoyIso(),
-    val filtro: AttendanceEstado? = null,
     val current: AttendanceCurrentDto? = null,
     val misChecadas: List<AttendanceEventDto> = emptyList(),
     val personas: List<AttendancePersona> = emptyList(),
@@ -194,14 +199,14 @@ data class AttendanceUiState(
     val miJustificacion: AttendanceJustificacionDto? = null,
     /** «Tu semana» (A1 «Obra»): lunes a domingo con lo trabajado; vacío si el API no contestó. */
     val semana: List<AsistenciaPremiumRules.DiaSemana> = emptyList(),
+    /** Mi comida de hoy («Te toca de 15:00 a 16:00» o la que ya registré); null si no se sabe. */
+    val miComida: ComidaMiDiaDto? = null,
+    /** Cuántos del equipo están comiendo ahora; null si no se sabe. */
+    val enComida: Int? = null,
 ) {
     val presentes: Int get() = personas.count { it.estado == AttendanceEstado.PRESENTE }
     val completos: Int get() = personas.count { it.estado == AttendanceEstado.COMPLETO }
     val ausentes: Int get() = personas.count { it.estado == AttendanceEstado.AUSENTE }
-    val visibles: List<AttendancePersona>
-        get() = AttendanceUx.excepcionesPrimero(
-            filtro?.let { f -> val ahora = NxReloj.ahora(); personas.filter { AttendanceUx.coincide(it, f, ahora) } } ?: personas,
-        )
 }
 
 // ── Fechas y formato ─────────────────────────────────────────────────────────
@@ -280,6 +285,7 @@ internal fun mapPersonas(
                 raw.roleName?.takeIf { it.isNotBlank() },
                 raw.department?.takeIf { it.isNotBlank() },
             ).joinToString(" · ").ifBlank { "—" },
+            departamento = raw.department?.trim().orEmpty(),
             estado = estado,
             entradaIso = entrada?.timestamp,
             salidaIso = salida?.timestamp,
@@ -312,6 +318,7 @@ internal fun mapPersonas(
 
 class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ConsoleRepository(app.applicationContext)
+    private val comidas = ComidasRepository(app.applicationContext)
     private val sesion: SessionUser? = AuthRepository(app.applicationContext).loadSession()
 
     val viewMode: AttendanceViewMode = attendanceViewMode(sesion)
@@ -336,8 +343,6 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(fecha = fecha) }
         refresh(initial = true)
     }
-
-    fun setFiltro(estado: AttendanceEstado?) = _state.update { it.copy(filtro = estado) }
 
     fun clearMessage() = _state.update { it.copy(checkInMessage = null) }
 
@@ -478,28 +483,52 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** «Tu semana»: lo trabajado de lunes a hoy (solo quien checa). Si el API no contesta, la tarjeta no se pinta. */
-    fun cargarSemana() {
-        if (!viewMode.canRegisterSelf) return
-        val yo = sesion?.id ?: return
+    /** Una semana mía de lunes a domingo (`attendance/range`); null si no se pudo leer. */
+    suspend fun leerSemana(lunes: LocalDate): List<AsistenciaPremiumRules.DiaSemana>? {
+        val yo = sesion?.id ?: return null
         val hoy = NxFormat.hoyMexico()
-        val lunes = AsistenciaPremiumRules.lunesDe(hoy)
-        viewModelScope.launch {
-            val dias = runCatching { withContext(Dispatchers.IO) { repo.attendanceRangeMia(lunes.toString(), hoy.toString()) } }
-                .onFailure { if (it is CancellationException) throw it }
-                .getOrNull()?.users.orEmpty().firstOrNull { it.userId == yo }?.days.orEmpty()
-            if (dias.isNotEmpty()) _state.update { it.copy(semana = AsistenciaPremiumRules.semana(dias, hoy)) }
+        val hasta = minOf(lunes.plusDays(6), hoy)
+        return try {
+            val rango = withContext(Dispatchers.IO) { repo.attendanceRangeMia(lunes.toString(), hasta.toString()) }
+            val mio = rango.users.orEmpty().firstOrNull { it.userId == yo }
+            AsistenciaPremiumRules.semana(
+                dias = mio?.days.orEmpty(),
+                hoy = hoy,
+                lunes = lunes,
+                checadas = mio?.attendances.orEmpty(),
+                justificadas = (mio?.justificaciones ?: rango.justificaciones).orEmpty().mapNotNull { it.fecha?.take(10) }.toSet(),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
         }
     }
 
-    /** El equipo en campo para el mapa de «Equipo» (solo dirección: el API contesta 403 a los demás y entonces no hay mapa). */
-    fun cargarEquipoGps() {
-        if (!puedeVerTrayectoria) return
+    /** «Esta semana» y mi comida de hoy (solo quien checa). Si el API no contesta, esas filas no inventan nada. */
+    fun cargarSemana() {
+        if (!viewMode.canRegisterSelf) return
         viewModelScope.launch {
-            val equipo = runCatching { withContext(Dispatchers.IO) { repo.gpsTeam() } }
+            leerSemana(AsistenciaPremiumRules.lunesDe(NxFormat.hoyMexico()))?.let { dias -> _state.update { it.copy(semana = dias) } }
+        }
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { comidas.miDia() } }
                 .onFailure { if (it is CancellationException) throw it }
-                .getOrNull() ?: return@launch
-            _state.update { it.copy(equipoGps = equipo) }
+                .onSuccess { dia -> _state.update { it.copy(miComida = dia) } }
+        }
+    }
+
+    /** La cifra «en comida» del equipo, solo hoy; sin respuesta la tira dice «ya salieron». */
+    fun cargarComidasDelEquipo() {
+        if (!viewMode.canManageTeam) return
+        if (_state.value.fecha != hoyIso()) {
+            _state.update { it.copy(enComida = null) }
+            return
+        }
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { comidas.equipo(null).resumen?.enComida } }
+                .onFailure { if (it is CancellationException) throw it }
+                .onSuccess { n -> _state.update { it.copy(enComida = n) } }
         }
     }
 
@@ -672,6 +701,8 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
 // ── Pantalla ─────────────────────────────────────────────────────────────────
 
 private const val TAB_EQUIPO = "equipo"
+private const val TAB_MIA = "mia"
+private const val TAB_SEMANA = "semana"
 private const val TAB_COMIDAS = "comidas"
 private const val TAB_TRAYECTORIA = "trayectoria"
 private const val TAB_HORARIOS = "horarios"
@@ -699,16 +730,19 @@ fun ConsoleAttendanceScreen(
     val state by vm.state.collectAsState()
 
     var tab by remember { mutableStateOf(if (initialTab == TAB_COMIDAS) TAB_COMIDAS else TAB_EQUIPO) }
+    var verHistorial by remember { mutableStateOf(false) }
     LaunchedEffect(initialTab) {
         if (initialTab == TAB_COMIDAS) tab = TAB_COMIDAS
     }
 
     val conTrayectoria = vm.puedeVerTrayectoria
     val pestanas = buildList {
-        // Quien no ve equipo solo tiene su jornada en esta pestaña: se llama como lo que muestra.
-        add(TAB_EQUIPO to if (!vm.viewMode.canManageTeam) "Mi jornada" else "Equipo")
+        // Lo propio de quien además tiene gente va en «Mía»; quien solo checa lo ve en «Hoy».
+        if (vm.viewMode.canManageTeam && vm.viewMode.canRegisterSelf) add(TAB_MIA to "Mía")
+        add(TAB_EQUIPO to if (vm.viewMode.canManageTeam) "Equipo" else "Hoy")
+        if (!vm.viewMode.canManageTeam && vm.viewMode.canRegisterSelf) add(TAB_SEMANA to "Semana")
         add(TAB_COMIDAS to "Comidas")
-        add(TAB_HORARIOS to if (vm.viewMode.canManageTeam) "Horarios" else "Mi horario")
+        add(TAB_HORARIOS to if (vm.viewMode.canManageTeam) "Horarios" else "Horario")
         // Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
         if (vm.viewMode.canManageTeam) add(TAB_GUARDIAS to "Guardias")
         if (vm.viewMode.canManageTeam) add(TAB_FESTIVOS to "Festivos")
@@ -718,7 +752,7 @@ fun ConsoleAttendanceScreen(
 
     // Refresco en vivo: cada 15 s mientras la pestaña está a la vista.
     LaunchedEffect(tab, state.fecha) {
-        if (tab != TAB_EQUIPO) return@LaunchedEffect
+        if (tab != TAB_EQUIPO && tab != TAB_MIA) return@LaunchedEffect
         while (true) {
             delay(15_000)
             vm.refresh(initial = false)
@@ -728,7 +762,7 @@ fun ConsoleAttendanceScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, tab) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && tab == TAB_EQUIPO) vm.refresh(initial = false)
+            if (event == Lifecycle.Event.ON_RESUME && (tab == TAB_EQUIPO || tab == TAB_MIA)) vm.refresh(initial = false)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -738,18 +772,22 @@ fun ConsoleAttendanceScreen(
     }
 
     Column(Modifier.fillMaxSize().nxFondoProfundo()) {
-        // Las pestañas primero: son la navegación. Un solo control segmentado, segmentos de igual ancho.
-        NxTabs(
-            options = pestanas.map { it.second },
-            selectedIndex = indice,
-            onSelect = { tab = pestanas[it].first },
-            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-        )
-
-        // El día vale para las pestañas de equipo, comidas y trayectoria, así que vive una sola vez y
-        // fuera de la lista: si viviera dentro, al desplazarse se llevaría por delante el calendario abierto.
-        // Horarios enseña hoy y lo que sigue: no depende del día elegido.
-        if (tab != TAB_HORARIOS && tab != TAB_GUARDIAS && tab != TAB_FESTIVOS) {
+        // Los chips son la navegación. El día es siempre hoy: elegir otro es un botón chico junto a ellos y, mientras se vea otro
+        // día, el navegador «‹ mar 22 dic ›» va arriba de la lista (igual que iPhone).
+        val tieneDia = tab == TAB_MIA || tab == TAB_EQUIPO || tab == TAB_COMIDAS || tab == TAB_TRAYECTORIA
+        val esHoyElDia = state.fecha == hoyIso()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NxTabs(
+                options = pestanas.map { it.second },
+                selectedIndex = indice,
+                onSelect = { tab = pestanas[it].first },
+                modifier = Modifier.weight(1f).padding(vertical = 2.dp),
+            )
+            if (tieneDia && esHoyElDia) {
+                SelectorFecha(fecha = state.fecha, onFecha = vm::setFecha, soloBoton = true, modifier = Modifier.padding(end = NxMedidas.MargenLateral - 6.dp))
+            }
+        }
+        if (tieneDia && !esHoyElDia) {
             SelectorFecha(
                 fecha = state.fecha,
                 onFecha = vm::setFecha,
@@ -758,6 +796,11 @@ fun ConsoleAttendanceScreen(
         }
 
         when (tab) {
+            TAB_SEMANA -> AsistenciaSemanaPanel(
+                leer = vm::leerSemana,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+
             TAB_COMIDAS -> mx.nexara.mobile.nativeapp.ui.console.comidas.ComidasPanel(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 fecha = state.fecha,
@@ -798,9 +841,24 @@ fun ConsoleAttendanceScreen(
                     vm = vm,
                     state = state,
                     contentPadding = contentPadding,
+                    soloLoMio = vm.viewMode.canRegisterSelf && (tab == TAB_MIA || !vm.viewMode.canManageTeam),
+                    onComidas = { tab = TAB_COMIDAS },
+                    onHistorial = { if (pestanas.any { it.first == TAB_SEMANA }) tab = TAB_SEMANA else verHistorial = true },
                     onAbrir = { url -> openExternalUrl(context, url) },
                 )
             }
+        }
+    }
+
+    // Quien manda gente no tiene el chip «Semana»: «Ver historial» lo abre en una hoja.
+    if (verHistorial) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet(
+            onDismiss = { verHistorial = false },
+            titulo = "Mi historial",
+            abrirCompleta = true,
+            etiquetaCancelar = "Cerrar",
+        ) {
+            AsistenciaSemanaPanel(leer = vm::leerSemana, dentroDeHoja = true)
         }
     }
 
@@ -878,13 +936,32 @@ private fun SelectorFecha(
     fecha: String,
     onFecha: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Solo el botón chico del calendario, junto a los chips (mientras se ve hoy). */
+    soloBoton: Boolean = false,
 ) {
     var abierto by remember { mutableStateOf(false) }
     val hoy = remember { NxFormat.hoyMexico() }
     val esHoy = fecha == hoy.format(ISO_FECHA)
     val dia = runCatching { LocalDate.parse(fecha, ISO_FECHA) }.getOrDefault(hoy)
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    if (soloBoton) {
+        val c = NxTheme.colors
+        Box(
+            modifier
+                .size(NxMedidas.Tactil)
+                .clip(CircleShape)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver otro día") { abierto = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(NxMedidas.AltoChip).clip(CircleShape).background(c.card)
+                    .border(1.dp, c.border, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.CalendarMonth, contentDescription = "Ver otro día", tint = c.fg2, modifier = Modifier.size(18.dp))
+            }
+        }
+    } else Column(modifier = modifier.fillMaxWidth()) {
         NxPeriodNavigator(
             etiqueta = etiquetaCorta(fecha, esHoy),
             onAnterior = { onFecha(dia.minusDays(1).format(ISO_FECHA)) },
@@ -970,6 +1047,10 @@ private fun EquipoTab(
     vm: ConsoleAttendanceViewModel,
     state: AttendanceUiState,
     contentPadding: PaddingValues,
+    /** «Mía» / «Hoy»: solo lo propio, sin la lista del equipo. */
+    soloLoMio: Boolean,
+    onComidas: () -> Unit,
+    onHistorial: () -> Unit,
     onAbrir: (String) -> Unit,
 ) {
     val esHoy = state.fecha == hoyIso()
@@ -988,9 +1069,13 @@ private fun EquipoTab(
     val versionCorreccion by correcciones.version.collectAsState()
     var corrigiendoId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.personas) { correcciones.cargarPermisos() }
-    // A1 «Obra»: «Tu semana» (quien checa) y el mapa del equipo en campo (solo dirección); ambos se vuelven a pedir al registrar o al abrir.
-    LaunchedEffect(state.misChecadas.size) { vm.cargarSemana() }
-    LaunchedEffect(state.fecha) { if (state.fecha == hoyIso()) vm.cargarEquipoGps() }
+    /** Cifra tocada de la tira ([AsistenciaEquipoListas]); null = todos. */
+    var filtro by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Secciones que ya se pidieron completas («Ver los N»). */
+    var completas by remember { mutableStateOf(emptySet<String>()) }
+    // «Esta semana» y mi comida: se vuelven a pedir al registrar.
+    LaunchedEffect(soloLoMio, state.misChecadas.size) { if (soloLoMio) vm.cargarSemana() }
+    LaunchedEffect(soloLoMio, state.fecha) { if (!soloLoMio) vm.cargarComidasDelEquipo() }
     LaunchedEffect(expandida, state.fecha, versionCorreccion) {
         expandida?.let { correcciones.cargarBitacora(it, state.fecha) }
     }
@@ -1032,8 +1117,13 @@ private fun EquipoTab(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
-        if (vm.viewMode.canRegisterSelf) {
-            item {
+        // En «Equipo» lo propio solo aparece mientras falta la entrada (o quedó abierta la de otro día); lo demás vive en «Mía».
+        val abierta = state.current?.isOpen == true
+        val hayEntrada = state.misChecadas.any { it.type.equals("entrada", true) }
+        val abiertaDeOtroDia = abierta && !hayEntrada
+        val faltaMiEntrada = esHoy && !abierta && !hayEntrada && state.miJustificacion == null && !state.isLoading
+        if (vm.viewMode.canRegisterSelf && (soloLoMio || (esHoy && (abiertaDeOtroDia || faltaMiEntrada)))) {
+            item(key = "mi-jornada") {
                 // El permiso va con la tarjeta: como renglón propio, ya concedido, dejaba un hueco doble bajo la fecha.
                 Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                     LocationPermissionBanner(
@@ -1045,26 +1135,45 @@ private fun EquipoTab(
                         state = state,
                         esHoy = esHoy,
                         ahoraMs = ahoraMs,
+                        onComidas = onComidas,
                         onTerminarActividad = onTerminarActividad,
                         onVerActividades = onVerActividades,
                     )
                 }
             }
-            // A1 «Obra»: lo trabajado de la semana, a la vista debajo de la jornada.
-            // Quien manda gente la ve en su Inicio: aquí manda el equipo.
-            if (state.semana.isNotEmpty() && !vm.viewMode.canManageTeam) item(key = "mi-semana") { HistorialSemanaCard(state.semana) }
-            item(key = "corregir-jornada") {
+        }
+        if (soloLoMio) {
+            val corregir: @Composable (Boolean) -> Unit = { comoFila ->
                 CorregirBoton(
                     modulo = ModuloCorreccion.ASISTENCIA,
                     registro = hoyIso(),
                     dias = CorregirRules.dias(hoyIso()),
                     etiqueta = "Corregir mi jornada",
+                    comoFila = comoFila,
                     onHecho = { vm.refresh() },
                 )
             }
-            if (state.gpsActivo) {
-                item { GpsJornadaAviso(onDetener = vm::detenerGpsManual) }
+            if (esHoy && state.miJustificacion == null && !abiertaDeOtroDia) {
+                item(key = "hoy") {
+                    AsistenciaListaHoy(
+                        filas = AsistenciaEquipoListas.filasHoy(
+                            entrada = parseInstante(state.misChecadas.filter { it.type.equals("entrada", true) }.maxOfOrNull { it.timestamp } ?: state.current?.lastEntryAt?.takeIf { abierta }),
+                            comida = state.miComida,
+                            salida = parseInstante(state.misChecadas.filter { it.type.equals("salida", true) }.maxOfOrNull { it.timestamp }).takeIf { !abierta },
+                            ahora = Instant.ofEpochMilli(ahoraMs),
+                        ),
+                        gpsActivo = state.gpsActivo,
+                        onDetenerGps = vm::detenerGpsManual,
+                        clave = state.misChecadas.size,
+                        corregir = { corregir(true) },
+                    )
+                }
+                if (state.semana.isNotEmpty()) item(key = "mi-semana") { HistorialSemanaCard(state.semana, onHistorial = onHistorial) }
+            } else {
+                item(key = "corregir-jornada") { corregir(false) }
             }
+            item(key = "pie") { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
+            return@LazyColumn
         }
 
         if (vm.viewMode.canManageTeam && esHoy) {
@@ -1073,14 +1182,12 @@ private fun EquipoTab(
         }
 
         if (!vm.viewMode.canManageTeam) {
-            if (!vm.viewMode.canRegisterSelf) {
-                item {
-                    NxEmptyState(
-                        icon = NxGlyph.ATTENDANCE.icon,
-                        title = "Vista de equipo",
-                        subtitle = "Disponible para dirección, RRHH y coordinadores.",
-                    )
-                }
+            item {
+                NxEmptyState(
+                    icon = NxGlyph.ATTENDANCE.icon,
+                    title = "Vista de equipo",
+                    subtitle = "Disponible para dirección, RRHH y coordinadores.",
+                )
             }
             item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
             return@LazyColumn
@@ -1104,81 +1211,49 @@ private fun EquipoTab(
                 if (state.error != null) {
                     item { NxRefreshErrorBanner(message = state.error, onRetry = { vm.refresh() }) }
                 }
-                // A1 «Obra»: el equipo en un vistazo (anillo, cuentas y, solo para dirección, el mapa de quienes están en campo).
-                val resumenEquipo = AsistenciaPremiumRules.resumenEquipo(state.personas, yoId)
-                if (resumenEquipo.total > 0) {
-                    // El mismo mapa del Inicio: la foto de cada quien y, al tocarlo, su recorrido (24-12-2026, igual que iPhone).
-                    if (esHoy && vm.puedeVerTrayectoria) {
-                        item(key = "equipo-mapa") {
-                            EquipoEnCampoMapa(
-                                ubicaciones = state.equipoGps,
-                                excepciones = emptyList(),
-                                miId = yoId,
-                                onPizarra = null,
-                                alcance = "tu equipo",
-                                onPersona = { id ->
-                                    vm.setFiltro(null)
-                                    expandida = id
-                                },
-                            )
-                        }
-                    }
-                    item(key = "equipo-hero") {
-                        EquipoHeroPremium(
-                            resumen = resumenEquipo,
-                            sinEntrada = state.personas.filter { it.userId != yoId && it.estado == AttendanceEstado.AUSENTE },
-                            esHoy = esHoy,
-                            yoId = yoId,
-                            onJustificar = { p -> if (puedeJustificarseA(p)) ({ justificando = p }) else null },
-                        )
-                    }
-                }
-                // Regla 8: una sola fila de filtros, sin caja y sin fondo; llega al borde de la pantalla
-                // (sangrado) y su primer chip queda en el margen de 16.
-                item {
-                    NxFilterBar(
-                        contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral),
-                        sangrado = NxMedidas.MargenLateral,
-                    ) {
-                        AttendanceUx.filtros(state.personas).forEach { f ->
-                            NxFilterPill(
-                                label = f.etiqueta,
-                                count = f.conteo,
-                                color = f.color,
-                                selected = state.filtro == f.estado,
-                                onClick = { vm.setFiltro(if (state.filtro == f.estado) null else f.estado) },
-                            )
-                        }
-                    }
-                }
-                // Un solo encabezado: el recuento va adentro y la ayuda es el subtítulo.
-                item {
-                    NxSectionTitle(
-                        title = AttendanceUx.tituloLista(state.filtro),
+                // Las cifras y la gente en listas por estado (maqueta v4). Sin contarme: lo mío vive en «Mía».
+                val equipo = state.personas.filter { it.userId != yoId }
+                val ahora = Instant.ofEpochMilli(ahoraMs)
+                val porEstado = equipo.groupBy { AsistenciaEquipoListas.seccionDe(it, ahora) }
+                item(key = "equipo-cifras") {
+                    ActividadesTiraDeCifras(
+                        items = AsistenciaEquipoListas.cifras(equipo, enComida = state.enComida),
+                        seleccion = filtro,
+                        onSelect = { clave ->
+                            if (clave == AsistenciaEquipoListas.EN_COMIDA) onComidas() else filtro = if (filtro == clave) null else clave
+                        },
                     )
                 }
-                if (state.visibles.isEmpty()) {
+                val secciones = AsistenciaEquipoListas.secciones(filtro).filter { !porEstado[it].isNullOrEmpty() }
+                if (secciones.isEmpty()) {
                     item {
                         NxEmptyState(
                             icon = NxGlyph.ATTENDANCE.icon,
-                            title = "Nadie en este filtro",
-                            subtitle = "Nadie de tu equipo está en «${state.filtro?.let { AttendanceUx.etiquetaFiltro(it) }.orEmpty()}».",
+                            title = if (filtro == AsistenciaEquipoListas.SIN_ENTRADA) "Todos con entrada" else "Nadie por aquí",
+                            subtitle = "Toca otra vez la cifra para ver a todos.",
                             actionLabel = "Ver a todos",
-                            onAction = { vm.setFiltro(null) },
+                            onAction = { filtro = null },
                         )
                     }
-                } else {
-                    // Una superficie con filas separadas por una línea, no una tarjeta por persona.
-                    item {
-                        NxCard(contentPadding = PaddingValues(0.dp)) {
-                            state.visibles.forEachIndexed { i, persona ->
+                }
+                secciones.forEach { sec ->
+                    val gente = porEstado[sec].orEmpty()
+                    val todas = filtro != null || sec.name in completas || gente.size <= AsistenciaEquipoListas.LIMITE
+                    item(key = "seccion-${sec.name}") {
+                        NxSeccionMaqueta(
+                            titulo = sec.titulo,
+                            accion = if (todas) null else "Ver los ${gente.size}",
+                            onAccion = { completas = completas + sec.name },
+                        ) {
+                            NxGrupo(vidrio = true) {
+                                (if (todas) gente else gente.take(AsistenciaEquipoListas.LIMITE)).forEachIndexed { i, persona ->
                                 if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
                                 val hayCorreccion = CorreccionAsistenciaRules.opciones(
                                     permisosCorreccion, persona, correcciones.yoId, correcciones.sobreMi, state.fecha, hoyIso(),
                                 ).isNotEmpty()
                                 PersonaRow(
                                     persona = persona,
-                                    ahora = Instant.ofEpochMilli(ahoraMs),
+                                    ahora = ahora,
                                     esHoy = esHoy,
                                     expandida = expandida == persona.userId,
                                     onToggle = {
@@ -1208,6 +1283,7 @@ private fun EquipoTab(
                                         null
                                     },
                                 )
+                                }
                             }
                         }
                     }
@@ -1372,6 +1448,7 @@ private fun MiJornadaCard(
     state: AttendanceUiState,
     esHoy: Boolean,
     ahoraMs: Long,
+    onComidas: () -> Unit,
     onTerminarActividad: ((Long) -> Unit)? = null,
     onVerActividades: (() -> Unit)? = null,
 ) {
@@ -1433,57 +1510,24 @@ private fun MiJornadaCard(
         esHoy = esHoy,
     )
     val colores = NxTheme.colors
-    // A1 «Obra»: tu ubicación con su precisión (la última que el teléfono ya tiene; sin permiso o sin lectura, la tarjeta queda sin mapa),
-    // el anillo de la jornada y la línea del día.
-    val ubicacion = rememberUbicacionPropia(state.misChecadas.size)
-    val minutosHoy = if (hayEntrada && esHoy) {
-        if (abierta) (transcurridoMs(inicioIso, null, ahoraMs) / 60_000L).toInt()
-        else (state.current?.totalMinutes?.takeIf { it > 0 } ?: (transcurridoMs(inicioIso, salidaIso, ahoraMs) / 60_000L).toInt())
-    } else {
-        0
-    }
+    val vencida = abierta && transcurridoMs(inicioIso, null, ahoraMs) >= 24 * 3_600_000L
 
-    NxTarjetaVidrio(contentPadding = PaddingValues(NxMedidas.MargenLateral)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Maqueta v4 (21-12, igual que iOS): en jornada la tarjeta va compacta, sin mapa ni anillo; el mapa queda para marcar la entrada.
-            if (esHoy && ubicacion != null && puedeEntrada) {
-                MapaDeMiJornada(
-                    ubicacion = ubicacion,
-                    gpsActivo = state.gpsActivo,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)),
+    NxTarjetaVidrio(contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Maqueta v4 (igual que iPhone): el dibujo de Asistencia, el estado en verde, la línea grande y una de apoyo. Sin mapa ni anillo.
+            when {
+                abierta && !vencida -> CabezaDeJornada(
+                    estado = "En jornada",
+                    titulo = "Desde las ${fmtHora(inicioIso)} · ${NxFormatoCampo.duracionMs(transcurridoMs(inicioIso, null, ahoraMs))}",
+                    pie = "Al terminar se guardan tu foto y el lugar",
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Maqueta aprobada 21-12 (igual que iOS): el dibujo de Asistencia en su cuadro tintado.
-                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado("asistencia", lado = 46.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (abierta) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(colores.success))
-                            Text("En jornada", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colores.successText)
-                        }
-                    }
-                    if (abierta) {
-                        val min = (transcurridoMs(inicioIso, null, ahoraMs) / 60_000L).toInt()
-                        Text(
-                            "Desde las ${fmtHora(inicioIso)} · " + if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold).cifras(),
-                            color = colores.fg,
-                        )
-                        if (state.gpsActivo) Text("GPS activo durante tu jornada", style = MaterialTheme.typography.bodySmall, color = colores.muted)
-                    } else {
-                        Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                        Text(
-                            detalle,
-                            style = MaterialTheme.typography.bodySmall.cifras(),
-                            color = NxColors.Fg2,
-                        )
-                    }
-                }
-                if (hayEntrada && esHoy && completada) AnilloDeJornada(minutos = minutosHoy, abierta = false)
-            }
-            if (hayEntrada && esHoy && completada) {
-                LineaDelDia(entradaIso = inicioIso, salidaIso = salidaIso, ahora = ahora)
+                completada && esHoy -> CabezaDeJornada(
+                    estado = "Jornada completada",
+                    titulo = "${fmtHora(inicioIso)} a ${fmtHora(salidaIso)} · ${NxFormatoCampo.duracionMs(transcurridoMs(inicioIso, salidaIso, ahoraMs))}",
+                    pie = null,
+                )
+                puedeEntrada && miFalta == null -> CabezaDeJornada(estado = null, titulo = "Aún no registras tu entrada", pie = "Se guardan tu foto y el lugar")
+                else -> CabezaDeJornada(estado = null, titulo = titulo, pie = detalle)
             }
 
             miFalta?.let { FaltaJustificadaNota(it) }
@@ -1495,13 +1539,27 @@ private fun MiJornadaCard(
                 else -> null
             }
             if (siguiente == "salida") {
-                NxSecondaryButton(
-                    text = if (state.checkInLoading) "Registrando…" else "Cerrar mi jornada",
-                    onClick = { preguntandoSalida = true },
-                    loading = state.checkInLoading,
-                    contentColor = colores.dangerText,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                val comida: @Composable (Modifier) -> Unit = { m ->
+                    NxSecondaryButton(text = "Comida", icon = Icons.Outlined.Restaurant, onClick = onComidas, contentColor = colores.fg, modifier = m)
+                }
+                val terminar: @Composable (Modifier) -> Unit = { m ->
+                    NxSecondaryButton(
+                        text = if (state.checkInLoading) "Registrando…" else "Terminar jornada",
+                        onClick = { preguntandoSalida = true },
+                        loading = state.checkInLoading,
+                        contentColor = colores.dangerText,
+                        modifier = m,
+                    )
+                }
+                if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
+                    comida(Modifier.fillMaxWidth())
+                    terminar(Modifier.fillMaxWidth())
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        comida(Modifier)
+                        terminar(Modifier.weight(1f))
+                    }
+                }
             } else if (siguiente != null || state.checkInLoading) {
                 NxBotonMarca(
                     text = if (state.checkInLoading) "Registrando…" else "Registrar entrada",
@@ -1550,9 +1608,12 @@ private fun MiJornadaCard(
                 hayEntrada = state.misChecadas.any { it.type.equals("entrada", true) },
             )?.let { MotivoAvisoFranja(aviso = it, onVerActividades = onVerActividades) }
 
-            if (state.misChecadas.isNotEmpty()) {
+            // Hoy las checadas viven en la lista «Hoy»: aquí solo las que traen aviso o corrección. Otro día, todas.
+            val aLaVista = state.misChecadas.sortedBy { it.timestamp }
+                .filter { !esHoy || AttendanceBadges.de(it).isNotEmpty() || it.correcciones.orEmpty().isNotEmpty() }
+            if (aLaVista.isNotEmpty()) {
                 HorizontalDivider(color = NxUi.BorderSubtle)
-                state.misChecadas.sortedBy { it.timestamp }.forEach { ev ->
+                aLaVista.forEach { ev ->
                     val esEntrada = ev.type.equals("entrada", true)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
@@ -1582,48 +1643,32 @@ private fun MiJornadaCard(
     }
 }
 
-/**
- * Rastreo activo: se dice en pantalla, no solo en la notificación. El servicio en
- * primer plano sigue enviando la ubicación con la pantalla apagada, sin pedir «todo el tiempo».
- */
+/** El dibujo de Asistencia, el estado en verde (si hay), la línea grande y una de apoyo (iPhone `AsistenciaMiDiaView.cabeza`). */
 @Composable
-private fun GpsJornadaAviso(onDetener: () -> Unit) {
-    NxCard(
-        color = NxColors.InfoSoft,
-        contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = 4.dp, top = 4.dp, bottom = 4.dp),
+private fun CabezaDeJornada(estado: String?, titulo: String, pie: String?) {
+    val c = NxTheme.colors
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                NxIconText(
-                    text = "Compartiendo tu ubicación",
-                    icon = Icons.Outlined.GpsFixed,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = NxColors.InfoText,
-                    iconSize = 16.dp,
-                )
-                Text(
-                    "Se apaga sola al terminar tu jornada.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NxColors.Fg2,
-                )
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado("asistencia", lado = 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (estado != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(c.success))
+                    Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.successText)
+                }
             }
-            TextButton(onClick = onDetener, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text("Detener", style = MaterialTheme.typography.labelMedium, color = NxColors.InfoText)
-            }
+            Text(titulo, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold).cifras(), color = c.fg)
+            if (!pie.isNullOrBlank()) Text(pie, fontSize = 13.sp, color = c.muted)
         }
     }
 }
 
 /**
- * Una persona en la lista del día, en tres renglones que se leen de un vistazo: nombre, puesto y
- * departamento (se envuelven, no se truncan) y, abajo, el estado con sus horas («En jornada · Entrada
- * 16:42 · 2 h 30 min»). Lo demás —fotos, mapas, avisos, correcciones y el botón de justificar— se
- * despliega al tocarla, porque son cosas que se miran de una en una, no de diez en diez.
+ * Una persona del equipo en un renglón: foto con el punto de su estado, nombre, su línea y, a la derecha, sus horas o «Justificar».
+ * El estado lo dice la sección. Lo demás (fotos, mapas, avisos, correcciones) se despliega al tocarla.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1647,60 +1692,36 @@ internal fun PersonaRow(
     /** «Cambios de este día» de la persona; solo se pasa con la fila abierta. */
     bitacoraDia: (@Composable () -> Unit)? = null,
 ) {
-    val fila = AttendanceUx.filaEstado(persona, ahora, esHoy)
     // «Sin entrada» hoy: al abrir la fila, «Escribir» ya lleva el saludo preguntando por qué (y «Llamar», si hay teléfono).
     val sinEntradaHoy = esHoy && persona.estado == AttendanceEstado.AUSENTE
+    val c = NxTheme.colors
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(
-                    onClickLabel = if (expandida) "Ocultar detalle" else "Ver detalle",
-                    onClick = onToggle,
-                )
-                .heightIn(min = NxMedidas.Tactil)
-                .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Fila compacta (capataz 13-12: medía ~240 px): nombre y estado en un renglón, horas debajo.
-            // El puesto pasa al detalle.
-            mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 36.dp, semilla = persona.userId.toString())
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        persona.nombre,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = NxColors.Slate,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    // El estado como pastilla, igual que en iPhone (24-12-2026).
-                    val tono = AttendanceUx.tonoDe(fila.color)
-                    if (tono != null) {
-                        mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip(text = fila.etiqueta, tone = tono)
-                    } else {
-                        mx.nexara.mobile.nativeapp.ui.console.activities.NxChip(text = fila.etiqueta, color = Color(fila.color))
-                    }
-                }
-                if (fila.detalle.isNotBlank()) {
-                    Text(
-                        fila.detalle,
-                        style = MaterialTheme.typography.bodySmall.cifras(),
-                        color = NxColors.Fg2,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+            titulo = persona.nombre,
+            subtitulo = AsistenciaEquipoListas.lineaDeFila(persona, ahora, esHoy),
+            modifier = Modifier.clickable(onClickLabel = if (expandida) "Ocultar detalle" else "Ver detalle", onClick = onToggle),
+            izquierda = {
+                Box {
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 36.dp, semilla = persona.userId.toString())
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape).background(c.card).padding(2.dp)
+                            .clip(CircleShape).background(nxTinta(AttendanceUx.colorDe(persona.estado))),
                     )
                 }
-            }
-            Icon(
-                if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = if (expandida) "Ocultar detalle" else "Ver detalle",
-                tint = NxColors.Muted,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+            },
+            derecha = {
+                val horas = AsistenciaEquipoListas.horasDeFila(persona, ahora)
+                if (onJustificar != null && !expandida) {
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila(
+                        "Justificar",
+                        onClick = onJustificar,
+                        modifier = Modifier.semantics { contentDescription = "Justificar falta de ${persona.nombre}" },
+                    )
+                } else if (horas != null) {
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila(horas)
+                }
+            },
+        )
 
         if (expandida) {
             Column(

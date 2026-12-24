@@ -2,8 +2,7 @@ import SwiftUI
 
 // MARK: - Datos de la Asistencia «Obra» (20-12-2026)
 //
-// Los dos modelos de lectura que usan las pantallas nuevas. Nada escribe: leen lo que el API ya manda (`me/activities`,
-// `lunch-breaks/mi-dia`) y la posición que el sistema ya tiene. Un fallo deja el dato vacío y la pantalla no lo pinta
+// Los dos modelos de lectura que usan las pantallas nuevas. Nada escribe: leen lo que el API ya manda (`lunch-breaks/mi-dia`) y la posición que el sistema ya tiene. Un fallo deja el dato vacío y la pantalla no lo pinta
 // (la jornada sirve igual sin la línea del día).
 
 /// Dónde está la persona y con qué precisión, para el mapa de «Registrar entrada» y de «Tu salida». Lee la última
@@ -59,29 +58,16 @@ final class AsistenciaPosicionModelo: ObservableObject {
     }
 }
 
-/// Lo que «Mi jornada» sabe de hoy además de las checadas: las actividades del día y la comida.
+/// Lo que «Mi jornada» sabe de hoy además de las checadas: la comida.
 @MainActor
 final class AsistenciaDiaStore: ObservableObject {
-    /// nil = todavía no se sabe, o la persona no tiene «Mis actividades» (dirección contesta 403).
-    @Published private(set) var actividades: AsistenciaPremiumReglas.ActividadesHoy?
     @Published private(set) var comida: AsistenciaPremiumReglas.Comida?
+    /// «15:00 a 16:00», si a esta persona le toca registrar comida.
+    @Published private(set) var ventanaComida: String?
 
     func cargar() async {
-        if let respuesta = try? await CoreRepository.shared.myActivities() {
-            let abiertas = respuesta.open.map { item -> AsistenciaPremiumReglas.ActividadDeHoy in
-                AsistenciaPremiumReglas.ActividadDeHoy(
-                    titulo: (item.titulo ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
-                    inicio: CoreFormat.date(item.fechaInicio),
-                    minutos: InicioRules.planMinutos(item)
-                )
-            }
-            actividades = AsistenciaPremiumReglas.actividadesHoy(
-                abiertas: abiertas,
-                hechas: respuesta.doneToday.count,
-                hoy: AttendanceClock.today()
-            )
-        }
         if let dia = try? await LunchCoreRepository.shared.myDay() {
+            ventanaComida = dia.debeRegistrar ? dia.windowText : nil
             if let registro = dia.registro, let salida = CoreFormat.date(registro.checkinTime) {
                 comida = AsistenciaPremiumReglas.Comida(desde: salida, hasta: CoreFormat.date(registro.checkoutTime))
             } else {

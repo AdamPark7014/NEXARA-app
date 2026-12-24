@@ -202,9 +202,9 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
 
-        guard tocarSiExiste(textoTocable("Cerrar mi jornada"), timeout: 8) else {
+        guard tocarSiExiste(textoTocable("Terminar jornada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-boton")
-            XCTFail("No está «Cerrar mi jornada» en «Mi día»")
+            XCTFail("No está «Terminar jornada» en «Mi día»")
             return
         }
         Thread.sleep(forTimeInterval: 1.5)

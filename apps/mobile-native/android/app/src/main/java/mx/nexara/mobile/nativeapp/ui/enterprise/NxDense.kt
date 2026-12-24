@@ -309,7 +309,7 @@ fun NxSegmented(
                     label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (on) c.surface else c.fg,
+                    color = if (on) c.surface else c.fg2,
                     maxLines = 1,
                 )
             }

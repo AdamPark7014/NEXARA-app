@@ -104,19 +104,19 @@ fun NxTabs(
             val texto = conteos.getOrNull(i)?.let { "$label $it" } ?: label
             Box(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = NxMedidas.AltoChip)
                     .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (on) c.fg else c.card)
-                    .border(1.dp, if (on) androidx.compose.ui.graphics.Color.Transparent else c.borderSubtle, androidx.compose.foundation.shape.CircleShape)
+                    .border(1.dp, if (on) androidx.compose.ui.graphics.Color.Transparent else c.border, androidx.compose.foundation.shape.CircleShape)
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     texto,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (on) c.surface else c.fg,
+                    color = if (on) c.surface else c.fg2,
                     maxLines = 1,
                 )
             }

@@ -1,237 +1,13 @@
 import SwiftUI
 
-// MARK: - Mi día (Asistencia «Obra», 20-12-2026)
+// MARK: - Mi día (maqueta v4, 24-12-2026)
 //
-// «Mi día» con el lenguaje del Inicio nuevo (vidrio, anillo con brillo, botón de marca). Dos estados de hoy:
-//  · Antes de la entrada: el mapa con tu punto y la precisión, el anillo vacío con la hora, lo que viene hoy y «Registrar entrada».
-//  · En jornada: el mapa con «GPS activo», el anillo de horas trabajadas, la línea del día de 08 a 18 h, «Comida» y «Cerrar mi jornada».
-// Jornada completada de hoy: el anillo con lo trabajado y «Deshacer mi salida» dentro de sus 10 minutos. Otro día, falta
-// justificada o una jornada abierta de hace más de 24 h siguen con `MiJornadaCard` (mismos textos de siempre).
+// Una tarjeta compacta (el dibujo de Asistencia, el estado, la hora grande y su botón) y dos listas: «Hoy» (entrada, comida,
+// salida, ubicación y «Corregir mi jornada») y «Esta semana». Sin mapa ni anillo: el recorrido vive en «Trayectoria».
+// Otro día, falta justificada o una jornada abierta de hace más de 24 h siguen con `MiJornadaCard`.
 //
 // Nada cambia de lo que se registra ni de quién ve qué: `onMark("entrada" | "salida")` es el mismo camino de permiso, cámara y
-// confirmación de siempre. Los datos de la línea del día (actividades y comida) son lecturas; si faltan, no se pintan.
-
-// MARK: Piezas
-
-/// «Hoy / 4 actividades / La primera, a las 09:00»: un rótulo chico, la cifra y una línea de apoyo.
-struct AsistenciaLeyenda: View {
-    let titulo: String
-    let valor: String
-    var pie: String? = nil
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(titulo)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
-            Text(valor)
-                .font(NxV2Type.cuerpoFuerte)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            if let pie, !pie.isEmpty {
-                Text(pie)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// La franja de mapa de una tarjeta de vidrio: esquinas de arriba del radio de la tarjeta y 1 pt hacia adentro para que el
-/// filo de la tarjeta siga a la vista (el mismo gesto que el mapa de Inicio).
-struct AsistenciaFranjaMapa<Contenido: View>: View {
-    let contenido: Contenido
-
-    init(@ViewBuilder _ contenido: () -> Contenido) {
-        self.contenido = contenido()
-    }
-
-    var body: some View {
-        contenido
-            .clipShape(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: NxRadius.l - 1,
-                    bottomLeadingRadius: 0,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: NxRadius.l - 1,
-                    style: .continuous
-                )
-            )
-            .padding(.top, 1)
-            .padding(.horizontal, 1)
-    }
-}
-
-/// La línea del día («Tu día · 08–18 h»): la pista con la jornada, la comida y las actividades del día, la marca de ahora y
-/// las horas de abajo. Solo dibuja lo que `AsistenciaPremiumReglas.lineaDelDia` ya decidió.
-struct AsistenciaLineaDelDia: View {
-    let linea: AsistenciaPremiumReglas.Linea
-
-    private var cielo: Color { NxColors.rgb(NxAnilloMedidas.cielo) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Tu día")
-                    .font(NxV2Type.seccion)
-                    .foregroundStyle(NxColors.fg)
-                Text("\(linea.ejeDesde)–\(linea.ejeHasta) h")
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                Spacer(minLength: 0)
-            }
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                pista.frame(height: 40)
-                ejes.frame(height: 18)
-            }
-            // La gráfica es de alto fijo: sus letras dejan de crecer en los tamaños más grandes.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .accessibilityHidden(true)
-            leyenda
-                .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(leido)
-    }
-
-    private func x(_ hora: Double, _ ancho: CGFloat) -> CGFloat {
-        CGFloat(AsistenciaPremiumReglas.fraccion(hora, ejeDesde: linea.ejeDesde, ejeHasta: linea.ejeHasta)) * ancho
-    }
-
-    private func tramo(_ bloque: AsistenciaPremiumReglas.Bloque, _ ancho: CGFloat) -> (inicio: CGFloat, largo: CGFloat) {
-        let inicio = x(bloque.desde, ancho)
-        let fin = x(bloque.hasta, ancho)
-        return (inicio, max(4, fin - inicio))
-    }
-
-    private var pista: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(NxColors.sunken)
-                ForEach(Array(linea.actividades.enumerated()), id: \.offset) { _, bloque in
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(cielo)
-                        .frame(width: tramo(bloque, ancho).largo, height: 14)
-                        .offset(x: tramo(bloque, ancho).inicio, y: 6)
-                }
-                if let comida = linea.comida {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(NxColors.warning.opacity(0.35))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(NxColors.warning, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                        )
-                        .frame(width: tramo(comida, ancho).largo, height: 14)
-                        .offset(x: tramo(comida, ancho).inicio, y: 6)
-                }
-                if let jornada = linea.jornada {
-                    Capsule()
-                        .fill(NxColors.brand)
-                        .frame(width: tramo(jornada, ancho).largo, height: 6)
-                        .offset(x: tramo(jornada, ancho).inicio, y: 28)
-                }
-                if let ahora = linea.ahora {
-                    Capsule()
-                        .fill(NxColors.fg)
-                        .frame(width: 2, height: 40)
-                        .offset(x: min(max(0, x(ahora, ancho) - 1), max(0, ancho - 2)), y: 0)
-                }
-            }
-        }
-    }
-
-    private var ejes: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack(alignment: .topLeading) {
-                ForEach(linea.marcas, id: \.self) { marca in
-                    Text("\(marca) h")
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.fg2)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .frame(width: 40, height: 18)
-                        .position(x: min(max(x(Double(marca), ancho), 20), max(20, ancho - 20)), y: 9)
-                }
-            }
-        }
-    }
-
-    private var leyenda: some View {
-        AsisFlowLayout(horizontal: 14, vertical: 6) {
-            leyendaItem(color: NxColors.brand, texto: "Jornada")
-            if linea.comida != nil { leyendaItem(color: NxColors.warning, texto: "Comida") }
-            if !linea.actividades.isEmpty { leyendaItem(color: cielo, texto: "Actividades") }
-            if linea.ahora != nil { leyendaItem(color: NxColors.fg, texto: "Ahora") }
-        }
-    }
-
-    private func leyendaItem(color: Color, texto: String) -> some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(color)
-                .frame(width: 10, height: 10)
-            Text(texto)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
-                .lineLimit(1)
-        }
-    }
-
-    private func hora(_ valor: Double) -> String {
-        let minutos = Int((valor * 60).rounded())
-        return String(format: "%02d:%02d", (minutos / 60) % 24, minutos % 60)
-    }
-
-    private var leido: String {
-        var partes = ["Tu día, de \(linea.ejeDesde) a \(linea.ejeHasta) horas"]
-        if let jornada = linea.jornada { partes.append("jornada de \(hora(jornada.desde)) a \(hora(jornada.hasta))") }
-        if let comida = linea.comida { partes.append("comida de \(hora(comida.desde)) a \(hora(comida.hasta))") }
-        if !linea.actividades.isEmpty { partes.append("\(linea.actividades.count) actividades con hora") }
-        return partes.joined(separator: ". ")
-    }
-}
-
-/// Un acceso de «Accesos rápidos»: icono en un círculo suave del color del módulo y su nombre.
-private struct AsistenciaAccesoTile: View {
-    let titulo: String
-    let systemImage: String
-    let acento: Color
-    let accion: () -> Void
-
-    var body: some View {
-        Button {
-            NxHaptics.tick()
-            accion()
-        } label: {
-            VStack(spacing: 8) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(acento)
-                    .frame(width: 40, height: 40)
-                    .background(acento.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                Text(titulo)
-                    .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 84)
-            .padding(.vertical, 8)
-            .nxVidrio()
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        }
-        .buttonStyle(NxPressableStyle())
-        .accessibilityLabel(titulo)
-    }
-}
+// confirmación de siempre.
 
 // MARK: - La semana (modelo)
 
@@ -302,11 +78,8 @@ struct AsistenciaMiDiaView: View {
     @StateObject private var posicion = AsistenciaPosicionModelo()
     @StateObject private var datos = AsistenciaDiaStore()
     @StateObject private var semana = AsistenciaSemanaModelo()
-    @Environment(\.dynamicTypeSize) private var tamano
-    @Environment(\.nxAcentoModulo) private var acentoModulo
     @Environment(\.scenePhase) private var scenePhase
-
-    private static let anillo: CGFloat = 116
+    @State private var verHistorial = false
 
     private enum Fase {
         case sinEntrada, enJornada, completada, justificada
@@ -318,8 +91,6 @@ struct AsistenciaMiDiaView: View {
         if vm.miFalta != nil { return .justificada }
         return .sinEntrada
     }
-
-    private var acento: Color { acentoModulo ?? NxColors.brandText }
 
     private var entradaFecha: Date? { AttendanceClock.parse(vm.inicioIso) }
 
@@ -341,7 +112,13 @@ struct AsistenciaMiDiaView: View {
                 // Maqueta v4 (21-12): «Hoy» y «Esta semana» en lenguaje de lista. Comidas, Horarios y Trayecto viven en los chips de arriba.
                 listaHoy
                 listaSemana
+            } else {
+                corregir(comoFila: false)
             }
+        }
+        .navigationDestination(isPresented: $verHistorial) {
+            AsistenciaHistorialView()
+                .nxBrandNavBar(title: "Mi historial")
         }
         .task { await posicion.seguir() }
         // Al volver a la app (tras dar el permiso en Ajustes o en el aviso) el chip no espera al siguiente tic.
@@ -372,9 +149,6 @@ struct AsistenciaMiDiaView: View {
                 heroEntrada
             case .enJornada:
                 heroJornada
-                if tracker.isTracking {
-                    GpsJornadaAviso(onDetener: { Task { await vm.detenerGpsManual() } })
-                }
             case .completada:
                 heroCompletada
             case .justificada:
@@ -383,125 +157,92 @@ struct AsistenciaMiDiaView: View {
         }
     }
 
+    /// El dibujo de Asistencia, el estado en verde (si hay), la línea grande y una de apoyo.
+    private func cabeza(estado: String?, titulo: String, pie: String?) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            NxIconoTintado(clave: "asistencia", lado: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                if let estado {
+                    HStack(spacing: 6) {
+                        Circle().fill(NxColors.successText).frame(width: 7, height: 7)
+                        Text(estado)
+                            .font(NxV2Type.notaFuerte)
+                            .foregroundStyle(NxColors.successText)
+                    }
+                }
+                Text(titulo)
+                    .font(NxFont.titulo(19, relativeTo: .title3))
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                if let pie, !pie.isEmpty {
+                    Text(pie)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var avisoDelDia: some View {
+        if let aviso = MotivosAvisoRules.avisoDelDia(
+            esHoy: vm.isToday,
+            jornadaAbierta: vm.isOpen,
+            hayEntrada: vm.hasEntryToday
+        ) {
+            MotivoAvisoFranja(aviso: aviso)
+        }
+    }
+
     // MARK: Antes de la entrada
 
     private var heroEntrada: some View {
-        VStack(spacing: 0) {
-            mapaConChips(alto: 150, conActualizar: true, conGps: false)
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Aún no registras tu entrada")
-                    .font(NxV2Type.seccion)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                disposicion {
-                    relojVacio
-                } leyendas: {
-                    if let actividades = datos.actividades {
-                        let resumen = AsistenciaPremiumReglas.resumenActividades(
-                            total: actividades.total,
-                            primeraHora: actividades.primeraHora
-                        )
-                        AsistenciaLeyenda(titulo: "Hoy", valor: resumen.titulo, pie: resumen.pie)
-                    }
-                    AsistenciaLeyenda(titulo: "Al registrar", valor: "Foto y lugar", pie: "Se guardan con tu entrada")
-                }
-                NxBotonMarca(
-                    vm.checkInLoading ? "Registrando…" : "Registrar entrada",
-                    systemImage: AsisIcono.entrada,
-                    loading: vm.checkInLoading,
-                    // Con la entrada ya en la cola del teléfono (sin señal) no se ofrece otra.
-                    enabled: vm.canMarkEntry && !vm.entradaEnCola
-                ) {
-                    onMark("entrada")
-                }
-                if let aviso = AsistenciaPremiumReglas.avisoPrecision(posicion.precisionM) {
-                    AsisIconText(
-                        text: aviso,
-                        systemImage: AsisIcono.error,
-                        fontSize: 13,
-                        color: NxColors.warningText,
-                        iconSize: 16
-                    )
-                }
-                if let aviso = MotivosAvisoRules.avisoDelDia(
-                    esHoy: vm.isToday,
-                    jornadaAbierta: vm.isOpen,
-                    hayEntrada: vm.hasEntryToday
-                ) {
-                    MotivoAvisoFranja(aviso: aviso)
-                }
-                AsistenciaPieDelDia(vm: vm)
+        VStack(alignment: .leading, spacing: 14) {
+            cabeza(estado: nil, titulo: "Aún no registras tu entrada", pie: "Se guardan tu foto y el lugar")
+            NxBotonMarca(
+                vm.checkInLoading ? "Registrando…" : "Registrar entrada",
+                systemImage: AsisIcono.entrada,
+                loading: vm.checkInLoading,
+                // Con la entrada ya en la cola del teléfono (sin señal) no se ofrece otra.
+                enabled: vm.canMarkEntry && !vm.entradaEnCola
+            ) {
+                onMark("entrada")
             }
-            .padding(NxSpacing.screenH)
+            if let aviso = AsistenciaPremiumReglas.avisoPrecision(posicion.precisionM) {
+                AsisIconText(
+                    text: aviso,
+                    systemImage: AsisIcono.error,
+                    fontSize: 13,
+                    color: NxColors.warningText,
+                    iconSize: 16
+                )
+            }
+            avisoDelDia
+            AsistenciaPieDelDia(vm: vm)
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .nxVidrio()
-    }
-
-    /// El anillo vacío con la hora de ahora en el centro.
-    private var relojVacio: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { contexto in
-            let ahora = NxClock.resolve(contexto.date)
-            NxAnilloBrillo(avanceTiempo: nil, avanceEvidencia: nil, tamano: Self.anillo) {
-                VStack(spacing: 0) {
-                    Text(AttendanceClock.shortTime(ahora))
-                        .font(NxV2Type.cifra)
-                        .monospacedDigit()
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    Text("ahora")
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.fg2)
-                }
-                .padding(.horizontal, 18)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Son las \(AttendanceClock.shortTime(ahora))")
-        }
     }
 
     // MARK: En jornada
 
-    /// Maqueta v4: icono, «En jornada», «Desde las 08:52 · 4 h 12 min», lo que va del día y los dos botones. Sin anillo ni mapa
-    /// (la ubicación va en la lista «Hoy»).
     private var heroJornada: some View {
         TimelineView(.periodic(from: .now, by: 30)) { contexto in
             let ahora = NxClock.resolve(contexto.date)
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
-                    NxIconoTintado(clave: "asistencia", lado: 48)
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Circle().fill(NxColors.successText).frame(width: 7, height: 7)
-                            Text("En jornada")
-                                .font(NxV2Type.notaFuerte)
-                                .foregroundStyle(NxColors.successText)
-                        }
-                        Text(AsistenciaFranjaTexto.desde(inicioIso: vm.inicioIso, ahora: ahora))
-                            .font(NxFont.titulo(19, relativeTo: .title3))
-                            .monospacedDigit()
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.85)
-                        if let pie = pieJornada {
-                            Text(pie)
-                                .font(NxV2Type.secundario)
-                                .foregroundStyle(NxColors.muted)
-                                .lineLimit(2)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .accessibilityElement(children: .combine)
+                cabeza(
+                    estado: "En jornada",
+                    titulo: AsistenciaFranjaTexto.desde(inicioIso: vm.inicioIso, ahora: ahora),
+                    pie: "Al terminar se guardan tu foto y el lugar"
+                )
                 botonesDeJornada
-                if let aviso = MotivosAvisoRules.avisoDelDia(
-                    esHoy: vm.isToday,
-                    jornadaAbierta: vm.isOpen,
-                    hayEntrada: vm.hasEntryToday
-                ) {
-                    MotivoAvisoFranja(aviso: aviso)
-                }
+                avisoDelDia
                 AsistenciaPieDelDia(vm: vm)
             }
             .padding(16)
@@ -510,46 +251,7 @@ struct AsistenciaMiDiaView: View {
         .nxVidrio()
     }
 
-    /// «2 de 5 actividades · sigue: …» o, sin actividades, el estado del GPS.
-    private var pieJornada: String? {
-        if let actividades = datos.actividades, actividades.total > 0 {
-            let hechas = AsistenciaPremiumReglas.hechasTexto(hechas: actividades.hechas, total: actividades.total)
-            return [hechas, actividades.sigue].compactMap { $0 }.joined(separator: " · ")
-        }
-        return tracker.isTracking ? "GPS activo durante tu jornada" : nil
-    }
-
-    /// El anillo de horas: afuera lo trabajado contra una jornada de 8 h; adentro, las actividades hechas de las de hoy.
-    private func anilloHoras(trabajados: TimeInterval, ahora: Date) -> some View {
-        let actividades = datos.actividades
-        let avanceActividades: Double? = actividades.flatMap {
-            AsistenciaPremiumReglas.avanceActividades(hechas: $0.hechas, total: $0.total)
-        }
-        return NxAnilloBrillo(
-            avanceTiempo: AsistenciaPremiumReglas.avanceHoras(trabajados),
-            avanceEvidencia: avanceActividades,
-            tamano: Self.anillo
-        ) {
-            VStack(spacing: 0) {
-                Text(AsistenciaPremiumReglas.horasTexto(trabajados))
-                    .font(NxV2Type.cifra)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("h trabajadas")
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.horizontal, 20)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(NxFormat.duracion(segundos: trabajados)) trabajadas")
-    }
-
-    /// «Comida» (abre Comidas) y «Cerrar mi jornada» (la hoja «Tu salida»). Uno junto al otro; si no caben, en columna.
+    /// «Comida» (abre Comidas) y «Terminar jornada» (la hoja «Tu salida»). Uno junto al otro; si no caben, en columna.
     private var botonesDeJornada: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
@@ -564,7 +266,7 @@ struct AsistenciaMiDiaView: View {
     }
 
     private var botonComida: some View {
-        NxSecondaryButton("Comida", systemImage: AsisIcono.comida, fullWidth: true) {
+        NxSecondaryButton("Comida", systemImage: AsisIcono.comida, tint: NxColors.fg) {
             NxHaptics.tick()
             vm.tab = .comidas
         }
@@ -572,11 +274,11 @@ struct AsistenciaMiDiaView: View {
 
     private var botonCerrar: some View {
         NxSecondaryButton(
-            vm.checkInLoading ? "Registrando…" : "Cerrar mi jornada",
+            vm.checkInLoading ? "Registrando…" : "Terminar jornada",
             loading: vm.checkInLoading,
             enabled: vm.canMarkExit && !vm.salidaEnCola,
             fullWidth: true,
-            tint: NxColors.fg
+            tint: NxColors.dangerText
         ) {
             onMark("salida")
         }
@@ -587,109 +289,38 @@ struct AsistenciaMiDiaView: View {
     private var heroCompletada: some View {
         let entrada = entradaFecha
         let salida = AttendanceClock.parse(salidaIso)
-        let trabajados = AsistenciaPremiumReglas.trabajadosSegundos(entrada: entrada, salida: salida, ahora: NxClock.now)
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                Image(systemName: AsisIcono.aprobado)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(NxColors.successText)
-                    .accessibilityHidden(true)
-                Text("Jornada completada")
-                    .font(NxV2Type.seccion)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            disposicion {
-                anilloHoras(trabajados: trabajados, ahora: salida ?? NxClock.now)
-            } leyendas: {
-                if let entrada, let salida {
-                    AsistenciaLeyenda(
-                        titulo: "Jornada",
-                        valor: "\(AttendanceClock.shortTime(entrada)) a \(AttendanceClock.shortTime(salida))",
-                        pie: NxFormat.duracion(segundos: trabajados)
-                    )
-                }
-                if let actividades = datos.actividades, actividades.total > 0 {
-                    AsistenciaLeyenda(
-                        titulo: "Actividades",
-                        valor: AsistenciaPremiumReglas.hechasTexto(hechas: actividades.hechas, total: actividades.total)
-                    )
-                }
-            }
+        var titulo = "Hasta mañana"
+        if let entrada, let salida {
+            let trabajados = AsistenciaPremiumReglas.trabajadosSegundos(entrada: entrada, salida: salida, ahora: NxClock.now)
+            titulo = "\(AttendanceClock.shortTime(entrada)) a \(AttendanceClock.shortTime(salida)) · \(NxFormat.duracion(segundos: trabajados))"
+        }
+        return VStack(alignment: .leading, spacing: 14) {
+            cabeza(estado: "Jornada completada", titulo: titulo, pie: nil)
             AsistenciaPieDelDia(vm: vm)
         }
-        .padding(NxSpacing.screenH)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxVidrio()
     }
 
-    // MARK: Mapa
-
-    private func mapaConChips(alto: CGFloat, conActualizar: Bool, conGps: Bool) -> some View {
-        let estado = AsistenciaPremiumReglas.estadoUbicacion(
-            permiso: posicion.permiso,
-            hayPunto: posicion.punto != nil,
-            metros: posicion.precisionM
-        )
-        let precision = AsistenciaPremiumReglas.precisionTexto(posicion.precisionM)
-        return AsistenciaFranjaMapa {
-            ZStack {
-                AsistenciaMapaPropio(punto: posicion.punto, alto: alto)
-                AsistenciaCapaDeChips {
-                    AsistenciaFilaChips {
-                        if conGps {
-                            AsistenciaChipTexto(
-                                texto: "En jornada · \(AttendanceClock.shortTime(entradaFecha ?? NxClock.now))",
-                                tono: .success
-                            )
-                        } else {
-                            AsistenciaChipTexto(texto: estado.texto, tono: estado.tono)
-                        }
-                    } derecha: {
-                        if conActualizar { botonActualizar }
-                    }
-                } abajo: {
-                    AsistenciaFilaChips {
-                        if conGps && tracker.isTracking {
-                            AsistenciaChipTexto(texto: "GPS activo", tono: .success)
-                        }
-                        if let precision {
-                            AsistenciaChipTexto(texto: precision, systemImage: AsisIcono.gps)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private var botonActualizar: some View {
-        Button {
-            NxHaptics.tick()
+        NxBotonDeFila(titulo: posicion.actualizando ? "Buscando…" : "Actualizar", habilitado: !posicion.actualizando) {
             Task { await posicion.actualizar() }
-        } label: {
-            AsistenciaMapaChip {
-                HStack(spacing: 6) {
-                    if posicion.actualizando {
-                        ProgressView().controlSize(.mini)
-                    } else {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 12, weight: .semibold))
-                            .accessibilityHidden(true)
-                    }
-                    Text("Actualizar")
-                        .font(NxV2Type.notaFuerte)
-                        .lineLimit(1)
-                }
-                .foregroundStyle(NxColors.brandText)
-            }
-            .fixedSize()
-            .frame(minHeight: NxMetrics.minTap, alignment: .top)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(NxPressableStyle())
-        .disabled(posicion.actualizando)
         .accessibilityLabel("Actualizar ubicación")
         .accessibilityHint("Vuelve a leer tu posición y su precisión")
+    }
+
+    /// Poner o cambiar una checada de hoy o de los seis días anteriores.
+    private func corregir(comoFila: Bool) -> some View {
+        CorregirBoton(
+            modulo: .asistencia,
+            registro: AttendanceClock.today(),
+            dias: CorregirReglas.dias(hoy: AttendanceClock.today()),
+            etiqueta: "Corregir mi jornada",
+            comoFila: comoFila,
+            onHecho: { Task { await vm.refresh(initial: false) } }
+        )
     }
 
     // MARK: Hoy (lista)
@@ -699,7 +330,8 @@ struct AsistenciaMiDiaView: View {
             entrada: entradaFecha,
             comida: datos.comida,
             salida: AttendanceClock.parse(salidaIso),
-            ahora: NxClock.now
+            ahora: NxClock.now,
+            ventanaComida: datos.ventanaComida
         )
         return NxSeccionMaqueta("Hoy", identificador: "asistencia-hoy") {
             NxAgrupada(vidrio: true) {
@@ -711,6 +343,7 @@ struct AsistenciaMiDiaView: View {
                     NxAgrupadaDivisor()
                     ubicacion
                 }
+                corregir(comoFila: true)
             }
         }
     }
@@ -723,9 +356,15 @@ struct AsistenciaMiDiaView: View {
             metros: posicion.precisionM
         )
         let precision = AsistenciaPremiumReglas.precisionTexto(posicion.precisionM)
-        let sub = [tracker.isTracking ? "GPS activo" : nil, precision].compactMap { $0 }.joined(separator: " · ")
+        if tracker.isTracking {
+            return AnyView(
+                NxFilaMaqueta(.dibujo("operativo"), titulo: "Compartiendo tu ubicación", subtitulo: "Se apaga sola al terminar") {
+                    NxBotonDeFila(titulo: "Detener") { Task { await vm.detenerGpsManual() } }
+                }
+            )
+        }
         return AnyView(
-            NxFilaMaqueta(.dibujo("operativo"), titulo: estado.texto, subtitulo: sub.isEmpty ? nil : sub) {
+            NxFilaMaqueta(.dibujo("operativo"), titulo: estado.texto, subtitulo: precision) {
                 botonActualizar
             }
         )
@@ -749,7 +388,7 @@ struct AsistenciaMiDiaView: View {
     // MARK: Esta semana (lista)
 
     private var listaSemana: some View {
-        NxSeccionMaqueta("Esta semana", identificador: "asistencia-semana") {
+        NxSeccionMaqueta("Esta semana", accion: "Ver historial", identificador: "asistencia-semana", onAccion: abrirHistorial) {
             NxAgrupada(vidrio: true) {
                 if semana.cargadaAlgunaVez {
                     let filas = AsistenciaPremiumReglas.filasSemana(semana.resumen)
@@ -766,41 +405,13 @@ struct AsistenciaMiDiaView: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                NxAgrupadaDivisor()
-                NavigationLink {
-                    AsistenciaHistorialView()
-                        .nxBrandNavBar(title: "Mi historial")
-                } label: {
-                    NxFilaMaqueta(.dibujo("documentos"), titulo: "Historial", subtitulo: "Tus días y horas, semana por semana")
-                }
-                .buttonStyle(.plain)
             }
         }
     }
 
-    // MARK: Disposición
-
-    /// El anillo a la izquierda y las leyendas a la derecha; con letra de accesibilidad, una debajo de otra.
-    private func disposicion<A: View, L: View>(
-        @ViewBuilder _ anillo: () -> A,
-        @ViewBuilder leyendas: () -> L
-    ) -> some View {
-        let a = anillo()
-        let l = leyendas()
-        return Group {
-            if tamano.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 14) {
-                    a
-                    VStack(alignment: .leading, spacing: 12) { l }
-                }
-            } else {
-                HStack(alignment: .center, spacing: 18) {
-                    a
-                    VStack(alignment: .leading, spacing: 12) { l }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
+    /// Quien solo checa tiene su chip «Semana»; quien manda gente la abre como página.
+    private func abrirHistorial() {
+        if vm.tabs.contains(.semana) { vm.tab = .semana } else { verHistorial = true }
     }
 }
 

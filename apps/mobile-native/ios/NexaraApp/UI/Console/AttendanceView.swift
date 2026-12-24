@@ -7,7 +7,11 @@ import SwiftUI
 // cada pestaña, el navegador de día «‹ Hoy · vie 4 dic ›» y el contenido, que se desplazan juntos.
 
 enum AsistenciasTab: String, CaseIterable, Identifiable {
+    /// Lo propio de quien además tiene gente a su cargo; quien solo checa lo ve en `equipo` («Hoy»).
+    case mia
     case equipo
+    /// La semana de quien solo checa (quien manda gente la abre desde «Ver historial»).
+    case semana
     case comidas
     case horarios
     /// Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
@@ -56,7 +60,6 @@ final class AttendanceVM: ObservableObject {
     /// Día elegido (`yyyy-MM-dd`, México). `nil` = hoy, y sigue siendo hoy aunque
     /// pase la medianoche con la pantalla abierta.
     @Published private(set) var fechaElegida: String?
-    @Published var filter: AttendanceEstado?
 
     // Equipo
     @Published var members: [AttendanceTeamMember] = []
@@ -133,7 +136,9 @@ final class AttendanceVM: ObservableObject {
     }
 
     var tabs: [AsistenciasTab] {
-        var lista: [AsistenciasTab] = [.equipo, .comidas, .horarios]
+        var lista: [AsistenciasTab] = canManageTeam && canRegisterSelf ? [.mia, .equipo] : [.equipo]
+        if !canManageTeam && canRegisterSelf { lista.append(.semana) }
+        lista.append(contentsOf: [.comidas, .horarios])
         if canManageTeam { lista.append(contentsOf: [.guardias, .festivos]) }
         if canSeeTrajectory { lista.append(.trayectoria) }
         return lista
@@ -143,9 +148,11 @@ final class AttendanceVM: ObservableObject {
     /// (una palabra): con cuatro pestañas se reparten el ancho por igual y ninguna se corta.
     func title(for tab: AsistenciasTab) -> String {
         switch tab {
-        case .equipo: return canManageTeam ? "Equipo" : "Mi jornada"
+        case .mia: return "Mía"
+        case .equipo: return canManageTeam ? "Equipo" : "Hoy"
+        case .semana: return "Semana"
         case .comidas: return "Comidas"
-        case .horarios: return canManageTeam ? "Horarios" : "Mi horario"
+        case .horarios: return canManageTeam ? "Horarios" : "Horario"
         case .guardias: return "Guardias"
         case .festivos: return "Festivos"
         case .trayectoria: return "Trayectoria"
@@ -630,32 +637,34 @@ struct AttendanceView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     /// El día que se ve, con «‹ ›» y el calendario: uno solo para las pestañas que dependen del día.
+    @ViewBuilder
     private var selectorDia: some View {
-        AsistenciasSelectorFecha(fecha: vm.dateString, onFecha: { vm.setFecha($0) })
+        if !vm.isToday {
+            AsistenciasSelectorFecha(fecha: vm.dateString, onFecha: { vm.setFecha($0) })
+        }
+    }
+
+    /// Las pestañas que dependen del día que se ve.
+    private var tieneDia: Bool {
+        switch vm.tab {
+        case .mia, .equipo, .comidas, .trayectoria: return true
+        case .semana, .horarios, .guardias, .festivos: return false
+        }
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            // Las pestañas son la ÚNICA navegación interna y lo único fijo (con la barra): el día, las cifras y los
-            // filtros viven dentro de cada pestaña y se desplazan con su lista.
-            // Hasta cuatro pestañas: el segmentado nativo bajo el título (Ola 2, 19-12-2026). Con las subrayadas la última
-            // quedaba pegada al borde derecho. Más de cuatro (dirección: con Guardias y Trayectoria) vuelven a las subrayadas, que se desplazan.
-            if vm.tabs.count <= 4 {
-                NxSegmented(
-                    options: vm.tabs.map { vm.title(for: $0) },
-                    selectedIndex: vm.tabs.firstIndex(of: vm.tab) ?? 0,
-                    onSelect: { indice in
-                        if vm.tabs.indices.contains(indice) { vm.tab = vm.tabs[indice] }
-                    }
-                )
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, 4)
-                .padding(.bottom, 8)
-            } else {
+            // Los chips son la ÚNICA navegación interna. El día es siempre hoy: elegir otro es un botón chico junto a ellos y,
+            // mientras se vea otro día, el navegador «‹ mar 22 dic ›» va arriba de la lista.
+            HStack(spacing: 0) {
                 NxUnderlineTabs(
                     tabs: vm.tabs.map { NxUnderlineTab(id: $0, title: vm.title(for: $0)) },
                     selection: $vm.tab
                 )
+                if tieneDia && vm.isToday {
+                    AsistenciasBotonDia(fecha: vm.dateString, onFecha: { vm.setFecha($0) })
+                        .padding(.trailing, NxSpacing.screenH - 5)
+                }
             }
 
             content
@@ -674,7 +683,7 @@ struct AttendanceView: View {
         // Trayectoria: carga al entrar o al cambiar de día. Comidas se carga sola.
         .task(id: "\(vm.tab.rawValue)|\(vm.dateString)") {
             switch vm.tab {
-            case .equipo:
+            case .mia, .equipo:
                 await vm.refresh(initial: true)
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
@@ -683,13 +692,13 @@ struct AttendanceView: View {
                 }
             case .trayectoria:
                 await vm.loadTrajectory()
-            case .comidas, .horarios, .guardias, .festivos:
+            case .semana, .comidas, .horarios, .guardias, .festivos:
                 break
             }
         }
         // …y al volver a la app, sin esperar al siguiente tic.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active && vm.tab == .equipo {
+            if phase == .active && (vm.tab == .equipo || vm.tab == .mia) {
                 Task { await vm.refresh(initial: false) }
             }
         }
@@ -699,7 +708,7 @@ struct AttendanceView: View {
         )) {
             GeoPhotoCaptureView(
                 title: photoType == "salida" ? "Tu foto de fin de jornada" : "Tu foto de entrada",
-                confirmLabel: photoType == "salida" ? "Cerrar mi jornada" : "Registrar entrada",
+                confirmLabel: photoType == "salida" ? "Terminar jornada" : "Registrar entrada",
                 requireLocation: false,
                 onConfirm: { captured in
                     let type = photoType ?? "entrada"
@@ -775,7 +784,9 @@ struct AttendanceView: View {
     @ViewBuilder
     private var content: some View {
         switch vm.tab {
-        case .equipo:
+        case .semana:
+            AsistenciaHistorialView()
+        case .mia, .equipo:
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     selectorDia
@@ -828,7 +839,6 @@ struct AsistenciasSelectorFecha: View {
     let onFecha: (String) -> Void
 
     @State private var abierto = false
-    @State private var elegido = NxClock.now
 
     private var hoy: String { AttendanceClock.today() }
     private var esHoy: Bool { fecha == hoy }
@@ -857,7 +867,6 @@ struct AsistenciasSelectorFecha: View {
             HStack(spacing: 0) {
                 Color.clear.frame(width: NxMetrics.minTap).allowsHitTesting(false)
                 Button {
-                    elegido = AttendanceClock.date(fromDay: fecha) ?? NxClock.now
                     abierto = true
                 } label: {
                     Color.clear.contentShape(Rectangle())
@@ -888,35 +897,77 @@ struct AsistenciasSelectorFecha: View {
             }
         }
         .sheet(isPresented: $abierto) {
-            NxSheet(
-                title: "Elegir día",
-                actionLabel: "Aceptar",
-                onCancel: { abierto = false },
-                onAction: {
-                    onFecha(AttendanceClock.dayString(elegido))
-                    abierto = false
-                }
-            ) {
-                calendario
-            }
+            AsistenciasHojaDia(fecha: fecha, onFecha: onFecha)
         }
     }
+}
 
-    /// Calendario en la zona de la empresa, sin días futuros.
-    private var calendario: some View {
-        DatePicker(
-            "Día",
-            selection: $elegido,
-            in: ...NxClock.now,
-            displayedComponents: .date
-        )
-        .datePickerStyle(.graphical)
-        .labelsHidden()
-        .tint(NxColors.brand)
-        .environment(\.timeZone, AttendanceClock.zone)
-        .environment(\.calendar, AttendanceClock.calendar)
-        .environment(\.locale, Locale(identifier: "es_MX"))
-        .padding(NxSpacing.xs)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+/// El botón chico del calendario, junto a los chips: ver otro día sin gastar un renglón mientras se ve hoy.
+struct AsistenciasBotonDia: View {
+    let fecha: String
+    let onFecha: (String) -> Void
+
+    @State private var abierto = false
+
+    var body: some View {
+        Button {
+            NxHaptics.tick()
+            abierto = true
+        } label: {
+            Image(systemName: "calendar")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(NxColors.fg2)
+                .frame(width: NxMetrics.chipHeight, height: NxMetrics.chipHeight)
+                .background(NxColors.card, in: Circle())
+                .overlay(Circle().strokeBorder(NxColors.border, lineWidth: 1))
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ver otro día")
+        .accessibilityIdentifier("asistencias-otro-dia")
+        .sheet(isPresented: $abierto) {
+            AsistenciasHojaDia(fecha: fecha, onFecha: onFecha)
+        }
+    }
+}
+
+/// La hoja «Elegir día»: calendario en la zona de la empresa, sin días futuros.
+private struct AsistenciasHojaDia: View {
+    let onFecha: (String) -> Void
+
+    @State private var elegido: Date
+    @Environment(\.dismiss) private var dismiss
+
+    init(fecha: String, onFecha: @escaping (String) -> Void) {
+        self.onFecha = onFecha
+        _elegido = State(initialValue: AttendanceClock.date(fromDay: fecha) ?? NxClock.now)
+    }
+
+    var body: some View {
+        NxSheet(
+            title: "Elegir día",
+            actionLabel: "Aceptar",
+            onCancel: { dismiss() },
+            onAction: {
+                onFecha(AttendanceClock.dayString(elegido))
+                dismiss()
+            }
+        ) {
+            DatePicker(
+                "Día",
+                selection: $elegido,
+                in: ...NxClock.now,
+                displayedComponents: .date
+            )
+            .datePickerStyle(.graphical)
+            .labelsHidden()
+            .tint(NxColors.brand)
+            .environment(\.timeZone, AttendanceClock.zone)
+            .environment(\.calendar, AttendanceClock.calendar)
+            .environment(\.locale, Locale(identifier: "es_MX"))
+            .padding(NxSpacing.xs)
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        }
     }
 }

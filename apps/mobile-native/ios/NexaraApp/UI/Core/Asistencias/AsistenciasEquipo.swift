@@ -8,11 +8,8 @@ private struct AttendanceJustifyTarget: Identifiable {
     var id: Int { userId }
 }
 
-/// Pestaña «Equipo» / «Mi jornada» (Android `EquipoTab`): «Mi día» si solo registro; si administro gente, la portada del
-/// equipo (mapa, anillo y quién no ha entrado) y UNA sola
-/// barra de filtros (con las cuentas: «Todos 10», «En jornada 9», «Sin entrada 1») y la lista densa del equipo
-/// —una fila por persona, con su chip de estado, separadas por una línea— cuyo detalle se abre al tocarla. Un
-/// solo encabezado por nivel; la misma cifra no se repite en tira, chips y título.
+/// «Mía» / «Hoy» (lo propio) y «Equipo»: la tira de cifras y la gente en listas por estado. El detalle de cada persona (fotos,
+/// mapa, avisos, «Corregir») se abre al tocar su renglón.
 struct AsistenciasEquipoTab: View {
     @ObservedObject var vm: AttendanceVM
     let onMark: (String) -> Void
@@ -25,35 +22,25 @@ struct AsistenciasEquipoTab: View {
     @State private var corrigiendo: CorreccionPedida?
     @State private var quitandoFalta: QuitarFaltaPedida?
     @State private var errorFalta: String?
+    /// Cifra tocada de la tira (`AsistenciaEquipoListas`); nil = todos.
+    @State private var filtro: String?
+    /// Secciones que ya se pidieron completas («Ver los N»).
+    @State private var completas: Set<String> = []
+    /// Cuántos están comiendo ahora; nil mientras no se sabe.
+    @State private var enComida: Int?
 
-    /// La salida cerrada por accidente, una hora mal puesta… de hoy o de los seis días anteriores.
-    private var corregirMiJornada: some View {
-        CorregirBoton(
-            modulo: .asistencia,
-            registro: AttendanceClock.today(),
-            dias: CorregirReglas.dias(hoy: AttendanceClock.today()),
-            etiqueta: "Corregir mi jornada",
-            onHecho: { Task { await vm.refresh(initial: false) } }
-        )
-    }
+    private var soloLoMio: Bool { vm.canRegisterSelf && (vm.tab == .mia || !vm.canManageTeam) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            if vm.canManageTeam {
-                // Quien manda gente y también checa: su entrada o su cierre, ahí mismo, con el aviso del servidor y el motivo
-                // (o la tarjeta de siempre cuando ya no hay nada que marcar). Sin pestaña extra: el día completo está en Inicio.
-                if vm.canRegisterSelf {
-                    AsistenciaMiDiaFranja(vm: vm, onMark: onMark)
-                    corregirMiJornada
-                }
+            if soloLoMio {
+                AsistenciaMiDiaView(vm: vm, onMark: onMark)
+            } else if vm.canManageTeam {
+                AsistenciaMiDiaFranja(vm: vm, onMark: onMark)
                 // Bandeja del jefe (hilo de avisos insistentes): arriba de la lista del equipo; sin pendientes
                 // o sin permiso no se pinta nada.
                 MotivosEquipoCard()
                 equipo
-            } else if vm.canRegisterSelf {
-                // Quien solo checa: «Mi día» con el mapa, el anillo y la línea del día (Asistencia «Obra»).
-                AsistenciaMiDiaView(vm: vm, onMark: onMark)
-                corregirMiJornada
             } else {
                 NxEmptyState(
                     title: "Vista de equipo",
@@ -63,6 +50,9 @@ struct AsistenciasEquipoTab: View {
             }
 
             Spacer(minLength: NxSpacing.xl)
+        }
+        .task(id: "\(vm.tab.rawValue)|\(vm.dateString)") {
+            if !soloLoMio && vm.canManageTeam { await cargarComidas() }
         }
         .sheet(item: $justificando) { target in
             JustificarFaltaSheet(
@@ -109,7 +99,8 @@ struct AsistenciasEquipoTab: View {
     /// Carga, error, vacío y contenido: cuatro caminos que no se cruzan.
     @ViewBuilder
     private var equipo: some View {
-        let rows = vm.rows
+        // Sin contarme: lo mío vive en «Mía».
+        let rows = vm.rows.filter { !$0.isMe }
         if !rows.isEmpty {
             contenido(rows)
         } else if vm.teamLoading {
@@ -127,51 +118,58 @@ struct AsistenciasEquipoTab: View {
         }
     }
 
+    /// `lunch-breaks/equipo` solo para la cifra «en comida»; sin respuesta se queda «ya salieron».
+    private func cargarComidas() async {
+        guard vm.isToday else {
+            enComida = nil
+            return
+        }
+        let respuesta = try? await LunchCoreRepository.shared.team(fecha: vm.dateString)
+        if !Task.isCancelled { enComida = respuesta?.resumen?.enComida }
+    }
+
     @ViewBuilder
     private func contenido(_ rows: [AttendanceDayRow]) -> some View {
-        let visibles = AttendanceUx.excepcionesPrimero(vm.filter.map { f in rows.filter { $0.estado == f } } ?? rows)
-        // La portada del equipo: mapa en vivo (solo dirección), «9/10 con entrada» y quién no ha entrado. Cuenta a todos,
-        // con o sin filtro.
-        AsistenciaEquipoHero(
-            rows: rows,
-            esHoy: vm.isToday,
-            conMapa: vm.canSeeTrajectory,
-            onJustificar: { justificar($0) },
-            onPersona: { id in
-                vm.filter = nil
-                expandida = rows.first { $0.member.userId == id }?.id
-            }
-        )
-        // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde. Las
-        // cuentas salen de las MISMAS filas que la lista, así que siempre cuadran con ella.
-        NxFilterBar {
-            ForEach(AttendanceUx.filtros(rows, seleccion: vm.filter)) { f in
-                NxFilterPill(
-                    label: f.etiqueta,
-                    count: f.conteo,
-                    selected: vm.filter == f.estado,
-                    color: f.color,
-                    onClick: { vm.filter = vm.filter == f.estado ? nil : f.estado }
-                )
+        ActividadesTiraDeCifras(
+            items: AsistenciaEquipoListas.cifras(rows.map(\.estado), enComida: enComida),
+            seleccion: filtro
+        ) { clave in
+            if clave == AsistenciaEquipoListas.enComida {
+                vm.tab = .comidas
+            } else {
+                filtro = filtro == clave ? nil : clave
             }
         }
-        .nxSangradoHorizontal()
-        NxSectionHeader(title: AttendanceUx.tituloLista(vm.filter, visibles: visibles.count))
-        if visibles.isEmpty {
+        let secciones = AsistenciaEquipoListas.secciones(filtro: filtro).filter { sec in rows.contains { $0.estado == sec.estado } }
+        if secciones.isEmpty {
             NxEmptyState(
-                title: "Nadie en este filtro",
-                subtitle: "Nadie de tu equipo está en «\(vm.filter?.label ?? "")».",
-                systemImage: "line.3.horizontal.decrease.circle",
+                title: filtro == AsistenciaEquipoListas.sinEntrada ? "Todos con entrada" : "Nadie por aquí",
+                subtitle: "Toca otra vez la cifra para ver a todos.",
+                systemImage: "person.2",
                 actionLabel: "Ver a todos",
-                onAction: { vm.filter = nil }
+                onAction: { filtro = nil }
             )
-        } else {
-            // Una superficie con filas separadas por una línea, no una tarjeta por persona.
-            VStack(spacing: 0) {
+        }
+        ForEach(secciones) { sec in
+            seccion(sec, rows.filter { $0.estado == sec.estado })
+        }
+    }
+
+    private func seccion(_ sec: AsistenciaEquipoListas.Seccion, _ gente: [AttendanceDayRow]) -> some View {
+        let todas = filtro != nil || completas.contains(sec.id) || gente.count <= AsistenciaEquipoListas.limite
+        let visibles = todas ? gente : Array(gente.prefix(AsistenciaEquipoListas.limite))
+        return NxSeccionMaqueta(
+            sec.titulo,
+            accion: todas ? nil : "Ver los \(gente.count)",
+            identificador: "asistencia-\(sec.id.lowercased())",
+            onAccion: { completas.insert(sec.id) }
+        ) {
+            NxAgrupada(vidrio: true) {
                 ForEach(Array(visibles.enumerated()), id: \.element.id) { index, row in
-                    if index > 0 { NxRowDivider() }
+                    if index > 0 { NxAgrupadaDivisor() }
                     PersonaRow(
                         row: row,
+                        esHoy: vm.isToday,
                         expandida: expandida == row.id,
                         onToggle: {
                             withAnimation(.easeOut(duration: 0.15)) {
@@ -188,7 +186,6 @@ struct AsistenciasEquipoTab: View {
                     )
                 }
             }
-            .nxCard(padding: 0)
         }
     }
 
@@ -239,11 +236,11 @@ struct AsistenciasEquipoTab: View {
 
 // MARK: - Fila de una persona
 
-/// Nombre, puesto, estado en palabras (chip) y horas en texto claro, en una fila que se lee de un vistazo.
-/// Lo demás —departamento, avisos, correcciones, fotos, mapas y «Justificar falta»— se despliega al tocarla
-/// (Android `PersonaRow`). Una sola señal de estado: el chip; el avatar ya no lleva semáforo.
+/// Foto con el punto de su estado, nombre, su línea y, a la derecha, sus horas o «Justificar». El estado lo dice la sección. Lo
+/// demás (departamento, avisos, correcciones, fotos, mapas) se despliega al tocarla (Android `PersonaRow`).
 private struct PersonaRow: View {
     let row: AttendanceDayRow
+    let esHoy: Bool
     let expandida: Bool
     let onToggle: () -> Void
     let onPhoto: (CorePhotoItem) -> Void
@@ -275,24 +272,16 @@ private struct PersonaRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: onToggle) {
-                // Fila compacta (capataz 13-12: medía ~240 px): nombre y estado en un renglón, horas debajo.
-                // El puesto y el departamento pasan al detalle.
-                HStack(alignment: .center, spacing: 12) {
-                    NxAvatar(nombre: row.member.displayName, url: row.member.avatarUrl, size: 36)
-                    estadoYHoras
-                    Image(systemName: expandida ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(NxColors.muted)
-                        .frame(width: 20)
-                        .accessibilityHidden(true)
+            HStack(spacing: 0) {
+                Button(action: onToggle) { cabeza }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(expandida ? "Oculta el detalle" : "Muestra fotos, mapa y avisos")
+                if let onJustificar, !expandida {
+                    NxBotonDeFila(titulo: "Justificar", accion: onJustificar)
+                        .padding(.trailing, 14)
+                        .accessibilityLabel("Justificar falta de \(row.member.displayName)")
                 }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 10)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(expandida ? "Oculta el detalle" : "Muestra fotos, mapa y avisos")
 
             if expandida {
                 detalle
@@ -302,44 +291,36 @@ private struct PersonaRow: View {
         }
     }
 
-    /// Chip de estado y, junto a él, las horas («Entrada 14:05 · 4 h 5 min»). Se acomodan en dos renglones
-    /// si no caben, en vez de cortarse. El tiempo corrido se refresca cada 30 s.
-    private var estadoYHoras: some View {
+    /// El tiempo corrido se refresca cada 30 s, contra el reloj de la app (en el demo, las 09:41 fijas).
+    private var cabeza: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            // Contra el reloj de la app (en el demo, las 09:41 fijas), no el del teléfono.
             let ahora = NxClock.resolve(context.date)
-            let chip = AttendanceUx.chip(estado: row.estado, entrada: row.checkIn, ahora: ahora)
-            let horas = textoHoras(ahora: ahora)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(row.member.displayName)
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let tono = chip.tono {
-                        NxStatusChip(text: chip.texto, tone: tono)
-                    } else {
-                        NxChip(text: chip.texto, color: row.estado.textColor)
-                    }
-                }
-                if let horas {
-                    Text(horas)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.fg2)
-                        .monospacedDigit()
-                        .lineLimit(2)
+            NxFilaMaqueta(
+                .persona(nombre: row.member.displayName, url: row.member.avatarUrl, punto: row.estado.color),
+                titulo: row.member.displayName,
+                subtitulo: linea(ahora: ahora)
+            ) {
+                if let horas = AttendanceUx.horasDeFila(estado: row.estado, entrada: row.checkIn, salida: row.checkOut, ahora: ahora) {
+                    NxValorFila(valor: horas)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 
-    private func textoHoras(ahora: Date) -> String? {
-        if row.estado == .ausente {
-            return AttendanceUx.notaSinEntrada(trabajando: row.trabajandoSinEntrada)
+    private func linea(ahora: Date) -> String {
+        if row.estado == .justificada {
+            let motivo = row.justification?.motivo.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return motivo.isEmpty ? "Con justificación" : motivo
         }
-        return AttendanceUx.horas(estado: row.estado, entrada: row.checkIn, salida: row.checkOut, ahora: ahora)
+        return AttendanceUx.lineaDeFila(
+            estado: row.estado,
+            entrada: row.checkIn,
+            salida: row.checkOut,
+            departamento: row.member.department,
+            trabajandoSinEntrada: row.trabajandoSinEntrada,
+            esHoy: esHoy
+        )
     }
 
     // MARK: Detalle

@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -139,12 +138,11 @@ fun MotivoAvisoFranja(
                     color = NxColors.Fg2,
                 )
             }
-            // Renglón con flecha y no otro botón grande: el de la tarjeta es «Cerrar mi jornada» o «Registrar entrada».
+            // Renglón con flecha y no otro botón grande: el de la tarjeta es «Terminar jornada» o «Registrar entrada».
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(NxColors.Sunken)
                     .clickable(role = Role.Button) {
                         error = null
                         abierta = true
@@ -156,15 +154,14 @@ fun MotivoAvisoFranja(
                             }
                         }
                     }
-                    .heightIn(min = NxMedidas.Tactil)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .heightIn(min = 32.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     MotivosAvisoRules.boton(aviso),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = NxColors.BrandDark,
                 )
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))

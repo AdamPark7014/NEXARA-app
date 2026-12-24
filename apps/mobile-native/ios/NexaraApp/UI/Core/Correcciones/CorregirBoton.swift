@@ -13,6 +13,8 @@ struct CorregirBoton: View {
     /// En listas: el botón sale siempre y solo pregunta al abrirse, para no pedir una vez por renglón.
     var alAbrir: Bool = false
     var etiqueta: String = "Corregir"
+    /// Como último renglón de una lista agrupada (Asistencia), con su línea divisoria, en vez de botón suelto.
+    var comoFila: Bool = false
     let onHecho: () -> Void
 
     @State private var datos: Correcciones?
@@ -22,18 +24,29 @@ struct CorregirBoton: View {
 
     private var perezoso: Bool { alAbrir || !dias.isEmpty }
 
+    private func abrir() {
+        listo = nil
+        abierta = true
+    }
+
     var body: some View {
         // `VStack` y no `Group`: vacío, un `Group` no corre su `.task` y el botón nunca aparecería.
         VStack(alignment: .leading, spacing: 0) {
             if perezoso || abierta || CorregirReglas.hayAlgo(datos) {
-                Button {
-                    listo = nil
-                    abierta = true
-                } label: {
-                    Label(etiqueta, systemImage: "arrow.uturn.backward")
+                if comoFila {
+                    NxAgrupadaDivisor()
+                    Button { abrir() } label: {
+                        NxFilaMaqueta(.dibujo("actividades"), titulo: etiqueta, subtitulo: "Si algo quedó mal registrado")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("corregir-\(modulo.rawValue)")
+                } else {
+                    Button { abrir() } label: {
+                        Label(etiqueta, systemImage: "arrow.uturn.backward")
+                    }
+                    .buttonStyle(NxTextButtonStyle())
+                    .accessibilityIdentifier("corregir-\(modulo.rawValue)")
                 }
-                .buttonStyle(NxTextButtonStyle())
-                .accessibilityIdentifier("corregir-\(modulo.rawValue)")
             }
             if let listo {
                 Text(listo)
