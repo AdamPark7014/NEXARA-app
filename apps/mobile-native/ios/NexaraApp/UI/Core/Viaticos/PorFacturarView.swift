@@ -111,7 +111,7 @@ struct PorFacturarView: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let plazo = FacturarTicketRules.plazo(t, hoy: hoy, corta: { HerramientasRules.fechaCorta($0) }) {
+                if let plazo = FacturarTicketRules.plazo(t, hoy: hoy, corta: { HerramientasReglas.fechaCorta($0) }) {
                     NxStatusChip(text: plazo, tone: FacturarTicketRules.urge(t, hoy: hoy) ? .danger : .neutral)
                         .fixedSize()
                 }

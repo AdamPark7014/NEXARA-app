@@ -8,7 +8,7 @@ struct HojaDocumento: View {
     private static let tinta = Color(red: 0.08, green: 0.10, blue: 0.12)
     private static let suave = Color(red: 0.36, green: 0.40, blue: 0.45)
 
-    static func fecha(_ d: DocumentoFila) -> String { HerramientasRules.fechaCorta(d.emitidoAt ?? d.updatedAt) }
+    static func fecha(_ d: DocumentoFila) -> String { HerramientasReglas.fechaCorta(d.emitidoAt ?? d.updatedAt) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
