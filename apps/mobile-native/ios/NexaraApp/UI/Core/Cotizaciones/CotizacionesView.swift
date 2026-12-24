@@ -17,8 +17,7 @@ extension CotizacionesRules.Estado {
 /// Cotizaciones v2 (`/erp/cotizaciones`, dirección v2 punto 7) en el teléfono — espejo de `CotizacionesScreen.kt`.
 ///
 /// La web trae una tabla de nueve columnas y el editor completo de la propuesta. Aquí no se cotiza: se consulta.
-/// Receta de módulo compacto (Ola 2, 19-12-2026): título grande, filtros FIJOS bajo la barra, búsqueda del sistema y, en
-/// el scroll, UNA línea de cifras (lo que está por cerrar y lo ganado; «MXN» una sola vez) y la lista agrupada SIN borde con
+/// Encabezado de módulo único (`NxEncabezadoDeModulo`: cifras, filtros y lupa) y la lista agrupada SIN borde con
 /// los periodos fijos «Esta semana» y «Antes». Cada fila contesta, en
 /// este orden, **de quién es** (el cliente es el título), **cuánto** (el monto, a la derecha, en columna
 /// tabular, es el protagonista), **en qué va** (el estado, en chip, debajo del monto) y **si urge** («Vence en
@@ -90,10 +89,23 @@ struct CotizacionesView: View {
                 }
 
                 if hayDatos {
-                    // Ola 2 (19-12-2026): las dos cifras en UNA línea de texto (lo que no vale cero), no una tarjeta de 72 pt;
-                    // los filtros quedaron fijos bajo la barra y la búsqueda es la del sistema (ver abajo).
-                    NxCifrasEnLinea(cifras: cifrasEnLinea(todas))
-                        .padding(.horizontal, NxSpacing.screenH + NxSpacing.xs)
+                    NxEncabezadoDeModulo(
+                        cifras: cifras(todas),
+                        pastillas: todas.isEmpty ? [] : CotizacionesRules.Filtro.allCases.map { opcion in
+                            PastillaDeConsulta(
+                                etiqueta: opcion.etiqueta,
+                                conteo: conteos[opcion],
+                                seleccionada: opcion == filtro,
+                                onClick: {
+                                    NxHaptics.tick()
+                                    filtro = opcion
+                                }
+                            )
+                        },
+                        consulta: todas.isEmpty ? nil : $consulta,
+                        placeholder: "Cliente, folio o persona"
+                    )
+                    .padding(.horizontal, NxSpacing.screenH)
 
                     if visibles.isEmpty {
                         vacio(sinRegistros: todas.isEmpty)
@@ -116,28 +128,10 @@ struct CotizacionesView: View {
                     }
                 }
             }
-            // «Montos en MXN» quedaba pegado al filo de la barra (revisión a ojo 06-12).
-            .padding(.top, NxSpacing.m)
+            .padding(.top, NxSpacing.s)
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .nxScreenBackground()
-        // UNA sola fila de filtros, fija bajo la barra (receta de módulo compacto): el scroll toca la barra y el título
-        // grande se encoge con él.
-        .nxEncabezadoFijo {
-            if hayDatos && !todas.isEmpty {
-                // De borde a borde: el primer chip al margen de 16 y el último se desvanece, no se corta.
-                FilaDePastillasDeCotizacion(
-                    conteos: conteos,
-                    seleccion: filtro,
-                    onSelect: { nuevo in
-                        NxHaptics.tick()
-                        filtro = nuevo
-                    }
-                )
-            }
-        }
-        // Búsqueda del sistema bajo el título (antes una caja de 44 pt dentro del scroll con más de 6 cotizaciones).
-        .nxBuscar($consulta, prompt: "Buscar por cliente, folio o quien la hizo", aplica: todas.count > 6)
         .refreshable { await cargar(refresco: true) }
         .task {
             // La primera carga, una sola vez: volver del detalle no lo pide todo otra vez.
@@ -160,9 +154,12 @@ struct CotizacionesView: View {
         // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink("Archivo") {
+                NavigationLink {
                     ArchivoView(tipo: .cotizaciones).nxBrandNavBar(title: "Archivo de cotizaciones")
+                } label: {
+                    Image(systemName: "archivebox")
                 }
+                .accessibilityLabel("Archivo")
                 .accessibilityIdentifier("cotizaciones-archivo")
             }
         }
@@ -189,31 +186,15 @@ struct CotizacionesView: View {
 
     // MARK: Cifras
 
-    /// «$297,134 por cerrar · $120,000 ganadas (MXN)»: solo lo que no vale cero. Pesos enteros (los centavos de una suma no
-    /// le sirven a quien decide); la moneda se dice una vez, al final.
-    private func cifrasEnLinea(_ todas: [CotizacionResumen]) -> [NxCifraEnLinea] {
+    /// Lo que está por cerrar y lo que ya se ganó; «MXN» en la etiqueta si todo va en pesos (Android `cifrasMetricas`).
+    private func cifras(_ todas: [CotizacionResumen]) -> [NxCifraCompacta] {
         guard !todas.isEmpty else { return [] }
-        let cifras = CotizacionesRules.cifras(todas)
-        let enPesos = CotizacionesRules.todasEnPesos(todas)
-        var lista: [NxCifraEnLinea] = []
-        if cifras.porCerrarCentavos > 0 {
-            lista.append(NxCifraEnLinea(
-                id: "por-cerrar",
-                valor: CotizacionesRules.partesDeImporte(cifras.porCerrarCentavos).entero,
-                etiqueta: "por cerrar"
-            ))
-        }
-        if cifras.ganadoCentavos > 0 {
-            lista.append(NxCifraEnLinea(
-                id: "ganadas",
-                valor: CotizacionesRules.partesDeImporte(cifras.ganadoCentavos).entero,
-                etiqueta: "ganadas"
-            ))
-        }
-        if enPesos, let ultima = lista.last {
-            lista[lista.count - 1] = NxCifraEnLinea(id: ultima.id, valor: ultima.valor, etiqueta: ultima.etiqueta + " (MXN)")
-        }
-        return lista
+        let c = CotizacionesRules.cifras(todas)
+        let unidad = CotizacionesRules.todasEnPesos(todas) ? " · MXN" : ""
+        return [
+            NxCifraCompacta(id: "por-cerrar", valor: Dinero.pesos(c.porCerrarCentavos), etiqueta: "Por cerrar\(unidad)"),
+            NxCifraCompacta(id: "ganadas", valor: Dinero.pesos(c.ganadoCentavos), etiqueta: "Ganadas\(unidad)"),
+        ]
     }
 
     // MARK: Fila
@@ -457,30 +438,6 @@ private struct CabeceraDePeriodo: View {
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(NxColors.surface)
-    }
-}
-
-// MARK: - Pastillas de filtro
-
-/// El carrusel de filtros ÚNICO del sistema (`NxFilterBar` + `NxFilterPill`): chip de 36 pt con 44 de
-/// toque, «Todas 8» sin paréntesis ni punto, elegida en `brandSoft` con letra y borde de marca, fade de
-/// 24 al borde derecho y primer chip a 16.
-private struct FilaDePastillasDeCotizacion: View {
-    let conteos: [CotizacionesRules.Filtro: Int]
-    let seleccion: CotizacionesRules.Filtro
-    let onSelect: (CotizacionesRules.Filtro) -> Void
-
-    var body: some View {
-        NxFilterBar {
-            ForEach(CotizacionesRules.Filtro.allCases, id: \.self) { opcion in
-                NxFilterPill(
-                    label: opcion.etiqueta,
-                    count: conteos[opcion],
-                    selected: opcion == seleccion,
-                    onClick: { onSelect(opcion) }
-                )
-            }
-        }
     }
 }
 

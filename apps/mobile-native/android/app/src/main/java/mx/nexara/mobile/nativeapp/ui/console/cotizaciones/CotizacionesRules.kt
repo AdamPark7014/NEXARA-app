@@ -420,6 +420,14 @@ object CotizacionesRules {
         }
     }
 
+    /** El título de la fila: la empresa y, si no hay, el contacto (que está en el detalle). */
+    fun clientePrincipal(row: CotizacionResumenDto): String =
+        row.clienteEmpresa?.trim()?.ifEmpty { null } ?: row.clienteNombre?.trim()?.ifEmpty { null } ?: "Sin cliente"
+
+    /** Proyecto y segmento en una línea: «Alumbrado perimetral LED · Licitación»; `null` si no hay. */
+    fun conceptoTexto(row: CotizacionResumenDto): String? =
+        listOfNotNull(row.projectName?.trim()?.ifEmpty { null }, etiquetaSegmento(row)).joinToString(" · ").ifEmpty { null }
+
     /** Proyecto y segmento, cada uno en su renglón; ninguno es obligatorio. */
     fun contextoTexto(row: CotizacionResumenDto): String? {
         val partes = listOfNotNull(

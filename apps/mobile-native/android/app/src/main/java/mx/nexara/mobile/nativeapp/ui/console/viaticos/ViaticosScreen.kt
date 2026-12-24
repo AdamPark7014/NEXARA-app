@@ -195,7 +195,7 @@ fun ViaticosScreen(
                             cifras = if (enEquipo) emptyList() else state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty(),
                             consulta = if (base.isNotEmpty()) consulta else null,
                             onConsulta = { consulta = it },
-                            placeholderBusqueda = if (enEquipo) "Buscar por persona, motivo o monto" else "Buscar por motivo, proyecto o monto",
+                            placeholderBusqueda = if (enEquipo) "Persona, motivo o monto" else "Motivo, proyecto o monto",
                         )
                     }
                 }

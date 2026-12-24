@@ -135,28 +135,6 @@ final class PagosTextoTests: XCTestCase {
         return try! JSONDecoder().decode(PagoEmpleado.self, from: Data(json.utf8))
     }
 
-    func testElResumenSumaConMXNSinContarAnulados() {
-        let pagos = [
-            pagoDe(1, monto: "8125.00", estado: "Borrador"),
-            pagoDe(2, monto: "6388.50", estado: "Borrador"),
-            pagoDe(3, monto: "2500.00", estado: "Anulado"),
-        ]
-        XCTAssertEqual(PagosRules.sumaCentavos(pagos), 1_451_350)
-        XCTAssertEqual(
-            PagosRules.subtituloLista(.todos, visibles: pagos),
-            "Suman $14,513.50 MXN · sin contar 1 anulado"
-        )
-        XCTAssertEqual(
-            PagosRules.subtituloLista(.borradores, visibles: Array(pagos.prefix(2))),
-            "Suman $14,513.50 MXN"
-        )
-        XCTAssertEqual(PagosRules.subtituloLista(.borradores, visibles: [pagos[0]]), "Suma $8,125.00 MXN")
-        XCTAssertEqual(
-            PagosRules.subtituloLista(.anulados, visibles: [pagos[2]]),
-            "Los anulados no suman en ningún total."
-        )
-    }
-
     func testElEstadoDeUnPagoTieneTono() {
         XCTAssertEqual(PagosRules.estadoDe(pago(desde: "2026-11-16", hasta: "2026-11-30")), .borrador)
         XCTAssertEqual(PagosRules.tonoDe(.pagado), .success)

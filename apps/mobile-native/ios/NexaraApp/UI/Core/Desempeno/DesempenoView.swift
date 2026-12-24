@@ -39,7 +39,6 @@ struct DesempenoView: View {
         }
         .refreshable { await cargar() }
         .nxEncabezadoFijo { cabecera }
-        .nxBuscar($consulta, prompt: "Buscar persona", aplica: (estado.datos?.conLugar.count ?? 0) > Self.umbralBusqueda)
         .background(NxColors.surface)
         .navigationDestination(for: DesempenoPersona.self) { p in
             DesempenoPersonaView(persona: p, periodo: periodo, rango: rango)
@@ -155,6 +154,9 @@ struct DesempenoView: View {
             )
         } else {
             let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+            if d.conLugar.count > Self.umbralBusqueda {
+                NxEncabezadoDeModulo(consulta: $consulta, placeholder: "Buscar persona")
+            }
             let filas = texto.isEmpty ? d.conLugar : d.conLugar.filter { $0.persona.nombre.localizedCaseInsensitiveContains(texto) }
             if filas.isEmpty {
                 NxEmptyState(

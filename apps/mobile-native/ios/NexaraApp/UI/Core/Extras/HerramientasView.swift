@@ -40,15 +40,6 @@ struct HerramientasView: View {
         HerramientasReglas.vistas(vm.perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
     }
 
-    /// La búsqueda del sistema dice qué busca según la vista; en «Mi kit» no hay qué buscar y no se ofrece.
-    private var promptDeBusqueda: String {
-        switch vm.vista {
-        case .inventario: return "Buscar por nombre, modelo, serie o código"
-        case .prestamos: return "Buscar por herramienta, modelo o serie"
-        default: return "Buscar por herramienta, serie o persona"
-        }
-    }
-
     var body: some View {
         Group {
             ScrollView {
@@ -106,7 +97,6 @@ struct HerramientasView: View {
         .nxEncabezadoFijo {
             NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
         }
-        .nxBuscar($vm.consulta, prompt: promptDeBusqueda, aplica: vm.vista != .kit)
         .nxScreenBackground()
         // Crear: botón «+» en la barra superior, nunca uno flotante que tape la última fila.
         .nxAddButton(
@@ -217,16 +207,13 @@ struct HerramientasView: View {
             .padding(.horizontal, 4)
         }
 
-        NxFilterBar {
-            ForEach(HerramientasReglas.FiltroEmpresa.allCases, id: \.self) { opcion in
-                NxFilterPill(
-                    label: opcion.etiqueta,
-                    selected: opcion == vm.filtroEmpresa,
-                    onClick: { vm.cambiarFiltroEmpresa(opcion) }
-                )
-            }
-        }
-        .nxSangradoHorizontal()
+        NxEncabezadoDeModulo(
+            pastillas: HerramientasReglas.FiltroEmpresa.allCases.map { opcion in
+                PastillaDeConsulta(etiqueta: opcion.etiqueta, seleccionada: opcion == vm.filtroEmpresa, onClick: { vm.cambiarFiltroEmpresa(opcion) })
+            },
+            consulta: total > 6 ? $vm.consulta : nil,
+            placeholder: "Herramienta, serie o persona"
+        )
 
         if prestamos.isEmpty {
             if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -282,6 +269,10 @@ struct HerramientasView: View {
     private var seccionInventario: some View {
         let piezas = vm.inventarioVisible
         let consulta = vm.consulta
+
+        if vm.estado.inventario.count > 6 {
+            NxEncabezadoDeModulo(consulta: $vm.consulta, placeholder: "Nombre, modelo, serie o código")
+        }
 
         if piezas.isEmpty {
             if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -389,16 +380,13 @@ struct HerramientasView: View {
             }
         }
 
-        NxFilterBar {
-            ForEach(HerramientasReglas.FiltroPrestamo.allCases, id: \.self) { opcion in
-                NxFilterPill(
-                    label: opcion.etiqueta,
-                    selected: opcion == vm.filtro,
-                    onClick: { vm.cambiarFiltro(opcion) }
-                )
-            }
-        }
-        .nxSangradoHorizontal()
+        NxEncabezadoDeModulo(
+            pastillas: HerramientasReglas.FiltroPrestamo.allCases.map { opcion in
+                PastillaDeConsulta(etiqueta: opcion.etiqueta, seleccionada: opcion == vm.filtro, onClick: { vm.cambiarFiltro(opcion) })
+            },
+            consulta: total > 6 ? $vm.consulta : nil,
+            placeholder: "Herramienta, modelo o serie"
+        )
 
         if prestamos.isEmpty {
             if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

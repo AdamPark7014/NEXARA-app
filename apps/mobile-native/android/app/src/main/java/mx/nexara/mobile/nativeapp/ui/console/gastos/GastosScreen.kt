@@ -1,11 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaRegresarDecision
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,28 +47,30 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaRegresarDecision
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRowDivider
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
@@ -130,8 +127,9 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
 
     val todos = state.datos.orEmpty()
     val visibles = remember(todos, filtro, consulta) { GastosRules.aplicar(todos, filtro, consulta) }
+    // Los que faltan de comprobar ya los cuenta su chip: arriba solo va dinero.
+    val cifras = remember(todos) { GastosRules.cifras(todos).filter { it.clave != GastosRules.Filtro.SIN_COMPROBANTE.clave } }
     val conteos = remember(todos) { GastosRules.conteos(todos) }
-    val cifras = remember(todos) { GastosRules.cifras(todos) }
     val abierto = remember(todos, abiertoId) { todos.firstOrNull { it.id == abiertoId } }
 
     // Los cuatro estados son excluyentes: nunca se pinta el esqueleto encima de
@@ -212,7 +210,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                             NxEncabezadoDeModulo(
                                 cifras = cifras,
                                 pastillas = GastosRules.Filtro.entries.map { opcion ->
-                                    NxPastilla(etiqueta = opcion.etiqueta, seleccionada = opcion == filtro, onClick = { vm.alternarFiltro(opcion) })
+                                    NxPastilla(etiqueta = opcion.etiqueta, conteo = conteos[opcion], seleccionada = opcion == filtro, onClick = { vm.alternarFiltro(opcion) })
                                 },
                                 consulta = consulta.takeIf { todos.size > UMBRAL_BUSQUEDA },
                                 onConsulta = vm::buscar,
@@ -227,8 +225,8 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                             }
                         } else {
                             item(key = "cabecera") {
-                                // Sin el renglón «del más reciente al más viejo»: la lista ya va así y cada fila trae su fecha.
-                                NxSectionTitle(title = nxTituloConRecuento(filtro.etiqueta, visibles.size))
+                                // Sin recuento: ya lo lleva el chip elegido.
+                                NxSectionTitle(title = if (filtro == GastosRules.Filtro.TODOS) "Todos los gastos" else filtro.etiqueta)
                                 Espacio(4)
                             }
                             itemsIndexed(

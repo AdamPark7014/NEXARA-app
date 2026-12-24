@@ -268,10 +268,9 @@ final class GastosModelo: ObservableObject {
 /// con la foto del ticket**, **aprobarlo o marcarlo pagado** y, quien lo creó, **corregirlo o cancelarlo** mientras
 /// siga por aprobar (tanda 2, 20-12-2026). Los reportes por fechas siguen en la computadora.
 ///
-/// Orden (SISTEMA-APPS): primero los chips que filtran (con su recuento y nada más), el encabezado con UNA línea de
-/// suma en MXN y las filas en UNA tarjeta (el buscador es el del sistema, bajo el título), con el monto a la
-/// derecha (con centavos) y un chevron que dice que se pueden abrir. Se quitó la tira de cuatro cifras:
-/// repetía el recuento de los chips y del encabezado. El único botón primario es el «+» de la barra
+/// Orden (SISTEMA-APPS): el encabezado de módulo (cuánto hay por aprobar, por pagar y pagado; los chips con
+/// su recuento y la lupa) y las filas en UNA tarjeta, con el monto a la
+/// derecha (con centavos) y un chevron que dice que se pueden abrir. El único botón primario es el «+» de la barra
 /// («Registrar gasto»). Dirección no lo tiene: abre en lo que falta aprobar (`GastosRules.filtroInicial`).
 ///
 /// Va dentro del `NavigationStack` del hub «Más»: aquí no se crea otro.
@@ -329,9 +328,6 @@ struct GastosView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await modelo.refrescar() }
-        // Ola 1 (19-12-2026): la búsqueda es la del sistema, bajo el título y escondida hasta que se jala la lista; antes una
-        // caja de 44 pt dentro del scroll (con más de 6 gastos) empujaba la primera fila.
-        .nxBuscar($modelo.consulta, prompt: "Buscar por concepto, persona o categoría")
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Con la lista vacía, el aviso ya lo ofrece.
@@ -373,26 +369,28 @@ struct GastosView: View {
         let visibles = GastosRules.aplicar(todos, filtro: modelo.filtro, consulta: modelo.consulta)
         let conteos = GastosRules.conteos(todos)
 
-        // Chips que SOLO filtran: el recuento va sin paréntesis y no se repite en otro lado.
-        NxFilterBar {
-            ForEach(GastosRules.Filtro.allCases) { opcion in
-                NxFilterPill(
-                    label: opcion.etiqueta,
-                    count: conteos[opcion],
-                    selected: opcion == modelo.filtro,
+        NxEncabezadoDeModulo(
+            cifras: [
+                NxCifraCompacta(id: "por-aprobar", valor: suma(todos, .porAutorizar), etiqueta: "Por aprobar", color: NxColors.naranja),
+                NxCifraCompacta(id: "por-pagar", valor: suma(todos, .porPagar), etiqueta: "Por pagar"),
+                NxCifraCompacta(id: "pagado", valor: suma(todos, .pagados), etiqueta: "Pagado"),
+            ],
+            pastillas: GastosRules.Filtro.allCases.map { opcion in
+                PastillaDeConsulta(
+                    etiqueta: opcion.etiqueta,
+                    conteo: conteos[opcion],
+                    seleccionada: opcion == modelo.filtro,
                     onClick: { modelo.alternarFiltro(opcion) }
                 )
-            }
-        }
-        .nxSangradoHorizontal()
+            },
+            consulta: todos.count > 6 ? $modelo.consulta : nil,
+            placeholder: "Buscar por concepto, persona o categoría"
+        )
 
         if visibles.isEmpty {
             vacioDeFiltro
         } else {
-            NxSectionHeader(
-                title: GastosRules.tituloLista(modelo.filtro),
-                subtitle: GastosRules.subtituloLista(modelo.filtro, visibles: visibles, puedeDecidir: modelo.puedeDecidir)
-            )
+            NxSectionHeader(title: GastosRules.tituloLista(modelo.filtro))
 
             // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea.
             VStack(spacing: 0) {
@@ -410,6 +408,11 @@ struct GastosView: View {
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .nxCardSurface()
         }
+    }
+
+    /// Lo que suman los gastos de un estado, para la franja de cifras.
+    private func suma(_ todos: [Gasto], _ filtro: GastosRules.Filtro) -> String {
+        Dinero.pesos(GastosRules.sumaCentavos(todos.filter { GastosRules.cumple($0, filtro) }))
     }
 
     /// La palomita de la fila: solo en lo pendiente, si administro gastos y la regla local no lo impide (el 403 manda).

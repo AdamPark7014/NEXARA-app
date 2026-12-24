@@ -890,9 +890,12 @@ struct NxSearchField: View {
     @Binding var text: String
     var placeholder: String
     var enabled: Bool
+    /// Toma el foco al aparecer si está vacío: es el campo que se abre con la lupa.
+    var tomaFoco: Bool
     @FocusState private var focused: Bool
 
-    init(text: Binding<String>, placeholder: String = "Buscar…", enabled: Bool = true) {
+    init(text: Binding<String>, placeholder: String = "Buscar…", enabled: Bool = true, tomaFoco: Bool = false) {
+        self.tomaFoco = tomaFoco
         self._text = text
         self.placeholder = placeholder
         self.enabled = enabled

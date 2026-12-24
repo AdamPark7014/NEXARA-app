@@ -559,7 +559,6 @@ struct AprobacionesView: View {
         }
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
-        .nxBuscar($consulta, prompt: "Buscar por solicitud, persona o folio", aplica: !modelo.filas.isEmpty)
         .task { await modelo.arrancar() }
         // El aviso de «Gasto autorizado.» dura lo que el «Short» de Material (4 s) y se va solo; si llega otro, reinicia.
         .task(id: modelo.snackbar) {
@@ -674,6 +673,15 @@ struct AprobacionesView: View {
         }
         .nxSangradoHorizontal()
 
+        if !visibles.isEmpty || !texto.isEmpty {
+            NxTituloConLupa(
+                titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
+                subtitulo: AprobacionesRules.resumenImporte(visibles),
+                consulta: $consulta,
+                placeholder: "Buscar por solicitud, persona o folio"
+            )
+        }
+
         if visibles.isEmpty && !texto.isEmpty {
             NxEmptyState(
                 title: "Sin coincidencias",
@@ -686,10 +694,7 @@ struct AprobacionesView: View {
             vacioDelFiltro(filtro)
         } else {
             // Lista agrupada, sin borde: una fila por aprobación y toda la fila abre su detalle.
-            NxAgrupada(
-                titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
-                subtitulo: AprobacionesRules.resumenImporte(visibles)
-            ) {
+            NxAgrupada {
                 ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, fila in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaDeAprobacion(

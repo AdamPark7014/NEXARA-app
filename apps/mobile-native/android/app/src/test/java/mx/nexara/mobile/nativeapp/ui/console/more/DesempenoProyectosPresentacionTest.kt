@@ -4,7 +4,6 @@ import mx.nexara.mobile.nativeapp.data.api.KpiEntregasDto
 import mx.nexara.mobile.nativeapp.data.api.KpiPersonaDto
 import mx.nexara.mobile.nativeapp.data.api.KpiPersonaFilaDto
 import mx.nexara.mobile.nativeapp.data.api.KpiTotalesDto
-import mx.nexara.mobile.nativeapp.data.api.ProyectoRequerimientosDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenSaludDto
 import org.junit.Assert.assertEquals
@@ -41,31 +40,21 @@ class DesempenoProyectosPresentacionTest {
         assertFalse(KpisEquipoRules.Semaforo.entries.any { it.etiqueta.contains("confianza") })
     }
 
-    private fun proyecto(retraso: Int? = null, faltan: Int? = null, equipo: Int? = null, req: ProyectoRequerimientosDto? = null) =
+    private fun proyecto(retraso: Int? = null, faltan: Int? = null) =
         ProyectoResumenDto(
             id = 1,
             title = "Cableado",
-            equipoCount = equipo,
-            resumen = ProyectoResumenSaludDto(salud = "RETRASADO", diasDeRetraso = retraso, diasRestantes = faltan, requerimientos = req),
+            resumen = ProyectoResumenSaludDto(salud = "RETRASADO", diasDeRetraso = retraso, diasRestantes = faltan),
         )
 
     @Test
-    fun `Retrasado se dice una vez en el chip y la linea da los dias`() {
-        assertEquals("6 días de retraso", ProyectosRules.plazoDeTarjeta(proyecto(retraso = 6)))
-        assertEquals("1 día de retraso", ProyectosRules.plazoDeTarjeta(proyecto(retraso = 1)))
-        // Sin retraso se lee como siempre.
-        assertEquals("Quedan 3 días", ProyectosRules.plazoDeTarjeta(proyecto(faltan = 3)))
-        assertFalse(ProyectosRules.plazoDeTarjeta(proyecto(retraso = 6)).contains("Retrasado"))
-    }
-
-    @Test
-    fun `equipo y requerimientos van en una sola linea`() {
-        assertEquals(
-            "5 en el equipo · 3 de 4 requerimientos",
-            ProyectosRules.detalleCorto(proyecto(equipo = 5, req = ProyectoRequerimientosDto(total = 4, cumplidos = 3))),
-        )
-        assertEquals("5 en el equipo", ProyectosRules.detalleCorto(proyecto(equipo = 5)))
-        assertNull(ProyectosRules.detalleCorto(proyecto()))
+    fun `Retrasado se dice una vez y en el chip`() {
+        assertEquals("Retrasado 6 días", ProyectosRules.etiquetaChip(proyecto(retraso = 6)))
+        assertEquals("Retrasado 1 día", ProyectosRules.etiquetaChip(proyecto(retraso = 1)))
+        assertEquals("Retrasado", ProyectosRules.etiquetaChip(proyecto(faltan = 3)))
+        // La línea de fechas no repite el atraso.
+        assertNull(ProyectosRules.lineaDeFechas(proyecto(retraso = 6)))
+        assertEquals("Quedan 3 días", ProyectosRules.lineaDeFechas(proyecto(faltan = 3)))
     }
 
     @Test

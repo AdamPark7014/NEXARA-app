@@ -1,7 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -14,37 +12,28 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -70,22 +58,28 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 
 private val ZONA_MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
 
@@ -397,23 +391,21 @@ internal fun FlotillaDireccionContenido(
             }
         }
         if (vehiculos.isNotEmpty()) {
-            if (ofreceBuscar) {
-                // Con muchas unidades el título lleva la lupa; el campo se abre debajo.
-                item(key = "flotilla-titulo") {
+            item(key = "flotilla-titulo") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NxSectionTitle(
                         title = "Flotilla",
                         subtitle = "${vehiculos.size} en total, $ocupados afuera",
-                        trailing = {
+                        // Con muchas unidades el título lleva la lupa; el campo se abre debajo.
+                        trailing = if (!ofreceBuscar) null else ({
                             NxLupa(
                                 abierta = buscandoAbierto,
                                 conTexto = consulta.isNotEmpty(),
                                 onClick = { if (buscandoAbierto) { consulta = ""; buscando = false } else buscando = true },
                             )
-                        },
+                        }),
                     )
-                }
-                if (buscandoAbierto) {
-                    item(key = "flotilla-buscar") {
+                    if (ofreceBuscar && buscandoAbierto) {
                         NxCampoBusqueda(consulta = consulta, onConsulta = { consulta = it }, placeholder = "Buscar por nombre, placas o conductor")
                     }
                 }
@@ -430,10 +422,7 @@ internal fun FlotillaDireccionContenido(
                 }
             } else {
                 item(key = "flotilla") {
-                    NxGrupo(
-                        titulo = "Flotilla".takeIf { !ofreceBuscar },
-                        pie = "${vehiculos.size} en total, $ocupados afuera".takeIf { !ofreceBuscar },
-                    ) {
+                    NxGrupo {
                         vistos.forEachIndexed { i, v ->
                             FilaVehiculo(v, delMes[v.id], separador = i < vistos.lastIndex, onClick = { onAbrir(v) })
                         }

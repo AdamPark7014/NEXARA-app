@@ -97,8 +97,6 @@ struct PagoSemanalView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        // Búsqueda del sistema bajo el título (con una plantilla chica no hace falta).
-        .nxBuscar($consulta, prompt: "Buscar persona", aplica: (datos?.filas?.count ?? 0) > Self.umbralBusqueda)
         .refreshable { await cargar() }
         .task(id: lunes) { await cargar() }
         .sheet(item: $abierta) { fila in
@@ -161,29 +159,25 @@ struct PagoSemanalView: View {
         }
     }
 
-    /// Ola 2: ya no es una tarjeta de 150 pt con un número de 28. Es UNA línea de texto («$11,831 por pagar · $8,574 pagados
-    /// de $20,406 MXN») y la barra de avance debajo; los centavos de una suma no le sirven a quien decide.
+    /// Lo que falta y lo ya pagado de la semana, con la lupa si la plantilla es grande, y la barra de avance debajo.
     private func resumen(_ d: PagoSemana) -> some View {
-        let porPagar = NxDinero.partir(HorariosReglas.pesos(d.totales?.saldo)).entero
-        let pagado = NxDinero.partir(HorariosReglas.pesos(d.totales?.pagado)).entero
         let total = NxDinero.partir(HorariosReglas.pesos(d.totales?.final)).entero
-        var cifras: [NxCifraEnLinea] = []
-        if HorariosReglas.centavos(d.totales?.saldo) > 0 {
-            cifras.append(NxCifraEnLinea(id: "por-pagar", valor: porPagar, etiqueta: "por pagar", pideAccion: true))
-        }
-        if HorariosReglas.centavos(d.totales?.pagado) > 0 {
-            cifras.append(NxCifraEnLinea(id: "pagado", valor: pagado, etiqueta: "pagados de \(total) MXN"))
-        }
+        let cifras = [
+            NxCifraCompacta(id: "por-pagar", valor: HorariosReglas.pesos(d.totales?.saldo), etiqueta: "Por pagar", color: NxColors.naranja),
+            NxCifraCompacta(id: "pagado", valor: HorariosReglas.pesos(d.totales?.pagado), etiqueta: "Pagado de \(total)"),
+        ]
         let avance = PagosRules.avanceDePago(pagado: d.totales?.pagado, total: d.totales?.final)
         return VStack(alignment: .leading, spacing: 8) {
-            NxCifrasEnLinea(cifras: cifras)
+            NxEncabezadoDeModulo(
+                cifras: cifras,
+                consulta: (d.filas?.count ?? 0) > Self.umbralBusqueda ? $consulta : nil,
+                placeholder: "Buscar persona"
+            )
             // Sin total no hay avance que dibujar (no es «0 %»).
             if avance != nil {
                 NxProgressBar(valor: avance, tint: NxColors.brand)
             }
         }
-        .padding(.horizontal, NxSpacing.xs)
-        .accessibilityElement(children: .combine)
     }
 
     /// `repite` es la palabra del chip que el título del grupo ya dice («Por pagar» en «Faltan por pagar»): no se repite fila

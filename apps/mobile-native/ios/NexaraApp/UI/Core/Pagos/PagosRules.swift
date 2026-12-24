@@ -399,27 +399,10 @@ enum PagosRules {
         )
     }
 
-    /// Lo que suman los pagos que se ven, en centavos. Los anulados no suman y un importe ilegible tampoco.
-    static func sumaCentavos(_ pagos: [PagoEmpleado]) -> Int {
-        pagos.filter { estadoDe($0) != .anulado }.reduce(0) { $0 + (centavosDe($1) ?? 0) }
-    }
-
     /// El título de la lista: el nombre del filtro, SIN número. El recuento ya vive en el chip; repetirlo aquí
     /// y en una tira de cuatro cifras era el triple conteo que marcó el revisor (04-12).
     static func tituloLista(_ filtro: Filtro) -> String {
         filtro == .todos ? "Todos los pagos" : filtro.etiqueta
-    }
-
-    /// Bajo el título: UNA línea con la suma de lo que se ve, dicha con MXN. «Suman $38,962.50 MXN».
-    static func subtituloLista(_ filtro: Filtro, visibles: [PagoEmpleado]) -> String {
-        if filtro == .anulados { return "Los anulados no suman en ningún total." }
-        let sumados = visibles.filter { estadoDe($0) != .anulado }.count
-        var texto = "\(sumados == 1 ? "Suma" : "Suman") \(Dinero.resumen(sumaCentavos(visibles)))"
-        let anulados = visibles.count - sumados
-        if anulados > 0 {
-            texto += " · sin contar \(anulados == 1 ? "1 anulado" : "\(anulados) anulados")"
-        }
-        return texto
     }
 
     /// El aviso de los importes ilegibles, en palabras. `nil` cuando todo se

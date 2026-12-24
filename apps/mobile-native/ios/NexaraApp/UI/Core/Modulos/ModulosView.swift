@@ -366,33 +366,6 @@ struct ModulosView: View {
         }
     }
 
-    /// «2 en obra · 3 tickets abiertos · 1 venta abierta»: lo que no vale cero de las áreas, en una línea. Primero la
-    /// cifra principal de cada área y luego las demás, hasta cinco.
-    private var cifrasDeAreas: [NxCifraEnLinea] {
-        let porArea: [[NxCifraEnLinea]] = vertientes.map { cuadro in
-            guard let cifras = modelo.cifrasVertientes[cuadro.vertiente] else { return [] }
-            var lista: [NxCifraEnLinea] = []
-            for (indice, parte) in CifrasDeVertientes.sinCeros(cifras.linea).enumerated() {
-                guard let corte = parte.firstIndex(of: " ") else { continue }
-                lista.append(NxCifraEnLinea(
-                    id: "\(cuadro.id)-\(indice)",
-                    valor: String(parte[..<corte]),
-                    etiqueta: String(parte[parte.index(after: corte)...])
-                ))
-            }
-            return lista
-        }
-        var salida: [NxCifraEnLinea] = []
-        var nivel = 0
-        while salida.count < 5, porArea.contains(where: { nivel < $0.count }) {
-            for lista in porArea where nivel < lista.count && salida.count < 5 {
-                salida.append(lista[nivel])
-            }
-            nivel += 1
-        }
-        return salida
-    }
-
     // MARK: Vertientes (letra de accesibilidad: una fila grande por área)
 
     /// Un renglón por área, de lado a lado: mosaico de 48, el nombre y lo que no vale cero.
