@@ -1,4 +1,3 @@
-Nuevo documento
 Tipo
 Carta
 Oficio
@@ -16,7 +15,7 @@ Contenido
 Guardar borrador
 Vista previa
 Volver
-Documentos
+Nuevo documento
 Inicio
 Inicio
 Actividades, 1 pendientes

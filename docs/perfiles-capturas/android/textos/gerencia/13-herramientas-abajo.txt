@@ -14,10 +14,8 @@ Pablo Nieto
 «Fijar las cámaras del acceso»
 Otra fecha
 Revisar
-1 abierto
+Filtro: Abiertos
 Abiertos
-Vencidos
-Historial
 Volver
 Herramientas
 Inicio

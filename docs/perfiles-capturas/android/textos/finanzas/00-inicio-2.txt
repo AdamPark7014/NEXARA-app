@@ -1,16 +1,20 @@
-En jornada desde 14:27, GPS activo, llevas 20 min
+En jornada desde 15:48, GPS activo, llevas 20 min
+En jornada desde 15:48
+GPS activo
+20 min
+hoy
 Comida
 Terminar jornada
 Accesos rápidos
 Editar
-Pedir material
-Pedir material
 Pedir herramienta
 Pedir herramienta
 Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
+Sacar vehículo
+Sacar vehículo
 ¿Qué sigue?
 Retomar AN-0009
 Conciliar gastos de la semana

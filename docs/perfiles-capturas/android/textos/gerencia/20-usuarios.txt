@@ -2,10 +2,8 @@ Cuentas
 Organigrama
 Incidencias
 Medidas
-Todas
-11
-Nunca han entrado
-Sin entrar en 30 días
+Filtro: Todas 11
+Todas 11
 Buscar
 Cuentas
 Ana Solís

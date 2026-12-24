@@ -1,10 +1,11 @@
 Prospectos
 Embudo
+Nombre, empresa, correo o teléfono
+Nombre, empresa, correo o teléfono
+Filtro: Míos
 Míos
-Sin dueño
-Equipo
+Filtro: Abiertos
 Abiertos
-Buscar
 Sin prospectos
 Cuando conozcas a alguien que puede comprarnos, dalo de alta aquí: queda a tu nombre.
 Volver

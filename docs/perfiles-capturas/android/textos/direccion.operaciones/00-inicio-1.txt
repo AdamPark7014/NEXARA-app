@@ -14,10 +14,10 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 14:26, GPS activo, llevas 18 min
-En jornada desde 14:26
+En jornada desde 15:49, GPS activo, llevas 17 min
+En jornada desde 15:49
 GPS activo
-18 min
+17 min
 hoy
 Comida
 Terminar jornada
@@ -31,6 +31,9 @@ Registrar viático
 Registrar viático
 Cargar gasolina
 Cargar gasolina
+Proyectos, 1 en obra
+Servicios, Pólizas y tickets
+Operativo, 7 tareas
 Inicio
 Inicio
 Actividades, 1 pendientes

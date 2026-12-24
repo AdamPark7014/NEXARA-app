@@ -6,12 +6,8 @@ Periodo siguiente, no disponible: Es la semana más reciente
 Administración y mandos
 · contra lo planeado
 ¿Cómo se calcula?
-—
 Te faltan 3 actividades para entrar
-0 antes del plan · 0 en tiempo · 0 después
-Sin actividades terminadas en este periodo
-Para entrar al ranking hacen falta 3 actividades terminadas con horas planeadas.
-Ver la semana pasada
+Cuentan las terminadas con horas planeadas.
 Sin lugar todavía
 Diego Santillán
 0 actividades
@@ -22,6 +18,16 @@ Elena Castro
 Fernando Lara
 0 actividades
 0 de 3
+Hugo Paredes
+0 actividades
+0 de 3
+Jorge Luna (tú)
+0 actividades
+0 de 3
+Sofía Vega
+0 actividades
+0 de 3
+Hacen falta 3 actividades medidas para entrar al ranking.
 Volver
 Desempeño
 Inicio

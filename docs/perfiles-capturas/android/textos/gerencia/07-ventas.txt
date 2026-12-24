@@ -1,10 +1,11 @@
 Prospectos
 Embudo
-Míos
-Sin dueño
+Nombre, empresa, correo o teléfono
+Nombre, empresa, correo o teléfono
+Filtro: Equipo
 Equipo
+Filtro: Abiertos
 Abiertos
-Buscar
 Sin prospectos
 Nadie del equipo tiene prospectos abiertos.
 Volver
