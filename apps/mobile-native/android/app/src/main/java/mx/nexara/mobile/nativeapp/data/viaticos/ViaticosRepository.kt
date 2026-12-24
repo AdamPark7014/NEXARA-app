@@ -115,6 +115,12 @@ class ViaticosRepository(context: Context) {
         return user.roleKey in setOf("coord_admin", "ceo", "super_admin", "contabilidad", "administrativo")
     }
 
+    /** Quién aprueba los tickets: la gestora y dirección. La contadora ve la mesa, pero no los aprueba. */
+    fun revisaTickets(): Boolean {
+        val user = authRepo.loadSession() ?: return false
+        return user.isSuperAdmin || user.roleKey in setOf("coord_admin", "ceo", "super_admin")
+    }
+
     suspend fun mesa(): BandejaMesaDto = api.bandeja()
 
     suspend fun revisarTicket(id: Long, aprobar: Boolean, motivo: String?, distinto: Boolean = false) {
@@ -166,7 +172,7 @@ class ViaticosRepository(context: Context) {
     suspend fun detalle(id: Long): ViaticoDto = api.detalle(id)
 
     /**
-     * Pide un viático con la foto del ticket.
+     * Pide un viático; si ya se gastó, con la foto del ticket.
      *
      * El reparto no viaja aquí (un multipart no lleva listas anidadas): se
      * guarda después, desde el detalle, con [guardarReparto]. Por eso el alta
@@ -177,7 +183,8 @@ class ViaticosRepository(context: Context) {
         motivo: String,
         categoria: String?,
         destino: DestinoElegido,
-        ticket: GeoPhoto,
+        /** Opcional (24-12-2026): se pide antes de gastar; el ticket se sube al comprobar. */
+        ticket: GeoPhoto?,
     ): AltaViatico = api.crear(
         montoSolicitado = texto(importe(centavos)),
         motivo = texto(motivo.trim()),
@@ -185,7 +192,7 @@ class ViaticosRepository(context: Context) {
         actividadId = null,
         projectId = null,
         vehicleId = null,
-        ticketEvidencia = parteFoto(ticket, "ticket.jpg"),
+        ticketEvidencia = ticket?.let { parteFoto(it, "ticket.jpg") },
         destino = texto(destino.destino.clave),
         proyectoId = destino.proyectoId?.let { texto(it.toString()) },
         servicioClienteId = destino.servicioClienteId?.let { texto(it.toString()) },
@@ -210,19 +217,6 @@ class ViaticosRepository(context: Context) {
                 },
             ),
         ).seEncolo()
-
-    /** Comprueba el anticipo con tickets. La foto es opcional: puede ir solo la cifra. */
-    suspend fun comprobar(
-        id: Long,
-        centavosComprobados: Long,
-        nota: String?,
-        ticket: GeoPhoto?,
-    ): Boolean = api.comprobar(
-        id = id,
-        montoComprobado = texto(importe(centavosComprobados)),
-        nota = nota?.trim()?.takeIf { it.isNotEmpty() }?.let { texto(it) },
-        ticketEvidencia = ticket?.let { parteFoto(it, "comprobante.jpg") },
-    ).seEncolo()
 
     /**
      * Autoriza el viático. [centavosAprobados] recorta la cifra («te doy 800, no
@@ -253,9 +247,12 @@ class ViaticosRepository(context: Context) {
         ).close()
     }
 
-    /** Paga con la evidencia de la transferencia: sin ella la API no lo acepta (`viatics/panel/:id/pagar`). */
-    suspend fun pagarConComprobante(id: Long, comprobante: GeoPhoto) {
-        api.pagarConComprobante(id, comprobante.parteJpeg("comprobante", "comprobante-pago.jpg")).close()
+    /**
+     * Registra el depósito de [centavos] con la evidencia de la transferencia (`viatics/panel/:id/pagar`). Sin [comprobante] solo
+     * cuando la nómina ya lo devolvió todo y no hay nada que depositar.
+     */
+    suspend fun pagarConComprobante(id: Long, comprobante: GeoPhoto?, centavos: Long) {
+        api.pagarConComprobante(id, comprobante?.parteJpeg("comprobante", "comprobante-pago.jpg"), texto(importe(centavos))).close()
     }
 
     /** Retira mi solicitud pendiente (`POST viatics/:id/cancelar`). El motivo es opcional. */

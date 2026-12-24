@@ -62,11 +62,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 
 /**
- * Pedir un viático desde donde se gastó: cuánto, en qué, y la foto del ticket.
+ * Pedir un viático: cuánto, a qué se carga y en qué. El ticket es opcional (24-12-2026): se pide antes de gastar y los tickets
+ * se suben al comprobar; quien ya gastó puede mandarlo de una vez.
  *
  * La foto se toma con la **misma cámara en vivo de las evidencias**
- * ([LiveCameraCaptureDialog]); no hay galería y no se escribió otro flujo. El
- * servidor exige evidencia, así que «Pedir» no se habilita sin ella.
+ * ([LiveCameraCaptureDialog]); no hay galería y no se escribió otro flujo.
  *
  * El reparto entre actividades no está aquí a propósito: viaja en el detalle,
  * porque un multipart no lleva listas anidadas y porque a menudo se sabe qué
@@ -105,12 +105,12 @@ fun NuevoViaticoScreen(
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
     val errorImporte = when {
         !intentado -> null
-        importe.isBlank() -> "Captura cuánto gastaste"
+        importe.isBlank() -> "Captura cuánto necesitas"
         centavos <= 0L -> "El importe tiene que ser mayor que cero"
         else -> null
     }
-    val errorMotivo = if (intentado && motivo.isBlank()) "Di en qué se gastó" else null
-    val completo = centavos > 0L && motivo.isNotBlank() && ticket != null && elegido != null
+    val errorMotivo = if (intentado && motivo.isBlank()) "Di para qué es" else null
+    val completo = centavos > 0L && motivo.isNotBlank() && elegido != null
 
     NxScreenScaffold {
         LazyColumn(
@@ -124,7 +124,7 @@ fun NuevoViaticoScreen(
                     onValorChange = { importe = it },
                     label = "¿Cuánto?",
                     error = errorImporte,
-                    ayuda = "Lo que pusiste de tu bolsa, con centavos.",
+                    ayuda = "Lo que necesitas, con centavos.",
                     enabled = !state.enviando,
                     imeAction = ImeAction.Next,
                 )
@@ -165,7 +165,7 @@ fun NuevoViaticoScreen(
                 NxFormTextField(
                     value = motivo,
                     onValueChange = { motivo = it },
-                    label = "Concepto",
+                    label = "¿Para qué es?",
                     error = errorMotivo,
                     singleLine = false,
                     minLines = 2,
@@ -191,15 +191,14 @@ fun NuevoViaticoScreen(
                     MoreBoton(
                         onClick = {
                             intentado = true
-                            val foto = ticket
                             val dest = elegido
-                            if (completo && foto != null && dest != null) {
+                            if (completo && dest != null) {
                                 vm.pedir(
                                     centavos = centavos,
                                     motivo = motivo,
                                     categoria = categoria,
                                     destino = dest,
-                                    ticket = foto,
+                                    ticket = ticket,
                                     onListo = onCreado,
                                 )
                             }
@@ -225,7 +224,7 @@ fun NuevoViaticoScreen(
                         modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
                     ) { Text("Cancelar") }
                     Text(
-                        "Sin señal se guarda en la cola con su foto y sale solo al volver la red.",
+                        "Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.",
                         style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Muted,
                     )
@@ -250,7 +249,7 @@ fun NuevoViaticoScreen(
     }
 }
 
-/** La evidencia. Sin ella el servidor rechaza el alta, así que se pide de frente. */
+/** Para quien ya gastó: el ticket se puede mandar de una vez. */
 @Composable
 private fun FotoDelTicket(
     ticket: GeoPhoto?,
@@ -260,8 +259,8 @@ private fun FotoDelTicket(
     NxPanelShell {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             NxSectionHeader(
-                title = "Foto del ticket",
-                subtitle = "Obligatoria: es el comprobante del gasto.",
+                title = "Foto del ticket (opcional)",
+                subtitle = "Solo si ya gastaste. Si no, súbelo cuando compruebes.",
             )
             if (ticket != null) {
                 Image(

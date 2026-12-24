@@ -303,14 +303,15 @@ fun ViaticoDetalleScreen(
                 confirmandoPago = false
                 vm.limpiarAccionError()
             },
-            onPagar = { foto -> vm.marcarPagado(foto) { confirmandoPago = false } },
+            onPagar = { foto, centavos -> vm.marcarPagado(foto, centavos) { confirmandoPago = false } },
         )
     }
 }
 
 /**
- * Marcar como pagado pide la evidencia de la transferencia, como la mesa de la web (Adam, 18-12-2026: «yo solo tengo
- * que subir que se hizo la transferencia o el pago»). Sin la foto no se puede mandar: la API la exige.
+ * Registrar el depósito pide la evidencia de la transferencia, como la web (Adam, 18-12-2026: «yo solo tengo
+ * que subir que se hizo la transferencia o el pago»). Si la nómina ya devolvió una parte, se deposita solo lo que falta; si lo
+ * devolvió todo, se cierra sin foto (24-12-2026: antes se podía pagar dos veces).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -319,9 +320,11 @@ private fun HojaPago(
     enviando: Boolean,
     error: String?,
     onCerrar: () -> Unit,
-    onPagar: (GeoPhoto) -> Unit,
+    onPagar: (GeoPhoto?, Long) -> Unit,
 ) {
-    val monto = Dinero.deApi(viatico.montoVigente())
+    val monto = Dinero.deApi(PasosViaticosRules.montoEn(viatico, PasosViaticosRules.Paso.DEPOSITAR))
+    val porNomina = Dinero.deApi(viatico.pagadoPorNomina)
+    val titulo = if (monto > 0) "Registrar depósito" else "Cerrar, ya se pagó por nómina"
     var foto by remember { mutableStateOf<GeoPhoto?>(null) }
     var camara by remember { mutableStateOf(false) }
     var errorGaleria by remember { mutableStateOf<String?>(null) }
@@ -347,17 +350,22 @@ private fun HojaPago(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                "Marcar como pagado",
+                titulo,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
             )
             Text(
-                "Sube la evidencia de la transferencia de ${Dinero.pesos(monto)}. Se levanta la póliza y el viático " +
-                    "ya no se reparte entre actividades. Los tickets los sube quien gastó.",
+                when {
+                    monto <= 0 -> "La nómina ya le devolvió ${Dinero.pesos(porNomina)}: no hay nada que depositar."
+                    porNomina > 0 -> "La nómina ya le devolvió ${Dinero.pesos(porNomina)}; deposita solo ${Dinero.pesos(monto)} y sube la evidencia."
+                    else -> "Sube la evidencia de la transferencia de ${Dinero.pesos(monto)}. Se levanta la póliza y el viático " +
+                        "ya no se reparte entre actividades. Los tickets los sube quien gastó."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = NxColors.Muted,
             )
+            if (monto > 0) {
             foto?.let { f ->
                 Image(
                     bitmap = f.preview.asImageBitmap(),
@@ -388,11 +396,12 @@ private fun HojaPago(
             ) {
                 Text("Elegir captura de la galería")
             }
+            }
             errorGaleria?.let { NxErrorBlock(it) }
             if (error != null) NxErrorBlock(error)
             MoreBoton(
-                onClick = { foto?.let(onPagar) },
-                enabled = !enviando && foto != null,
+                onClick = { onPagar(foto, monto) },
+                enabled = !enviando && (foto != null || monto <= 0),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 if (enviando) {
@@ -402,7 +411,7 @@ private fun HojaPago(
                         modifier = Modifier.size(20.dp),
                     )
                 } else {
-                    Text("Marcar como pagado", fontWeight = FontWeight.SemiBold)
+                    Text(if (monto > 0) "Marcar depositado ${Dinero.pesos(monto)}" else titulo, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -434,6 +443,7 @@ private fun Encabezado(viatico: ViaticoDto) {
             Text(
                 listOfNotNull(
                     etiquetaCategoria(viatico.categoria),
+                    PasosViaticosRules.cargo(viatico),
                     viatico.usuario?.nombre?.trim()?.takeIf { it.isNotEmpty() },
                     viatico.fechaSolicitud?.takeIf { it.isNotBlank() }?.let(NxFormat::date),
                     viatico.actividad?.anNumber?.trim()?.takeIf { it.isNotEmpty() },
@@ -441,6 +451,11 @@ private fun Encabezado(viatico: ViaticoDto) {
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
                 color = NxColors.Muted,
+            )
+            Text(
+                PasosViaticosRules.enQueVa(viatico),
+                style = MaterialTheme.typography.labelLarge,
+                color = NxColors.BrandDark,
             )
             ChipsDeViatico(viatico)
         }
@@ -624,114 +639,8 @@ private fun Acciones(
                 onClick = onPagar,
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) { Text("Marcar como pagado") }
+            ) { Text("Registrar depósito") }
         }
-    }
-}
-
-/** Subir tickets contra el anticipo: cuánto se gastó de verdad y, si hay, su foto. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HojaComprobar(
-    viatico: ViaticoDto,
-    enviando: Boolean,
-    error: String?,
-    onCerrar: () -> Unit,
-    onEnviar: (centavos: Long, nota: String?, foto: GeoPhoto?) -> Unit,
-) {
-    val entregado = Dinero.deApi(viatico.montoVigente())
-    var importe by remember { mutableStateOf("") }
-    var nota by remember { mutableStateOf("") }
-    var foto by remember { mutableStateOf<GeoPhoto?>(null) }
-    var camara by remember { mutableStateOf(false) }
-
-    val centavos = Dinero.parsearCentavos(importe)
-    val diferencia = centavos?.let { entregado - it }
-
-    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                "Comprobar el anticipo",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = NxColors.Slate,
-            )
-            Text(
-                "Se te entregaron ${Dinero.pesos(entregado)}. Captura cuánto suman tus tickets.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Muted,
-            )
-            CampoImporte(
-                valor = importe,
-                onValorChange = { importe = it },
-                label = "Total de los tickets",
-                enabled = !enviando,
-                imeAction = ImeAction.Next,
-                ayuda = when {
-                    diferencia == null -> "Si no gastaste nada, captura 0."
-                    diferencia == 0L -> "Cuadra exacto con lo entregado."
-                    diferencia > 0L -> "Quedan ${Dinero.pesos(diferencia)} sin comprobar: si ya no vas a gastar, devuélvelos."
-                    else -> "Gastaste ${Dinero.pesos(-diferencia)} de más: la empresa te los debe."
-                },
-            )
-            NxFormTextField(
-                value = nota,
-                onValueChange = { nota = it },
-                label = "Nota (opcional)",
-                singleLine = false,
-                minLines = 2,
-                imeAction = ImeAction.Done,
-            )
-            foto?.let { f ->
-                Image(
-                    bitmap = f.preview.asImageBitmap(),
-                    contentDescription = "Comprobante fotografiado",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)),
-                )
-            }
-            MoreBotonContorno(
-                onClick = { camara = true },
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) {
-                Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.size(8.dp))
-                Text(if (foto == null) "Foto del comprobante (opcional)" else "Tomar otra")
-            }
-            if (error != null) NxErrorBlock(error)
-            MoreBoton(
-                onClick = { centavos?.let { onEnviar(it, nota, foto) } },
-                enabled = !enviando && centavos != null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                if (enviando) {
-                    CircularProgressIndicator(
-                        color = LocalContentColor.current,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Text("Enviar comprobación", fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
-
-    if (camara) {
-        LiveCameraCaptureDialog(
-            title = "Foto del comprobante",
-            requireLocation = false,
-            subtitle = "Que se lea el total del ticket.",
-            onCaptured = {
-                foto = it
-                camara = false
-            },
-            onDismiss = { camara = false },
-        )
     }
 }
 

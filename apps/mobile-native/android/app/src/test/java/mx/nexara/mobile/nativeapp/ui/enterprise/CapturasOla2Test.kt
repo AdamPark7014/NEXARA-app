@@ -40,7 +40,6 @@ import mx.nexara.mobile.nativeapp.ui.console.servicios.ServiciosRules
 import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosRules
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.ContenidoDeUnidad
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.DisponibleRow
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.MesaViaticosRules
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.detalleDeUnidad
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
 import org.junit.After
@@ -234,17 +233,12 @@ class CapturasOla2Test {
     @Test fun reporteViaticos() = capturar("6-reporte-viaticos", false) {
         Modulo(CoreExtraModule.VIATICOS.key, "Viáticos", IconosModulo.Viaticos) {
             Cuerpo {
-                NxEncabezadoDeModulo(
-                    pastillas = MesaViaticosRules.Vista.entries.mapIndexed { i, v ->
-                        NxPastilla(etiqueta = v.etiqueta, conteo = listOf(4, 2, null)[i], seleccionada = v == MesaViaticosRules.Vista.REPORTE, onClick = {})
-                    },
-                )
                 NxSegmented(options = listOf("Por mes", "Por fechas"), selectedIndex = 0, onSelect = {})
             }
         }
     }
 
-    // ── «Antes» de esas seis pantallas: la composición de la versión anterior (fila de pastillas de Material + buscador siempre abierto) ──
+    // ── «Antes» de esas pantallas: la composición de la versión anterior (fila de pastillas de Material + buscador siempre abierto) ──
     // Se arma con los mismos componentes viejos (`MoreFilaDePastillas`, `NxSearchField`) y los mismos datos, porque el estado anterior
     // de la pantalla ya no existe en el código.
 
@@ -295,15 +289,6 @@ class CapturasOla2Test {
                 Viejas("Clínica Santa Elena · Quitar" to null)
                 Viejas(*ProyectosRules.Filtro.entries.mapIndexed { i, f -> f.etiqueta to listOf(6, 2, 1, 3, 4, 16)[i] }.toTypedArray())
                 NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar por proyecto, cliente o responsable")
-            }
-        }
-    }
-
-    @Test fun reporteViaticosAntes() = capturar("6-reporte-viaticos-antes", false) {
-        Modulo(CoreExtraModule.VIATICOS.key, "Viáticos", IconosModulo.Viaticos) {
-            Cuerpo {
-                Viejas(*MesaViaticosRules.Vista.entries.mapIndexed { i, v -> v.etiqueta to listOf(4, 2, null)[i] }.toTypedArray(), elegida = 2)
-                Viejas("Por mes" to null, "Por fechas" to null)
             }
         }
     }

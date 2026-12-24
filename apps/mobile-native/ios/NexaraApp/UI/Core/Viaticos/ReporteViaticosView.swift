@@ -66,9 +66,7 @@ enum ReporteViaticosReglas {
     }
 }
 
-struct ReporteViaticosView<Cabecera: View>: View {
-    @ViewBuilder let cabecera: () -> Cabecera
-
+struct ReporteViaticosView: View {
     @State private var porFechas = false
     @State private var mes = String(ReporteViaticosReglas.diaMexico(Date()).prefix(7))
     @State private var desde = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
@@ -88,7 +86,6 @@ struct ReporteViaticosView<Cabecera: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                cabecera()
                 periodo
                 if let error {
                     NxAlertBanner(

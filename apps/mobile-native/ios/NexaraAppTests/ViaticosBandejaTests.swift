@@ -1,7 +1,7 @@
 import XCTest
 @testable import NexaraApp
 
-// Cifras y chips de los viáticos del equipo: mismas reglas que `apps/web/lib/viaticos-bandeja.ts` (e78ad93).
+// Cifras del mes y comprobación: mismas reglas que `apps/web/lib/viaticos-bandeja.ts`.
 final class ViaticosBandejaTests: XCTestCase {
     private func lista(_ json: String) throws -> [Viatico] {
         try JSONDecoder().decode([Viatico].self, from: Data(json.utf8))
@@ -24,20 +24,11 @@ final class ViaticosBandejaTests: XCTestCase {
     }
 
     func testCifrasDelEquipo() throws {
-        let c = ViaticosBandeja.cifras(try datos(), puedeAprobar: true, ahora: ahora)
-        XCTAssertEqual(c.esperan, 1)
-        XCTAssertEqual(c.porComprobar, 120_000 + 18_050)
+        let c = ViaticosBandeja.cifras(try datos(), ahora: ahora)
         XCTAssertEqual(c.comprobadoMes, 24_000)
         XCTAssertEqual(c.mes, "diciembre")
         XCTAssertEqual(c.pasajesHoy, 18_050)
         XCTAssertEqual(c.trasladosHoy, 1)
-    }
-
-    func testQuienNoApruebaNoTieneTeTocan() throws {
-        let c = ViaticosBandeja.cifras(try datos(), puedeAprobar: false, ahora: ahora)
-        XCTAssertEqual(c.esperan, 0)
-        let chips = ViaticosBandeja.chips(try datos(), puedeAprobar: false)
-        XCTAssertEqual(chips.map(\.filtro), [.todas, .faltaComprobar, .comprobadas])
     }
 
     // Los tickets ya estaban subidos, y hasta aprobados, y la lista seguía en «Falta comprobar» (22-12-2026).
@@ -50,19 +41,12 @@ final class ViaticosBandejaTests: XCTestCase {
          {"id":4,"estatus":"Pagado","montoSolicitado":640,"ticketEvidenciaUrl":"/uploads/viatics/a.jpg","liquidacion":{"estado":"SIN_COMPROBAR","comprobacion":"EN_REVISION","faltaComprobar":640}}
         ]
         """)
-        func de(_ f: ViaticosBandeja.Filtro) -> [Int] { todos.filter { ViaticosBandeja.pasa($0, f, puedeAprobar: true) }.map(\.id) }
-        XCTAssertEqual(de(.porRevisar), [1, 3, 4])
-        XCTAssertEqual(de(.faltaComprobar), [3])
-        XCTAssertEqual(de(.comprobadas), [2])
-        XCTAssertEqual(ViaticosBandeja.cifras(todos, puedeAprobar: true, ahora: ahora).porComprobar, 14_000)
+        func en(_ p: PasosViaticosRules.Paso) -> [Int] { todos.filter { PasosViaticosRules.de($0).contains(p) }.map(\.id) }
+        XCTAssertEqual(en(.revisar), [1, 3, 4])
+        XCTAssertEqual(en(.comprobar), [3])
+        XCTAssertEqual(en(.cerrado), [2])
         XCTAssertEqual(ViaticoCadena.pasos(todos[1]).last?.estado, .hecho)
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(todos[0], puedeAutorizar: true).texto, "Por revisar")
         XCTAssertEqual(ViaticoTextos.estado(todos[3]).texto, "Pagado · en revisión")
-    }
-
-    func testChipsConSuCuenta() throws {
-        let chips = ViaticosBandeja.chips(try datos(), puedeAprobar: true)
-        XCTAssertEqual(chips.map(\.filtro), [.todas, .teTocan, .faltaComprobar, .comprobadas])
-        XCTAssertEqual(chips.map(\.cuenta), [6, 1, 2, 2])
     }
 }

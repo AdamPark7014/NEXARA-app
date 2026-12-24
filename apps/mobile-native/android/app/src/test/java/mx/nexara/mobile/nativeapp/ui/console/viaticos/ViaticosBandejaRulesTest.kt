@@ -4,8 +4,8 @@ import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.SimpleUserDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoLiquidacionDto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.PasosViaticosRules.Paso
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoCadenaRules.EstadoPaso
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosBandejaRules.Filtro
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -21,18 +21,12 @@ class ViaticosBandejaRulesTest {
     )
 
     @Test
-    fun cifrasYChipsComoLaWeb() {
-        val c = ViaticosBandejaRules.cifras(lista, puedeAprobar = true, hoy = hoy)
-        assertEquals(2, c.esperan)
-        assertEquals(500.0, c.porComprobar, 0.001)
+    fun cifrasDelMesComoLaWeb() {
+        val c = ViaticosBandejaRules.cifras(lista, hoy)
         assertEquals(750.0, c.comprobadoMes, 0.001)
         assertEquals("diciembre", c.mes)
         assertEquals(85.5, c.pasajesHoy, 0.001)
         assertEquals(1, c.trasladosHoy)
-        assertEquals(listOf(2L), ViaticosBandejaRules.filtrar(lista, Filtro.FALTA_COMPROBAR, true).map { it.id })
-        assertEquals(listOf(3L, 4L), ViaticosBandejaRules.filtrar(lista, Filtro.COMPROBADAS, true).map { it.id })
-        assertEquals(0, ViaticosBandejaRules.cuantos(lista, Filtro.TE_TOCAN, puedeAprobar = false))
-        assertEquals("$500.00", ViaticosBandejaRules.metricas(c)[1].valor)
     }
 
     // Los tickets ya estaban subidos, y hasta aprobados, y la lista seguía en «Falta comprobar» (22-12-2026).
@@ -44,11 +38,10 @@ class ViaticosBandejaRulesTest {
         val parcial = pagado(3, ViaticoLiquidacionDto(comprobacion = "FALTA", faltaComprobar = 140.0, ticketsEnRevision = 1))
         val fotoDeAntes = pagado(4, ViaticoLiquidacionDto(comprobacion = "EN_REVISION", faltaComprobar = 640.0)).copy(ticketEvidenciaUrl = "/uploads/viatics/a.jpg")
         val todos = listOf(enRevision, completa, parcial, fotoDeAntes)
-        fun de(f: Filtro) = ViaticosBandejaRules.filtrar(todos, f, puedeAprobar = true).map { it.id }
-        assertEquals(listOf(1L, 3L, 4L), de(Filtro.POR_REVISAR))
-        assertEquals(listOf(3L), de(Filtro.FALTA_COMPROBAR))
-        assertEquals(listOf(2L), de(Filtro.COMPROBADAS))
-        assertEquals(140.0, ViaticosBandejaRules.cifras(todos, puedeAprobar = true, hoy = hoy).porComprobar, 0.001)
+        fun en(p: Paso) = todos.filter { p in PasosViaticosRules.de(it) }.map { it.id }
+        assertEquals(listOf(1L, 3L, 4L), en(Paso.REVISAR))
+        assertEquals(listOf(3L), en(Paso.COMPROBAR))
+        assertEquals(listOf(2L), en(Paso.CERRADO))
         assertEquals(EstadoPaso.HECHO, ViaticoCadenaRules.cadena(completa).last().estado)
         assertEquals(EstadoPaso.ACTUAL, ViaticoCadenaRules.cadena(enRevision)[4].estado)
     }

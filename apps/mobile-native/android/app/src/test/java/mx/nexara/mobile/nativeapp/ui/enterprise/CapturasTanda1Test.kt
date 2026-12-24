@@ -29,6 +29,8 @@ import mx.nexara.mobile.nativeapp.ui.console.util.AbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.util.ConAbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.activities.PersonBoardCard
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosBandejaRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.PasosViaticos
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.PasosViaticosRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.TarjetaViatico
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
 import org.junit.After
@@ -153,18 +155,22 @@ class CapturasTanda1Test {
     // ── Viáticos: la lupa y una búsqueda en curso ───────────────────────────
 
     private val viaticos = listOf(
-        ViaticoDto(id = 1, estatus = "SOLICITADO", categoria = "GASOLINA", motivo = "Gasolina a Tehuacán", montoSolicitado = 850.0, usuario = SimpleUserDto(21, "Diego Ramírez Soto")),
-        ViaticoDto(id = 2, estatus = "APROBADO", categoria = "CASETAS", motivo = "Casetas Puebla–Orizaba", montoSolicitado = 420.0, usuario = SimpleUserDto(22, "Joel Hernández Ruiz")),
-        ViaticoDto(id = 3, estatus = "SOLICITADO", categoria = "ALIMENTOS", motivo = "Comida en instalación", montoSolicitado = 310.0, usuario = SimpleUserDto(23, "Brenda López")),
+        ViaticoDto(id = 1, estatus = "Pendiente", categoria = "GASOLINA", motivo = "Gasolina a Tehuacán", montoSolicitado = 850.0, usuario = SimpleUserDto(21, "Diego Ramírez Soto")),
+        ViaticoDto(id = 2, estatus = "Aprobado", categoria = "CASETAS", motivo = "Casetas Puebla–Orizaba", montoSolicitado = 420.0, usuario = SimpleUserDto(22, "Joel Hernández Ruiz")),
+        ViaticoDto(id = 3, estatus = "Pagado", categoria = "ALIMENTOS", motivo = "Comida en instalación", montoSolicitado = 310.0, usuario = SimpleUserDto(23, "Brenda López")),
     )
 
     @Composable
     private fun Viaticos(consulta: String?) {
         val lista = if (consulta.isNullOrBlank()) viaticos else ViaticosBandejaRules.buscar(viaticos, consulta)
         NxEncabezadoDeModulo(
-            cifras = ViaticosBandejaRules.metricas(ViaticosBandejaRules.cifras(viaticos, true, DatosDeCaptura.HOY)),
             consulta = consulta,
             placeholderBusqueda = "Buscar por persona, motivo o monto",
+        )
+        PasosViaticos(
+            resumen = PasosViaticosRules.resumen(viaticos, PasosViaticosRules.Quien(id = 1, puedeDepositar = true, revisaTickets = true)),
+            elegido = null,
+            onElegir = {},
         )
         lista.forEach { TarjetaViatico(viatico = it, mostrarPersona = true, onClick = {}) }
     }

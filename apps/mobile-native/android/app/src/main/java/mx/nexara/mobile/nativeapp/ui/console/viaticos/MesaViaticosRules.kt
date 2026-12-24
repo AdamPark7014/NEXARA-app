@@ -1,23 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 
 /**
- * La mesa de viáticos y vehículos de la gestora (`/erp/gestion-viaticos` de la web, 13-12-2026), en el teléfono:
- * la bandeja ordenada por urgencia y los tickets por revisar, con aprobar y rechazar a la mano. «Por facturar»
- * (subir XML y PDF) se queda en la computadora de la contadora.
- *
- * Sin Android: se prueba en la JVM (`MesaViaticosRulesTest`).
+ * Los tickets que revisa la gestora y los que factura la contadora, en el teléfono: aprobar y rechazar a la mano. Vehículos y multas
+ * se atienden en su módulo. Sin Android: se prueba en la JVM (`MesaViaticosRulesTest`).
  */
 object MesaViaticosRules {
-
-    /** Las vistas de la web, menos «Por facturar». */
-    enum class Vista(val etiqueta: String) {
-        BANDEJA("Bandeja"),
-        TICKETS("Tickets por revisar"),
-        /** Solicitado contra comprobado por mes o fechas y por persona (Adam, 18-12-2026). */
-        REPORTE("Reporte"),
-    }
 
     /** Lo que se puede hacer con una fila desde el teléfono. */
     enum class Accion { AUTORIZAR_VIATICO, REVISAR_TICKET, NINGUNA }
@@ -34,13 +24,14 @@ object MesaViaticosRules {
         else -> urgencia.ifBlank { "Pendiente" }
     }
 
-    fun filas(items: List<FilaMesaDto>, vista: Vista): List<FilaMesaDto> = when (vista) {
-        Vista.BANDEJA -> items
-        Vista.TICKETS -> items.filter { it.clave.startsWith("ticket_") }
-        Vista.REPORTE -> emptyList()
-    }
+    /** Los que esperan revisión: se aprueban en el paso «Tickets por revisar». */
+    fun porRevisar(items: List<FilaMesaDto>): List<FilaMesaDto> = items.filter { accion(it) == Accion.REVISAR_TICKET }
 
-    fun conteos(items: List<FilaMesaDto>): Map<Vista, Int> = Vista.entries.associateWith { filas(items, it).size }
+    /** Los ya aprobados que hay que facturar hoy (pestaña «Por facturar», como en la web). */
+    fun porFacturar(items: List<FilaMesaDto>): List<FilaMesaDto> = items.filter { it.clave.startsWith("ticket_hoy") }
+
+    fun buscar(items: List<FilaMesaDto>, consulta: String): List<FilaMesaDto> =
+        BuscarRules.filtrar(items, consulta) { f -> listOf(f.titulo, f.resumen, f.monto?.let { "%.0f %.2f".format(java.util.Locale.US, it, it) }) }
 
     fun accion(fila: FilaMesaDto): Accion = when {
         fila.urgencia == "viatico" && fila.puedeRevisar == true -> Accion.AUTORIZAR_VIATICO
@@ -84,5 +75,5 @@ object MesaViaticosRules {
 
     fun textoPapeles(cuantos: Int): String = if (cuantos == 1) "Ver ticket" else "Ver los $cuantos papeles"
 
-    const val LIMITE = "Asignar anticipos y registrar facturas (XML y PDF) se hace desde la computadora."
+    const val LIMITE = "El XML y el PDF de la factura se suben desde la computadora."
 }

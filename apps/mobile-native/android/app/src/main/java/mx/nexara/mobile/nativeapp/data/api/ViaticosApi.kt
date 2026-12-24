@@ -119,6 +119,11 @@ data class ViaticoDto(
     val puedeDecidir: DecisionViaticoDto? = null,
     /** Solo en `GET viatics/:id` (20-12-2026): si quien mira puede regresar la decisión. Sin el dato, no se enseña. */
     val puedeRegresar: RegresarViaticoDto? = null,
+    /** A qué se carga, con su nombre ya resuelto (24-12-2026). Null con una API vieja. */
+    val cargo: CargoViaticoDto? = null,
+    /** Lo que la nómina ya le devolvió, y lo que falta depositar después de eso. Solo vienen si hubo algo. */
+    val pagadoPorNomina: Double? = null,
+    val porDepositar: Double? = null,
 ) {
     /** Lo entregado: lo autorizado si ya lo hay; si no, lo solicitado. */
     fun montoVigente(): Double = montoAprobado ?: montoSolicitado ?: 0.0
@@ -133,6 +138,9 @@ data class ViaticoDto(
     /** Pendiente de autorización: el único estado en el que el jefe decide. */
     fun estaPendiente(): Boolean = estatus.equals("Pendiente", ignoreCase = true)
 }
+
+/** `PROYECTO`, `SERVICIO` u `OPERATIVO`, y cómo se llama. */
+data class CargoViaticoDto(val destino: String? = null, val nombre: String? = null)
 
 data class RegresarViaticoDto(
     val regresar: Boolean = false,
@@ -303,10 +311,7 @@ interface ViaticosApi {
     suspend fun detalle(@Path("id") id: Long): ViaticoDto
 
     /**
-     * `POST viatics` — alta con la foto del ticket.
-     *
-     * El servidor exige evidencia: sin `ticketEvidencia` ni `ticketEvidenciaUrl`
-     * contesta 400 («Debes adjuntar el ticket o comprobante»).
+     * `POST viatics` — alta; la foto del ticket es opcional (24-12-2026): se pide antes de gastar.
      *
      * Las partes opcionales se mandan nulas cuando no aplican: una cadena vacía
      * se convertiría en `NaN` y `@IsInt()` la rechazaría.
@@ -320,7 +325,7 @@ interface ViaticosApi {
         @Part("actividadId") actividadId: RequestBody?,
         @Part("projectId") projectId: RequestBody?,
         @Part("vehicleId") vehicleId: RequestBody?,
-        @Part ticketEvidencia: MultipartBody.Part,
+        @Part ticketEvidencia: MultipartBody.Part?,
         @Part("destino") destino: RequestBody? = null,
         @Part("proyectoId") proyectoId: RequestBody? = null,
         @Part("servicioClienteId") servicioClienteId: RequestBody? = null,
@@ -343,21 +348,6 @@ interface ViaticosApi {
         @Body body: SetRepartoBody,
     ): ResponseBody
 
-    /**
-     * `PATCH viatics/:id/comprobar` — tickets contra el anticipo.
-     *
-     * Solo con el viático en `Aprobado` o `Pagado`: antes de eso no se ha
-     * entregado dinero que comprobar.
-     */
-    @Multipart
-    @PATCH("viatics/{id}/comprobar")
-    suspend fun comprobar(
-        @Path("id") id: Long,
-        @Part("montoComprobado") montoComprobado: RequestBody,
-        @Part("nota") nota: RequestBody?,
-        @Part ticketEvidencia: MultipartBody.Part?,
-    ): ResponseBody
-
     /** `PATCH viatics/:id/approve` — autoriza o rechaza. */
     @PATCH("viatics/{id}/approve")
     suspend fun resolver(
@@ -373,7 +363,10 @@ interface ViaticosApi {
     @POST("viatics/panel/{id}/pagar")
     suspend fun pagarConComprobante(
         @Path("id") id: Long,
-        @Part comprobante: MultipartBody.Part,
+        /** Null solo si la nómina ya lo devolvió todo: se cierra sin depósito. */
+        @Part comprobante: MultipartBody.Part?,
+        /** Lo que se depositó: la API lo compara con lo que falta para no pagar dos veces. */
+        @Part("monto") monto: RequestBody,
     ): ResponseBody
 
     /** `POST viatics/:id/revertir` — regresa la decisión (o reabre el pago, solo el dueño). Solo en línea. */

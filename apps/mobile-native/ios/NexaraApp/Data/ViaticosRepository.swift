@@ -243,6 +243,12 @@ struct RegresarViatico: Decodable, Hashable {
     }
 }
 
+/// `PROYECTO`, `SERVICIO` u `OPERATIVO`, y cómo se llama.
+struct CargoViatico: Decodable, Hashable {
+    var destino: String?
+    var nombre: String?
+}
+
 struct Viatico: Decodable, Identifiable, Hashable {
     var id: Int = 0
     var usuarioId: Int?
@@ -276,6 +282,11 @@ struct Viatico: Decodable, Identifiable, Hashable {
     var puedeDecidir: DecisionViatico?
     /// Solo en el detalle: si quien mira puede regresar la decisión. Sin el dato, el botón no aparece.
     var puedeRegresar: RegresarViatico?
+    /// A qué se carga, con su nombre ya resuelto (24-12-2026). Nil con una API vieja.
+    var cargo: CargoViatico?
+    /// Lo que la nómina ya le devolvió, y lo que falta depositar después de eso. Solo vienen si hubo algo.
+    var pagadoPorNomina: Double?
+    var porDepositar: Double?
 
     private enum CodingKeys: String, CodingKey {
         case id, usuarioId, estatus, categoria, motivo
@@ -283,7 +294,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, comprobante, contabilidadRef
         case approvalStep, approvalTrail
         case actividadId, actividad, usuario, repartos, liquidacion, topePorUnidad, origen, asignadoPorId
-        case puedeDecidir, puedeRegresar
+        case puedeDecidir, puedeRegresar, cargo, pagadoPorNomina, porDepositar
     }
 
     init(from decoder: Decoder) throws {
@@ -317,6 +328,9 @@ struct Viatico: Decodable, Identifiable, Hashable {
         asignadoPorId = try? c.decode(Int.self, forKey: .asignadoPorId)
         puedeDecidir = try? c.decode(DecisionViatico.self, forKey: .puedeDecidir)
         puedeRegresar = try? c.decode(RegresarViatico.self, forKey: .puedeRegresar)
+        cargo = try? c.decode(CargoViatico.self, forKey: .cargo)
+        pagadoPorNomina = c.dineroFlexible(.pagadoPorNomina)
+        porDepositar = c.dineroFlexible(.porDepositar)
     }
 
     /// «Tope · $600.00 por noche» (hospedaje) o «… por día», como la web; nil sin tope o con una API anterior.
@@ -360,8 +374,6 @@ struct Viatico: Decodable, Identifiable, Hashable {
         let limpio = motivo.trimmingCharacters(in: .whitespacesAndNewlines)
         return limpio.isEmpty ? Self.etiquetaCategoria(categoria) : limpio
     }
-
-    var fechaCorta: String { String((fechaSolicitud ?? "").prefix(10)) }
 
     /// Categorías que acepta el servidor (`VIATIC_CATEGORIES`), con su nombre en pantalla.
     static let categorias: [(clave: String, etiqueta: String)] = [
@@ -528,7 +540,8 @@ final class ViaticosRepository {
         motivo: String,
         categoria: String,
         destino: DestinoElegido,
-        ticket: CapturedGeoPhoto
+        /// Opcional (24-12-2026): se pide antes de gastar; el ticket se sube al comprobar.
+        ticket: CapturedGeoPhoto?
     ) async throws -> (encolado: Bool, id: Int?) {
         var campos: [String: String] = [
             "montoSolicitado": Dinero.textoApi(centavos),
@@ -537,10 +550,14 @@ final class ViaticosRepository {
         ]
         // Proyecto, servicio u operativo (reestructura 14-12); la liga vacía no viaja.
         campos.merge(destino.campos) { _, nuevo in nuevo }
+        var archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = []
+        if let ticket {
+            archivos.append((field: "ticketEvidencia", data: ticket.jpeg, fileName: "ticket.jpg", mimeType: "image/jpeg"))
+        }
         let data = try await api.uploadMultipartFiles(
             "viatics",
             fields: campos,
-            files: [(field: "ticketEvidencia", data: ticket.jpeg, fileName: "ticket.jpg", mimeType: "image/jpeg")]
+            files: archivos
         )
         if CoreRepository.isQueuedOffline(data) { return (true, nil) }
         let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
@@ -569,31 +586,6 @@ final class ViaticosRepository {
             )
         })
         let data = try await api.putJSON("viatics/\(id)/reparto", body: body)
-        return CoreRepository.isQueuedOffline(data)
-    }
-
-    /// `PATCH viatics/:id/comprobar` — tickets contra el anticipo. La foto es
-    /// opcional: puede ir solo la cifra.
-    func comprobar(
-        id: Int,
-        centavosComprobados: Int,
-        nota: String?,
-        ticket: CapturedGeoPhoto?
-    ) async throws -> Bool {
-        var campos: [String: String] = ["montoComprobado": Dinero.textoApi(centavosComprobados)]
-        let limpia = nota?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let limpia, !limpia.isEmpty { campos["nota"] = limpia }
-
-        var archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = []
-        if let ticket {
-            archivos.append((field: "ticketEvidencia", data: ticket.jpeg, fileName: "comprobante.jpg", mimeType: "image/jpeg"))
-        }
-        let data = try await api.uploadMultipartFiles(
-            "viatics/\(id)/comprobar",
-            method: "PATCH",
-            fields: campos,
-            files: archivos
-        )
         return CoreRepository.isQueuedOffline(data)
     }
 
@@ -694,14 +686,19 @@ final class ViaticosRepository {
 
     /// `POST viatics/panel/:id/pagar` con la evidencia de la transferencia (campo `comprobante`), como la mesa de la
     /// web. Quien paga solo sube eso; los tickets los sube quien gastó (Adam, 18-12-2026). Nunca se encola: levanta
-    /// la póliza.
-    func pagarConComprobante(id: Int, comprobante: CapturedGeoPhoto) async throws {
+    /// la póliza. Sin `comprobante` solo cuando la nómina ya lo devolvió todo; la API compara `centavos` con lo que falta para
+    /// no pagar dos veces.
+    func pagarConComprobante(id: Int, comprobante: CapturedGeoPhoto?, centavos: Int) async throws {
         try await CoreRepository.requireOnline()
+        var archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = []
+        if let comprobante {
+            archivos.append((field: "comprobante", data: comprobante.jpeg, fileName: "comprobante-pago.jpg", mimeType: "image/jpeg"))
+        }
         let data = try await api.uploadMultipartFiles(
             "viatics/panel/\(id)/pagar",
             method: "POST",
-            fields: [:],
-            files: [(field: "comprobante", data: comprobante.jpeg, fileName: "comprobante-pago.jpg", mimeType: "image/jpeg")]
+            fields: ["monto": Dinero.textoApi(centavos)],
+            files: archivos
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }

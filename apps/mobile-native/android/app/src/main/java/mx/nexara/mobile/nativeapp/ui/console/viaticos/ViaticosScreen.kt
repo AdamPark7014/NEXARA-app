@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +39,6 @@ import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
@@ -60,8 +58,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
- * «Mis viáticos»: qué pedí, en qué va y cuánto queda del anticipo. Quien
- * autoriza tiene además la pestaña de su gente, con los que esperan decisión.
+ * Viáticos en un solo lugar: lo mío y, para quien firma, deposita o revisa, las solicitudes de su gente. En las dos pestañas
+ * manda la secuencia de cinco pasos (`PasosViaticos`) y abre en el que espera a quien mira. La contadora suma «Por facturar» y
+ * quien administra, el reporte (24-12-2026; antes la «Mesa» repetía la bandeja en otra pestaña).
  *
  * Un fallo de red se enseña como aviso **encima** de la lista, nunca en su
  * lugar: el técnico que abre esto en un sótano sigue viendo lo último bueno.
@@ -78,7 +77,6 @@ fun ViaticosScreen(
     val vm: ViaticosViewModel = viewModel()
     val state by vm.state.collectAsState()
     val snackbar = rememberNxSnackbarHostState()
-    var pestana by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(recargar) {
         if (recargar) {
@@ -93,31 +91,34 @@ fun ViaticosScreen(
         snackbar.showSnackbar(msg)
     }
 
-    // Dirección solo ve lo del equipo; los demás mandos, sus pestañas si tienen a alguien. La gestora, la contadora
-    // y dirección suman la «Mesa» de la web (13-12-2026).
     val soloEquipo = !state.pideViaticos
-    val hayEquipo = !soloEquipo && state.puedeAutorizar && state.delEquipo.isNotEmpty()
+    val hayEquipo = !soloEquipo && ((state.puedeAutorizar && state.delEquipo.isNotEmpty()) || state.veMesa)
+    val porFacturar = remember(state.mesa) { MesaViaticosRules.porFacturar(state.mesa) }
     val pestanas = buildList {
         if (!soloEquipo) add(Pestana.MIOS)
         if (soloEquipo || hayEquipo) add(Pestana.EQUIPO)
-        if (state.veMesa) add(Pestana.MESA)
+        if (porFacturar.isNotEmpty()) add(Pestana.FACTURAR)
+        if (state.veMesa) add(Pestana.REPORTE)
     }
-    val actual = pestanas.getOrElse(pestana) { pestanas.first() }
+    // Por nombre y no por número: «Por facturar» aparece y se va, y no debe mover a nadie de pestaña.
+    var elegida by rememberSaveable { mutableStateOf<Pestana?>(null) }
+    val actual = elegida?.takeIf { it in pestanas } ?: pestanas.first()
     val enEquipo = actual == Pestana.EQUIPO
-    val enMesa = actual == Pestana.MESA
-    // Bandeja de quien aprueba (tanda 4): cuatro cifras y chips sobre lo del equipo.
-    var filtroEquipo by remember { mutableStateOf(ViaticosBandejaRules.Filtro.TODAS) }
-    val bandeja = enEquipo && state.puedeAutorizar
+
+    val base = if (enEquipo) state.delEquipo else state.mios
+    val pasos = remember(base, state.quien) { PasosViaticosRules.resumen(base, state.quien) }
+    // Hasta que alguien toca un paso, abre en el primero que le espera; después respeta lo que eligió.
+    var pasoTocado by rememberSaveable(actual) { mutableStateOf(false) }
+    var pasoElegido by rememberSaveable(actual) { mutableStateOf<PasosViaticosRules.Paso?>(null) }
+    val paso = if (pasoTocado) pasoElegido else PasosViaticosRules.inicial(pasos)
     // Buscar por persona, motivo, proyecto, vehículo o monto; cada pestaña vuelve a empezar sin búsqueda.
     var consulta by rememberSaveable(actual) { mutableStateOf("") }
-    val listaBase = when {
-        bandeja -> ViaticosBandejaRules.filtrar(state.delEquipo, filtroEquipo, state.puedeAutorizar)
-        enEquipo -> state.delEquipo
-        else -> state.mios
+    // En «Tickets por revisar» cada ticket se aprueba en su tarjeta; el viático que ya sale por su ticket no se repite.
+    val tickets = if (enEquipo && paso == PasosViaticosRules.Paso.REVISAR) MesaViaticosRules.buscar(MesaViaticosRules.porRevisar(state.mesa), consulta) else emptyList()
+    val lista = remember(base, paso, state.quien, consulta, state.mesa) {
+        val conTicket = tickets.mapNotNull(MesaViaticosRules::viaticoDe).toSet()
+        ViaticosBandejaRules.buscar(PasosViaticosRules.enPaso(base, paso, state.quien), consulta).filter { it.id !in conTicket }
     }
-    val lista = remember(listaBase, consulta) { ViaticosBandejaRules.buscar(listaBase, consulta) }
-    val hayParaBuscar = (if (enEquipo) state.delEquipo else state.mios).isNotEmpty()
-    var vistaMesa by remember { mutableStateOf(MesaViaticosRules.Vista.BANDEJA) }
     var rechazando by remember { mutableStateOf<FilaMesaDto?>(null) }
     var viendoPapeles by remember { mutableStateOf<FilaMesaDto?>(null) }
 
@@ -129,26 +130,23 @@ fun ViaticosScreen(
                     options = pestanas.map { it.etiqueta },
                     conteos = pestanas.map {
                         when (it) {
-                            Pestana.MIOS -> null
-                            Pestana.EQUIPO -> state.porAutorizar.takeIf { n -> n > 0 }
-                            Pestana.MESA -> state.mesa.size.takeIf { n -> n > 0 }
+                            Pestana.MIOS, Pestana.REPORTE -> null
+                            Pestana.EQUIPO -> state.teTocan.takeIf { n -> n > 0 }
+                            Pestana.FACTURAR -> porFacturar.size
                         }
                     },
                     selectedIndex = pestanas.indexOf(actual),
-                    onSelect = { pestana = it },
+                    onSelect = { elegida = pestanas[it] },
                 )
             }
 
-            if (enMesa) {
-                MesaDeViaticos(
-                    state = state,
-                    vista = vistaMesa,
-                    onVista = { vistaMesa = it },
-                    onAprobar = { vm.resolverFila(it, aprobar = true) },
-                    onRechazar = { rechazando = it },
+            if (actual == Pestana.REPORTE) {
+                ReporteViaticosSeccion()
+            } else if (actual == Pestana.FACTURAR) {
+                PorFacturar(
+                    filas = porFacturar,
                     onAbrir = { fila -> MesaViaticosRules.viaticoDe(fila)?.let(onAbrirViatico) },
                     onVerPapeles = { viendoPapeles = it },
-                    onReintentar = vm::cargarMesa,
                 )
             } else {
 
@@ -173,42 +171,42 @@ fun ViaticosScreen(
                     }
                 }
 
-                // «Tu saldo de viáticos» (7.3): solo en lo mío; quien administra lo del equipo no cambia. La lupa va en el mismo encabezado.
-                if (!enEquipo && (state.saldo != null || hayParaBuscar)) {
-                    item(key = "saldo") {
-                        // Ola 1 (punto 4): las tres cifras en una línea, sin tarjeta ni título (cada una dice qué es) y sin las en cero.
+                if (enEquipo) {
+                    state.mesaError?.let { msg ->
+                        item(key = "mesa-error") {
+                            NxAlertBanner(
+                                NxAlert(
+                                    id = "mesa-error",
+                                    title = msg,
+                                    subtitle = "Los tickets por revisar pueden no estar completos.",
+                                    tone = NxTone.Danger,
+                                    actionLabel = "Reintentar",
+                                    onAction = vm::cargarMesa,
+                                ),
+                            )
+                        }
+                    }
+                }
+
+                // «Tu saldo de viáticos» (7.3) solo en lo mío: las tres cifras en una línea y sin las que están en cero.
+                if (base.isNotEmpty() || (!enEquipo && state.saldo != null)) {
+                    item(key = "encabezado") {
                         NxEncabezadoDeModulo(
-                            cifras = state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty(),
-                            consulta = if (hayParaBuscar) consulta else null,
+                            cifras = if (enEquipo) emptyList() else state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty(),
+                            consulta = if (base.isNotEmpty()) consulta else null,
                             onConsulta = { consulta = it },
-                            placeholderBusqueda = "Buscar por motivo, proyecto o monto",
+                            placeholderBusqueda = if (enEquipo) "Buscar por persona, motivo o monto" else "Buscar por motivo, proyecto o monto",
                         )
                     }
                 }
 
-                if (bandeja && state.delEquipo.isNotEmpty()) {
-                    item(key = "bandeja") {
-                        val cifras = ViaticosBandejaRules.cifras(state.delEquipo, state.puedeAutorizar, NxFormat.hoyMexico())
-                        NxEncabezadoDeModulo(
-                            cifras = ViaticosBandejaRules.metricas(cifras),
-                            seleccion = filtroEquipo.name.takeIf { filtroEquipo != ViaticosBandejaRules.Filtro.TODAS },
-                            onCifra = { clave ->
-                                ViaticosBandejaRules.Filtro.entries.firstOrNull { it.name == clave }?.let { f ->
-                                    filtroEquipo = if (filtroEquipo == f) ViaticosBandejaRules.Filtro.TODAS else f
-                                }
-                            },
-                            pastillas = ViaticosBandejaRules.Filtro.entries.map { f ->
-                                NxPastilla(
-                                    etiqueta = f.etiqueta,
-                                    conteo = if (f == ViaticosBandejaRules.Filtro.TODAS) null
-                                    else ViaticosBandejaRules.cuantos(state.delEquipo, f, state.puedeAutorizar).takeIf { it > 0 },
-                                    seleccionada = filtroEquipo == f,
-                                    onClick = { filtroEquipo = f },
-                                )
-                            },
-                            consulta = consulta,
-                            onConsulta = { consulta = it },
-                            placeholderBusqueda = "Buscar por persona, motivo o monto",
+                if (base.isNotEmpty()) {
+                    item(key = "pasos") {
+                        PasosViaticos(
+                            resumen = pasos,
+                            elegido = paso,
+                            onElegir = { pasoTocado = true; pasoElegido = it },
+                            pie = PasosViaticosRules.pie(base, NxFormat.hoyMexico()).takeIf { enEquipo },
                         )
                     }
                 }
@@ -217,17 +215,30 @@ fun ViaticosScreen(
                     item { NxSkeletonList(itemCount = 4, itemHeight = 96.dp) }
                 }
 
+                items(tickets, key = { "ticket-${it.clave}" }) { fila ->
+                    TarjetaDeMesa(
+                        fila = fila,
+                        ocupada = state.mesaOcupada == fila.clave,
+                        bloqueada = state.mesaOcupada != null,
+                        onAprobar = { vm.resolverFila(fila, aprobar = true) },
+                        onRechazar = { rechazando = fila },
+                        onAbrir = MesaViaticosRules.viaticoDe(fila)?.let { id -> { onAbrirViatico(id) } },
+                        onVerPapeles = { viendoPapeles = fila },
+                    )
+                }
+
                 items(lista, key = { it.id }) { viatico ->
                     TarjetaViatico(
                         viatico = viatico,
                         mostrarPersona = enEquipo,
+                        mostrarPaso = paso == null,
                         onClick = { onAbrirViatico(viatico.id) },
                     )
                 }
 
-                if (!state.loading && lista.isEmpty()) {
+                if (!state.loading && lista.isEmpty() && tickets.isEmpty()) {
                     item {
-                        if (consulta.isNotBlank() && hayParaBuscar) {
+                        if (consulta.isNotBlank() && base.isNotEmpty()) {
                             NxEmptyState(
                                 title = BuscarRules.sinResultados(consulta),
                                 subtitle = "Prueba con otra palabra o quita la búsqueda.",
@@ -235,25 +246,24 @@ fun ViaticosScreen(
                                 onAction = { consulta = "" },
                                 icon = IconosModulo.Viaticos,
                             )
-                        } else if (bandeja && state.delEquipo.isNotEmpty()) {
+                        } else if (base.isNotEmpty()) {
                             NxEmptyState(
-                                title = ViaticosBandejaRules.vacio(filtroEquipo),
-                                subtitle = "Prueba con otro filtro.",
+                                title = PasosViaticosRules.vacio(paso),
+                                subtitle = "Toca otro paso para ver los demás.",
                                 icon = IconosModulo.Viaticos,
                             )
                         } else if (enEquipo) {
                             // La acción de la pantalla es el botón flotante (con lista o sin ella): el vacío
                             // solo explica, sin un segundo botón.
                             NxEmptyState(
-                                title = "Nada por aprobar",
-                                subtitle = "Tu equipo no tiene viáticos esperando tu aprobación.",
+                                title = PasosViaticosRules.vacio(null),
+                                subtitle = "Lo que pidan aparecerá aquí, en el paso en que vaya.",
                                 icon = IconosModulo.Viaticos,
                             )
                         } else {
                             NxEmptyState(
                                 title = "Todavía no pides viáticos",
-                                subtitle = "Pon la gasolina, toma la foto del ticket y pídelo aquí mismo. " +
-                                    "No hace falta esperar a llegar a una computadora.",
+                                subtitle = "Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.",
                                 icon = IconosModulo.Viaticos,
                             )
                         }
@@ -305,7 +315,7 @@ fun ViaticosScreen(
         // Pedir (o asignar) es la acción de esta pantalla y la única primaria llena: un botón flotante
         // siempre a la mano del pulgar, con la lista llena o vacía (el vacío no repite el botón).
         val asignar = enEquipo && state.puedeAutorizar
-        if (!enMesa && (asignar || !soloEquipo)) {
+        if (enEquipo && asignar || actual == Pestana.MIOS) {
             MoreFab(
                 text = if (asignar) "Asignar viático" else "Pedir viático",
                 onClick = if (asignar) onAsignarViatico else onNuevoViatico,
@@ -319,85 +329,32 @@ fun ViaticosScreen(
     }
 }
 
-/** Las pestañas de Viáticos. */
+/** Las pestañas de Viáticos, con los nombres de la web. */
 private enum class Pestana(val etiqueta: String) {
     MIOS("Míos"),
-    EQUIPO("Del equipo"),
-    MESA("Mesa"),
+    EQUIPO("Solicitudes"),
+    FACTURAR("Por facturar"),
+    REPORTE("Reporte"),
 }
 
-/**
- * La mesa de la gestora (`/erp/gestion-viaticos`): Bandeja y Tickets por revisar, primero lo que vence hoy, con
- * aprobar y rechazar en la tarjeta. Tocar un viático lo abre.
- */
+/** Los tickets aprobados que vencen hoy sin factura: se ven aquí y se facturan en la computadora. */
 @Composable
-private fun MesaDeViaticos(
-    state: ViaticosUiState,
-    vista: MesaViaticosRules.Vista,
-    onVista: (MesaViaticosRules.Vista) -> Unit,
-    onAprobar: (FilaMesaDto) -> Unit,
-    onRechazar: (FilaMesaDto) -> Unit,
-    onAbrir: (FilaMesaDto) -> Unit,
-    onVerPapeles: (FilaMesaDto) -> Unit,
-    onReintentar: () -> Unit,
-) {
-    val filas = MesaViaticosRules.filas(state.mesa, vista)
-    val conteos = MesaViaticosRules.conteos(state.mesa)
-    val pastillas: @Composable () -> Unit = {
-        // Ola 2 (punto 6): la fila compacta de vistas de la mesa (Bandeja · Tickets · Reporte).
-        NxEncabezadoDeModulo(
-            pastillas = MesaViaticosRules.Vista.entries.map { v ->
-                NxPastilla(
-                    etiqueta = v.etiqueta,
-                    conteo = conteos[v].takeIf { v != MesaViaticosRules.Vista.REPORTE },
-                    seleccionada = v == vista,
-                    onClick = { onVista(v) },
-                )
-            },
-        )
-    }
-    if (vista == MesaViaticosRules.Vista.REPORTE) {
-        ReporteViaticosSeccion(cabecera = pastillas)
-        return
-    }
+private fun PorFacturar(filas: List<FilaMesaDto>, onAbrir: (FilaMesaDto) -> Unit, onVerPapeles: (FilaMesaDto) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "vistas") { pastillas() }
-        state.mesaError?.let { msg ->
-            item(key = "error") {
-                NxAlertBanner(
-                    NxAlert(
-                        id = "mesa-error",
-                        title = msg,
-                        subtitle = if (state.mesa.isEmpty()) null else "Abajo sigue lo último que se pudo leer.",
-                        tone = NxTone.Danger,
-                        actionLabel = "Reintentar",
-                        onAction = onReintentar,
-                    ),
-                )
-            }
-        }
-        if (state.mesaCargando && state.mesa.isEmpty()) {
-            item(key = "esqueleto") { NxSkeletonList(itemCount = 3, itemHeight = 120.dp) }
-        } else if (filas.isEmpty() && state.mesaError == null) {
-            item(key = "vacio") {
-                NxEmptyState(
-                    title = "No hay nada pendiente en esta vista",
-                    subtitle = "Lo que llegue aparecerá aquí, primero lo que vence hoy.",
-                    icon = IconosModulo.Viaticos,
-                )
-            }
+        item(key = "limite") {
+            Text(MesaViaticosRules.LIMITE, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         }
         items(filas, key = { it.clave }) { fila ->
             TarjetaDeMesa(
                 fila = fila,
-                ocupada = state.mesaOcupada == fila.clave,
-                bloqueada = state.mesaOcupada != null,
-                onAprobar = { onAprobar(fila) },
-                onRechazar = { onRechazar(fila) },
+                ocupada = false,
+                bloqueada = false,
+                onAprobar = {},
+                onRechazar = {},
                 onAbrir = if (MesaViaticosRules.abreViatico(fila)) ({ onAbrir(fila) }) else null,
                 onVerPapeles = { onVerPapeles(fila) },
             )
@@ -507,6 +464,8 @@ private fun DialogoRechazo(fila: FilaMesaDto, onCancelar: () -> Unit, onConfirma
 internal fun TarjetaViatico(
     viatico: ViaticoDto,
     mostrarPersona: Boolean,
+    /** «Paso 3 de 5 · Por comprobar»; sobra cuando la lista ya es de un solo paso. */
+    mostrarPaso: Boolean = true,
     onClick: () -> Unit,
 ) {
     val solicitado = Dinero.deApi(viatico.montoSolicitado)
@@ -516,12 +475,15 @@ internal fun TarjetaViatico(
         ?: etiquetaCategoria(viatico.categoria)
     val persona = viatico.usuario?.nombre?.trim().orEmpty()
     val fecha = viatico.fechaSolicitud?.takeIf { it.isNotBlank() }?.let(NxFormat::date).orEmpty()
-    val actividad = viatico.actividad?.anNumber?.trim().orEmpty()
+    val cargo = PasosViaticosRules.cargo(viatico)
+    val enQueVa = PasosViaticosRules.enQueVa(viatico).takeIf { mostrarPaso }
 
     val descripcion = buildString {
         if (mostrarPersona && persona.isNotEmpty()) append("$persona. ")
         append("$titulo. ")
         append("${Dinero.pesos(vigente)}. ")
+        append("$cargo. ")
+        enQueVa?.let { append("$it. ") }
         append("${NxStatusLabels.label(viatico.estatus)}. ")
         resumenLiquidacion(viatico.liquidacion)?.let { append("${it.first}. ") }
         viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { append("$it. ") }
@@ -557,12 +519,12 @@ internal fun TarjetaViatico(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        listOf(etiquetaCategoria(viatico.categoria), fecha, actividad)
+                        listOf(cargo, etiquetaCategoria(viatico.categoria), fecha)
                             .filter { it.isNotBlank() }
                             .joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Muted,
-                        // Categoría, fecha y actividad bajan a un segundo renglón antes de cortarse (web 16afc6c).
+                        // A qué se carga, categoría y fecha bajan a un segundo renglón antes de cortarse (web 16afc6c).
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -583,6 +545,7 @@ internal fun TarjetaViatico(
                     }
                 }
             }
+            enQueVa?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark) }
             ChipsDeViatico(viatico)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
             viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {

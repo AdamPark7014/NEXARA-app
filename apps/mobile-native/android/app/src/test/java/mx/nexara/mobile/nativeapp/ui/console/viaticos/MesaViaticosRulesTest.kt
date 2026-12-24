@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** La mesa de la gestora en el teléfono: mismas palabras, vistas y botones que `/erp/gestion-viaticos`. */
+/** La mesa de la gestora en el teléfono: mismas palabras y botones que la web. */
 class MesaViaticosRulesTest {
 
     private val viatico = FilaMesaDto(clave = "via:7", urgencia = "viatico", entidadId = 7, accion = "Enviar a Christian", puedeRevisar = true)
@@ -23,11 +23,11 @@ class MesaViaticosRulesTest {
     }
 
     @Test
-    fun ticketsViewKeepsOnlyTickets() {
+    fun cadaTicketVaEnSuPaso() {
         val todas = listOf(viatico, ticket, ticketHoy, multa)
-        assertEquals(listOf("ticket_pend:3", "ticket_hoy:4"), MesaViaticosRules.filas(todas, MesaViaticosRules.Vista.TICKETS).map { it.clave })
-        assertEquals(4, MesaViaticosRules.conteos(todas)[MesaViaticosRules.Vista.BANDEJA])
-        assertEquals(2, MesaViaticosRules.conteos(todas)[MesaViaticosRules.Vista.TICKETS])
+        assertEquals(listOf("ticket_pend:3"), MesaViaticosRules.porRevisar(todas).map { it.clave })
+        assertEquals(listOf("ticket_hoy:4"), MesaViaticosRules.porFacturar(todas).map { it.clave })
+        assertEquals(1, MesaViaticosRules.buscar(listOf(ticket.copy(titulo = "Gasolina"), ticket.copy(titulo = "Casetas")), "gas").size)
     }
 
     @Test

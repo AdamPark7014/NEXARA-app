@@ -244,9 +244,9 @@ struct ViaticoDetalleView: View {
                 Text(
                     [
                         ViaticoTextos.persona(viatico),
+                        PasosViaticosRules.cargo(viatico),
                         Viatico.etiquetaCategoria(viatico.categoria),
                         ViaticoTextos.fecha(iso: viatico.fechaSolicitud) ?? "",
-                        (viatico.actividad?.anNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                         (viatico.contabilidadRef ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                     ]
                     .filter { !$0.isEmpty }
@@ -255,6 +255,9 @@ struct ViaticoDetalleView: View {
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
+                Text(PasosViaticosRules.enQueVa(viatico))
+                    .font(NxType.labelLarge)
+                    .foregroundStyle(NxColors.brandText)
                 ChipsDeViatico(viatico: viatico)
             }
         }
@@ -408,7 +411,7 @@ struct ViaticoDetalleView: View {
                     }
                 }
                 if puedePagar {
-                    NxSecondaryButton("Marcar como pagado", loading: enviando, enabled: !enviando, fullWidth: true) {
+                    NxSecondaryButton("Registrar depósito", loading: enviando, enabled: !enviando, fullWidth: true) {
                         confirmandoPago = true
                     }
                 }
@@ -478,8 +481,9 @@ struct ViaticoDetalleView: View {
 
 // MARK: - Pago
 
-/// «Marcar como pagado» pide la evidencia de la transferencia, como la mesa de la web (Adam, 18-12-2026: «yo solo
-/// tengo que subir que se hizo la transferencia o el pago»). Sin la foto no se manda: la API la exige.
+/// «Registrar depósito» pide la evidencia de la transferencia, como la mesa de la web (Adam, 18-12-2026: «yo solo
+/// tengo que subir que se hizo la transferencia o el pago»). Si la nómina ya devolvió una parte, se deposita solo lo que falta; si
+/// lo devolvió todo, se cierra sin foto (24-12-2026: antes se podía pagar dos veces).
 struct HojaPagoViatico: View {
     let viatico: Viatico
     let onListo: (String) -> Void
@@ -491,11 +495,24 @@ struct HojaPagoViatico: View {
     @State private var enviando = false
     @State private var error: String?
 
+    /// Lo que falta depositar, en centavos: 0 si la nómina ya lo devolvió todo.
+    private var monto: Int { PasosViaticosRules.montoEn(viatico, .depositar) }
+
+    private var explicacion: String {
+        let porNomina = Dinero.deApi(viatico.pagadoPorNomina ?? 0)
+        if monto <= 0 { return "La nómina ya le devolvió \(Dinero.pesos(porNomina)): no hay nada que depositar." }
+        if porNomina > 0 {
+            return "La nómina ya le devolvió \(Dinero.pesos(porNomina)); deposita solo \(Dinero.pesos(monto)) y sube la evidencia."
+        }
+        return "Sube la evidencia de la transferencia de \(Dinero.pesos(monto)). Se levanta la póliza y el viático "
+            + "ya no se reparte entre actividades. Los tickets los sube quien gastó."
+    }
+
     var body: some View {
         NxSheet(
-            title: "Marcar como pagado",
-            actionLabel: "Pagado",
-            actionEnabled: foto != nil && !enviando,
+            title: monto > 0 ? "Registrar depósito" : "Cerrar viático",
+            actionLabel: monto > 0 ? "Depositado" : "Cerrar",
+            actionEnabled: (foto != nil || monto <= 0) && !enviando,
             actionLoading: enviando,
             disabledReason: "Sube la evidencia de la transferencia",
             size: .alta,
@@ -504,30 +521,29 @@ struct HojaPagoViatico: View {
             onAction: { pagar() }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                Text(
-                    "Sube la evidencia de la transferencia de \(Dinero.pesos(viatico.vigenteCentavos)). Se registra en "
-                        + "contabilidad y el viático ya no se reparte entre actividades. Los tickets los sube quien gastó."
-                )
+                Text(explicacion)
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
-                GrupoDeFotoViatico(
-                    titulo: "Evidencia del pago",
-                    foto: foto,
-                    textoTomar: "Tomar foto de la transferencia",
-                    habilitado: !enviando,
-                    onTomar: { camara = true }
-                )
+                if monto > 0 {
+                    GrupoDeFotoViatico(
+                        titulo: "Evidencia del pago",
+                        foto: foto,
+                        textoTomar: "Tomar foto de la transferencia",
+                        habilitado: !enviando,
+                        onTomar: { camara = true }
+                    )
 
-                // La captura de la app del banco: casi siempre es así como llega el comprobante.
-                PhotosPicker(selection: $galeria, matching: .images) {
-                    Label("Elegir captura de la galería", systemImage: "photo.on.rectangle")
-                        .font(NxType.bodyMedium)
-                        .foregroundStyle(NxColors.brandText)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    // La captura de la app del banco: casi siempre es así como llega el comprobante.
+                    PhotosPicker(selection: $galeria, matching: .images) {
+                        Label("Elegir captura de la galería", systemImage: "photo.on.rectangle")
+                            .font(NxType.bodyMedium)
+                            .foregroundStyle(NxColors.brandText)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .disabled(enviando)
                 }
-                .disabled(enviando)
 
                 if let error {
                     NxErrorBlock(message: error)
@@ -565,134 +581,17 @@ struct HojaPagoViatico: View {
     }
 
     private func pagar() {
-        guard let foto, !enviando else { return }
+        guard foto != nil || monto <= 0, !enviando else { return }
         enviando = true
         error = nil
         Task {
             do {
-                try await ViaticosRepository.shared.pagarConComprobante(id: viatico.id, comprobante: foto)
+                try await ViaticosRepository.shared.pagarConComprobante(id: viatico.id, comprobante: foto, centavos: monto)
                 enviando = false
-                onListo("Marcado como pagado")
+                onListo(monto > 0 ? "Depósito registrado" : "Viático cerrado")
             } catch {
                 enviando = false
-                self.error = error.toUserMessage(fallback: "No se pudo marcar como pagado")
-            }
-        }
-    }
-}
-
-// MARK: - Comprobar
-
-/// «Comprobar el anticipo» (Android `HojaComprobar`): cuánto se gastó de verdad y, si hay, la foto del
-/// comprobante. Es una `NxSheet`: «Enviar» arriba a la derecha, que dice por qué está apagado. Si falla, la
-/// hoja se queda abierta con lo escrito y el error del servidor debajo.
-struct HojaComprobarViatico: View {
-    let viatico: Viatico
-    let onListo: (String) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var importe = ""
-    @State private var nota = ""
-    @State private var foto: CapturedGeoPhoto?
-    @State private var camara = false
-    @State private var enviando = false
-    @State private var error: String?
-
-    private var entregado: Int { viatico.vigenteCentavos }
-    private var centavos: Int? { Dinero.parsearCentavos(importe) }
-
-    private var ayuda: String {
-        guard let centavos else { return "Si no gastaste nada, captura 0." }
-        let diferencia = entregado - centavos
-        if diferencia == 0 { return "Cuadra exacto con lo entregado." }
-        if diferencia > 0 { return "Quedan \(Dinero.pesos(diferencia)) sin comprobar: si ya no vas a gastar, devuélvelos." }
-        return "Gastaste \(Dinero.pesos(-diferencia)) de más: la empresa te los debe."
-    }
-
-    var body: some View {
-        NxSheet(
-            title: "Comprobar viático",
-            actionLabel: "Enviar",
-            actionEnabled: centavos != nil && !enviando,
-            actionLoading: enviando,
-            disabledReason: "Captura cuánto suman tus tickets",
-            size: .alta,
-            dismissDisabled: enviando,
-            onCancel: { dismiss() },
-            onAction: { enviar() }
-        ) {
-            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                Text("Se te entregaron \(Dinero.pesos(entregado)). Captura cuánto suman tus tickets.")
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: NxSpacing.m) {
-                    CampoImporte(
-                        titulo: "Total de los tickets",
-                        crudo: $importe,
-                        ayuda: ayuda,
-                        error: nil,
-                        habilitado: !enviando
-                    )
-                    CampoDelineado(
-                        etiqueta: "Nota (opcional)",
-                        texto: $nota,
-                        multilinea: true,
-                        minLineas: 2,
-                        habilitado: !enviando
-                    )
-                }
-
-                GrupoDeFotoViatico(
-                    titulo: "Foto del comprobante (opcional)",
-                    foto: foto,
-                    textoTomar: "Tomar foto del comprobante",
-                    habilitado: !enviando,
-                    onTomar: { camara = true }
-                )
-
-                if let error {
-                    NxErrorBlock(message: error)
-                }
-            }
-        }
-        .fullScreenCover(isPresented: $camara) {
-            GeoPhotoCaptureView(
-                title: "Foto del comprobante",
-                confirmLabel: "Usar esta foto",
-                requireLocation: false,
-                onConfirm: { capturada in
-                    foto = capturada
-                    camara = false
-                    return nil
-                },
-                onCancel: { camara = false }
-            )
-        }
-    }
-
-    private func enviar() {
-        guard let centavos, !enviando else { return }
-        enviando = true
-        error = nil
-        Task {
-            do {
-                let encolado = try await ViaticosRepository.shared.comprobar(
-                    id: viatico.id,
-                    centavosComprobados: centavos,
-                    nota: nota,
-                    ticket: foto
-                )
-                enviando = false
-                onListo(
-                    encolado
-                        ? "Sin conexión: la comprobación quedó en la cola y sale al volver la señal."
-                        : "Comprobación registrada"
-                )
-            } catch {
-                enviando = false
-                self.error = error.toUserMessage(fallback: "No se pudo comprobar el viático")
+                self.error = error.toUserMessage(fallback: "No se pudo registrar el depósito")
             }
         }
     }

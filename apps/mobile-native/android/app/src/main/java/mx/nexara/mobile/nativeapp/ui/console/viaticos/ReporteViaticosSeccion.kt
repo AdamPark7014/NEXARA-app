@@ -60,7 +60,7 @@ private const val NARANJA = 0xFFB45309
  * fechas… y por persona»). Mes con flechas o rango de fechas; tocar a alguien filtra a esa persona.
  */
 @Composable
-fun ReporteViaticosSeccion(cabecera: @Composable () -> Unit) {
+fun ReporteViaticosSeccion() {
     val context = LocalContext.current
     val repo = remember { ReporteViaticosRepository(context.applicationContext) }
     val hoy = remember { todayInMexico().toString() }
@@ -89,7 +89,6 @@ fun ReporteViaticosSeccion(cabecera: @Composable () -> Unit) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "cabecera") { cabecera() }
         item(key = "periodo") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Ola 2 (punto 6): dos opciones que se excluyen = un segmentado (las pastillas de arriba son las vistas de la mesa).

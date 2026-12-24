@@ -5,25 +5,14 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToLong
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 
 /**
- * La bandeja de quien aprueba viáticos (maqueta aprobada, tanda 4), sin Android (`ViaticosBandejaRulesTest`):
- * las cuatro cifras y los chips «Te tocan · Falta comprobar · Comprobadas». Espejo de `apps/web/lib/viaticos-bandeja.ts`.
- * «Te toca» es lo que esta pantalla ya deja autorizar: «Pendiente» para quien puede aprobar.
+ * Lo que se lee de una lista de viáticos, sin Android (`ViaticosBandejaRulesTest`): en qué va su comprobación, la búsqueda y las
+ * cifras del mes. Espejo de `apps/web/lib/viaticos-bandeja.ts`; el orden de los pasos vive en `PasosViaticosRules`.
  */
 object ViaticosBandejaRules {
     private val MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
     private val MESES = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-    private const val AVISO = 0xFFB45309
-
-    enum class Filtro(val etiqueta: String) {
-        TODAS("Todas"),
-        TE_TOCAN("Te tocan"),
-        POR_REVISAR("Por revisar"),
-        FALTA_COMPROBAR("Falta comprobar"),
-        COMPROBADAS("Comprobadas"),
-    }
 
     /**
      * En qué va: lo dicen los tickets (`liquidacion.comprobacion`). La foto suelta solo cuenta con una API vieja: mirar solo
@@ -35,13 +24,6 @@ object ViaticosBandejaRules {
     /** La API pone ahí la foto del primer ticket aprobado para las versiones de antes. */
     fun esFotoDeTicket(url: String): Boolean = url.contains("/viatico-tickets/")
 
-    private fun entregado(v: ViaticoDto) = v.estatus == "Aprobado" || v.estatus == "Pagado"
-
-    /** Algo espera que administración lo apruebe o lo rechace: tickets, repetidos o la foto de antes. */
-    fun porRevisar(v: ViaticoDto): Boolean = entregado(v) && v.liquidacion?.let {
-        (it.ticketsEnRevision ?: 0) + (it.ticketsSinConfirmar ?: 0) > 0 || it.comprobacion == "EN_REVISION"
-    } == true
-
     private fun dia(iso: String?): LocalDate? = iso?.let {
         runCatching { Instant.parse(it).atZone(MEXICO).toLocalDate() }.getOrNull()
             ?: runCatching { LocalDate.parse(it.take(10)) }.getOrNull()
@@ -50,19 +32,6 @@ object ViaticosBandejaRules {
     /** Lo apunta solo el traslado: categoría TRANSPORTE y motivo «Pasaje de …». */
     fun esPasajeDeTraslado(v: ViaticoDto): Boolean =
         v.categoria == "TRANSPORTE" && v.motivo?.trimStart()?.startsWith("pasaje de ", ignoreCase = true) == true
-
-    fun pasa(v: ViaticoDto, f: Filtro, puedeAprobar: Boolean): Boolean = when (f) {
-        // La API dice por viático si te toca (39e719eab); sin ese dato, el permiso general y «Pendiente».
-        Filtro.TE_TOCAN -> v.puedeDecidir?.aprobar ?: (puedeAprobar && v.estatus == "Pendiente")
-        Filtro.FALTA_COMPROBAR -> entregado(v) && comprobacion(v) == "FALTA"
-        Filtro.POR_REVISAR -> porRevisar(v)
-        Filtro.COMPROBADAS -> v.estatus != "Rechazado" && comprobacion(v) == "COMPLETA"
-        Filtro.TODAS -> true
-    }
-
-    fun filtrar(lista: List<ViaticoDto>, f: Filtro, puedeAprobar: Boolean): List<ViaticoDto> = lista.filter { pasa(it, f, puedeAprobar) }
-
-    fun cuantos(lista: List<ViaticoDto>, f: Filtro, puedeAprobar: Boolean): Int = lista.count { pasa(it, f, puedeAprobar) }
 
     /**
      * Lo que se busca en cada viático (lo mismo que dice su tarjeta): quién lo pide, el motivo, la categoría con su nombre, el estado, el
@@ -73,6 +42,7 @@ object ViaticosBandejaRules {
         v.motivo,
         etiquetaCategoria(v.categoria),
         v.estatus,
+        v.cargo?.nombre,
         v.project?.name,
         v.vehicle?.nombre,
         v.vehicle?.placas,
@@ -84,64 +54,21 @@ object ViaticosBandejaRules {
     fun buscar(lista: List<ViaticoDto>, consulta: String): List<ViaticoDto> =
         mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules.filtrar(lista, consulta, ::camposBusqueda)
 
-    data class Cifras(
-        val esperan: Int,
-        val porComprobar: Double,
-        val comprobadoMes: Double,
-        val mes: String,
-        val pasajesHoy: Double,
-        val trasladosHoy: Int,
-    )
+    data class Cifras(val comprobadoMes: Double, val mes: String, val pasajesHoy: Double, val trasladosHoy: Int)
 
-    fun cifras(lista: List<ViaticoDto>, puedeAprobar: Boolean, hoy: LocalDate): Cifras {
-        val esperan = cuantos(lista, Filtro.TE_TOCAN, puedeAprobar)
-        val porComprobar = lista.filter { pasa(it, Filtro.FALTA_COMPROBAR, puedeAprobar) }.sumOf { it.liquidacion?.faltaComprobar ?: it.montoSolicitado ?: 0.0 }
+    /** Lo comprobado en el mes y los pasajes de los traslados de hoy; lo demás lo dicen los pasos (`PasosViaticosRules`). */
+    fun cifras(lista: List<ViaticoDto>, hoy: LocalDate): Cifras {
         // La API no manda cuándo se comprobó: el mes se lee de la solicitud, como en la web.
         val comprobadoMes = lista
-            .filter { pasa(it, Filtro.COMPROBADAS, puedeAprobar) && dia(it.fechaSolicitud)?.let { d -> d.year == hoy.year && d.month == hoy.month } == true }
+            .filter { it.estatus != "Rechazado" && comprobacion(it) == "COMPLETA" && dia(it.fechaSolicitud)?.let { d -> d.year == hoy.year && d.month == hoy.month } == true }
             .sumOf { (it.montoComprobado?.takeIf { m -> m != 0.0 }) ?: it.montoSolicitado ?: 0.0 }
         val pasajes = lista.filter { esPasajeDeTraslado(it) && it.estatus != "Rechazado" && dia(it.fechaSolicitud) == hoy }
         return Cifras(
-            esperan = esperan,
-            porComprobar = porComprobar,
             comprobadoMes = comprobadoMes,
             mes = MESES[hoy.monthValue - 1],
             pasajesHoy = (pasajes.sumOf { it.montoSolicitado ?: 0.0 } * 100).roundToLong() / 100.0,
             trasladosHoy = pasajes.size,
         )
-    }
-
-    private fun pesos(v: Double) = Dinero.pesos((v * 100).roundToLong())
-
-    /** Las cuatro celdas; tocar una aplica su chip (la de pasajes no filtra). */
-    fun metricas(c: Cifras): List<NxMetric> = listOf(
-        NxMetric(
-            clave = Filtro.TE_TOCAN.name,
-            etiqueta = "Te toca aprobar",
-            valor = c.esperan.toString(),
-            pista = if (c.esperan == 0) "Nada esperando" else "Esperan tu visto bueno",
-            color = if (c.esperan > 0) AVISO else null,
-        ),
-        NxMetric(clave = Filtro.FALTA_COMPROBAR.name, etiqueta = "Falta comprobar", valor = pesos(c.porComprobar), pista = "Sin tickets que lo cubran"),
-        NxMetric(clave = Filtro.COMPROBADAS.name, etiqueta = "Comprobado en ${c.mes}", valor = pesos(c.comprobadoMes), pista = "Tickets aprobados"),
-        NxMetric(
-            clave = "pasajes",
-            etiqueta = "Pasajes de hoy",
-            valor = pesos(c.pasajesHoy),
-            pista = when (c.trasladosHoy) {
-                0 -> "Sin traslados hoy"
-                1 -> "1 traslado"
-                else -> "${c.trasladosHoy} traslados"
-            },
-        ),
-    )
-
-    fun vacio(f: Filtro): String = when (f) {
-        Filtro.TODAS -> "Tu equipo no tiene viáticos."
-        Filtro.TE_TOCAN -> "Nada espera tu aprobación."
-        Filtro.POR_REVISAR -> "No hay tickets por revisar."
-        Filtro.FALTA_COMPROBAR -> "Todo lo aprobado ya trae su ticket."
-        Filtro.COMPROBADAS -> "Todavía no hay viáticos comprobados."
     }
 }
 

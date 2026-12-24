@@ -40,11 +40,11 @@ final class ViaticosTextoTests: XCTestCase {
         let v = viatico(fecha: "2026-12-02T15:00:00.000Z")
         XCTAssertEqual(
             ViaticoTextos.meta(v, mostrarPersona: true, ahora: ahora),
-            "Javier Morales Ortega · Hospedaje · 2 dic · AN-0145"
+            "Javier Morales Ortega · AN-0145 · Hospedaje · 2 dic"
         )
         XCTAssertEqual(
             ViaticoTextos.meta(v, mostrarPersona: false, ahora: ahora),
-            "Hospedaje · 2 dic · AN-0145"
+            "AN-0145 · Hospedaje · 2 dic"
         )
     }
 
@@ -52,7 +52,7 @@ final class ViaticosTextoTests: XCTestCase {
         let v = viatico(fecha: nil)
         XCTAssertEqual(
             ViaticoTextos.meta(v, mostrarPersona: false, ahora: ahora),
-            "Hospedaje · AN-0145"
+            "AN-0145 · Hospedaje"
         )
     }
 }

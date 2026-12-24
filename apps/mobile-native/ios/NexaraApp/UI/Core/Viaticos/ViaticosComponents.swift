@@ -185,9 +185,9 @@ enum ViaticoTextos {
     static func meta(_ viatico: Viatico, mostrarPersona: Bool, ahora: Date? = nil) -> String {
         [
             mostrarPersona ? persona(viatico) : "",
+            PasosViaticosRules.cargo(viatico),
             Viatico.etiquetaCategoria(viatico.categoria),
             fecha(iso: viatico.fechaSolicitud, ahora: ahora) ?? "",
-            (viatico.actividad?.anNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
         ]
         .filter { !$0.isEmpty }
         .joined(separator: " · ")
@@ -323,8 +323,21 @@ enum ViaticoSesion {
         return user.permissions.contains { $0 == "viatics.manage" || $0 == "CONSOLE_ADMIN" }
     }
 
-    /// ¿Le enseñamos la pestaña «Mesa»? La gestora, dirección y la contadora, como la web (`gestion-viaticos`).
-    /// Es una pista: si el servidor contesta 403, la pestaña se esconde.
+    /// Quién aprueba los tickets: la gestora y dirección. La contadora ve la mesa, pero no los aprueba.
+    static var revisaTickets: Bool {
+        guard let user = SessionStore.shared.currentUser else { return false }
+        return user.isSuperAdmin || ["coord_admin", "ceo", "super_admin"].contains(user.roleKey ?? "")
+    }
+
+    /// Quien mira: decide qué pasos le tocan.
+    static var quien: PasosViaticosRules.Quien {
+        PasosViaticosRules.Quien(
+            id: miId, puedeAutorizar: administra, puedeDepositar: administraContabilidad, revisaTickets: revisaTickets
+        )
+    }
+
+    /// Los tickets de la mesa y el reporte: la gestora, dirección y la contadora, como la web.
+    /// Es una pista: si el servidor contesta 403, se esconden.
     static var veMesa: Bool {
         guard let user = SessionStore.shared.currentUser else { return false }
         if user.isSuperAdmin { return true }

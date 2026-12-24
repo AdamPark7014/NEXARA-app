@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// «Pedir viático» (Android `NuevoViaticoScreen`): cuánto, de qué es (proyecto,
-/// servicio u operativo), en qué, el concepto y la foto del ticket.
+/// servicio u operativo), en qué y para qué. El ticket es opcional (24-12-2026): se pide antes de gastar y los tickets se suben al
+/// comprobar; quien ya gastó puede mandarlo de una vez.
 ///
 /// La foto se toma con la **misma cámara en vivo de las evidencias**
-/// (`GeoPhotoCaptureView`); no hay galería. El servidor exige evidencia, así que
-/// sin ella no se manda nada.
+/// (`GeoPhotoCaptureView`); no hay galería.
 ///
 /// El reparto entre actividades no está aquí a propósito: viaja en el detalle,
 /// porque un multipart no lleva listas anidadas y porque a menudo se sabe qué
@@ -42,15 +42,14 @@ struct NuevoViaticoView: View {
     }
 
     private var completo: Bool {
-        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ticket != nil && elegido != nil
+        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && elegido != nil
     }
 
     /// Lo primero que falta, en una frase: es lo que dice «Pedir» mientras esté apagado.
     private var falta: String? {
-        if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto gastaste" }
+        if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto necesitas" }
         if let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
-        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Di en qué se gastó" }
-        if ticket == nil { return "Falta la foto del ticket" }
+        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Di para qué es" }
         return nil
     }
 
@@ -71,12 +70,12 @@ struct NuevoViaticoView: View {
                     CampoImporte(
                         titulo: "¿Cuánto?",
                         crudo: $importe,
-                        ayuda: "Lo que pusiste de tu bolsa, con centavos.",
+                        ayuda: "Lo que necesitas, con centavos.",
                         error: nil,
                         habilitado: !enviando
                     )
                     CampoDelineado(
-                        etiqueta: "Concepto",
+                        etiqueta: "¿Para qué es?",
                         texto: $motivo,
                         multilinea: true,
                         minLineas: 2,
@@ -101,8 +100,8 @@ struct NuevoViaticoView: View {
                 }
 
                 GrupoDeFotoViatico(
-                    titulo: "Foto del ticket",
-                    pie: "Obligatoria: es el comprobante del gasto.",
+                    titulo: "Foto del ticket (opcional)",
+                    pie: "Solo si ya gastaste. Si no, súbelo cuando compruebes.",
                     foto: ticket,
                     textoTomar: "Tomar foto del ticket",
                     habilitado: !enviando,
@@ -113,7 +112,7 @@ struct NuevoViaticoView: View {
                     NxErrorBlock(message: error)
                 }
 
-                Text("Sin señal se guarda en la cola con su foto y sale solo al volver la red.")
+                Text("Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -142,7 +141,7 @@ struct NuevoViaticoView: View {
 
     /// Mientras falle, la pantalla se queda con lo que la persona tecleó.
     private func pedir() {
-        guard completo, let ticket, let elegido, !enviando else { return }
+        guard completo, let elegido, !enviando else { return }
         enviando = true
         error = nil
         Task {
@@ -162,7 +161,7 @@ struct NuevoViaticoView: View {
                 } else {
                     onCreado(
                         alta.encolado
-                            ? "Sin conexión: tu viático quedó en la cola con su foto y sale solo al volver la señal."
+                            ? "Sin conexión: tu viático quedó en la cola y sale solo al volver la señal."
                             : "Viático solicitado"
                     )
                 }

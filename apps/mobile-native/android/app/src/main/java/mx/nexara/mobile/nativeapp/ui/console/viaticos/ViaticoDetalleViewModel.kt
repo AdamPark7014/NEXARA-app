@@ -187,21 +187,6 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun comprobar(centavos: Long, nota: String?, ticket: GeoPhoto?, onListo: () -> Unit) {
-        ejecutar(
-            accion = { repo.comprobar(viaticoId, centavos, nota, ticket) },
-            exito = { encolado ->
-                if (encolado) {
-                    "Sin conexión: la comprobación quedó en la cola y sale al volver la señal."
-                } else {
-                    "Comprobación registrada"
-                }
-            },
-            fallback = "No se pudo comprobar el viático",
-            onListo = onListo,
-        )
-    }
-
     /**
      * Retira mi solicitud. Solo en línea. Sale del detalle al terminar (ya no existe para el servidor: recargarlo daría 404), así que
      * no se vuelve a pedir; [onListo] cierra la hoja y la pantalla regresa a la lista.
@@ -272,14 +257,14 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun marcarPagado(comprobante: GeoPhoto, onListo: () -> Unit) {
+    fun marcarPagado(comprobante: GeoPhoto?, centavos: Long, onListo: () -> Unit) {
         ejecutar(
             accion = {
-                repo.pagarConComprobante(viaticoId, comprobante)
+                repo.pagarConComprobante(viaticoId, comprobante, centavos)
                 false
             },
-            exito = { "Marcado como pagado" },
-            fallback = "No se pudo marcar como pagado",
+            exito = { if (centavos > 0) "Depositado: ${Dinero.pesos(centavos)}" else "Cerrado: ya se había pagado por nómina" },
+            fallback = "No se pudo registrar el depósito",
             onListo = onListo,
         )
     }

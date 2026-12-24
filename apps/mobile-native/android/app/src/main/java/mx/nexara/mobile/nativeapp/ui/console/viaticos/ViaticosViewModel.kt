@@ -42,6 +42,8 @@ data class ViaticosUiState(
     val delEquipo: List<ViaticoDto> = emptyList(),
     val miUsuarioId: Long? = null,
     val puedeAutorizar: Boolean = false,
+    val puedeDepositar: Boolean = false,
+    val revisaTickets: Boolean = false,
     /** Dirección no pide: abre directo en lo del equipo. */
     val pideViaticos: Boolean = true,
     /** Alta en curso (incluye la subida de la foto). */
@@ -62,8 +64,14 @@ data class ViaticosUiState(
     /** «Tu saldo de viáticos» (7.3). `null` mientras no llega o si la API aún no lo manda: no se inventan ceros. */
     val saldo: SaldoViaticosDto? = null,
 ) {
-    /** Cuántos del equipo esperan una decisión: es la insignia de la pestaña. */
-    val porAutorizar: Int get() = delEquipo.count { it.estaPendiente() }
+    /** Quien mira: decide qué pasos le tocan. */
+    val quien: PasosViaticosRules.Quien
+        get() = PasosViaticosRules.Quien(miUsuarioId, puedeAutorizar, puedeDepositar, revisaTickets)
+
+    val pasosDelEquipo: List<PasosViaticosRules.Resumen> get() = PasosViaticosRules.resumen(delEquipo, quien)
+
+    /** Cuántos del equipo esperan a quien mira, en cualquier paso: es la insignia de la pestaña. */
+    val teTocan: Int get() = pasosDelEquipo.sumOf { it.teTocan }
 
     val vacio: Boolean get() = mios.isEmpty() && delEquipo.isEmpty()
 }
@@ -79,6 +87,8 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
         ViaticosUiState(
             miUsuarioId = repo.miUsuarioId(),
             puedeAutorizar = repo.administraViaticos(),
+            puedeDepositar = repo.administraContabilidad(),
+            revisaTickets = repo.revisaTickets(),
             pideViaticos = repo.pideViaticos(),
             veMesa = repo.veMesa(),
         ),
@@ -229,7 +239,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
         motivo: String,
         categoria: String,
         destino: DestinoElegido,
-        ticket: GeoPhoto,
+        ticket: GeoPhoto?,
         onListo: () -> Unit,
     ) {
         if (_state.value.enviando) return
@@ -250,7 +260,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
                         enviando = false,
                         mensaje = when {
                             alta.encolado ->
-                                "Sin conexión: tu viático quedó en la cola con su foto y sale solo al volver la señal."
+                                "Sin conexión: tu viático quedó en la cola y sale solo al volver la señal."
                             // Con id, el aviso de abajo dice «Solicitud enviada» con su «Deshacer».
                             alta.id != null -> null
                             else -> "Viático solicitado"

@@ -2,12 +2,12 @@ import SwiftUI
 
 /// Pestaña de la lista de viáticos.
 private enum PestanaViaticos {
-    case mios, equipo, mesa
+    case mios, equipo, facturar, reporte
 }
 
-/// «Viáticos» del hub «Más» (Android `ViaticosScreen`): qué pedí, en qué va y
-/// cuánto queda del anticipo. Quien aprueba tiene además la pestaña de su
-/// gente, con el recuento de los que esperan su aprobación dentro del nombre.
+/// Viáticos en un solo lugar (Android `ViaticosScreen`): lo mío y, para quien firma, deposita o revisa, las solicitudes de su
+/// gente. En las dos pestañas manda la secuencia de cinco pasos (`PasosViaticosVista`) y abre en el que espera a quien mira. La
+/// contadora suma «Por facturar» y quien administra, el reporte (24-12-2026; antes la «Mesa» repetía la bandeja en otra pestaña).
 ///
 /// Un fallo de red se enseña como aviso **encima** de la lista, nunca en su
 /// lugar: el técnico que abre esto en un sótano sigue viendo lo último bueno.
@@ -30,12 +30,12 @@ struct ViaticosView: View {
     @State private var destino: ViaticoDestino?
     /// El aviso push se abre UNA vez: al volver del detalle no se reabre.
     @State private var avisoAbierto = false
-    /// La mesa de la gestora (13-12-2026): se esconde si el servidor contesta 403.
-    @State private var veMesa = ViaticoSesion.veMesa
+    /// Los tickets de la gestora y la contadora; se esconden si el servidor contesta 403.
+    @StateObject private var mesa = MesaViaticosModelo()
     /// «Tu saldo de viáticos» (reestructura 7.3); nil = no se pudo leer y no se enseña.
     @State private var saldo: SaldoViaticos?
-    /// Filtro rápido de «Del equipo» (maqueta tanda 4).
-    @State private var filtroEquipo = ViaticosBandeja.Filtro.todas
+    /// El paso elegido en cada pestaña; sin elegir, el primero que espera a quien mira.
+    @State private var pasoElegido: [PestanaViaticos: PasosViaticosRules.Paso?] = [:]
     /// Búsqueda del sistema (Ronda 3, 19-12-2026): bajo el título grande, escondida hasta jalar la lista.
     @State private var consulta = ""
 
@@ -57,41 +57,65 @@ struct ViaticosView: View {
         return todos.filter { $0.usuarioId != nil && $0.usuarioId != miId }
     }
 
-    /// Cuántos del equipo esperan tu aprobación: va dentro del nombre de la pestaña.
-    private var porAutorizar: Int { delEquipo.filter(\.estaPendiente).count }
+    private var quien: PasosViaticosRules.Quien { ViaticoSesion.quien }
+
+    private var veMesa: Bool { ViaticoSesion.veMesa && !mesa.sinAcceso }
+
+    private var porFacturar: [FilaMesa] { veMesa ? MesaViaticosRules.porFacturar(mesa.filas) : [] }
 
     /// Dirección solo ve lo del equipo; los demás mandos, sus pestañas si tienen a alguien.
     private var soloEquipo: Bool { !ViaticoSesion.pide }
 
-    private var hayEquipo: Bool { !soloEquipo && ViaticoSesion.administra && !delEquipo.isEmpty }
+    private var hayEquipo: Bool { !soloEquipo && ((ViaticoSesion.administra && !delEquipo.isEmpty) || veMesa) }
 
-    private var enMesa: Bool { veMesa && pestana == .mesa }
-
-    private var enEquipo: Bool { !enMesa && (soloEquipo || (hayEquipo && pestana == .equipo)) }
-
-    /// Las pestañas que tocan: Míos (quien pide), Del equipo (quien autoriza) y Mesa (la gestora).
+    /// Las pestañas que tocan, con los nombres de la web.
     private var pestanas: [NxUnderlineTab<PestanaViaticos>] {
         var out: [NxUnderlineTab<PestanaViaticos>] = []
         if !soloEquipo { out.append(NxUnderlineTab(id: .mios, title: "Míos")) }
         if soloEquipo || hayEquipo {
-            out.append(NxUnderlineTab(
-                id: .equipo,
-                title: porAutorizar > 0 ? "Del equipo · \(NxFormat.integer(porAutorizar))" : "Del equipo"
-            ))
+            // Cuántos esperan a quien mira, en cualquier paso: va dentro del nombre de la pestaña.
+            let teTocan = PasosViaticosRules.resumen(delEquipo, quien).reduce(0) { $0 + $1.teTocan }
+            out.append(NxUnderlineTab(id: .equipo, title: teTocan > 0 ? "Solicitudes · \(NxFormat.integer(teTocan))" : "Solicitudes"))
         }
-        if veMesa { out.append(NxUnderlineTab(id: .mesa, title: "Mesa")) }
+        if !porFacturar.isEmpty { out.append(NxUnderlineTab(id: .facturar, title: "Por facturar · \(porFacturar.count)")) }
+        if veMesa { out.append(NxUnderlineTab(id: .reporte, title: "Reporte")) }
         return out
+    }
+
+    /// «Por facturar» aparece y se va: si la elegida ya no está, la primera.
+    private var actual: PestanaViaticos {
+        let ids = pestanas.map(\.id)
+        return ids.contains(pestana) ? pestana : (ids.first ?? .mios)
+    }
+
+    private var enEquipo: Bool { actual == .equipo }
+
+    private var enLista: Bool { actual == .equipo || actual == .mios }
+
+    private var base: [Viatico] { enEquipo ? delEquipo : mios }
+
+    private var pasos: [PasosViaticosRules.Resumen] { PasosViaticosRules.resumen(base, quien) }
+
+    private var paso: PasosViaticosRules.Paso? {
+        if let elegido = pasoElegido[actual] { return elegido }
+        return PasosViaticosRules.inicial(pasos)
+    }
+
+    /// En «Tickets por revisar» cada ticket se aprueba en su tarjeta.
+    private var tickets: [FilaMesa] {
+        guard enEquipo, veMesa, paso == .revisar else { return [] }
+        return MesaViaticosRules.buscar(MesaViaticosRules.porRevisar(mesa.filas), textoBusqueda)
     }
 
     private var asignar: Bool { enEquipo && ViaticoSesion.administra }
 
     private var lista: [Viatico] {
-        let base = enEquipo
-            ? delEquipo.filter { ViaticosBandeja.pasa($0, filtroEquipo, puedeAprobar: ViaticoSesion.administra) }
-            : mios
+        // El viático que ya sale por su ticket no se repite.
+        let conTicket = Set(tickets.compactMap(MesaViaticosRules.viaticoDe))
+        let delPaso = PasosViaticosRules.enPaso(base, paso, quien).filter { !conTicket.contains($0.id) }
         let q = textoBusqueda
-        guard !q.isEmpty else { return base }
-        return base.filter { viatico in
+        guard !q.isEmpty else { return delPaso }
+        return delPaso.filter { viatico in
             [viatico.titulo, ViaticoTextos.persona(viatico), ViaticoTextos.meta(viatico, mostrarPersona: true)]
                 .joined(separator: " ")
                 .localizedCaseInsensitiveContains(q)
@@ -104,20 +128,13 @@ struct ViaticosView: View {
 
     /// Con la lista vacía el propio estado vacío ya ofrece «Pedir un viático»:
     /// dos primarios para la misma acción sobran (Android, regla 4).
-    private var vacioYaInvita: Bool { !cargando && lista.isEmpty && !enEquipo && textoBusqueda.isEmpty }
-
-    private var pendientes: [Viatico] { lista.filter(\.estaPendiente) }
-
-    private var resueltos: [Viatico] { lista.filter { !$0.estaPendiente } }
+    private var vacioYaInvita: Bool { !cargando && mios.isEmpty && !enEquipo && textoBusqueda.isEmpty }
 
     var body: some View {
         Group {
-            if enMesa {
-                MesaViaticosView(
-                    onAbrirViatico: { destino = ViaticoDestino(id: $0) },
-                    onSinAcceso: { veMesa = false; pestana = soloEquipo ? .equipo : .mios },
-                    mensaje: $mensaje
-                )
+            if actual == .reporte {
+                // Solicitado contra comprobado, por mes o fechas y por persona (Adam, 18-12-2026).
+                ReporteViaticosView()
             } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -138,30 +155,44 @@ struct ViaticosView: View {
                         NxSkeletonList(itemCount: 4, itemHeight: 96)
                     }
 
-                    if !enEquipo, !ViaticoSesion.administra, let saldo {
+                    if actual == .mios, !ViaticoSesion.administra, let saldo {
                         TiraSaldoViaticos(saldo: saldo)
                     }
 
-                    if enEquipo && !delEquipo.isEmpty {
-                        ViaticosBandejaCifras(cifras: ViaticosBandeja.cifras(delEquipo, puedeAprobar: ViaticoSesion.administra))
-                        let chips = ViaticosBandeja.chips(delEquipo, puedeAprobar: ViaticoSesion.administra)
-                        if chips.count > 1 {
-                            ViaticosBandejaChips(chips: chips, filtro: $filtroEquipo)
+                    if actual == .facturar {
+                        Text(MesaViaticosRules.limite)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                        ticketsDeMesa(porFacturar)
+                    }
+
+                    if enEquipo, let errorMesa = mesa.error {
+                        NxAlertBanner(
+                            alert: NxAlert(
+                                id: "mesa-error",
+                                title: errorMesa,
+                                subtitle: "Los tickets por revisar pueden no estar completos.",
+                                tone: .danger
+                            ),
+                            actionLabel: "Reintentar",
+                            onAction: { Task { await mesa.cargar() } }
+                        )
+                    }
+
+                    if enLista && !base.isEmpty {
+                        PasosViaticosVista(resumen: pasos, elegido: paso, pie: enEquipo ? PasosViaticosRules.pie(base) : nil) {
+                            pasoElegido[actual] = .some($0)
                         }
                     }
 
-                    if enEquipo {
-                        // Lo que espera tu aprobación va arriba, con su nombre; lo demás, debajo. Con las
-                        // pestañas ya dicen cuántos esperan: el encabezado no repite la cifra.
-                        seccion("Esperan tu aprobación", pendientes, conCuenta: !hayEquipo)
-                        seccion(pendientes.isEmpty ? nil : "Ya resueltos", resueltos, conCuenta: !hayEquipo)
-                    } else {
+                    if enLista {
+                        if !tickets.isEmpty { ticketsDeMesa(tickets) }
                         ForEach(lista) { viatico in
                             tarjeta(viatico)
                         }
                     }
 
-                    if !cargando, lista.isEmpty {
+                    if enLista, !cargando, lista.isEmpty, tickets.isEmpty {
                         if !textoBusqueda.isEmpty {
                             NxEmptyState(
                                 title: "Sin coincidencias",
@@ -170,18 +201,23 @@ struct ViaticosView: View {
                                 actionLabel: "Limpiar búsqueda",
                                 onAction: { consulta = "" }
                             )
-                        } else if enEquipo {
-                            // Sin acción aquí: asignar un viático es el «+» de la barra, no algo que
-                            // «Nada por aprobar» deba ofrecer.
+                        } else if !base.isEmpty {
                             NxEmptyState(
-                                title: "Nada por aprobar",
-                                subtitle: "Cuando tu equipo pida un viático, llega aquí para que lo apruebes.",
+                                title: PasosViaticosRules.vacio(paso),
+                                subtitle: "Toca otro paso para ver los demás.",
+                                systemImage: "checkmark.circle"
+                            )
+                        } else if enEquipo {
+                            // Sin acción aquí: asignar un viático es el «+» de la barra.
+                            NxEmptyState(
+                                title: PasosViaticosRules.vacio(nil),
+                                subtitle: "Lo que pidan aparecerá aquí, en el paso en que vaya.",
                                 systemImage: "checkmark.circle"
                             )
                         } else {
                             NxEmptyState(
                                 title: "Todavía no pides viáticos",
-                                subtitle: "Toma la foto del ticket y pídelo aquí, sin esperar a una computadora.",
+                                subtitle: "Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.",
                                 systemImage: "banknote",
                                 actionLabel: "Pedir un viático",
                                 accionPrimaria: true,
@@ -194,26 +230,31 @@ struct ViaticosView: View {
                 .padding(.top, NxSpacing.listGap)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
-            .refreshable { await cargar() }
+            .refreshable { await recargarTodo() }
             }
         }
         // Ola 1 (19-12-2026): las pestañas van FIJAS bajo la barra y no apiladas sobre el scroll: así el título grande del
         // módulo se encoge con la lista. Pestañas únicas (≤ 4 se reparten por igual); la cuenta va dentro del nombre.
         .nxEncabezadoFijo {
             if pestanas.count > 1 {
-                NxUnderlineTabs(tabs: pestanas, selection: $pestana)
+                NxUnderlineTabs(tabs: pestanas, selection: Binding(get: { actual }, set: { pestana = $0 }), scrollable: pestanas.count > 3)
             }
         }
         .nxScreenBackground()
-        .nxBuscar($consulta, prompt: "Buscar por concepto, persona o folio", aplica: !enMesa && !todos.isEmpty)
+        .nxBuscar($consulta, prompt: "Buscar por concepto, persona o folio", aplica: enLista && !todos.isEmpty)
         // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
         // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
-        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !enMesa && !vacioYaInvita && (asignar || !soloEquipo)) {
+        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || actual == .mios)) {
             if asignar { asignando = true } else { pidiendo = true }
         }
         .avisoSnackbar($mensaje, abajo: NxSpacing.screenH)
         .task {
-            if !cargado { await cargar() }
+            if !cargado { await recargarTodo() }
+        }
+        .onChange(of: mesa.mensaje) { _, texto in
+            guard let texto else { return }
+            mensaje = texto
+            mesa.mensaje = nil
         }
         // Se deshizo un viático desde el aviso de abajo: la lista se vuelve a leer.
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in
@@ -249,8 +290,6 @@ struct ViaticosView: View {
             }
         }
         .onAppear {
-            // Dirección no tiene «Míos»: su primera pestaña es la del equipo.
-            if soloEquipo && pestana == .mios { pestana = .equipo }
             // El aviso push trae el id: se abre ESE viático, no la lista. Una sola vez.
             if let abrirId, !avisoAbierto {
                 avisoAbierto = true
@@ -259,28 +298,21 @@ struct ViaticosView: View {
         }
     }
 
-    /// Un grupo de tarjetas con su encabezado («Esperan tu aprobación · 2»); sin viáticos no dibuja nada. Con
-    /// `conCuenta` en falso (la pestaña ya trae la cifra) el encabezado va sin número.
-    @ViewBuilder
-    private func seccion(_ titulo: String?, _ viaticos: [Viatico], conCuenta: Bool) -> some View {
-        if !viaticos.isEmpty {
-            if let titulo {
-                NxSectionHeader(title: conCuenta ? "\(titulo) · \(NxFormat.integer(viaticos.count))" : titulo)
-                    .padding(.top, NxSpacing.xs)
-            }
-            ForEach(viaticos) { viatico in
-                tarjeta(viatico)
-            }
-        }
+    private func ticketsDeMesa(_ filas: [FilaMesa]) -> some View {
+        TicketsDeMesaView(
+            modelo: mesa,
+            filas: filas,
+            onAbrirViatico: { destino = ViaticoDestino(id: $0) },
+            onCambio: { Task { await cargar() } }
+        )
     }
 
     /// La tarjeta; a un viático del equipo que espera tu aprobación se le pone «Aprobar» a la vista (capataz 13-12:
     /// la pulsación larga nadie la descubre) y abre la hoja de decisión, que permite recortar la cifra o rechazar.
     @ViewBuilder
     private func tarjeta(_ viatico: Viatico) -> some View {
-        let decide = ViaticoSesion.administra && miId != nil && viatico.usuarioId != nil
-            && viatico.usuarioId != miId && viatico.estaPendiente
-        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, conAccion: decide) {
+        let decide = enEquipo && PasosViaticosRules.teTocaEn(viatico, .autorizar, quien)
+        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide) {
             destino = ViaticoDestino(id: viatico.id)
         }
         if decide {
@@ -313,6 +345,13 @@ struct ViaticosView: View {
         }
     }
 
+    private func recargarTodo() async {
+        guard ViaticoSesion.veMesa else { return await cargar() }
+        async let deMesa: Void = mesa.cargar()
+        await cargar()
+        await deMesa
+    }
+
     private func cargar() async {
         if todos.isEmpty { cargando = true }
         // El saldo va a la par de la lista; si falla se queda el último (o no sale).
@@ -339,6 +378,8 @@ struct ViaticosView: View {
 private struct TarjetaViatico: View {
     let viatico: Viatico
     let mostrarPersona: Bool
+    /// «Paso 3 de 5 · Por comprobar»; sobra cuando la lista ya es de un solo paso.
+    var mostrarPaso = true
     /// Lleva el botón «Aprobar» encima, abajo a la derecha: deja ese hueco y quita el chevron.
     var conAccion = false
     let onClick: () -> Void
@@ -363,6 +404,8 @@ private struct TarjetaViatico: View {
         if mostrarPersona, !persona.isEmpty { partes.append(persona) }
         partes.append(viatico.titulo)
         partes.append(Dinero.pesos(viatico.vigenteCentavos))
+        partes.append(PasosViaticosRules.cargo(viatico))
+        if mostrarPaso { partes.append(PasosViaticosRules.enQueVa(viatico)) }
         partes.append(estado.texto)
         if let desglose { partes.append(desglose) }
         return partes.joined(separator: ". ")
@@ -401,6 +444,11 @@ private struct TarjetaViatico: View {
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                }
+                if mostrarPaso {
+                    Text(PasosViaticosRules.enQueVa(viatico))
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.brandText)
                 }
                 if let desglose {
                     Text(desglose)

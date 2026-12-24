@@ -143,7 +143,9 @@ final class PantallasRonda1Tests: XCTestCase {
         let filas = try JSONDecoder().decode(BandejaMesa.self, from: Data(json.utf8)).items
         XCTAssertEqual(filas.count, 3)
         XCTAssertNil(filas[0].monto)
-        XCTAssertEqual(MesaViaticosRules.filas(filas, .tickets).map(\.clave), ["ticket_pend:3"])
+        XCTAssertEqual(MesaViaticosRules.porRevisar(filas).map(\.clave), ["ticket_pend:3"])
+        XCTAssertTrue(MesaViaticosRules.porFacturar(filas).isEmpty)
+        XCTAssertEqual(MesaViaticosRules.porFacturar([FilaMesa(clave: "ticket_hoy:4", urgencia: "ticket_hoy", entidadId: 4)]).count, 1)
         XCTAssertEqual(MesaViaticosRules.accion(filas[0]), .autorizarViatico)
         XCTAssertEqual(MesaViaticosRules.accion(filas[1]), .revisarTicket)
         XCTAssertEqual(MesaViaticosRules.accion(filas[2]), .ninguna)

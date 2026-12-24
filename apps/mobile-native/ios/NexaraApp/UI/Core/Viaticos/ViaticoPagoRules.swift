@@ -1,6 +1,6 @@
 import Foundation
 
-/// Quién ve «Marcar como pagado» en el detalle de un viático. Pagar genera la póliza, y `PATCH viatics/:id/pagado`
+/// Quién ve «Registrar depósito» en el detalle de un viático. Pagar genera la póliza, y `PATCH viatics/:id/pagado`
 /// pide `contabilidad.manage` (contabilidad, la gestora y dirección): administrar viáticos, que alcanza para
 /// aprobar, ya no basta (los coordinadores aprueban pero no pagan). Espejo de `administraContabilidad` de Android.
 /// Es una pista para no ofrecer lo que el servidor va a negar; su 403 sigue mandando y se enseña tal cual.
@@ -25,7 +25,7 @@ enum ViaticoPagoRules {
         estaAprobado && administraViaticos && !administraContabilidad
     }
 
-    static let avisoPagaContabilidad = "Marcar como pagado lo hace contabilidad: aquí el viático ya quedó aprobado."
+    static let avisoPagaContabilidad = "El depósito lo registra administración: aquí el viático ya quedó aprobado."
 }
 
 extension ViaticoSesion {
