@@ -23,6 +23,7 @@ import {
   type RecordStep,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { puedeMoverActividades } from "@/lib/actividad-edicion";
 import { enlaceSiPuede, type UserAccessInput } from "@/lib/user-access";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { triggerFileDownload } from "@/lib/file-download";
@@ -1119,6 +1120,7 @@ export default function EditorCotizacion({
               versiones={versiones}
               token={token}
               pendientesAlEnviar={pendientesAlEnviar}
+              puedePedirApoyo={puedeMoverActividades(user) && detalle.estado === "BORRADOR"}
               onDetalle={(d) => {
                 onDetalle(d);
                 if (d?.id) void versionesDeCotizacion(token!, d.id).then(setVersiones).catch(() => undefined);

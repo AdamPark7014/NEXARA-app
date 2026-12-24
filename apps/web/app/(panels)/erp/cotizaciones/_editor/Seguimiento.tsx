@@ -38,6 +38,7 @@ export default function Seguimiento({
   versiones,
   token,
   pendientesAlEnviar,
+  puedePedirApoyo,
   onDetalle,
   onError,
   onAviso,
@@ -46,6 +47,8 @@ export default function Seguimiento({
   versiones: VersionCotizacion[];
   token: string | null;
   pendientesAlEnviar: string | null;
+  /** Pedir apoyo deja una actividad: el servidor solo se lo permite a quien reparte trabajo, y mientras no salga al cliente. */
+  puedePedirApoyo: boolean;
   onDetalle: (d: CotizacionDetalle | null) => void;
   onError: (m: string | null) => void;
   onAviso: (m: string) => void;
@@ -267,7 +270,7 @@ export default function Seguimiento({
         ) : null}
       </div>
 
-      {DIRECCION_VISIBLE || muestra ? (
+      {(DIRECCION_VISIBLE && puedePedirApoyo) || muestra ? (
         <p className={styles.pista}>
           ¿Necesitas a alguien que no tiene Cotizaciones?{" "}
           <button type="button" className={styles.enlace} onClick={() => setApoyo(true)}>
