@@ -1146,6 +1146,7 @@ extension DemoStore {
 
     func fxProfileMe() -> DemoJSON {
         dj([
+            "id": DemoMode.meId,
             "nombre": DemoData.me.nombre,
             "email": DemoData.me.email,
             "employeeNumber": "E-0001",

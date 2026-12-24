@@ -181,7 +181,7 @@ struct AsistenciaEquipoHero: View {
     private func filaSinEntrada(_ row: AttendanceDayRow) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
-                NxAvatar(nombre: row.member.displayName, size: 36)
+                NxAvatar(nombre: row.member.displayName, url: row.member.avatarUrl, size: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.member.displayName)
                         .font(NxV2Type.cuerpoFuerte)

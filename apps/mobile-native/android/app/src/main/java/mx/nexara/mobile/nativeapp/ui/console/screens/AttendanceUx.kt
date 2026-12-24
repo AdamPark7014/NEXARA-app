@@ -37,6 +37,16 @@ object AttendanceUx {
     const val ROJO = 0xFFDC2626L
     const val AMBAR = 0xFFD97706L
 
+    /** Tono de la pastilla de estado; `null` = morado, que no tiene tono propio y se pinta con su color. */
+    fun tonoDe(color: Long): mx.nexara.mobile.nativeapp.ui.enterprise.NxTone? = when (color) {
+        VERDE -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Success
+        AZUL -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Info
+        AMBAR -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning
+        ROJO -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Danger
+        GRIS -> mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Neutral
+        else -> null
+    }
+
     fun colorDe(estado: AttendanceEstado): Long = when (estado) {
         AttendanceEstado.PRESENTE -> VERDE
         AttendanceEstado.COMPLETO -> AZUL

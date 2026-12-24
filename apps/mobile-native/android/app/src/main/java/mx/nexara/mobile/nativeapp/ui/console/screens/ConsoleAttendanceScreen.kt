@@ -73,8 +73,6 @@ import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaHoja
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaRules
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
-import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
-import mx.nexara.mobile.nativeapp.ui.console.util.NxLlamarIcono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -990,6 +988,17 @@ private fun EquipoTab(
         fecha = state.fecha,
         hoy = hoyIso(),
     )
+    val motivos by androidx.compose.runtime.produceState(emptyList<mx.nexara.mobile.nativeapp.data.api.MotivoAvisoDto>(), vm.viewMode.canManageTeam, state.personas) {
+        if (vm.viewMode.canManageTeam) {
+            try {
+                value = mx.nexara.mobile.nativeapp.data.console.MotivosAvisoRepository(contexto).porDecidir()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Sin respuesta se queda lo que ya había.
+            }
+        }
+    }
     val estadoEquipo = nxEstadoPantalla(
         cargando = state.isLoading,
         error = state.error,
@@ -1037,7 +1046,8 @@ private fun EquipoTab(
         }
 
         if (vm.viewMode.canManageTeam && esHoy) {
-            item(key = "motivos-equipo") { MotivosEquipoCard() }
+            // Sin motivos por decidir no hay renglón: vacío dejaba un hueco doble bajo la fecha.
+            if (motivos.isNotEmpty()) item(key = "motivos-equipo") { MotivosEquipoCard(motivos) }
         }
 
         if (!vm.viewMode.canManageTeam) {
@@ -1592,7 +1602,7 @@ internal fun PersonaRow(
     bitacoraDia: (@Composable () -> Unit)? = null,
 ) {
     val fila = AttendanceUx.filaEstado(persona, ahora, esHoy)
-    // «Sin entrada» hoy: preguntarle por qué desde la misma fila (abre su mensaje directo con el saludo ya escrito).
+    // «Sin entrada» hoy: al abrir la fila, «Escribir» ya lleva el saludo preguntando por qué (y «Llamar», si hay teléfono).
     val sinEntradaHoy = esHoy && persona.estado == AttendanceEstado.AUSENTE
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -1620,12 +1630,13 @@ internal fun PersonaRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    NxStatusDot(
-                        text = fila.etiqueta,
-                        color = fila.color,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    // El estado como pastilla, igual que en iPhone (24-12-2026).
+                    val tono = AttendanceUx.tonoDe(fila.color)
+                    if (tono != null) {
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip(text = fila.etiqueta, tone = tono)
+                    } else {
+                        mx.nexara.mobile.nativeapp.ui.console.activities.NxChip(text = fila.etiqueta, color = Color(fila.color))
+                    }
                 }
                 if (fila.detalle.isNotBlank()) {
                     Text(
@@ -1636,16 +1647,6 @@ internal fun PersonaRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            if (sinEntradaHoy) {
-                NxEscribirIcono(
-                    personaId = persona.userId,
-                    yoId = yoId,
-                    nombre = persona.nombre,
-                    borrador = ContactoRules.borradorSinEntrada(persona.nombre),
-                )
-                // Y llamarle, si hay teléfono: quien no checó a veces no contesta el mensaje.
-                NxLlamarIcono(personaId = persona.userId, yoId = yoId, telefono = persona.telefono, nombre = persona.nombre)
             }
             Icon(
                 if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -1663,9 +1664,13 @@ internal fun PersonaRow(
                 persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }
-                if (!sinEntradaHoy) {
-                    NxPersonaAcciones(personaId = persona.userId, yoId = yoId, nombre = persona.nombre, telefono = persona.telefono)
-                }
+                NxPersonaAcciones(
+                    personaId = persona.userId,
+                    yoId = yoId,
+                    nombre = persona.nombre,
+                    telefono = persona.telefono,
+                    borrador = if (sinEntradaHoy) ContactoRules.borradorSinEntrada(persona.nombre) else null,
+                )
                 val justificacion = persona.justificacion
                 if (persona.estado == AttendanceEstado.JUSTIFICADA && justificacion != null) {
                     // Ni «sin checada» ni horas en cero: el día está justificado.
