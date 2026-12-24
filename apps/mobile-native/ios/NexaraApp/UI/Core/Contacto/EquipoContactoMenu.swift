@@ -77,9 +77,11 @@ struct EquipoEscribirIcono: View {
                     abriendo = false
                 }
             } label: {
-                Image(systemName: "text.bubble")
-                    .font(.system(size: 18, weight: .medium))
+                Image(systemName: "bubble.left.fill")
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(NxColors.brandText)
+                    .frame(width: 36, height: 36)
+                    .background(NxColors.brandSoft, in: Circle())
                     .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }

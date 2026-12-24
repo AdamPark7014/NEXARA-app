@@ -355,10 +355,6 @@ final class ActividadesPremiumTests: XCTestCase {
         XCTAssertNil(Reglas.sigueTexto(sinDato))
     }
 
-    func testElTituloDeLaColaLlevaLaCuenta() {
-        XCTAssertEqual(Reglas.tituloCola(3), "En cola · 3")
-    }
-
     func testLaNumeroUnoConservaSuBotonSiOtraEsLaProtagonista() {
         // La protagonista es la #1: su botón ya va en la tarjeta grande.
         XCTAssertFalse(Reglas.muestraAccionEnFila(index: 0, id: 7, protagonistaId: 7))

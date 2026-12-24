@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
@@ -113,11 +112,9 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.RepartoViaticoScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosScreen
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
@@ -603,7 +600,6 @@ fun ConsoleNavHost(
     // «Asignar con IA y por voz»: el botón solo existe si la API dice que esta cuenta puede usarlo.
     val asistenteRepo = remember(context) { AsistenteIaRepository(context) }
     var asistenteDisponible by remember { mutableStateOf(false) }
-    var asistenteParaMi by remember { mutableStateOf(false) }
     var asistenteAbierto by remember { mutableStateOf(false) }
     var asistenteTexto by remember { mutableStateOf("") }
     var pausandoActividadId by remember { mutableStateOf<Long?>(null) }
@@ -617,7 +613,6 @@ fun ConsoleNavHost(
             if (estado != null) {
                 val modo = AsistenteIaRules.modo(estado)
                 asistenteDisponible = modo != null
-                asistenteParaMi = modo == AsistenteIaRules.Modo.PROPIO
                 break
             }
             asistenteDisponible = false
@@ -979,14 +974,16 @@ fun ConsoleNavHost(
                     ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
             }
             if (conCabeceraGrande) {
+                // Actividades (maqueta v4) lleva título y «Asignar»: la campana y la foto viven en Inicio, igual que en iPhone.
+                val sinPerfil = enRaizDeModulo || currentRoute == ConsoleRoutes.Activities
                 NxLargeTopBar(
                     titulo = currentTitle,
                     estado = cabeceraEstado,
-                    avatar = if (enRaizDeModulo) null else ({ NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) }),
-                    onAvatar = if (enRaizDeModulo) null else ({ navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } }),
+                    avatar = if (sinPerfil) null else ({ NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) }),
+                    onAvatar = if (sinPerfil) null else ({ navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } }),
                     acciones = cabeceraDestino.contenido,
                     unreadCount = unreadCount,
-                    onCampana = if (enRaizDeModulo) null else ({ navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }),
+                    onCampana = if (sinPerfil) null else ({ navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }),
                     onBack = if (enRaizDeModulo) ({ navController.popBackStack() }) else null,
                     moduloIcono = if (enRaizDeModulo) iconoDeModulo else null,
                     moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
@@ -1089,12 +1086,6 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.Resumen, style = NxNavAnimStyle.Push) { pantallaResumen() }
             nxComposable(ConsoleRoutes.Activities) {
-                // «Asignar con IA y por voz» en la cabecera, solo si la API lo permite a esta cuenta.
-                if (asistenteDisponible) {
-                    NxCabeceraAcciones {
-                        NxAccionCabecera(Icons.Outlined.AutoAwesome, if (asistenteParaMi) "Asignarme con IA y por voz" else "Asignar con IA y por voz", onClick = { asistenteAbierto = true })
-                    }
-                }
                 // Core (/erp/pizarra): CEO → pizarra; con equipo → pestañas; resto → lo suyo.
                 ActividadesScreen(
                     initialVista = actividadesVista,
@@ -1102,6 +1093,8 @@ fun ConsoleNavHost(
                     onOpenPerson = openPerson,
                     onSelfAssign = openSelfAssign,
                     onFormatos = { navController.navigate(ConsoleRoutes.Formatos) { launchSingleTop = true } },
+                    // «Asignar» de la cabecera también la arma con IA y por voz, solo si la API lo permite a esta cuenta.
+                    onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
                     highlightActivityId = nuevaActividadId,
                 )
                 // El resaltado dura mientras sigues en la lista; al salir se olvida.

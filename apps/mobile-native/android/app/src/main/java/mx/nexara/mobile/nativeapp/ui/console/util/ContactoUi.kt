@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat as ChatLleno
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Email
@@ -150,12 +151,12 @@ fun NxPersonaAcciones(
 fun NxEscribirIcono(personaId: Long?, yoId: Long?, nombre: String?, modifier: Modifier = Modifier, borrador: String? = null) {
     val abrirChat = LocalAbrirChat.current
     if (abrirChat == null || personaId == null || !ContactoRules.persona(personaId, yoId, null, hayChat = true).escribir) return
-    androidx.compose.material3.IconButton(
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonRedondoDeFila(
+        icono = Icons.AutoMirrored.Filled.ChatLleno,
+        descripcion = "Escribir a ${nombre?.takeIf { it.isNotBlank() } ?: "esta persona"}",
         onClick = { abrirChat.abrirDm(personaId, borrador) },
-        modifier = modifier.size(NxMedidas.Tactil).semantics { contentDescription = "Escribir a ${nombre?.takeIf { it.isNotBlank() } ?: "esta persona"}" },
-    ) {
-        Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(22.dp))
-    }
+        modifier = modifier,
+    )
 }
 
 /**

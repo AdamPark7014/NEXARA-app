@@ -32,8 +32,8 @@ struct LigarDesdeElEquipo: View {
             .accessibilityIdentifier("equipo-ligar")
             if let error { Text(error).font(NxV2Type.nota).foregroundStyle(NxColors.dangerText).padding(.bottom, 8) }
         }
-        // Alineado con el nombre: margen, foto con su aro y el hueco entre ambos.
-        .padding(.leading, NxSpacing.screenH + 62)
+        // Alineado con el nombre: margen (14), foto (36) y el hueco entre ambos (12).
+        .padding(.leading, 62)
         .padding(.trailing, NxSpacing.screenH)
         .sheet(isPresented: Binding(get: { opciones != nil }, set: { if !$0 { opciones = nil } })) {
             if let opciones {

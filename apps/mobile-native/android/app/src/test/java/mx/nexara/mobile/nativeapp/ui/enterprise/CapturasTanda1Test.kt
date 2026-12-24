@@ -27,7 +27,7 @@ import mx.nexara.mobile.nativeapp.ui.console.screens.AttendancePersona
 import mx.nexara.mobile.nativeapp.ui.console.screens.PersonaRow
 import mx.nexara.mobile.nativeapp.ui.console.util.AbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.util.ConAbrirChat
-import mx.nexara.mobile.nativeapp.ui.console.activities.PersonBoardCard
+import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoPersonaFila
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosBandejaRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.PasosViaticos
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.PasosViaticosRules
@@ -112,13 +112,13 @@ class CapturasTanda1Test {
     private val persona = TeamBoardUserDto(id = 21, nombre = "Diego Ramírez Soto", puesto = "Técnico", status = "libre")
 
     @Test fun equipoDespues() = capturar("2-mi-equipo-escribir-despues") {
-        ConAbrirChat(chat) { PersonBoardCard(user = persona, meId = 7, onClick = {}) }
+        ConAbrirChat(chat) { NxGrupo(vidrio = true) { EquipoPersonaFila(user = persona, meId = 7, onClick = {}) } }
     }
     @Test fun equipoDespuesOscuro() = capturar("2-mi-equipo-escribir-despues", oscuro = true) {
-        ConAbrirChat(chat) { PersonBoardCard(user = persona, meId = 7, onClick = {}) }
+        ConAbrirChat(chat) { NxGrupo(vidrio = true) { EquipoPersonaFila(user = persona, meId = 7, onClick = {}) } }
     }
     @Test fun equipoAntes() = capturar("2-mi-equipo-escribir-antes") {
-        ConAbrirChat(null) { PersonBoardCard(user = persona, meId = 7, onClick = {}) }
+        ConAbrirChat(null) { NxGrupo(vidrio = true) { EquipoPersonaFila(user = persona, meId = 7, onClick = {}) } }
     }
 
     // ── Asistencia: «Sin entrada» hoy con el mensaje ya escrito ─────────────

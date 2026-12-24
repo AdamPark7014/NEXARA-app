@@ -61,10 +61,10 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.ActivityStepsCard
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadTiempoCard
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesBuscador
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules
-import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.ChipsDeFiltros
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.FiltrosContenido
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesListaRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.OpenActivityCard
 import mx.nexara.mobile.nativeapp.ui.console.activities.RutaDelDiaContenido
 import mx.nexara.mobile.nativeapp.ui.console.activities.RutaEstado
@@ -216,8 +216,7 @@ class CapturasModulosTest {
         NxLargeTopBar(
             titulo = "Actividades",
             estado = rememberNxCabeceraEstado(),
-            avatar = { NxAvatar(DatosDeCaptura.DIEGO, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO), lado = 40.dp) },
-            onAvatar = {},
+            acciones = { mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesAsignarBoton(onFormatos = {}, onIa = {}) },
         )
     }
 
@@ -226,29 +225,47 @@ class CapturasModulosTest {
         val hoy = NxReloj.hoyEn(NxFormat.ZONA_MEXICO)
         val vista = ActividadesPremiumRules.aplicar(cola, filtros, hoy)
         val ahora = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.actividadActual(cola)
-        val metricas = ActividadesUx.metricas(cola.size, cola.count { CoreActivityRules.isUrgent(it.prioridad) }, 2, 0)
+        mx.nexara.mobile.nativeapp.ui.console.activities.FilaDePastillas(
+            ActividadesListaRules.chips(hoy = cola.size, proximas = 0, hechas = 2, seguimiento = 0).map {
+                mx.nexara.mobile.nativeapp.ui.console.activities.PastillaDeActividades(it.etiqueta, it.conteo, it.clave == null) {}
+            },
+        )
         ActividadesBuscador(consulta = "", onConsulta = {}, filtros = filtros, onFiltros = {}, onRuta = {})
         if (!filtros.vacio) {
             ChipsDeFiltros(filtros, ActividadesPremiumRules.resumenFiltrado(vista.size, cola.size), onQuitar = {}, onLimpiar = {})
         }
-        NxMetricStrip(items = metricas, seleccion = null, onSelect = {})
-        val mostrada = ahora?.takeIf { p -> vista.any { it.id == p.id } }?.let { p -> listOf(p) + vista.filter { it.id != p.id } } ?: vista
-        mostrada.forEach { a ->
-            val protagonista = a.id == ahora?.id
+        ahora?.takeIf { p -> vista.any { it.id == p.id } }?.let { p ->
             OpenActivityCard(
-                a = a,
-                index = cola.indexOfFirst { it.id == a.id },
+                a = p,
+                index = cola.indexOfFirst { it.id == p.id },
                 total = cola.size,
                 highlighted = false,
-                esProtagonista = protagonista,
-                destino = if (protagonista) clinica.punto else null,
-                direccion = if (protagonista) clinica.direccion else null,
-                posicion = if (protagonista) dondeEstoy.punto else null,
+                esProtagonista = true,
+                destino = clinica.punto,
+                direccion = clinica.direccion,
+                posicion = dondeEstoy.punto,
                 canReorder = true,
                 onOpen = {},
                 onRepartir = {},
                 onMove = { _, _ -> },
             )
+        }
+        NxSeccionMaqueta("Siguen hoy") {
+            NxGrupo(vidrio = true) {
+                vista.filter { it.id != ahora?.id }.forEachIndexed { i, a ->
+                    if (i > 0) mx.nexara.mobile.nativeapp.ui.console.activities.DivisorDeLista()
+                    OpenActivityCard(
+                        a = a,
+                        index = cola.indexOfFirst { it.id == a.id },
+                        total = cola.size,
+                        highlighted = false,
+                        canReorder = false,
+                        onOpen = {},
+                        onRepartir = {},
+                        onMove = { _, _ -> },
+                    )
+                }
+            }
         }
     }
 

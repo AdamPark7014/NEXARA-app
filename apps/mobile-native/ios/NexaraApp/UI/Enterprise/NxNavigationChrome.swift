@@ -327,6 +327,8 @@ struct NxBrandNavTitle: View {
 private struct NxRaizModifier<Accesorio: View>: ViewModifier {
     let titulo: String
     let accesorio: Accesorio
+    /// Maqueta v4: en la pestaña con acción propia (Actividades) la campana y la foto se quedan en Inicio.
+    var conPerfil: Bool = true
     @Environment(\.nxOpenNotifications) private var openNotifications
     @Environment(\.nxOpenPerfil) private var openPerfil
     @ObservedObject private var session = SessionStore.shared
@@ -346,7 +348,7 @@ private struct NxRaizModifier<Accesorio: View>: ViewModifier {
                     HStack(spacing: 2) {
                         accesorio
                         // Sin foto que abrir (iPad de escritorio), la campana tampoco se repite: las dos están en la barra de arriba.
-                        if let openPerfil {
+                        if conPerfil, let openPerfil {
                             if let openNotifications { NxBellButton(action: openNotifications) }
                             foto(openPerfil)
                         }
@@ -409,8 +411,8 @@ extension View {
         modifier(NxRaizModifier(titulo: title, accesorio: EmptyView()))
     }
 
-    func nxRaizGrande<Accesorio: View>(_ title: String, @ViewBuilder accesorio: () -> Accesorio) -> some View {
-        modifier(NxRaizModifier(titulo: title, accesorio: accesorio()))
+    func nxRaizGrande<Accesorio: View>(_ title: String, conPerfil: Bool = true, @ViewBuilder accesorio: () -> Accesorio) -> some View {
+        modifier(NxRaizModifier(titulo: title, accesorio: accesorio(), conPerfil: conPerfil))
     }
 
     /// Oculta la barra inferior del shell mientras esta pantalla está a la vista

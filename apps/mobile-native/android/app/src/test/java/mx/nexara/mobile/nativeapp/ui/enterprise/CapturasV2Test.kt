@@ -1095,11 +1095,14 @@ class CapturasV2Test {
         CabeceraGrande("Actividades", persona = DatosDeCaptura.DIEGO)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val todas = listOf(enCurso) + siguientes
-            todas.forEachIndexed { i, a ->
-                mx.nexara.mobile.nativeapp.ui.console.activities.OpenActivityCard(
-                    a = a, index = i, total = todas.size, highlighted = false, canReorder = true,
-                    onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
-                )
+            NxGrupo(vidrio = true) {
+                todas.forEachIndexed { i, a ->
+                    if (i > 0) mx.nexara.mobile.nativeapp.ui.console.activities.DivisorDeLista()
+                    mx.nexara.mobile.nativeapp.ui.console.activities.OpenActivityCard(
+                        a = a, index = i, total = todas.size, highlighted = false, canReorder = true,
+                        onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
+                    )
+                }
             }
         }
         BarraInferior("act", tecnico = true)

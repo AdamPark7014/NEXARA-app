@@ -424,9 +424,10 @@ final class ParityScreenshotsUITests: XCTestCase {
 
         if irA("tab-actividades", "Actividades") {
             capturar("actividades")
-            if tocarSiExiste(textoTocable("Mi equipo"), timeout: 3) {
+            // El chip lleva su cuenta: «Mi equipo, 9».
+            if tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mi equipo")).firstMatch], timeout: 3) {
                 capturar("actividades-equipo")
-                _ = tocarSiExiste(textoTocable("Mis actividades"), timeout: 3)
+                _ = tocarSiExiste(textoTocable("Mías"), timeout: 3)
             } else {
                 omitir("actividades-equipo: no hay «Mi equipo»")
             }
