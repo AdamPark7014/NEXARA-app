@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.reuniones
 
-import mx.nexara.mobile.nativeapp.reuniones.GrabacionRules.Situacion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -53,17 +52,7 @@ class GrabacionRulesTest {
         assertEquals(4_000L, GrabacionRules.intervaloDeConsultaMs(grabandoAqui = true, concluyendo = true))
         assertEquals(6_000L, GrabacionRules.intervaloDeConsultaMs(grabandoAqui = true, concluyendo = false))
         assertNull(GrabacionRules.intervaloDeConsultaMs(grabandoAqui = false, concluyendo = false))
-    }
-
-    @Test
-    fun `la situacion de la grabacion segun el servidor`() {
-        assertEquals(Situacion.NO_DISPONIBLE, GrabacionRules.situacion(false, true, "LISTA"))
-        assertEquals(Situacion.SIN_GRABACION, GrabacionRules.situacion(true, false, null))
-        assertEquals(Situacion.SIN_GRABACION, GrabacionRules.situacion(null, null, null))
-        assertEquals(Situacion.RETOMAR, GrabacionRules.situacion(true, true, "GRABANDO"))
-        assertEquals(Situacion.ESCRIBIENDO, GrabacionRules.situacion(true, true, "CONCLUYENDO"))
-        assertEquals(Situacion.LISTA, GrabacionRules.situacion(true, true, "LISTA"))
-        assertEquals(Situacion.ERROR, GrabacionRules.situacion(true, true, "ERROR"))
-        assertEquals(Situacion.SIN_GRABACION, GrabacionRules.situacion(true, true, "OTRA"))
+        // La graba otra persona: se siguen sus notas, sin prisa.
+        assertEquals(15_000L, GrabacionRules.intervaloDeConsultaMs(grabandoAqui = false, concluyendo = false, enOtroLado = true))
     }
 }

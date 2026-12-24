@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
+import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
+import mx.nexara.mobile.nativeapp.data.api.DeQueEsDto
+import mx.nexara.mobile.nativeapp.data.api.AsistenteDto
 import java.time.DayOfWeek
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ConvocarRules.Destino
@@ -120,7 +123,8 @@ class ConvocarRulesTest {
         assertEquals("Elige el día de la reunión.", ConvocarRules.primerError(valido.copy(fecha = "")))
         assertTrue(ConvocarRules.primerError(valido.copy(hora = "25:00")).orEmpty().contains("24 horas"))
         assertEquals("El título es muy largo.", ConvocarRules.primerError(valido.copy(titulo = "t".repeat(201))))
-        assertEquals("Elige de un proyecto.", ConvocarRules.primerError(valido.copy(destino = Destino.PROYECTO)))
+        assertEquals("Elige de cuál proyecto es, o déjala interna.", ConvocarRules.primerError(valido.copy(destino = Destino.PROYECTO)))
+        assertEquals("Elige de cuál cliente es, o déjala interna.", ConvocarRules.primerError(valido.copy(destino = Destino.SERVICIO)))
         assertNull(ConvocarRules.primerError(valido.copy(destino = Destino.PROYECTO, destinoId = 4)))
         assertNotNull(ConvocarRules.primerError(valido.copy(invitados = listOf(InvitadoEditable(correo = "x@y.com")))))
         assertNull(ConvocarRules.primerError(valido.copy(invitados = listOf(InvitadoEditable()))))
@@ -142,5 +146,83 @@ class ConvocarRulesTest {
         assertEquals("16:30", lleno.horaInicio)
         assertEquals(listOf(3L, 5L), lleno.asistentes)
         assertEquals(8L, lleno.deQueEs?.id)
+    }
+
+    @Test
+    fun `una videollamada necesita hora porque a esa hora les suena`() {
+        assertEquals("Una videollamada necesita hora: a esa hora les suena.", ConvocarRules.primerError(valido.copy(video = true, hora = "")))
+        assertNull(ConvocarRules.primerError(valido.copy(video = true, hora = "16:00")))
+    }
+
+    @Test
+    fun `se avisa en su telefono salvo que se apague`() {
+        assertEquals(true, ConvocarRules.cuerpo(valido).avisar)
+        assertEquals(false, ConvocarRules.cuerpo(valido.copy(avisar = false)).avisar)
+    }
+
+    @Test
+    fun `grabar la que esta pasando crea la reunion de hoy a esta hora con quienes estan`() {
+        val c = ConvocarRules.paraGrabar(setOf(7L, 3L), java.time.LocalDateTime.of(2026, 12, 18, 9, 5, 42))
+        assertEquals(ConvocarRules.tipoSugerido(java.time.DayOfWeek.FRIDAY), c.tipo)
+        assertEquals("2026-12-18", c.fecha)
+        assertEquals("09:05", c.horaInicio)
+        assertEquals(listOf(7L, 3L), c.asistentes)
+    }
+
+    // ── Editar una que ya existe ──
+
+    private val guardada = ReunionDetalleDto(
+        id = 5,
+        tipo = "REVISION_AVANCES",
+        titulo = "Avance Biblioteca",
+        fecha = "2026-12-18T00:00:00.000Z",
+        horaInicio = "16:00",
+        estado = "PROGRAMADA",
+        agenda = "Puntos",
+        videollamada = true,
+        deQueEs = DeQueEsDto(destino = "PROYECTO", id = 9),
+        asistentes = listOf(AsistenteDto(userId = 3, asistio = true), AsistenteDto(userId = 4, asistio = false)),
+    )
+
+    @Test
+    fun `editar arranca con lo que tiene la reunion`() {
+        val f = ConvocarRules.desde(guardada)
+        assertEquals("Avance Biblioteca", f.titulo)
+        assertEquals("2026-12-18", f.fecha)
+        assertEquals("16:00", f.hora)
+        assertEquals(Destino.PROYECTO, f.destino)
+        assertEquals(9L, f.destinoId)
+        assertEquals(setOf(3L, 4L), f.asistentes)
+        assertTrue(f.video)
+        assertEquals(Destino.INTERNA, ConvocarRules.desde(guardada.copy(deQueEs = null)).destino)
+        assertEquals("", ConvocarRules.desde(guardada.copy(horaInicio = null)).hora)
+    }
+
+    @Test
+    fun `al editar el titulo no puede quedar vacio`() {
+        val f = ConvocarRules.desde(guardada)
+        assertNull(ConvocarRules.primerError(f, editando = true))
+        assertEquals("Ponle un título.", ConvocarRules.primerError(f.copy(titulo = "  "), editando = true))
+    }
+
+    @Test
+    fun `al editar solo se avisa si esta por venir y lo vacio borra`() {
+        val f = ConvocarRules.desde(guardada).copy(hora = "", agenda = "")
+        val c = ConvocarRules.cambios(f, porVenir = true)
+        assertEquals("Avance Biblioteca", c.titulo)
+        assertEquals("", c.horaInicio)
+        assertEquals("", c.agenda)
+        assertEquals("PROYECTO", c.deQueEs?.destino)
+        assertEquals(true, c.avisar)
+        assertEquals(false, ConvocarRules.cambios(f, porVenir = false).avisar)
+        assertEquals(false, ConvocarRules.cambios(f.copy(avisar = false), porVenir = true).avisar)
+    }
+
+    @Test
+    fun `cambiar quienes van conserva quien ya estaba palomeado`() {
+        val f = ConvocarRules.desde(guardada)
+        assertNull(ConvocarRules.nuevaLista(guardada, f.asistentes, porVenir = true))
+        assertEquals(mapOf(3L to true, 8L to false), ConvocarRules.nuevaLista(guardada, setOf(3L, 8L), porVenir = true))
+        assertEquals(mapOf(3L to true, 8L to true), ConvocarRules.nuevaLista(guardada, setOf(3L, 8L), porVenir = false))
     }
 }

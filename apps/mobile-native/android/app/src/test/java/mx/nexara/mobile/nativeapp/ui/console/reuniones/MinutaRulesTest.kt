@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
 import mx.nexara.mobile.nativeapp.data.api.AcuerdoMinutaDto
+import mx.nexara.mobile.nativeapp.data.api.EditarAcuerdoRequest
 import mx.nexara.mobile.nativeapp.data.api.MinutaDto
 import mx.nexara.mobile.nativeapp.data.api.NotaAcuerdoDto
 import mx.nexara.mobile.nativeapp.data.api.NotaTemaDto
@@ -54,18 +55,14 @@ class MinutaRulesTest {
     }
 
     @Test
-    fun `un acuerdo sin responsable no se guarda y se avisa cuantos faltan`() {
+    fun `un acuerdo sin responsable no se guarda`() {
         val p = MinutaRules.propuestasDe(minuta)
         assertFalse(p[0].faltaResponsable)
         assertTrue(p[1].faltaResponsable)
-        assertEquals("Falta elegir al responsable de 1 acuerdo.", MinutaRules.avisoFaltantes(p))
-        assertEquals("Falta elegir al responsable de 2 acuerdos.", MinutaRules.avisoFaltantes(listOf(p[1], p[1])))
-        assertNull(MinutaRules.avisoFaltantes(listOf(p[0])))
         assertEquals(listOf("Enviar la cotización"), MinutaRules.cuerposParaGuardar(p).map { it.descripcion })
         // Elegido el responsable, entra.
         val resuelta = p.toMutableList().also { it[1] = it[1].copy(responsableId = 9) }
         assertEquals(2, MinutaRules.cuerposParaGuardar(resuelta).size)
-        assertNull(MinutaRules.avisoFaltantes(resuelta))
     }
 
     @Test
@@ -93,7 +90,8 @@ class MinutaRulesTest {
     @Test
     fun `un acuerdo a mano pide texto y responsable pero una leccion no`() {
         assertEquals("Escribe qué se acordó.", MinutaRules.errorDeAcuerdoManual("ACUERDO", "  ", 3))
-        assertEquals("Un acuerdo necesita responsable.", MinutaRules.errorDeAcuerdoManual("ACUERDO", "Comprar", null))
+        assertEquals("Escríbelo para guardarlo.", MinutaRules.errorDeAcuerdoManual("LECCION", "", null))
+        assertEquals("Un acuerdo necesita a alguien a cargo.", MinutaRules.errorDeAcuerdoManual("ACUERDO", "Comprar", null))
         assertNull(MinutaRules.errorDeAcuerdoManual("ACUERDO", "Comprar", 3))
         assertNull(MinutaRules.errorDeAcuerdoManual("LECCION", "Pedir antes", null))
         assertNotNull(MinutaRules.errorDeAcuerdoManual("RIESGO", "x".repeat(4001), null))
@@ -194,6 +192,28 @@ class MinutaRulesTest {
     }
 
     @Test
+    fun `antes de aprobar dice que falta y en cual acuerdo`() {
+        val p = MinutaRules.propuestasDe(minuta)
+        assertEquals(1 to "Falta a quién le toca este acuerdo. Asígnalo o quítalo.", MinutaRules.loQueFalta(p))
+        val completa = p.map { if (it.faltaResponsable) it.copy(responsableId = 9) else it }
+        assertNull(MinutaRules.loQueFalta(completa))
+        // Uno agregado a mano y dejado en blanco tampoco se reparte.
+        assertEquals(completa.size to "Hay un acuerdo sin texto. Escríbelo o quítalo.", MinutaRules.loQueFalta(completa + MinutaRules.acuerdoAMano("Bodega").copy(responsableId = 9)))
+        // Quitado, ya no estorba.
+        assertNull(MinutaRules.loQueFalta(p.mapIndexed { i, x -> if (i == 1) x.copy(incluir = false) else x }))
+        // Una lección en blanco no se manda, pero no detiene.
+        assertNull(MinutaRules.loQueFalta(listOf(MinutaRules.Propuesta(incluir = true, tipo = "LECCION", descripcion = ""))))
+    }
+
+    @Test
+    fun `un acuerdo a mano nace marcado, con actividad y en el asunto que se esta viendo`() {
+        val a = MinutaRules.acuerdoAMano("Bodega")
+        assertTrue(a.incluir && a.crearActividad && a.tipo == "ACUERDO" && a.asunto == "Bodega")
+        val m = MinutaDto(acuerdos = listOf(AcuerdoMinutaDto(descripcion = "Pedir la fibra", asunto = "Bodega")))
+        assertEquals("Bodega", MinutaRules.propuestasDe(m).single().asunto)
+    }
+
+    @Test
     fun `la transcripcion pegada necesita quince palabras`() {
         assertEquals(0, MinutaRules.contarPalabras("   "))
         assertEquals(3, MinutaRules.contarPalabras(" uno  dos\ntres "))
@@ -201,5 +221,68 @@ class MinutaRulesTest {
         assertTrue(MinutaRules.errorDeTexto(corto).orEmpty().contains("llevas 3"))
         assertNull(MinutaRules.errorDeTexto(List(15) { "palabra$it" }.joinToString(" ")))
         assertNotNull(MinutaRules.errorDeTexto(List(14) { "palabra$it" }.joinToString(" ")))
+    }
+
+    // ── Un acuerdo del borrador, en su renglón ──
+
+    @Test fun `el renglon dice quien, para cuando y si urge`() {
+        val p = MinutaRules.Propuesta(incluir = true, tipo = "ACUERDO", descripcion = "Pedir el rack", responsableId = 7, fechaCompromiso = "2026-12-18", prioridad = "alta")
+        assertEquals("David · vie 18 dic · prioridad alta", MinutaRules.lineaDe(p, "David Salas"))
+        assertEquals("David · sin fecha", MinutaRules.lineaDe(p.copy(fechaCompromiso = "", prioridad = "media"), "David Salas"))
+        assertEquals(null, MinutaRules.lineaDe(p.copy(responsableId = null), null))
+    }
+
+    @Test fun `entre quienes dudo la IA van primero, sin quien ya se eligio`() {
+        val p = MinutaRules.Propuesta(
+            incluir = true, tipo = "ACUERDO", descripcion = "x", responsableId = 2,
+            candidatos = listOf(ReferenciaMinutaDto(2, "Luis Vega"), ReferenciaMinutaDto(9, "Luis Ruiz"), ReferenciaMinutaDto(null, "Luis")),
+        )
+        assertEquals(setOf(9L), MinutaRules.quiza(p))
+        assertEquals("En la reunión dijeron «Luis»", MinutaRules.loQueDijeron(p.copy(responsableId = null, textoResponsable = "Luis")))
+        assertEquals(null, MinutaRules.loQueDijeron(p.copy(textoResponsable = "Luis")))
+    }
+
+    // ── Corregir uno guardado ──
+
+    @Test fun `corregir un acuerdo cambia a quien le toca y el dia, y una leccion solo su texto`() {
+        assertEquals(EditarAcuerdoRequest(descripcion = "Pedir el rack", responsableId = 7, fechaCompromiso = "2026-12-20"), MinutaRules.cuerpoDeCorreccion("ACUERDO", " Pedir el rack ", 7, "2026-12-20"))
+        assertEquals(EditarAcuerdoRequest(descripcion = "Pedir el rack", responsableId = 7), MinutaRules.cuerpoDeCorreccion("ACUERDO", "Pedir el rack", 7, ""))
+        assertEquals(EditarAcuerdoRequest(descripcion = "Medir antes"), MinutaRules.cuerpoDeCorreccion("LECCION", "Medir antes", 7, "2026-12-20"))
+    }
+
+    // ── Notas por tramo ──
+
+    @Test fun `cada tramo dice de que minuto a cual y que se oyo`() {
+        val tramos = MinutaRules.tramos(
+            listOf(
+                NotasGuardadasDto(
+                    desde = 1, hasta = 4, inicioMs = 0, finMs = 240_000,
+                    notas = NotasTramoDto(
+                        temas = listOf(NotaTemaDto("Rack del MDF", listOf("Falta espacio", " "))),
+                        decisiones = listOf("Va en el cuarto nuevo"),
+                        acuerdos = listOf(NotaAcuerdoDto("Pedir el rack", "David", "2026-12-18", "alta"), NotaAcuerdoDto("Medir el cuarto")),
+                        pendientes = listOf("Confirmar el horario"),
+                        riesgos = listOf("Que llegue tarde"),
+                    ),
+                ),
+                NotasGuardadasDto(desde = 5, hasta = 8, notas = NotasTramoDto()),
+            ),
+        )
+        assertEquals("0 s a 4 min", tramos[0].rango)
+        assertEquals(listOf("Rack del MDF" to listOf("Falta espacio")), tramos[0].temas)
+        assertEquals(
+            listOf(
+                MinutaRules.Marca("Decisión", "Va en el cuarto nuevo", null),
+                MinutaRules.Marca("Acuerdo", "Pedir el rack", "David · vie 18 dic · prioridad alta"),
+                MinutaRules.Marca("Acuerdo", "Medir el cuarto", "sin responsable"),
+                MinutaRules.Marca("Pendiente", "Confirmar el horario", null),
+                MinutaRules.Marca("Riesgo", "Que llegue tarde", null),
+            ),
+            tramos[0].marcas,
+        )
+        assertFalse(tramos[0].vacio)
+        // Sin horas (minuta con texto pegado) se dice qué partes son; sin nada de trabajo, se dice.
+        assertEquals("Parte 5 a 8", tramos[1].rango)
+        assertTrue(tramos[1].vacio)
     }
 }

@@ -7,6 +7,8 @@ final class VozAsistente: NSObject, AVSpeechSynthesizerDelegate {
     private let sintetizador = AVSpeechSynthesizer()
     private let voz = AVSpeechSynthesisVoice(language: "es-MX")
         ?? AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix("es") }
+    /// El teléfono no trae voz en español.
+    var sinVoz: Bool { voz == nil }
     private var actual: ObjectIdentifier?
     private var alTerminar: (() -> Void)?
 

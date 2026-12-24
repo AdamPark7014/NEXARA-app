@@ -1,286 +1,320 @@
 import SwiftUI
 
-/// Reuniones en el iPhone (Adam, 12-12-2026) — Android `ReunionesScreen`. Dos pestañas: las reuniones
-/// (próximas arriba, luego las anteriores) y «Mis acuerdos», donde cada quien avanza lo suyo con un toque.
-/// Quien conduce reuniones (`ReunionesAccionesRules.puedeConducir`, los mismos roles que la web) además las programa
-/// («+» o «Programar reunión») y las graba con el micrófono del teléfono para sacar su minuta con IA («Grabar reunión»;
-/// Adam, 20-12-2026). Todos consultan, abren el acta y cumplen sus acuerdos.
-struct ReunionesView: View {
-    @State private var pestana = 0
-    @State private var reuniones: [ReunionFila]?
-    @State private var mios: MisAcuerdos?
-    @State private var cargando = true
-    @State private var error: String?
-    @State private var guardando: Int?
-    @State private var avisoAccion: String?
-    @State private var nuevaReunion = false
-    @State private var grabar = false
-    @State private var avisoCorto: String?
-    /// Una reunión se cerró, se canceló o ya tiene minuta: se recarga al volver a esta lista.
-    @State private var hayCambios = false
+/// Las tres pestañas, con los nombres de la web.
+enum VistaReuniones: Int, CaseIterable {
+    case agenda, minutas, llamadas
 
-    private var hayDatos: Bool { reuniones != nil || mios != nil }
-    private var puedeConducir: Bool { ReunionesAccionesRules.puedeConducir(SessionStore.shared.currentUser) }
+    var etiqueta: String {
+        switch self {
+        case .agenda: return "Agenda"
+        case .minutas: return "Minutas"
+        case .llamadas: return "Llamadas"
+        }
+    }
+}
+
+/// Reuniones en el iPhone, igual que en Android y en la web: lo que está pasando ahora, la agenda por día, las minutas de las
+/// que ya pasaron y las llamadas. Quien convoca graba la que está pasando o convoca una nueva; cada quien ve los acuerdos que
+/// siguen abiertos. Lo que se puede hacer lo dice el servidor (`acceso`).
+struct ReunionesView: View {
+    private enum Hoja: Identifiable {
+        case quienes, acuerdos, lecciones, llamada(LlamadaHistorial)
+
+        var id: String {
+            switch self {
+            case .quienes: return "quienes"
+            case .acuerdos: return "acuerdos"
+            case .lecciones: return "lecciones"
+            case .llamada(let f): return "llamada-\(f.id)"
+            }
+        }
+    }
+
+    private enum Destino: Hashable, Identifiable {
+        case ficha(Int, grabar: Bool), nueva, actividad(Int)
+        var id: Self { self }
+    }
+
+    @StateObject private var modelo = ReunionesModelo()
+    @StateObject private var historial = HistorialLlamadasModelo()
+    @StateObject private var personas = ReunionPersonasFuente()
+    @ObservedObject private var grabacion = GrabacionReunionActiva.shared
+    @ObservedObject private var centro = LlamadasCentro.shared
+    @Environment(\.scenePhase) private var fase
+
+    @State private var vista = VistaReuniones.agenda
+    @State private var filtroMinutas = ReunionesTablero.FiltroMinutas.todas
+    @State private var filtroLlamadas = ReunionesTablero.FiltroLlamadas.todas
+    @State private var buscar = ""
+    @State private var hoja: Hoja?
+    @State private var destino: Destino?
+
+    private var yo: Int? { SessionStore.shared.currentUser.flatMap { Int($0.id) } }
 
     var body: some View {
-        let partes = ReunionesRules.partir(reuniones ?? [])
-        let acuerdos = ReunionesRules.ordenarAcuerdos(mios?.acuerdos ?? [])
-        let abiertos = acuerdos.filter { !ReunionesRules.cerrado($0) }.count
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSegmented(
-                    options: [
-                        partes.proximas.isEmpty ? "Reuniones" : "Reuniones · \(partes.proximas.count)",
-                        abiertos == 0 ? "Mis acuerdos" : "Mis acuerdos · \(abiertos)",
-                    ],
-                    selection: $pestana
-                )
-
-                if let avisoAccion {
-                    MoreAvisoDesactualizado(mensaje: avisoAccion) { self.avisoAccion = nil }
-                }
-
-                if pestana == 0, puedeConducir {
-                    accionesDeConducir
-                }
-
-                if cargando && !hayDatos {
-                    NxSkeletonList(itemCount: 4, itemHeight: 88)
-                } else if let error, !hayDatos {
-                    NxErrorState(message: error, retry: { Task { await cargar() } })
-                } else if pestana == 0 {
-                    if (reuniones ?? []).isEmpty {
-                        NxEmptyState(
-                            title: "Todavía no hay reuniones",
-                            subtitle: puedeConducir
-                                ? "Programa una reunión o grábala ahora: la IA arma la minuta y sus acuerdos."
-                                : "Aquí ves las reuniones a las que te convocan y su acta.",
-                            systemImage: CoreExtraModule.reuniones.systemImage
-                        )
-                    } else {
-                        if !partes.proximas.isEmpty {
-                            MoreCabecera(titulo: "Próximas", trailing: "\(partes.proximas.count)")
-                            ForEach(partes.proximas) { fila($0) }
-                        }
-                        if !partes.pasadas.isEmpty {
-                            MoreCabecera(titulo: "Anteriores", trailing: "\(partes.pasadas.count)")
-                            ForEach(partes.pasadas) { fila($0) }
-                        }
-                    }
-                } else if acuerdos.isEmpty {
-                    NxEmptyState(
-                        title: "No tienes acuerdos",
-                        subtitle: "Lo que te toque en una reunión aparece aquí.",
-                        systemImage: CoreExtraModule.reuniones.systemImage
-                    )
-                } else {
-                    let vencidos = mios?.vencidos ?? 0
-                    MoreCabecera(
-                        titulo: "Lo que me toca",
-                        subtitulo: vencidos > 0 ? "\(vencidos) fuera de fecha" : nil,
-                        trailing: "\(abiertos)"
-                    )
-                    ForEach(acuerdos) { a in
-                        TarjetaDeAcuerdo(
-                            acuerdo: a,
-                            guardando: guardando == a.id,
-                            ocupado: guardando != nil,
-                            onAvanzar: { Task { await avanzar(a) } }
-                        )
-                    }
-                }
+            LazyVStack(alignment: .leading, spacing: 16) { contenido }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+        }
+        .nxEncabezadoFijo {
+            NxSegmented(options: VistaReuniones.allCases.map(\.etiqueta), selectedIndex: vista.rawValue) { i in
+                NxHaptics.tick()
+                vista = VistaReuniones(rawValue: i) ?? .agenda
             }
             .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, NxSpacing.screenH)
+            .padding(.top, 4)
+            .padding(.bottom, NxSpacing.xs)
         }
         .nxScreenBackground()
-        .nxAddButton("Nueva reunión", visible: puedeConducir) { nuevaReunion = true }
-        .refreshable { await cargar() }
-        .task { if !hayDatos { await cargar() } }
-        .onAppear {
-            if hayCambios {
-                hayCambios = false
-                Task { await cargar() }
-            }
-        }
-        .sheet(isPresented: $nuevaReunion) {
-            ReunionFormularioHoja(modo: .nueva, onCancelar: { nuevaReunion = false }) { _, aviso in
-                nuevaReunion = false
-                avisoCorto = aviso ?? "Se convocó la reunión."
-                Task { await cargar() }
-            }
-        }
-        .fullScreenCover(isPresented: $grabar) {
-            GrabarReunionView(origen: .nueva) { huboCambio in
-                grabar = false
-                if huboCambio { Task { await cargar() } }
-            }
-        }
-        .nxAvisoCorto($avisoCorto)
+        .refreshable { await refrescar() }
+        // Solo mientras se ve la pantalla: seguido si algo está pasando, de vez en cuando si no.
+        .task(id: fase == .active) { if fase == .active { await modelo.vigilar() } }
+        .task(id: "\(vista.rawValue) \(modelo.hoy)") { await cargarVista() }
+        .sheet(item: $hoja) { presentada($0) }
+        .navigationDestination(item: $destino) { pantalla($0) }
+        .nxAvisoCorto($modelo.mensaje)
     }
 
-    /// «Grabar reunión» (la reunión de hoy, con el micrófono) y «Programar reunión» (para otro día).
-    private var accionesDeConducir: some View {
-        VStack(spacing: 10) {
-            NxPrimaryButton("Grabar reunión", systemImage: "mic.fill") { grabar = true }
-                .accessibilityIdentifier("reuniones-grabar")
-            NxSecondaryButton("Programar reunión", systemImage: "calendar.badge.plus", fullWidth: true) { nuevaReunion = true }
-                .accessibilityIdentifier("reuniones-programar")
+    private func cargarVista() async {
+        switch vista {
+        case .agenda: break
+        case .minutas: await modelo.cargarMinutas()
+        case .llamadas: await historial.cargar()
         }
     }
 
-    private func fila(_ r: ReunionFila) -> some View {
-        NavigationLink {
-            ReunionDetalleView(reunionId: r.id, onCambio: { hayCambios = true })
-                .nxBrandNavBar(title: "Reunión")
-        } label: {
-            TarjetaDeReunion(reunion: r)
-        }
-        .buttonStyle(NxPressableStyle())
-        .accessibilityIdentifier("reunion-tarjeta")
+    private func refrescar() async {
+        await modelo.refrescar()
+        if vista == .llamadas { await historial.cargar() }
     }
 
-    private func cargar() async {
-        cargando = true
-        async let lista = try? await ReunionesRepository.shared.reuniones()
-        async let mis = try? await ReunionesRepository.shared.misAcuerdos()
-        let (l, m) = await (lista, mis)
-        if l == nil && m == nil {
-            if !hayDatos { error = "No se pudieron cargar las reuniones" } else { avisoAccion = "No se pudo actualizar; ves lo último que cargó." }
+    // MARK: Lo que se ve
+
+    @ViewBuilder
+    private var contenido: some View {
+        if let tablero = modelo.tablero {
+            if let aviso = modelo.aviso { MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil } }
+            if modelo.sinSenal { NotaDeReunion(texto: "Sin conexión: ves lo último que se guardó en tu teléfono.") }
+            cifras(tablero)
+            switch vista {
+            case .agenda: agenda(tablero)
+            case .minutas: minutas
+            case .llamadas:
+                LlamadasPestana(modelo: historial, yo: yo, hoy: modelo.hoy, filtro: $filtroLlamadas) { hoja = .llamada($0) }
+            }
+        } else if let error = modelo.error {
+            NxEmptyState(
+                title: error, subtitle: "", systemImage: CoreExtraModule.reuniones.systemImage, actionLabel: "Reintentar",
+                onAction: { Task { await refrescar() } }
+            )
         } else {
-            if let l { reuniones = l }
-            if let m { mios = m }
-            error = nil
-        }
-        cargando = false
-    }
-
-    private func avanzar(_ a: AcuerdoReunion) async {
-        guard guardando == nil, let siguiente = ReunionesRules.siguienteEstado(a) else { return }
-        guardando = a.id
-        defer { guardando = nil }
-        do {
-            let nuevo = try await ReunionesRepository.shared.cambiarMiAcuerdo(id: a.id, estado: siguiente.estado)
-            if var m = mios, var lista = m.acuerdos, let i = lista.firstIndex(where: { $0.id == a.id }) {
-                var actualizado = lista[i]
-                actualizado.estado = nuevo.estado ?? siguiente.estado
-                actualizado.vencido = nuevo.vencido ?? actualizado.vencido
-                lista[i] = actualizado
-                m.acuerdos = lista
-                mios = m
-            }
-        } catch {
-            avisoAccion = error.toUserMessage(fallback: "No se pudo guardar el acuerdo")
+            NxSkeletonList(itemCount: 5, itemHeight: 72)
         }
     }
-}
 
-private func tono(_ estado: String?) -> NxTone {
-    switch estado {
-    case "PROGRAMADA": return .info
-    case "REALIZADA", "CUMPLIDO": return .success
-    case "EN_PROCESO": return .warning
-    default: return .neutral
+    @ViewBuilder
+    private func cifras(_ t: TableroReuniones) -> some View {
+        let lista = ReunionesTablero.cifras(t)
+        if lista.contains(where: { $0.valor != 0 }) {
+            NxCifrasCompactas(
+                cifras: lista.map { c in
+                    NxCifraCompacta(id: c.clave.rawValue, valor: String(c.valor), etiqueta: c.etiqueta) {
+                        NxHaptics.tick()
+                        ver(c.clave)
+                    }
+                },
+                seleccion: seleccion?.rawValue ?? ""
+            )
+        }
     }
-}
 
-private struct TarjetaDeReunion: View {
-    let reunion: ReunionFila
+    private var seleccion: ReunionesTablero.Cifra.Clave? {
+        switch vista {
+        case .agenda: return .agenda
+        case .llamadas: return .llamadas
+        case .minutas: return filtroMinutas == .porAprobar ? .porAprobar : nil
+        }
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                Text(ReunionesRules.titulo(tipo: reunion.tipo, titulo: reunion.titulo))
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: ReunionesRules.estado[reunion.estado ?? ""] ?? "—", tone: tono(reunion.estado))
-                    .fixedSize()
-            }
-            Text(ReunionesRules.cuando(reunion.fecha, hora: reunion.horaInicio))
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.fg2)
-            let resumen = ReunionesRules.resumen(reunion)
-            if !resumen.isEmpty {
-                Text(resumen)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
+    private func ver(_ clave: ReunionesTablero.Cifra.Clave) {
+        switch clave {
+        case .agenda: vista = .agenda
+        case .llamadas: vista = .llamadas
+        case .porAprobar: verPorAprobar()
+        case .acuerdos: hoja = .acuerdos
+        }
+    }
+
+    private func verPorAprobar() {
+        buscar = ""
+        filtroMinutas = .porAprobar
+        vista = .minutas
+    }
+
+    // MARK: Agenda
+
+    @ViewBuilder
+    private func agenda(_ t: TableroReuniones) -> some View {
+        let ahora = t.ahora ?? []
+        let agenda = t.agenda ?? []
+        if modelo.convoca {
+            HStack(spacing: 8) {
+                NxSecondaryButton(grabacion.activa ? "Grabando" : "Grabar", systemImage: "mic.fill", enabled: !grabacion.activa, fullWidth: true) { hoja = .quienes }
+                    .accessibilityIdentifier("reuniones-grabar")
+                NxPrimaryButton("Nueva reunión", systemImage: "plus") { destino = .nueva }
+                    .accessibilityIdentifier("reuniones-nueva")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCard(padding: NxSpacing.screenH)
+        ForEach(ahora) { a in
+            AhoraTarjeta(a: a, instante: NxClock.now, ocupado: modelo.ocupado, enOtraLlamada: centro.activa, acciones: acciones)
+        }
+        if modelo.convoca, let texto = ReunionesTablero.avisoDeOtrosDias(t.cifras?.minutasPorAprobar, agenda: agenda) {
+            AvisoConAccion(texto: texto, accion: "Verlas", onAccion: verPorAprobar)
+        }
+        if agenda.isEmpty, ahora.isEmpty {
+            NxEmptyState(
+                title: "Nada en la agenda",
+                subtitle: modelo.convoca
+                    ? "Convoca una reunión o graba la que está pasando: al concluir, NEXARA escribe la minuta."
+                    : "Cuando te convoquen a una reunión, aparece aquí.",
+                systemImage: CoreExtraModule.reuniones.systemImage,
+                actionLabel: modelo.convoca ? nil : "Ver las que ya pasaron",
+                onAction: { vista = .minutas }
+            )
+        }
+        let porId = Dictionary(ahora.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        ForEach(ReunionesTablero.porDia(agenda, hoy: modelo.hoy) { ReunionesTablero.claveDia($0.fecha) }) { dia in
+            DiaDeReuniones(dia: dia, hoy: modelo.hoy, ahora: porId, onAbrir: abrir)
+        }
     }
-}
 
-/// Un paso que quien conduce puede dar a un acuerdo ajeno (Empezar, Cumplido, Cancelar).
-struct AccionDeAcuerdo: Identifiable, Hashable {
-    let estado: String
-    let boton: String
+    private var acciones: AccionesAhora {
+        AccionesAhora(
+            timbrar: { a, p in NxHaptics.tick(); Task { await modelo.timbrar(a, p) } },
+            admitir: { a, e, pasa in NxHaptics.tick(); Task { await modelo.admitir(a, e, pasa) } },
+            entrar: { centro.entrarReunion(Int64($0)) },
+            abrir: abrir,
+            copiar: { UIPasteboard.general.string = $0; modelo.mensaje = "Enlace copiado" }
+        )
+    }
 
-    var id: String { estado }
-}
+    private func abrir(_ id: Int) { destino = .ficha(id, grabar: false) }
 
-/// Un acuerdo: qué se acordó, su estado y plazo; con `onAvanzar`, el botón de su siguiente paso. Con `acciones`
-/// (quien conduce, en el detalle de una reunión) salen todos los pasos que se pueden dar.
-struct TarjetaDeAcuerdo: View {
-    let acuerdo: AcuerdoReunion
-    var guardando = false
-    var ocupado = false
-    var conResponsable = false
-    var onAvanzar: (() -> Void)?
-    var acciones: [AccionDeAcuerdo] = []
-    var onAccion: ((String) -> Void)?
+    // MARK: Minutas
 
-    var body: some View {
-        let vencido = ReunionesRules.vencido(acuerdo)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                Text(acuerdo.descripcion?.nilSiVacio ?? "Acuerdo sin descripción")
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(4)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(
-                    text: ReunionesRules.estadoAcuerdo[acuerdo.estado ?? ""] ?? "—",
-                    tone: vencido ? .danger : tono(acuerdo.estado)
-                )
-                .fixedSize()
+    @ViewBuilder
+    private var minutas: some View {
+        if let error = modelo.errorMinutas { NxErrorBlock(message: error, onRetry: { Task { await modelo.cargarMinutas() } }) }
+        if let todas = modelo.minutas {
+            let pasadas = todas.filter { ReunionesTablero.yaPaso($0, hoy: modelo.hoy) }
+            let encontradas = ReunionesTablero.buscar(pasadas, buscar)
+            let visibles = encontradas.filter(filtroMinutas.pasa)
+            NxEncabezadoDeModulo(
+                pastillas: ReunionesTablero.filtrosDeMinutas(encontradas, elegido: filtroMinutas).map { c in
+                    PastillaDeConsulta(etiqueta: c.filtro.etiqueta, conteo: c.cuantas, seleccionada: c.filtro == filtroMinutas) { filtroMinutas = c.filtro }
+                },
+                consulta: $buscar,
+                placeholder: "Título, proyecto, cliente o persona"
+            )
+            if visibles.isEmpty { sinMinutas(hayPasadas: !pasadas.isEmpty) }
+            ForEach(ReunionesTablero.porDia(visibles, hoy: modelo.hoy) { ReunionesTablero.claveDia($0.fecha) }) { dia in
+                DiaDeReuniones(dia: dia, hoy: modelo.hoy, onAbrir: abrir)
             }
-            let linea = [conResponsable ? acuerdo.responsable?.nombre : nil, ReunionesRules.plazo(acuerdo)]
-                .compactMap { $0 }.joined(separator: " · ")
-            Text(linea)
-                .font(NxType.labelMedium)
-                .foregroundStyle(vencido ? NxColors.dangerText : NxColors.muted)
-            if let titulo = acuerdo.meeting?.titulo, !conResponsable {
-                Text("De: \(titulo) · \(ReunionesRules.cuando(acuerdo.meeting?.fecha, hora: nil))")
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-            }
-            if let onAvanzar, let siguiente = ReunionesRules.siguienteEstado(acuerdo) {
-                Button(action: onAvanzar) {
-                    if guardando { ProgressView() } else { Text(siguiente.boton) }
+            if modelo.hayMas {
+                NxSecondaryButton("Ver más antiguas", loading: modelo.cargandoMas, enabled: !modelo.cargandoMas, fullWidth: true) {
+                    Task { await modelo.masAntiguas() }
                 }
-                .buttonStyle(NxSecondaryButtonStyle())
-                .disabled(ocupado)
-                .accessibilityIdentifier("acuerdo-avanzar")
             }
-            if let onAccion, !acciones.isEmpty {
-                HStack(spacing: 8) {
-                    ForEach(acciones) { accion in
-                        Button { onAccion(accion.estado) } label: {
-                            if guardando { ProgressView() } else { Text(accion.boton) }
-                        }
-                        .buttonStyle(NxSecondaryButtonStyle())
-                        .disabled(ocupado)
-                        .accessibilityIdentifier("acuerdo-\(accion.estado.lowercased())")
+            BotonDeTextoReunion(titulo: "Lecciones aprendidas", icono: "lightbulb", centrado: true) { hoja = .lecciones }
+                .accessibilityIdentifier("reuniones-lecciones")
+        } else if modelo.errorMinutas == nil {
+            NxSkeletonList(itemCount: 5, itemHeight: 72)
+        }
+    }
+
+    private func sinMinutas(hayPasadas: Bool) -> some View {
+        let q = buscar.nilSiVacio
+        let titulo: String
+        if let q {
+            titulo = "Nada coincide con «\(q)»"
+        } else if filtroMinutas == .porAprobar {
+            titulo = "Ninguna minuta por aprobar"
+        } else {
+            titulo = hayPasadas ? "Ninguna con este filtro" : "Aún no hay reuniones"
+        }
+        return NxEmptyState(
+            title: titulo, subtitle: "", systemImage: CoreExtraModule.reuniones.systemImage,
+            actionLabel: q != nil || filtroMinutas != .todas ? "Ver todas" : nil,
+            onAction: {
+                buscar = ""
+                filtroMinutas = .todas
+            }
+        )
+    }
+
+    // MARK: Hojas y pantallas
+
+    @ViewBuilder
+    private func presentada(_ h: Hoja) -> some View {
+        switch h {
+        case .quienes:
+            HojaPersonas(
+                titulo: "¿Quién está en la reunión?",
+                subtitulo: "Solo ellos y sus jefes verán la reunión, la minuta y los acuerdos. Dirección las ve todas.",
+                fuente: personas,
+                elegidas: Set([yo].compactMap { $0 }),
+                etiqueta: { _ in "Empezar a grabar" },
+                guardando: modelo.empezando,
+                motivoSinNadie: "Elige al menos a una persona.",
+                nota: "A los de fuera los agregas después, en los datos de la reunión.",
+                onCerrar: { hoja = nil },
+                onConfirmar: { ids in
+                    NxHaptics.tick()
+                    Task {
+                        guard let id = await modelo.crearParaGrabar(ids) else { return }
+                        hoja = nil
+                        destino = .ficha(id, grabar: true)
                     }
                 }
-            }
+            )
+            .nxAvisoCorto($modelo.mensaje)
+        case .acuerdos:
+            HojaAcuerdosAbiertos(
+                onCerrar: { hoja = nil },
+                onAbrirReunion: { hoja = nil; abrir($0) },
+                onAbrirActividad: { hoja = nil; destino = .actividad($0) },
+                onCambio: { Task { await modelo.refrescar() } }
+            )
+        case .lecciones:
+            HojaLecciones(onCerrar: { hoja = nil }, onAbrirReunion: { hoja = nil; abrir($0) })
+        case .llamada(let elegida):
+            HojaLlamada(
+                // La fila puede haber cambiado mientras la hoja está abierta (se contestó, ya tiene minuta).
+                f: historial.filas?.first { $0.id == elegida.id } ?? elegida,
+                yo: yo,
+                hoy: modelo.hoy,
+                puedeLlamar: historial.encendidas == true && !centro.activa,
+                onCerrar: { hoja = nil },
+                onLlamar: { ids, video in
+                    hoja = nil
+                    centro.llamar(ids.map(Int64.init), video: video)
+                },
+                onVerReunion: { hoja = nil; abrir($0) }
+            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCard(padding: NxSpacing.screenH)
+    }
+
+    @ViewBuilder
+    private func pantalla(_ d: Destino) -> some View {
+        switch d {
+        case .ficha(let id, let grabar):
+            ReunionDetalleView(reunionId: id, empezarAGrabar: grabar).nxBrandNavBar(title: "Reunión")
+        case .nueva:
+            NuevaReunionView(onAbrir: { destino = .ficha($0, grabar: false) }).nxBrandNavBar(title: "Nueva reunión")
+        case .actividad(let id):
+            ActivityCoreDetailView(activityId: id, initialTab: nil)
+        }
     }
 }

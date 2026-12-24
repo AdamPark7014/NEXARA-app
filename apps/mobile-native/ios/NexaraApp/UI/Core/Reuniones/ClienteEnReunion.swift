@@ -41,7 +41,7 @@ struct HojaInvitarCliente: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 NxSearchField(text: $buscar, placeholder: "Buscar cliente")
-                if let fallo { ReunionAvisoDeError(texto: fallo) }
+                if let fallo { ErrorDeHoja(texto: fallo) }
                 if lista.isEmpty {
                     Text("Ningún cliente tuyo con ese nombre.")
                         .font(NxType.bodyMedium)
@@ -53,6 +53,7 @@ struct HojaInvitarCliente: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reunion-hoja-cliente")
     }
 
@@ -190,7 +191,7 @@ struct HojaResumenCliente: View {
                     .fixedSize(horizontal: false, vertical: true)
                 // Arriba del texto: con el teclado abierto o un resumen largo, abajo no se vería.
                 if let guardia { avisoDelGuardia(guardia) }
-                if let fallo { ReunionAvisoDeError(texto: fallo) }
+                if let fallo { ErrorDeHoja(texto: fallo) }
                 NxOutlinedCampo(label: "Lo que va a leer el cliente", text: $texto, multiline: true, minLines: 10, fondoEtiqueta: NxColors.elevada)
                     .disabled(enviando)
                     .onChange(of: texto) { _, nuevo in

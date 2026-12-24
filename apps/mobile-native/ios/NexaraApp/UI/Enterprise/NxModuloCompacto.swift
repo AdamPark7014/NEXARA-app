@@ -30,6 +30,7 @@ enum NxModuloCompacto {
         CoreExtraModule.almacen.rawValue,
         CoreExtraModule.aprobaciones.rawValue,
         CoreExtraModule.facturas.rawValue,
+        CoreExtraModule.reuniones.rawValue,
     ]
 
     static func usaTituloGrande(_ clave: String) -> Bool { conTituloGrande.contains(clave) }
@@ -53,6 +54,8 @@ struct NxCifraCompacta: Identifiable {
 /// desliza. Es la misma de Android (`NxCifrasCompactas`). Sin cifras que mostrar no dibuja nada.
 struct NxCifrasCompactas: View {
     let cifras: [NxCifraCompacta]
+    /// La que manda en lo que se ve abajo: su etiqueta va en el verde de marca con una raya (como en Android).
+    var seleccion: String?
 
     private var visibles: [NxCifraCompacta] { cifras.filter { !NxCifraCompacta.vacia($0.valor) } }
 
@@ -89,12 +92,21 @@ struct NxCifrasCompactas: View {
             .minimumScaleFactor(0.8)
             Text(cifra.etiqueta)
                 .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.muted)
+                .fontWeight(cifra.id == seleccion ? .semibold : nil)
+                .foregroundStyle(cifra.id == seleccion ? NxColors.brandText : NxColors.muted)
                 .lineLimit(1)
+            if seleccion != nil {
+                Rectangle()
+                    .fill(cifra.id == seleccion ? NxColors.brand : Color.clear)
+                    .frame(height: 2)
+                    .padding(.top, 2)
+            }
         }
+        .fixedSize(horizontal: visibles.count > 3, vertical: false)
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(cifra.etiqueta): \(cifra.valor)")
+        .accessibilityAddTraits(cifra.id == seleccion ? .isSelected : [])
     }
 }
 

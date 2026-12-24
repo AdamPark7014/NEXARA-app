@@ -2,11 +2,14 @@ package mx.nexara.mobile.nativeapp.ui.console.reuniones
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import mx.nexara.mobile.nativeapp.access.RoleKeys
+import mx.nexara.mobile.nativeapp.data.api.ActualizarReunionRequest
 import mx.nexara.mobile.nativeapp.data.api.CrearReunionRequest
 import mx.nexara.mobile.nativeapp.data.api.InvitadoExternoRequest
 import mx.nexara.mobile.nativeapp.data.api.PedidoDeQueEsDto
+import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
 
 /**
  * Reglas de «Nueva reunión» y de quién conduce, sin Android (se prueban en la JVM: `ConvocarRulesTest`).
@@ -138,15 +141,21 @@ object ConvocarRules {
         val destinoId: Long? = null,
         val asistentes: Set<Long> = emptySet(),
         val invitados: List<InvitadoEditable> = emptyList(),
+        /** Es videollamada: a su hora les suena a todos en su app. */
+        val video: Boolean = false,
+        /** «Avisarles en su teléfono». */
+        val avisar: Boolean = true,
     )
 
     /** Lo primero que está mal, con palabras sencillas; `null` si se puede guardar. */
-    fun primerError(f: Formulario): String? {
+    fun primerError(f: Formulario, editando: Boolean = false): String? {
         if (f.tipo !in TIPOS.map { it.first }) return "Elige el tipo de reunión."
+        if (editando && f.titulo.isBlank()) return "Ponle un título."
         if (f.titulo.trim().length > 200) return "El título es muy largo."
         if (!fechaValida(f.fecha)) return "Elige el día de la reunión."
         if (!horaValida(f.hora)) return "La hora no es válida. Usa el formato 24 horas, por ejemplo 16:30."
-        if (!deQueEsCompleto(f.destino, f.destinoId)) return "Elige ${f.destino.etiqueta.replaceFirst("De ", "de ")}."
+        if (f.video && f.hora.isBlank()) return FALTA_HORA_DE_VIDEO
+        if (!deQueEsCompleto(f.destino, f.destinoId)) return "Elige de cuál ${if (f.destino == Destino.PROYECTO) "proyecto" else "cliente"} es, o déjala interna."
         if (f.invitados.size > MAX_INVITADOS) return "Máximo $MAX_INVITADOS invitados de fuera."
         f.invitados.filterNot { it.vacio }.firstNotNullOfOrNull(::errorDeInvitado)?.let { return it }
         return null
@@ -161,7 +170,52 @@ object ConvocarRules {
         agenda = f.agenda.trim().ifEmpty { null },
         asistentes = f.asistentes.toList().ifEmpty { null },
         deQueEs = pedirDeQueEs(f.destino, f.destinoId),
+        avisar = f.avisar,
     )
+
+    const val FALTA_HORA_DE_VIDEO = "Una videollamada necesita hora: a esa hora les suena."
+
+    /** «Grabar»: la que está pasando ahora mismo, con quienes están. [ahora] en hora de México. */
+    fun paraGrabar(presentes: Set<Long>, ahora: LocalDateTime): CrearReunionRequest = CrearReunionRequest(
+        tipo = tipoSugerido(ahora.dayOfWeek),
+        fecha = ahora.toLocalDate().toString(),
+        horaInicio = horaDe(ahora.hour, ahora.minute),
+        asistentes = presentes.toList(),
+    )
+
+    // ── Editar una que ya existe ──────────────────────────────────────────────────────────────────
+
+    fun desde(r: ReunionDetalleDto): Formulario = Formulario(
+        tipo = r.tipo ?: TIPOS.first().first,
+        titulo = r.titulo.orEmpty(),
+        fecha = r.fecha.orEmpty().take(10),
+        hora = r.horaInicio.orEmpty(),
+        agenda = r.agenda.orEmpty(),
+        destino = Destino.entries.find { it.clave == r.deQueEs?.destino } ?: Destino.INTERNA,
+        destinoId = r.deQueEs?.id,
+        asistentes = r.asistentes.orEmpty().mapNotNull { it.userId }.toSet(),
+        video = r.videollamada == true,
+    )
+
+    /** El cuerpo de `PATCH reuniones/{id}`. Lo que se dejó vacío va vacío (borra), no se omite. */
+    fun cambios(f: Formulario, porVenir: Boolean): ActualizarReunionRequest = ActualizarReunionRequest(
+        titulo = f.titulo.trim(),
+        fecha = f.fecha.trim(),
+        horaInicio = f.hora.trim(),
+        agenda = f.agenda.trim(),
+        deQueEs = pedirDeQueEs(f.destino, f.destinoId),
+        avisar = porVenir && f.avisar,
+    )
+
+    /**
+     * Si cambió quiénes van, la lista completa para el servidor (`null` si es la misma). Quien ya estaba conserva su palomita;
+     * a quien se suma a una que ya pasó se le cuenta que estuvo.
+     */
+    fun nuevaLista(r: ReunionDetalleDto, elegidos: Set<Long>, porVenir: Boolean): Map<Long, Boolean>? {
+        val antes = r.asistentes.orEmpty().mapNotNull { a -> a.userId?.let { it to (a.asistio == true) } }.toMap()
+        if (antes.keys == elegidos) return null
+        return elegidos.associateWith { antes[it] ?: !porVenir }
+    }
 
     /** Para decidir el color de la hora en el selector: 24 h. */
     fun horaDe(h: Int, m: Int): String = LocalTime.of(h.coerceIn(0, 23), m.coerceIn(0, 59)).toString()

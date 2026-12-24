@@ -7,6 +7,7 @@ import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Llamadas y videollamadas (16-12-2026). Espejo de `apps/api/src/llamadas/llamadas.controller.ts`:
@@ -15,11 +16,13 @@ import retrofit2.http.Path
  * |-----------------------------|--------------------------------------------------|
  * | ¿Está encendido?            | `GET llamadas/estado`                            |
  * | Lo que me suena o sigo en   | `GET llamadas/activas`                           |
+ * | Historial (30 por tanda)    | `GET llamadas/historial?antesDe=`                |
  * | Llamar                      | `POST llamadas` `{userIds, video}`               |
  * | Contestar · rechazar · colgar | `POST llamadas/{id}/contestar|rechazar|colgar` |
  * | Agregar · pasar             | `POST llamadas/{id}/sumar|pasar`                 |
  * | Pase de video (10 min)      | `GET llamadas/{id}/pase`                         |
  * | Entrar a una reunión        | `POST llamadas/reuniones/{meetingId}/entrar`     |
+ * | Timbrarle a quien falta     | `POST llamadas/reuniones/{meetingId}/timbrar` `{userId}` |
  * | Dejar pasar a un invitado   | `POST llamadas/{id}/invitados/{pid}` `{pasa}`    |
  * | Audio y notas de la minuta  | `POST llamadas/{id}/grabacion/partes` · `GET llamadas/{id}/grabacion` |
  * | Invitar cliente             | `POST llamadas/{id}/clientes` · `POST llamadas/reuniones/{meetingId}/clientes` |
@@ -34,6 +37,10 @@ interface LlamadasApi {
 
     @GET("llamadas/activas")
     suspend fun activas(): List<LlamadaDto>
+
+    /** Las que ya fueron, de la más nueva a la más vieja; [antesDe] es el id de la última que se tiene. */
+    @GET("llamadas/historial")
+    suspend fun historial(@Query("antesDe") antesDe: Long? = null): List<LlamadaHistorialDto>
 
     @POST("llamadas")
     suspend fun llamar(@Body cuerpo: LlamarRequest): LlamadaDto
@@ -59,6 +66,10 @@ interface LlamadasApi {
 
     @POST("llamadas/reuniones/{meetingId}/entrar")
     suspend fun entrarReunion(@Path("meetingId") meetingId: Long): LlamadaDto
+
+    /** «Timbrarle otra vez» a un convocado que no ha entrado a la videollamada de su reunión. */
+    @POST("llamadas/reuniones/{meetingId}/timbrar")
+    suspend fun timbrar(@Path("meetingId") meetingId: Long, @Body cuerpo: SumarRequest): OkDto
 
     /** La gente para agregar o pasar la llamada: su área de llamadas y si está en otra llamada (desde a90c31a). */
     @GET("llamadas/colegas")
@@ -193,4 +204,37 @@ data class ColegaDto(
     val area: String? = null,
     val areaNombre: String? = null,
     val enLlamada: Boolean? = null,
+)
+
+data class PersonaHistorialDto(
+    val userId: Long? = null,
+    val foto: String? = null,
+    val nombre: String? = null,
+    /** CLIENTE si es el cliente que llamó. */
+    val rol: String? = null,
+    val estado: String? = null,
+)
+
+/** Una llamada del historial, con quién estuvo y en qué va su minuta. */
+data class LlamadaHistorialDto(
+    val id: Long? = null,
+    /** INTERNA · CLIENTE · REUNION */
+    val origen: String? = null,
+    val carril: String? = null,
+    val estado: String? = null,
+    val video: Boolean? = null,
+    val motivo: String? = null,
+    val ticketFolio: String? = null,
+    val cliente: String? = null,
+    val meetingId: Long? = null,
+    val inicio: String? = null,
+    val contestadaAt: String? = null,
+    val terminadaAt: String? = null,
+    val duracionSeg: Int? = null,
+    /** Si fue la videollamada de una reunión, su título. */
+    val reunion: String? = null,
+    val minuta: String? = null,
+    /** Quien mira estuvo en ella (o le sonó). */
+    val yo: Boolean? = null,
+    val personas: List<PersonaHistorialDto>? = null,
 )

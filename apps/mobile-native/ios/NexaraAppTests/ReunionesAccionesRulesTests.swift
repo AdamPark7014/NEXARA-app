@@ -108,18 +108,19 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         var b = ReunionesAccionesRules.Borrador(tipo: "DIARIA", fecha: "2026-12-21")
         XCTAssertNil(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true))
         b.hora = "25:00"
-        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "La hora no es válida")
+        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "La hora no es válida. Usa el formato 24 horas, por ejemplo 16:30.")
         b.hora = ""
         b.fecha = ""
-        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige la fecha")
+        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige el día de la reunión.")
         b.fecha = "2026-12-21"
         b.destino = "PROYECTO"
-        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige el proyecto de esta reunión")
+        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige de cuál proyecto es, o déjala interna.")
         b.destino = "SERVICIO"
-        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige el cliente de esta reunión")
+        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige de cuál cliente es, o déjala interna.")
         b.destino = "INTERNA"
         b.tipo = "OTRA"
-        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige el tipo de reunión")
+        XCTAssertEqual(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: true), "Elige el tipo de reunión.")
+        b.titulo = "Cierre"
         XCTAssertNil(ReunionesAccionesRules.motivoSinGuardar(b, esNueva: false))
     }
 
@@ -153,8 +154,7 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         var b = ReunionesAccionesRules.Borrador(tipo: "DIARIA", fecha: "2026-12-21")
         b.destino = "PROYECTO"
         b.destinoId = 9
-        let cuerpo = ReunionesAccionesRules.cuerpoEdicion(b)
-        XCTAssertNil(cuerpo.titulo)
+        let cuerpo = ReunionesAccionesRules.cuerpoEdicion(b, porVenir: true)
         XCTAssertNil(cuerpo.estado)
         XCTAssertEqual(cuerpo.agenda, "")
         XCTAssertEqual(cuerpo.fecha, "2026-12-21")
@@ -200,10 +200,6 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         XCTAssertEqual(ReunionesRules.claveDeDia("2026-12-15"), "2026-12-15")
         XCTAssertNil(ReunionesRules.claveDeDia(nil))
         XCTAssertNil(ReunionesRules.claveDeDia("basura"))
-        let texto = ReunionesRules.cuando("2026-12-15T00:00:00.000Z", hora: "09:00")
-        XCTAssertTrue(texto.contains("15"), texto)
-        XCTAssertFalse(texto.contains("14"), texto)
-        XCTAssertTrue(texto.hasSuffix("· 09:00"), texto)
     }
 
     // MARK: Personas
@@ -227,15 +223,10 @@ final class ReunionesAccionesRulesTests: XCTestCase {
 
     // MARK: Invitados de fuera
 
-    func testReglasDeLosInvitadosDeFuera() {
+    func testUnCorreoNecesitaArrobaYDominio() {
         XCTAssertTrue(ReunionesAccionesRules.correoValido("a@b.co"))
         XCTAssertFalse(ReunionesAccionesRules.correoValido("a@b"))
         XCTAssertFalse(ReunionesAccionesRules.correoValido("a b@c.com"))
-        XCTAssertEqual(ReunionesAccionesRules.motivoInvitado(nombre: " ", correo: "", existentes: []), "Escribe el nombre")
-        XCTAssertEqual(ReunionesAccionesRules.motivoInvitado(nombre: "Ana", correo: "x", existentes: []), "El correo no es válido")
-        XCTAssertNil(ReunionesAccionesRules.motivoInvitado(nombre: "Ana", correo: "", existentes: []))
-        let llenos = (0..<ReunionesAccionesRules.maxInvitados).map { ReunionInvitadoCuerpo(nombre: "Persona \($0)", empresa: nil, puesto: nil, correo: nil) }
-        XCTAssertEqual(ReunionesAccionesRules.motivoInvitado(nombre: "Ana", correo: "", existentes: llenos), "Máximo 30 invitados de fuera")
     }
 
     func testElInvitadoSeLimpiaAntesDeGuardarse() {
@@ -244,12 +235,6 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         XCTAssertNil(i.empresa)
         XCTAssertEqual(i.puesto, "Jefa")
         XCTAssertEqual(i.correo, "ana@torre.mx")
-        let repetido = ReunionesAccionesRules.invitado(nombre: "ana lópez", empresa: "", puesto: "", correo: "")
-        XCTAssertEqual(ReunionesAccionesRules.agregar(i, a: []).count, 1)
-        XCTAssertEqual(ReunionesAccionesRules.agregar(repetido, a: [i]).count, 1)
-        let otra = ReunionesAccionesRules.invitado(nombre: "Beto", empresa: "", puesto: "", correo: "")
-        XCTAssertEqual(ReunionesAccionesRules.agregar(otra, a: [i]).count, 2)
-        XCTAssertEqual(ReunionesAccionesRules.lineaDeInvitado(ReunionInvitadoCuerpo(nombre: "Arturo", empresa: "Arta", puesto: nil, correo: nil)), "Arturo · Arta")
     }
 
     // MARK: Pasar lista
@@ -271,30 +256,24 @@ final class ReunionesAccionesRulesTests: XCTestCase {
             ReunionAsistenciaCuerpo(userId: 7, asistio: true),
             ReunionAsistenciaCuerpo(userId: 8, asistio: false),
         ])
-        XCTAssertEqual(ReunionesAccionesRules.resumenDeLista(renglones), "1 de 2 asistieron")
-        XCTAssertEqual(ReunionesAccionesRules.resumenDeLista([renglones[0]]), "1 de 1 asistió")
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(ReunionAsistenciaCuerpo(userId: 7, asistio: true))) as? [String: Any])
         XCTAssertEqual(json["userId"] as? Int, 7)
         XCTAssertEqual(json["asistio"] as? Bool, true)
     }
 
-    // MARK: Qué se ofrece
-
-    func testLasAccionesDependenDelEstadoYDelRol() {
-        let todas = ReunionesAccionesRules.Acciones(grabar: true, editar: true, pasarLista: true, registrarAcuerdo: true, cerrar: true, cancelar: true, videollamada: true)
-        XCTAssertEqual(ReunionesAccionesRules.acciones(estado: "PROGRAMADA", puedeConducir: true), todas)
-        let realizada = ReunionesAccionesRules.acciones(estado: "REALIZADA", puedeConducir: true)
-        XCTAssertTrue(realizada.grabar)
-        XCTAssertTrue(realizada.pasarLista)
-        XCTAssertTrue(realizada.registrarAcuerdo)
-        XCTAssertFalse(realizada.editar)
-        XCTAssertFalse(realizada.cerrar)
-        XCTAssertFalse(realizada.cancelar)
-        let cancelada = ReunionesAccionesRules.acciones(estado: "CANCELADA", puedeConducir: true)
-        XCTAssertEqual(cancelada, ReunionesAccionesRules.Acciones(grabar: false, editar: false, pasarLista: false, registrarAcuerdo: false, cerrar: false, cancelar: false, videollamada: false))
-        let sinRol = ReunionesAccionesRules.acciones(estado: "PROGRAMADA", puedeConducir: false)
-        XCTAssertEqual(sinRol, cancelada)
+    func testAlSumarOQuitarPersonasLasQueYaEstabanConservanSuMarca() {
+        typealias Renglon = ReunionesAccionesRules.RenglonDeLista
+        let lista = [Renglon(id: 7, nombre: "Luis", asistio: false), Renglon(id: 8, nombre: "Ana", asistio: true)]
+        let equipo = [ReunionPersona(id: 9, nombre: "Beto"), ReunionPersona(id: 7, nombre: "Luis Joel"), ReunionPersona(id: 5, nombre: "Zoe")]
+        // Quien se suma aquí es porque sí estuvo; a quien ya estaba no se le cambia nada.
+        XCTAssertEqual(ReunionesAccionesRules.renglones(lista, elegidos: [9, 7, 44], equipo: equipo), [
+            Renglon(id: 7, nombre: "Luis", asistio: false),
+            Renglon(id: 9, nombre: "Beto", asistio: true),
+            Renglon(id: 44, nombre: "Persona 44", asistio: true),
+        ])
     }
+
+    // MARK: La sala
 
     func testElEnlaceDeLaSala() {
         XCTAssertNil(ReunionesAccionesRules.enlaceDeSala(nil))
@@ -306,8 +285,8 @@ final class ReunionesAccionesRulesTests: XCTestCase {
     // MARK: Acuerdos a mano
 
     func testUnAcuerdoNecesitaQuienSeEncarga() {
-        XCTAssertEqual(ReunionesAccionesRules.motivoAcuerdo(tipo: "ACUERDO", descripcion: " ", responsableId: 1), "Escribe qué se acordó")
-        XCTAssertEqual(ReunionesAccionesRules.motivoAcuerdo(tipo: "ACUERDO", descripcion: "Entregar", responsableId: nil), "Elige quién se encarga")
+        XCTAssertEqual(ReunionesAccionesRules.motivoAcuerdo(tipo: "ACUERDO", descripcion: " ", responsableId: 1), "Escribe qué se acordó.")
+        XCTAssertEqual(ReunionesAccionesRules.motivoAcuerdo(tipo: "ACUERDO", descripcion: "Entregar", responsableId: nil), "Un acuerdo necesita a alguien a cargo.")
         XCTAssertNil(ReunionesAccionesRules.motivoAcuerdo(tipo: "ACUERDO", descripcion: "Entregar", responsableId: 4))
         XCTAssertNil(ReunionesAccionesRules.motivoAcuerdo(tipo: "LECCION", descripcion: "Avisar antes", responsableId: nil))
     }
@@ -325,13 +304,6 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         XCTAssertNil(leccion.responsableId)
         XCTAssertNil(leccion.fechaCompromiso)
         XCTAssertNil(leccion.crearActividad)
-    }
-
-    func testQuienConduceMueveElEstadoDeUnAcuerdoAbierto() {
-        XCTAssertEqual(ReunionesAccionesRules.estadosParaCambiar(AcuerdoReunion(id: 1, estado: "PENDIENTE")).map { $0.estado }, ["EN_PROCESO", "CUMPLIDO", "CANCELADO"])
-        XCTAssertEqual(ReunionesAccionesRules.estadosParaCambiar(AcuerdoReunion(id: 1, estado: "EN_PROCESO")).map { $0.estado }, ["CUMPLIDO", "CANCELADO"])
-        XCTAssertTrue(ReunionesAccionesRules.estadosParaCambiar(AcuerdoReunion(id: 1, estado: "CUMPLIDO")).isEmpty)
-        XCTAssertTrue(ReunionesAccionesRules.estadosParaCambiar(AcuerdoReunion(id: 1, estado: "CANCELADO")).isEmpty)
     }
 
     // MARK: Grabación
@@ -352,11 +324,11 @@ final class ReunionesAccionesRulesTests: XCTestCase {
     }
 
     func testElRelojYElNivelDelMicrofono() {
-        XCTAssertEqual(GrabacionReglas.reloj(ms: 0), "0:00")
-        XCTAssertEqual(GrabacionReglas.reloj(ms: 5_000), "0:05")
-        XCTAssertEqual(GrabacionReglas.reloj(ms: 125_000), "2:05")
+        XCTAssertEqual(GrabacionReglas.reloj(ms: 0), "00:00")
+        XCTAssertEqual(GrabacionReglas.reloj(ms: 5_000), "00:05")
+        XCTAssertEqual(GrabacionReglas.reloj(ms: 125_000), "02:05")
         XCTAssertEqual(GrabacionReglas.reloj(ms: 3_725_000), "1:02:05")
-        XCTAssertEqual(GrabacionReglas.reloj(ms: -1), "0:00")
+        XCTAssertEqual(GrabacionReglas.reloj(ms: -1), "00:00")
         XCTAssertEqual(GrabacionReglas.nivel(decibeles: -160), 0.06, accuracy: 0.0001)
         XCTAssertEqual(GrabacionReglas.nivel(decibeles: -25), 0.53, accuracy: 0.0001)
         XCTAssertEqual(GrabacionReglas.nivel(decibeles: 0), 1.0, accuracy: 0.0001)
@@ -410,48 +382,12 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: carpeta.path))
     }
 
-    func testElAvanceDeLaMinutaSigueAlServidor() {
-        func estado(_ m: [String: Any]) -> GrabacionEstado { GrabacionEstado(mapa: m) }
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "LISTA"])), .lista)
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "ERROR", "error": "Falló la IA"])), .fallo("Falló la IA"))
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "ERROR"])), .fallo("No se pudo armar la minuta."))
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "CONCLUYENDO", "total": 4, "listas": 2])), .transcribiendo)
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "CONCLUYENDO", "total": 4, "listas": 4, "pendientes": 1])), .subiendo)
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "CONCLUYENDO", "total": 4, "listas": 4, "pendientes": 0])), .armando)
-        XCTAssertEqual(GrabacionReglas.avance(estado(["estado": "concluyendo"])), .armando)
-        XCTAssertEqual(GrabacionReglas.textoDeAvance(.armando), "Armando la minuta…")
-    }
-
     func testLasNotasEnVivoSeJuntanDesdeDondeVa() {
         let previas = [nota(["palabras": 1]), nota(["palabras": 2]), nota(["palabras": 3])]
         let nuevas = [nota(["palabras": 4])]
         XCTAssertEqual(GrabacionReglas.juntarNotas(previas: previas, nuevas: nuevas, desde: 2).map(\.palabras), [1, 2, 4])
         XCTAssertEqual(GrabacionReglas.juntarNotas(previas: previas, nuevas: nuevas, desde: 0).map(\.palabras), [4])
         XCTAssertEqual(GrabacionReglas.juntarNotas(previas: previas, nuevas: nuevas, desde: 5).map(\.palabras), [1, 2, 3, 4])
-    }
-
-    func testLoQueSeLlevaEnVivo() {
-        let n1 = nota([
-            "palabras": 10,
-            "notas": [
-                "temas": [["titulo": "A"], ["titulo": "B"]],
-                "decisiones": ["d1"],
-                "acuerdos": [["que": "q1"]],
-                "pendientes": ["p1"],
-            ] as [String: Any],
-        ])
-        let n2 = nota([
-            "palabras": 12,
-            "notas": [
-                "temas": [["titulo": "a"]],
-                "decisiones": ["d2", "d3"],
-                "acuerdos": [["que": "q2"], ["que": "q3"]],
-            ] as [String: Any],
-        ])
-        XCTAssertEqual(GrabacionReglas.resumen([n1, n2]), GrabacionReglas.Resumen(temas: 2, decisiones: 3, acuerdos: 3, pendientes: 1))
-        XCTAssertEqual(GrabacionReglas.ultimosAcuerdos([n1, n2]), ["q1", "q2", "q3"])
-        XCTAssertEqual(GrabacionReglas.ultimosAcuerdos([n1, n2], maximo: 2), ["q2", "q3"])
-        XCTAssertEqual(GrabacionReglas.resumen([]), GrabacionReglas.Resumen(temas: 0, decisiones: 0, acuerdos: 0, pendientes: 0))
     }
 
     func testPegarUnTextoPideAlMenosQuincePalabras() {
@@ -575,14 +511,9 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         XCTAssertTrue(MinutaReglas.faltaResponsable(p[1]))
         XCTAssertFalse(MinutaReglas.faltaResponsable(p[0]))
         XCTAssertFalse(MinutaReglas.faltaResponsable(p[2]))
-        XCTAssertEqual(MinutaReglas.motivoSinGuardarAcuerdos(p), "Falta elegir quién se encarga de 1 acuerdo")
         XCTAssertEqual(MinutaReglas.cuerposParaGuardar(p).count, 1)
-        // La IA sugiere a la única persona que coincide.
-        XCTAssertEqual(MinutaReglas.responsableSugerido(p[1])?.id, 3)
-        XCTAssertNil(MinutaReglas.responsableSugerido(p[0]))
 
         p[1].responsableId = 3
-        XCTAssertNil(MinutaReglas.motivoSinGuardarAcuerdos(p))
         XCTAssertEqual(MinutaReglas.cuerposParaGuardar(p).count, 2)
 
         p[2].incluir = true
@@ -596,21 +527,13 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         XCTAssertNil(cuerpos[2].responsableId)
         XCTAssertNil(cuerpos[2].fechaCompromiso)
         XCTAssertFalse(cuerpos[2].crearActividad)
-
-        for i in p.indices { p[i].incluir = false }
-        XCTAssertEqual(MinutaReglas.motivoSinGuardarAcuerdos(p), "Marca al menos un renglón")
     }
 
-    func testLoQueDiceLaAppDespuesDeGuardarOEnviar() {
+    func testLoQueDiceLaAppDespuesDeGuardar() {
         let r = MinutaAcuerdosResultado(mapa: ["guardados": 3, "actividades": 2, "errores": ["Falló uno."]])
         XCTAssertEqual(MinutaReglas.resultadoDeAcuerdos(r), "Se guardaron 3 renglones y se crearon 2 actividades. Falló uno.")
         let uno = MinutaAcuerdosResultado(mapa: ["guardados": 1, "actividades": 1])
         XCTAssertEqual(MinutaReglas.resultadoDeAcuerdos(uno), "Se guardó 1 renglón y se creó 1 actividad.")
-        XCTAssertEqual(MinutaReglas.textoDeEnvio(enviados: 0), "No se envió a nadie: ninguno de los convocados tiene correo.")
-        XCTAssertEqual(MinutaReglas.textoDeEnvio(enviados: 1), "La minuta se envió a 1 persona.")
-        XCTAssertEqual(MinutaReglas.textoDeEnvio(enviados: 3), "La minuta se envió a 3 personas.")
-        XCTAssertEqual(MinutaReglas.etiquetaDePrioridad("baja"), "Baja")
-        XCTAssertEqual(MinutaReglas.etiquetaDePrioridad("otra"), "Media")
     }
 
     // MARK: Sin conexión

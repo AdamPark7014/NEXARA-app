@@ -180,7 +180,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .almacen: return "Inventario, entradas y salidas, y reabastecimiento."
         case .herramientas: return "Pide herramienta, revisa tu kit y tus préstamos."
         case .vehiculos: return "Pide un vehículo; entrega y recepción con fotos."
-        case .reuniones: return "Tus reuniones, su acta y los acuerdos que te tocan."
+        case .reuniones: return "Tu agenda, las minutas, las llamadas y los acuerdos que siguen abiertos."
         case .gastos: return "Captura y autorización de gastos."
         case .aprobaciones: return "Flujo de aprobaciones jerárquicas."
         case .pagosEmpleados: return "Control semanal, sugerencia de nómina y pagos al personal (no CFDI)."
