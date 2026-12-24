@@ -1,229 +1,386 @@
 "use client";
 
 /**
- * Herramientas en Core (`/erp/almacen/herramientas`). Vivía en `/ops/tools` y Core
- * la reexportaba; ahora vive aquí.
- *
- * Todo el personal pide y ve su kit; aprobar, entregar e inventariar es de quien
- * tiene `TOOLS_MANAGE` (la pantalla ya enseña la vista de gestión solo a ellos).
+ * Herramientas (`/erp/almacen/herramientas`, maqueta del 24-12-2026). Quien decide abre en lo que espera respuesta, con
+ * lo que no ha vuelto y los kits a un lado; quien consulta, en el inventario con quién trae cada una; el resto del
+ * personal, en su kit y lo que pidió. Qué ve cada quien sale de `accesoHerramientas`, con los permisos que revisa la API.
  */
-
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import HandymanOutlined from "@mui/icons-material/HandymanOutlined";
-import { Alert, PageHead, Tabs } from "@/components/base";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import HandymanOutlinedIcon from "@mui/icons-material/HandymanOutlined";
+import PeopleOutlineRoundedIcon from "@mui/icons-material/PeopleOutlineRounded";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import { Alert, Button, PageHead, SkeletonRows, Stat, StatRow, Tabs, type TabItem } from "@/components/base";
+import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
-import { getOpsTeamSectionConfig } from "@/lib/section-views";
-import { isCoreMount } from "@/lib/recursos-core";
 import ToolInventoryPanel from "@/components/ToolInventoryPanel";
-import ToolUserKitPanel from "@/components/ToolUserKitPanel";
 import ToolMyKitPanel from "@/components/ToolMyKitPanel";
-import ToolRequestsTable from "@/components/ToolRequestsTable";
-import MisPrestamos from "@/components/herramientas/MisPrestamos";
 import ToolRenewalsTable from "@/components/ToolRenewalsTable";
 import ToolRequestForm from "@/components/ToolRequestForm";
-import HerramientasPorEtiquetaPanel from "@/components/almacen/HerramientasPorEtiquetaPanel";
-import RecoleccionAlmacenPanel from "@/components/almacen/RecoleccionAlmacenPanel";
-import KitInspeccionesPanel from "@/components/almacen/KitInspeccionesPanel";
+import ToolRequestsTable from "@/components/ToolRequestsTable";
+import ToolUserKitPanel from "@/components/ToolUserKitPanel";
 import BusquedaRapidaInventario from "@/components/almacen/BusquedaRapidaInventario";
+import HerramientasPorEtiquetaPanel from "@/components/almacen/HerramientasPorEtiquetaPanel";
+import KitInspeccionesPanel from "@/components/almacen/KitInspeccionesPanel";
+import RecoleccionAlmacenPanel from "@/components/almacen/RecoleccionAlmacenPanel";
+import MisPrestamos from "@/components/herramientas/MisPrestamos";
+import { getSocketBaseUrl } from "@/lib/api-base";
 import { esMismaPagina, type ResultadoBusqueda } from "@/lib/busqueda-inventario-api";
-import s from "../almacen-portada.module.css";
+import { errorSeguidoDe, formatApiError } from "@/lib/erp-api";
+import { contar } from "@/lib/plural";
+import { leerResumenHerramientas, type ResumenHerramientas } from "@/lib/herramientas-api";
+import { createRealtimeSocket } from "@/lib/realtime-socket";
+import { accesoHerramientas, type AccesoHerramientas } from "@/lib/tools-access";
+import portada from "../almacen-portada.module.css";
+import Lateral from "./_piezas/Lateral";
+import OtraFecha, { type PrestamoPorMover } from "./_piezas/OtraFecha";
+import PorAprobar from "./_piezas/PorAprobar";
+import s from "./_piezas/herramientas.module.css";
 
-type ManagerTab = "inventory" | "kits" | "requests" | "renewals" | "approvals";
-type LoanTab = "mykit" | "myloans" | "myrequests";
+/** `myrequests` (el formulario para pedir) es una vista sin pestaña: se abre con el botón «Pedir prestado». */
+type Pestana = "inventory" | "requests" | "approvals" | "renewals" | "kits" | "mykit" | "myloans" | "myrequests";
 
-export default function ToolsPage() {
+const PESTANAS: ReadonlyArray<{ id: Exclude<Pestana, "myrequests">; label: string; toca: (a: AccesoHerramientas) => boolean }> = [
+  { id: "inventory", label: "Inventario", toca: (a) => a.consultar },
+  { id: "requests", label: "Préstamos", toca: (a) => a.consultar },
+  { id: "approvals", label: "Por aprobar", toca: (a) => a.decidir },
+  { id: "renewals", label: "Renovaciones", toca: (a) => a.decidir },
+  { id: "kits", label: "Kits por persona", toca: (a) => a.inventariar },
+  { id: "mykit", label: "Mi kit", toca: (a) => a.pedir || !a.consultar },
+  { id: "myloans", label: "Mis préstamos", toca: (a) => a.pedir },
+];
+
+const TODAS: readonly string[] = [...PESTANAS.map((p) => p.id), "myrequests"];
+
+/** Dónde abre cada quien: quien decide, en lo que lo espera; quien consulta, en el inventario; los demás, en su kit. */
+const alAbrir = (a: AccesoHerramientas): Pestana => (a.decidir ? "approvals" : a.consultar ? "inventory" : "mykit");
+
+/** Lo que pide la dirección, si le toca. Un aviso para quien no tiene esa pestaña lo lleva a lo suyo. */
+function pestanaPedida(pedida: string | null, a: AccesoHerramientas): Pestana | null {
+  if (!pedida || !TODAS.includes(pedida)) return null;
+  if (pedida === "myrequests") return a.pedir ? "myrequests" : null;
+  if (PESTANAS.find((p) => p.id === pedida)?.toca(a)) return pedida as Pestana;
+  if (pedida === "kits") return a.pedir ? "mykit" : null;
+  return a.pedir && !a.consultar ? "myloans" : null;
+}
+
+/** Lo que cambia las cuentas de arriba. */
+const MODELOS = ["ToolRequest", "ToolInventoryItem", "ToolRenewal", "ToolKitAssignment", "ToolKitEvent", "ToolKitInspection"];
+
+export default function HerramientasPage() {
   const { user } = useUser();
+  const token = user?.token ?? "";
   const pathname = usePathname();
-  // También se monta en Core (`/erp/almacen/herramientas`).
-  const enCore = isCoreMount(pathname);
-  const cfg = useMemo(() => getOpsTeamSectionConfig(user, "tools"), [user]);
-  // Email helpers (vía section-views): manage ≠ OPS_MANAGER; request ≠ campo genérico.
-  const canManage = cfg.viewMode === "manage" || cfg.viewMode === "manage_execute" || cfg.canApprove;
-  const canRequest = cfg.canCreate;
-
-  // `?tab=` y `?highlight=` se leen de la URL al montar (sin useSearchParams).
-  const [urlTab, setUrlTab] = useState<string | null>(null);
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  // La sesión se renueva sola cada rato: solo cuenta como cambio si cambió lo que le toca a la persona.
+  const { decidir, inventariar, consultar, pedir } = accesoHerramientas(user);
+  const acceso = useMemo<AccesoHerramientas>(() => ({ decidir, inventariar, consultar, pedir }), [decidir, inventariar, consultar, pedir]);
+  const [tab, setTab] = useState<Pestana>(() => alAbrir(acceso));
+  const [resaltada, setResaltada] = useState<string | null>(null);
   // La búsqueda rápida trae `?herramienta=<id>&q=<nombre>`; el alta de artículo, `?nueva=1`.
-  const [busquedaInventario, setBusquedaInventario] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const [abrirAlta, setAbrirAlta] = useState(false);
-  const [vueltasInventario, setVueltasInventario] = useState(0);
+  // El inventario lee la búsqueda y el alta al montar: se vuelve a montar con ellos.
+  const [vueltas, setVueltas] = useState(0);
+  const [movimientosPorEtiqueta, setMovimientosPorEtiqueta] = useState(0);
+
+  const [resumen, setResumen] = useState<ResumenHerramientas | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mover, setMover] = useState<PrestamoPorMover | null>(null);
+
+  const cargar = useCallback(async () => {
+    if (!token || !acceso.consultar) return;
+    try {
+      setResumen(await leerResumenHerramientas(token));
+      setError(null);
+    } catch (e) {
+      // Un refresco fallido deja a la vista lo que ya estaba.
+      setError(formatApiError(e, "No se pudieron cargar las cuentas de herramientas"));
+    }
+  }, [token, acceso.consultar]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  useEffect(() => {
+    if (!token || !acceso.consultar) return;
+    const socket = createRealtimeSocket(getSocketBaseUrl(), { transports: ["polling", "websocket"] });
+    let espera: ReturnType<typeof setTimeout> | null = null;
+    socket.on("entity:updated", (cambio: { model?: string }) => {
+      if (!cambio?.model || !MODELOS.includes(cambio.model) || espera) return;
+      // Entregar una herramienta mueve varios registros a la vez: con una lectura basta.
+      espera = setTimeout(() => {
+        espera = null;
+        void cargar();
+      }, 600);
+    });
+    return () => {
+      if (espera) clearTimeout(espera);
+      socket.disconnect();
+    };
+  }, [token, acceso.consultar, cargar]);
+
+  // `?tab=`, `?highlight=`, `?herramienta=` y `?nueva=1` se leen de la dirección al llegar.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const busqueda = (params.get("q") ?? "").trim();
-    const nueva = params.get("nueva") === "1";
-    const alInventario = Boolean(params.get("herramienta") || busqueda || nueva);
-    setBusquedaInventario(busqueda);
+    const texto = (params.get("q") ?? "").trim();
+    const nueva = params.get("nueva") === "1" && acceso.inventariar;
+    const highlight = params.get("highlight");
+    const alInventario = acceso.consultar && Boolean(params.get("herramienta") || texto || nueva);
+    setBusqueda(texto);
     setAbrirAlta(nueva);
-    setUrlTab(params.get("tab") ?? (alInventario ? "inventory" : null));
-    setHighlightId(params.get("highlight"));
-    // El inventario lee la búsqueda y el alta al montar: se vuelve a montar con ellos.
-    if (alInventario) setVueltasInventario((n) => n + 1);
-  }, [pathname]);
+    setResaltada(highlight);
+    if (alInventario) setVueltas((n) => n + 1);
+    const pedida = pestanaPedida(params.get("tab"), acceso);
+    if (pedida) setTab(pedida);
+    else if (alInventario) setTab("inventory");
+    // Un aviso sobre mi solicitud lleva a verla; a quien decide, a contestarla.
+    else if (highlight) setTab(acceso.decidir ? "approvals" : acceso.consultar ? "requests" : "myloans");
+    else setTab(alAbrir(acceso));
+  }, [pathname, acceso]);
 
-  const [managerTab, setManagerTab] = useState<ManagerTab>("inventory");
-  const [movimientosPorEtiqueta, setMovimientosPorEtiqueta] = useState(0);
-  const [loanTab, setLoanTab] = useState<LoanTab>("mykit");
-  // Christian/Iván + loan-creator: una familia de tabs a la vez.
-  const [pane, setPane] = useState<"manage" | "loan">(() =>
-    canManage ? "manage" : "loan",
+  const ir = useCallback(
+    (destino: Pestana, opciones: { alta?: boolean; prestamo?: number } = {}) => {
+      // Lo que trajo la dirección (búsqueda, alta abierta, aviso) vale para la primera vista, no para siempre.
+      setBusqueda("");
+      setAbrirAlta(Boolean(opciones.alta));
+      setResaltada(opciones.prestamo ? String(opciones.prestamo) : null);
+      setVueltas((n) => n + 1);
+      setTab(destino);
+      const params = new URLSearchParams({ tab: destino });
+      if (opciones.prestamo) params.set("highlight", String(opciones.prestamo));
+      window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
+    },
+    [pathname],
   );
 
-  useEffect(() => {
-    const tab = urlTab;
-    if (tab === "renewals" || tab === "requests" || tab === "kits" || tab === "inventory" || tab === "approvals") {
-      setManagerTab(tab);
-      setPane("manage");
-      return;
-    }
-    if (tab === "mykit" || tab === "myloans" || tab === "myrequests") {
-      setLoanTab(tab);
-      setPane("loan");
-      return;
-    }
-    if (!highlightId) return;
-    if (canManage) {
-      setManagerTab("approvals");
-      setPane("manage");
-    } else if (canRequest) {
-      // Un aviso sobre mi solicitud lleva a verla, no al formulario para pedir otra.
-      setLoanTab("myloans");
-      setPane("loan");
-    }
-  }, [highlightId, canManage, canRequest, urlTab]);
-
-  const showManagePane = canManage && (!canRequest || pane === "manage");
-  const showLoanPane = canRequest && (!canManage || pane === "loan");
-
-  /**
-   * Antes eran pastillas rellenas de color de marca, todas encendidas a la vez:
-   * cinco botones primarios donde no hay ninguna acción. Ahora son pestañas de
-   * verdad (`role="tablist"`, una sola activa) y la única tinta de la pantalla
-   * vuelve a ser el botón con el que se da de alta o se presta algo.
-   */
-  type ToolsTab = `manage:${ManagerTab}` | `loan:${LoanTab}`;
-
-  const tabs: { key: ToolsTab; label: string }[] = [
-    ...(canManage
-      ? ([
-          { key: "manage:approvals", label: "Por aprobar" },
-          { key: "manage:inventory", label: "Inventario" },
-          { key: "manage:kits", label: "Kits por persona" },
-          { key: "manage:requests", label: "Préstamos" },
-          { key: "manage:renewals", label: "Renovaciones" },
-        ] as const)
-      : []),
-    ...(canRequest
-      ? ([
-          { key: "loan:mykit", label: "Mi kit" },
-          { key: "loan:myloans", label: "Mis préstamos" },
-          { key: "loan:myrequests", label: "Pedir prestado" },
-        ] as const)
-      : []),
-  ];
-
-  const tabActiva: ToolsTab = showLoanPane ? `loan:${loanTab}` : `manage:${managerTab}`;
-
-  /**
-   * Una herramienta cae aquí mismo: quien administra la ve en su inventario, ya filtrada;
-   * quien pide prestado va a «Pedir prestado».
-   */
+  /** Una herramienta cae aquí mismo: quien consulta la ve en el inventario, ya filtrada; los demás la piden. */
   const abrirDesdeBusqueda = (resultado: ResultadoBusqueda, href: string) => {
     if (resultado.origen !== "herramienta" || !esMismaPagina(href, pathname)) return false;
     window.history.pushState(null, "", href);
-    if (canManage) {
-      setPane("manage");
-      setManagerTab("inventory");
-      setBusquedaInventario(resultado.nombre);
+    if (acceso.consultar) {
+      setTab("inventory");
+      setBusqueda(resultado.nombre);
       setAbrirAlta(false);
-      setVueltasInventario((n) => n + 1);
-    } else if (canRequest) {
-      setPane("loan");
-      setLoanTab("myrequests");
+      setVueltas((n) => n + 1);
+    } else if (acceso.pedir) {
+      setTab("myrequests");
     }
     return true;
   };
 
-  // Las pestañas de préstamos y kits escuchan el lector en toda la pantalla: ahí la caja no toma el foco.
-  const buscadorConFoco = !(showManagePane && (managerTab === "requests" || managerTab === "kits"));
+  const pestanas = useMemo<ReadonlyArray<TabItem<Pestana>>>(() => {
+    const c = resumen?.cifras;
+    const cuenta: Partial<Record<Pestana, number>> = c
+      ? {
+          inventory: c.total,
+          requests: c.prestadas || undefined,
+          approvals: c.porAprobar || undefined,
+          renewals: c.renovaciones || undefined,
+          kits: c.personasConKit || undefined,
+        }
+      : {};
+    return PESTANAS.filter((p) => p.toca(acceso)).map((p) => ({ id: p.id, label: p.label, count: cuenta[p.id] }));
+  }, [resumen, acceso]);
 
-  const cambiarTab = (key: ToolsTab) => {
-    // Lo que trajo la URL (búsqueda, alta abierta) vale para la primera vista, no para siempre.
-    setBusquedaInventario("");
-    setAbrirAlta(false);
-    const [panel, sub] = key.split(":");
-    if (panel === "manage") {
-      setPane("manage");
-      setManagerTab(sub as ManagerTab);
-    } else {
-      setPane("loan");
-      setLoanTab(sub as LoanTab);
-    }
-  };
+  const cifras = resumen?.cifras;
+  const masTarde = Math.max(0, ...(resumen?.tarde ?? []).map((h) => h.dias));
+  const cargando = !resumen && !error;
+  const conLateral = tab === "approvals" || tab === "inventory";
+  // En lo propio no hay inventario a la vista: el buscador dice si hay de eso antes de pedirlo.
+  const conBuscador = tab === "mykit" || tab === "myloans" || tab === "myrequests";
+
+  const lateral = resumen ? (
+    <Lateral
+      token={token}
+      datos={resumen}
+      puedeDecidir={acceso.decidir}
+      onCambio={cargar}
+      onVerPrestamo={(id) => ir("requests", { prestamo: id })}
+      onVerKits={acceso.inventariar ? () => ir("kits") : undefined}
+      onOtraFecha={(h) => setMover({ id: h.id, herramienta: h.herramienta, persona: h.persona.nombre, vuelve: h.vuelve })}
+    />
+  ) : cargando ? (
+    <SkeletonRows rows={4} label="Cargando lo que no ha vuelto" />
+  ) : null;
 
   return (
     <>
       <PageHead
-        eyebrow={enCore ? "Core · Recursos" : "OPS · Campo"}
-        title={cfg.title}
-        description={cfg.subtitle}
-        icon={<HandymanOutlined />}
-        tabs={
-          tabs.length > 0 ? (
-            <Tabs
-              ariaLabel="Secciones de herramientas"
-              value={tabActiva}
-              onChange={cambiarTab}
-              items={tabs.map((t) => ({ id: t.key, label: t.label }))}
-            />
+        area="Recursos · Herramientas"
+        title="Herramientas"
+        description={
+          acceso.consultar ? "Inventario, préstamos con su proyecto y el kit de cada persona." : "Tu kit, lo que pediste prestado y cuándo lo devuelves."
+        }
+        actions={
+          acceso.pedir || acceso.inventariar ? (
+            <div className={portada.acciones}>
+              {acceso.pedir && tab !== "myrequests" ? (
+                <Button
+                  variant={acceso.inventariar ? "secondary" : "primary"}
+                  iconStart={<AddRoundedIcon fontSize="small" />}
+                  onClick={() => ir("myrequests")}
+                >
+                  Pedir prestado
+                </Button>
+              ) : null}
+              {acceso.inventariar ? (
+                <Button variant="primary" iconStart={<AddRoundedIcon fontSize="small" />} onClick={() => ir("inventory", { alta: true })}>
+                  Alta de herramienta
+                </Button>
+              ) : null}
+            </div>
           ) : undefined
+        }
+        tabs={
+          <Tabs ariaLabel="Secciones de herramientas" value={tab === "myrequests" ? null : tab} onChange={(t) => ir(t)} items={pestanas} todasVisibles />
         }
       />
 
+      {acceso.consultar ? (
+        <StatRow cols={4} ariaLabel="Herramientas en cifras">
+          <Stat
+            label="herramientas"
+            value={cifras?.total ?? "—"}
+            hint={cifras ? (cifras.enReparacion ? `${cifras.enReparacion} en reparación` : "ninguna en reparación") : undefined}
+            icon={<HandymanOutlinedIcon />}
+            iconTone="neutral"
+            loading={cargando}
+            onClick={() => ir("inventory")}
+          />
+          <Stat
+            label="prestadas hoy"
+            value={cifras?.prestadas ?? "—"}
+            hint={cifras ? (cifras.porEntregar ? `${cifras.porEntregar} por recoger` : "nada por recoger") : undefined}
+            icon={<PeopleOutlineRoundedIcon />}
+            iconTone="info"
+            loading={cargando}
+            onClick={() => ir("requests")}
+          />
+          <Stat
+            label="por aprobar"
+            value={cifras?.porAprobar ?? "—"}
+            hint={cifras ? (cifras.renovaciones ? contar(cifras.renovaciones, "renovación", "renovaciones") : "sin renovaciones") : undefined}
+            icon={<CheckRoundedIcon />}
+            iconTone="warning"
+            loading={cargando}
+            onClick={acceso.decidir ? () => ir("approvals") : undefined}
+          />
+          <Stat
+            label={cifras?.tarde === 1 ? "no ha vuelto" : "no han vuelto"}
+            value={cifras?.tarde ?? "—"}
+            hint={resumen ? (masTarde ? `hasta ${contar(masTarde, "día", "días")} de atraso` : "todo va a tiempo") : undefined}
+            icon={<WarningAmberRoundedIcon />}
+            iconTone={cifras?.tarde ? "danger" : "success"}
+            loading={cargando}
+            onClick={resumen?.tarde[0] ? () => ir("requests", { prestamo: resumen.tarde[0].id }) : undefined}
+          />
+        </StatRow>
+      ) : null}
+
       <div className={s.cuerpo}>
-        <BusquedaRapidaInventario
-          tipoInicial="HERRAMIENTA"
-          placeholder="Buscar herramienta por nombre, modelo, serie o etiqueta…"
-          autoFocus={buscadorConFoco}
-          onAbrir={abrirDesdeBusqueda}
-        />
-
-        {highlightId && (
-          <Alert tone="info" role="status">
-            Vienes de un aviso: la solicitud está resaltada en la lista.
+        {error ? (
+          <Alert
+            tone="warning"
+            role="alert"
+            action={
+              <Button size="sm" variant="secondary" onClick={() => void cargar()}>
+                Reintentar
+              </Button>
+            }
+          >
+            {resumen ? errorSeguidoDe(error, "Se muestra lo último que cargó.") : error}
           </Alert>
-        )}
+        ) : null}
 
-        {showManagePane && managerTab === "approvals" && (
-          <ToolRequestsTable highlightId={highlightId} />
-        )}
-        {showManagePane && managerTab === "inventory" && (
-          <ToolInventoryPanel key={vueltasInventario} busquedaInicial={busquedaInventario} abrirAlta={abrirAlta} />
-        )}
-        {showManagePane && managerTab === "kits" && (
+        {conBuscador ? (
+          <BusquedaRapidaInventario
+            tipoInicial="HERRAMIENTA"
+            placeholder="Buscar herramienta por nombre, modelo, serie o etiqueta…"
+            autoFocus={false}
+            onAbrir={abrirDesdeBusqueda}
+          />
+        ) : null}
+
+        {conLateral ? (
+          <div className={s.columnas}>
+            <div className={tab === "approvals" ? `${s.columna} ${s.aprobar}` : s.columna}>
+              {tab === "approvals" ? (
+                <>
+                  {resumen ? (
+                    <PorAprobar
+                      token={token}
+                      hoy={resumen.hoy}
+                      solicitudes={resumen.porAprobar}
+                      resaltada={resaltada ? Number(resaltada) : null}
+                      onCambio={cargar}
+                    />
+                  ) : cargando ? (
+                    <SkeletonRows rows={3} label="Cargando solicitudes" />
+                  ) : null}
+                  <ToolInventoryPanel onVerTodo={() => ir("inventory")} />
+                </>
+              ) : (
+                <ToolInventoryPanel key={vueltas} busquedaInicial={busqueda} abrirAlta={abrirAlta} onCambio={() => void cargar()} />
+              )}
+            </div>
+            {lateral}
+          </div>
+        ) : null}
+
+        {tab === "requests" ? (
+          <div className={portada.pila}>
+            {/* Entregar y recibir con la etiqueta; la lista de abajo se recarga sola por socket. */}
+            {acceso.decidir ? (
+              <>
+                <HerramientasPorEtiquetaPanel
+                  onCambio={() => {
+                    setMovimientosPorEtiqueta((n) => n + 1);
+                    void cargar();
+                  }}
+                />
+                {/* Lo que espera a que lo recojan no escucha el socket: se vuelve a montar con cada entrega. */}
+                <RecoleccionAlmacenPanel key={movimientosPorEtiqueta} />
+              </>
+            ) : null}
+            <ToolRequestsTable key={resaltada ?? "todas"} highlightId={resaltada} puedeDecidir={acceso.decidir} onCambio={() => void cargar()} />
+          </div>
+        ) : null}
+
+        {tab === "renewals" ? <ToolRenewalsTable highlightId={resaltada} onCambio={() => void cargar()} /> : null}
+
+        {tab === "kits" ? (
           // Las revisiones de kit vivían en Almacén; son de herramientas (Adam, 13-12-2026).
-          <div className={s.pila}>
+          <div className={portada.pila}>
             <KitInspeccionesPanel />
             <ToolUserKitPanel />
           </div>
-        )}
-        {showManagePane && managerTab === "requests" && (
-          // Entregar y recibir con la etiqueta; la tabla de abajo se recarga sola por socket.
-          <div className={s.pila}>
-            <HerramientasPorEtiquetaPanel onCambio={() => setMovimientosPorEtiqueta((n) => n + 1)} />
-            {/* Lo que espera a que lo recojan no escucha el socket: se vuelve a montar con cada entrega. */}
-            <RecoleccionAlmacenPanel key={movimientosPorEtiqueta} />
-            <ToolRequestsTable highlightId={highlightId} />
-          </div>
-        )}
-        {showManagePane && managerTab === "renewals" && <ToolRenewalsTable highlightId={highlightId} />}
+        ) : null}
 
-        {showLoanPane && loanTab === "mykit" && <ToolMyKitPanel />}
-        {showLoanPane && loanTab === "myloans" && <MisPrestamos />}
-        {showLoanPane && loanTab === "myrequests" && <ToolRequestForm />}
-        {!canManage && !canRequest && <ToolMyKitPanel />}
+        {tab === "mykit" ? <ToolMyKitPanel /> : null}
+        {tab === "myloans" ? <MisPrestamos /> : null}
+        {tab === "myrequests" ? (
+          <ToolRequestForm
+            onSuccess={() => {
+              toast.success("Solicitud enviada. Aquí ves en qué va.");
+              ir("myloans");
+            }}
+          />
+        ) : null}
       </div>
+
+      <OtraFecha
+        token={token}
+        hoy={resumen?.hoy ?? ""}
+        prestamo={mover}
+        onCerrar={() => setMover(null)}
+        onListo={(mensaje) => {
+          toast.success(mensaje);
+          void cargar();
+        }}
+      />
     </>
   );
 }

@@ -808,16 +808,7 @@
   }
 }
 
-/* Enlace y pestañas sobre la banda oscura de la ficha. */
-.migasBanda {
-  color: inherit;
-  text-decoration: none;
-}
-
-.migasBanda:hover {
-  color: #fff;
-}
-
+/* Pestañas sobre la banda oscura de la ficha. */
 .pestanaBoton {
   padding: 6px 13px;
   border: 0;

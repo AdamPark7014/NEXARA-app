@@ -76,6 +76,13 @@ export function prestamoVencido(devolucion: unknown, ahora: Date = new Date()): 
   return dia !== null && dia < diaEnMexico.format(ahora);
 }
 
+/** Días completos de atraso de un préstamo: el día pactado todavía cuenta como a tiempo. */
+export function diasTarde(devolucion: unknown, hoy: string): number {
+  const dia = diaDePrestamo(devolucion);
+  if (!dia || dia >= hoy) return 0;
+  return Math.round((Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${dia}T00:00:00Z`)) / 86_400_000);
+}
+
 /** «24 nov»: el día pactado como se le dice a la persona. Vacío si no hay fecha. */
 export function textoDiaDePrestamo(valor: unknown): string {
   const dia = diaDePrestamo(valor);

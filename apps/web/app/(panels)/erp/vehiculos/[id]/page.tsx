@@ -9,7 +9,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { Tag } from "@/components/ui/DataTable";
-import { ButtonLink, Historial, SkeletonRows, Textarea } from "@/components/base";
+import { Badge, ButtonLink, Historial, SkeletonRows, Textarea } from "@/components/base";
 import { Aviso } from "@/components/mesa-contable/piezas";
 import { useUser } from "@/components/UserContext";
 import { sinActividades } from "@/lib/platform-accounts";
@@ -21,9 +21,11 @@ import ResumenVehiculo from "@/components/vehiculos/ResumenVehiculo";
 import { KpiBanda, c, v } from "@/components/vehiculos/piezas";
 import { pesos2 } from "@/lib/costos";
 import { formatApiError } from "@/lib/erp-api";
+import { fetchEstatusVehiculos, type EstatusVehiculos } from "@/lib/gastos-panel-api";
 import { deshacerCapturaVehiculo } from "@/lib/vehiculos-api";
-import { VEHICULOS_PATH, puedeGestionarInventarioVehiculos } from "@/lib/recursos-core";
+import { VEHICULOS_PATH, puedeGestionarInventarioVehiculos, puedeRevisarVehiculos } from "@/lib/recursos-core";
 import { googleMapsLink } from "@/lib/static-map";
+import { estadoDeVehiculo } from "@/lib/vehiculos-prestamos";
 import { fechaCorta, getFicha, km, kmPorLitro, type FichaVehiculo } from "@/lib/vehiculos-ficha";
 import {
   ETIQUETA_SLOT,
@@ -39,6 +41,7 @@ import {
   type FotoChecklist,
   type SlotChecklist,
 } from "@/lib/vehiculos-api";
+import PanelVehiculo from "../_piezas/PanelVehiculo";
 import styles from "../vehiculos-core.module.css";
 
 const PESTANAS = [
@@ -64,13 +67,11 @@ export default function VehiculoDetallePage() {
   const consulta = useSearchParams();
   const { user } = useUser();
   const token = user?.token ?? "";
-  const puedeEditar = puedeGestionarInventarioVehiculos(user);
-  // Deshacer salida o regreso: quien revisa vehículos o dirección. La API lo vuelve a exigir.
-  const puedeDeshacer = Boolean(
-    (user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin ||
-      user?.permissions?.includes("vehicles.review") ||
-      user?.permissions?.includes("console.admin"),
-  );
+  const [estatus, setEstatus] = useState<EstatusVehiculos | null>(null);
+  // Lo que la API de verdad le deja hacer; si no contesta (API vieja), rige el permiso.
+  const acceso = estatus?.acceso ?? { gestiona: puedeRevisarVehiculos(user), inventario: puedeGestionarInventarioVehiculos(user) };
+  const puedeEditar = acceso.inventario;
+  const puedeDeshacer = acceso.gestiona;
   const [deshaciendo, setDeshaciendo] = useState<{ viaje: AsignacionHistorial; momento: "salida" | "devolucion" } | null>(
     null,
   );
@@ -106,7 +107,10 @@ export default function VehiculoDetallePage() {
     } finally {
       setCargando(false);
     }
-    // Va aparte: si falla, el estado y los viajes se siguen viendo.
+    // Van aparte: si fallan, el vehículo y sus viajes se siguen viendo.
+    fetchEstatusVehiculos()
+      .then(setEstatus)
+      .catch(() => undefined);
     getFicha(token, id)
       .then((f) => setFicha(f?.rendimiento ? f : null))
       .catch(() => setFicha(null));
@@ -149,7 +153,13 @@ export default function VehiculoDetallePage() {
   const veCostos = Boolean(ficha?.acceso.veCostos);
   const especificacion = ficha?.especificacion;
 
-  const panelEstado = vehiculo ? (
+  const fila = estatus?.vehiculos.find((x) => x.id === Number(id));
+  // El estatus del inventario no cambia con un préstamo: decía «Disponible» al lado de quien lo traía.
+  const enQueEsta = fila ? estadoDeVehiculo(fila) : null;
+  // Quién lo trae, sus fotos y lo que sigue: en el teléfono la lista abre directo aquí y sin esto no había ni un botón.
+  const panelEstado = fila && estatus ? (
+    <PanelVehiculo v={fila} flotilla={estatus.vehiculos} acceso={acceso} onCambio={cargar} enFicha />
+  ) : vehiculo ? (
     <Section title="Estado" dense>
       <div className={styles.datos}>
         <Dato label="Lo trae" valor={vehiculo.conductor?.nombre ?? "Nadie"} />
@@ -166,19 +176,23 @@ export default function VehiculoDetallePage() {
         <div className={c.bandHead}>
           <div>
             <div className={c.crumb}>
-              <Link href={VEHICULOS_PATH} className={styles.migasBanda}>
-                ← Flotilla
-              </Link>
-              {[vehiculo?.placas, especificacion?.version, especificacion?.combustible].filter(Boolean).map((x) => ` · ${x}`)}
+              {[vehiculo?.placas ?? (vehiculo ? "Sin placas" : null), especificacion?.version, especificacion?.combustible].filter(Boolean).join(" · ") || "Vehículos"}
             </div>
             <h1 className={c.bandTitle}>{vehiculo?.nombre || (primeraCarga ? "Cargando…" : "Vehículo")}</h1>
             {vehiculo ? (
               <div className={v.acciones} style={{ marginTop: 8 }}>
-                <Tag variant={vehiculo.disponible ? "positive" : estado.variante} dot>
-                  {vehiculo.disponible ? "Disponible" : estado.texto}
-                </Tag>
-                {vehiculo.conductor && <Tag variant="accent">{vehiculo.conductor.nombre}</Tag>}
-                {vehiculo.tieneRastreador && <Tag variant="neutral">{vehiculo.gpsProveedor || "Con GPS"}</Tag>}
+                {enQueEsta ? (
+                  <Badge tone={enQueEsta.tono} dot>
+                    {enQueEsta.texto}
+                  </Badge>
+                ) : (
+                  <Tag variant={vehiculo.disponible ? "positive" : estado.variante} dot>
+                    {vehiculo.disponible ? "Disponible" : estado.texto}
+                  </Tag>
+                )}
+                {/* Con el panel de abajo, quién lo trae ya se dice ahí con su foto y sus botones. */}
+                {!enQueEsta && vehiculo.conductor ? <Badge>{vehiculo.conductor.nombre}</Badge> : null}
+                {vehiculo.tieneRastreador ? <Badge>{vehiculo.gpsProveedor || "Con GPS"}</Badge> : null}
               </div>
             ) : null}
           </div>
@@ -258,11 +272,14 @@ export default function VehiculoDetallePage() {
 
       {pestana === "resumen" ? (
         ficha ? (
-          <ResumenVehiculo
-            ficha={ficha}
-            estado={panelEstado}
-            faltantes={puedeEditar ? <FaltaPorCapturar ficha={ficha} pideVehiculos={!sinActividades(user)} onDocumentos={() => cambiarPestana("especificaciones")} onGasolina={() => setDialogo("gasolina")} /> : null}
-          />
+          <>
+            {fila ? panelEstado : null}
+            <ResumenVehiculo
+              ficha={ficha}
+              estado={fila ? null : panelEstado}
+              faltantes={puedeEditar ? <FaltaPorCapturar ficha={ficha} pideVehiculos={!sinActividades(user)} onDocumentos={() => cambiarPestana("especificaciones")} onGasolina={() => setDialogo("gasolina")} /> : null}
+            />
+          </>
         ) : (
           panelEstado
         )

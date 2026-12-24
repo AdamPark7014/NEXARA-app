@@ -452,7 +452,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
   );
 
   push(
-    { clave: 'vehiculos', titulo: 'Préstamos de vehículo', importe: null, href: '/erp/vehiculos/revision' },
+    { clave: 'vehiculos', titulo: 'Préstamos de vehículo', importe: null, href: '/erp/vehiculos' },
     d.vehiculos.map((v) => ({
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
@@ -460,7 +460,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       persona: nombre(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,
-      href: '/erp/vehiculos/revision',
+      href: `/erp/vehiculos?solicitud=${v.id}`,
       aprobable: true,
     })),
   );

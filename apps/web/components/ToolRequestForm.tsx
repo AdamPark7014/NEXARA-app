@@ -3,9 +3,9 @@ import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import React, { useEffect, useId, useState, useCallback } from 'react';
 import SearchIcon from '@mui/icons-material/Search';
-import HandymanOutlinedIcon from '@mui/icons-material/HandymanOutlined';
 import { useUser } from './UserContext';
 import styles from './ToolRequestForm.module.css';
+import { FotoAlmacen } from '@/components/almacen/PiezasAlmacen';
 import { Socket } from 'socket.io-client';
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { diaParaApi } from '@/lib/dia-pactado';
@@ -47,6 +47,8 @@ interface InventoryOption {
   status: 'AVAILABLE' | 'ASSIGNED' | 'IN_REPAIR' | 'RETIRED';
   panoramicPhotoUrl?: string | null;
   serialPhotoUrl?: string | null;
+  /** Está en almacén, pero otra persona ya la pidió: el servidor no acepta una segunda solicitud. */
+  yaPedida?: boolean;
 }
 
 /** Campo al que pertenece el error de validación: ahí se pinta, en lugar de la ayuda. */
@@ -59,6 +61,8 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
   const [selectedInventoryItem, setSelectedInventoryItem] = useState<InventoryOption | null>(null);
   const [inventoryQuery, setInventoryQuery] = useState('');
   const [inventoryOptions, setInventoryOptions] = useState<InventoryOption[]>([]);
+  /** Por qué no hay lista tras buscar: nada coincide o la búsqueda no llegó. */
+  const [avisoBusqueda, setAvisoBusqueda] = useState<string | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(false);
   const [reason, setReason] = useState('');
   // «Con base en las instalaciones/servicios asignados»: la solicitud puede colgarse de
@@ -92,6 +96,7 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
 
   const searchInventory = useCallback(async (rawQuery: string) => {
     const query = rawQuery.trim();
+    setAvisoBusqueda(null);
     if (!user?.token || query.length < 2) {
       setInventoryOptions([]);
       return;
@@ -108,11 +113,19 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
 
       if (!response.ok) {
         setInventoryOptions([]);
+        setAvisoBusqueda('No se pudo buscar en el inventario. Inténtalo de nuevo.');
         return;
       }
 
       const payload = await response.json();
-      setInventoryOptions(Array.isArray(payload) ? payload : []);
+      const encontradas = Array.isArray(payload) ? payload : [];
+      setInventoryOptions(encontradas);
+      if (!encontradas.length) {
+        setAvisoBusqueda(`No hay ninguna disponible con «${query}». Puede que esté prestada o en reparación.`);
+      }
+    } catch {
+      setInventoryOptions([]);
+      setAvisoBusqueda('Sin conexión: no se pudo buscar en el inventario.');
     } finally {
       setInventoryLoading(false);
     }
@@ -121,6 +134,7 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
   useEffect(() => {
     if (inventoryQuery.trim().length < 2) {
       setInventoryOptions([]);
+      setAvisoBusqueda(null);
       return;
     }
 
@@ -373,17 +387,20 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
             {inventoryLoading && (
               <p className={styles.searching} role="status">Buscando herramientas…</p>
             )}
+            {!inventoryLoading && !selectedInventoryItem && avisoBusqueda && (
+              <p className={styles.searching} role="status">{avisoBusqueda}</p>
+            )}
 
             {!selectedInventoryItem && inventoryOptions.length > 0 && (
               <ul className={styles.options} aria-label="Herramientas encontradas">
                 {inventoryOptions.map((option) => {
-                  const thumb = option.panoramicPhotoUrl ? resolveAssetUrl(option.panoramicPhotoUrl) : '';
                   return (
                     <li key={option.id}>
                       <Button
                         variant="ghost"
                         fullWidth
                         className={styles.option}
+                        disabled={option.yaPedida}
                         onClick={() => {
                           setSelectedInventoryItem(option);
                           setInventoryQuery(`${option.toolName} · ${option.model} · ${option.serialNumber}`);
@@ -392,21 +409,18 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
                           setErrorField(null);
                         }}
                       >
-                        <span className={styles.optionThumb} aria-hidden="true">
-                          {thumb ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={thumb} alt="" />
-                          ) : (
-                            <HandymanOutlinedIcon fontSize="inherit" />
-                          )}
-                        </span>
+                        <FotoAlmacen src={option.panoramicPhotoUrl} tipo="herramienta" size={36} />
                         <span className={styles.optionText}>
                           <span className={styles.optionName}>{option.toolName}</span>
                           <span className={styles.optionMeta}>{option.model}</span>
                           <span className={styles.optionMeta}>{option.serialNumber}</span>
                         </span>
-                        {!inventoryHasPhotos(option) && (
-                          <Badge tone="danger" size="sm">Sin fotos en inventario</Badge>
+                        {option.yaPedida ? (
+                          <Badge tone="info" size="sm">Ya la pidieron</Badge>
+                        ) : (
+                          !inventoryHasPhotos(option) && (
+                            <Badge tone="danger" size="sm">Sin fotos en inventario</Badge>
+                          )
                         )}
                       </Button>
                     </li>

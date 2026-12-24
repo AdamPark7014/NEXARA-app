@@ -73,6 +73,8 @@ export type ModulePageProps = {
   breadcrumbs?: PageHeadCrumb[] | ReactNode;
   /** Icono del módulo junto al título. */
   icon?: ReactNode;
+  /** Foto de la persona de la página, junto a su nombre. */
+  retrato?: ReactNode;
   back?: { href: string; label: ReactNode };
   /** Insignias o datos cortos bajo la descripción. */
   meta?: ReactNode;
@@ -122,6 +124,7 @@ export function ModulePage({
   area,
   breadcrumbs,
   icon,
+  retrato,
   back,
   meta,
   primaryAction,
@@ -156,6 +159,7 @@ export function ModulePage({
         area={area}
         breadcrumbs={breadcrumbs}
         icon={icon}
+        retrato={retrato}
         back={back}
         meta={meta}
         primaryAction={primaryAction}

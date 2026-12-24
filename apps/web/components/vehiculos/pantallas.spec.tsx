@@ -162,6 +162,11 @@ function servir(...reglas: Regla[]) {
       else if (init?.body instanceof FormData) body = Object.fromEntries(init.body.entries());
       llamadas.push({ url: href, metodo, body });
       const regla = reglas.find((r) => href.includes(r.incluye) && (!r.metodo || r.metodo === metodo));
+      // Sin la unidad en la flotilla, la ficha se sostiene con sus propios datos; los botones salen de `acceso`.
+      if (!regla && href.includes("vehicles/estatus")) {
+        const inventario = estado.permisos.includes("vehicles.inventory");
+        return new Response(JSON.stringify({ vehiculos: [], solicitudes: [], porRevisar: 0, acceso: { gestiona: false, inventario } }), { status: 200 });
+      }
       return new Response(JSON.stringify(regla ? regla.body : {}), {
         status: regla?.status ?? 200,
         headers: { "Content-Type": "application/json" },

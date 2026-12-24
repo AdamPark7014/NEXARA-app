@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback, useDeferredValue, useMemo, type ReactNode } from "react";
+import { useEffect, useState, useCallback, useDeferredValue, useMemo, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import AddOutlined from "@mui/icons-material/AddOutlined";
+import MoreHorizOutlined from "@mui/icons-material/MoreHorizOutlined";
 import RefreshOutlined from "@mui/icons-material/RefreshOutlined";
 import WarehouseOutlined from "@mui/icons-material/WarehouseOutlined";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
@@ -63,7 +64,6 @@ import ArticuloDialog, { type ProductoEditable } from "@/components/almacen/Arti
 import { IconoTipoArticulo } from "@/components/almacen/TipoArticulo";
 import { useEmpaquesDeArticulos } from "@/components/almacen/useEmpaquesDeArticulos";
 import { useUser } from "@/components/UserContext";
-import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   empaqueDeProducto,
   etiquetaTipoArticulo,
@@ -75,7 +75,8 @@ import {
   type TipoArticulo,
 } from "@/lib/tipos-articulo";
 import type { ArticuloGuardado } from "@/lib/almacen-api";
-import { getErpInventorySectionConfig } from "@/lib/section-views";
+import { permisosDeAlmacen } from "@/lib/almacen-access";
+import { Desplegable, OpcionDeMenu } from "@/components/cotizaciones/desplegable";
 import { ALMACEN_PATH, HERRAMIENTAS_PATH } from "@/lib/recursos-core";
 import {
   listStockLevels,
@@ -91,6 +92,7 @@ import {
   createLot,
   getStockValuation,
   getInventoryInsights,
+  getCycleCount,
   listCycleCounts,
   scheduleCycleCount,
   recordCycleCountItems,
@@ -256,11 +258,18 @@ export function VistaAlmacen({
     onLimpiarBusqueda?: () => void;
     onFilasBuscadas?: (filas: number) => void;
     slotAcciones?: HTMLElement | null;
+    /** Lo que la pantalla que la monta pide abrir: capturar un movimiento, un conteo o programar uno. */
+    abrir?: { que: "movimiento" | "conteo" | "programar"; id?: number; vez: number } | null;
+    onAbierto?: () => void;
+    /** Cambió algo que la pantalla cuenta (existencias, conteos): que recargue sus cifras. */
+    onCambio?: () => void;
   };
 } = {}) {
   const { user } = useUser();
-  const cfg = useMemo(() => getErpInventorySectionConfig(user, "warehouse"), [user]);
+  // Los botones salen de los permisos que manda la API: por rol se colaban acciones que contestaban 403.
+  const puede = useMemo(() => permisosDeAlmacen(user), [user]);
   const token = user?.token ?? "";
+  const avisarCambio = embedded?.onCambio;
   const router = useRouter();
   // Montada en Core (`/erp/almacen`) o en su ruta vieja (`/erp/warehouse`): los enlaces siguen a la página.
   const pathname = usePathname() ?? "";
@@ -284,7 +293,7 @@ export function VistaAlmacen({
   const catalogo = useListaDeApoyo<ProductoDeCatalogo>(token || null, () => listCatalogProducts(token), "los productos");
   const products = catalogo.lista;
   // Alta / edición de artículo con su tipo (Equipo, Consumible, Por medida).
-  const puedeEditarCatalogo = hasPermission(user, PERMISSIONS.CATALOG_MANAGE);
+  const puedeEditarCatalogo = puede.catalogo;
   const [articulo, setArticulo] = useState<{ producto: ProductoEditable | null; empaque?: EmpaqueBase | null } | null>(null);
   const almacenes = useListaDeApoyo<{ id: number; name: string }>(token || null, () => listWarehouses(token), "los almacenes");
   const warehouses = almacenes.lista;
@@ -341,6 +350,7 @@ export function VistaAlmacen({
   const [scheduleForm, setScheduleForm] = useState({ warehouseId: "", scheduledFor: "", notes: "" });
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [activeCount, setActiveCount] = useState<CycleCountRow | null>(null);
+  const [errorConteo, setErrorConteo] = useState<string | null>(null);
   const [captureQty, setCaptureQty] = useState<Record<number, string>>({});
   const [savingCapture, setSavingCapture] = useState(false);
   const [closingCount, setClosingCount] = useState(false);
@@ -455,7 +465,7 @@ export function VistaAlmacen({
     olvidarEmpaque(guardado.id);
     void catalogo.recargar();
     void load();
-    if (modo === "alta" && cfg.canCreate) {
+    if (modo === "alta" && puede.mover) {
       setMovement({ ...MOVIMIENTO_VACIO, productId: String(guardado.id) });
       setMovFotos([]);
       setShowMovementForm(true);
@@ -656,6 +666,7 @@ export function VistaAlmacen({
       setMovement({ ...MOVIMIENTO_VACIO });
       setMovFotos([]);
       void load();
+      avisarCambio?.();
       if (tab === "movimientos") void loadMovements();
       if (productTrace?.productId === movedProductId) {
         void openProductTrace(movedProductId, productTrace.sku, productTrace.name);
@@ -890,6 +901,7 @@ export function VistaAlmacen({
       setScheduleForm({ warehouseId: "", scheduledFor: "", notes: "" });
       toast.success("Conteo programado");
       void loadCycleCounts();
+      avisarCambio?.();
     } catch (e) {
       toast.error(formatApiError(e, "No se pudo programar el conteo"));
     } finally {
@@ -897,20 +909,31 @@ export function VistaAlmacen({
     }
   };
 
-  const openCapture = (count: CycleCountRow) => {
-    setActiveCount(count);
-    const initial: Record<number, string> = {};
-    for (const item of count.items ?? []) {
-      initial[item.productId] = item.countedQty != null ? String(item.countedQty) : "";
+  // La lista no trae los renglones del conteo: se piden al abrirlo. Sin esto el panel salía vacío y no se podía contar.
+  const openCapture = async (count: CycleCountRow) => {
+    setActiveCount({ ...count, items: undefined });
+    setCaptureQty({});
+    setErrorConteo(null);
+    if (!token) return;
+    try {
+      const detalle = await getCycleCount(token, count.id);
+      setActiveCount((abierto) => (abierto?.id === count.id ? detalle : abierto));
+      setCaptureQty(
+        Object.fromEntries((detalle.items ?? []).map((i) => [i.productId, i.countedQty != null ? String(Number(i.countedQty)) : ""])),
+      );
+    } catch (e) {
+      setErrorConteo(formatApiError(e, "No se pudo abrir el conteo"));
     }
-    setCaptureQty(initial);
   };
+
+  const cantidadesCapturadas = () =>
+    Object.entries(captureQty)
+      .filter(([, v]) => v.trim() !== "")
+      .map(([productId, v]) => ({ productId: Number(productId), countedQty: Number(v) }));
 
   const submitCapture = async () => {
     if (!token || !activeCount) return;
-    const capturados = Object.entries(captureQty)
-      .filter(([, v]) => v.trim() !== "")
-      .map(([productId, v]) => ({ productId: Number(productId), countedQty: Number(v) }));
+    const capturados = cantidadesCapturadas();
     if (!capturados.length) {
       toast.error("Escribe al menos una cantidad contada");
       return;
@@ -932,11 +955,15 @@ export function VistaAlmacen({
     if (!token || !activeCount) return;
     setClosingCount(true);
     try {
+      // Lo escrito y no guardado también cuenta: cerrar sin guardarlo ajustaba el stock con lo de antes.
+      const capturados = cantidadesCapturadas();
+      if (capturados.length) await recordCycleCountItems(token, activeCount.id, capturados);
       await closeCycleCount(token, activeCount.id);
       toast.success("Conteo cerrado: las diferencias ya se ajustaron en el stock");
       setActiveCount(null);
       void loadCycleCounts();
       void load();
+      avisarCambio?.();
       if (tab === "dashboard") void loadInsights();
     } catch (e) {
       toast.error(formatApiError(e, "No se pudo cerrar el conteo"));
@@ -945,14 +972,17 @@ export function VistaAlmacen({
     }
   };
 
-  const pedirCerrarConteo = () =>
+  const pedirCerrarConteo = () => {
+    const sinContar = (activeCount?.items ?? []).filter((i) => !(captureQty[i.productId] ?? "").trim()).length;
+    const pendientes = sinContar === 0 ? "" : sinContar === 1 ? " Falta 1 artículo por contar: se queda como está." : ` Faltan ${sinContar} artículos por contar: se quedan como están.`;
     setConfirmar({
       title: "Cerrar conteo",
-      message: "Las diferencias entre lo contado y el sistema se ajustarán en el stock. Esto no se puede deshacer.",
+      message: `Las diferencias entre lo contado y el sistema se ajustarán en el stock.${pendientes} Esto no se puede deshacer.`,
       confirmLabel: "Cerrar y ajustar",
       danger: false,
       fn: submitCloseCount,
     });
+  };
 
   // Borrar el artículo para siempre: solo el nivel alto (Adam, 20-12-2026). Quien opera el almacén
   // registra entradas y salidas; no borra.
@@ -984,6 +1014,7 @@ export function VistaAlmacen({
         try {
           await cancelCycleCount(token, count.id);
           void loadCycleCounts();
+          avisarCambio?.();
           if (activeCount?.id === count.id) setActiveCount(null);
         } catch (e) {
           toast.error(formatApiError(e, "No se pudo cancelar el conteo"));
@@ -1052,6 +1083,23 @@ export function VistaAlmacen({
       void loadReservations();
     }
   }, [tab, loadCycleCounts, loadReservations]);
+
+  // Lo que pide la pantalla que la monta: se atiende una vez por petición, ya con lo que haga falta cargado.
+  const abrir = embedded?.abrir ?? null;
+  const onAbierto = embedded?.onAbierto;
+  const atendida = useRef(0);
+  useEffect(() => {
+    if (!abrir || atendida.current === abrir.vez) return;
+    if (abrir.que === "conteo") {
+      if (tab !== "conteos") return;
+      const conteo = cycleCounts.find((c) => c.id === abrir.id);
+      if (!conteo) return;
+      void openCapture(conteo);
+    } else if (abrir.que === "programar") setShowScheduleForm(true);
+    else setShowMovementForm(true);
+    atendida.current = abrir.vez;
+    onAbierto?.();
+  }, [abrir, cycleCounts, tab, onAbierto]);
 
   /** «Actualizar» recarga el stock y la vista abierta, no solo el stock. */
   const refrescar = () => {
@@ -1218,7 +1266,7 @@ export function VistaAlmacen({
           <CategoryOutlined fontSize="small" />
         </Button>
       ) : null}
-      {cfg.canEdit ? (
+      {puede.mover ? (
         <Button
           size="sm"
           variant="ghost"
@@ -1422,7 +1470,7 @@ export function VistaAlmacen({
       width: 150,
       render: (c) => {
         const total = c._count?.items ?? c.items?.length ?? 0;
-        const done = (c.items ?? []).filter((i) => i.countedQty != null).length;
+        const done = c.contados ?? (c.items ?? []).filter((i) => i.countedQty != null).length;
         return (
           <span className={s.avance}>
             <Progress value={done} max={Math.max(1, total)} tone={total > 0 && done >= total ? "success" : "brand"} ariaLabel={`${done} de ${total} contados`} />
@@ -1439,12 +1487,12 @@ export function VistaAlmacen({
     <>
       {(c.status === "SCHEDULED" || c.status === "IN_PROGRESS") && (
         <>
-          <Button size="sm" variant="secondary" onClick={() => openCapture(c)}>Capturar</Button>
-          <Button size="sm" variant="ghost" onClick={() => pedirCancelarConteo(c)}>Cancelar</Button>
+          <Button size="sm" variant="secondary" onClick={() => void openCapture(c)}>{puede.mover ? "Capturar" : "Ver avance"}</Button>
+          {puede.mover ? <Button size="sm" variant="ghost" onClick={() => pedirCancelarConteo(c)}>Cancelar</Button> : null}
         </>
       )}
       {c.status === "CLOSED" && (
-        <Button size="sm" variant="ghost" onClick={() => openCapture(c)}>Ver detalle</Button>
+        <Button size="sm" variant="ghost" onClick={() => void openCapture(c)}>Ver detalle</Button>
       )}
     </>
   );
@@ -1468,7 +1516,7 @@ export function VistaAlmacen({
   ];
 
   const accionesReserva = (r: StockReservationRow) =>
-    r.status === "ACTIVE" ? <Button size="sm" variant="ghost" onClick={() => pedirLiberarReserva(r)}>Liberar</Button> : null;
+    r.status === "ACTIVE" && puede.mover ? <Button size="sm" variant="ghost" onClick={() => pedirLiberarReserva(r)}>Liberar</Button> : null;
 
   const activeCountItems = activeCount?.items ?? [];
   const activeCountClosed = activeCount?.status === "CLOSED" || activeCount?.status === "CANCELLED";
@@ -1496,19 +1544,19 @@ export function VistaAlmacen({
     </Button>
   ) : null;
   const accionSecundaria =
-    cfg.canCreate || botonNuevoArticulo ? (
+    puede.almacenes || botonNuevoArticulo ? (
       <>
         {botonNuevoArticulo}
-        {cfg.canCreate ? (
+        {puede.almacenes ? (
           <Button variant="secondary" iconStart={<WarehouseOutlined fontSize="small" />} onClick={() => setShowWarehouseForm(true)}>
             Nuevo almacén
           </Button>
         ) : null}
       </>
     ) : null;
-  const accionPrimaria = cfg.canCreate ? (
+  const accionPrimaria = puede.mover ? (
     <Button variant="primary" iconStart={<AddOutlined fontSize="small" />} onClick={abrirEntrada}>
-      {embedded ? "Entrada" : "Entrada de stock"}
+      Entrada o salida
     </Button>
   ) : null;
 
@@ -1574,10 +1622,46 @@ export function VistaAlmacen({
       {/* Embedded: las acciones van junto al título de la pantalla que la monta. */}
       {embedded?.slotAcciones
         ? createPortal(
+            // «Entrada o salida» y «Escanear» los pone la pantalla que la monta; aquí, lo propio de la vista.
             <>
-              {accionTerciaria}
-              {accionSecundaria}
-              {accionPrimaria}
+              <Desplegable etiqueta="Más acciones de almacén" tituloBoton="Más acciones" boton={<MoreHorizOutlined fontSize="small" />} claseBoton={s.mas}>
+                {(cerrar) => (
+                  <>
+                    <OpcionDeMenu
+                      icono={<RefreshOutlined fontSize="small" />}
+                      onClick={() => {
+                        cerrar();
+                        refrescar();
+                      }}
+                    >
+                      Actualizar
+                    </OpcionDeMenu>
+                    {puedeEditarCatalogo && tab !== "inventario" ? (
+                      <OpcionDeMenu
+                        icono={<CategoryOutlined fontSize="small" />}
+                        onClick={() => {
+                          cerrar();
+                          setArticulo({ producto: null });
+                        }}
+                      >
+                        Nuevo artículo
+                      </OpcionDeMenu>
+                    ) : null}
+                    {puede.almacenes ? (
+                      <OpcionDeMenu
+                        icono={<WarehouseOutlined fontSize="small" />}
+                        onClick={() => {
+                          cerrar();
+                          setShowWarehouseForm(true);
+                        }}
+                      >
+                        Nuevo almacén
+                      </OpcionDeMenu>
+                    ) : null}
+                  </>
+                )}
+              </Desplegable>
+              {tab === "inventario" ? botonNuevoArticulo : null}
             </>,
             embedded.slotAcciones,
           )
@@ -1718,7 +1802,7 @@ export function VistaAlmacen({
                     </Button>
                   </div>
                 ) : (
-                  cfg.canCreate && (
+                  puede.mover && (
                     <LinkButton className={s.enlace} onClick={() => setNuevoEmpaque({ nombre: "", piezas: "" })}>
                       {empaques.length === 0 ? "+ Registrar una presentación (caja, paquete…)" : "+ Nueva presentación"}
                     </LinkButton>
@@ -1857,7 +1941,7 @@ export function VistaAlmacen({
         footer={
           <>
             <Button variant="secondary" onClick={() => setVerEvidencia(null)}>Cerrar</Button>
-            {cfg.canCreate && fotosNuevas.length > 0 ? (
+            {puede.mover && fotosNuevas.length > 0 ? (
               <Button variant="primary" onClick={() => void subirEvidenciaPendiente()} loading={subiendoEvidencia}>
                 Guardar fotos
               </Button>
@@ -1914,7 +1998,7 @@ export function VistaAlmacen({
                 </ul>
               </div>
             ) : null}
-            {cfg.canCreate && (verEvidencia.fotos ?? []).length < MAX_FOTOS_MOVIMIENTO ? (
+            {puede.mover && (verEvidencia.fotos ?? []).length < MAX_FOTOS_MOVIMIENTO ? (
               <div>
                 <p className={s.tituloSeries}>Agregar fotos</p>
                 <SelectorFotos
@@ -2128,10 +2212,10 @@ export function VistaAlmacen({
                         <Button size="sm" variant="primary" className={s.accionVacia} iconStart={<AddOutlined fontSize="small" />} onClick={() => setArticulo({ producto: null })}>
                           Nuevo artículo
                         </Button>
-                      ) : cfg.canCreate ? (
+                      ) : puede.mover ? (
                         <Button size="sm" variant="primary" className={s.accionVacia} iconStart={<AddOutlined fontSize="small" />} onClick={abrirEntrada}>Entrada de stock</Button>
                       ) : undefined,
-                    secondaryAction: cfg.canCreate ? (
+                    secondaryAction: puede.almacenes ? (
                       <Button size="sm" variant="secondary" className={s.accionVacia} onClick={() => setShowWarehouseForm(true)}>Nuevo almacén</Button>
                     ) : undefined,
                   }
@@ -2257,7 +2341,7 @@ export function VistaAlmacen({
             tone: hasMovementFilters ? "neutral" : "brand",
             action: hasMovementFilters ? (
               <Button size="sm" variant="secondary" onClick={clearMovementFilters}>Limpiar filtros</Button>
-            ) : cfg.canCreate ? (
+            ) : puede.mover ? (
               <Button size="sm" variant="primary" onClick={abrirEntrada}>Registrar movimiento</Button>
             ) : undefined,
           }}
@@ -2366,7 +2450,7 @@ export function VistaAlmacen({
                       "Lotes",
                     )}>Excel</Button>
                   )}
-                  {cfg.canCreate && !showLotForm ? (
+                  {puede.mover && !showLotForm ? (
                     <Button variant="tonal" size="sm" iconStart={<AddOutlined fontSize="small" />} onClick={abrirNuevoLote}>Nuevo lote</Button>
                   ) : null}
                 </>
@@ -2381,7 +2465,7 @@ export function VistaAlmacen({
             icon: <EventBusyOutlined />,
             title: "Aún no hay lotes",
             description: "Registra el primer lote para rastrear fabricación y caducidad.",
-            action: cfg.canCreate && !showLotForm ? <Button size="sm" variant="tonal" onClick={abrirNuevoLote}>Nuevo lote</Button> : undefined,
+            action: puede.mover && !showLotForm ? <Button size="sm" variant="tonal" onClick={abrirNuevoLote}>Nuevo lote</Button> : undefined,
           }}
         >
           <DataTable columns={lotColumns} rows={lots} rowKey={(l) => l.id} ariaLabel="Lotes" />
@@ -2446,7 +2530,7 @@ export function VistaAlmacen({
             icon: <PaidOutlined />,
             title: "Sin datos de valuación",
             description: "Registra stock en un almacén para calcular el valor del inventario.",
-            action: cfg.canCreate ? <Button size="sm" variant="secondary" onClick={abrirEntrada}>Entrada de stock</Button> : undefined,
+            action: puede.mover ? <Button size="sm" variant="secondary" onClick={abrirEntrada}>Entrada de stock</Button> : undefined,
           }}
           footer={valuation.length > 0 ? <ListFooter total={valuation.length} unit="registros" /> : undefined}
         >
@@ -2460,7 +2544,7 @@ export function VistaAlmacen({
             <CardHead
               title="Conteos cíclicos"
               subtitle="Programa un conteo físico, captura lo que encuentres y ciérralo: la diferencia se ajusta sola en el stock."
-              actions={cfg.canCreate && !showScheduleForm ? (
+              actions={puede.mover && !showScheduleForm ? (
                 <Button variant="tonal" size="sm" iconStart={<AddOutlined fontSize="small" />} onClick={() => setShowScheduleForm(true)}>Programar conteo</Button>
               ) : undefined}
             />
@@ -2501,42 +2585,62 @@ export function VistaAlmacen({
                   </p>
                   <Button variant="ghost" size="sm" onClick={() => setActiveCount(null)}>Cerrar panel</Button>
                 </div>
-                <div className={`${s.conteoFila} ${s.conteoCabeza}`} aria-hidden="true">
-                  <span>Producto</span><span>Sistema</span><span>Contado</span><span>Diferencia</span>
-                </div>
-                <div className={s.conteoLista}>
-                  {activeCountItems.map((it) => {
-                    const counted = captureQty[it.productId] ?? "";
-                    const variance = counted !== "" ? Number(counted) - Number(it.expectedQty) : (it.varianceQty != null ? Number(it.varianceQty) : null);
-                    const nombre = it.product?.name ?? "Producto";
-                    const signo = variance == null ? "nulo" : variance === 0 ? "cero" : variance > 0 ? "mas" : "menos";
-                    return (
-                      <div key={it.id} className={s.conteoFila}>
-                        <NombreProducto nombre={nombre} meta={it.product?.sku} />
-                        <span className={s.tenueNum}>{cantidad(it.expectedQty)}</span>
-                        <Input
-                          controlSize="sm"
-                          className={s.num}
-                          type="number"
-                          inputMode="decimal"
-                          disabled={activeCountClosed}
-                          value={counted}
-                          onChange={(e) => setCaptureQty((q) => ({ ...q, [it.productId]: e.target.value }))}
-                          placeholder="Contado"
-                          aria-label={`Cantidad contada de ${nombre}`}
-                        />
-                        <span className={s.diferencia} data-signo={signo}>
-                          {variance == null ? "—" : variance > 0 ? `+${variance}` : variance}
-                        </span>
+                {errorConteo ? (
+                  <Alert
+                    tone="danger"
+                    role="alert"
+                    action={
+                      <Button size="sm" variant="secondary" onClick={() => void openCapture(activeCount)}>
+                        Reintentar
+                      </Button>
+                    }
+                  >
+                    {errorConteo}
+                  </Alert>
+                ) : !activeCount.items ? (
+                  <SkeletonRows rows={3} label="Abriendo el conteo" />
+                ) : activeCountItems.length === 0 ? (
+                  <p className={s.tenueNum}>Este conteo no tiene artículos.</p>
+                ) : (
+                  <>
+                    <div className={`${s.conteoFila} ${s.conteoCabeza}`} aria-hidden="true">
+                      <span>Producto</span><span>Sistema</span><span>Contado</span><span>Diferencia</span>
+                    </div>
+                    <div className={s.conteoLista}>
+                      {activeCountItems.map((it) => {
+                        const counted = captureQty[it.productId] ?? "";
+                        const variance = counted !== "" ? Number(counted) - Number(it.expectedQty) : (it.varianceQty != null ? Number(it.varianceQty) : null);
+                        const nombre = it.product?.name ?? "Producto";
+                        const signo = variance == null ? "nulo" : variance === 0 ? "cero" : variance > 0 ? "mas" : "menos";
+                        return (
+                          <div key={it.id} className={s.conteoFila}>
+                            <NombreProducto nombre={nombre} meta={it.product?.sku} />
+                            <span className={s.tenueNum}>{cantidad(it.expectedQty)}</span>
+                            <Input
+                              controlSize="sm"
+                              className={s.num}
+                              type="number"
+                              inputMode="decimal"
+                              disabled={activeCountClosed || !puede.mover}
+                              value={counted}
+                              onChange={(e) => setCaptureQty((q) => ({ ...q, [it.productId]: e.target.value }))}
+                              placeholder="Contado"
+                              aria-label={`Cantidad contada de ${nombre}`}
+                            />
+                            <span className={s.diferencia} data-signo={signo}>
+                              {variance == null ? "—" : variance > 0 ? `+${variance}` : variance}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {!activeCountClosed && puede.mover && (
+                      <div className={s.acciones}>
+                        <Button variant="secondary" onClick={() => void submitCapture()} loading={savingCapture}>Guardar captura</Button>
+                        <Button variant="primary" onClick={pedirCerrarConteo} loading={closingCount}>Cerrar y ajustar stock</Button>
                       </div>
-                    );
-                  })}
-                </div>
-                {!activeCountClosed && (
-                  <div className={s.acciones}>
-                    <Button variant="secondary" onClick={() => void submitCapture()} loading={savingCapture}>Guardar captura</Button>
-                    <Button variant="primary" onClick={pedirCerrarConteo} loading={closingCount}>Cerrar y ajustar stock</Button>
-                  </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -2556,7 +2660,7 @@ export function VistaAlmacen({
                 rowActionsLabel="Acciones"
                 emptyTitle="Sin conteos programados"
                 emptyDescription="Programa un conteo para comparar el stock físico contra el sistema."
-                emptyAction={cfg.canCreate && !showScheduleForm ? <Button size="sm" variant="tonal" onClick={() => setShowScheduleForm(true)}>Programar conteo</Button> : undefined}
+                emptyAction={puede.mover && !showScheduleForm ? <Button size="sm" variant="tonal" onClick={() => setShowScheduleForm(true)}>Programar conteo</Button> : undefined}
               />
             )}
           </Card>
@@ -2565,7 +2669,7 @@ export function VistaAlmacen({
             <CardHead
               title="Reservas de stock"
               subtitle="Aparta stock para una cotización u orden sin sacarlo del almacén."
-              actions={cfg.canCreate && !showReservationForm ? (
+              actions={puede.mover && !showReservationForm ? (
                 <Button variant="tonal" size="sm" iconStart={<AddOutlined fontSize="small" />} onClick={() => setShowReservationForm(true)}>Nueva reserva</Button>
               ) : undefined}
             />
@@ -2618,7 +2722,7 @@ export function VistaAlmacen({
                 rowActionsLabel="Acciones"
                 emptyTitle="Sin reservas activas"
                 emptyDescription="Reserva stock para apartarlo a una cotización u orden sin despacharlo todavía."
-                emptyAction={cfg.canCreate && !showReservationForm ? <Button size="sm" variant="tonal" onClick={() => setShowReservationForm(true)}>Nueva reserva</Button> : undefined}
+                emptyAction={puede.mover && !showReservationForm ? <Button size="sm" variant="tonal" onClick={() => setShowReservationForm(true)}>Nueva reserva</Button> : undefined}
               />
             )}
           </Card>

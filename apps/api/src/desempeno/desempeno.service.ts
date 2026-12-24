@@ -3,7 +3,10 @@ import { ParametrosService } from '../parametros/parametros.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { minutosTrabajados } from '../activities/sessions/sesiones-trabajo.js';
 import { estimadoParaKpi, estatusNoCumplida, minutosPlanDe } from '../me/pizarra-kpi.js';
+import { limiteDeEntrega } from '../activities/semaforo-actividad.js';
+import { subarbolIds } from '../me/equipo-alcance.js';
 import { workDateKey, workDateKeyOf, parseWorkDate, parseWorkDateEnd } from '../common/time/workday.js';
+import { formaDe, lecturaDeForma, rangoAnterior, resumirForma, type ActividadConForma, type EvidenciaLeida, type ResumenForma } from './desempeno-forma.js';
 import {
   GRUPOS,
   REGLAS_FABRICA,
@@ -22,7 +25,6 @@ import {
   seMide,
   sumarDias,
   veTodo,
-  type ActividadMedida,
   type Grupo,
   type MiLugar,
   type PeriodoLugar,
@@ -49,7 +51,18 @@ export type PersonaDesempeno = {
   telefono: string | null;
 };
 
-export type FilaDesempeno = { persona: PersonaDesempeno; lugar: number | null; resumen: ResumenPersona; soyYo: boolean };
+export type FilaDesempeno = {
+  persona: PersonaDesempeno;
+  lugar: number | null;
+  resumen: ResumenPersona;
+  /** En tiempo y forma, evidencia y estrellas. Las estrellas de un compañero no viajan (ver `veDetalle`). */
+  forma: ResumenForma;
+  /** Puntos del índice contra el periodo anterior; null si en alguno de los dos no hay suficientes medidas. */
+  cambio: number | null;
+  /** Dirección, RH, su jefe hacia arriba o la propia persona: ven estrellas, motivos y la lectura. */
+  veDetalle: boolean;
+  soyYo: boolean;
+};
 
 export type RankingResponse = {
   desde: string;
@@ -61,6 +74,9 @@ export type RankingResponse = {
   holguraPct: number;
   comoSeCalcula: string[];
   equipo: ResumenPersona;
+  equipoForma: ResumenForma;
+  /** Quien mira entra por ser jefe de alguien de este rango: solo le salen los suyos, con su lugar real. */
+  soloMiGente: boolean;
   filas: FilaDesempeno[];
   generadoAt: string;
 };
@@ -70,7 +86,15 @@ export type DetalleResponse = {
   hasta: string;
   persona: PersonaDesempeno;
   resumen: ResumenPersona;
-  actividades: ActividadMedida[];
+  forma: ResumenForma;
+  /** Con quién reporta. */
+  jefe: string | null;
+  veDetalle: boolean;
+  /** Una frase con lo que bajó el periodo; solo para quien ve el detalle. */
+  lectura: string | null;
+  /** Herramienta devuelta tarde o que sigue afuera pasada su fecha. No mueve el índice. */
+  herramientasTarde: Array<{ id: number; nombre: string; dias: number; devuelta: boolean }>;
+  actividades: ActividadConForma[];
 };
 
 type Rango = { desde: string; hasta: string };
@@ -117,21 +141,35 @@ export class DesempenoService {
     return { desde: d, hasta: h };
   }
 
+  /**
+   * Los rangos que alcanza quien mira: los de `gruposVisibles` y, si es jefe, los de su gente (Adam, 24-12-2026: que nadie
+   * se quede sin lo que le toca). En un rango que no es el suyo solo le salen los que tiene a cargo.
+   */
+  private alcance(viewer: Viewer, usuarios: Array<{ id: number; email?: string | null; roleKey?: string | null; managerId?: number | null }>, reglas: ReglasDesempeno) {
+    const suyos = gruposVisibles(viewer, reglas);
+    const gente = subarbolIds(viewer.id, usuarios.map((u) => ({ id: u.id, managerId: u.managerId ?? null })));
+    const deSuGente = new Set(usuarios.filter((u) => u.id !== viewer.id && gente.has(u.id) && seMide(u)).map((u) => grupoDeRol(u.roleKey, reglas)));
+    const grupos = (Object.keys(GRUPOS) as Grupo[]).filter((g) => suyos.includes(g) || deSuGente.has(g));
+    return { suyos, gente, grupos, veDetalle: (id: number) => veTodo(viewer) || gente.has(id) };
+  }
+
   async ranking(viewer: Viewer, companyId: number | null, q: { desde?: string; hasta?: string; grupo?: string }): Promise<RankingResponse> {
     if (!companyId) throw new ForbiddenException('Sin empresa activa.');
     const r = this.rango(q.desde, q.hasta);
     const reglas = await this.reglas(companyId);
-    const visibles = gruposVisibles(viewer, reglas);
-    const pedido = (q.grupo === 'campo' || q.grupo === 'mandos' ? q.grupo : null) as Grupo | null;
-    if (pedido && !visibles.includes(pedido)) throw new ForbiddenException('Solo puedes ver el ranking de tu rango.');
-    const grupo: Grupo = pedido ?? (veTodo(viewer) ? 'campo' : visibles[0]);
-
     const usuarios = await this.prisma.user.findMany({
       where: { isActive: true, companyMemberships: { some: { companyId } } },
-      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true, perfil: { select: { telefono: true } } },
+      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true, managerId: true, perfil: { select: { telefono: true } } },
     });
+    const { suyos, gente, grupos, veDetalle } = this.alcance(viewer, usuarios, reglas);
+    const pedido = (q.grupo === 'campo' || q.grupo === 'mandos' ? q.grupo : null) as Grupo | null;
+    if (pedido && !grupos.includes(pedido)) throw new ForbiddenException('Solo puedes ver el ranking de tu rango.');
+    const grupo: Grupo = pedido ?? (veTodo(viewer) ? 'campo' : suyos[0]);
+    const soloMiGente = !suyos.includes(grupo);
+
     const delGrupo = usuarios.filter((u) => seMide(u) && grupoDeRol(u.roleKey, reglas) === grupo);
-    const porPersona = await this.medir(companyId, r, delGrupo.map((u) => u.id), reglas);
+    const ids = delGrupo.map((u) => u.id);
+    const [porPersona, previo] = await Promise.all([this.medir(companyId, r, ids, reglas), this.medir(companyId, rangoAnterior(r), ids, reglas)]);
 
     const filas = ordenarRanking(
       delGrupo.map((u) => ({
@@ -139,16 +177,36 @@ export class DesempenoService {
         resumen: resumir(porPersona.get(u.id) ?? [], reglas),
       })),
       reglas,
-    ).map((f) => ({ ...f, soyYo: f.persona.id === viewer.id }));
+    )
+      .filter((f) => !soloMiGente || gente.has(f.persona.id))
+      .map((f) => {
+        const id = f.persona.id;
+        const antes = resumir(previo.get(id) ?? [], reglas);
+        const forma = resumirForma(porPersona.get(id) ?? []);
+        const comparable = f.lugar != null && f.resumen.indice != null && antes.indice != null && antes.medidas >= reglas.minimoMedidas;
+        return {
+          ...f,
+          forma: veDetalle(id) ? forma : { ...forma, estrellas: null, calificadas: 0 },
+          cambio: comparable ? f.resumen.indice! - antes.indice! : null,
+          veDetalle: veDetalle(id),
+          soyYo: id === viewer.id,
+        };
+      });
+    const vistos = new Set(filas.map((f) => f.persona.id));
+    const actos = [...porPersona].filter(([id]) => vistos.has(id)).flatMap(([, l]) => l);
+    const equipoForma = resumirForma(actos);
 
     return {
       ...r,
       grupo,
-      grupos: visibles.map((id) => ({ id, ...GRUPOS[id] })),
+      grupos: grupos.map((id) => ({ id, ...GRUPOS[id] })),
       minimoMedidas: reglas.minimoMedidas,
       holguraPct: Math.round(reglas.holgura * 100),
       comoSeCalcula: comoSeCalcula(reglas),
-      equipo: resumir([...porPersona.values()].flat(), reglas),
+      equipo: resumir(actos, reglas),
+      // El promedio de estrellas del grupo no se le da a un compañero: con pocos, delata a cada quien.
+      equipoForma: filas.every((f) => f.veDetalle) ? equipoForma : { ...equipoForma, estrellas: null, calificadas: 0 },
+      soloMiGente,
       filas,
       generadoAt: new Date().toISOString(),
     };
@@ -189,31 +247,84 @@ export class DesempenoService {
   async detalle(viewer: Viewer, companyId: number | null, userId: number, q: { desde?: string; hasta?: string }): Promise<DetalleResponse> {
     if (!companyId) throw new ForbiddenException('Sin empresa activa.');
     const r = this.rango(q.desde, q.hasta);
-    const u = await this.prisma.user.findFirst({
-      where: { id: userId, companyMemberships: { some: { companyId } } },
-      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true, perfil: { select: { telefono: true } } },
-    });
+    const [u, organigrama] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: { id: userId, companyMemberships: { some: { companyId } } },
+        select: {
+          id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true,
+          perfil: { select: { telefono: true } },
+          manager: { select: { nombre: true } },
+        },
+      }),
+      this.prisma.user.findMany({
+        where: { isActive: true, companyMemberships: { some: { companyId } } },
+        select: { id: true, email: true, roleKey: true, managerId: true },
+      }),
+    ]);
     if (!u) throw new ForbiddenException('Esa persona no está en tu empresa.');
     const reglas = await this.reglas(companyId);
-    if (u.id !== viewer.id && !gruposVisibles(viewer, reglas).includes(grupoDeRol(u.roleKey, reglas))) {
+    const { suyos, gente, veDetalle } = this.alcance(viewer, organigrama, reglas);
+    if (u.id !== viewer.id && !gente.has(u.id) && !suyos.includes(grupoDeRol(u.roleKey, reglas))) {
       throw new ForbiddenException('Solo puedes ver a las personas de tu rango.');
     }
-    const acts = (await this.medir(companyId, r, [u.id], reglas)).get(u.id) ?? [];
+    const ve = u.id === viewer.id || veDetalle(u.id);
+    const [medidas, herramientasTarde] = await Promise.all([
+      this.medir(companyId, r, [u.id], reglas),
+      ve ? this.herramientasTarde(companyId, r, u.id) : Promise.resolve([]),
+    ]);
+    const acts = medidas.get(u.id) ?? [];
     acts.sort((a, b) => b.dia.localeCompare(a.dia) || b.id - a.id);
+    const forma = resumirForma(acts);
     return {
       ...r,
       persona: personaParaVer(viewer, u),
       resumen: resumir(acts, reglas),
-      actividades: acts,
+      forma: ve ? forma : { ...forma, estrellas: null, calificadas: 0 },
+      jefe: u.manager?.nombre ?? null,
+      veDetalle: ve,
+      lectura: ve && u.id !== viewer.id ? lecturaDeForma(acts) : null,
+      herramientasTarde,
+      actividades: ve ? acts : acts.map((a) => ({ ...a, forma: a.forma ? { ...a.forma, motivos: [], detalle: null, estrellas: null } : null })),
     };
+  }
+
+  /** Herramienta que debía volver en el periodo y volvió tarde, o que sigue afuera. */
+  private async herramientasTarde(companyId: number, r: Rango, userId: number): Promise<DetalleResponse['herramientasTarde']> {
+    const filas = await this.prisma.toolRequest
+      .findMany({
+        where: {
+          companyId,
+          usuarioId: userId,
+          status: { in: ['IN_USE', 'RETURNED', 'DAMAGED'] },
+          expectedReturnDate: { gte: parseWorkDate(r.desde), lte: parseWorkDateEnd(r.hasta) },
+        },
+        select: { id: true, toolName: true, expectedReturnDate: true, returnDate: true },
+        orderBy: { expectedReturnDate: 'desc' },
+        take: 50,
+      })
+      // Es un dato de apoyo: si falla, la ficha sale sin él.
+      .catch(() => []);
+    const hoy = workDateKey(new Date());
+    return filas
+      .map((h) => {
+        const debia = workDateKeyOf(h.expectedReturnDate);
+        const volvio = h.returnDate ? workDateKey(h.returnDate) : hoy;
+        return {
+          id: h.id,
+          nombre: h.toolName,
+          dias: Math.round((Date.parse(`${volvio}T12:00:00Z`) - Date.parse(`${debia}T12:00:00Z`)) / 86_400_000),
+          devuelta: h.returnDate != null,
+        };
+      })
+      .filter((h) => h.dias > 0);
   }
 
   /**
    * Dos consultas: las asignaciones del periodo (con su actividad) y las sesiones de reloj de esas
    * actividades. El día de una actividad es su periodo; sin él, su inicio; sin él, cuando se asignó.
    */
-  private async medir(companyId: number, r: Rango, userIds: number[], reglas: ReglasDesempeno): Promise<Map<number, ActividadMedida[]>> {
-    const out = new Map<number, ActividadMedida[]>();
+  private async medir(companyId: number, r: Rango, userIds: number[], reglas: ReglasDesempeno): Promise<Map<number, ActividadConForma[]>> {
+    const out = new Map<number, ActividadConForma[]>();
     if (!userIds.length) return out;
     const desde = parseWorkDate(r.desde);
     const hasta = parseWorkDateEnd(r.hasta);
@@ -247,11 +358,19 @@ export class DesempenoService {
             titulo: true,
             estatus: true,
             periodoInicio: true,
+            periodoFin: true,
             fechaInicio: true,
+            fechaMaxima: true,
+            fechaEntregaEsperada: true,
             fechaAsignacion: true,
             fechaFinalizacion: true,
             tiempoEstimadoMin: true,
             estandarCambiadoMotivo: true,
+            activityEvidences: {
+              where: { userId: { in: userIds } },
+              select: { userId: true, status: true, completedAt: true, reviewStatus: true, eficienciaScore: true },
+            },
+            nonCompliances: { orderBy: { registradoAt: 'desc' }, take: 1, select: { origen: true, causa: true } },
           },
         },
       },
@@ -283,10 +402,21 @@ export class DesempenoService {
         ahora: cierre ?? ahora,
       });
       const dia = workDateKeyOf(a.periodoInicio ?? a.fechaInicio ?? a.fechaAsignacion);
-      const medida = medirActividad(
-        { id: a.id, folio: a.anNumber, titulo: a.titulo, dia, estatus: a.estatus, noCumplida: estatusNoCumplida(a.estatus), planMin, realMin },
-        reglas,
-      );
+      const noCumplida = estatusNoCumplida(a.estatus);
+      const ev = (a.activityEvidences ?? []).find((e) => e.userId === as.userId);
+      const evidencia: EvidenciaLeida = ev ? { ...ev } : null;
+      const medida: ActividadConForma = {
+        ...medirActividad({ id: a.id, folio: a.anNumber, titulo: a.titulo, dia, estatus: a.estatus, noCumplida, planMin, realMin }, reglas),
+        forma: formaDe({
+          noCumplida,
+          incumplimiento: a.nonCompliances?.[0] ?? null,
+          // Sin límite escrito, el de siempre: ese mismo día.
+          limite: limiteDeEntrega(a) ?? parseWorkDateEnd(dia),
+          // Lo que entregó la persona, no cuándo lo aprobó su jefe.
+          entregadaAt: ev?.completedAt ?? as.finRealAt ?? cierre,
+          evidencia,
+        }),
+      };
       const l = out.get(as.userId) ?? [];
       l.push(medida);
       out.set(as.userId, l);

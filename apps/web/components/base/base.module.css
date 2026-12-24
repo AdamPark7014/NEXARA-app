@@ -717,6 +717,11 @@
   display: none;
 }
 
+.headRetrato {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
 .headTile {
   display: inline-flex;
   flex: 0 0 auto;

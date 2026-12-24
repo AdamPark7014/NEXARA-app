@@ -37,6 +37,7 @@ export function PageHead({
   eyebrow,
   area,
   icon,
+  retrato,
   breadcrumbs,
   primaryAction,
   secondaryActions,
@@ -61,6 +62,8 @@ export function PageHead({
   area?: ReactNode;
   /** Icono del módulo en una pastilla de marca junto al título. */
   icon?: ReactNode;
+  /** La foto de la persona de la página, junto a su nombre. Va en lugar del icono y se ve en todos los tamaños. */
+  retrato?: ReactNode;
   /** Migas sobre el título: arreglo `{ label, href }` o nodo propio. */
   breadcrumbs?: PageHeadCrumb[] | ReactNode;
   /** La acción a la que vino la persona: una sola, va al final. */
@@ -109,7 +112,9 @@ export function PageHead({
           ) : null}
           {rotulo && !back ? <div className={s.headEyebrow}>{rotulo}</div> : null}
           <div className={s.headTitleRow}>
-            {moduloId && variant !== "hero" ? (
+            {retrato ? (
+              <span className={s.headRetrato}>{retrato}</span>
+            ) : moduloId && variant !== "hero" ? (
               <span className={s.headTile}>
                 {/* El mismo ícono relleno a color del cuadro de Inicio (maqueta de vertientes, 21-12): se reconoce el módulo al entrar. */}
                 {tieneIconoColor(moduloId) ? (

@@ -34,6 +34,30 @@
   line-height: 1.5;
 }
 
+.quien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+@media (min-width: 900px) {
+  .quePaso {
+    min-width: 160px;
+  }
+
+  .quien {
+    min-width: 130px;
+    text-wrap: balance;
+  }
+}
+
+.nada {
+  margin: 0;
+  color: var(--ui-fg-2);
+  font-size: 0.875rem;
+}
+
 .sinCorte {
   white-space: nowrap;
 }
@@ -56,6 +80,32 @@
   border-radius: var(--radius-md, 12px);
   background: var(--surface-1, var(--bg-elevated));
   min-width: 0;
+}
+
+.dano[data-resaltada] {
+  border-color: var(--ui-brand-text);
+  box-shadow: 0 0 0 1px var(--ui-brand-text);
+}
+
+.fotosReporte {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.fotosReporte img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+}
+
+.costos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
 }
 
 .danoCabeza {
@@ -163,6 +213,17 @@
   gap: 8px;
   min-height: 44px;
   cursor: pointer;
+}
+
+/* La hoja global les da a todos los input el ancho y el alto de una caja de texto; al radio no. */
+.campo .opcion input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ui-accion);
 }
 
 @media (max-width: 480px) {

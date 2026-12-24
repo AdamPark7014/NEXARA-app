@@ -40,15 +40,15 @@ describe("DataTable · columnas y acciones", () => {
     expect(celdas).toEqual(["Enero 2026", "12", "", ""]);
   });
 
-  it("rowActionsAlwaysVisible marca la tabla para que las acciones no esperen al mouse", () => {
+  it("las acciones de cada fila se ven sin pasar el mouse, salvo que la tabla pida lo contrario", () => {
     const { container, rerender } = render(
       <DataTable columns={COLUMNAS} rows={FILAS} rowKey={(r) => r.id} rowActions={() => <button type="button">Autorizar</button>} />,
     );
-    expect(container.querySelector(".nx-table-wrap")).not.toHaveAttribute("data-row-actions");
-    rerender(
-      <DataTable columns={COLUMNAS} rows={FILAS} rowKey={(r) => r.id} rowActionsAlwaysVisible rowActions={() => <button type="button">Autorizar</button>} />,
-    );
     expect(container.querySelector(".nx-table-wrap")).toHaveAttribute("data-row-actions", "visible");
+    rerender(
+      <DataTable columns={COLUMNAS} rows={FILAS} rowKey={(r) => r.id} rowActionsAlwaysVisible={false} rowActions={() => <button type="button">Autorizar</button>} />,
+    );
+    expect(container.querySelector(".nx-table-wrap")).not.toHaveAttribute("data-row-actions");
   });
 });
 

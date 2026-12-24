@@ -1,10 +1,11 @@
 "use client";
 
-/** Desempeño de una persona: cada actividad del periodo contra sus horas planeadas. */
+/** Desempeño de una persona: su semana, qué la bajó y cada actividad del periodo contra sus horas planeadas. */
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Alert, Avatar, Badge, Button, Card, EmptyState, PageHead, SkeletonRows } from "@/components/base";
+import { Alert, Avatar, Badge, Button, Card, EmptyState, ModulePage, SkeletonRows, Stat, StatRow } from "@/components/base";
 import PerfilUnicoResumen from "@/components/perfil/PerfilUnicoResumen";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
@@ -12,15 +13,21 @@ import {
   DESEMPENO_PATH,
   NIVEL,
   RESULTADO,
+  columnasDelPeriodo,
   diaCorto,
-  etiquetaPeriodo,
+  etiquetaLarga,
   fetchDetalle,
   hoyMx,
   minutos,
   periodoDe,
+  primerNombre,
+  type ActividadMedida,
   type Detalle,
   type Periodo,
 } from "@/lib/desempeno-ranking";
+import HablarCon from "../_piezas/HablarCon";
+import QueBajo from "../_piezas/QueBajo";
+import Semana from "../_piezas/Semana";
 import s from "../desempeno.module.css";
 
 export default function DesempenoPersonaPage() {
@@ -62,90 +69,107 @@ export default function DesempenoPersonaPage() {
   }, [cargar]);
 
   const r = data?.resumen;
-  const volver = rango ? `${DESEMPENO_PATH}?${new URLSearchParams({ periodo, desde: rango.desde })}` : DESEMPENO_PATH;
+  const f = data?.forma;
+  const yo = user?.id === userId;
+  const volver = rango ? `${DESEMPENO_PATH}?${new URLSearchParams({ periodo, desde: rango.desde, persona: String(userId) })}` : DESEMPENO_PATH;
+  const pct = (n: number | null | undefined) => (n == null ? "—" : `${n} %`);
 
   return (
-    <div className={s.page}>
-      <PageHead
-        back={{ href: volver, label: "Desempeño" }}
-        icon={data ? <Avatar name={data.persona.nombre} url={data.persona.avatarUrl} size={40} /> : undefined}
-        title={data?.persona.nombre ?? "Desempeño"}
-        description={
-          data ? `${data.persona.puesto ? `${data.persona.puesto} · ` : ""}${etiquetaPeriodo(periodo, data.desde, data.hasta)}` : undefined
-        }
-        actions={r?.nivel ? <Badge tone={NIVEL[r.nivel].tone}>{NIVEL[r.nivel].label}</Badge> : undefined}
-      />
-
-      {error ? (
-        <Alert
-          tone="danger"
-          role="alert"
-          action={
-            <Button size="sm" onClick={() => void cargar()} disabled={cargando}>
-              Reintentar
-            </Button>
-          }
-        >
-          {error}
-        </Alert>
-      ) : null}
-
+    <ModulePage
+      card={false}
+      back={{ href: volver, label: "Desempeño" }}
+      retrato={data ? <Avatar name={data.persona.nombre} url={data.persona.avatarUrl} size={48} /> : undefined}
+      title={data?.persona.nombre ?? "Desempeño"}
+      description={data ? [data.persona.puesto, data.jefe ? `con ${data.jefe}` : null, etiquetaLarga(periodo, data.desde, data.hasta)].filter(Boolean).join(" · ") : undefined}
+      meta={r?.nivel ? <Badge tone={NIVEL[r.nivel].tone}>{NIVEL[r.nivel].label}</Badge> : undefined}
+      primaryAction={data && !yo && data.veDetalle ? <HablarCon token={token} persona={data.persona} /> : undefined}
+      stats={
+        data && r && f ? (
+          <StatRow cols={4} ariaLabel="Resumen del periodo">
+            <Stat label="índice" value={r.indice ?? "—"} title={`${r.horasPlan} h planeadas, ${r.horasReales} h reales`} />
+            <Stat label="en tiempo y forma" value={pct(f.enFormaPct)} title={`${f.enForma} de ${f.total}`} />
+            {f.estrellas != null ? <Stat label="estrellas" value={f.estrellas.toFixed(1)} title={`${f.calificadas} calificadas`} /> : <Stat label="con evidencia completa" value={pct(f.evidenciaPct)} />}
+            <Stat label="no cumplidas" value={f.noCumplidas} />
+          </StatRow>
+        ) : null
+      }
+      before={
+        error ? (
+          <Alert
+            tone="danger"
+            role="alert"
+            action={
+              <Button size="sm" onClick={() => void cargar()} disabled={cargando}>
+                Reintentar
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        ) : null
+      }
+    >
       {!data && !error ? (
         <Card>
           <SkeletonRows rows={5} label="Cargando sus actividades" />
         </Card>
       ) : null}
 
-      {data && r ? (
-        <>
-          <div className={s.cifras}>
-            <div className={s.cifra}>
-              <span className={s.sub}>Índice</span>
-              <span className={s.cifraValor}>{r.indice ?? "—"}</span>
-            </div>
-            <div className={s.cifra}>
-              <span className={s.sub}>Horas planeadas</span>
-              <span className={s.cifraValor}>{r.horasPlan}</span>
-            </div>
-            <div className={s.cifra}>
-              <span className={s.sub}>Horas reales</span>
-              <span className={s.cifraValor}>{r.horasReales}</span>
-            </div>
-            <div className={s.cifra}>
-              <span className={s.sub}>No cumplidas</span>
-              <span className={s.cifraValor}>{r.noCumplidas}</span>
-            </div>
-          </div>
+      {data && !data.actividades.length ? (
+        <Card>
+          <EmptyState title="Sin actividades terminadas en este periodo" />
+        </Card>
+      ) : null}
 
-          {data.actividades.length ? (
-            <Card pad={false}>
-              <ul className={s.lista} aria-label="Actividades del periodo">
-                {data.actividades.map((a) => (
-                  <li key={a.id} className={s.act}>
-                    <span className={s.actTitulo}>
-                      {a.folio} · {a.titulo}
-                    </span>
-                    <Badge tone={RESULTADO[a.resultado].tone}>{RESULTADO[a.resultado].label}</Badge>
-                    <span className={s.actTiempos}>
-                      {diaCorto(a.dia)} · Plan {minutos(a.planMin)} · Real {minutos(a.realMin)}
-                      {a.desviacionPct != null && a.resultado !== "NO_CUMPLIDA"
-                        ? ` · ${a.desviacionPct > 0 ? "+" : ""}${a.desviacionPct} %`
-                        : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : (
-            <Card>
-              <EmptyState title="Sin actividades terminadas en este periodo" />
-            </Card>
-          )}
-        </>
+      {data?.actividades.length ? (
+        <div className={s.ficha}>
+          <section className={s.fichaLado} aria-label={yo ? "Tu periodo" : `El periodo de ${primerNombre(data.persona.nombre)}`}>
+            <Semana titulo={periodo === "semana" ? "Día por día" : "Semana por semana"} columnas={columnasDelPeriodo(periodo, data.desde, data.hasta, data.actividades)} />
+            {data.veDetalle ? <QueBajo detalle={data} titulo={`Qué ${yo ? "te" : "le"} bajó ${periodo === "semana" ? "la semana" : "el mes"}`} /> : null}
+            {data.lectura ? <p className={s.lectura}>{data.lectura}</p> : null}
+          </section>
+          <Card pad={false}>
+            <ul className={s.actividades} aria-label="Actividades del periodo">
+              {data.actividades.map((a) => (
+                <Actividad key={a.id} a={a} conLiga={data.veDetalle} />
+              ))}
+            </ul>
+          </Card>
+        </div>
       ) : null}
 
       {/* Perfil único (6.6): lo que trae la persona. Si no es de su gente la API lo niega y la tarjeta no aparece. */}
       {token && Number.isFinite(userId) ? <PerfilUnicoResumen token={token} userId={userId} soloCampo usuario={user} className={s.loQueTrae} /> : null}
-    </div>
+    </ModulePage>
+  );
+}
+
+const FALTA: Record<string, string> = { tarde: "Entregada tarde", evidencia: "Sin evidencia completa", devuelta: "Evidencia devuelta" };
+
+function Actividad({ a, conLiga }: { a: ActividadMedida; conLiga: boolean }) {
+  const faltas = (a.forma?.motivos ?? []).map((m) => FALTA[m]).filter(Boolean);
+  const cuerpo = (
+    <>
+      <span className={s.actTitulo}>{a.titulo}</span>
+      <span className={s.actEstado}>
+        <Badge tone={RESULTADO[a.resultado].tone}>{RESULTADO[a.resultado].label}</Badge>
+      </span>
+      <span className={s.actTiempos}>
+        {a.folio} · {diaCorto(a.dia)} · Plan {minutos(a.planMin)} · Real {minutos(a.realMin)}
+        {a.desviacionPct != null && a.resultado !== "NO_CUMPLIDA" ? ` · ${a.desviacionPct > 0 ? "+" : ""}${a.desviacionPct} %` : ""}
+      </span>
+      {faltas.length ? <span className={s.actFalta}>{faltas.join(" · ")}</span> : null}
+    </>
+  );
+  return (
+    <li>
+      {conLiga ? (
+        <Link className={s.act} href={`/erp/actividades/${a.id}`}>
+          {cuerpo}
+        </Link>
+      ) : (
+        <div className={s.act}>{cuerpo}</div>
+      )}
+    </li>
   );
 }

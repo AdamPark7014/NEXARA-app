@@ -1,7 +1,7 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import MisVehiculosPage from "./page";
 
@@ -50,31 +50,92 @@ const RESPUESTA = {
     },
   ],
   disponibles: [],
+  flotilla: [
+    { id: 3, nombre: "Ranger 2021", placas: "ABC-123", disponible: false, enRevision: false, ocupadoHasta: "2099-09-20T23:00:00.000Z", apartadoDesde: null },
+    { id: 4, nombre: "Hilux", placas: "XYZ-987", disponible: true, enRevision: false, ocupadoHasta: null, apartadoDesde: null },
+  ],
 };
+
+const PENDIENTE = {
+  id: 12,
+  nombreVehiculo: "Hilux",
+  placasVehiculo: "XYZ-987",
+  estatusAprobacion: "Pendiente",
+  entregaEstatus: "Pendiente",
+  fechaInicioSolicitada: "2099-09-18T15:00:00.000Z",
+  fechaFinSolicitada: "2099-09-18T23:00:00.000Z",
+  espera: "dirección",
+  puedeCancelar: true,
+};
+
+/** Contesta por ruta y guarda lo que se mandó. */
+function stubFetch(mias: unknown = RESPUESTA) {
+  const llamadas: { url: string; metodo: string; cuerpo: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      llamadas.push({ url: String(url), metodo: init?.method ?? "GET", cuerpo: typeof init?.body === "string" ? JSON.parse(init.body) : null });
+      const cuerpo = String(url).includes("vehicles/mis-vehiculos") ? mias : String(url).includes("mis-actividades") ? [] : {};
+      return new Response(JSON.stringify(cuerpo), { status: 200, headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  return llamadas;
+}
+afterEach(() => vi.unstubAllGlobals());
 
 describe("mis vehículos", () => {
   it("con una asignación viva ofrece registrar el regreso y abre el checklist", async () => {
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(JSON.stringify(RESPUESTA), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
+    const llamadas = stubFetch();
     const user = userEvent.setup();
     render(<MisVehiculosPage />);
 
-    // Sale dos veces: en la tarjeta de uso y en la solicitud aprobada.
-    expect((await screen.findAllByText("Ranger 2021")).length).toBe(2);
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain("vehicles/mis-vehiculos");
+    // Una sola vez: la solicitud que ya se entregó no se repite abajo de la tarjeta.
+    expect((await screen.findAllByText("Ranger 2021")).length).toBe(1);
+    expect(llamadas[0].url).toContain("vehicles/mis-vehiculos");
     expect(screen.getByText("120,000 km")).toBeInTheDocument();
+    expect(screen.getByText("Va tarde")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar salida" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reportar problema" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pedir más tiempo" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Registrar regreso" }));
     const dialogo = await screen.findByRole("dialog");
-    expect(dialogo).toHaveTextContent("Devolución · Ranger 2021");
-    // Arranca en el paso de fotos y recuerda con cuántos km salió.
+    expect(dialogo).toHaveTextContent("Regreso de Ranger 2021");
     expect(dialogo).toHaveTextContent("Fotos del momento, tomadas con la cámara");
+  });
+
+  it("sin nada a su nombre puede pedir uno, aunque no tenga actividades", async () => {
+    const llamadas = stubFetch({ ...RESPUESTA, activa: null, solicitudes: [] });
+    const user = userEvent.setup();
+    render(<MisVehiculosPage />);
+
+    await user.click((await screen.findAllByRole("button", { name: "Pedir vehículo" }))[0]);
+    const dialogo = await screen.findByRole("dialog");
+    // También el que anda afuera: se aparta para otro día.
+    expect(within(dialogo).getByRole("option", { name: /Ranger 2021/ })).toBeInTheDocument();
+    await user.selectOptions(within(dialogo).getByLabelText(/^Vehículo/), "4");
+    await user.click(within(dialogo).getByRole("button", { name: "Operativo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Enviar solicitud" }));
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === "POST")).toBe(true));
+    expect(llamadas.find((l) => l.metodo === "POST")?.cuerpo).toMatchObject({ destino: "OPERATIVO" });
+  });
+
+  it("dice a quién espera su solicitud, la deja cancelar y enseña por qué no se aprobó otra", async () => {
+    const llamadas = stubFetch({
+      ...RESPUESTA,
+      activa: null,
+      solicitudes: [
+        PENDIENTE,
+        { ...PENDIENTE, id: 13, nombreVehiculo: "Van", estatusAprobacion: "Rechazado", espera: null, puedeCancelar: false, respuesta: "Ese día va a servicio" },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MisVehiculosPage />);
+
+    expect(await screen.findByText("Espera a dirección")).toBeInTheDocument();
+    expect(screen.getByText("«Ese día va a servicio»")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancelar la solicitud de Hilux" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancelar solicitud" }));
+    await waitFor(() => expect(llamadas.some((l) => l.metodo !== "GET" && l.url.includes("/12"))).toBe(true));
   });
 });

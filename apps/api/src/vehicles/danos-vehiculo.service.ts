@@ -226,7 +226,7 @@ export class DanosVehiculoService {
             message: `La IA ve ${hallazgos.length === 1 ? 'un posible daño nuevo' : `${hallazgos.length} posibles daños nuevos`} en ${unidad} al compararla con la salida. Confírmalos o descártalos.`,
             relatedEntityId: c.id,
             entityType: 'VehicleControl',
-            relatedUrl: `/erp/vehiculos/danos?uso=${c.id}`,
+            relatedUrl: `/erp/vehiculos/revision?uso=${c.id}`,
             priority: 'high',
             companyId: c.companyId,
           });
@@ -383,7 +383,7 @@ export class DanosVehiculoService {
             message: `Se propone cobrar a ${i.responsable?.nombre ?? 'el responsable'} el daño de ${unidad}: ${i.descripcion}`.slice(0, 500),
             relatedEntityId: i.id,
             entityType: 'VehicleIncident',
-            relatedUrl: '/erp/vehiculos/danos?vista=incidencias',
+            relatedUrl: '/erp/vehiculos/revision?vista=incidencias',
             priority: 'high',
             companyId: i.companyId,
           });
@@ -448,6 +448,71 @@ export class DanosVehiculoService {
     return incidencia;
   }
 
+  /**
+   * «Reportar daño» (24-12-2026): quien trae la unidad, o la devolvió hace menos de tres días, dice qué le pasó con
+   * fotos; quien gestiona puede hacerlo con cualquiera. Nace abierta, sin responsable ni cobro: eso lo decide quien revisa.
+   */
+  async reportar(
+    actor: { id: number; nombre: string | null; gestiona: boolean },
+    vehicleAssetId: number,
+    body: { tipo?: string; descripcion?: string; fotos?: string[] },
+    companyId: number,
+  ) {
+    const tipo = ['DANO', 'FALLA', 'MULTA', 'OTRO'].includes(String(body.tipo)) ? String(body.tipo) : null;
+    if (!tipo) throw new BadRequestException('Di si es un golpe, una falla, una multa u otra cosa');
+    const descripcion = String(body.descripcion ?? '').trim();
+    if (descripcion.length < 5) throw new BadRequestException('Describe qué pasó');
+    const unidad = await this.prisma.vehicleAsset.findFirst({
+      where: { id: vehicleAssetId, ...companyWhere(companyId) },
+      select: { id: true, nombre: true, assignedToId: true },
+    });
+    if (!unidad) throw new BadRequestException('Unidad no encontrada');
+    const uso = await this.prisma.vehicleControl.findFirst({
+      where: {
+        vehicleId: vehicleAssetId,
+        companyId,
+        estatusAprobacion: 'Aprobado',
+        OR: [{ entregaEstatus: 'En uso' }, { entregaEstatus: 'Devuelto', fechaFin: { gte: new Date(Date.now() - 3 * 86_400_000) } }],
+        ...(actor.gestiona ? {} : { AND: [{ OR: [{ solicitanteId: actor.id }, { encargadoId: actor.id }] }] }),
+      },
+      orderBy: { id: 'desc' },
+      select: { id: true },
+    });
+    if (!actor.gestiona && !uso && unidad.assignedToId !== actor.id) {
+      throw new ForbiddenException('Solo quien trae el vehículo, o lo acaba de devolver, puede reportarlo');
+    }
+    const incidencia = await this.prisma.vehicleIncident.create({
+      data: {
+        tipo,
+        descripcion: descripcion.slice(0, 1000),
+        vehicleAssetId,
+        controlId: uso?.id ?? null,
+        quienPaga: 'EMPRESA',
+        fotos: body.fotos?.length ? body.fotos : undefined,
+        creadoPorId: actor.id,
+        companyId,
+      },
+    });
+    for (const g of await this.gestoras(companyId)) {
+      if (g.id === actor.id) continue;
+      await this.notifications
+        .createNotification({
+          userId: g.id,
+          type: 'VEHICLE_INCIDENT_OPENED',
+          category: 'vehicles',
+          title: 'Reportaron un problema con un vehículo',
+          message: `${actor.nombre ?? 'Alguien'}, ${unidad.nombre}: ${descripcion}`.slice(0, 500),
+          relatedEntityId: incidencia.id,
+          entityType: 'VehicleIncident',
+          relatedUrl: '/erp/vehiculos/revision',
+          priority: 'high',
+          companyId,
+        })
+        .catch((e: unknown) => this.logger.warn(`Aviso de reporte ${incidencia.id}: ${String((e as Error)?.message ?? e)}`));
+    }
+    return incidencia;
+  }
+
   async listarIncidencias(companyId: number | null, filtros: { estatus?: string; vehiculo?: number; responsable?: number }) {
     const estatus = (ESTATUS_INCIDENCIA as readonly string[]).includes(String(filtros.estatus)) ? String(filtros.estatus) : undefined;
     const filas = await this.prisma.vehicleIncident.findMany({
@@ -462,12 +527,28 @@ export class DanosVehiculoService {
       include: {
         vehiculo: { select: { id: true, nombre: true, placas: true } },
         responsable: { select: { id: true, nombre: true, avatarUrl: true } },
-        control: { select: { id: true, actividad: { select: { id: true, anNumber: true, titulo: true } } } },
+        control: {
+          select: {
+            id: true,
+            actividad: { select: { id: true, anNumber: true, titulo: true } },
+            encargado: { select: { id: true, nombre: true, avatarUrl: true } },
+            solicitante: { select: { id: true, nombre: true, avatarUrl: true } },
+          },
+        },
       },
     });
+    const autores = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(filas.map((i) => i.creadoPorId))] } },
+      select: { id: true, nombre: true },
+    });
+    const nombreDe = new Map(autores.map((u) => [u.id, u.nombre]));
     return {
-      incidencias: filas.map((i) => ({
+      incidencias: filas.map(({ control, ...i }) => ({
         ...i,
+        control: control ? { id: control.id, actividad: control.actividad } : null,
+        /** Quién traía la unidad. No es lo mismo que quién responde: eso lo decide quien revisa. */
+        loTraia: control?.encargado ?? control?.solicitante ?? null,
+        reporto: nombreDe.get(i.creadoPorId) ?? null,
         costoEstimado: i.costoEstimado != null ? Number(i.costoEstimado) : null,
         costoReal: i.costoReal != null ? Number(i.costoReal) : null,
       })),
@@ -502,6 +583,13 @@ export class DanosVehiculoService {
       if (!(QUIEN_PAGA as readonly string[]).includes(body.quienPaga)) throw new BadRequestException('Quién paga: empresa, responsable o seguro');
       data.quienPaga = body.quienPaga;
       // Cambiar a «responsable» vuelve a pedir la aprobación de dirección; quitarlo la retira.
+      if (body.quienPaga === 'RESPONSABLE' && !(data.responsableId ?? i.responsableId)) {
+        // Un reporte no trae responsable: sin esto se pedía autorizar un cobro a nadie.
+        const uso = i.controlId ? await this.prisma.vehicleControl.findUnique({ where: { id: i.controlId }, select: { encargadoId: true, solicitanteId: true } }) : null;
+        const quien = uso?.encargadoId ?? uso?.solicitanteId ?? null;
+        if (!quien) throw new BadRequestException('Nadie traía el vehículo en ese momento. Di a quién se le cobra.');
+        data.responsableId = quien;
+      }
       data.cobroEstatus = body.quienPaga === 'RESPONSABLE' ? (i.quienPaga === 'RESPONSABLE' ? i.cobroEstatus : 'PENDIENTE') : null;
     }
     const actualizada = await this.prisma.vehicleIncident.update({ where: { id }, data });

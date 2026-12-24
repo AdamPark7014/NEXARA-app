@@ -26,6 +26,7 @@ import {
 import {
   assertCanCreateToolLoan,
   assertCanManageTools,
+  canManageTools,
   hasToolsManageAccess,
 } from './tools-access.js';
 import {
@@ -39,6 +40,7 @@ import { buildToolLabelPdf, buildToolLabelZpl } from './tool-label.js';
 import { workDateColumn } from '../common/time/workday.js';
 import { normalizarFotosEvidencia, resolverDevolucion } from './evidencia-prestamo.js';
 import {
+  diaDePrestamo,
   inicioDeHoyEnMexico,
   nuevaDevolucion,
   plazoDePrestamo,
@@ -87,6 +89,15 @@ export type DestinosParaSolicitud = {
 };
 
 /** Con qué se lee el propósito en cada lista: nombre del proyecto o del cliente de servicio. */
+type AvisoDePrestamo = 'TOOL_EXPIRATION_WARNING' | 'TOOL_EXPIRATION_DUE' | 'TOOL_RENEWAL_APPROVED' | 'TOOL_RENEWAL_REJECTED';
+
+const TITULO_AVISO_PRESTAMO: Record<AvisoDePrestamo, string> = {
+  TOOL_EXPIRATION_WARNING: 'Tu herramienta se devuelve pronto',
+  TOOL_EXPIRATION_DUE: 'Tienes una herramienta por devolver',
+  TOOL_RENEWAL_APPROVED: 'Te dieron más días con la herramienta',
+  TOOL_RENEWAL_REJECTED: 'No se aprobaron más días',
+};
+
 const PROPOSITO_INCLUDE = {
   proyecto: { select: { id: true, title: true } },
   servicioCliente: { select: { id: true, nombre: true } },
@@ -682,7 +693,7 @@ export class ToolRequestsService {
     // Defensa en profundidad: RbacGuard puede dejar pasar isSuperAdmin (developer@).
     assertCanManageTools(managerEmail);
     const toolRequest = await this.findById(id, companyId);
-    if (!toolRequest) throw new Error('Solicitud no encontrada');
+    if (!toolRequest) throw new BadRequestException('Solicitud no encontrada');
     // Nadie aprueba su propia herramienta (auditoría 19-12): la de Iván la aprueba Christian.
     if (Number((toolRequest as any).usuarioId) === Number(approvedBy) && !isCeoEquivalentEmail(managerEmail)) {
       throw new ForbiddenException('No puedes aprobar tu propia solicitud: la aprueba dirección.');
@@ -822,7 +833,7 @@ export class ToolRequestsService {
     assertCanManageTools(opciones?.managerEmail);
     const request = await this.findById(id, companyId);
     if (!request) {
-      throw new Error('Solicitud no encontrada');
+      throw new BadRequestException('Solicitud no encontrada');
     }
 
     const ahora = new Date();
@@ -843,7 +854,7 @@ export class ToolRequestsService {
         });
 
         if (!inventoryItem || inventoryItem.status !== 'AVAILABLE') {
-          throw new Error('La herramienta ya no está disponible para entrega');
+          throw new BadRequestException('La herramienta ya no está disponible para entrega');
         }
       }
 
@@ -882,7 +893,7 @@ export class ToolRequestsService {
           data: { status: 'ASSIGNED' },
         });
         if (asignada.count === 0) {
-          throw new Error('La herramienta ya no está disponible para entrega');
+          throw new BadRequestException('La herramienta ya no está disponible para entrega');
         }
       }
 
@@ -904,7 +915,7 @@ export class ToolRequestsService {
   ) {
     const request = await this.findById(id, companyId);
     if (!request) {
-      throw new Error('Solicitud no encontrada');
+      throw new BadRequestException('Solicitud no encontrada');
     }
     // Doble toque o dos ventanillas: lo recibido no se recibe otra vez (pisaría fecha y evidencia).
     if (request.status === 'RETURNED' || request.status === 'DAMAGED') {
@@ -1338,7 +1349,7 @@ export class ToolRequestsService {
     const q = (search || '').trim();
     if (!q) return [];
 
-    return (this.prisma as any).toolInventoryItem.findMany({
+    const opciones = await (this.prisma as any).toolInventoryItem.findMany({
       where: mergeCompanyWhere(
         {
           status: 'AVAILABLE',
@@ -1366,6 +1377,20 @@ export class ToolRequestsService {
       take: 15,
       orderBy: [{ toolName: 'asc' }, { model: 'asc' }],
     });
+    if (!opciones.length) return opciones;
+
+    // Está en almacén, pero alguien ya la pidió: `createRequest` rechaza otra solicitud, así que se avisa desde la
+    // búsqueda y no después de llenar el formulario entero.
+    const pedidas = await this.prisma.toolRequest.findMany({
+      where: {
+        inventoryItemId: { in: opciones.map((o: { id: number }) => o.id) },
+        status: { in: ['PENDING', 'APPROVED', 'IN_USE'] },
+        ...companyWhere(tenantId),
+      },
+      select: { inventoryItemId: true },
+    });
+    const conSolicitud = new Set(pedidas.map((r) => r.inventoryItemId));
+    return opciones.map((o: { id: number }) => ({ ...o, yaPedida: conSolicitud.has(o.id) }));
   }
 
   async createInventoryItem(data: CreateInventoryItemDto, currentUserId: number, companyId?: number | null) {
@@ -1558,6 +1583,10 @@ export class ToolRequestsService {
     });
     const roleKey = String(dbUser?.roleKey || '').toLowerCase();
 
+    // Quien administra las herramientas de la empresa ve el kit de todos, sea cual sea su puesto: el
+    // encargado es ingeniero de campo y antes solo le salían «los que dependen de él», o sea nadie.
+    if (canManageTools(currentUser.email)) return { email: { notIn: this.superAdminEmails } };
+
     if (BROAD_KIT_ASSIGN_SCOPE.has(roleKey)) {
       return {
         roleKey: { in: [...FIELD_KIT_ROLE_KEYS] },
@@ -1662,7 +1691,7 @@ export class ToolRequestsService {
     });
     assertCompanyAccess(inventoryItem, tenantId, 'Herramienta de inventario');
     if (inventoryItem.status !== 'AVAILABLE') {
-      throw new Error('La herramienta seleccionada no está disponible para asignación');
+      throw new BadRequestException('La herramienta seleccionada no está disponible para asignación');
     }
 
     const activeAssignment = await (this.prisma as any).toolKitAssignment.findFirst({
@@ -1675,7 +1704,7 @@ export class ToolRequestsService {
     });
 
     if (activeAssignment) {
-      throw new Error('La herramienta ya está asignada a otro usuario');
+      throw new BadRequestException('La herramienta ya está asignada a otro usuario');
     }
 
     const isSuperAdmin = await this.isSuperAdminByEmail(currentUser.id, currentUser);
@@ -1684,7 +1713,7 @@ export class ToolRequestsService {
     );
 
     if (!canAssign) {
-      throw new Error('No tienes permisos para asignar herramientas');
+      throw new BadRequestException('No tienes permisos para asignar herramientas');
     }
 
     const destinatario = await (this.prisma as any).user.findUnique({
@@ -1692,7 +1721,7 @@ export class ToolRequestsService {
       select: { isActive: true },
     });
     if (destinatario && destinatario.isActive === false) {
-      throw new Error('Esa persona está desactivada; no se le pueden asignar herramientas');
+      throw new BadRequestException('Esa persona está desactivada; no se le pueden asignar herramientas');
     }
 
     if (!isSuperAdmin) {
@@ -1714,7 +1743,8 @@ export class ToolRequestsService {
       const targetRoleKey = String(target?.roleKey || '').toLowerCase();
 
       const isFieldEngineer = FIELD_KIT_ROLE_KEYS.includes(targetRoleKey as typeof FIELD_KIT_ROLE_KEYS[number]);
-      const hasBroadScope = BROAD_KIT_ASSIGN_SCOPE.has(assignerRoleKey);
+      // El encargado de herramientas le asigna kit a cualquier ingeniero de campo, no solo a los que dependen de él.
+      const hasBroadScope = BROAD_KIT_ASSIGN_SCOPE.has(assignerRoleKey) || canManageTools(currentUser.email);
       const isDirectReport = target?.managerId === currentUser.id;
 
       if (
@@ -1723,7 +1753,7 @@ export class ToolRequestsService {
         !isFieldEngineer ||
         (!hasBroadScope && !isDirectReport)
       ) {
-        throw new Error('Solo puedes asignar kits a ingenieros de campo bajo tu coordinación');
+        throw new BadRequestException('Solo puedes asignar kits a ingenieros de campo bajo tu coordinación');
       }
     }
 
@@ -2003,14 +2033,14 @@ export class ToolRequestsService {
     const isOwner = assignment.userId === currentUser.id;
 
     if (!isOwner && !isAdmin && !isSuperAdmin) {
-      throw new Error('No tienes permisos para reportar este evento');
+      throw new BadRequestException('No tienes permisos para reportar este evento');
     }
 
     if (isAdmin && !isSuperAdmin) {
       const targetEmail = String(assignment.user?.email || '').toLowerCase();
       const isSelfTarget = assignment.userId === currentUser.id;
       if (!isSelfTarget && (assignment.user?.role?.accesoConsoleAdmin || this.superAdminEmails.includes(targetEmail))) {
-        throw new Error('Como admin solo puedes gestionar herramientas de usuarios normales');
+        throw new BadRequestException('Como admin solo puedes gestionar herramientas de usuarios normales');
       }
     }
 
@@ -2035,7 +2065,7 @@ export class ToolRequestsService {
     const isAdmin = hasToolsManageAccess(currentUser.email, currentUser.permissions);
 
     if (!isSuperAdmin && !isAdmin) {
-      throw new Error('No tienes permisos para resolver incidentes de kit');
+      throw new BadRequestException('No tienes permisos para resolver incidentes de kit');
     }
 
     const event = await (this.prisma as any).toolKitEvent.findFirst({
@@ -2068,7 +2098,7 @@ export class ToolRequestsService {
     assertCompanyAccess(event?.assignment, tenantId, 'Incidente de kit');
 
     if (event.resolution !== 'PENDING') {
-      throw new Error('Este incidente ya fue resuelto');
+      throw new BadRequestException('Este incidente ya fue resuelto');
     }
 
     if (!isSuperAdmin) {
@@ -2078,7 +2108,7 @@ export class ToolRequestsService {
         !isSelfTarget &&
         (event.assignment.user?.role?.accesoConsoleAdmin || this.superAdminEmails.includes(targetEmail))
       ) {
-        throw new Error('Como admin solo puedes gestionar kits de usuarios normales');
+        throw new BadRequestException('Como admin solo puedes gestionar kits de usuarios normales');
       }
     }
 
@@ -2103,7 +2133,7 @@ export class ToolRequestsService {
       if (data.resolution === 'USER_MISUSE') {
         const fineAmount = Number(data.fineAmount || 0);
         if (fineAmount <= 0) {
-          throw new Error('Debes indicar un monto válido para multa por mal uso');
+          throw new BadRequestException('Debes indicar un monto válido para multa por mal uso');
         }
 
         const fine = await tx.fine.create({
@@ -2127,7 +2157,7 @@ export class ToolRequestsService {
           where: { id: replacementItemId, ...companyWhere(tenantId) },
         });
         if (!replacement || replacement.status !== 'AVAILABLE') {
-          throw new Error('La herramienta de reemplazo no está disponible');
+          throw new BadRequestException('La herramienta de reemplazo no está disponible');
         }
 
         await tx.toolKitAssignment.update({
@@ -2189,11 +2219,19 @@ export class ToolRequestsService {
     const toolRequest = await this.findById(data.toolRequestId, companyId);
 
     if (!toolRequest || toolRequest.usuarioId !== usuarioId) {
-      throw new Error('No tienes permiso para renovar esta solicitud');
+      throw new BadRequestException('No tienes permiso para renovar esta solicitud');
     }
 
+    if (toolRequest.status !== 'IN_USE') {
+      throw new BadRequestException('Solo se pide más tiempo de una herramienta que ya traes');
+    }
     // El día pedido, a mediodía de México (ver `plazo-prestamo.ts`).
     const newReturnDate = nuevaDevolucion(data.newReturnDate);
+    const pendiente = await this.prisma.toolRenewal.findFirst({
+      where: { toolRequestId: data.toolRequestId, status: 'PENDING' },
+      select: { id: true },
+    });
+    if (pendiente) throw new BadRequestException('Ya pediste más tiempo; falta que te lo aprueben');
 
     const renewal = await this.prisma.toolRenewal.create({
       data: {
@@ -2412,9 +2450,119 @@ export class ToolRequestsService {
     return updated;
   }
 
+  /**
+   * «Otra fecha» y «Renovar»: quien administra mueve el día de devolución sin esperar a que se lo pidan.
+   * En una solicitud por aprobar solo corrige el plazo; en una herramienta que ya anda fuera cuenta como
+   * renovación y queda en el historial. A la persona se le avisa el día nuevo.
+   */
+  async moverDevolucion(
+    id: number,
+    dia: unknown,
+    quien: { id: number; email?: string | null },
+    companyId?: number | null,
+    ahora: Date = new Date(),
+  ) {
+    const tenantId = requireCompanyId(companyId);
+    assertCanManageTools(quien.email);
+    const prestamo = await this.prisma.toolRequest.findFirst({
+      where: { id, ...companyWhere(tenantId) },
+      select: { id: true, usuarioId: true, toolName: true, status: true, startDate: true, expectedReturnDate: true },
+    });
+    if (!prestamo) throw new NotFoundException('Ese préstamo ya no existe');
+    if (!['PENDING', 'APPROVED', 'IN_USE'].includes(prestamo.status)) {
+      throw new BadRequestException('Ese préstamo ya se cerró; no se le puede mover la fecha');
+    }
+    if (prestamo.usuarioId === quien.id && !isCeoEquivalentEmail(quien.email)) {
+      throw new ForbiddenException('No puedes mover la fecha de tu propia herramienta: lo hace dirección.');
+    }
+    const nueva = nuevaDevolucion(dia);
+    if (prestamoVencido(nueva, ahora)) throw new BadRequestException('Elige hoy o un día que venga');
+    if (nueva.getTime() < prestamo.startDate.getTime() && diaDePrestamo(nueva) !== diaDePrestamo(prestamo.startDate)) {
+      throw new BadRequestException('La devolución no puede ser antes del día en que empieza el préstamo');
+    }
+    const enUso = prestamo.status === 'IN_USE';
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.toolRequest.update({
+        where: { id },
+        data: {
+          expectedReturnDate: nueva,
+          ...(enUso ? { renewalCount: { increment: 1 }, notificationSent: false } : {}),
+        },
+      });
+      if (!enUso) return;
+      // Si la persona ya había pedido más tiempo, queda contestado con esta fecha.
+      const contestadas = await tx.toolRenewal.updateMany({
+        where: { toolRequestId: id, status: 'PENDING' },
+        data: { status: 'APPROVED', approvalDate: ahora, approvedBy: quien.id, newReturnDate: nueva },
+      });
+      if (contestadas.count > 0) return;
+      await tx.toolRenewal.create({
+        data: {
+          toolRequestId: id,
+          previousReturnDate: prestamo.expectedReturnDate,
+          newReturnDate: nueva,
+          renewalReason: 'La movió quien administra herramientas',
+          status: 'APPROVED',
+          approvalDate: ahora,
+          approvedBy: quien.id,
+          companyId: tenantId,
+        },
+      });
+    });
+    await this.createNotification(
+      id,
+      prestamo.usuarioId,
+      'TOOL_RENEWAL_APPROVED',
+      `La herramienta «${prestamo.toolName}» ahora se devuelve el ${textoDiaDePrestamo(nueva)}.`,
+    );
+    return { id, vuelve: diaDePrestamo(nueva) };
+  }
+
+  /** «Avisarle»: recordatorio a mano a quien trae la herramienta. No repite en la misma hora. */
+  async recordarDevolucion(id: number, quien: { email?: string | null }, companyId?: number | null, ahora: Date = new Date()) {
+    const tenantId = requireCompanyId(companyId);
+    assertCanManageTools(quien.email);
+    const prestamo = await this.prisma.toolRequest.findFirst({
+      where: { id, status: 'IN_USE', ...companyWhere(tenantId) },
+      select: { usuarioId: true, toolName: true, expectedReturnDate: true, usuario: { select: { nombre: true } } },
+    });
+    if (!prestamo) throw new NotFoundException('Esa herramienta ya no está prestada');
+    const reciente = await this.prisma.toolRequestNotification.findFirst({
+      where: { toolRequestId: id, type: 'TOOL_EXPIRATION_DUE', sentAt: { gte: new Date(ahora.getTime() - 3_600_000) } },
+      select: { id: true },
+    });
+    if (reciente) throw new BadRequestException('Ya se le avisó hace menos de una hora');
+    const dia = textoDiaDePrestamo(prestamo.expectedReturnDate);
+    await this.createNotification(
+      id,
+      prestamo.usuarioId,
+      'TOOL_EXPIRATION_DUE',
+      prestamoVencido(prestamo.expectedReturnDate, ahora)
+        ? `La herramienta «${prestamo.toolName}» debía regresar el ${dia}. Devuélvela o pide más plazo.`
+        : `Te recuerdan que la herramienta «${prestamo.toolName}» se devuelve el ${dia}.`,
+    );
+    return { ok: true, avisado: prestamo.usuario?.nombre ?? null };
+  }
+
+  /** A quién se le puede asignar kit: el personal de campo, que es lo que `assignKitItem` acepta. */
+  async personasParaKit(companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    return this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        roleKey: { in: [...FIELD_KIT_ROLE_KEYS] },
+        email: { notIn: this.superAdminEmails },
+        companyMemberships: { some: { companyId: tenantId } },
+      },
+      select: { id: true, nombre: true, email: true, avatarUrl: true, puesto: true },
+      orderBy: { nombre: 'asc' },
+    });
+  }
+
   // Notificaciones
-  async createNotification(toolRequestId: number, usuarioId: number, type: string, message: string) {
-    return this.prisma.toolRequestNotification.create({
+  async createNotification(toolRequestId: number, usuarioId: number, type: AvisoDePrestamo, message: string) {
+    const guardado = await this.prisma.toolRequestNotification.create({
       data: {
         toolRequestId,
         usuarioId,
@@ -2422,6 +2570,15 @@ export class ToolRequestsService {
         message,
       },
     });
+    // La campana y el teléfono leen de los avisos generales, no de esta tabla.
+    await this.notificationHierarchy.notifyToolHolder({
+      userId: usuarioId,
+      toolRequestId,
+      type,
+      title: TITULO_AVISO_PRESTAMO[type],
+      message,
+    });
+    return guardado;
   }
 
   async getUserNotifications(usuarioId: number) {

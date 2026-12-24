@@ -115,6 +115,10 @@ export type AsignacionActiva = {
   combustibleInicioPct: number | null;
   requiereSalida: boolean;
   requiereDevolucion: boolean;
+  /** A qué trabajo se carga el viaje. */
+  actividad?: { id: number; folio: string | null; titulo: string | null; proyecto: string | null } | null;
+  /** Ya pidió más tiempo y espera respuesta. */
+  extension?: { hasta: string } | null;
 };
 
 export type SolicitudResumen = {
@@ -125,12 +129,31 @@ export type SolicitudResumen = {
   entregaEstatus: string;
   fechaInicioSolicitada: string | null;
   fechaFinSolicitada: string | null;
+  motivo?: string | null;
+  /** De quién espera firma, mientras siga pendiente. */
+  espera?: string | null;
+  /** Lo que escribió quien la rechazó o la canceló. */
+  respuesta?: string | null;
+  puedeCancelar?: boolean;
+};
+
+/** Una unidad para pedir con fecha: si anda afuera y hasta cuándo, sin decir con quién. */
+export type VehiculoPedible = {
+  id: number;
+  nombre: string;
+  placas: string | null;
+  disponible: boolean;
+  enRevision: boolean;
+  ocupadoHasta: string | null;
+  apartadoDesde: string | null;
 };
 
 export type MisVehiculos = {
   activa: AsignacionActiva | null;
   solicitudes: SolicitudResumen[];
   disponibles: VehiculoFlota[];
+  /** Todas las activas; una API vieja no la manda y se pide solo entre las disponibles. */
+  flotilla: VehiculoPedible[];
 };
 
 export type DetalleVehiculo = {
@@ -180,9 +203,12 @@ export type EstadoGps = {
 };
 
 export type SolicitudVehiculoBody = {
-  actividadId: number;
   vehicleId: number;
-  motivoUso: string;
+  actividadId?: number | null;
+  destino?: "PROYECTO" | "SERVICIO" | "OPERATIVO";
+  proyectoId?: number | null;
+  servicioClienteId?: number | null;
+  motivoUso?: string | null;
   fechaInicioSolicitada: string;
   fechaFinSolicitada: string;
 };
@@ -202,10 +228,14 @@ export async function obtenerVehiculo(token: string, id: number | string): Promi
 
 export async function misVehiculos(token: string): Promise<MisVehiculos> {
   const data = await erpFetch<Partial<MisVehiculos>>("vehicles/mis-vehiculos", token);
+  const disponibles = data?.disponibles ?? [];
   return {
     activa: data?.activa ?? null,
     solicitudes: data?.solicitudes ?? [],
-    disponibles: data?.disponibles ?? [],
+    disponibles,
+    flotilla:
+      data?.flotilla ??
+      disponibles.map((v) => ({ id: v.id, nombre: v.nombre, placas: v.placas, disponible: true, enRevision: false, ocupadoHasta: null, apartadoDesde: null })),
   };
 }
 
@@ -248,6 +278,11 @@ export async function estadoGps(token: string): Promise<EstadoGps> {
 
 export async function solicitarVehiculo(token: string, body: SolicitudVehiculoBody): Promise<void> {
   await erpFetch("vehicles", token, { method: "POST", body: JSON.stringify(body) });
+}
+
+/** Retira una solicitud propia que nadie ha firmado. */
+export async function cancelarSolicitudVehiculo(token: string, id: number, motivo?: string): Promise<void> {
+  await erpFetch(`vehicles/${id}/cancelar`, token, { method: "POST", body: JSON.stringify({ motivo }) });
 }
 
 export type AltaVehiculoBody = {

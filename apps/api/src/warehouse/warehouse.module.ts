@@ -10,6 +10,7 @@ import { ReabastecimientoService } from './reabastecimiento.service.js';
 import { ReabastecimientoCronService } from './reabastecimiento-cron.service.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { CodigosBarrasService } from './codigos-barras.service.js';
+import { ResumenAlmacenService } from './resumen-almacen.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, NotificationsModule, AccountingModule, CatalogModule],
@@ -19,6 +20,7 @@ import { CodigosBarrasService } from './codigos-barras.service.js';
     ReabastecimientoService,
     ReabastecimientoCronService,
     CodigosBarrasService,
+    ResumenAlmacenService,
   ],
   exports: [WarehouseService, ReabastecimientoService],
 })

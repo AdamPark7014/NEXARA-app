@@ -19,6 +19,7 @@ import {
   type Column,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { permisosDeAlmacen } from "@/lib/almacen-access";
 import { toast } from "@/components/Toast";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import {
@@ -66,6 +67,7 @@ function cobertura(dias: number | null): { tono: TonoCobertura; texto: string } 
 export default function ReabastecimientoPanel() {
   const { user } = useUser();
   const token = user?.token ?? "";
+  const puedeRecalcular = permisosDeAlmacen(user).mover;
 
   const [filas, setFilas] = useState<RenglonReabastecimiento[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -276,15 +278,17 @@ export default function ReabastecimientoPanel() {
                 checked={todos}
                 onChange={(e) => setTodos(e.target.checked)}
               />
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart={<RefreshOutlinedIcon />}
-                onClick={() => void recalcular()}
-                loading={recalculando}
-              >
-                Recalcular
-              </Button>
+              {puedeRecalcular ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  iconStart={<RefreshOutlinedIcon />}
+                  onClick={() => void recalcular()}
+                  loading={recalculando}
+                >
+                  Recalcular
+                </Button>
+              ) : null}
               <InfoBreve etiqueta="Cómo se calcula el reabastecimiento" texto={INFO} />
             </>
           }
