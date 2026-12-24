@@ -27,6 +27,8 @@ describe('canOpenPage · guardas de ruta por rol', () => {
       expect(canOpenPage(role, '/erp/recibos-nomina/12'), `${role} detalle`).toBe(true);
     }
     expect(canOpenPage(ROLES.CLIENTE, '/erp/recibos-nomina')).toBe(false);
+    for (const role of internos) expect(canOpenPage(role, '/erp/ausencias'), `${role} vacaciones y permisos`).toBe(true);
+    expect(canOpenPage(ROLES.CLIENTE, '/erp/ausencias')).toBe(false);
     expect(canOpenPage(ROLES.CLIENTE, '/erp/recibos-nomina/12')).toBe(false);
   });
 

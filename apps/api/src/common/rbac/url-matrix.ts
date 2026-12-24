@@ -537,6 +537,10 @@ export const OPS_OPERATIONAL_PROJECTS_URL_RULES: UrlRule[] = [
 
 /** APIs de sesión propias — todo rol autenticado (deny-by-default no las bloquea). */
 export const SHARED_SESSION_URL_RULES: UrlRule[] = [
+  // Vacaciones y permisos (24-12-2026): cada quien pide y ve los suyos; asignar, quitar y decidir los de otros lo
+  // revisa `AusenciasService` (dirección y RH). `StaffOnlyGuard` deja fuera al portal del cliente.
+  { path: '/erp/ausencias', scope: 'read' },
+  { path: '/api/ausencias/**', methods: ['GET', 'POST'], scope: 'write' },
   // Mis recibos de nómina (docs/RECIBOS-NOMINA.md): cada quien ve y firma los suyos; dirección y contabilidad con
   // montos abren los ajenos. Lo decide `RecibosNominaService`, no la matriz.
   { path: '/erp/recibos-nomina', scope: 'read' },

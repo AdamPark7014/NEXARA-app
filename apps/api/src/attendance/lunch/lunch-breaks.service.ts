@@ -10,7 +10,8 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service.js';
 import { CreateLunchBreakDto, RevisarComidaDto, UpdateLunchBreakDto, type FotoDeComida } from './dto/lunch-break.dto.js';
 import { companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
-import { parseWorkDate, workDateColumn, workDayAtClock } from '../../common/time/workday.js';
+import { parseWorkDate, workDateColumn, workDateKey, workDayAtClock } from '../../common/time/workday.js';
+import { claveCitado, horarioCitado, leerCitados } from '../horario/citados.js';
 import { NON_EMPLOYEE_EMAILS, sinChecador } from '../../common/platform-accounts.js';
 import { horaAviso } from '../../notifications/notification-push-meta.js';
 import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
@@ -121,7 +122,11 @@ export class LunchBreaksService {
       tipoContrato: u.tipoContrato,
     });
     const jornadaEmpresa = (await this.parametros?.jornadaDeUsuario(userId).catch(() => null)) ?? null;
-    return ventanaDeComida(horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa));
+    const base = horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa);
+    // A quien se citó a otra hora hoy, su comida se mide contra esa hora.
+    const hoy = workDateKey(new Date());
+    const citado = (await leerCitados(this.prisma, 'todas', [userId], hoy, hoy)).get(claveCitado(userId, hoy));
+    return ventanaDeComida(citado ? { ...base, ...horarioCitado(base, citado) } : base);
   }
 
   /** Instante del día de `ref` a un minuto del día. */

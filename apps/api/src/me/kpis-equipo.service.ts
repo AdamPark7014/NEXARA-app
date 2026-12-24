@@ -15,6 +15,7 @@ import { limiteDeEntrega } from '../activities/semaforo-actividad.js';
 import { claveDeTipo, claveDeTipoNuevo, mediana, MUESTRAS_MINIMAS } from '../ai/complejidad/tiempos-tipicos.js';
 import { leerFestivos } from '../festivos/festivos-datos.js';
 import { comoLeToca } from '../festivos/festivos-reglas.js';
+import { claveCitado, horarioCitado, leerCitados } from '../attendance/horario/citados.js';
 import {
   calculaKpisPersona,
   calificacionCalibrada,
@@ -42,6 +43,7 @@ import {
   type DiaKpi,
   type EntregaDelRango,
   type EntregaKpi,
+  type EntradaKpiPersona,
   type EstadoExtra,
   type FestivoKpi,
   type HorarioKpi,
@@ -197,6 +199,8 @@ type DatosPersona = {
   /** Festivos entre semana del rango y cómo le tocan. */
   festivos: Record<string, FestivoKpi>;
   aprobacionesExtra: AprobacionExtra[];
+  /** Horario puesto a mano o con permiso por horas, por día. */
+  citados?: NonNullable<EntradaKpiPersona['citados']>;
   entregas: EntregaKpi[];
   /** Sus calificaciones del rango, calibradas por revisor (Calidad v2). */
   calificacion: { n: number; pct: number | null };
@@ -327,6 +331,7 @@ export class KpisEquipoService {
         justificadas: d.justificadas.map((j) => j.fecha),
         festivos: d.festivos,
         aprobacionesExtra: d.aprobacionesExtra,
+        citados: d.citados,
         entregas: d.entregas,
         fechaIngreso: d.fechaIngreso,
       });
@@ -466,6 +471,7 @@ export class KpisEquipoService {
       justificadas: d.justificadas.map((j) => j.fecha),
       festivos: d.festivos,
       aprobacionesExtra: d.aprobacionesExtra,
+      citados: d.citados,
       entregas: d.entregas,
       fechaIngreso: d.fechaIngreso,
       detalle: true,
@@ -524,6 +530,7 @@ export class KpisEquipoService {
         justificadas: d.justificadas.map((j) => j.fecha),
         festivos: d.festivos,
         aprobacionesExtra: d.aprobacionesExtra,
+        citados: d.citados,
         entregas: d.entregas,
         fechaIngreso: d.fechaIngreso,
       });
@@ -565,6 +572,7 @@ export class KpisEquipoService {
         actividades: d.actividades,
         justificadas: d.justificadas.map((j) => j.fecha),
         festivos: d.festivos,
+        citados: d.citados,
         entregas: d.entregas,
         fechaIngreso: d.fechaIngreso,
         detalle: true,
@@ -697,12 +705,22 @@ export class KpisEquipoService {
     // Horario propio y decisiones de horas extra. Van aparte del `Promise.all` de arriba
     // porque son tablas nuevas: un cliente Prisma sin ellas (pruebas con mock) no debe
     // tumbar el tablero entero, solo quedarse sin ese dato.
-    const [horarios, aprobaciones, festivos] = await Promise.all([
+    const [horarios, aprobaciones, festivos, citados] = await Promise.all([
       this.leerHorarios(userIds, companyId),
       this.leerAprobacionesExtra(userIds, rango, companyId),
       // En fin de semana el festivo no cambia nada aquí: ya no es laborable.
       leerFestivos(this.prisma, companyId, rango.desde, rango.hasta).then((l) => l.filter((f) => !f.finDeSemana)),
+      leerCitados(this.prisma, companyId, userIds, rango.desde, rango.hasta),
     ]);
+    const fechasDelRango = diasDelRango(rango.desde, rango.hasta);
+    const citadosDe = (userId: number, base: HorarioKpi) => {
+      const out: NonNullable<EntradaKpiPersona['citados']> = {};
+      for (const fecha of fechasDelRango) {
+        const c = citados.get(claveCitado(userId, fecha));
+        if (c) out[fecha] = { ...horarioCitado(base, c), graciaMin: c.graciaMin, programado: c.programado };
+      }
+      return out;
+    };
 
     // Sesiones de trabajo que tocan la ventana. Una actividad iniciada hace semanas no aparece
     // por su `inicioRealAt`, pero sí por la sesión que tuvo esta semana.
@@ -776,9 +794,11 @@ export class KpisEquipoService {
         orgRoleKey: u.role?.orgRoleKey ?? null,
         tipoContrato: u.tipoContrato,
       });
+      const horario = horarioDePersona(plantilla, horarios.get(u.id) ?? null, jornadaEmpresa);
       out.set(u.id, {
         // Sin fila propia esto devuelve exactamente la plantilla de siempre.
-        horario: horarioDePersona(plantilla, horarios.get(u.id) ?? null, jornadaEmpresa),
+        horario,
+        citados: citadosDe(u.id, horario),
         fechaIngreso: u.fechaIngreso ?? null,
         checadas: [],
         comidas: [],
@@ -1116,6 +1136,8 @@ export class KpisEquipoService {
         where: {
           userId: { in: userIds },
           status: 'APPROVED',
+          // Un permiso por horas no quita el día: solo mueve su entrada o su salida (`leerCitados`).
+          horaDesde: null,
           startDate: { lte: workDateColumn(parseWorkDate(rango.hasta)) },
           endDate: { gte: workDateColumn(parseWorkDate(rango.desde)) },
           ...companyWhere(companyId),

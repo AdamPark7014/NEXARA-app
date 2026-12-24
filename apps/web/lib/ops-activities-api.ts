@@ -472,7 +472,7 @@ export type AssignableUserOption = {
   email?: string;
   roleKey?: string | null;
   role?: { nombre: string };
-  /** `HH:MM` de su entrada (10:00 la oficina, 08:00 la cuadrilla); null = sin horario. */
+  /** `HH:MM` de su entrada (10:00 salvo que tenga otra); null = sin horario. */
   horaEntrada?: string | null;
 };
 

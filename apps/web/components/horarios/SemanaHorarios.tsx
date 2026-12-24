@@ -6,8 +6,10 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Alert, Button, EmptyState, FilterChip, FilterChips, SearchInput, SkeletonRows } from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
 import {
+  ausenciaEnPalabras,
   diaCorto,
   diaLargo,
+  faltaTodoElDia,
   formatearRangoHorario,
   hoyMx,
   lunesDe,
@@ -24,9 +26,12 @@ import s from "./horarios.module.css";
 
 type Abierto = { userIds: number[]; fechas: string[] };
 
-const tipoDe = (d: DiaHorario) => (!d.programado ? undefined : d.horario.cruzaMedianoche ? "noche" : "programado");
+const tipoDe = (d: DiaHorario) => (faltaTodoElDia(d) ? "ausencia" : !d.programado ? undefined : d.horario.cruzaMedianoche ? "noche" : "programado");
+/** Lo que explica el día: el permiso por horas o el motivo del horario puesto. */
+const notaDe = (d: DiaHorario) =>
+  faltaTodoElDia(d) ? null : (ausenciaEnPalabras(d) ?? (d.programado ? (d.horario.motivo ?? null) : null));
 const textoDe = (d: DiaHorario) =>
-  d.trabaja ? formatearRangoHorario(d.horario.horaEntrada, d.horario.horaSalida) : "Descansa";
+  faltaTodoElDia(d) ? d.ausencia!.etiqueta : d.trabaja ? formatearRangoHorario(d.horario.horaEntrada, d.horario.horaSalida) : "Descansa";
 
 /** La semana del equipo: a qué hora entra y sale cada persona, día por día. */
 export default function SemanaHorarios({ token }: { token: string }) {
@@ -72,12 +77,12 @@ export default function SemanaHorarios({ token }: { token: string }) {
   const tope = vigente?.topeExtraSemanaMin ?? 540;
 
   const celda = (p: PersonaSemana, d: DiaHorario, conDia = false) => {
-    const etiqueta = `${p.nombre}, ${diaLargo(d.fecha)}: ${textoDe(d)}${d.programado && d.horario.motivo ? `, ${d.horario.motivo}` : ""}`;
+    const etiqueta = `${p.nombre}, ${diaLargo(d.fecha)}: ${textoDe(d)}${notaDe(d) ? `, ${notaDe(d)}` : ""}`;
     const dentro = (
       <>
         {conDia ? `${diaCorto(d.fecha)} · ` : ""}
         {textoDe(d)}
-        {d.programado && d.horario.motivo ? <small>{d.horario.motivo}</small> : null}
+        {notaDe(d) ? <small>{notaDe(d)}</small> : null}
       </>
     );
     return p.puedeProgramar && d.fecha >= hoy ? (
@@ -85,14 +90,14 @@ export default function SemanaHorarios({ token }: { token: string }) {
         type="button"
         className={s.dia}
         data-tipo={tipoDe(d)}
-        aria-label={conDia ? `${diaCorto(d.fecha)} · ${textoDe(d)}${d.programado && d.horario.motivo ? ` ${d.horario.motivo}` : ""}. ${p.nombre}. Cambiar` : `${etiqueta}. Cambiar`}
-        title={d.horario.motivo ?? undefined}
+        aria-label={conDia ? `${diaCorto(d.fecha)} · ${textoDe(d)}${notaDe(d) ? ` ${notaDe(d)}` : ""}. ${p.nombre}. Cambiar` : `${etiqueta}. Cambiar`}
+        title={notaDe(d) ?? undefined}
         onClick={() => setAbierto({ userIds: [p.id], fechas: [d.fecha] })}
       >
         {dentro}
       </button>
     ) : (
-      <span className={s.dia} data-tipo={tipoDe(d)} title={d.horario.motivo ?? undefined}>
+      <span className={s.dia} data-tipo={tipoDe(d)} title={notaDe(d) ?? undefined}>
         {dentro}
       </span>
     );
@@ -218,6 +223,10 @@ export default function SemanaHorarios({ token }: { token: string }) {
               <span>
                 <i className={s.muestra} data-tipo="noche" />
                 Turno de noche
+              </span>
+              <span>
+                <i className={s.muestra} data-tipo="ausencia" />
+                Vacaciones o permiso
               </span>
               {puede ? <span>Toca un día para cambiarlo</span> : null}
             </div>

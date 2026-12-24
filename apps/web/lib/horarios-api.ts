@@ -19,6 +19,8 @@ export type DiaHorario = {
   trabaja: boolean;
   esDescansoHabitual: boolean;
   extraMin: number;
+  /** Vacaciones o permiso autorizado de ese día. Sin horas = día completo. Opcional: un API anterior no lo manda. */
+  ausencia?: { etiqueta: string; horaDesde: string | null; horaHasta: string | null } | null;
 };
 
 export type PersonaSemana = {
@@ -72,6 +74,15 @@ export function minutosAHorasTexto(minutos: number): string {
   const m = n % 60;
   if (!h) return `${m} min`;
   return m ? `${h} h ${m}` : `${h} h`;
+}
+
+/** Ausencia de día completo: ese día no se le espera. */
+export const faltaTodoElDia = (d: Pick<DiaHorario, "ausencia">) => Boolean(d.ausencia && !d.ausencia.horaDesde);
+
+/** «Vacaciones» · «Permiso con goce de 16:00 a 18:00» */
+export function ausenciaEnPalabras(d: Pick<DiaHorario, "ausencia">): string | null {
+  if (!d.ausencia) return null;
+  return d.ausencia.horaDesde ? `${d.ausencia.etiqueta} de ${d.ausencia.horaDesde} a ${d.ausencia.horaHasta}` : d.ausencia.etiqueta;
 }
 
 const enUtc = (f: string) => new Date(`${f}T12:00:00Z`);

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ChatService } from '../../chat/chat.service.js';
+import { ETIQUETA_AUSENCIA } from '../../hr/ausencias/ausencias-reglas.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { parseWorkDate, workDateColumn, workDateKey } from '../../common/time/workday.js';
 import { sinChecador } from '../../common/platform-accounts.js';
@@ -180,6 +181,7 @@ export class HorarioService {
         })
       : [];
     const jornada = new Map(jornadas.map((x) => [x.userId, x]));
+    const ausencias = await this.ausenciasDe(tenantId, ids, fechas[0], fechas[fechas.length - 1]);
     const params = (await this.parametros(tenantId, fechas[0])).vigente;
     const rangoNormal = { inicio: params.rangoNormalInicio, fin: params.rangoNormalFin };
 
@@ -193,6 +195,7 @@ export class HorarioService {
           const d = this.diaDe(fecha, porDia.get(`${p.id}:${fecha}`) ?? null, porPersona.get(p.id) ?? null);
           return {
             ...d,
+            ausencia: ausencias.get(`${p.id}:${fecha}`) ?? null,
             extraMin: d.trabaja ? extraPrevista(d.horario.horaEntrada, d.horario.horaSalida, d.esDescansoHabitual, rangoNormal) : 0,
           };
         });
@@ -217,6 +220,7 @@ export class HorarioService {
     const tenantId = requireCompanyId(companyId);
     const fechas = this.rango(q.from, q.to);
     const { porDia, porPersona } = await this.horariosDe(tenantId, [actor.id], fechas[0], fechas[fechas.length - 1]);
+    const ausencias = await this.ausenciasDe(tenantId, [actor.id], fechas[0], fechas[fechas.length - 1]);
     const params = (await this.parametros(tenantId, fechas[0])).vigente;
     const rangoNormal = { inicio: params.rangoNormalInicio, fin: params.rangoNormalFin };
     const dias = fechas.map((fecha) => {
@@ -225,6 +229,7 @@ export class HorarioService {
       const ultimo = Array.isArray(fila?.ajustes) ? (fila.ajustes[fila.ajustes.length - 1] as AjusteHorario | undefined) : undefined;
       return {
         ...d,
+        ausencia: ausencias.get(`${actor.id}:${fecha}`) ?? null,
         extraMin: d.trabaja ? extraPrevista(d.horario.horaEntrada, d.horario.horaSalida, d.esDescansoHabitual, rangoNormal) : 0,
         loPuso: ultimo?.porNombre ?? null,
         ajuste: ultimo?.tipo ?? null,
@@ -236,6 +241,35 @@ export class HorarioService {
       select: { lastEntryAt: true, isOpen: true },
     });
     return { hoy, entradaHoyAt: j?.lastEntryAt ? j.lastEntryAt.toISOString() : null, jornadaAbierta: Boolean(j?.isOpen), dias };
+  }
+
+  /** Vacaciones y permisos aprobados, por persona y día: el calendario de horarios los enseña y no espera a nadie ahí. */
+  private async ausenciasDe(companyId: number, ids: number[], from: string, to: string) {
+    const out = new Map<string, { etiqueta: string; horaDesde: string | null; horaHasta: string | null }>();
+    const filas = await Promise.resolve()
+      .then(() =>
+        this.prisma.leaveRequest.findMany({
+          where: {
+            companyId,
+            userId: { in: ids },
+            status: 'APPROVED',
+            startDate: { lte: workDateColumn(parseWorkDate(to)) },
+            endDate: { gte: workDateColumn(parseWorkDate(from)) },
+          },
+          select: { userId: true, type: true, startDate: true, endDate: true, horaDesde: true, horaHasta: true },
+        }),
+      )
+      .catch(() => []);
+    for (const f of filas ?? []) {
+      const fin = f.endDate.toISOString().slice(0, 10);
+      for (let d = f.startDate.toISOString().slice(0, 10); d <= fin; d = sumaDias(d, 1)) {
+        if (d < from || d > to) continue;
+        const k = `${f.userId}:${d}`;
+        // El de día completo manda sobre uno por horas.
+        if (!out.has(k) || !f.horaDesde) out.set(k, { etiqueta: ETIQUETA_AUSENCIA[f.type], horaDesde: f.horaDesde, horaHasta: f.horaHasta });
+      }
+    }
+    return out;
   }
 
   private rango(from: string, to: string): string[] {

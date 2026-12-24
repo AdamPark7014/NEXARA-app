@@ -226,6 +226,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const asignarParaMi = asignarAlcance === "propio";
   /** «Mis recibos de nómina» vive en el menú de la cuenta, con la cuenta de los que esperan su firma. */
   const puedeRecibos = panel === "erp" && Boolean(user) && canUserAccessPath(user, "/erp/recibos-nomina");
+  const puedeAusencias = panel === "erp" && Boolean(user) && canUserAccessPath(user, "/erp/ausencias");
   const recibosPorFirmar = useRecibosPendientes(user?.token, puedeRecibos);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [serverNav, setServerNav] = useState<MeNavigation | null>(null);
@@ -1181,6 +1182,20 @@ export default function AppShell({ panel, children }: AppShellProps) {
                 </span>
                 {puedePerfiles ? "Perfiles" : "Mi perfil"}
               </Link>
+              {puedeAusencias ? (
+                <Link
+                  href="/erp/ausencias"
+                  role="menuitem"
+                  onClick={() => setUserMenuOpen(false)}
+                  className={styles.userMenuItem}
+                  title="Pide tus días y mira quién descansa"
+                >
+                  <span className={styles.userMenuItemIcon} aria-hidden="true">
+                    <ShellIcon name="calendar" size={18} />
+                  </span>
+                  Vacaciones y permisos
+                </Link>
+              ) : null}
               {puedeRecibos ? (
                 <Link
                   href="/erp/recibos-nomina"
@@ -1557,6 +1572,20 @@ export default function AppShell({ panel, children }: AppShellProps) {
                       </span>
                       {puedePerfiles ? "Perfiles" : "Mi perfil"}
                     </Link>
+                    {puedeAusencias ? (
+                      <Link
+                        href="/erp/ausencias"
+                        role="menuitem"
+                        onClick={() => setCuentaOpen(false)}
+                        className={styles.userMenuItem}
+                        title="Pide tus días y mira quién descansa"
+                      >
+                        <span className={styles.userMenuItemIcon} aria-hidden="true">
+                          <ShellIcon name="calendar" size={18} />
+                        </span>
+                        Vacaciones y permisos
+                      </Link>
+                    ) : null}
                     {puedeRecibos ? (
                       <Link
                         href="/erp/recibos-nomina"
@@ -1973,6 +2002,7 @@ const SLUG_FRASES: Record<string, string> = {
   "cuentas-por-pagar": "Por pagar",
   "cuando-no-este": "Cuando no esté",
   "recibos-nomina": "Mis recibos de nómina",
+  ausencias: "Vacaciones y permisos",
 };
 
 function humanize(slug: string) {

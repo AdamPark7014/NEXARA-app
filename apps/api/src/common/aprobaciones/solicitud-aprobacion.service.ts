@@ -242,9 +242,11 @@ export class SolicitudAprobacionService {
     if (!actual) throw new NotFoundException('No encontramos esa solicitud.');
     const direccion = actor.roleKey === ROLES.CEO || actor.roleKey === ROLES.SUPER_ADMIN;
     const permiso = actual.tipo === 'VACACIONES' || actual.tipo === 'PERMISO';
-    if (!direccion && (!permiso || actual.aprobadorActualId !== actorId)) throw new ForbiddenException('No te corresponde decidir esta solicitud.');
+    // Permisos y vacaciones los administran también los de RH (Adam, 24-12-2026), nunca los propios.
+    const rh = actor.roleKey === ROLES.RH && permiso;
+    if (!direccion && !rh && (!permiso || actual.aprobadorActualId !== actorId)) throw new ForbiddenException('No te corresponde decidir esta solicitud.');
     // Nadie decide lo suyo (auditoría 19-12): ni quien la pidió ni la persona a la que se refiere, salvo dirección.
-    if (!direccion && (actual.userId === actorId || actual.solicitadoPorId === actorId)) {
+    if (!direccion && (actual.userId === actorId || (!rh && actual.solicitadoPorId === actorId))) {
       throw new ForbiddenException('No puedes decidir tu propia solicitud: la decide tu jefe o dirección.');
     }
     if (actual.estado !== 'PENDIENTE') {
@@ -405,6 +407,7 @@ export class SolicitudAprobacionService {
         estado: 'PENDIENTE',
         OR: [
           { aprobadorActualId: actorId },
+          ...(actor.roleKey === ROLES.RH ? [{ tipo: { in: ['VACACIONES', 'PERMISO'] as TipoSolicitudRh[] }, userId: { not: actorId } }] : []),
           ...(esDir
             ? [
                 { aprobadorActualId: null },

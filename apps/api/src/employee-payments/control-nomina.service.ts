@@ -966,6 +966,8 @@ export class ControlNominaService {
             userId: inIds,
             companyId: tenantId,
             status: 'APPROVED',
+            // Un permiso por horas no quita el día: entra como minutos (`leerCitados`).
+            horaDesde: null,
             startDate: { lte: colFin },
             endDate: { gte: colLunes },
           },

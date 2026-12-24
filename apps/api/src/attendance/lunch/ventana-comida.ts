@@ -3,7 +3,7 @@
  *
  * - Oficina (entra a las 10:00 o después, o sin horario propio): fija, de 15:00 a 16:00. Sale en
  *   ese rango y regresa a más tardar a las 16:05.
- * - Quien entra antes de las 10:00 (la cuadrilla de campo, de 08:00 a 17:00): una hora libre entre
+ * - Quien entra antes de las 10:00 (un día programado más temprano): una hora libre entre
  *   su entrada + 5 h y su salida (13:00 a 17:00). Sale cuando quiera dentro de ese rango, con tiempo
  *   para la hora completa, y regresa a más tardar 65 min después de salir, sin pasar de su salida
  *   + 5 min.

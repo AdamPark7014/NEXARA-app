@@ -1397,6 +1397,10 @@ export type DiaKpi = {
   checadaEntradaId: number | null;
   retardo: boolean;
   minutosTarde: number;
+  /** Hora a la que se le citó ese día (la puesta a mano o la de siempre, ya con sus permisos por horas). */
+  citado?: { entrada: string; salida: string | null } | null;
+  /** Minutos que se fue antes de su hora de salida citada, sin permiso. */
+  minutosAntes?: number;
   uniformeOk: boolean | null;
   minutosComida: number;
   minutosLaborados: number;
@@ -1563,6 +1567,8 @@ export type EntradaKpiPersona = {
   justificadas?: string[];
   /** Festivos del rango y cómo le tocan (`festivos/festivos-reglas.ts`), por día. */
   festivos?: Record<string, FestivoKpi>;
+  /** Horario puesto a mano o con permiso por horas, por día (`attendance/horario/citados.ts`). */
+  citados?: Record<string, { entrada: string | null; salida: string | null; graciaMin?: number | null; programado: boolean }>;
   /** Lo que el jefe ya decidió sobre el tiempo extra, por día. */
   aprobacionesExtra?: AprobacionExtra[];
   /** Sus actividades vistas como entregas (límite, cuándo entregó, revisión). */
@@ -1645,7 +1651,7 @@ export function calculaKpisPersona(e: EntradaKpiPersona): {
     anota(dia, x.activityId);
   }
   // «Hoy» solo se da por perdido pasada su hora de salida: antes todavía puede llegar o ponerse a trabajar.
-  const [hhFin, mmFin] = (horaValida(e.horario.salida) ?? FIN_DE_JORNADA_POR_OMISION).split(':').map(Number);
+  const [hhFin, mmFin] = (horaValida(e.citados?.[hoy]?.salida) ?? horaValida(e.horario.salida) ?? FIN_DE_JORNADA_POR_OMISION).split(':').map(Number);
   const hoyTerminado = ahoraMs >= workDayAtClock(e.ahora, hhFin, mmFin, tz).getTime();
   const terminado = (fecha: string) => fecha < hoy || (fecha === hoy && hoyTerminado);
 
@@ -1655,7 +1661,12 @@ export function calculaKpisPersona(e: EntradaKpiPersona): {
     const delDia = (porDia.get(fecha) ?? []).sort((a, b) => a.entrada.getTime() - b.entrada.getTime());
     const festivo = e.festivos?.[fecha] ?? null;
     const laborable = esLaborable(e.horario, fecha, festivo);
-    const horarioHoy = horarioDelDia(e.horario, festivo);
+    const citado = e.citados?.[fecha] ?? null;
+    // Lo que alguien puso para ese día manda sobre el horario de siempre y sobre el del festivo.
+    const base = horarioDelDia(e.horario, festivo);
+    const horarioHoy = citado?.entrada
+      ? { ...base, entrada: citado.entrada, salida: citado.salida ?? base.salida, graciaMin: citado.graciaMin ?? base.graciaMin }
+      : base;
 
     // Actividades que empezaron este día y no tocan ninguna jornada: se trabajó sin checar.
     const fuera = actividades.filter(
@@ -1746,7 +1757,7 @@ export function calculaKpisPersona(e: EntradaKpiPersona): {
           })
         : null;
     const r =
-      !laborable || !horarioHoy.entrada
+      (!laborable && !citado?.programado) || !horarioHoy.entrada
         ? { retardo: false, minutosTarde: 0 }
         : resumen
           ? { retardo: resumen.retardoMin > 0, minutosTarde: resumen.retardoMin }
@@ -1798,6 +1809,8 @@ export function calculaKpisPersona(e: EntradaKpiPersona): {
       checadaEntradaId: primera.entradaId,
       retardo: r.retardo,
       minutosTarde: r.minutosTarde,
+      citado: horarioHoy.entrada ? { entrada: horarioHoy.entrada, salida: horarioHoy.salida } : null,
+      minutosAntes: (laborable || citado?.programado) && ultima.salida ? (resumen?.salidaAnticipadaMin ?? 0) : 0,
       uniformeOk: primera.uniformeOk,
       minutosComida: minutosDeTramos(comidaTramos),
       minutosLaborados,

@@ -11,6 +11,7 @@ import { Cron } from '@nestjs/schedule';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { ROLES, ROLES_ENCARGADOS_DE_AREA, type RoleKey } from '../common/rbac/roles.v2.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
+import { claveCitado, horarioCitado, leerCitados } from '../attendance/horario/citados.js';
 import { WORKDAY_TIMEZONE, workClock, workDateKey } from '../common/time/workday.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { sinActividades } from '../common/platform-accounts.js';
@@ -400,6 +401,21 @@ export class SupervisionService {
     return updated;
   }
 
+  private async diasJustificados(ids: number[], companyId: number, fecha: Date): Promise<Set<number>> {
+    try {
+      const [faltas, permisos] = await Promise.all([
+        this.prisma.attendanceJustification.findMany({ where: { companyId, userId: { in: ids }, date: fecha }, select: { userId: true } }),
+        this.prisma.leaveRequest.findMany({
+          where: { companyId, userId: { in: ids }, status: 'APPROVED', horaDesde: null, startDate: { lte: fecha }, endDate: { gte: fecha } },
+          select: { userId: true },
+        }),
+      ]);
+      return new Set([...faltas, ...permisos].map((x) => x.userId));
+    } catch {
+      return new Set();
+    }
+  }
+
   private async armarResumenPersonas(supervisorId: number, companyId: number, fechaIso: string) {
     const jornadaEmpresa = (await this.parametros?.jornada(companyId).catch(() => null)) ?? null;
     const fechaCol = parseFechaIso(fechaIso);
@@ -451,6 +467,9 @@ export class SupervisionService {
       select: { userId: true, timestamp: true },
       orderBy: { timestamp: 'desc' },
     });
+    const citados = await leerCitados(this.prisma, companyId, ids, fechaIso, fechaIso);
+    // Vacaciones, permisos de día completo y faltas justificadas: ese día no es falta.
+    const justificados = await this.diasJustificados(ids, companyId, fechaCol);
     const entradaPorUser = new Map(entradas.map((e) => [e.userId, e.timestamp]));
 
     const porPersona = new Map<
@@ -520,7 +539,11 @@ export class SupervisionService {
         orgRoleKey: u.orgRoleKey ?? null,
         tipoContrato: u.tipoContrato,
       });
-      const horario = horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa);
+      const citado = citados.get(claveCitado(id, fechaIso));
+      const deSiempre = horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa);
+      const horario = citado
+        ? { ...deSiempre, ...horarioCitado(deSiempre, citado), graciaMin: citado.graciaMin ?? deSiempre.graciaMin }
+        : deSiempre;
       const entrada = entradaPorUser.get(id);
       row.checo = Boolean(entrada);
       if (entrada && horario.entrada) {
@@ -529,8 +552,8 @@ export class SupervisionService {
         row.minutosTarde = r.minutosTarde;
       }
       const diaSemana = parseFechaIso(fechaIso).getUTCDay();
-      const laborable = !horario.diasLaborables?.length || horario.diasLaborables.includes(diaSemana);
-      row.falta = Boolean(laborable && horario.entrada && !entrada);
+      const laborable = citado?.programado || !horario.diasLaborables?.length || horario.diasLaborables.includes(diaSemana);
+      row.falta = Boolean(laborable && horario.entrada && !entrada && !justificados.has(id));
     }
 
     const personas = [...porPersona.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));

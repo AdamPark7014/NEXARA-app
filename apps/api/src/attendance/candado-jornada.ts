@@ -41,6 +41,7 @@ export const RUTAS_SIN_JORNADA: readonly string[] = [
   'audit',
   // Pedir un permiso o vacaciones se hace justo cuando no se está trabajando.
   'hr/solicitudes-aprobacion',
+  'ausencias',
   // Firmar de conformidad el recibo de nómina: llega cuando pagan, muchas veces en fin de semana.
   'me/recibos-nomina',
   // Cálculos y búsquedas que usan POST pero no cambian nada.

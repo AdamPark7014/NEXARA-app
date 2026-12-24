@@ -16,6 +16,15 @@
   - La ven los puestos a los que la API contesta (super_admin, ceo, dir_operaciones, dir_admin, rh), igual que `veQueHaceCadaQuien` de la web.
   - Pruebas en la laptop sobre 334b3225: compila; 2,587 en debug y 2,574 en release, sin fallos. Después solo se subió de 3 a 6 el máximo de renglones de la frase (se cortaba el lugar); eso lo compila la CI. No visto en un teléfono ni con datos reales.
   - Plataformas: web, API e iOS ya estaban; Android hecho.
+- **23-12 22:56 México / 24-12 04:56 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). Vacaciones y permisos por persona, día y hora; todos entran a las 10:00. En main, SIN DESPLEGAR. Dos migraciones.**
+  - Pedido de Adam (04:21 UTC del 24-12) y maquetas aprobadas. No cubre publicar en el servidor ni en las tiendas.
+  - **Por qué unos entraban a las 8:00:** el 28-10 se guardó un horario propio 08:00–17:00 a 9 personas de campo. La migración `20261224050500_entrada_a_las_10_para_todos` los pasa a 10:00–18:00 (guarda lo anterior en `audit_logs`). Hasta desplegar, en producción siguen a las 8:00.
+  - **API** `ausencias/*` (`apps/api/src/hr/ausencias/`): calendario del equipo, dar días distintos a varias personas de una vez, quitar un día, pedir (también por horas), autorizar, rechazar y cancelar. Administran dirección, perfiles altos y RH; nadie lo suyo; un jefe ve a su gente. Se usa la misma `leave_requests`, con `horaDesde/horaHasta` (migración `20261224044500`, que también crea `nomina_pagos_periodo`, todavía sin uso).
+  - **Una sola regla de a qué hora se cita a cada quien** (`attendance/horario/citados.ts`): horario puesto para ese día + permisos por horas. La leen KPIs, puntualidad, supervisión, comidas y los avisos de «no ha llegado». Vacaciones y permisos ya no cuentan como falta.
+  - **Web:** `/erp/ausencias` («Vacaciones y permisos», en el menú de la cuenta y en Asistencia); Horarios y Mi horario enseñan el día de vacaciones o el permiso.
+  - Pruebas: tipos en verde, API 12,657 y web 4,517 en verde; recorrido completo contra Postgres local con capturas en claro, oscuro, escritorio y teléfono.
+  - Falta en la nómina: que el permiso por horas con goce no baje el sueldo proporcional. Va en la siguiente parte de este hilo (con pagos de cualquier periodo y recibos).
+  - Plataformas: web y API hecho; Android e iOS PENDIENTE en este mismo hilo (vacaciones, permisos y horario del día).
 - **23-12 22:33 México / 24-12 04:33 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos: lo que la nómina ya devolvió no se vuelve a depositar, y los viejos a medio comprobar ya no desaparecen. En main, SIN DESPLEGAR. Sin migración.**
   - Pedido de Adam (04:21 UTC del 24-12): «corrígelo totalmente». No cubre publicar en el servidor ni en las tiendas.
   - `viaticos/pagado-por-nomina.ts`: lee los «Reembolso ·» de `nominaSemanaFila.snapshot.viaticosDetalle` (semana cerrada con pago vivo, o pago ya «Pagado») y dice cuánto falta depositar. Quien guarde pagos de nómina en otra tabla (periodos libres) tiene que sumarla ahí.

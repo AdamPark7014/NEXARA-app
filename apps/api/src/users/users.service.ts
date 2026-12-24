@@ -861,7 +861,7 @@ export class UsersService {
             esJefe: p.esJefe || esJefe(u.id, activos as any),
             /**
              * `HH:MM` de entrada de su horario (el de retardos): la hora de inicio por omisión al
-             * asignarle. 10:00 la oficina, 08:00 la cuadrilla; null = sin horario (10:00).
+             * asignarle. 10:00 salvo que tenga otra; null = sin horario (10:00).
              */
             horaEntrada: horario.entrada,
             /** `HH:MM` de salida: el «final del día» de esa persona (17:00 la cuadrilla). */

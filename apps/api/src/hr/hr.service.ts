@@ -7,7 +7,10 @@ import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/t
 import { NON_EMPLOYEE_EMAILS } from '../common/platform-accounts.js';
 import { expectedStartHm, isLateVsSchedule } from '../attendance/attendance-hybrid.match.js';
 import { addDaysToKey, workDateKey, workDateParts, WORKDAY_TIMEZONE } from '../common/time/workday.js';
+import { claveCitado, horarioCitado, leerCitados } from '../attendance/horario/citados.js';
 import { buildAccessScheduleAssignment } from '../integra/access-schedule-defaults.js';
+import { leerFestivos } from '../festivos/festivos-datos.js';
+import { chocan, diasQueCuentan, fechasDeRango, horasDePermiso } from './ausencias/ausencias-reglas.js';
 import { SolicitudAprobacionService } from '../common/aprobaciones/solicitud-aprobacion.service.js';
 import { AVISO_RH_PENDIENTE } from '../common/aprobaciones/avisos-rh.js';
 
@@ -27,6 +30,9 @@ export class HrService {
       startDate: string;
       endDate: string;
       reason?: string;
+      /** Permiso por horas de un solo día. */
+      horaDesde?: string | null;
+      horaHasta?: string | null;
     },
     userId: number,
     companyId?: number | null,
@@ -35,11 +41,17 @@ export class HrService {
     const tenantId = requireCompanyId(companyId);
     const start = new Date(dto.startDate);
     const end = new Date(dto.endDate);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw new BadRequestException('Indica fechas válidas.');
     if (end < start) throw new BadRequestException('La fecha de fin no puede ser anterior a la de inicio');
     const diffMs = end.getTime() - start.getTime();
-    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24)) + 1;
+    const { horas, error } = horasDePermiso(dto.horaDesde, dto.horaHasta);
+    if (error) throw new BadRequestException(error);
+    if (horas && diffMs !== 0) throw new BadRequestException('Un permiso por horas es de un solo día.');
+    if (horas && dto.type === 'VACATION') throw new BadRequestException('Las vacaciones son de día completo. Para unas horas pide un permiso.');
+    // Por horas no consume días.
+    const naturales = Math.ceil(diffMs / (1000 * 60 * 60 * 24)) + 1;
+    if (naturales > 366) throw new BadRequestException('Revisa las fechas: el permiso pasa de un año.');
 
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw new BadRequestException('Indica fechas válidas.');
     if (!['VACATION', 'SICK', 'PERSONAL', 'MATERNITY', 'PATERNITY', 'BEREAVEMENT', 'UNPAID'].includes(dto.type)) throw new BadRequestException('Tipo de permiso no válido.');
     if (!this.aprobaciones) throw new BadRequestException('El servicio de aprobaciones no está disponible. Intenta de nuevo.');
     const aprobaciones = this.aprobaciones;
@@ -47,25 +59,42 @@ export class HrService {
     const { leave, solicitud } = await this.prisma.$transaction(async (tx) => {
       const persona = await tx.user.findFirst({
         where: { id: userId, isActive: true, companyMemberships: { some: { companyId: tenantId } } },
-        select: { id: true, managerId: true },
+        select: { id: true, managerId: true, horario: { select: { dias: true } } },
       });
       if (!persona) throw new BadRequestException('La persona no está activa en esta empresa.');
+      // Cuentan sus días de trabajo, sin fines de semana ni festivos.
+      const desde = start.toISOString().slice(0, 10);
+      const hasta = end.toISOString().slice(0, 10);
+      const festivos = horas ? [] : await leerFestivos(this.prisma, tenantId, desde, hasta);
+      const days = horas ? 0 : diasQueCuentan(fechasDeRango({ desde, hasta }), persona.horario?.dias?.length ? persona.horario.dias : [1, 2, 3, 4, 5], new Set(festivos.map((f) => f.fecha)));
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${tenantId}::int, ${userId}::int)`;
+      const previas = await tx.leaveRequest.findMany({
+        where: { companyId: tenantId, userId, status: { in: ['APPROVED', 'PENDING'] }, startDate: { lte: end }, endDate: { gte: start } },
+        select: { horaDesde: true, horaHasta: true },
+      });
+      if (previas.some((p) => chocan(p, { horaDesde: horas?.desde, horaHasta: horas?.hasta }))) {
+        throw new BadRequestException('Ya hay vacaciones o un permiso en esas fechas.');
+      }
       const leave = await tx.leaveRequest.create({
-        data: { userId, type: dto.type as any, startDate: start, endDate: end, days, reason: dto.reason?.trim() || null, companyId: tenantId },
+        data: { userId, type: dto.type as any, startDate: start, endDate: end, days, horaDesde: horas?.desde ?? null, horaHasta: horas?.hasta ?? null, reason: dto.reason?.trim() || null, companyId: tenantId },
         include: { user: { select: { id: true, nombre: true, managerId: true, avatarUrl: true } } },
       });
       const solicitud = await aprobaciones.crear({
         companyId: tenantId, tipo: tipoSolicitud, userId, solicitadoPorId: capturadoPorId,
         aprobadorActualId: persona.managerId, leaveRequestId: leave.id,
-        payload: { leaveRequestId: leave.id, type: dto.type, startDate: dto.startDate, endDate: dto.endDate, days, reason: dto.reason?.trim() || null },
+        payload: { leaveRequestId: leave.id, type: dto.type, startDate: dto.startDate, endDate: dto.endDate, days, horaDesde: horas?.desde ?? null, horaHasta: horas?.hasta ?? null, reason: dto.reason?.trim() || null },
       }, tx);
       return { leave, solicitud };
     });
-    const destinos = solicitud.aprobadorActualId ? [solicitud.aprobadorActualId] : await aprobaciones.idsDireccion(tenantId, userId);
+    // RH también administra permisos y vacaciones (Adam, 24-12-2026): se entera a la par del jefe.
+    const deRh = await aprobaciones.idsRh(tenantId, userId);
+    const destinos = [...new Set([...(solicitud.aprobadorActualId ? [solicitud.aprobadorActualId] : await aprobaciones.idsDireccion(tenantId, userId)), ...deRh])]
+      .filter((id) => id !== capturadoPorId);
+    const cuando = horas ? `El ${dto.startDate}, de ${horas.desde} a ${horas.hasta}.` : `Del ${dto.startDate} al ${dto.endDate}.`;
     await aprobaciones.avisar(destinos, {
       companyId: tenantId, triggerUserId: capturadoPorId, relatedEntityId: solicitud.id,
       type: AVISO_RH_PENDIENTE[tipoSolicitud], title: (tipoSolicitud === 'VACACIONES' ? 'Vacaciones: ' : 'Permiso: ') + leave.user.nombre,
-      message: 'Del ' + dto.startDate + ' al ' + dto.endDate + '. Revisa la solicitud en el expediente.', relatedUrl: '/erp/hr/' + userId,
+      message: cuando + ' Revisa la solicitud.', relatedUrl: '/erp/ausencias',
     });
 
     return leave;
@@ -480,6 +509,13 @@ export class HrService {
     for (const h of horariosPropios) {
       propioPorUsuario.set(h.userId, { horaEntrada: h.horaEntrada, graciaMin: h.graciaMin });
     }
+    const citados = await leerCitados(
+      this.prisma,
+      tenantId,
+      [...new Set(entries30.map((e) => e.userId))],
+      workDateKey(new Date(Date.now() - 31 * 86_400_000)),
+      workDateKey(new Date()),
+    );
     const lateByUser = new Map<number, number>();
     const presentDaysByUser = new Map<number, number>();
     let entradasConHorario = 0;
@@ -487,14 +523,18 @@ export class HrService {
       const plantilla = horarioPorUsuario.get(e.userId);
       if (!plantilla) continue;
       const propio = propioPorUsuario.get(e.userId);
-      const horaEntrada = propio?.horaEntrada ?? null;
+      const citado = citados.get(claveCitado(e.userId, workDateKey(e.timestamp)));
+      const horaEntrada = horarioCitado(
+        { entrada: propio?.horaEntrada ?? expectedStartHm(plantilla.key, null, jornadaEmpresa), salida: null },
+        citado,
+      ).entrada;
       // Sin hora propia y sin plantilla con horario (24/7, visitante): no hay retardo.
       if (!expectedStartHm(plantilla.key, horaEntrada, jornadaEmpresa)) continue;
       entradasConHorario += 1;
       if (
         isLateVsSchedule(e.timestamp.toISOString(), plantilla.key, {
           horaEntrada,
-          graceMinutes: propio?.graciaMin ?? null,
+          graceMinutes: citado?.graciaMin ?? propio?.graciaMin ?? null,
           tz: WORKDAY_TIMEZONE,
           jornada: jornadaEmpresa,
         })

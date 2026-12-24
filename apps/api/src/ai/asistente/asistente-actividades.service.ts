@@ -553,7 +553,7 @@ export class AsistenteActividadesService {
     try {
       const [permisos, abiertas] = await Promise.all([
         this.prisma.leaveRequest.findMany({
-          where: { companyId, userId: { in: ids }, status: 'APPROVED', endDate: { gte: desde }, startDate: { lte: hasta } },
+          where: { companyId, userId: { in: ids }, status: 'APPROVED', horaDesde: null, endDate: { gte: desde }, startDate: { lte: hasta } },
           select: { userId: true, startDate: true, endDate: true, type: true },
         }),
         this.prisma.activity.findMany({

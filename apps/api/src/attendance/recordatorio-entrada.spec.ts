@@ -290,7 +290,7 @@ function baseFalsa() {
   const push = { sendToUser: async (userId: number, payload: Fila) => void pushes.push({ userId, payload }) };
   const reloj = { ahora: new Date() };
   const empresa: { parametros?: unknown } = {};
-  const instancia = () => new RecordatorioEntradaService(prisma as any, notifications as any, push as any, undefined, empresa.parametros as any);
+  const instancia = () => new RecordatorioEntradaService(prisma as any, notifications as any, push as any, empresa.parametros as any);
   return { db, avisos, pushes, reloj, instancia, empresa };
 }
 
@@ -321,10 +321,11 @@ async function minuto(b: ReturnType<typeof equipo>, fecha: string, hm: string) {
 }
 
 describe('recordatorio de entrada: el servicio', () => {
-  it('de noche solo lee la lista de personas', async () => {
+  it('de noche solo lee la lista de personas y lo que se puso para hoy', async () => {
     const b = equipo();
     await minuto(b, JUEVES, '03:00');
-    expect(b.db.consultas).toBe(2);
+    // Dos instancias: cada una lee la lista y los permisos por horas de hoy (alguien pudo citarse de madrugada).
+    expect(b.db.consultas).toBe(4);
     expect(b.avisos).toHaveLength(0);
     expect(b.pushes).toHaveLength(0);
   });

@@ -6,7 +6,8 @@ import { AttendanceService } from './attendance.service';
 import { buildAccessScheduleAssignment } from '../integra/access-schedule-defaults.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
-import { workDateColumn, workDayEnd, workDayStart } from '../common/time/workday.js';
+import { workDateColumn, workDateKey, workDayEnd, workDayStart } from '../common/time/workday.js';
+import { claveCitado, horarioCitado, leerCitados } from './horario/citados.js';
 import {
   acsIdentityKeys,
   buildAcsCheckInSuggestion,
@@ -125,6 +126,9 @@ export class AttendanceHybridService {
       }),
     ]);
 
+    // La hora puesta para ese día (y los permisos por horas) manda sobre el horario de siempre.
+    const fechaDia = workDateKey(start);
+    const citados = await leerCitados(this.prisma, tenantId, userIds, fechaDia, fechaDia);
     const propioPorUsuario = new Map<number, { horaEntrada: string | null; graciaMin: number | null }>();
     for (const h of horarios) {
       propioPorUsuario.set(h.userId, { horaEntrada: h.horaEntrada, graciaMin: h.graciaMin });
@@ -239,8 +243,9 @@ export class AttendanceHybridService {
 
       const scheduleKey = scheduleByUser.get(u.id) ?? null;
       const propio = propioPorUsuario.get(u.id);
-      const horaEntrada = propio?.horaEntrada ?? null;
-      const graciaMin = propio?.graciaMin ?? null;
+      const citado = citados.get(claveCitado(u.id, fechaDia));
+      const horaEntrada = horarioCitado({ entrada: propio?.horaEntrada ?? expectedStartHm(scheduleKey, null, jornada), salida: null }, citado).entrada;
+      const graciaMin = citado?.graciaMin ?? propio?.graciaMin ?? null;
       const flags = hybridTimeFlags({
         erpCheckIn: checkIn,
         erpCheckOut: checkOut,

@@ -11,7 +11,6 @@ import { workDateColumn, workDateKey, workDayBounds } from '../common/time/workd
 import { horaAviso } from '../notifications/notification-push-meta.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { horarioDePersona, type HorarioKpi } from '../me/kpis-equipo.js';
-import { HorarioService } from './horario/horario.service.js';
 import { esSabadoODomingo } from '../guardias/guardias-reglas.js';
 import { primerNombre } from '../celebrations/celebraciones.js';
 import {
@@ -23,6 +22,7 @@ import {
   horaDeEntrada,
   type DiaDeLaPersona,
 } from './recordatorio-entrada.js';
+import { claveCitado, horarioCitado, leerCitados } from './horario/citados.js';
 import { leerFestivos } from '../festivos/festivos-datos.js';
 import { comoLeToca, type Festivo } from '../festivos/festivos-reglas.js';
 import { JEFE_SIN_ENTRADA_TRAS_MIN, avisoJefeSinEntrada, callados } from './motivos-aviso.js';
@@ -43,6 +43,8 @@ type Candidato = {
   managerId: number | null;
   horario: HorarioKpi;
   festivo: Festivo | null;
+  /** Alguien puso su horario de hoy a mano: se le espera aunque sea su descanso. */
+  programado: boolean;
 };
 
 /**
@@ -65,7 +67,6 @@ export class RecordatorioEntradaService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly push: PushDispatchService,
-    @Optional() private readonly horarioSvc?: HorarioService,
     @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
@@ -125,6 +126,7 @@ export class RecordatorioEntradaService {
     const jornadasEmpresa = new Map<number, Awaited<ReturnType<NonNullable<typeof this.parametros>['jornada']>> | null>(
       await Promise.all(empresas.map(async (id) => [id, (await this.parametros?.jornada(id).catch(() => null)) ?? null] as const)),
     );
+    const citados = await leerCitados(this.prisma, 'todas', usuarios.map((u) => u.id), fecha, fecha);
     const candidatos: Candidato[] = [];
     for (const u of usuarios) {
       // Cuentas de plataforma y el equipo ficticio del tenant de demo de las tiendas (`@demo.invalid`).
@@ -137,30 +139,25 @@ export class RecordatorioEntradaService {
       });
       const empresa = empresaDe(u);
       let horario = horarioDePersona(plantilla, u.horario ?? null, empresa != null ? jornadasEmpresa.get(empresa) ?? null : null);
-      if (this.horarioSvc && empresa != null) {
-        try {
-          const citado = await this.horarioSvc.horarioDeTolerante(u.id, workDateKey(ahora), empresa);
-          horario = {
-            ...horario,
-            entrada: citado.horaEntrada,
-            salida: citado.horaSalida,
-            graciaMin: citado.graciaMin,
-          };
-        } catch {
-          /* tabla ausente: 10-18 / WorkSchedule */
-        }
+      // La hora que alguien puso para hoy y los permisos por horas: una sola lectura para todos (`leerCitados`).
+      const deHoy = citados.get(claveCitado(u.id, fecha));
+      if (deHoy) {
+        const h = horarioCitado(horario, deHoy);
+        horario = { ...horario, entrada: h.entrada, salida: h.salida, graciaMin: deHoy.graciaMin ?? horario.graciaMin };
       }
+      const programado = deHoy?.programado ?? false;
       const festivo = empresa != null ? (festivoDe.get(empresa) ?? null) : null;
       const posible: DiaDeLaPersona = {
         fecha,
         horario,
         conGuardia: finDeSemana,
+        programado,
         justificada: false,
         conPermiso: false,
         festivo: festivo ? comoLeToca(festivo, { userId: u.id, conGuardia: finDeSemana }) : null,
       };
       if (!avisoQueToca(ahora, posible, { yaEntro: false, yaSaludado: false })) continue;
-      candidatos.push({ id: u.id, nombre: u.nombre, companyId: empresa, managerId: u.managerId ?? null, horario, festivo });
+      candidatos.push({ id: u.id, nombre: u.nombre, companyId: empresa, managerId: u.managerId ?? null, horario, festivo, programado });
     }
     if (!candidatos.length) return enviados;
 
@@ -180,7 +177,7 @@ export class RecordatorioEntradaService {
         select: { userId: true },
       }),
       this.prisma.leaveRequest.findMany({
-        where: { userId: { in: ids }, status: 'APPROVED', startDate: { lte: hoy }, endDate: { gte: hoy } },
+        where: { userId: { in: ids }, status: 'APPROVED', horaDesde: null, startDate: { lte: hoy }, endDate: { gte: hoy } },
         select: { userId: true },
       }),
       finDeSemana
@@ -215,6 +212,7 @@ export class RecordatorioEntradaService {
           fecha,
           horario: c.horario,
           conGuardia: conGuardia.has(c.id),
+          programado: c.programado,
           justificada: conJustificacion.has(c.id),
           conPermiso: conPermiso.has(c.id),
           festivo: c.festivo ? comoLeToca(c.festivo, { userId: c.id, conGuardia: conGuardia.has(c.id) }) : null,

@@ -8,7 +8,7 @@ export type ActivityProjectMode = 'with_project' | 'without_project';
 
 /**
  * Hora de inicio por omisión: la entrada de quien ejecuta (`users/assignable` trae `horaEntrada`):
- * 10:00 la oficina, 08:00 la cuadrilla. Sin horario, la de la oficina.
+ * 10:00 salvo que tenga otra. Sin horario, 10:00.
  */
 export const HORA_INICIO_POR_OMISION = "10:00";
 

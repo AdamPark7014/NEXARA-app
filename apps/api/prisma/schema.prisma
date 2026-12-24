@@ -1060,6 +1060,8 @@ model User {
   nominaPagoRegistros     NominaPagoRegistro[]  @relation("NominaPagoRegistroUser")
   nominaPagoRegistrosAutor NominaPagoRegistro[] @relation("NominaPagoRegistroAutor")
   nominaRecibos           NominaRecibo[]        @relation("NominaReciboUser")
+  nominaPagosPeriodo NominaPagoPeriodo[] @relation("NominaPagoPeriodoUser")
+  nominaPagosPeriodoHechos NominaPagoPeriodo[] @relation("NominaPagoPeriodoAutor")
   nominaRecibosEmitidos   NominaRecibo[]        @relation("NominaReciboEmisor")
   nominaRecibosAnulados   NominaRecibo[]        @relation("NominaReciboAnulador")
   bajasSolicitadas        UserDeactivationRequest[] @relation("BajaSolicitadaPor")
@@ -2531,7 +2533,7 @@ model OvertimeApproval {
 ///
 /// Sin fila manda la plantilla de acceso (`expectedStartHm`): oficina y contratistas de 10:00 a
 /// 18:00, 15 min de gracia, L–V, 8 h netas; dirección (24/7) sin horario. La cuadrilla de campo
-/// tiene aquí su horario propio, de 08:00 a 17:00. Cada campo en null hereda el de la plantilla,
+/// también entra a las 10:00 (Adam, 24-12-2026). Cada campo en null hereda el de la plantilla,
 /// así que se puede cambiar solo la hora de entrada de una persona sin decidir de paso su jornada
 /// ni sus días. De aquí salen también la hora de inicio por omisión al asignarle y su entrega
 /// calculada (`activities/tiempo-entrega.ts`: comida 5 h después de entrar).
@@ -2745,6 +2747,7 @@ model EmployeePayment {
   company         CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Restrict)
   nominaPagos     NominaPagoRegistro[]
   nominaRecibos   NominaRecibo[]
+  nominaPeriodos  NominaPagoPeriodo[]
 
   @@index([status, periodFrom])
   @@index([companyId])
@@ -6376,6 +6379,9 @@ model LeaveRequest {
   startDate       DateTime    @db.Date
   endDate         DateTime    @db.Date
   days            Float
+  /// Permiso por horas de un solo día (llegar tarde, salir antes o un hueco): `HH:MM`. null = día completo.
+  horaDesde       String?     @db.VarChar(5)
+  horaHasta       String?     @db.VarChar(5)
   reason          String?     @db.Text
   approvedById    Int?
   approvedAt      DateTime?
@@ -7031,6 +7037,7 @@ model CompanyProfile {
   nominaPagoAjustes        NominaPagoAjuste[]
   nominaPagoRegistros      NominaPagoRegistro[]
   nominaRecibos            NominaRecibo[]
+  nominaPagosPeriodo NominaPagoPeriodo[]
   nominaReciboCorreos      NominaReciboCorreo[]
   nominaDescuentos        NominaDescuento[]
   userDeactivationRequests UserDeactivationRequest[]
@@ -8015,7 +8022,9 @@ model NominaRecibo {
   id                Int       @id @default(autoincrement())
   companyId         Int
   userId            Int
-  semanaId          Int
+  /// La semana que ampara; null cuando el recibo es de un pago de periodo libre (`pagoPeriodoId`).
+  semanaId          Int?
+  pagoPeriodoId     Int?
   employeePaymentId Int?
   /// RN-AAAA-NNNNN, consecutivo por empresa y año.
   folio             String    @db.VarChar(30)
@@ -8042,7 +8051,8 @@ model NominaRecibo {
 
   company         CompanyProfile       @relation(fields: [companyId], references: [id], onDelete: Restrict)
   user            User                 @relation("NominaReciboUser", fields: [userId], references: [id])
-  semana          NominaSemana         @relation(fields: [semanaId], references: [id], onDelete: Restrict)
+  semana          NominaSemana?        @relation(fields: [semanaId], references: [id], onDelete: Restrict)
+  pagoPeriodo     NominaPagoPeriodo?   @relation(fields: [pagoPeriodoId], references: [id], onDelete: Restrict)
   employeePayment EmployeePayment?     @relation(fields: [employeePaymentId], references: [id], onDelete: SetNull)
   emitidoPor      User?                @relation("NominaReciboEmisor", fields: [emitidoPorId], references: [id], onDelete: SetNull)
   anuladoPor      User?                @relation("NominaReciboAnulador", fields: [anuladoPorId], references: [id], onDelete: SetNull)
@@ -8051,7 +8061,41 @@ model NominaRecibo {
   @@unique([companyId, folio])
   @@index([companyId, userId])
   @@index([semanaId, userId])
+  @@index([pagoPeriodoId])
   @@map("nomina_recibos")
+}
+
+/// Pago de nómina de cuándo a cuándo (Adam, 24-12-2026): una semana, 15 días, 30 o cualquier rango, por persona.
+/// Lo registra dirección en un solo movimiento y con él nace el recibo. Congela lo que pagó (`detalle`) para que
+/// nada de lo ya pagado se vuelva a pagar: ningún otro pago puede tocar sus días mientras siga vigente.
+model NominaPagoPeriodo {
+  id                Int       @id @default(autoincrement())
+  companyId         Int
+  userId            Int
+  desde             DateTime  @db.Date
+  hasta             DateTime  @db.Date
+  total             Decimal   @db.Decimal(12, 2)
+  /// transferencia | deposito | efectivo
+  forma             String    @db.VarChar(20)
+  fecha             DateTime  @db.Date
+  comprobanteUrl    String?   @db.VarChar(500)
+  /// Renglones, asistencia del periodo y viáticos reembolsados, tal como se pagaron.
+  detalle           Json
+  employeePaymentId Int?
+  creadoPorId       Int?
+  anuladoAt         DateTime?
+  anuladoPorId      Int?
+  motivoAnulacion   String?   @db.VarChar(500)
+  createdAt         DateTime  @default(now())
+
+  company         CompanyProfile   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user            User             @relation("NominaPagoPeriodoUser", fields: [userId], references: [id])
+  creadoPor       User?            @relation("NominaPagoPeriodoAutor", fields: [creadoPorId], references: [id], onDelete: SetNull)
+  employeePayment EmployeePayment? @relation(fields: [employeePaymentId], references: [id], onDelete: SetNull)
+  recibos         NominaRecibo[]
+
+  @@index([companyId, userId, desde])
+  @@map("nomina_pagos_periodo")
 }
 
 /// Cada correo de un recibo, tal como salió (HTML), con su rastro en Brevo.

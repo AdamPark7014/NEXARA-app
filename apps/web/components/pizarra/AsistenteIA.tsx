@@ -643,7 +643,7 @@ function Contenido({
     const destino = personas.find((x) => x.id === responsableId);
     // Sin la lista de personas no se sabe a quién va: no se aplican las reglas por persona.
     const destinoEmail = destino ? destino.email ?? null : undefined;
-    // Sin hora dicha, empieza a la entrada de quien ejecuta (10:00 la oficina, 08:00 la cuadrilla).
+    // Sin hora dicha, empieza a la entrada de quien ejecuta (10:00 salvo que tenga otra).
     const entrada = destino?.horaEntrada ?? null;
     const tipo = tipoEfectivo(p, aj);
     const recibe = recibeDe(responsableId, destinoEmail);

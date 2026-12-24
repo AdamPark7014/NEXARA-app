@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, SkeletonRows } from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
 import {
+  ausenciaEnPalabras,
   diaLargo,
+  faltaTodoElDia,
   formatearRangoHorario,
   hoyMx,
   miHorario,
@@ -71,12 +73,13 @@ export default function MiHorario({ token }: { token: string }) {
         <div className={s.hoyTarjeta}>
           <span className={s.meta}>Hoy, {diaLargo(primero.fecha)}</span>
           <p className={s.grande}>
-            {primero.trabaja ? `${primero.horario.horaEntrada} a ${primero.horario.horaSalida}` : "Descansas"}
+            {faltaTodoElDia(primero) ? primero.ausencia!.etiqueta : primero.trabaja ? `${primero.horario.horaEntrada} a ${primero.horario.horaSalida}` : "Descansas"}
           </p>
+          {primero.ausencia?.horaDesde ? <p className={s.nota}>{ausenciaEnPalabras(primero)}</p> : null}
           {quienYPorQue(primero) ? <p className={s.nota}>{quienYPorQue(primero)}</p> : null}
           <p className={s.nota}>
             {datos.entradaHoyAt ? `Entraste ${hora(datos.entradaHoyAt)}. ` : ""}
-            {primero.extraMin ? `Extra prevista: ${minutosAHorasTexto(primero.extraMin)}, por autorizar.` : ""}
+            {primero.extraMin && !faltaTodoElDia(primero) ? `Extra prevista: ${minutosAHorasTexto(primero.extraMin)}, por autorizar.` : ""}
           </p>
         </div>
       </Card>
@@ -86,9 +89,10 @@ export default function MiHorario({ token }: { token: string }) {
             <li key={d.fecha}>
               <span>
                 {mayuscula(diaLargo(d.fecha))}
+                {d.ausencia?.horaDesde ? <span className={s.meta}>{ausenciaEnPalabras(d)}</span> : null}
                 {quienYPorQue(d) ? <span className={s.meta}>{quienYPorQue(d)}</span> : null}
               </span>
-              <span>{d.trabaja ? formatearRangoHorario(d.horario.horaEntrada, d.horario.horaSalida) : "Descansas"}</span>
+              <span>{faltaTodoElDia(d) ? d.ausencia!.etiqueta : d.trabaja ? formatearRangoHorario(d.horario.horaEntrada, d.horario.horaSalida) : "Descansas"}</span>
             </li>
           ))}
         </ul>

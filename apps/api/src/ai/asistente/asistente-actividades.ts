@@ -311,7 +311,7 @@ export type PersonaAsignable = {
   puesto?: string | null;
   email?: string | null;
   roleKey?: string | null;
-  /** `HH:MM` de su entrada (10:00 la oficina, 08:00 la cuadrilla); null = sin horario. */
+  /** `HH:MM` de su entrada (10:00 salvo que tenga otra); null = sin horario. */
   horaEntrada?: string | null;
   /** `HH:MM` de su salida (18:00 la oficina, 17:00 la cuadrilla); null = la de la oficina. */
   horaSalida?: string | null;

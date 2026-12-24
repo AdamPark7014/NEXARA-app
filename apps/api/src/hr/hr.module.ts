@@ -17,6 +17,8 @@ import { RhSolicitudesController } from './rh-solicitudes.controller.js';
 import { MedidasDisciplinariasService } from './medidas-disciplinarias/medidas-disciplinarias.service.js';
 import { MedidasDisciplinariasController } from './medidas-disciplinarias/medidas-disciplinarias.controller.js';
 import { CargosPerdidaService } from './cargos-perdida/cargos-perdida.service.js';
+import { AusenciasService } from './ausencias/ausencias.service.js';
+import { AusenciasController } from './ausencias/ausencias.controller.js';
 import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.controller.js';
 
 @Module({
@@ -30,6 +32,7 @@ import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.control
     RhSolicitudesService,
     MedidasDisciplinariasService,
     CargosPerdidaService,
+    AusenciasService,
   ],
   controllers: [
     HrController,
@@ -39,6 +42,7 @@ import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.control
     RhSolicitudesController,
     MedidasDisciplinariasController,
     CargosPerdidaController,
+    AusenciasController,
   ],
   exports: [HrService, IncidenciasPersonalService, ExpedienteService],
 })

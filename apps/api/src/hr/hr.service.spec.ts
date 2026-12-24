@@ -4,7 +4,9 @@ describe('HrService aprobaciones de permisos', () => {
   function crear() {
     const prisma: any = {
       user: { findFirst: jest.fn().mockResolvedValue({ id: 5, managerId: 8 }) },
+      $executeRaw: jest.fn(),
       leaveRequest: {
+        findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue({ id: 12, user: { nombre: 'Persona ficticia' } }),
         findFirst: jest.fn().mockResolvedValue({ id: 12, companyId: 7, userId: 5, status: 'PENDING' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -18,7 +20,7 @@ describe('HrService aprobaciones de permisos', () => {
     prisma.$transaction = jest.fn((fn) => fn(prisma));
     const aprobaciones: any = {
       crear: jest.fn().mockResolvedValue({ id: 30, aprobadorActualId: 8 }),
-      avisar: jest.fn(), decidir: jest.fn(), idsDireccion: jest.fn().mockResolvedValue([9]),
+      avisar: jest.fn(), decidir: jest.fn(), idsDireccion: jest.fn().mockResolvedValue([9]), idsRh: jest.fn().mockResolvedValue([69]),
     };
     return { prisma, aprobaciones, svc: new HrService(prisma, aprobaciones) };
   }
@@ -27,7 +29,22 @@ describe('HrService aprobaciones de permisos', () => {
     const { svc, prisma, aprobaciones } = crear();
     await svc.createLeave({ type: 'VACATION', startDate: '2026-12-01', endDate: '2026-12-02' }, 5, 7);
     expect(aprobaciones.crear).toHaveBeenCalledWith(expect.objectContaining({ leaveRequestId: 12, companyId: 7, aprobadorActualId: 8 }), prisma);
-    expect(aprobaciones.avisar).toHaveBeenCalledWith([8], expect.objectContaining({ relatedEntityId: 30, companyId: 7 }));
+    expect(aprobaciones.avisar).toHaveBeenCalledWith([8, 69], expect.objectContaining({ relatedEntityId: 30, companyId: 7 }));
+  });
+
+  it('permiso por horas: un solo día, no consume días y guarda sus horas', async () => {
+    const { svc, prisma } = crear();
+    await svc.createLeave({ type: 'PERSONAL', startDate: '2026-12-01', endDate: '2026-12-01', horaDesde: '16:00', horaHasta: '18:00' }, 5, 7);
+    expect(prisma.leaveRequest.create.mock.calls[0][0].data).toMatchObject({ days: 0, horaDesde: '16:00', horaHasta: '18:00' });
+    await expect(svc.createLeave({ type: 'PERSONAL', startDate: '2026-12-01', endDate: '2026-12-02', horaDesde: '16:00', horaHasta: '18:00' }, 5, 7)).rejects.toThrow('un solo día');
+    await expect(svc.createLeave({ type: 'PERSONAL', startDate: '2026-12-01', endDate: '2026-12-01', horaDesde: '16:00' }, 5, 7)).rejects.toThrow('las dos horas');
+    await expect(svc.createLeave({ type: 'VACATION', startDate: '2026-12-01', endDate: '2026-12-01', horaDesde: '10:00', horaHasta: '12:00' }, 5, 7)).rejects.toThrow('día completo');
+  });
+
+  it('no deja pedir dos veces los mismos días', async () => {
+    const { svc, prisma } = crear();
+    prisma.leaveRequest.findMany.mockResolvedValue([{ horaDesde: null, horaHasta: null }]);
+    await expect(svc.createLeave({ type: 'VACATION', startDate: '2026-12-01', endDate: '2026-12-02' }, 5, 7)).rejects.toThrow('Ya hay vacaciones o un permiso');
   });
 
   it('no oculta un fallo creando la aprobación ni avisa', async () => {

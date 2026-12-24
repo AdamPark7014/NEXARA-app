@@ -151,6 +151,15 @@ button.dia[data-tipo="noche"]:hover {
   font-weight: 600;
 }
 
+.dia[data-tipo="ausencia"],
+button.dia[data-tipo="ausencia"]:hover {
+  border-color: var(--ui-violet-border);
+  background: var(--ui-violet-bg);
+  color: var(--ui-violet-text);
+  font-weight: 600;
+  white-space: normal;
+}
+
 .dia:focus-visible,
 .ficha:focus-visible {
   outline: var(--ui-focus-outline);
@@ -178,6 +187,10 @@ button.dia[data-tipo="noche"]:hover {
 
 .muestra[data-tipo="programado"] {
   background: var(--ui-brand-soft-2);
+}
+
+.muestra[data-tipo="ausencia"] {
+  background: var(--ui-violet);
 }
 
 .muestra[data-tipo="noche"] {

@@ -51,6 +51,7 @@ import {
   type Tone,
   type ViewId,
 } from "@/components/base";
+import { AUSENCIAS_PATH } from "@/lib/ausencias-api";
 import { KPIS_PATH } from "@/lib/kpis-equipo";
 import { useUser } from "@/components/UserContext";
 import { getSocketBaseUrl } from "@/lib/api-base";
@@ -1458,11 +1459,16 @@ export default function ErpAsistenciasPage() {
         title="Asistencia del día"
         description={descripcion}
         secondaryActions={
-          isManager ? (
-            <ButtonLink href={KPIS_PATH} iconStart={<InsightsOutlinedIcon fontSize="inherit" aria-hidden="true" />}>
-              Desempeño del equipo
+          <>
+            <ButtonLink href={AUSENCIAS_PATH} iconStart={<EventBusyOutlinedIcon fontSize="inherit" aria-hidden="true" />}>
+              Vacaciones y permisos
             </ButtonLink>
-          ) : undefined
+            {isManager ? (
+              <ButtonLink href={KPIS_PATH} iconStart={<InsightsOutlinedIcon fontSize="inherit" aria-hidden="true" />}>
+                Desempeño del equipo
+              </ButtonLink>
+            ) : null}
+          </>
         }
         tabs={<Tabs items={pestanas} value={tab} onChange={setTab} ariaLabel="Secciones de asistencia" />}
         stats={stats}

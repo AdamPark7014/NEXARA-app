@@ -16,7 +16,7 @@
  *   nunca los dos.
  *
  * El horario es el de cada quien (`horarioDePersona`, el mismo que mide retardos): oficina entra a
- * las 10:00 y la cuadrilla de campo a las 08:00, cada uno con su gracia. Módulo puro: sin Nest ni Prisma.
+ * las 10:00, salvo quien tenga otra hora puesta para ese día, cada uno con su gracia. Módulo puro: sin Nest ni Prisma.
  */
 import { workDayAtClock, workDayStart } from '../common/time/workday.js';
 import { horaAviso } from '../notifications/notification-push-meta.js';
@@ -42,6 +42,8 @@ export type DiaDeLaPersona = {
   fecha: string;
   horario: Pick<HorarioKpi, 'entrada' | 'salida' | 'graciaMin' | 'diasLaborables'>;
   conGuardia: boolean;
+  /** Le pusieron horario a mano para ese día: se le espera aunque sea su descanso o festivo. */
+  programado?: boolean;
   /** Falta justificada de ese día. */
   justificada: boolean;
   /** Permiso, vacaciones o incapacidad aprobados que cubren ese día. */
@@ -54,6 +56,7 @@ export type DiaDeLaPersona = {
 export function seLeEsperaHoy(d: DiaDeLaPersona): boolean {
   if (!d.horario.entrada) return false;
   if (d.justificada || d.conPermiso) return false;
+  if (d.programado) return true;
   const dia = diaDeLaSemana(d.fecha);
   // El fin de semana solo checa quien tiene guardia.
   const deSiempre = d.conGuardia || (!esSabadoODomingo(d.fecha) && dia != null && d.horario.diasLaborables.includes(dia));
@@ -106,7 +109,8 @@ export function avisoQueToca(
   marcas: readonly number[] = [],
 ): AvisoDeEntrada | null {
   if (estado.yaEntro || !seLeEsperaHoy(d)) return null;
-  const propio = d.festivo?.horario ?? null;
+  // Lo que alguien puso para ese día manda sobre el horario del festivo.
+  const propio = d.programado ? null : (d.festivo?.horario ?? null);
   const entrada = minutos(propio?.entrada ?? d.horario.entrada);
   if (entrada == null) return null;
   const salidaEscrita = minutos(propio?.salida ?? d.horario.salida);
