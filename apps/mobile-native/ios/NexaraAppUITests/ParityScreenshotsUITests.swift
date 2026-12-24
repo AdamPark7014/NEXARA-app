@@ -1724,6 +1724,8 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testReunionResumenParaElCliente() throws {
         numero = 173
         guard abrirReunionDemo(9034, en: "Minutas") else { cerrarRecorrido(); return }
+        // De una que ya pasó, el resumen para el cliente va con sus datos, que se abren al tocarlos.
+        _ = bajarYTocar("reunion-datos")
         let revisar = app.descendants(matching: .any).matching(identifier: "reunion-resumen-cliente").firstMatch
         guard buscar([revisar], timeout: 8) != nil else {
             omitir("reunion-resumen-cliente: no salió el resumen")

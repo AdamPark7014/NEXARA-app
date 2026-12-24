@@ -20,6 +20,7 @@ CALLADA = 25  # segundos sin que la bitácora avance
 DESCANSO = 45
 TOPE = 5  # por motivo
 FRAME = re.compile(r"^([\s+!:|]*)(\d+) (.+?)  \(in ([^)]+)\)")
+PASO = "PASO DE LA PRUEBA: "
 INTERESAN = re.compile(r"Lazy|ViewThatFits|SafeArea|ScrollView|Canvas|Accessib|GeometryReader|Flow|Toggle")
 
 
@@ -47,10 +48,24 @@ def vigilar(proceso, bitacora, carpeta):
         ultima = time.time()
         archivo = os.path.join(carpeta, "%s-%s.txt" % (time.strftime("%H%M%S"), motivo))
         correr("sample", pid, "2", "-file", archivo)
+        with open(archivo, "a", encoding="utf-8") as f:
+            f.write("\n%s%s\n" % (PASO, por_donde_iba(bitacora)))
+
+
+def por_donde_iba(bitacora):
+    """La prueba que corría y su último paso."""
+    try:
+        with open(bitacora, encoding="utf-8", errors="replace") as f:
+            lineas_ = f.read()[-60000:].splitlines()
+    except OSError:
+        return "?"
+    prueba = [x for x in lineas_ if "Test Case" in x and "started" in x]
+    paso = [x.strip() for x in lineas_ if x.strip().startswith("t =")]
+    return " · ".join(x[-1][:160] for x in (prueba, paso) if x) or "?"
 
 
 def camino_pesado(texto):
-    """Los cuadros (símbolo, binario) del camino más pesado del hilo principal, de afuera hacia adentro."""
+    """Los cuadros (símbolo, binario, muestras) del camino más pesado del hilo principal, de afuera hacia adentro."""
     camino, fondo, dentro = [], -1, False
     for linea in texto.splitlines():
         if "com.apple.main-thread" in linea:
@@ -64,29 +79,33 @@ def camino_pesado(texto):
         if not m or hondo <= fondo:
             break
         fondo = hondo
-        camino.append((m.group(3), m.group(4)))
-    return camino
+        camino.append((m.group(3), m.group(4), int(m.group(2))))
+    # Con menos de la décima parte de las muestras ya no explica nada: es lo que tocó en ese instante.
+    return [c for c in camino if c[2] * 10 >= camino[0][2]]
 
 
 def lineas(camino, proceso="NexaraApp"):
     """Lo de la app y lo que explica el acomodo, sin repetir, y cómo termina la pila."""
-    salida = []
-    for simbolo, binario in camino:
-        if (binario.startswith(proceso) or INTERESAN.search(simbolo)) and (not salida or salida[-1] != simbolo[:150]):
-            salida.append(simbolo[:150])
-    return salida[-18:] + ["— al final —"] + ["%s (%s)" % (s[:110], b) for s, b in camino[-8:]]
+    salida, antes = [], None
+    for simbolo, binario, muestras in camino:
+        if (binario.startswith(proceso) or INTERESAN.search(simbolo)) and simbolo != antes:
+            salida.append("%d %s" % (muestras, simbolo[:150]))
+            antes = simbolo
+    return salida[-18:] + ["— al final —"] + ["%d %s (%s)" % (n, s[:110], b) for s, b, n in camino[-8:]]
 
 
 def resumen(carpeta):
     vistas = set()
     for archivo in sorted(glob.glob(os.path.join(carpeta, "*.txt"))):
         with open(archivo, encoding="utf-8", errors="replace") as f:
-            que = lineas(camino_pesado(f.read()))
-        firma = tuple(que[:6])
+            texto = f.read()
+        que = lineas(camino_pesado(texto))
+        firma = tuple(re.sub(r"^\d+ ", "", q) for q in que)
         if firma in vistas or len(vistas) >= 6:
             continue
         vistas.add(firma)
-        texto = "\n".join(que)[:3600].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+        paso = [x[len(PASO):] for x in texto.splitlines() if x.startswith(PASO)]
+        texto = "\n".join(paso + que)[:3600].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
         print("::notice title=La app se trabó (%s)::%s" % (os.path.basename(archivo)[:-4], texto))
     print("Trabas distintas: %d" % len(vistas))
 
