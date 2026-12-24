@@ -64,3 +64,65 @@ export const NEXARA_PERFILES_OFICIALES = [
   "https://www.facebook.com/nexara.mexico/",
   "https://www.instagram.com/nexara_mx/",
 ] as const;
+
+/**
+ * Sucursal de la Ciudad de México (Adam, 24-12-2026: «añádelo en la web pública»). Sus datos los da Adam: mientras
+ * falte alguno de los obligatorios, el sitio no la enseña ni la anuncia a los buscadores. No se inventan.
+ */
+export type Sucursal = {
+  nombre: string;
+  calle: string | null;
+  colonia: string | null;
+  codigoPostal: string | null;
+  alcaldia: string | null;
+  estado: string;
+  telefono: string | null;
+  geo: { latitude: number; longitude: number } | null;
+  perfilMaps: string | null;
+};
+
+/** Datos que mandó Mónica el 18-12-2026 (coworking en Plaza Polanco). Sin teléfono ni horario propios todavía. */
+export const NEXARA_SUCURSAL_CDMX: Sucursal = {
+  nombre: "NEXARA · Ciudad de México",
+  calle: "Av. Jaime Balmes 11, Torre B, Piso 4 (Plaza Polanco)",
+  colonia: "Los Morales",
+  codigoPostal: "11510",
+  alcaldia: "Miguel Hidalgo",
+  estado: "Ciudad de México",
+  telefono: null,
+  geo: null,
+  perfilMaps: null,
+};
+
+export type SucursalLista = Sucursal & { calle: string; colonia: string; codigoPostal: string; alcaldia: string };
+
+/** La sucursal, si ya tiene dirección completa; si no, `null` y no aparece en ningún lado. */
+export function sucursalLista(s: Sucursal = NEXARA_SUCURSAL_CDMX): SucursalLista | null {
+  return s.calle && s.colonia && s.codigoPostal && s.alcaldia ? (s as SucursalLista) : null;
+}
+
+export const sucursalTexto = (s: SucursalLista) => `${s.calle}, ${s.colonia}, ${s.codigoPostal} ${s.alcaldia}, ${s.estado}`;
+
+export const sucursalMapa = (s: SucursalLista) =>
+  s.perfilMaps ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`NEXARA ${sucursalTexto(s)}`)}`;
+
+/** La sucursal como negocio de schema.org, para ir dentro del negocio principal (`department`). */
+export function sucursalSchema(s: SucursalLista, siteUrl: string) {
+  return {
+    "@type": "ProfessionalService",
+    "@id": `${siteUrl}/#sucursal-cdmx`,
+    name: s.nombre,
+    url: `${siteUrl}/contacto#ubicacion`,
+    ...(s.telefono ? { telephone: s.telefono } : {}),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: `${s.calle}, ${s.colonia}`,
+      addressLocality: s.alcaldia,
+      postalCode: s.codigoPostal,
+      addressRegion: s.estado,
+      addressCountry: "MX",
+    },
+    ...(s.geo ? { geo: { "@type": "GeoCoordinates", ...s.geo } } : {}),
+    hasMap: sucursalMapa(s),
+  };
+}

@@ -17,7 +17,7 @@ import Preguntas, { type Pregunta } from "@/components/sitio/Preguntas";
 import BrandMap from "@/app/components/BrandMap";
 import PublicIcon from "@/app/components/PublicIcon";
 import { buildWhatsAppLeadUrl } from "@/lib/seo/money-pages";
-import { NEXARA_DOMICILIO, NEXARA_MAPS_LINK } from "@/lib/brand";
+import { NEXARA_DOMICILIO, NEXARA_MAPS_LINK, sucursalLista, sucursalMapa } from "@/lib/brand";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildStudioPageMetadata("contacto");
@@ -48,6 +48,8 @@ const PREGUNTAS: Pregunta[] = [
 
 export default async function PropuestaContacto({ searchParams }: { searchParams: Promise<Consulta> }) {
   const whatsapp = buildWhatsAppLeadUrl({ industryName: "mi empresa", serviceName: "CCTV, redes o soporte TI", path: "/contacto" });
+  // La sucursal de la CDMX solo aparece cuando su dirección está completa en lib/brand.ts.
+  const cdmx = sucursalLista();
   // El mensaje prellenado se arma aquí, en el servidor: el formulario llega completo en el HTML de la página.
   const prellenado = mensajePrellenado(await searchParams);
 
@@ -174,12 +176,27 @@ export default async function PropuestaContacto({ searchParams }: { searchParams
             <h2 id="ubicacion-titulo" className={s.titulo}>
               Puebla y <span className={s.tenue}>Ciudad de México.</span>
             </h2>
-            <p className={s.lead}>Operamos desde Santiago Momoxpan, San Pedro Cholula, y atendemos proyectos en la Ciudad de México y el resto del país.</p>
+            <p className={s.lead}>
+              {cdmx
+                ? `Operamos desde Santiago Momoxpan, San Pedro Cholula, y desde nuestra sucursal en ${cdmx.alcaldia}, Ciudad de México. Atendemos proyectos en todo el país.`
+                : "Operamos desde Santiago Momoxpan, San Pedro Cholula, y atendemos proyectos en la Ciudad de México y el resto del país."}
+            </p>
             <dl className={s.datos}>
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Dirección</dt>
                 <dd className={s.datoValor}>{NEXARA_DOMICILIO.calle}, {NEXARA_DOMICILIO.colonia}</dd>
               </div>
+              {cdmx ? (
+                <div className={s.dato}>
+                  <dt className={s.datoEtiqueta}>Sucursal CDMX</dt>
+                  <dd className={s.datoValor}>
+                    <a href={sucursalMapa(cdmx)} target="_blank" rel="noopener noreferrer" className={s.enlace} data-track-conversion="contacto_mapa_cdmx">
+                      {cdmx.calle}, {cdmx.colonia}, {cdmx.alcaldia}
+                    </a>
+                    {cdmx.telefono ? <> · <a href={`tel:${cdmx.telefono.replace(/\s/g, "")}`}>{cdmx.telefono}</a></> : null}
+                  </dd>
+                </div>
+              ) : null}
               <div className={s.dato}>
                 <dt className={s.datoEtiqueta}>Visitas</dt>
                 <dd className={s.datoValor}>Con cita, lunes a viernes</dd>

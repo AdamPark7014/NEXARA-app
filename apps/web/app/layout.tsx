@@ -26,6 +26,8 @@ import {
   NEXARA_GEO,
   NEXARA_MAPS_PERFIL,
   NEXARA_PERFILES_OFICIALES,
+  sucursalLista,
+  sucursalSchema,
 } from "@/lib/brand";
 
 const spaceGrotesk = localFont({
@@ -214,6 +216,7 @@ export default function RootLayout({
     sameAs: [...NEXARA_PERFILES_OFICIALES],
   };
 
+  const sucursalCdmx = sucursalLista();
   const localBusinessJson = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
@@ -238,6 +241,8 @@ export default function RootLayout({
       closes: "18:00",
     },
     areaServed: ["Puebla", "Ciudad de México", "México"],
+    // La sucursal de la CDMX, solo con su dirección completa (lib/brand.ts).
+    ...(sucursalCdmx ? { department: [sucursalSchema(sucursalCdmx, siteUrl)] } : {}),
     priceRange: "$$",
     hasOfferCatalog: {
       "@type": "OfferCatalog",

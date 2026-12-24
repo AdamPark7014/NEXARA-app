@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12 00:30 México / 06:30 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara») — la web pública enseña la sucursal de la CDMX. Solo `lib/brand.ts`, `app/layout.tsx` y `app/(sitio)/contacto/page.tsx`. En main, SIN desplegar.**
+  - Adam (24-12 06:16 UTC): «añádelo en la web pública la sucursal de CDMX de nexara». Datos de Mónica (18-12): Plaza Polanco, Av. Jaime Balmes 11, Torre B, Piso 4, Los Morales, 11510, Miguel Hidalgo. Sin teléfono, horario ni ficha de Google propios: no se inventaron (campos `null`).
+  - `NEXARA_SUCURSAL_CDMX` + `sucursalLista()` (solo existe con dirección completa), `sucursalSchema()`: va como `department` del negocio en los datos estructurados del layout; en Contacto, dato «Sucursal CDMX» con liga a Maps y la bajada menciona Miguel Hidalgo.
+  - Verificado: `lib` + `app/layout` 2,348 pruebas en verde (nueva `lib/brand-sucursal.spec.ts`), sitio 342, `tsc` en verde. Cuando haya teléfono o ficha de Maps, se llenan en `lib/brand.ts`.
+  - **Plataformas:** Web: hecho en main, sin desplegar. API, Android, iOS: no aplica (web pública).
+
 - **23-12 23:56 México / 24-12 05:56 UTC (claude-code, nube, hilo «Igualar la app con la web»). Técnicos y Recursos Humanos ya no ven «Documentos», que el servidor les negaba al tocarlo. En main, SIN DESPLEGAR. Sin migración.**
   - Causa: `navigation-module-map.ts` ofrecía «Documentos» a quien solo tenía permiso de `/erp/documents` (otra cosa). Se quitó esa regla y una prueba revisa, rol por rol, que siete módulos del menú se puedan leer.
   - Android y iOS compilan en GitHub con lo de cotizaciones (corrida 51519830860, commit 96a34ba).
