@@ -89,14 +89,7 @@ object NxProfundidad {
     const val AlfaMarcaOscuro = 0.20f
     const val AlfaCieloOscuro = 0.16f
 
-    /** En las pantallas sin barra superior (Inicio): lo que se desplaza se esconde al llegar a la hora, en vez de encimarse. */
-@Composable
-fun NxTapaLaHora(modifier: Modifier = Modifier) {
-    val alto = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-    Box(modifier.fillMaxWidth().nxLuzDeFondo(alto).statusBarsPadding())
-}
-
-// ── Vidrio ──
+    // ── Vidrio ──
     const val AlfaVidrioClaro = 0.89f
     const val AlfaVidrioOscuro = 0.62f
 
@@ -197,6 +190,13 @@ internal fun Modifier.nxLuzDeFondo(altoDePantalla: androidx.compose.ui.unit.Dp? 
             ),
         )
     }
+}
+
+/** En las pantallas sin barra superior (Inicio): lo que se desplaza se esconde al llegar a la hora, en vez de encimarse. */
+@Composable
+fun NxTapaLaHora(modifier: Modifier = Modifier) {
+    val alto = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    Box(modifier.fillMaxWidth().nxLuzDeFondo(alto).statusBarsPadding())
 }
 
 // ── Vidrio ──────────────────────────────────────────────────────────────────
