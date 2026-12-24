@@ -107,6 +107,31 @@ def entrar(rol, oscuro=False):
     time.sleep(12)
 
 
+def abrir_modulo(cuadro):
+    """Desde Módulos, recién abierta la app, busca el cuadro bajando hasta 4 veces."""
+    sh(f"am force-stop {APP}")
+    sh(f"am start -W -n {ACTIVIDAD}")
+    time.sleep(8)
+    if not tocar(r"^M[oó]dulos$", 4):
+        return False
+    for _ in range(4):
+        if any(re.search(cuadro, t) for t in re.findall(r'(?:text|content-desc)="([^"]*)"', pantalla())):
+            return tocar(cuadro, 7)
+        sh("input swipe 540 1450 540 750 500")
+        time.sleep(2)
+    problemas.append(f"Módulos no trae «{cuadro}»")
+    return False
+
+
+def primera_actividad():
+    indice = json.loads((DATOS / "tecnico/indice.json").read_text(encoding="utf-8"))
+    for x in indice["respuestas"]:
+        m = re.fullmatch(r"activities/(\d+)", x["ruta"])
+        if m and x["metodo"] == "GET":
+            return m[1]
+    return None
+
+
 def main():
     adb("root")
     adb("wait-for-device")
@@ -132,7 +157,7 @@ def main():
     time.sleep(10)
     if tocar(r"^Asignar con IA$", 5):
         capturar("asignar-ia-entrada")
-        if tocar(r"^Ej\.:", 2):
+        if tocar(r"^Quién, qué", 2):
             # Sin acentos ni eñes: `input text` no los escribe.
             sh("input text 'Asigna%sa%sDiego%sel%scableado%sdel%ssite%sde%sHotel%sCasa%sAzul%spara%sel%slunes%sa%slas%s10'")
             time.sleep(1)
@@ -146,7 +171,8 @@ def main():
         time.sleep(8)
     for nombre, liga in (("equipo", "nexara://erp/pizarra"), ("asistencia-equipo", "nexara://erp/asistencias"), ("cotizaciones", "nexara://erp/cotizaciones"),
                          ("aprobaciones", "nexara://erp/aprobaciones"), ("vehiculos", "nexara://erp/vehiculos"), ("proyectos", "nexara://erp/proyectos"),
-                         ("chat", "nexara://erp/chat")):
+                         ("viaticos", "nexara://erp/viaticos"), ("herramientas", "nexara://erp/herramientas"), ("almacen", "nexara://erp/almacen"),
+                         ("vacaciones-equipo", "nexara://erp/ausencias"), ("chat", "nexara://erp/chat")):
         ir(liga, 7)
         capturar(nombre)
     canales = json.loads(next(r for r in [(DATOS / "direccion" / x["archivo"]).read_text(encoding="utf-8")
@@ -159,9 +185,24 @@ def main():
     entrar("direccion")
     if tocar(r"^M[oó]dulos$", 4):
         capturar("modulos")
+    # Los módulos sin liga propia se abren tocando su cuadro; si no cabe en el primer pliegue, se baja.
+    for nombre, cuadro in (("nomina", r"^N[oó]mina"), ("gastos", r"^Gastos"), ("desempeno", r"^Desempe[ñn]o"), ("reuniones", r"^Reuniones")):
+        if abrir_modulo(cuadro):
+            capturar(nombre)
+            if nombre == "nomina" and tocar(r"^Luis Fernando", 5):
+                capturar("nomina-persona")
 
     entrar("tecnico")
     capturar("inicio-tecnico")
+    for nombre, liga in (("tecnico-equipo-chat", "nexara://erp/chat"), ("tecnico-perfil", "nexara://erp/mi-perfil"), ("tecnico-vacaciones", "nexara://erp/ausencias"),
+                         ("tecnico-recibos", "nexara://erp/recibos-nomina"), ("tecnico-herramientas", "nexara://erp/herramientas"),
+                         ("tecnico-viaticos", "nexara://erp/viaticos"), ("tecnico-vehiculos", "nexara://erp/vehiculos")):
+        ir(liga, 7)
+        capturar(nombre)
+    actividad = primera_actividad()
+    if actividad:
+        ir(f"nexara://erp/mis-actividades?activityId={actividad}", 7)
+        capturar("tecnico-actividad")
     ir("nexara://erp/mis-actividades", 7)
     capturar("mis-actividades")
     ir("nexara://erp/asistencias", 7)
@@ -169,6 +210,10 @@ def main():
 
     entrar("direccion", oscuro=True)
     capturar("inicio-direccion-oscuro")
+    for nombre, liga in (("aprobaciones-oscuro", "nexara://erp/aprobaciones"), ("chat-oscuro", "nexara://erp/chat"), ("vehiculos-oscuro", "nexara://erp/vehiculos"),
+                         ("cotizaciones-oscuro", "nexara://erp/cotizaciones")):
+        ir(liga, 7)
+        capturar(nombre)
 
     (SALIDA / "problemas.txt").write_text("\n".join(problemas) + "\n", encoding="utf-8")
     print("\nProblemas:", *problemas or ["ninguno"], sep="\n- ")

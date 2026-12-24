@@ -21,6 +21,7 @@ me/pendientes
 me/perfil
 me/que-sigue
 me/recibos-nomina
+me/recibos-nomina/{id} <- me/recibos-nomina
 me/resumen-mes
 me/revisiones
 accounting/dinero
@@ -52,6 +53,8 @@ attendance/motivos-aviso/catalogo
 attendance/motivos-aviso/mios
 attendance/motivos-aviso/por-decidir
 attendance/correccion/permisos
+ausencias/calendario
+ausencias/mias
 attendance/range
 attendance/salida/riesgo
 chat/asistente/estado
@@ -81,6 +84,12 @@ desempeno/mi-lugar
 documentos
 documentos/opciones
 employee-payments
+employee-payments/control-semanal
+employee-payments/control-semanal/recibos
+employee-payments/periodos
+employee-payments/periodos/persona?userId=101
+employee-payments/periodos/persona?userId=102
+employee-payments/periodos/persona?userId=104
 equipos-catalogo
 expenses
 festivos/mio
