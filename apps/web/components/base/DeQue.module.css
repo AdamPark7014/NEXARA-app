@@ -1,0 +1,55 @@
+/* NEXARA · «De qué es», en una pastilla (maquetas del 24-12-2026). */
+
+.deQue {
+  --tinta: #6b7686;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 9px 2px 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-fg);
+}
+
+.deQue[data-que="PROYECTO"] {
+  --tinta: var(--m-proyectos);
+}
+
+.deQue[data-que="SERVICIO"] {
+  --tinta: var(--m-actividades);
+}
+
+.deQue[data-que="CLIENTE"],
+.deQue[data-que="TRASLADO"] {
+  --tinta: var(--m-almacen);
+}
+
+.sello {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--tinta);
+  color: #fff;
+}
+
+.texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.texto b {
+  font-weight: 600;
+}
+
+.texto span {
+  color: var(--ui-fg-2);
+}

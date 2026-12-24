@@ -102,13 +102,27 @@ export async function triggerFileDownload(
 export async function abrirArchivo(fileUrl: string, fileName: string, options: DownloadOptions = {}): Promise<void> {
   if (typeof window === "undefined" || !fileUrl) return;
   if (isCapacitorNative() || isLikelyMobileDevice()) return triggerFileDownload(fileUrl, fileName, options);
-  const pestana = window.open("", "_blank");
-  const blob = await blobFromUrl(fileUrl, options.authToken);
-  if (!blob?.size) {
-    pestana?.close();
-    throw new Error("No se pudo abrir el archivo");
+  return abrirBlob(() => blobFromUrl(fileUrl, options.authToken), fileName, options.mimeType);
+}
+
+/** Lo mismo con algo que se pide de otra forma (una vista previa que se arma con POST). */
+export async function abrirBlob(pedir: () => Promise<Blob | null>, fileName: string, mimeType?: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (isCapacitorNative() || isLikelyMobileDevice()) {
+    const blob = await pedir();
+    if (!blob?.size) throw new Error("No se pudo abrir el archivo");
+    return triggerBlobDownload(blob, fileName, { mimeType });
   }
-  const objectUrl = URL.createObjectURL(options.mimeType ? new Blob([blob], { type: options.mimeType }) : blob);
+  const pestana = window.open("", "_blank");
+  let blob: Blob | null = null;
+  try {
+    blob = await pedir();
+    if (!blob?.size) throw new Error("No se pudo abrir el archivo");
+  } catch (e) {
+    pestana?.close();
+    throw e;
+  }
+  const objectUrl = URL.createObjectURL(mimeType ? new Blob([blob], { type: mimeType }) : blob);
   if (pestana) pestana.location.href = objectUrl;
   else fallbackAnchorDownload(objectUrl, fileName);
   revokeObjectUrlLater(objectUrl, 120_000);
