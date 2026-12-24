@@ -15,6 +15,8 @@ enum ActividadesRuta: Hashable {
     case anteriores
     /// El mapa del día con mis actividades abiertas que tienen lugar (Actividades «Obra», 21-12-2026).
     case rutaDelDia
+    /// «Qué hace cada quien»: quién tiene el reloj corriendo ahora (web `/erp/actividades/ahora`).
+    case enCurso
 
     @MainActor @ViewBuilder
     func destino(myId: Int?) -> some View {
@@ -37,6 +39,9 @@ enum ActividadesRuta: Hashable {
         case .rutaDelDia:
             ActividadesRutaDelDiaView()
                 .nxBrandNavBar(title: ActividadesPremiumReglas.tituloRuta)
+        case .enCurso:
+            QueHaceCadaQuienEnRuta()
+                .nxBrandNavBar(title: "Qué hace cada quien")
         }
     }
 }
@@ -174,9 +179,16 @@ struct ActividadesHomeView: View {
                 onOpenActivity: { id in ruta = .actividad(id: id, tab: nil) },
                 // «Revisar» abre Evidencias, donde se aprueba o devuelve.
                 onReview: { id in ruta = .actividad(id: id, tab: ActividadesUx.tabEvidencias) },
-                onTraslados: { ruta = .traslados }
+                onTraslados: { ruta = .traslados },
+                onEnCurso: veEnCurso ? { ruta = .enCurso } : nil
             )
         }
+    }
+
+    /// Solo a quien la API le contesta (`actividades-panel/en-curso`): dirección, Luis y Tere.
+    private var veEnCurso: Bool {
+        guard !DemoMode.isActive, let u = session.currentUser else { return false }
+        return QueHaceCadaQuienRules.ve(roleKey: u.roleKey, isSuperAdmin: u.isSuperAdmin)
     }
 
     private func nombre(de id: Int) -> String {
@@ -230,6 +242,8 @@ struct TeamBoardView: View {
     var onReview: (Int) -> Void = { _ in }
     /// Abre los traslados de hoy del equipo (solo con «Hoy»).
     var onTraslados: (() -> Void)? = nil
+    /// Abre «Qué hace cada quien» (solo con «Hoy» y para quien la API le contesta).
+    var onEnCurso: (() -> Void)? = nil
 
     /// Aro elegido en la barra; nil = todos.
     @State private var filtro: ActividadesAro?
@@ -325,6 +339,17 @@ struct TeamBoardView: View {
                         )
                     }
                     .accessibilityIdentifier("equipo-traslados")
+                }
+                if let onEnCurso {
+                    NxAgrupada {
+                        NxFila(
+                            titulo: "Qué hace cada quien",
+                            subtitulo: "Quién tiene una actividad corriendo ahora y si ya se pasó del tiempo",
+                            chevron: true,
+                            onClick: onEnCurso
+                        )
+                    }
+                    .accessibilityIdentifier("equipo-en-curso")
                 }
             }
             if ActividadesFiltro.muestraBuscador(total: users.count, consulta: busqueda) {

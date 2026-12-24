@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 21:55 México / 24-12 03:55 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). iOS: «Qué hace cada quien» en la pizarra del equipo. En main; sale en la próxima versión de la tienda.**
+  - Fila «Qué hace cada quien» bajo «Traslados de hoy» (solo con «Hoy»). Abre `QueHaceCadaQuienView` (`UI/Core/Actividades/`): `GET actividades-panel/en-curso`, filtros Todas, De campo y Administrativas, cifras, una fila por persona con su frase, cuánto lleva y «Pasada». Se relee cada minuto y al tocar abre la actividad.
+  - Visible solo para los puestos a los que la API contesta (super_admin, ceo, dir_operaciones, dir_admin, rh), igual que `veQueHaceCadaQuien` de la web. No sale en demo.
+  - Plataformas: web y API ya estaban; iOS hecho (lo compila la CI); Android: pendiente de su hilo.
 - **22-12 23:00 México / 23-12 05:00 UTC (claude-code, nube, tarea «Mejorar el dibujo de planos de CCTV»). El editor de planos de CCTV dibuja con medidas exactas y el 3D sale con materiales, luz y sombras reales. En main, SIN DESPLEGAR. Solo web, sin migración.**
   - Pedido del arquitecto (22-12): valor de la distancia al trazar muros, figuras base (círculo y cuadrado) con su medida, ver la puerta sobre el muro antes de ponerla, marcar escaleras y vacíos, y puertas con lado, medida, tipo, 1 o 2 hojas y cancelería fija. Adam pidió además un 3D «impresionantemente bien hecho» y «aun más realista». OK de Adam para main (04:54 UTC del 23-12): «si pero estaria bien aun mas va». No cubre publicar en el servidor.
   - Plano: campos nuevos y opcionales en el JSON v1 (`lib/cctv/plano.ts`); los planos guardados abren igual. Lógica en `figuras.ts`, `trazo.ts` y `curvas.ts`; campos de medida en `_editor/CampoMedida.tsx` y `OpcionesTrazo.tsx`; dibujo compartido por lienzo, plano técnico y propuesta en `DibujosPlano.tsx`.
