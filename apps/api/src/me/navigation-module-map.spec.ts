@@ -1,3 +1,5 @@
+import { checkUrlAccess, listAllowedUrls } from '../common/rbac/url-matrix.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 import { CORE_EXTRA_MODULES, deriveModuleKeysFromPaths } from './navigation-module-map.js';
 
 describe('deriveModuleKeysFromPaths', () => {
@@ -33,7 +35,6 @@ describe('deriveModuleKeysFromPaths', () => {
       '/erp/finance/expenses/**',
       '/erp/approvals',
       '/erp/finance/employee-payments/**',
-      '/erp/documents',
       '/erp/documentos/**',
       '/erp/operativo/**',
       '/erp/ventas/**',
@@ -77,5 +78,24 @@ describe('deriveModuleKeysFromPaths', () => {
     const { moduleKeys, webModuleIds } = deriveModuleKeysFromPaths([]);
     expect(moduleKeys).toEqual(expect.arrayContaining(['my-profile', 'my-preferences', 'dashboard']));
     expect(webModuleIds).toEqual(expect.arrayContaining(['my-profile', 'my-preferences', 'dashboard']));
+  });
+
+  // Lo primero que pide cada pantalla de las apps al abrirse. Si el menú la ofrece, el rol tiene que poder leerlo:
+  // Ventas no va aquí: su API se abre por persona (`reglasDeVentasPara`). Técnicos y RH veían «Documentos» y al tocarlo salía «Tu rol no puede acceder».
+  it.each([
+    ['erp-cotizaciones', '/api/cotizaciones/core'],
+    ['erp-documentos', '/api/documentos'],
+    ['erp-gastos', '/api/expenses'],
+    ['erp-herramientas', '/api/tool-requests/my-active'],
+    ['erp-operativo', '/api/operativo/resumen'],
+    ['erp-servicios', '/api/servicios/tickets'],
+    ['erp-vehiculos', '/api/vehicles/mis-vehiculos'],
+  ])('quien ve «%s» en su menú puede leer %s', (modulo, ruta) => {
+    const sinAcceso = Object.values(ROLES).filter(
+      (rol) =>
+        deriveModuleKeysFromPaths(listAllowedUrls(rol).map((r) => r.path)).moduleKeys.includes(modulo) &&
+        !checkUrlAccess(rol, ruta).allowed,
+    );
+    expect(sinAcceso).toEqual([]);
   });
 });

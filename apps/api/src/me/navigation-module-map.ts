@@ -77,7 +77,6 @@ export const PATH_MODULE_HINTS: PathModuleHint[] = [
     android: ['erp-pagos-empleados'],
     web: ['erp-pagos-empleados'],
   },
-  { match: /^\/erp\/documents(\/|$)/, android: ['erp-documentos'], web: ['erp-documentos'] },
   { match: /^\/erp\/videovigilancia(\/|$)/, android: ['erp-videovigilancia'], web: ['erp-videovigilancia'] },
   { match: /\/my-profile|\/users\/profile/, android: ['my-profile'], web: ['my-profile'] },
   { match: /user-preferences|my-preferences/, android: ['my-preferences'], web: ['my-preferences'] },

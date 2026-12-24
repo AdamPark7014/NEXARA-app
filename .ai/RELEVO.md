@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 23:56 México / 24-12 05:56 UTC (claude-code, nube, hilo «Igualar la app con la web»). Técnicos y Recursos Humanos ya no ven «Documentos», que el servidor les negaba al tocarlo. En main, SIN DESPLEGAR. Sin migración.**
+  - Causa: `navigation-module-map.ts` ofrecía «Documentos» a quien solo tenía permiso de `/erp/documents` (otra cosa). Se quitó esa regla y una prueba revisa, rol por rol, que siete módulos del menú se puedan leer.
+  - Android y iOS compilan en GitHub con lo de cotizaciones (corrida 51519830860, commit 96a34ba).
+  - Web: hecho (mismo menú del servidor). API: hecho. Android: no necesita cambio (el menú llega del servidor). iOS: no necesita cambio (igual).
+
 - **23-12 23:42 México / 24-12 05:42 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). Cotizaciones como la maqueta: tarjetas con su margen contra la meta y la cotización elegida al lado, con su siguiente paso. En main, SIN DESPLEGAR. Sin migración.**
   - Web (`/erp/cotizaciones`): cuatro cifras (cotizado este mes, margen contra la meta, borradores viejos y esperan seguimiento; las dos últimas filtran), estados con su punto, «En trabajo | Mandadas» y la lista en tarjetas. Desde 900 px la elegida se ve al lado: pasos, partidas, total, margen y qué lo baja, quién la ve, «Mandar a…», «Vista previa PDF» y un botón con lo que sigue (Seguir editando, Pedir aprobación, Enviar, La ganamos, Crear proyecto). En el teléfono la tarjeta abre su ficha. Agrupar, ordenar y marcar varias viven en «Vista». `TablaCotizaciones` se quitó.
   - «Pedir aprobación» manda la solicitud a dirección sin intentar enviarla (margen debajo del mínimo o monto sobre el tope); pedirla dos veces no la duplica. Los topes son los de siempre.
