@@ -157,7 +157,10 @@ fun NxPrimaryButton(
     }
 }
 
-/** Acción secundaria: contorno `border-strong`, misma altura y mismo radio que [NxPrimaryButton]. */
+/**
+ * Acción secundaria: relleno suave de su propio color (verde de marca; rojo en «Rechazar») y sin contorno, igual que en iOS
+ * (`NxSecondaryButtonStyle`). Misma altura y mismo radio que [NxPrimaryButton].
+ */
 @Composable
 fun NxSecondaryButton(
     text: String,
@@ -166,7 +169,7 @@ fun NxSecondaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: ImageVector? = null,
-    contentColor: Color = NxColors.Slate,
+    contentColor: Color = NxColors.BrandDark,
     compacto: Boolean = false,
 ) {
     val fuente = remember { MutableInteractionSource() }
@@ -176,9 +179,11 @@ fun NxSecondaryButton(
         interactionSource = fuente,
         modifier = modifier.nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
-        border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
+        border = null,
         colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = contentColor.copy(alpha = 0.11f),
             contentColor = contentColor,
+            disabledContainerColor = NxColors.Sunken,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
             disabledContentColor = NxColors.Fg2,
         ),

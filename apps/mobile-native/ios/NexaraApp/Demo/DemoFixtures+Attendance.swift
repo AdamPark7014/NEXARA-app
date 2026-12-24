@@ -387,6 +387,7 @@ extension DemoStore {
                 "id": 500 + index,
                 "usuarioId": id,
                 "usuario": dj([
+                    "id": id,
                     "nombre": p.nombre,
                     "role": dj(["nombre": p.puesto]),
                     "department": dj(["nombre": p.departamento]),

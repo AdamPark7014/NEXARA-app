@@ -318,7 +318,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
             "evidenceStatus": "EVIDENCE_PHOTOS", "inicioRealAt": "2026-12-04T15:00:00.000Z", "aceptacion": "ACEPTADA",
         ])
         let acciones = Reglas.acciones(a)
-        XCTAssertEqual(acciones.principal.titulo, "Foto")
+        XCTAssertEqual(acciones.principal.titulo, "Tomar fotos")
         XCTAssertEqual(acciones.principal.identificador, "inicio-ahora-foto")
         XCTAssertEqual(acciones.principal.accion.kind, .continuar)
         XCTAssertTrue(acciones.principal.accion.abreCamara, "«Foto» abre la cámara del paso, un toque menos")
@@ -337,7 +337,7 @@ final class InicioTecnicoV2Tests: XCTestCase {
             "evidenceStatus": "ENTRY_PHOTO", "inicioRealAt": "2026-12-04T15:00:00.000Z", "aceptacion": "ACEPTADA",
         ])
         let acciones = Reglas.acciones(a)
-        XCTAssertEqual(acciones.principal.titulo, "Foto")
+        XCTAssertEqual(acciones.principal.titulo, "Tomar foto de inicio")
         XCTAssertTrue(acciones.pausar)
         XCTAssertNil(acciones.cierre, "todavía no hay nada que terminar")
     }

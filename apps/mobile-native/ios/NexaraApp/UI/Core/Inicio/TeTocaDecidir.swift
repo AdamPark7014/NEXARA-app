@@ -180,15 +180,18 @@ struct TeTocaDecidirSeccion: View {
         Button {
             if modelo.decidiendo == nil { elegida = fila.id }
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(DecisionesRules.tituloElemento(fila.elemento))
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
-                Text(DecisionesRules.lineaEnInicio(fila))
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.fg2)
-                    .lineLimit(2)
+            HStack(alignment: .top, spacing: 12) {
+                GlifoDeDecision(clave: fila.grupo.clave)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(DecisionesRules.tituloElemento(fila.elemento))
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                    Text(DecisionesRules.lineaEnInicio(fila))
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, NxSpacing.screenH)

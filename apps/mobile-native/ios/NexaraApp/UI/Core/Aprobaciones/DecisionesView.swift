@@ -107,6 +107,44 @@ private struct GrupoDeDecisiones: View {
     }
 }
 
+// MARK: - Glifo de lo que se decide
+
+/// La tinta de su módulo y un glifo por clase, como en Android (`tintaEIconoDeDecision`): una cosa, un color.
+struct GlifoDeDecision: View {
+    let clave: ClaveDecision
+
+    @ScaledMetric(relativeTo: .body) private var lado: CGFloat = 40
+
+    var body: some View {
+        let estilo = Self.estilo(clave)
+        ZStack {
+            RoundedRectangle(cornerRadius: lado * 0.28, style: .continuous)
+                .fill(ModulosRules.tintaDe(estilo.modulo.rawValue).relleno)
+            Image(systemName: estilo.simbolo)
+                .font(.system(size: lado * 0.45, weight: .semibold))
+                .foregroundStyle(Color.white)
+        }
+        .frame(width: lado, height: lado)
+        .accessibilityHidden(true)
+    }
+
+    private static func estilo(_ clave: ClaveDecision) -> (modulo: CoreExtraModule, simbolo: String) {
+        switch clave {
+        case .gastos: return (.gastos, "creditcard")
+        case .viaticos: return (.viaticos, "banknote")
+        case .vehiculos: return (.vehiculos, "car")
+        case .herramientas, .renovaciones, .cargos: return (.herramientas, "wrench.and.screwdriver")
+        case .cotizaciones: return (.cotizaciones, "doc.text")
+        case .requisiciones: return (.almacen, "archivebox")
+        case .multas: return (.pagosEmpleados, "dollarsign.circle")
+        case .rhSolicitudes, .bajas, .motivos: return (.usuarios, "person.2")
+        case .solicitudes: return (.proyectos, "checklist")
+        case .evidencias: return (.proyectos, "photo.on.rectangle")
+        case .firmas, .otra: return (.aprobaciones, "checkmark.seal")
+        }
+    }
+}
+
 // MARK: - Un elemento
 
 /// Una solicitud con sus botones. La usan la bandeja y «Te toca decidir» del Inicio.
@@ -132,24 +170,28 @@ struct FilaDeDecision: View {
         let secundario = linea ?? DecisionesRules.lineaSecundaria(elemento)
 
         VStack(alignment: .leading, spacing: NxSpacing.s) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(DecisionesRules.tituloElemento(elemento))
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !secundario.isEmpty {
-                    Text(secundario)
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.fg2)
+            HStack(alignment: .top, spacing: 12) {
+                GlifoDeDecision(clave: grupo.clave)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(DecisionesRules.tituloElemento(elemento))
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
+                    if !secundario.isEmpty {
+                        Text(secundario)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let motivoNo = botones.motivoNo {
+                        Text(motivoNo)
+                            .font(NxV2Type.nota)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
+                    }
                 }
-                if let motivoNo = botones.motivoNo {
-                    Text(motivoNo)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(DecisionesRules.etiquetaVoz(elemento))

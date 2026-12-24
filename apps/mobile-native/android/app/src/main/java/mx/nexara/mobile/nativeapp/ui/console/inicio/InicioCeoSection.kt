@@ -174,7 +174,17 @@ internal fun InicioCeoContenido(
                     titulo = "Asignar con IA",
                     subtitulo = "Dilo o escríbelo y se arma la actividad",
                     izquierda = { NxIconoTintado("actividades") },
-                    derecha = { Text("Asignar", color = c.brandText, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)) },
+                    // La cápsula suave de iOS (`AsignarConIaBoton`); el toque es de toda la fila.
+                    derecha = {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(c.brandSoft).padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.brandText, modifier = Modifier.size(16.dp))
+                            Text("Asignar", color = c.brandText, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+                        }
+                    },
                 )
             }
         }

@@ -9,6 +9,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import androidx.compose.ui.platform.LocalDensity
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -733,26 +735,25 @@ internal fun JornadaTarjeta(
     val c = NxTheme.colors
     if (compacta && jornada != InicioRules.Jornada.SIN_ENTRADA && lineaCompacta != null) {
         val abierta = jornada == InicioRules.Jornada.EN_JORNADA
-        // Fase 0 del Inicio premium: la jornada es una cápsula de vidrio —la línea arriba y, abajo, «Comida» y «Cerrar mi jornada» a un
-        // toque, cada una en su mitad—, no una línea suelta con dos botones de texto.
+        // Fase 0 del Inicio premium: la jornada es una cápsula de vidrio: la línea arriba y, abajo, «Comida» y «Cerrar mi jornada» a un
+        // toque, como en iOS.
         Column(Modifier.fillMaxWidth().nxVidrio(NxShapes.Card)) {
             JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = abierta, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            HorizontalDivider(color = c.border)
             if (!abierta) {
                 TextButton(onClick = onVerJornada, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Schedule, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Ver jornada", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
-            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onComida, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.Restaurant, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Comida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
-                }
-                Box(Modifier.width(1.dp).height(24.dp).background(c.border))
-                TextButton(onClick = onSalida, enabled = !loading, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text("Cerrar mi jornada", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+            } else {
+                // Con letra grande los dos botones se apilan (igual que en iOS).
+                val comida: @Composable () -> Unit = { NxSecondaryButton(text = "Comida", onClick = onComida, icon = Icons.Outlined.Restaurant, compacto = true) }
+                val cerrar: @Composable () -> Unit = { NxSecondaryButton(text = "Cerrar mi jornada", onClick = onSalida, enabled = !loading, compacto = true) }
+                val hueco = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
+                if (LocalDensity.current.fontScale >= 1.3f) {
+                    Column(hueco, verticalArrangement = Arrangement.spacedBy(4.dp)) { comida(); cerrar() }
+                } else {
+                    Row(hueco, horizontalArrangement = Arrangement.spacedBy(8.dp)) { comida(); cerrar() }
                 }
             }
             if (minutosDeshacer != null) {

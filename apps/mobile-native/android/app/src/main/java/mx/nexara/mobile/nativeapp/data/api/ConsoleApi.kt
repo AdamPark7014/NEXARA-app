@@ -1012,7 +1012,7 @@ data class ActivityEvidencePdfStepRequest(
 )
 
 data class GpsUserDto(
-    val id: Long,
+    val id: Long = 0,
     val nombre: String,
     val email: String? = null,
     /** Su foto, para el pin del mapa del equipo (la API ya la mandaba). */

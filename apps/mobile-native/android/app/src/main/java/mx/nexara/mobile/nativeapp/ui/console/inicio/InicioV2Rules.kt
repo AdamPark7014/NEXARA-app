@@ -247,7 +247,8 @@ object InicioV2Rules {
     fun lineaJornada(enJornada: Boolean, entrada: String?, gpsActivo: Boolean): String = when {
         !enJornada -> "Sin entrada registrada"
         entrada != null && gpsActivo -> "En jornada · entrada $entrada · GPS activo"
-        entrada != null -> "En jornada · entrada $entrada"
+        // Sin recorrido hay que saberlo antes de salir a campo (igual que iOS).
+        entrada != null -> "En jornada · entrada $entrada · GPS apagado"
         else -> "En jornada"
     }
 
