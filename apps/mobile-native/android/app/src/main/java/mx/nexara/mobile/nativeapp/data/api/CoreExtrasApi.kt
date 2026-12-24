@@ -61,6 +61,13 @@ interface CoreExtrasApi {
     @GET("proyectos/{id}/planeacion")
     suspend fun planeacionProyecto(@Path("id") id: Long): ProyectoPlaneacionDto
 
+    /** Contesta la planeación ya recalculada. */
+    @retrofit2.http.PUT("proyectos/{id}/planeacion")
+    suspend fun guardarPlaneacion(@Path("id") id: Long, @Body body: GuardarPlaneacionRequest): ProyectoPlaneacionDto
+
+    @retrofit2.http.PUT("proyectos/{id}/planeacion/reparto")
+    suspend fun guardarReparto(@Path("id") id: Long, @Body body: GuardarRepartoRequest): ProyectoPlaneacionDto
+
     /** Expediente: el flujo del prospecto al cierre (3.1) y los diseños con su actividad (3.16). */
     @GET("proyectos/{id}/expediente")
     suspend fun expedienteProyecto(@Path("id") id: Long): ProyectoExpedienteDto
@@ -475,11 +482,44 @@ data class ProyectoCompletitudDto(
 
 data class ProyectoFaltanteDto(val clave: String? = null, val etiqueta: String? = null, val ayuda: String? = null)
 
-/** `GET proyectos/:id/planeacion`, solo lo que pinta el teléfono. */
+/** `GET proyectos/:id/planeacion`, solo lo que usa el teléfono. */
 data class ProyectoPlaneacionDto(
+    val tienePlan: Boolean? = null,
+    val partidas: List<PartidaDelPlanDto>? = null,
+    /** Con qué empezar cuando aún no hay plan: conceptos con sus horas por unidad y sin cantidad. */
+    val sugeridas: List<PartidaDelPlanDto>? = null,
+    val personas: Int? = null,
+    val jornada: Double? = null,
+    val jornadaNormal: Double? = null,
+    val jornadaMaxima: Double? = null,
+    val diasPorSemana: Int? = null,
+    /** `DIA` · `NOCHE`. */
+    val turno: String? = null,
+    val foraneo: Boolean? = null,
+    val horasPersona: Double? = null,
+    val horasReales: Double? = null,
     val fechaEsperada: FechaEsperadaDto? = null,
     val reparto: RepartoDelPlanDto? = null,
 )
+
+data class PartidaDelPlanDto(val concepto: String? = null, val cantidad: Double? = null, val horasPorUnidad: Double? = null)
+
+data class GuardarPlaneacionRequest(
+    val foraneo: Boolean,
+    val turno: String,
+    val horasPorDia: Int,
+    val personas: Int,
+    /** Va siempre con el que ya tenía: sin él, el servidor lo regresa al de la empresa. */
+    val diasPorSemana: Int? = null,
+    val partidas: List<PartidaPlanRequest>,
+)
+
+data class PartidaPlanRequest(val concepto: String, val cantidad: Double, val horasPorUnidad: Double)
+
+/** [parejo] quita el ajuste y vuelve al reparto que propone el sistema. */
+data class GuardarRepartoRequest(val parejo: Boolean? = null, val reparto: List<RepartoPersonaRequest>? = null)
+
+data class RepartoPersonaRequest(val userId: Long, val concepto: String, val cantidad: Double)
 
 /** `estado`: EN_FECHA · SE_ALARGA · SE_ACORTA · SIN_FECHA · SIN_PENDIENTE. */
 data class FechaEsperadaDto(
@@ -495,8 +535,11 @@ data class RepartoDelPlanDto(
     val origen: String? = null,
     val dias: Int? = null,
     val personas: List<PersonaDelRepartoDto>? = null,
+    val partidas: List<PartidaDelRepartoDto>? = null,
     val completo: Boolean? = null,
 )
+
+data class PartidaDelRepartoDto(val concepto: String? = null, val cantidad: Double? = null)
 
 data class PersonaDelRepartoDto(
     val userId: Long? = null,

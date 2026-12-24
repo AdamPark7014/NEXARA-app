@@ -220,6 +220,7 @@ struct ProyectoDetalleView: View {
     @State private var editando: EdicionPedida?
     /// Reestructura 3.5: cuánto del plan le toca a cada quien y por día.
     @State private var planeacion = PlaneacionLeida()
+    @State private var planeando = false
     /// 3.1: del lead a proyectos anteriores (`proyectos/:id/expediente` → `flujo`). nil = no se pinta.
     @State private var flujo: FlujoProyectoApi?
     /// «Dinero del proyecto»: nil si la API no deja ver costos (403) o no respondió; entonces no sale.
@@ -289,6 +290,9 @@ struct ProyectoDetalleView: View {
             if let p = proyecto {
                 EdicionProyectoView(proyecto: p, seccion: pedida.seccion) { proyecto = $0 }
             }
+        }
+        .sheet(isPresented: $planeando) {
+            PlaneacionHoja(proyectoId: proyectoId, plan: planeacion, onCambio: { planeacion = $0 }, onCerrar: { planeando = false })
         }
         .sheet(isPresented: $nuevaActividad) {
             HojaAsignarPaso(proyectoId: proyectoId, proyecto: proyecto?.title ?? "", paso: nil) {
@@ -426,6 +430,16 @@ struct ProyectoDetalleView: View {
                 }
             }
             .id("equipo")
+        }
+        if puedeEditar(p), planeacion.tienePlan != nil, !ProyectoDetalleRules.cerrado(p.status) {
+            NxAgrupada {
+                NxFila(
+                    titulo: "Planeación",
+                    subtitulo: PlaneacionReglas.detalleDeFila(planeacion),
+                    chevron: true,
+                    onClick: { planeando = true }
+                )
+            }
         }
         if !ProyectoDetalleRules.cerrado(p.status), let fecha = ProyectoDetalleRules.textoFechaEsperada(planeacion.fechaEsperada) {
             NxAgrupada(titulo: "Fecha esperada") {

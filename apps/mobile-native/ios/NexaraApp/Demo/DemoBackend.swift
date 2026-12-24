@@ -218,6 +218,11 @@ extension DemoStore {
             }
             if isGet, parts.count == 3, parts[2] == "planeacion", let id = intAt(parts, 1) {
                 return reply([
+                    "tienePlan": id == 7001,
+                    "partidas": id == 7001 ? fxPartidasDelPlan() : [DemoJSON](),
+                    "sugeridas": [["concepto": "Cámaras", "cantidad": 0, "horasPorUnidad": 1.5] as DemoJSON],
+                    "personas": 2, "jornada": 8, "jornadaMaxima": 12, "diasPorSemana": 6, "turno": "DIA", "foraneo": false,
+                    "horasPersona": 78, "horasReales": 31.5,
                     "reparto": id == 7001 ? fxRepartoDelPlan() as Any : NSNull() as Any,
                     "fechaEsperada": id == 7001
                         ? (["estado": "SE_ALARGA", "fecha": "2026-12-29", "diferenciaDias": 3, "personas": 2, "personasDelPlan": 3] as DemoJSON) as Any

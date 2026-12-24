@@ -633,8 +633,57 @@ struct ProyectoResumenSalud: Decodable, Hashable {
 
 /// Lo que la app lee de `proyectos/:id/planeacion`.
 struct PlaneacionLeida: Decodable, Hashable {
+    /// Con él la API manda la planeación completa; sin él, es una vieja y no se ofrece corregirla.
+    var tienePlan: Bool? = nil
+    var partidas: [PartidaDelPlan]? = nil
+    /// Con qué empezar cuando aún no hay plan: conceptos con sus horas por unidad y sin cantidad.
+    var sugeridas: [PartidaDelPlan]? = nil
+    var personas: Int? = nil
+    var jornada: Double? = nil
+    var jornadaNormal: Double? = nil
+    var jornadaMaxima: Double? = nil
+    var diasPorSemana: Int? = nil
+    /// `DIA` · `NOCHE`.
+    var turno: String? = nil
+    var foraneo: Bool? = nil
+    var horasPersona: Double? = nil
+    var horasReales: Double? = nil
     var reparto: RepartoDelPlan? = nil
     var fechaEsperada: FechaEsperadaProyecto? = nil
+}
+
+struct PartidaDelPlan: Decodable, Hashable {
+    var concepto: String?
+    var cantidad: Double?
+    var horasPorUnidad: Double?
+}
+
+struct GuardarPlaneacionCuerpo: Encodable, Equatable {
+    struct Partida: Encodable, Equatable {
+        let concepto: String
+        let cantidad: Double
+        let horasPorUnidad: Double
+    }
+
+    let foraneo: Bool
+    let turno: String
+    let horasPorDia: Int
+    let personas: Int
+    /// Va siempre con el que ya tenía: sin él, el servidor lo regresa al de la empresa.
+    let diasPorSemana: Int?
+    let partidas: [Partida]
+}
+
+/// `parejo` quita el ajuste y vuelve al reparto que propone el sistema.
+struct GuardarRepartoCuerpo: Encodable, Equatable {
+    struct Renglon: Encodable, Equatable {
+        let userId: Int
+        let concepto: String
+        let cantidad: Double
+    }
+
+    var parejo: Bool?
+    var reparto: [Renglon]?
 }
 
 /// `planeacion.fechaEsperada` (`proyecto-planeacion.ts` › `fechaEsperada`).
@@ -654,6 +703,7 @@ struct RepartoDelPlan: Decodable, Hashable {
     var origen: String?
     var dias: Int?
     var personas: [PersonaDelReparto]?
+    var partidas: [PartidaDelPlan]?
     var completo: Bool?
 }
 
@@ -1093,6 +1143,17 @@ final class CoreExtrasRepository {
     func planeacion(proyectoId: Int) async throws -> PlaneacionLeida {
         let data = try await api.get("proyectos/\(proyectoId)/planeacion")
         return (try? JSONDecoder().decode(PlaneacionLeida.self, from: data)) ?? PlaneacionLeida()
+    }
+
+    /// Contesta la planeación ya recalculada.
+    func guardarPlaneacion(proyectoId: Int, _ cuerpo: GuardarPlaneacionCuerpo) async throws -> PlaneacionLeida {
+        let data = try await api.putJSON("proyectos/\(proyectoId)/planeacion", body: cuerpo, soloEnLinea: true)
+        return try JSONDecoder().decode(PlaneacionLeida.self, from: data)
+    }
+
+    func guardarReparto(proyectoId: Int, _ cuerpo: GuardarRepartoCuerpo) async throws -> PlaneacionLeida {
+        let data = try await api.putJSON("proyectos/\(proyectoId)/planeacion/reparto", body: cuerpo, soloEnLinea: true)
+        return try JSONDecoder().decode(PlaneacionLeida.self, from: data)
     }
 
     /// `GET costos/proyectos/:id`: solo el costo directo y el avance para «Dinero del proyecto». La API responde 403 a

@@ -58,6 +58,12 @@ class CoreExtrasRepository(context: Context) {
     suspend fun planeacionProyecto(id: Long): ProyectoPlaneacionDto =
         withContext(Dispatchers.IO) { api.planeacionProyecto(id) }
 
+    suspend fun guardarPlaneacion(id: Long, body: mx.nexara.mobile.nativeapp.data.api.GuardarPlaneacionRequest): ProyectoPlaneacionDto =
+        withContext(Dispatchers.IO) { api.guardarPlaneacion(id, body) }
+
+    suspend fun guardarReparto(id: Long, body: mx.nexara.mobile.nativeapp.data.api.GuardarRepartoRequest): ProyectoPlaneacionDto =
+        withContext(Dispatchers.IO) { api.guardarReparto(id, body) }
+
     suspend fun expedienteProyecto(id: Long): ProyectoExpedienteDto =
         withContext(Dispatchers.IO) { api.expedienteProyecto(id) }
 

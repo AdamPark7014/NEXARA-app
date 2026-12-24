@@ -80,6 +80,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
@@ -146,6 +148,8 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
     /** Lo que devolvió «Editar el plan»: la ficha se pinta con eso, sin otra vuelta al servidor. */
     fun actualizado(p: ProyectoDetalleDto) = _state.update { it.copy(proyecto = p) }
 
+    fun planeacionGuardada(p: ProyectoPlaneacionDto) = _state.update { it.copy(planeacion = p) }
+
     fun cambiarEstado(id: Long, estado: String, motivo: String?, fechaDeEntrega: String? = null) {
         if (_state.value.cambiando) return
         _state.update { it.copy(cambiando = true, errorCambio = null) }
@@ -187,6 +191,7 @@ fun ProyectoDetalleScreen(
     /** «Editar el plan» abierto: entero o en un solo grupo (como la página del proyecto en la web). */
     var editando by rememberSaveable { mutableStateOf(false) }
     var seccionAEditar by rememberSaveable { mutableStateOf<EdicionProyectoRules.Seccion?>(null) }
+    var planeando by rememberSaveable { mutableStateOf(false) }
     val hoy = remember { NxFormat.hoyMexico().toString() }
     val hoyFecha = remember { NxFormat.hoyMexico() }
 
@@ -244,6 +249,10 @@ fun ProyectoDetalleScreen(
             onCambio = vm::actualizado,
             onCerrar = { editando = false },
         )
+    }
+
+    state.planeacion?.takeIf { planeando }?.let { plan ->
+        PlaneacionHoja(proyectoId, plan, onCambio = vm::planeacionGuardada, onCerrar = { planeando = false })
     }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = { vm.cargar(proyectoId, refresco = true) }) {
@@ -398,6 +407,19 @@ fun ProyectoDetalleScreen(
                             }
                             state.dinero?.takeIf { veDinero }?.let { d ->
                                 item(key = "dinero") { DineroDelProyecto(ProyectoResumenRules.dinero(d)) }
+                            }
+                            // Con `tienePlan` la API manda la planeación completa; sin él, es una vieja y no se ofrece.
+                            state.planeacion?.takeIf { puedeEditar && it.tienePlan != null && !ProyectoDetalleRules.cerrado(p.status) }?.let { plan ->
+                                item(key = "planeacion") {
+                                    NxGrupo {
+                                        NxFila(
+                                            principal = "Planeación",
+                                            secundario = PlaneacionRules.detalleDeFila(plan),
+                                            onClick = { planeando = true },
+                                            separador = false,
+                                        )
+                                    }
+                                }
                             }
                             ProyectoPlanRules.textoFechaEsperada(state.planeacion?.fechaEsperada)?.let { texto ->
                                 item(key = "fecha-esperada") {
