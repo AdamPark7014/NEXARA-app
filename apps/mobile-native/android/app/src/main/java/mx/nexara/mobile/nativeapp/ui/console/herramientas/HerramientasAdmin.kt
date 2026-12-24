@@ -278,6 +278,7 @@ internal fun LazyListScope.seccionEmpresa(
             consulta = consulta.takeIf { total > 6 },
             onConsulta = onBuscar,
             placeholderBusqueda = "Herramienta, serie o persona",
+            comoMenu = true,
         )
     }
     if (prestamos.isEmpty()) {

@@ -53,13 +53,16 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.MiniaturaDeComprobante
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.VisorDeComprobante
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFiltroEnMenu
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
@@ -69,6 +72,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSangrado
 import retrofit2.HttpException
 
 /** Todo en línea: una sanción o un descuento no se quedan en el teléfono esperando señal. */
@@ -135,6 +139,21 @@ private fun Meses(mes: YearMonth, onMes: (YearMonth) -> Unit) {
     )
 }
 
+/** Debajo de las pestañas de Usuarios: la vista en un botón (nunca dos filas de chips) y «Registrar» en el mismo renglón. */
+@Composable
+private fun VistaDeIncidencias(porSemana: Boolean, onVista: (Boolean) -> Unit, onRegistrar: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        NxFiltroEnMenu(
+            listOf(
+                NxPastilla(etiqueta = "Por decidir", seleccionada = !porSemana, onClick = { onVista(false) }),
+                NxPastilla(etiqueta = "Por semana", seleccionada = porSemana, onClick = { onVista(true) }),
+            ),
+            Modifier.weight(1f),
+        )
+        onRegistrar?.let { NxBotonDeFila("Registrar", it) }
+    }
+}
+
 /**
  * La pestaña «Incidencias» de Usuarios: lo que espera decisión, lo que espera a otra persona y lo cerrado del mes. «Por
  * semana» conserva los totales y el paso a la prenómina. Con un servidor anterior queda solo eso.
@@ -166,15 +185,14 @@ internal fun TableroDeIncidencias(repo: PersonalRepository, puedeEscribir: Boole
     }
     if (anterior || porSemana) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (porSemana && !anterior) NxTabs(options = listOf("Por decidir", "Por semana"), selectedIndex = 1, onSelect = { porSemana = it == 1; recarga++ })
+            if (porSemana && !anterior) VistaDeIncidencias(porSemana = true, onVista = { porSemana = it; recarga++ })
             IncidenciasPersonal(repo, puedeEscribir, puedeAplicar)
         }
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        NxTabs(options = listOf("Por decidir", "Por semana"), selectedIndex = 0, onSelect = { porSemana = it == 1 })
+        VistaDeIncidencias(porSemana = false, onVista = { porSemana = it }, onRegistrar = { nueva = true }.takeIf { puedeEscribir })
         Meses(mes) { mesTexto = it.toString(); tablero = null }
-        if (puedeEscribir) NxPrimaryButton(text = "Registrar incidencia", icon = Icons.Filled.Add, onClick = { nueva = true })
         aviso?.let { Nota(it) }
         val t = tablero
         when {
@@ -246,7 +264,7 @@ fun MisIncidenciasScreen(abrir: Long? = null) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val d = datos
             if (d?.tieneGente == true) {
-                item(key = "de") { NxTabs(options = listOf("Mías", "De mi gente"), selectedIndex = if (deMiGente) 1 else 0, onSelect = { deMiGente = it == 1 }) }
+                item(key = "de") { NxTabs(options = listOf("Mías", "De mi gente"), selectedIndex = if (deMiGente) 1 else 0, onSelect = { deMiGente = it == 1 }, modifier = Modifier.nxSangrado(16.dp)) }
             }
             val equipo = deMiGente && d?.tieneGente == true
             if (equipo) item(key = "mes") { Meses(YearMonth.parse(mesTexto)) { mesTexto = it.toString() } }

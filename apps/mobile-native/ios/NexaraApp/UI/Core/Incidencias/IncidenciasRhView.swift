@@ -106,12 +106,21 @@ struct TableroDeIncidenciasView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !anterior { NxSegmented(options: ["Por decidir", "Por semana"], selection: $vista) }
+            if !anterior {
+                // Debajo de las pestañas de Usuarios: la vista en un botón (nunca dos filas de chips) y «Registrar» en el renglón.
+                HStack(spacing: 8) {
+                    NxFiltroEnMenu(pastillas: [
+                        PastillaDeConsulta(etiqueta: "Por decidir", seleccionada: vista == 0) { vista = 0 },
+                        PastillaDeConsulta(etiqueta: "Por semana", seleccionada: vista == 1) { vista = 1 }
+                    ])
+                    Spacer(minLength: 0)
+                    if puedeEscribir, vista == 0 { NxBotonDeFila(titulo: "Registrar") { nueva = true } }
+                }
+            }
             if anterior || vista == 1 {
                 IncidenciasPersonalView(puedeEscribir: puedeEscribir, puedeAplicar: puedeAplicar)
             } else {
                 Meses(mes: $mes)
-                if puedeEscribir { NxPrimaryButton("Registrar incidencia", systemImage: "plus") { nueva = true } }
                 Nota(aviso)
                 contenido
             }

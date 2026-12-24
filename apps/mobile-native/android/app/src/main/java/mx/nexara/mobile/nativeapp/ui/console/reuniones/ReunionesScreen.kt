@@ -379,6 +379,7 @@ private fun LazyListScope.minutas(s: ReunionesUiState, viendo: ViendoReuniones, 
             consulta = viendo.buscar,
             onConsulta = acciones.buscar,
             placeholderBusqueda = "Título, proyecto, cliente o persona",
+            comoMenu = true,
         )
     }
     val visibles = encontradas.filter(viendo.minutas.pasa)

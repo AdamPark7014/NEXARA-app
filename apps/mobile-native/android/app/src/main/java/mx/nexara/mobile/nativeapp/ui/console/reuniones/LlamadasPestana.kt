@@ -66,6 +66,7 @@ internal fun LazyListScope.llamadas(
     item(key = "ll-filtros") {
         NxEncabezadoDeModulo(
             pastillas = ReunionesTablero.filtrosDeLlamadas(filas, filtro).map { (f, n) -> NxPastilla(etiqueta = f.etiqueta, conteo = n, seleccionada = f == filtro, onClick = { onFiltro(f) }) },
+            comoMenu = true,
         )
     }
     ReunionesTablero.porDia(filas.filter(filtro.pasa), hoy) { ReunionesTablero.diaDeLlamada(it.inicio) }.forEach { dia ->

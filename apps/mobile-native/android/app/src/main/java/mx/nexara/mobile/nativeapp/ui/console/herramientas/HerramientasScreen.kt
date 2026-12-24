@@ -535,6 +535,7 @@ private fun LazyListScope.seccionPrestamos(
             consulta = consulta.takeIf { total > 6 },
             onConsulta = onBuscar,
             placeholderBusqueda = "Herramienta, modelo o serie",
+            comoMenu = true,
         )
     }
 
