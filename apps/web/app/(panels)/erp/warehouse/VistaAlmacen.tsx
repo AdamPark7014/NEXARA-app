@@ -83,6 +83,7 @@ import {
   mapStockLevelToRow,
   updateStockLevelConfig,
   listWarehouses,
+  type AlmacenFila,
   listCatalogProducts,
   createStockMovement,
   listStockMovements,
@@ -297,7 +298,7 @@ export function VistaAlmacen({
   // Alta / edición de artículo con su tipo (Equipo, Consumible, Por medida).
   const puedeEditarCatalogo = puede.catalogo;
   const [articulo, setArticulo] = useState<{ producto: ProductoEditable | null; empaque?: EmpaqueBase | null } | null>(null);
-  const almacenes = useListaDeApoyo<{ id: number; name: string }>(token || null, () => listWarehouses(token), "los almacenes");
+  const almacenes = useListaDeApoyo<AlmacenFila>(token || null, () => listWarehouses(token), "los almacenes");
   const warehouses = almacenes.lista;
   const loadWarehouses = almacenes.recargar;
   const [showMovementForm, setShowMovementForm] = useState(false);
@@ -317,6 +318,8 @@ export function VistaAlmacen({
   const [subiendoEvidencia, setSubiendoEvidencia] = useState(false);
   const [showWarehouseForm, setShowWarehouseForm] = useState(false);
   const [warehouseForm, setWarehouseForm] = useState({ name: "", code: "", address: "", city: "" });
+  /** El almacén que se corrige; vacío es un alta. */
+  const [almacenAbierto, setAlmacenAbierto] = useState("");
   const [savingWarehouse, setSavingWarehouse] = useState(false);
   const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
 
@@ -381,28 +384,35 @@ export function VistaAlmacen({
     router.replace(`${almacenBase}${query}`, { scroll: false });
   };
 
+  const elegirAlmacen = (id: string) => {
+    const a = warehouses.find((w) => String(w.id) === id);
+    setAlmacenAbierto(a ? id : "");
+    setWarehouseForm({ name: a?.name ?? "", code: a?.code ?? "", address: a?.address ?? "", city: a?.city ?? "" });
+  };
+
   const createWarehouse = async () => {
     if (!token || !warehouseForm.name.trim()) return;
     setSavingWarehouse(true);
     try {
       const { buildApiUrl } = await import("@/lib/api-base");
-      const res = await fetch(buildApiUrl("warehouse"), {
-        method: "POST",
+      const res = await fetch(buildApiUrl(almacenAbierto ? `warehouse/${almacenAbierto}` : "warehouse"), {
+        method: almacenAbierto ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           name: warehouseForm.name.trim(),
           code: warehouseForm.code.trim() || warehouseForm.name.trim().toUpperCase().slice(0, 6).replace(/\s/g, "-"),
-          address: warehouseForm.address.trim() || undefined,
-          city: warehouseForm.city.trim() || undefined,
+          // Al corregir, vacío viaja vacío: así se quita una dirección que ya no es.
+          address: warehouseForm.address.trim() || (almacenAbierto ? "" : undefined),
+          city: warehouseForm.city.trim() || (almacenAbierto ? "" : undefined),
         }),
       });
       if (!res.ok) throw new Error(await res.text().catch(() => ""));
-      toast.success(`Almacén «${warehouseForm.name.trim()}» creado`);
+      toast.success(`Almacén «${warehouseForm.name.trim()}» ${almacenAbierto ? "corregido" : "creado"}`);
       setShowWarehouseForm(false);
-      setWarehouseForm({ name: "", code: "", address: "", city: "" });
+      elegirAlmacen("");
       void loadWarehouses();
     } catch (e) {
-      toast.error(formatApiError(e, "No se pudo crear el almacén"));
+      toast.error(formatApiError(e, "No se pudo guardar el almacén"));
     } finally {
       setSavingWarehouse(false);
     }
@@ -1613,7 +1623,7 @@ export function VistaAlmacen({
         {botonNuevoArticulo}
         {puede.almacenes ? (
           <Button variant="secondary" iconStart={<WarehouseOutlined fontSize="small" />} onClick={() => setShowWarehouseForm(true)}>
-            Nuevo almacén
+            {warehouses.length > 0 ? "Almacenes" : "Nuevo almacén"}
           </Button>
         ) : null}
       </>
@@ -1719,7 +1729,7 @@ export function VistaAlmacen({
                           setShowWarehouseForm(true);
                         }}
                       >
-                        Nuevo almacén
+                        {warehouses.length > 0 ? "Almacenes" : "Nuevo almacén"}
                       </OpcionDeMenu>
                     ) : null}
                   </>
@@ -1745,19 +1755,27 @@ export function VistaAlmacen({
       <Modal
         open={showWarehouseForm}
         onClose={() => setShowWarehouseForm(false)}
-        title="Nuevo almacén"
+        title={almacenAbierto ? "Corregir almacén" : "Nuevo almacén"}
         maxWidth={560}
         footer={
           <>
             <Button variant="secondary" onClick={() => setShowWarehouseForm(false)}>Cancelar</Button>
             <Button variant="primary" onClick={() => void createWarehouse()} disabled={!warehouseForm.name.trim()} loading={savingWarehouse}>
-              Crear almacén
+              {almacenAbierto ? "Guardar" : "Crear almacén"}
             </Button>
           </>
         }
       >
         <form onSubmit={(e) => { e.preventDefault(); void createWarehouse(); }}>
           <FieldGrid>
+            {warehouses.length > 0 ? (
+              <Field label="Cuál" fullWidth>
+                <Select value={almacenAbierto} onChange={(e) => elegirAlmacen(e.target.value)}>
+                  <option value="">Uno nuevo</option>
+                  {warehouses.map((w) => <option key={w.id} value={w.id}>Corregir «{w.name}»</option>)}
+                </Select>
+              </Field>
+            ) : null}
             <Field label="Nombre" required fullWidth>
               <Input value={warehouseForm.name} onChange={(e) => setWarehouseForm((f) => ({ ...f, name: e.target.value }))} placeholder="Almacén Central, Bodega Norte…" required />
             </Field>

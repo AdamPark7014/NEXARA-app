@@ -83,8 +83,10 @@ export function mapStockLevelToRow(level: StockLevelRow) {
   };
 }
 
+export type AlmacenFila = { id: number; name: string; code?: string; address?: string | null; city?: string | null };
+
 export async function listWarehouses(token: string) {
-  const raw = await stockRequest<Array<{ id: number; name: string; code?: string }> | { data: Array<{ id: number; name: string; code?: string }> }>("warehouse", token, {}, "No se pudieron cargar almacenes");
+  const raw = await stockRequest<AlmacenFila[] | { data: AlmacenFila[] }>("warehouse", token, {}, "No se pudieron cargar almacenes");
   return unwrapArray(raw);
 }
 
