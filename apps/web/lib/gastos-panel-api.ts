@@ -46,6 +46,9 @@ export type FilaPanel = {
   desglose?: string | null;
   /** Trae la foto suelta de antes y nadie ha dicho cuánto comprueba. */
   fotoPorRegistrar?: boolean;
+  /** Por pagar: lo que la nómina ya le devolvió y lo que falta depositar. Solo vienen si hubo algo. */
+  pagadoPorNomina?: number;
+  porDepositar?: number;
   /** Solo en lo que falta aprobar: si quien mira lo firma ahora y, si no, a quién espera. API vieja: no viene. */
   puedeDecidir?: { aprobar: boolean; rechazar: boolean } | null;
   espera?: string | null;
@@ -140,9 +143,11 @@ export async function decidirViatico(id: number, accion: "approve" | "reject", n
   );
 }
 
-export async function pagarViatico(id: number, comprobante: File) {
+/** `monto`: lo que se depositó. Sin comprobante solo se cierra lo que la nómina ya pagó completo. */
+export async function pagarViatico(id: number, comprobante: File | null, monto: number) {
   const form = new FormData();
-  form.append("comprobante", comprobante);
+  if (comprobante) form.append("comprobante", comprobante);
+  form.append("monto", String(monto));
   return leer(await apiRequest(`viatics/panel/${id}/pagar`, { method: "POST", body: form }), "No se pudo registrar el pago");
 }
 

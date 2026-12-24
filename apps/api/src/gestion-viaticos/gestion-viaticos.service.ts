@@ -51,6 +51,7 @@ import { fotoSinRegistrar, resumenLiquidacion } from '../viaticos/viatico-repart
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pagadosSinCubrir } from '../viaticos/destino-gasto.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 
 /** Lo de un viático de antes: su foto suelta y lo que se registró a mano. */
@@ -548,12 +549,12 @@ export class GestionViaticosService {
     }
 
     // Viáticos entregados sin tickets / sin comprobar
+    const aMedias = await pagadosSinCubrir(this.prisma, companyId);
     const sinComprobar = await this.prisma.viatico.findMany({
       where: {
         ...companyWhere(companyId),
         deletedAt: null,
-        estatus: { in: ['Aprobado', 'Pagado'] },
-        montoComprobado: null,
+        OR: [{ estatus: 'Aprobado', montoComprobado: null }, { id: { in: aMedias } }],
       },
       select: {
         id: true,

@@ -109,6 +109,20 @@ export function faltaPorComprobar(v: { montoComprobado?: unknown; montoAprobado?
   return Math.max(0, entregado - cent(v.montoComprobado)) / 100;
 }
 
+/**
+ * Los pagados cuyos tickets aún no cubren lo entregado, sin importar su fecha. Con uno a medias y más de 60 días el panel
+ * dejaba de pedirlo (24-12-2026). Prisma no compara contra «aprobado o, si no, solicitado»: se piden los números y decide `etapaDe`.
+ */
+export async function pagadosSinCubrir(prisma: any, companyId: number, usuarioId?: number): Promise<number[]> {
+  const filas: Array<{ id: number; montoComprobado: unknown; montoAprobado: unknown; montoSolicitado: unknown }> = await prisma.viatico.findMany({
+    where: { companyId, deletedAt: null, estatus: 'Pagado', ...(usuarioId ? { usuarioId } : {}) },
+    select: { id: true, montoComprobado: true, montoAprobado: true, montoSolicitado: true },
+    orderBy: { fechaSolicitud: 'desc' },
+    take: 5000,
+  });
+  return filas.filter((v) => faltaPorComprobar(v) > 0).map((v) => v.id);
+}
+
 /** Lo que el personal ve de sus viáticos: cuánto trae para gastar y qué sigue en trámite. */
 export type SaldoViaticos = {
   /** Dinero ya entregado que aún no comprueba. */

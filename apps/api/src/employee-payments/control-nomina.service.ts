@@ -21,6 +21,7 @@ import { ETIQUETA_CATEGORIA_VIATICO } from '../common/excel/etiquetas.js';
 import { diaDeLaSemana } from '../me/kpis-equipo.js';
 import { EmployeePaymentsService } from './employee-payments.service.js';
 import { roundMoney } from './prenomina-amount.js';
+import { depositoConNomina } from '../viaticos/pagado-por-nomina.js';
 import {
   SETTING_KEY_NOMINA_ALCANCE,
   configDeViewer,
@@ -863,7 +864,7 @@ export class ControlNominaService {
         fechaHora: true,
         notas: true,
         viaticoId: true,
-        viatico: { select: { id: true, estatus: true, montoAprobado: true, montoSolicitado: true } },
+        viatico: { select: { id: true, estatus: true, montoAprobado: true, montoSolicitado: true, approvalTrail: true } },
       },
       orderBy: { fechaHora: 'asc' },
     });
@@ -876,8 +877,12 @@ export class ControlNominaService {
       : [];
     const porReembolsar = new Map<number, number>();
     for (const [id, v] of pagados) {
-      const suyos = todos.filter((t) => t.viaticoId === id);
-      loQuePasaDelAnticipo(Number(v.montoAprobado ?? v.montoSolicitado), suyos).forEach((monto, ticketId) => porReembolsar.set(ticketId, monto));
+      // Si al depositar se descontó lo que la nómina ya había devuelto, esos tickets se quedan como se pagaron.
+      const deposito = depositoConNomina(v.approvalTrail);
+      const enNomina = new Map((deposito?.porNomina ?? []).map((t) => [t.id, t.monto]));
+      enNomina.forEach((monto, ticketId) => porReembolsar.set(ticketId, monto));
+      const suyos = todos.filter((t) => t.viaticoId === id && !enNomina.has(t.id));
+      loQuePasaDelAnticipo(deposito ? deposito.monto : Number(v.montoAprobado ?? v.montoSolicitado), suyos).forEach((monto, ticketId) => porReembolsar.set(ticketId, monto));
     }
     return tickets
       .map((t) => ({ ...t, monto: porReembolsar.get(t.id) ?? Number(t.monto), pasoDelAnticipo: pagados.has(t.viaticoId) }))

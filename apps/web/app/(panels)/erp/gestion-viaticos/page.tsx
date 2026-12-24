@@ -233,7 +233,10 @@ export default function ViaticosGastosPage() {
                       )
                     : undefined
                 }
-                onPagar={(file) => actuar(f.id, () => pagarViatico(f.id, file), `Pagado: ${dinero(f.monto)} a ${f.persona.nombre}`)}
+                onPagar={(file) => {
+                  const monto = f.porDepositar ?? f.monto;
+                  void actuar(f.id, () => pagarViatico(f.id, file, monto), monto > 0 ? `Pagado: ${dinero(monto)} a ${f.persona.nombre}` : `Cerrado: ya se le había pagado por nómina a ${f.persona.nombre}`);
+                }}
               />
             ))}
           </ul>
@@ -306,7 +309,7 @@ function Renglon(p: {
   onRevisar: () => void;
   /** «Aprobar» y «Rechazar» en la ventana de la foto suelta; sin permiso, solo se ve. */
   accionesDeFoto?: (cerrar: () => void) => ReactNode;
-  onPagar: (file: File) => void;
+  onPagar: (file: File | null) => void;
 }) {
   const { f } = p;
   const input = useRef<HTMLInputElement>(null);
@@ -361,8 +364,8 @@ function Renglon(p: {
                 if (file) p.onPagar(file);
               }}
             />
-            <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={() => input.current?.click()}>
-              Pagar y subir comprobante
+            <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={() => (f.porDepositar === 0 ? p.onPagar(null) : input.current?.click())}>
+              {f.porDepositar === 0 ? "Cerrar, ya se pagó por nómina" : "Pagar y subir comprobante"}
             </button>
           </>
         ) : (

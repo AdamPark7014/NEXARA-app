@@ -75,7 +75,7 @@ function armarBase(
   };
   const systemSetting = { findFirst: jest.fn(async () => (opciones.modo == null ? null : { value: opciones.modo })) };
   const workflowApproval = { findFirst: jest.fn(async () => opciones.aprobacionDelFlujo ?? null) };
-  const prisma: any = { viatico, auditLog, systemSetting, workflowApproval, viaticoReparto: { findMany: jest.fn(async () => []) } };
+  const prisma: any = { viatico, auditLog, systemSetting, workflowApproval, viaticoTicket: { findMany: jest.fn(async () => []) }, viaticoReparto: { findMany: jest.fn(async () => []) } };
   const avisos = {
     notifyViaticReview: jest.fn().mockResolvedValue(undefined),
     notifyViaticNextApprover: jest.fn().mockResolvedValue(undefined),

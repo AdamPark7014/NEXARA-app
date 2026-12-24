@@ -10,12 +10,15 @@ import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service
 import { firmaPosible, loCubreDireccion, montoQueVa, pasoVigente } from './autorizan-viaticos.js';
 import { CAMPOS_PAPEL } from '../gestion-viaticos/mismo-gasto.js';
 import { fotoSinRegistrar, resumenLiquidacion } from './viatico-reparto.js';
+import { pagadoPorNomina, porDepositar, sumaPorNomina } from './pagado-por-nomina.js';
+import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
 import { firmasDeViatico, type MemoriaDeFirmas } from './firma-viatico.js';
 import {
   ETIQUETA_DESTINO,
   RUBROS_GASTO,
   esDestino,
   etapaDe,
+  pagadosSinCubrir,
   saldoDelPersonal,
   type DestinoGasto,
   type EtapaViatico,
@@ -44,6 +47,9 @@ export type FilaPanel = {
   ticketsSubidos: number;
   /** Cuánto va aprobado de lo entregado, en revisión y cuánto falta. Solo con el dinero ya entregado. */
   desglose: string | null;
+  /** Por pagar: lo que la nómina ya le devolvió. `monto` sigue siendo lo autorizado y `porDepositar`, lo que falta. */
+  pagadoPorNomina?: number;
+  porDepositar?: number;
   /** Trae la foto suelta de antes y nadie la ha registrado: quien revisa escribe su total. */
   fotoPorRegistrar: boolean;
   /** Solo en lo que falta aprobar: si quien mira lo puede firmar ahora y, si no, a quién espera (21-12-2026). */
@@ -101,6 +107,22 @@ export class PanelGastosService {
         return { ...f, monto: num(montoQueVa(num(v.montoSolicitado), v.approvalTrail)), puedeDecidir: { aprobar, rechazar }, espera };
       }),
     );
+  }
+
+  /** A lo que falta pagar se le descuenta lo que la nómina ya devolvió, para que nadie deposite dos veces. */
+  private async conNomina(filas: FilaPanel[], companyId: number): Promise<FilaPanel[]> {
+    const nomina = await pagadoPorNomina(this.prisma, companyId, filas.filter((f) => f.etapa === 'POR_PAGAR').map((f) => f.id));
+    return filas.map((f) => {
+      const ya = sumaPorNomina(nomina.get(f.id));
+      if (ya <= 0) return f;
+      const resta = porDepositar(f.monto, ya);
+      return {
+        ...f,
+        pagadoPorNomina: ya,
+        porDepositar: resta,
+        desglose: `Por nómina ya se le pagaron ${enPesos(ya)}${resta > 0 ? ` · Deposita ${enPesos(resta)}` : ' · No hay que depositar nada'}`,
+      };
+    });
   }
 
   private seleccion() {
@@ -162,13 +184,14 @@ export class PanelGastosService {
   async panel(companyId: number | null, filtro: { destino?: string; etapa?: string }, actor?: any): Promise<PanelGastos> {
     const cid = requireCompanyId(companyId);
     const hace60 = new Date(Date.now() - 60 * 86_400_000);
+    const sinCubrir = await pagadosSinCubrir(this.prisma, cid);
     const rows = await this.prisma.viatico.findMany({
       where: {
         companyId: cid,
         deletedAt: null,
         OR: [
           { estatus: { in: ['Pendiente', 'Aprobado'] } },
-          { estatus: 'Pagado', montoComprobado: null },
+          { id: { in: sinCubrir } },
           { fechaSolicitud: { gte: hace60 } },
         ],
       },
@@ -176,7 +199,7 @@ export class PanelGastosService {
       orderBy: { fechaSolicitud: 'desc' },
       take: 400,
     });
-    const todas = await this.conFirma(rows, rows.map((r) => this.fila(r)), actor, cid);
+    const todas = await this.conNomina(await this.conFirma(rows, rows.map((r) => this.fila(r)), actor, cid), cid);
     const resumen = { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0, ticketsPorRevisar: 0 };
     const acumulado = new Map<DestinoGasto, { monto: number; abiertos: number }>(
       (['PROYECTO', 'SERVICIO', 'OPERATIVO'] as const).map((d) => [d, { monto: 0, abiertos: 0 }]),
@@ -185,7 +208,7 @@ export class PanelGastosService {
       if (f.etapa === 'POR_APROBAR') resumen.porAprobar++;
       if (f.etapa === 'POR_PAGAR') {
         resumen.porPagar++;
-        resumen.montoPorPagar = num(resumen.montoPorPagar + f.monto);
+        resumen.montoPorPagar = num(resumen.montoPorPagar + (f.porDepositar ?? f.monto));
       }
       if (f.etapa === 'POR_COMPROBAR') resumen.porComprobar++;
       resumen.ticketsPorRevisar += f.ticketsPorRevisar;
@@ -207,13 +230,14 @@ export class PanelGastosService {
   async mio(companyId: number | null, usuarioId: number) {
     const cid = requireCompanyId(companyId);
     const hace60 = new Date(Date.now() - 60 * 86_400_000);
+    const sinCubrir = await pagadosSinCubrir(this.prisma, cid, usuarioId);
     const [rows, prestamo] = await Promise.all([
       this.prisma.viatico.findMany({
         where: {
           companyId: cid,
           usuarioId,
           deletedAt: null,
-          OR: [{ estatus: { in: ['Pendiente', 'Aprobado'] } }, { estatus: 'Pagado', montoComprobado: null }, { fechaSolicitud: { gte: hace60 } }],
+          OR: [{ estatus: { in: ['Pendiente', 'Aprobado'] } }, { id: { in: sinCubrir } }, { fechaSolicitud: { gte: hace60 } }],
         },
         select: this.seleccion(),
         orderBy: { fechaSolicitud: 'desc' },

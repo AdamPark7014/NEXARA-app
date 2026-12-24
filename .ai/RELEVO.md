@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 22:33 México / 24-12 04:33 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos: lo que la nómina ya devolvió no se vuelve a depositar, y los viejos a medio comprobar ya no desaparecen. En main, SIN DESPLEGAR. Sin migración.**
+  - Pedido de Adam (04:21 UTC del 24-12): «corrígelo totalmente». No cubre publicar en el servidor ni en las tiendas.
+  - `viaticos/pagado-por-nomina.ts`: lee los «Reembolso ·» de `nominaSemanaFila.snapshot.viaticosDetalle` (semana cerrada con pago vivo, o pago ya «Pagado») y dice cuánto falta depositar. Quien guarde pagos de nómina en otra tabla (periodos libres) tiene que sumarla ahí.
+  - `POST viatics/panel/:id/pagar`: acepta `monto`. Si la nómina ya devolvió parte, sin el monto exacto del resto contesta 409 y dice cuánto; si devolvió todo, se cierra sin comprobante, sin póliza y sin aviso de depósito. El depósito queda en `approvalTrail` (`deposito`) y la nómina mide los tickets siguientes contra él.
+  - El panel, «lo mío» y la bandeja incluyen cualquier «Pagado» cuyos tickets no cubran lo entregado, sin límite de 60 días.
+  - Pruebas: tipos en verde; API 12,643 y web (lib y Viáticos y gastos) en verde. NO visto: datos de producción (si alguien ya cobró doble).
+  - Plataformas: API y web hecho; Android e iOS PENDIENTE (mandar `monto` y enseñar lo que falta depositar), va con el reordenamiento de Viáticos de este mismo hilo. Mientras tanto la app recibe el aviso con la cantidad correcta.
 - **23-12 22:16 México / 24-12 04:16 UTC (claude-code, nube, hilo «Crear portal de clientes con chats por proyecto»). Una sala por proyecto. En main, SIN DESPLEGAR. Sin migración.**
   - **API** (`apps/api/src/salas/`, bea24866 y 7358f755, sin migración): canal privado `proyecto-<id>` con carriles Cliente, Campo y
     Administración. `GET /api/chat/salas/proyecto/:id`; portal `GET/POST /api/client-portal/projects/:id/sala`. El carril Cliente solo

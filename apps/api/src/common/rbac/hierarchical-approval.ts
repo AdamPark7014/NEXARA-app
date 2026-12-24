@@ -17,11 +17,13 @@ export type TrailEntry = {
    * se lea entera en un solo sitio. Solo `approve` hace avanzar el paso.
    * `cancel` es quien pidió la solicitud retirándola antes de que alguien la tocara.
    */
-  action: 'approve' | 'reject' | 'comprobar' | 'cancel' | 'revert';
+  action: 'approve' | 'reject' | 'comprobar' | 'cancel' | 'revert' | 'deposito';
   at: string;
   note?: string;
   /** Lo que autorizó quien firmó este paso, si fue menos de lo pedido (viáticos): el siguiente parte de esa cifra. */
   monto?: number;
+  /** Solo en `deposito`: los tickets que la nómina ya había reembolsado y se descontaron de ese depósito. */
+  porNomina?: Array<{ id: number; monto: number }>;
 };
 
 export function buildApprovalChain(flow: ApprovalFlowKind, amountMxn = 0): ApprovalStep[] {

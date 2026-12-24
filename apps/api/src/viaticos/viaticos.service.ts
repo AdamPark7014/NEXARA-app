@@ -3,7 +3,7 @@ import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service
 import { fueraDePolitica, montosEnNumero, topeDeViatico } from './tope-viatico.js';
 import { firmaPosible, loCubreDireccion, montoQueVa, pasoSiguiente, pasoVigente, rolQueFirma } from './autorizan-viaticos.js';
 import { firmaDe, firmasDeViatico, turnoDe, type MemoriaDeFirmas } from './firma-viatico.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { registrarSinFallar } from '../common/expediente/registrar-sin-fallar.js';
@@ -38,6 +38,8 @@ import {
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { avisarSiNoSeDeshizo } from '../deshacer/aviso-diferido.js';
 import { limpiarDestino, type DestinoLimpio } from './destino-gasto.js';
+import { faltaDepositar, pagadoPorNomina, porDepositar, sumaPorNomina } from './pagado-por-nomina.js';
+import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
 
 /** Columnas del destino (proyecto, servicio u operativo) para el alta. */
 function columnasDestino(d: DestinoLimpio | null) {
@@ -943,13 +945,17 @@ export class ViaticosService implements OnModuleInit {
 
     const memoria: MemoriaDeFirmas = new Map();
     // Solo los abiertos llevan la cuenta de si quien mira puede decidir; los cerrados van en falso sin consultar.
-    const conDecision = async (rows: any[]) =>
-      Promise.all(
+    const conDecision = async (rows: any[]) => {
+      const aprobados = currentUser ? rows.filter((r) => r.estatus === 'Aprobado') : [];
+      const nomina = aprobados.length ? await pagadoPorNomina(this.prisma, companyId ?? aprobados[0].companyId, aprobados.map((r) => r.id)) : null;
+      return Promise.all(
         rows.map(async (row) => ({
           ...mapRow(row),
+          ...faltaDepositar(row, sumaPorNomina(nomina?.get(row.id))),
           puedeDecidir: currentUser ? await this.puedeDecidir(row, currentUser, companyId, memoria) : { aprobar: false, rechazar: false },
         })),
       );
+    };
 
     if (query?.limit) {
       const [data, total] = await Promise.all([
@@ -1056,9 +1062,15 @@ export class ViaticosService implements OnModuleInit {
     if (row) assertCompanyAccess(row, companyId, 'Viático');
     if (!row) return row;
     const { _count, tickets, ...resto } = row as any;
+    // Solo a quien abre el detalle de uno por pagar: cuánto depositar si la nómina ya le devolvió algo.
+    const yaPagado =
+      currentUser && resto.estatus === 'Aprobado'
+        ? sumaPorNomina((await pagadoPorNomina(this.prisma, companyId ?? resto.companyId, [id])).get(id))
+        : 0;
     return {
       ...montosEnNumero(resto),
       ...comprobacionParaApps(resto, tickets),
+      ...faltaDepositar(resto, yaPagado),
       // Solo con sesión (la vista del detalle): si te toca regresar la decisión, con la regla de `revertirDecision`.
       ...(currentUser ? { puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
     };
@@ -1326,23 +1338,35 @@ export class ViaticosService implements OnModuleInit {
     return updated;
   }
 
-  async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string | null) {
+  /**
+   * `pago.monto` es lo que quien paga dice haber depositado. Solo hace falta si la nómina ya le devolvió parte: entonces se
+   * deposita el resto, y si ya se le devolvió todo se cierra sin depósito ni póliza (24-12-2026).
+   */
+  async markPagado(id: number, actorId?: number, companyId?: number | null, pago: { comprobanteUrl?: string | null; monto?: number | null } = {}) {
     const viatico = await this.findOne(id, undefined, companyId);
     if (!viatico || viatico.estatus !== 'Aprobado') {
       throw new BadRequestException('Solo viáticos aprobados por CEO pueden marcarse como pagados');
     }
+    const autorizado = this.amountOf({ montoSolicitado: viatico.montoAprobado ?? viatico.montoSolicitado });
+    const enNomina = (await pagadoPorNomina(this.prisma, companyId ?? viatico.companyId, [id])).get(id) ?? [];
+    const yaPagado = sumaPorNomina(enNomina);
+    const deposito = porDepositar(autorizado, yaPagado);
+    if (yaPagado > 0 && deposito > 0 && Math.round((pago.monto ?? -1) * 100) !== Math.round(deposito * 100)) {
+      throw new ConflictException(
+        `Por nómina ya se le pagaron ${enPesos(yaPagado)} de este viático: deposita solo ${enPesos(deposito)}. Actualiza la pantalla y vuelve a registrarlo.`,
+      );
+    }
+    if (deposito > 0 && pago.comprobanteUrl === null) throw new BadRequestException('Sube el comprobante del envío');
 
     let journalEntryId = viatico.journalEntryId as number | null | undefined;
     let contabilidadRef = viatico.contabilidadRef as string | null | undefined;
-    if (!journalEntryId && actorId) {
+    if (!journalEntryId && actorId && deposito > 0) {
       const entry = await this.accounting.postOperationalDisbursement({
         kind: 'viatic',
         entityId: id,
         // Se contabiliza lo autorizado, no lo pedido: si el jefe recortó la
         // cifra, la póliza tiene que salir por lo que de verdad se entregó.
-        amount: this.amountOf({
-          montoSolicitado: viatico.montoAprobado ?? viatico.montoSolicitado,
-        }),
+        amount: deposito,
         date: viatico.fechaSolicitud,
         description: `Pago viático #${id}: ${viatico.motivo || viatico.categoria || 'Viático'}`,
         userId: actorId,
@@ -1362,7 +1386,22 @@ export class ViaticosService implements OnModuleInit {
         estatus: 'Pagado',
         pagadoAt: new Date(),
         pagadoPorId: actorId ?? null,
-        ...(comprobantePagoUrl ? { comprobantePagoUrl } : {}),
+        ...(pago.comprobanteUrl ? { comprobantePagoUrl: pago.comprobanteUrl } : {}),
+        ...(yaPagado > 0
+          ? {
+              approvalTrail: appendTrail(viatico.approvalTrail as TrailEntry[] | null, {
+                role: 'pago',
+                userId: Number(actorId) || 0,
+                action: 'deposito',
+                at: new Date().toISOString(),
+                monto: deposito,
+                porNomina: enNomina,
+                note: deposito > 0
+                  ? `Se depositaron ${enPesos(deposito)}; ${enPesos(yaPagado)} ya se habían pagado por nómina`
+                  : `Sin depósito: ${enPesos(yaPagado)} ya se habían pagado por nómina`,
+              }),
+            }
+          : {}),
         journalEntryId: journalEntryId ?? undefined,
         contabilidadRef: contabilidadRef || `VIAT-${id}-${workDateKey(new Date())}`,
       },
@@ -1383,9 +1422,9 @@ export class ViaticosService implements OnModuleInit {
     });
     this.anotarCambio(id, viatico, updated, actorId, companyId);
     // Al técnico: ya tiene el dinero y lo que sigue es subir tickets (antes no se enteraba del depósito).
-    if (updated?.usuarioId && updated.usuarioId !== actorId) {
+    if (updated?.usuarioId && updated.usuarioId !== actorId && deposito > 0) {
       void this.notificationHierarchy
-        .notifyViaticReview(updated.usuarioId, id, 'paid', this.amountOf(updated))
+        .notifyViaticReview(updated.usuarioId, id, 'paid', yaPagado > 0 ? deposito : this.amountOf(updated))
         .catch(() => undefined);
     }
     await this.audit

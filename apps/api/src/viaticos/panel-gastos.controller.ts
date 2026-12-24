@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Param, ParseIntPipe, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -64,8 +64,12 @@ export class PanelGastosController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @UploadedFile() comprobante?: any,
+    @Body('monto') monto?: string,
   ) {
-    if (!comprobante?.filename) throw new BadRequestException('Sube el comprobante del envío');
-    return this.viaticos.markPagado(id, Number(user.id), companyId, `/uploads/viatics/${comprobante.filename}`);
+    // Sin comprobante solo se cierra lo que la nómina ya pagó completo: el servicio lo revisa.
+    return this.viaticos.markPagado(id, Number(user.id), companyId, {
+      comprobanteUrl: comprobante?.filename ? `/uploads/viatics/${comprobante.filename}` : null,
+      monto: monto == null || monto === '' ? null : Number(monto),
+    });
   }
 }

@@ -137,7 +137,28 @@ describe("Viáticos y gastos operativos", () => {
     pagarViatico.mockResolvedValue({});
     const archivo = new File(["x"], "spei.pdf", { type: "application/pdf" });
     await userEvent.upload(input, archivo);
-    await waitFor(() => expect(pagarViatico).toHaveBeenCalledWith(2, archivo));
+    await waitFor(() => expect(pagarViatico).toHaveBeenCalledWith(2, archivo, 450));
+  });
+
+  it("si la nómina ya devolvió parte se registra solo el resto; si devolvió todo, se cierra sin comprobante (24-12-2026)", async () => {
+    fetchPanelGastos.mockResolvedValue({
+      resumen: { porAprobar: 0, porPagar: 2, porComprobar: 0, montoPorPagar: 150 },
+      porDestino: [{ destino: "PROYECTO", monto: 900, abiertos: 2 }],
+      filas: [
+        fila({ id: 2, etapa: "POR_PAGAR", monto: 450, pagadoPorNomina: 300, porDepositar: 150 }),
+        fila({ id: 3, etapa: "POR_PAGAR", monto: 450, pagadoPorNomina: 450, porDepositar: 0, persona: { id: 4, nombre: "Ana" } }),
+      ],
+    });
+    pagarViatico.mockResolvedValue({});
+    render(<ViaticosGastosPage />);
+    const conResto = (await screen.findByText("Erick")).closest("li")!;
+    const archivo = new File(["x"], "spei.pdf", { type: "application/pdf" });
+    await userEvent.upload(conResto.querySelector('input[type="file"]') as HTMLInputElement, archivo);
+    await waitFor(() => expect(pagarViatico).toHaveBeenCalledWith(2, archivo, 150));
+    const cubierto = screen.getByText("Ana").closest("li")!;
+    await waitFor(() => expect((within(cubierto).getByRole("button", { name: "Cerrar, ya se pagó por nómina" }) as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(within(cubierto).getByRole("button", { name: "Cerrar, ya se pagó por nómina" }));
+    await waitFor(() => expect(pagarViatico).toHaveBeenLastCalledWith(3, null, 0));
   });
 });
 
