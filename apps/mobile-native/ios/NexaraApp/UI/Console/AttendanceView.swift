@@ -216,12 +216,6 @@ final class AttendanceVM: ObservableObject {
         }
     }
 
-    var filteredRows: [AttendanceDayRow] {
-        let all = rows
-        guard let filter else { return all }
-        return all.filter { $0.estado == filter }
-    }
-
     // MARK: Mi jornada derivada
 
     var isOpen: Bool { current?.isOpen == true }
