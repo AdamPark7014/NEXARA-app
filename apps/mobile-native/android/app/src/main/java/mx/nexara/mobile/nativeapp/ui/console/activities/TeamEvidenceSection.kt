@@ -218,7 +218,7 @@ fun TeamEvidenceSection(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Evidencias del equipo", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, modifier = Modifier.weight(1f))
-                androidx.compose.material3.TextButton(onClick = { reload++ }, enabled = !loading) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = { reload++ }, enabled = !loading) {
                     Text(if (loading) "Actualizando…" else "Actualizar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (loading) NxColors.Muted else NxColors.BrandDark)
                 }
             }
@@ -582,7 +582,7 @@ private fun EvidenceContent(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
                 NxIconText(
-                    text = CoreActivityRules.stepLabel(step, coreKind),
+                    text = CoreActivityRules.stepLabel(step, coreKind, ev.deEscritorio == true),
                     icon = when {
                         corregir -> NxGlyph.RETURNED.icon
                         corregido -> NxGlyph.CORRECTION.icon

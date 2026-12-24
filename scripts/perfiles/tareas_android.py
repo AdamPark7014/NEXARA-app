@@ -28,6 +28,9 @@ REUNION = lambda titulo: MODULO("Reuniones") + [
 COMPRA = lambda que: MODULO("Almacén") + [
     ("toca", r"^Pedir compra$"), ("escribe", r"^¿Para qué es\?$", f"{que} de obra"), ("escribe", r"^Material$", que), ("abajo", r"^Mandar pedido$"), ("ve", r"enviado|Mis pedidos")]
 
+# La cámara del teléfono (la de Android, no de la app): dispara y acepta. Con `boton`, primero la abre.
+FOTO = lambda boton: ([("toca", boton)] if boton else []) + [("toca", r"^(Obturador|Shutter|Tomar foto|Capturar)$"), ("si", r"^(Listo|Done|Aceptar|OK|Usar esta foto|Enviar esta foto)$")]
+
 TAREAS = {
     "qa.campo": [
         ("Iniciar una actividad", iniciar("Configurar el grabador")),
@@ -38,8 +41,8 @@ TAREAS = {
             ("abajo", r"^Pedir préstamo$"), ("ve", r"Taladro")]),
         ("Cancelar un vehículo pedido", MODULO("Vehículos") + [("toca", r"^Cancelar solicitud$"), ("si", r"^(Sí, cancelar|Cancelar la solicitud|Cancelar solicitud)$"), ("no", r"^Espera a la gestora")]),
         ("Pedir un permiso", [("toca", r"^Asistencia$"), ("toca", r"^Pedir permiso o vacaciones$"), ("toca", r"^Pedir días o permiso$"), ("ve", r"^Motivo")]),
-        ("Subir la evidencia de una actividad", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^(Foto de inicio|Tomar foto|Evidencias?)"), ("toca", r"^Tomar foto"), ("toca", r"^(Usar esta foto|Enviar esta foto)$"), ("ve", r"1 de \d|Foto de inicio lista|Enviada")]),
-        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), ("toca", r"^(Tomar foto|Capturar)"), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"^Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
+        ("Subir la evidencia de una actividad", [("toca", r"^Actividades$"), ("toca", r"^En curso|Configurar el grabador"), ("toca", r"^Evidencias$"), ("toca", r"^Empezar$"), *FOTO(r"^Tomar foto"), ("ve", r"^Siguiente paso|Ya está tu evidencia")]),
+        ("Cerrar la jornada y reabrirla", [("toca", r"^Inicio$"), ("toca", r"^Terminar jornada$"), ("toca", r"^Sí, terminar mi jornada$"), *FOTO(None), ("si", r"^(Usar esta foto|Enviar|Registrar salida)"), ("toca", r"^Deshacer"), ("si", r"^(Sí, )?[Dd]eshacer"), ("ve", r"En jornada")]),
     ],
     "qa.soporte": [
         ("Pedir un viático", VIATICO("Pasaje a la bodega")),
@@ -77,7 +80,7 @@ TAREAS = {
         ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("no", r"^Aprobar Permiso")]),
         ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
-        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$|^Registrar incidencia$"), ("ve", r"[Qq]uién|Persona")]),
+        ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar incidencia$"), ("toca", r"^Elige a la persona$"), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("ve", r"Llego tarde al sitio")]),
         ("Dar de alta a una persona", MODULO("Usuarios") + [("toca", r"^Dar de alta$"), ("ve", r"^Nombre")]),
     ],
     "administracion.ventas": [

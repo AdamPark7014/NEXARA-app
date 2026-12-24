@@ -250,6 +250,8 @@ export type TeamEvidence = TeamEvidenceSnapshot & {
   reviewedBy: string | null;
   /** Cuándo envió la corrección de lo que se le devolvió. */
   correctionSubmittedAt?: string | null;
+  /** Trabajo de escritorio: sin foto de entrada ni de salida. */
+  deEscritorio?: boolean;
 };
 
 export type TeamEvidenceReview = {

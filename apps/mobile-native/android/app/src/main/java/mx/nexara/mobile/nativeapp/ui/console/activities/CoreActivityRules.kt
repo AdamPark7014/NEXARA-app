@@ -110,6 +110,15 @@ object CoreActivityRules {
         else -> stepLabel(step)
     }
 
+    /** De escritorio no hay foto de entrada ni de salida: los pasos se llaman igual que al capturar. */
+    fun stepLabel(step: String?, coreKind: String?, deEscritorio: Boolean): String = when {
+        !deEscritorio -> stepLabel(step, coreKind)
+        step == STEP_ENTRY -> "Empezar"
+        step == STEP_PHOTOS -> "Evidencia de lo que hiciste"
+        step == STEP_EXIT -> "Terminar"
+        else -> stepLabel(step, coreKind)
+    }
+
     data class FormField(
         val key: String,
         val label: String,
@@ -782,7 +791,8 @@ object CoreActivityRules {
     /** Hora en que se completó cada paso; null si falta, "" si se hizo sin hora. */
     fun horaPaso(ev: TeamEvidenceDto, step: String): String? = when (step) {
         STEP_ENTRY -> if (pasoDeFotoHecho(ev.entryPhotoUrl, ev.entryPhotoUploadedAt)) ev.entryPhotoUploadedAt ?: "" else null
-        STEP_PHOTOS -> if (!ev.evidencePhotos.isNullOrEmpty()) ev.evidencePhotosUploadedAt ?: "" else null
+        // De escritorio pudo entregar un archivo en vez de foto: queda la hora.
+        STEP_PHOTOS -> if (!ev.evidencePhotos.isNullOrEmpty() || (ev.deEscritorio == true && !ev.evidencePhotosUploadedAt.isNullOrBlank())) ev.evidencePhotosUploadedAt ?: "" else null
         STEP_PDF -> if (!ev.serviceSheetPdfUrl.isNullOrBlank()) ev.serviceSheetUploadedAt ?: "" else null
         STEP_DATA -> ev.serviceSheetCompletedAt
         STEP_EXIT -> if (pasoDeFotoHecho(ev.exitPhotoUrl, ev.exitPhotoUploadedAt)) ev.exitPhotoUploadedAt ?: "" else null

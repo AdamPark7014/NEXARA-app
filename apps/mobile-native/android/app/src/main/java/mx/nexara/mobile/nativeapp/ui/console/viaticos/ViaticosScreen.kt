@@ -79,18 +79,13 @@ fun ViaticosScreen(
     onAsignarViatico: () -> Unit = {},
     /** Se pone a true al volver del alta, para releer del servidor. */
     recargar: Boolean = false,
+    /** Vuelve de pedir uno: se abre en «Míos · Todos» para que lo vea, sin importar en qué paso o pestaña estaba. */
+    recienPedido: Boolean = false,
     onRecargaConsumida: () -> Unit = {},
 ) {
     val vm: ViaticosViewModel = viewModel()
     val state by vm.state.collectAsState()
     val snackbar = rememberNxSnackbarHostState()
-
-    LaunchedEffect(recargar) {
-        if (recargar) {
-            vm.cargar(refresh = true)
-            onRecargaConsumida()
-        }
-    }
 
     LaunchedEffect(state.mensaje) {
         val msg = state.mensaje ?: return@LaunchedEffect
@@ -110,6 +105,19 @@ fun ViaticosScreen(
     // Por nombre y no por número: «Por facturar» aparece y se va, y no debe mover a nadie de pestaña.
     var elegida by rememberSaveable { mutableStateOf<Pestana?>(null) }
     val actual = elegida?.takeIf { it in pestanas } ?: pestanas.first()
+    /** Cuántos ha pedido desde aquí: cada uno vuelve a abrir la lista en «Todos». */
+    var pedidos by rememberSaveable { mutableStateOf(0) }
+
+    LaunchedEffect(recargar) {
+        if (recargar) {
+            if (recienPedido) {
+                elegida = Pestana.MIOS
+                pedidos++
+            }
+            vm.cargar(refresh = true)
+            onRecargaConsumida()
+        }
+    }
     val enEquipo = actual == Pestana.EQUIPO
 
     // Quien atiende abre en lo que le espera. Se decide una vez, al leer del servidor: al resolver el último no lo mueve de pestaña.
@@ -121,8 +129,8 @@ fun ViaticosScreen(
     val base = if (enEquipo) state.delEquipo else state.mios
     val pasos = remember(base, state.quien) { PasosViaticosRules.resumen(base, state.quien) }
     // Hasta que alguien toca un paso, abre en el primero que le espera; después respeta lo que eligió.
-    var pasoTocado by rememberSaveable(actual) { mutableStateOf(false) }
-    var pasoElegido by rememberSaveable(actual) { mutableStateOf<PasosViaticosRules.Paso?>(null) }
+    var pasoTocado by rememberSaveable(actual, pedidos) { mutableStateOf(pedidos > 0 && actual == Pestana.MIOS) }
+    var pasoElegido by rememberSaveable(actual, pedidos) { mutableStateOf<PasosViaticosRules.Paso?>(null) }
     val paso = if (pasoTocado) pasoElegido else PasosViaticosRules.inicial(pasos)
     // Buscar por persona, motivo, proyecto, vehículo o monto; cada pestaña vuelve a empezar sin búsqueda.
     var consulta by rememberSaveable(actual) { mutableStateOf("") }

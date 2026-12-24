@@ -443,6 +443,8 @@ data class TeamBoardHistoryItemDto(
  * que se guarda al devolverla; ahí los campos de revisión llegan nulos.
  */
 data class TeamEvidenceDto(
+    /** Trabajo de escritorio: sin foto de entrada ni de salida. */
+    val deEscritorio: Boolean? = null,
     val status: String? = null,
     val completedAt: String? = null,
     val entryPhotoUrl: String? = null,

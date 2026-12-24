@@ -61,8 +61,20 @@ const STEP_LABEL: Record<string, string> = {
   EXIT_PHOTO: "Foto de salida",
 };
 
+function esDeEscritorio(ev: TeamEvidenceSnapshot | TeamEvidence): boolean {
+  return "deEscritorio" in ev && ev.deEscritorio === true;
+}
+
+/** De escritorio no hay foto de entrada ni de salida; mismos nombres que al capturar. */
+const ESCRITORIO_LABEL: Record<string, string> = {
+  ENTRY_PHOTO: "Empezar",
+  EVIDENCE_PHOTOS: "Evidencia de lo que hiciste",
+  EXIT_PHOTO: "Terminar",
+};
+
 /** En comercial el primer y el último paso son «Inicio de actividad» y «Conclusión de actividad». */
-function etiquetaDePaso(step: string, coreKind: string | null): string {
+function etiquetaDePaso(step: string, coreKind: string | null, deEscritorio = false): string {
+  if (deEscritorio && ESCRITORIO_LABEL[step]) return ESCRITORIO_LABEL[step];
   if (step === "ENTRY_PHOTO") return textosDeInicioYCierre(coreKind).inicio.nombre;
   if (step === "EXIT_PHOTO") return textosDeInicioYCierre(coreKind).cierre.nombre;
   return STEP_LABEL[step] ?? step;
@@ -113,7 +125,8 @@ function horaPaso(ev: TeamEvidenceSnapshot, step: string): string | null {
     case "ENTRY_PHOTO":
       return pasoDeFotoHecho(ev.entryPhotoUrl, ev.entryPhotoUploadedAt) ? ev.entryPhotoUploadedAt ?? "" : null;
     case "EVIDENCE_PHOTOS":
-      return ev.evidencePhotos?.length ? ev.evidencePhotosUploadedAt ?? "" : null;
+      // De escritorio pudo entregar un archivo en vez de foto: queda la hora.
+      return ev.evidencePhotos?.length || (esDeEscritorio(ev) && ev.evidencePhotosUploadedAt) ? ev.evidencePhotosUploadedAt ?? "" : null;
     case "SERVICE_SHEET_PDF":
       return ev.serviceSheetPdfUrl ? ev.serviceSheetUploadedAt ?? "" : null;
     case "SERVICE_SHEET_DATA":
@@ -536,7 +549,7 @@ function EvidenciaContenido({
             <li key={step} className={s.paso} data-estado={estado}>
               <div className={s.pasoT}>
                 <IconLabel icon={marca} size={16} gap={4} iconColor={color ?? "var(--ui-fg-3)"}>
-                  {etiquetaDePaso(step, coreKind)}
+                  {etiquetaDePaso(step, coreKind, esDeEscritorio(ev))}
                 </IconLabel>
               </div>
               <div className={s.pasoM}>

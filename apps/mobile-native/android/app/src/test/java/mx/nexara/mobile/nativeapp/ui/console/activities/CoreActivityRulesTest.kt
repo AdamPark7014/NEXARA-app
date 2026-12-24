@@ -104,6 +104,10 @@ class CoreActivityRulesTest {
         assertEquals("Inicio de actividad", CoreActivityRules.stepLabel("ENTRY_PHOTO", "comercial"))
         assertEquals("Conclusión de actividad", CoreActivityRules.stepLabel("EXIT_PHOTO", " Comercial "))
         assertEquals("Formulario", CoreActivityRules.stepLabel("SERVICE_SHEET_DATA", "comercial"))
+        // De escritorio no se pide foto de entrada ni de salida: el nombre tampoco la menciona.
+        assertEquals("Empezar", CoreActivityRules.stepLabel("ENTRY_PHOTO", "tarea", true))
+        assertEquals("Terminar", CoreActivityRules.stepLabel("EXIT_PHOTO", "comercial", true))
+        assertEquals("Foto de entrada", CoreActivityRules.stepLabel("ENTRY_PHOTO", "tarea", false))
         // Los demás tipos conservan su nombre.
         for (kind in listOf("tarea", "proyecto", "obra", "servicio", null)) {
             assertEquals("Foto de entrada", CoreActivityRules.stepLabel("ENTRY_PHOTO", kind))

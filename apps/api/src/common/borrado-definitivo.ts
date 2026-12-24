@@ -124,6 +124,7 @@ export const EXCEPCIONES_BORRADO: Readonly<Record<string, string>> = {
   'projects/proyectos-profesional.controller.ts::id/requerimientos/:reqId': 'Plan del proyecto: requerimiento',
   'projects/proyectos-profesional.controller.ts::id/documentos/:docId': 'Plan del proyecto: documento adjunto',
   'ventas/ventas-order-templates.controller.ts::id': 'Plantilla de pedido (configuración)',
+  'warehouse/stock.controller.ts:lots/:id': 'Lote capturado por error: el servidor niega el que ya tiene movimientos, existencia o inspecciones',
   'procurement/wholesale.controller.ts::supplierId/escalones/:id': 'Escalón de precio del mayorista (configuración)',
   'clients/clients.controller.ts::id': 'Ruta retirada: siempre contesta 400 y no borra nada',
   // Configuración técnica y contenido del sitio

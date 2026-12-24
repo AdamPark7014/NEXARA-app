@@ -171,6 +171,17 @@ enum CoreEvidence {
         }
     }
 
+    /// De escritorio no hay foto de entrada ni de salida: los pasos se llaman igual que al capturar.
+    static func label(_ step: String, coreKind: String?, deEscritorio: Bool) -> String {
+        guard deEscritorio else { return label(step, coreKind: coreKind) }
+        switch step {
+        case entryPhoto: return "Empezar"
+        case evidencePhotos: return "Evidencia de lo que hiciste"
+        case exitPhoto: return "Terminar"
+        default: return label(step, coreKind: coreKind)
+        }
+    }
+
     /// Campos del paso «Formulario»: los del tipo de actividad si la API los manda (19-12-2026, web
     /// `DigitalEvidenceForm`); si no, los de antes por clase.
     static func formFields(for coreKind: String?, formulario: [CampoFormularioTipo]?) -> [CoreFormField] {
@@ -950,6 +961,8 @@ struct PhotoGeo: Decodable, Hashable {
 /// Lo que subió una persona. Sirve para la evidencia actual y para la copia
 /// guardada al devolverla (`snapshot`), que no trae los campos de revisión.
 struct TeamEvidenceData: Decodable, Hashable {
+    /// Trabajo de escritorio: sin foto de entrada ni de salida.
+    let deEscritorio: Bool?
     let entryPhotoUrl: String?
     let entryLatitude: FlexDouble?
     let entryLongitude: FlexDouble?
@@ -992,7 +1005,8 @@ struct TeamEvidenceData: Decodable, Hashable {
             // De escritorio empieza y termina con un botón, sin foto: queda la hora.
             return hasEntry || coreHasText(entryPhotoUploadedAt) ? (entryPhotoUploadedAt ?? "") : nil
         case CoreEvidence.evidencePhotos:
-            return photos.isEmpty ? nil : (evidencePhotosUploadedAt ?? "")
+            // De escritorio pudo entregar un archivo en vez de foto: queda la hora.
+            return photos.isEmpty && !(deEscritorio == true && coreHasText(evidencePhotosUploadedAt)) ? nil : (evidencePhotosUploadedAt ?? "")
         case CoreEvidence.serviceSheetPdf:
             return hasPdf ? (serviceSheetUploadedAt ?? "") : nil
         case CoreEvidence.serviceSheetData:

@@ -316,6 +316,9 @@ internal object ConsoleRoutes {
     /** Marca en la lista: un viático cambió (alta, decisión, comprobación) y toca releer. */
     const val VIATICOS_CHANGED_KEY = "viaticos_cambiaron"
 
+    /** Acaba de pedir uno: la lista se abre en lo suyo, para que lo vea. */
+    const val VIATICO_PEDIDO_KEY = "viatico_pedido"
+
     fun viaticoDetalle(id: Long): String = "console/viaticos/$id"
 
     fun repartoViatico(id: Long): String = "console/viaticos/$id/reparto"
@@ -1712,7 +1715,9 @@ fun ConsoleNavHost(
                         navController.navigate(ConsoleRoutes.AsignarViatico) { launchSingleTop = true }
                     },
                     recargar = recargar,
+                    recienPedido = entry.savedStateHandle.get<Boolean>(ConsoleRoutes.VIATICO_PEDIDO_KEY) == true,
                     onRecargaConsumida = {
+                        entry.savedStateHandle[ConsoleRoutes.VIATICO_PEDIDO_KEY] = false
                         entry.savedStateHandle[ConsoleRoutes.VIATICOS_CHANGED_KEY] = false
                     },
                 )
@@ -1729,7 +1734,7 @@ fun ConsoleNavHost(
                 NuevoViaticoScreen(
                     onCancelar = { navController.popBackStack() },
                     onCreado = {
-                        marcarViaticosCambiaron(navController)
+                        marcarViaticosCambiaron(navController, pedido = true)
                         navController.popBackStack()
                     },
                 )
@@ -1869,9 +1874,8 @@ fun ConsoleNavHost(
  * Si la lista no está en la pila —se llegó por un aviso directo al detalle— no
  * hay nada que marcar y no pasa nada.
  */
-private fun marcarViaticosCambiaron(navController: NavHostController) {
-    runCatching { navController.getBackStackEntry(ConsoleRoutes.Viaticos) }
-        .getOrNull()
-        ?.savedStateHandle
-        ?.set(ConsoleRoutes.VIATICOS_CHANGED_KEY, true)
+private fun marcarViaticosCambiaron(navController: NavHostController, pedido: Boolean = false) {
+    val lista = runCatching { navController.getBackStackEntry(ConsoleRoutes.Viaticos) }.getOrNull()?.savedStateHandle ?: return
+    if (pedido) lista[ConsoleRoutes.VIATICO_PEDIDO_KEY] = true
+    lista[ConsoleRoutes.VIATICOS_CHANGED_KEY] = true
 }

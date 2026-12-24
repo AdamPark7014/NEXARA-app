@@ -1272,7 +1272,7 @@ private struct TeamEvidenceContent: View {
         let detalleColor: Color = corregir ? CorePalette.orange : (corregido ? CorePalette.blue : NxColors.muted)
         return VStack(alignment: .leading, spacing: 0) {
             TeIconText(
-                text: CoreEvidence.label(step, coreKind: coreKind),
+                text: CoreEvidence.label(step, coreKind: coreKind, deEscritorio: evidence.deEscritorio == true),
                 icon: icono,
                 size: 13,
                 weight: .bold,

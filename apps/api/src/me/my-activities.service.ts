@@ -16,6 +16,7 @@ import { ActivityTeamService, type AssigneeRole } from '../activities/activity-t
 import { ActivityEvidenceService } from '../activities/evidence/activity-evidence.service.js';
 import { ActivityToolsService } from '../activities/tools/activity-tools.service.js';
 import { esNoCumplida } from '../activities/incumplimiento.js';
+import { esDeEscritorio } from '../activities/tipos-actividad.js';
 import { evidenceProgressPct } from '../activities/evidence/evidence-flow.helpers.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import type { Prisma } from '@prisma/client';
@@ -737,6 +738,12 @@ export class MyActivitiesService {
         titulo: true,
         estatus: true,
         coreKind: true,
+        tipoClave: true,
+        ticketType: true,
+        ticketTypeCustom: true,
+        projectId: true,
+        clientId: true,
+        clienteFinalId: true,
         assignmentCharge: true,
         responsableId: true,
         creadoPorId: true,
@@ -981,6 +988,8 @@ export class MyActivitiesService {
               reviewedBy: e.reviewedBy?.nombre ?? null,
               /** Cuándo envió la corrección de lo que se le devolvió. */
               correctionSubmittedAt: e.correctionSubmittedAt,
+              // De escritorio no lleva foto de entrada ni de salida: los pasos se nombran por lo que se hace.
+              deEscritorio: esDeEscritorio(activity),
             }
           : null,
       };

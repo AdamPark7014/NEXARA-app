@@ -287,6 +287,10 @@ struct ViaticosView: View {
         .sheet(isPresented: $pidiendo) {
             NuevoViaticoView(onCreado: { texto in
                 mensaje = texto.isEmpty ? nil : texto
+                // Para que lo vea: en lo suyo y en «Todos», sin importar en qué pestaña o paso estaba.
+                pestana = .mios
+                pestanaPuesta = true
+                pasoElegido[.mios] = .some(nil)
                 Task { await cargar() }
             })
         }
