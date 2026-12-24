@@ -735,6 +735,8 @@ data class EvidenceCampoFotoRequest(
     val capturedAt: String? = null,
 )
 
+data class QuitarCampoFotoRequest(val momento: String)
+
 /**
  * Respuesta de `POST activity-evidence/:id/campos/:fieldId/foto` (y de `…/foto/quitar`).
  *
@@ -1678,6 +1680,14 @@ interface CoreActivitiesApi {
         @Path("campoId") campoId: Long,
         @Body body: EvidenceCampoFotoRequest,
     ): ResponseBody
+
+    /** Quitar la foto de un campo: el hueco queda pendiente otra vez. Contesta todos los campos. */
+    @POST("activity-evidence/{id}/campos/{campoId}/foto/quitar")
+    suspend fun quitarCampoFoto(
+        @Path("id") activityId: Long,
+        @Path("campoId") campoId: Long,
+        @Body body: QuitarCampoFotoRequest,
+    ): List<EvidenceCampoDto>
 
     @POST("activity-evidence/{id}/service-sheet-pdf")
     suspend fun serviceSheetPdf(

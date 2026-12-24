@@ -361,6 +361,12 @@ enum CoreEvidence {
         }
     }
 
+    /// Solo la que ya está en el servidor: la que espera en la cola todavía no existe allá.
+    static func sePuedeQuitarFoto(_ url: String?) -> Bool {
+        guard let url, !url.isEmpty else { return false }
+        return !url.hasPrefix("data:")
+    }
+
     /// Campos después de mandar la foto de uno. El POST responde con la lista
     /// COMPLETA de campos de la actividad: esa manda y reemplaza la local. Sin
     /// conexión (`respuesta == nil`, quedó en la cola) el hueco se marca con la

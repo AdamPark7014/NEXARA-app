@@ -148,6 +148,8 @@ class OfflineHttpInterceptor(
             "/stock/cycle-counts",
             // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió.
             "/api/proyectos/",
+            // Quitar la foto de un campo: encolado, borraría la que se tomó después en ese mismo hueco.
+            "/foto/quitar",
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
             // Reprogramar en lote: la respuesta dice cuáles no se pudieron; encolado, la pantalla no sabría.
             "/no-cumplidas/reprogramar-lote",

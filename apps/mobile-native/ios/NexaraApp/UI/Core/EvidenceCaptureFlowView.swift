@@ -85,6 +85,7 @@ struct EvidenceCaptureFlowView: View {
     @State private var imagePickerItem: PhotosPickerItem?
     @State private var showImageImporter = false
     @State private var campoAdjunto: CampoAdjunto?
+    @State private var campoPorQuitar: CampoAdjunto?
     @State private var pdfSheet: CorePdfItem?
     /// Sube para que la tarjeta de ubicación se recargue tras cada envío.
     @State private var geofenceRefresh = 0
@@ -387,6 +388,16 @@ struct EvidenceCaptureFlowView: View {
         .fileImporter(isPresented: $showPdfImporter, allowedContentTypes: [.pdf]) { result in
             handlePdf(result)
         }
+        .alert(
+            "¿Quitar esta foto?",
+            isPresented: Binding(get: { campoPorQuitar != nil }, set: { if !$0 { campoPorQuitar = nil } }),
+            presenting: campoPorQuitar
+        ) { hueco in
+            Button("Quitar foto", role: .destructive) { Task { await quitarFotoDeCampo(hueco) } }
+            Button("Volver", role: .cancel) {}
+        } message: { hueco in
+            Text("«\(CoreEvidence.momentoLabel(hueco.momento))» queda pendiente otra vez.")
+        }
         .confirmationDialog("Adjuntar imagen", isPresented: $showAttachMenu, titleVisibility: .visible) {
             Button("Galería o capturas") { showImagePicker = true }
             Button("Archivo") { showImageImporter = true }
@@ -625,6 +636,12 @@ struct EvidenceCaptureFlowView: View {
                     Text("Adjuntar")
                 }
                 .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
+                .disabled(!canCapture)
+            }
+            if CoreEvidence.sePuedeQuitarFoto(url), let campoId = campo.id {
+                NxTextButton("Quitar foto", tint: NxColors.dangerText) {
+                    campoPorQuitar = CampoAdjunto(id: campoId, momento: momento)
+                }
                 .disabled(!canCapture)
             }
         }
@@ -1506,6 +1523,24 @@ struct EvidenceCaptureFlowView: View {
         let localIndex = index - recoveredCount
         guard localIndex >= 0, localIndex < pendingPhotos.count else { return nil }
         return pendingPhotos[localIndex]
+    }
+
+    @MainActor
+    private func quitarFotoDeCampo(_ hueco: CampoAdjunto) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            campos = try await CoreRepository.shared.quitarCampoPhoto(
+                activityId: activityId, campoId: hueco.id, momento: hueco.momento
+            )
+            campoThumbs[campoSlotKey(hueco.id, hueco.momento)] = nil
+            errorText = nil
+            message = nil
+            onChanged?()
+        } catch {
+            errorText = error.toUserMessage(fallback: "No se pudo quitar la foto")
+        }
     }
 
     @MainActor

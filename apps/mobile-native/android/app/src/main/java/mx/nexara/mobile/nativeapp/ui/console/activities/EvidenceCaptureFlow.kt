@@ -103,6 +103,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
@@ -549,6 +550,25 @@ fun EvidenceCaptureFlow(
         }
     }
 
+    /** Quita la foto de un campo: el hueco queda pendiente otra vez. */
+    fun quitarCampoFoto(campoId: Long, momento: String) {
+        scope.launch {
+            busy = true
+            error = null
+            success = null
+            try {
+                val campos = withContext(Dispatchers.IO) { repo.quitarCampoFoto(activity.id, campoId, momento) }
+                flow = flow?.copy(campos = campos)
+                camposThumbs = camposThumbs - campoSlotKey(campoId, momento)
+                onFlowChanged()
+            } catch (e: Exception) {
+                error = e.toUserMessage("No se pudo quitar la foto")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     /** Quita una foto en borrador — ya viajó al servidor, hay que avisarle también. */
     fun removeDraftPhoto(index: Int) {
         scope.launch {
@@ -986,6 +1006,7 @@ fun EvidenceCaptureFlow(
                         campoPendiente = campoId to momento
                         abrirAdjunto(KIND_CAMPO)
                     },
+                    onQuitar = ::quitarCampoFoto,
                 )
             }
 
@@ -1631,6 +1652,7 @@ private fun CamposEvidenciaCard(
     enabled: Boolean,
     onTomar: (campoId: Long, momento: String) -> Unit,
     onAdjuntar: (campoId: Long, momento: String) -> Unit,
+    onQuitar: (campoId: Long, momento: String) -> Unit,
 ) {
     val faltan = CoreActivityRules.camposFaltantes(campos)
     NxCard(color = NxColors.Sunken) {
@@ -1688,6 +1710,7 @@ private fun CamposEvidenciaCard(
                             enabled = enabled && campo.id != null,
                             onClick = { campo.id?.let { onTomar(it, momento) } },
                             onAdjuntar = { campo.id?.let { onAdjuntar(it, momento) } },
+                            onQuitar = { campo.id?.let { onQuitar(it, momento) } },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -1707,9 +1730,25 @@ private fun CampoSlot(
     enabled: Boolean,
     onClick: () -> Unit,
     onAdjuntar: () -> Unit,
+    onQuitar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tomada = thumb != null || url != null
+    var preguntaQuitar by remember { mutableStateOf(false) }
+    if (preguntaQuitar) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { preguntaQuitar = false },
+            title = { Text("¿Quitar esta foto?") },
+            text = { Text("«${CoreActivityRules.momentoLabel(momento)}» queda pendiente otra vez.") },
+            confirmButton = {
+                NxTextButton("Quitar foto", contentColor = NxColors.DangerText, onClick = {
+                    preguntaQuitar = false
+                    onQuitar()
+                })
+            },
+            dismissButton = { NxTextButton("Volver", onClick = { preguntaQuitar = false }) },
+        )
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Box(
             modifier = Modifier
@@ -1782,6 +1821,9 @@ private fun CampoSlot(
                     enabled = enabled,
                     modifier = Modifier.weight(1f),
                 )
+            }
+            if (CoreActivityRules.sePuedeQuitarFoto(url)) {
+                NxTextButton("Quitar foto", onClick = { preguntaQuitar = true }, enabled = enabled, contentColor = NxColors.DangerText)
             }
         }
     }

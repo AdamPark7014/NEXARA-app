@@ -505,6 +505,9 @@ class CoreActivitiesRepository(context: Context) {
         return EvidenceCamposJson.lista(body.use { it.string() })
     }
 
+    suspend fun quitarCampoFoto(activityId: Long, campoId: Long, momento: String) =
+        api.quitarCampoFoto(activityId, campoId, mx.nexara.mobile.nativeapp.data.api.QuitarCampoFotoRequest(momento))
+
     suspend fun serviceSheetPdf(activityId: Long, pdfDataUrl: String): EvidenceFlowDto =
         api.serviceSheetPdf(activityId, ActivityEvidencePdfStepRequest(pdfDataUrl))
 

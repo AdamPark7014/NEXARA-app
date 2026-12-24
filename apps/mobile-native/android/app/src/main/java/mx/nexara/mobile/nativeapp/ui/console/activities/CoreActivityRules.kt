@@ -359,6 +359,9 @@ object CoreActivityRules {
             if (campo.id == campoId) conFoto(campo, momento, urlLocal) else campo
         }
 
+    /** Solo la que ya está en el servidor: la que espera en la cola todavía no existe allá. */
+    fun sePuedeQuitarFoto(url: String?): Boolean = !url.isNullOrBlank() && !url.startsWith("data:")
+
     /** Marca el hueco como tomado aunque el API no devuelva la URL (o no haya red). */
     fun conFoto(campo: EvidenceCampoDto, momento: String, url: String): EvidenceCampoDto {
         val m = normMomento(momento) ?: return campo
