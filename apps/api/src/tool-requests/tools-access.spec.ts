@@ -8,7 +8,8 @@ import {
 } from './tools-access.js';
 
 describe('tools-access', () => {
-  it('solo Christian e Iván administran', () => {
+  it('administran el encargado y quien hace lo del CEO; nadie más, tampoco la cuenta técnica', () => {
+    expect(canManageTools('getzemani.delvalle@nexara.com.mx')).toBe(true);
     expect(canManageTools('gerencia@nexara.com.mx')).toBe(true);
     expect(canManageTools('administracion.ventas@nexara.com.mx')).toBe(true);
     expect(canManageTools('GERENCIA@NEXARA.COM.MX')).toBe(true);
@@ -54,7 +55,7 @@ describe('tools-access', () => {
     expect(() => assertCanCreateToolLoan({ roleKey: 'ing_soporte' })).not.toThrow();
   });
 
-  it('assertCanManageTools solo pasa Christian/Iván', () => {
+  it('assertCanManageTools solo pasa dirección y el encargado', () => {
     expect(() => assertCanManageTools('gerencia@nexara.com.mx')).not.toThrow();
     expect(() => assertCanManageTools('administracion.ventas@nexara.com.mx')).not.toThrow();
     expect(() => assertCanManageTools('operaciones@nexara.com.mx')).toThrow(ForbiddenException);

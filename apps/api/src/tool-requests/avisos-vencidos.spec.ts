@@ -14,8 +14,9 @@ function build(prestamos: Array<Record<string, unknown>>, avisadosHoy: number[] 
       create: jest.fn().mockResolvedValue({}),
     },
   };
-  const service = new ToolRequestsService(prisma as any, {} as any, {} as any);
-  return { service, prisma };
+  const avisos = { notifyToolHolder: jest.fn().mockResolvedValue(undefined) };
+  const service = new ToolRequestsService(prisma as any, avisos as any, {} as any);
+  return { service, prisma, avisos };
 }
 
 // 25 de noviembre, 9:00 de la mañana en México.
@@ -32,7 +33,7 @@ describe('aviso de préstamo vencido', () => {
   });
 
   it('avisa una vez a quien la tiene, con el día escrito', async () => {
-    const { service, prisma } = build([
+    const { service, prisma, avisos } = build([
       { id: 1, usuarioId: 3, toolName: 'Rotomartillo', expectedReturnDate: new Date('2026-11-24T18:00:00.000Z') },
       { id: 2, usuarioId: 4, toolName: 'Escalera', expectedReturnDate: new Date('2026-11-25T18:00:00.000Z') },
     ]);
@@ -41,6 +42,10 @@ describe('aviso de préstamo vencido', () => {
     const data = prisma.toolRequestNotification.create.mock.calls[0][0].data;
     expect(data).toMatchObject({ toolRequestId: 1, usuarioId: 3, type: 'TOOL_EXPIRATION_DUE' });
     expect(data.message).toBe('La herramienta «Rotomartillo» debía regresar el 24 nov. Devuélvela o pide más plazo.');
+    // Lo que se guarda en esa tabla no lo lee ninguna pantalla: tiene que salir también en la campana.
+    expect(avisos.notifyToolHolder).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 3, toolRequestId: 1, type: 'TOOL_EXPIRATION_DUE', message: data.message }),
+    );
   });
 
   it('si ya avisó hoy, no repite', async () => {

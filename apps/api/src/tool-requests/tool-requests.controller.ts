@@ -306,6 +306,13 @@ export class ToolRequestsController {
     );
   }
 
+  /** A quién se le puede asignar kit. El selector usaba «a quién le asigno actividades», y al encargado le salía vacío. */
+  @Get('kits/personas')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async personasParaKit(@CurrentCompanyId() companyId: number | null) {
+    return this.toolRequestsService.personasParaKit(companyId);
+  }
+
   @Post('kits/assign')
   @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
   async assignKitItem(
@@ -320,6 +327,7 @@ export class ToolRequestsController {
       },
       {
         id: user.id,
+        email: user.email,
         isSuperAdmin: user.isSuperAdmin,
         permissions: user.permissions,
       },
@@ -663,6 +671,29 @@ export class ToolRequestsController {
       companyId,
       user?.email,
     );
+  }
+
+  /** «Otra fecha» en una solicitud y «Renovar» en una herramienta que ya anda fuera. */
+  @Post(':id/mover-devolucion')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async moverDevolucion(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: { dia?: string } | undefined,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.toolRequestsService.moverDevolucion(id, data?.dia, { id: user.id, email: user.email }, companyId);
+  }
+
+  /** «Avisarle»: recordatorio a quien trae la herramienta. */
+  @Post(':id/recordar')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async recordarDevolucion(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.toolRequestsService.recordarDevolucion(id, { email: user.email }, companyId);
   }
 
   // Eliminar solicitud: borrado definitivo, solo nivel alto (Adam, 20-12-2026).

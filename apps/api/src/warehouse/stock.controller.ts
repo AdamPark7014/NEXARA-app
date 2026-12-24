@@ -17,6 +17,7 @@ import type { Response } from 'express';
 import { WarehouseService } from './warehouse.service.js';
 import { ReabastecimientoService } from './reabastecimiento.service.js';
 import { CodigosBarrasService } from './codigos-barras.service.js';
+import { ResumenAlmacenService } from './resumen-almacen.service.js';
 // Importados como valor (no `import type`): el ValidationPipe necesita la clase en los metadatos.
 import { AltaPorCodigoDto, MovimientoPorCodigoDto } from './dto/codigos-barras.dto.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -35,7 +36,16 @@ export class StockController {
     private readonly service: WarehouseService,
     private readonly reabastecimiento: ReabastecimientoService,
     private readonly codigos: CodigosBarrasService,
+    private readonly resumenAlmacen: ResumenAlmacenService,
   ) {}
+
+  /** Lo primero que se ve en Almacén. Cada bloque sale solo para quien puede abrirlo (herramientas, valor). */
+  @Get('resumen')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.STOCK_VIEW] })
+  resumen(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.resumenAlmacen.resumen(user, companyId);
+  }
 
   // ── Reabastecimiento ──────────────────────────────────────────────
   /**

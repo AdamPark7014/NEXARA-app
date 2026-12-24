@@ -2285,6 +2285,36 @@ export class NotificationHierarchyService {
     }
   }
 
+  /**
+   * Aviso a quien trae una herramienta prestada: vence, ya venció o le contestaron su renovación.
+   * Estos avisos solo se guardaban en `tool_request_notifications`, que ninguna pantalla ni app lee.
+   */
+  async notifyToolHolder(params: {
+    userId: number;
+    toolRequestId: number;
+    type: 'TOOL_EXPIRATION_WARNING' | 'TOOL_EXPIRATION_DUE' | 'TOOL_RENEWAL_APPROVED' | 'TOOL_RENEWAL_REJECTED';
+    title: string;
+    message: string;
+    dedupeSeconds?: number;
+  }) {
+    try {
+      await this.notificationsService.createNotification({
+        userId: params.userId,
+        type: params.type,
+        category: 'tools',
+        title: params.title,
+        message: params.message,
+        relatedEntityId: params.toolRequestId,
+        entityType: 'ToolRequest',
+        relatedUrl: appUrls.erpHerramientas(params.toolRequestId, 'requests'),
+        priority: params.type === 'TOOL_EXPIRATION_WARNING' ? 'normal' : 'high',
+        ...(params.dedupeSeconds ? { dedupeSeconds: params.dedupeSeconds } : {}),
+      });
+    } catch (error) {
+      this.logger.error('notifyToolHolder', error);
+    }
+  }
+
   /** Kit revisado y marcado mal: quien lo trae tiene que saber qué se le anotó. */
   async notifyKitInspectionFlagged(params: {
     userId: number;
