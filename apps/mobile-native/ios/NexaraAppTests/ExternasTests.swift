@@ -45,6 +45,10 @@ final class TereMenuYNominaTests: XCTestCase {
 
     /// «CEO y Tere todos, cada quien lo suyo» (Adam, 21-12-2026): ubicación y recorrido del equipo.
     func testTereVeElRecorridoDelEquipo() {
+        // Las pruebas corren en modo demo, y ahí cualquier correo cuenta como dirección.
+        let eraDemo = DemoMode.isActive
+        DemoMode.isActive = false
+        defer { DemoMode.isActive = eraDemo }
         func persona(_ rol: String, _ correo: String) -> SessionUser {
             SessionUser(
                 id: "23", nombre: "Tere", email: correo, role: nil, department: nil, token: "t", permissions: [],
