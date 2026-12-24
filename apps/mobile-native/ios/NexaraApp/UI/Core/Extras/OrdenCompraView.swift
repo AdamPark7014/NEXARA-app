@@ -357,6 +357,7 @@ private struct HojaProveedores: View {
     @ObservedObject var modelo: OrdenCompraModelo
     let onCerrar: () -> Void
 
+    @StateObject private var convenios = ConvenioModelo()
     @State private var ficha: Ficha?
 
     var body: some View {
@@ -367,7 +368,7 @@ private struct HojaProveedores: View {
                     NxFormGroup {
                         ForEach(modelo.proveedores) { p in
                             if p.id != modelo.proveedores.first?.id { NxInsetDivider() }
-                            NxFila(titulo: p.name ?? "", subtitulo: p.rfc ?? "Sin RFC", chevron: true, onClick: { abrir(.corregir(p)) })
+                            NxFila(titulo: p.name ?? "", subtitulo: detalle(p), chevron: true, onClick: { abrir(.corregir(p)) })
                         }
                     }
                 }
@@ -375,10 +376,15 @@ private struct HojaProveedores: View {
         }
         .sheet(item: $ficha) { cual in
             switch cual {
-            case .nuevo: HojaProveedor(modelo: modelo, proveedor: nil) { ficha = nil }
-            case .corregir(let p): HojaProveedor(modelo: modelo, proveedor: p) { ficha = nil }
+            case .nuevo: HojaProveedor(modelo: modelo, convenios: convenios, proveedor: nil) { ficha = nil }
+            case .corregir(let p): HojaProveedor(modelo: modelo, convenios: convenios, proveedor: p) { ficha = nil }
             }
         }
+        .task { await convenios.cargarLista() }
+    }
+
+    private func detalle(_ p: ProveedorCompra) -> String {
+        convenios.convenios[p.id].map(ConvenioReglas.resumen) ?? p.rfc ?? "Sin RFC"
     }
 
     private func abrir(_ cual: Ficha) {
@@ -389,6 +395,7 @@ private struct HojaProveedores: View {
 
 private struct HojaProveedor: View {
     @ObservedObject var modelo: OrdenCompraModelo
+    @ObservedObject var convenios: ConvenioModelo
     let proveedor: ProveedorCompra?
     let onCerrar: () -> Void
 
@@ -396,9 +403,11 @@ private struct HojaProveedor: View {
     @State private var rfc: String
     @State private var nota: String
     @State private var preguntaSalir = false
+    @State private var condiciones = false
 
-    init(modelo: OrdenCompraModelo, proveedor: ProveedorCompra?, onCerrar: @escaping () -> Void) {
+    init(modelo: OrdenCompraModelo, convenios: ConvenioModelo, proveedor: ProveedorCompra?, onCerrar: @escaping () -> Void) {
         self.modelo = modelo
+        self.convenios = convenios
         self.proveedor = proveedor
         self.onCerrar = onCerrar
         _nombre = State(initialValue: proveedor?.name ?? "")
@@ -442,9 +451,23 @@ private struct HojaProveedor: View {
                     habilitado: !modelo.enviando,
                     maxLargo: 1000
                 )
+                if let proveedor {
+                    NxFormGroup {
+                        NxFila(
+                            titulo: "Condiciones y precios por volumen",
+                            subtitulo: convenios.convenios[proveedor.id].map(ConvenioReglas.resumen)
+                                ?? "Crédito, descuento y tiempo de entrega",
+                            chevron: true,
+                            onClick: { condiciones = true }
+                        )
+                    }
+                }
             }
         }
         .onChange(of: nombre + rfc) { _, _ in modelo.error = nil }
+        .sheet(isPresented: $condiciones) {
+            if let proveedor { HojaConvenio(modelo: convenios, proveedor: proveedor) { condiciones = false } }
+        }
         .alert("¿Salir sin guardar?", isPresented: $preguntaSalir) {
             Button("Salir", role: .destructive) { onCerrar() }
             Button("Seguir", role: .cancel) {}

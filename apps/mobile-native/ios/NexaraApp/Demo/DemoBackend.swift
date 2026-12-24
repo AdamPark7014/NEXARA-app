@@ -277,6 +277,8 @@ extension DemoStore {
             return isGet ? reply([DemoJSON]()) : empty()
         case "procurement" where parts.count >= 2 && parts[1] == "purchase-orders":
             return reply(routeOrdenesCompra(method: method, parts: parts))
+        case "procurement" where parts.count >= 2 && parts[1] == "mayoristas":
+            return reply(routeConvenio(method: method, parts: parts))
         case "procurement" where parts.count >= 2 && (parts[1] == "rfq" || parts[1] == "requisitions"):
             return reply(routeCompararPrecios(method: method, parts: parts))
         case "catalog" where isGet && parts.count == 2 && parts[1] == "products":

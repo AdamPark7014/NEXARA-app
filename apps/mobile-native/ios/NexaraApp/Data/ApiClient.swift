@@ -328,6 +328,8 @@ final class ApiClient {
         if path.hasPrefix("employee-payments") { return true }
         // Vacaciones y permisos: una solicitud que sale horas después, o dos veces, es peor que saber que no se pudo.
         if path.hasPrefix("ausencias") { return true }
+        // Precios y crédito de un proveedor: encolado, pisaría horas después lo que alguien ya corrigió.
+        if path.hasPrefix("procurement/mayoristas") { return true }
         // Ventas: tomar un prospecto o moverlo de etapa lo gana quien llega primero; encolado, pisaría a otro.
         if path.hasPrefix("crm/") || path.hasPrefix("operativo/prospectos/") { return true }
         // Clientes finales: el servidor dice si ya existe; encolado, saldría repetido o rechazado sin que nadie lo vea.

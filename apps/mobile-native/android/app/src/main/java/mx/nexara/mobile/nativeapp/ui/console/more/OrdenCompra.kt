@@ -17,6 +17,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -403,7 +405,10 @@ private fun HojaOrdenes(ordenes: List<OrdenCompraDto>, onCerrar: () -> Unit) {
 private fun HojaProveedores(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
     /** El que se corrige; con `id` nulo, uno nuevo. */
     var ficha by remember { mutableStateOf<ProveedorDto?>(null) }
-    ficha?.let { p -> HojaProveedor(p, estado, vm) { ficha = null } }
+    val convenioVm = convenioViewModel()
+    val convenio by convenioVm.estado.collectAsState()
+    LaunchedEffect(Unit) { convenioVm.cargarLista() }
+    ficha?.let { p -> HojaProveedor(p, estado, vm, convenio, convenioVm) { ficha = null } }
 
     NxSheet(onDismiss = onCerrar, titulo = "Proveedores", abrirCompleta = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -416,7 +421,7 @@ private fun HojaProveedores(estado: OrdenCompraEstado, vm: OrdenCompraViewModel,
                     estado.proveedores.forEachIndexed { i, p ->
                         NxFila(
                             principal = p.name.orEmpty(),
-                            secundario = p.rfc ?: "Sin RFC",
+                            secundario = convenio.convenios[p.id]?.let(ConvenioRules::resumen) ?: p.rfc ?: "Sin RFC",
                             onClick = {
                                 vm.limpiarError()
                                 ficha = p
@@ -431,11 +436,20 @@ private fun HojaProveedores(estado: OrdenCompraEstado, vm: OrdenCompraViewModel,
 }
 
 @Composable
-private fun HojaProveedor(p: ProveedorDto, estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
+private fun HojaProveedor(
+    p: ProveedorDto,
+    estado: OrdenCompraEstado,
+    vm: OrdenCompraViewModel,
+    convenio: ConvenioEstado,
+    convenioVm: ConvenioViewModel,
+    onCerrar: () -> Unit,
+) {
     var nombre by remember { mutableStateOf(p.name.orEmpty()) }
     var rfc by remember { mutableStateOf(p.rfc.orEmpty()) }
     var nota by remember { mutableStateOf(p.description.orEmpty()) }
     var preguntaSalir by remember { mutableStateOf(false) }
+    var condiciones by remember { mutableStateOf(false) }
+    if (condiciones) HojaConvenio(p, convenio, convenioVm) { condiciones = false }
     val sucio = nombre != p.name.orEmpty() || rfc != p.rfc.orEmpty() || nota != p.description.orEmpty()
     if (preguntaSalir) PreguntaSalir(onSalir = onCerrar, onSeguir = { preguntaSalir = false })
 
@@ -475,6 +489,16 @@ private fun HojaProveedor(p: ProveedorDto, estado: OrdenCompraEstado, vm: OrdenC
                 singleLine = false,
                 minLines = 2,
             )
+            if (p.id != null) {
+                NxGrupo {
+                    NxFila(
+                        principal = "Condiciones y precios por volumen",
+                        secundario = convenio.convenios[p.id]?.let(ConvenioRules::resumen) ?: "Crédito, descuento y tiempo de entrega",
+                        onClick = { condiciones = true },
+                        separador = false,
+                    )
+                }
+            }
         }
     }
 }
