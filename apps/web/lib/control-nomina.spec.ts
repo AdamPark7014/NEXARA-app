@@ -398,6 +398,14 @@ describe("cerrar la semana", () => {
     expect(textoResultadoCierre({ creados: 2, existentes: 1 }, previsto)).toBe(
       "Semana cerrada: se crearon 2 pagos en Borrador. 1 ya existía y no se duplicó.",
     );
+    expect(
+      textoResultadoCierre(
+        { creados: 1, omitidos: 1, pagos: { omitidos: [{ nombre: "Persona 4", motivo: "Total en $0.00" }], errores: [{ nombre: "Persona 5", error: "x" }] } },
+        previsto,
+      ),
+    ).toBe(
+      "Semana cerrada: se creó 1 pago en Borrador. Sin pago nuevo: Persona 4 (Total en $0.00). No se pudo crear el pago de Persona 5: regístralo en Pagos.",
+    );
     expect(textoResultadoCierre(null, previsto)).toBe("Semana cerrada: se crearon 3 pagos en Borrador.");
     expect(textoResultadoCierre({ creados: 0 }, previsto)).toBe("Semana cerrada: no se creó ningún pago nuevo.");
   });

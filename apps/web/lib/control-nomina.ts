@@ -687,6 +687,9 @@ export type ResultadoCierre = {
   creados?: number;
   omitidos?: number;
   existentes?: number;
+  errores?: number;
+  /** El detalle, persona por persona. */
+  pagos?: { omitidos?: Array<{ nombre?: string; motivo?: string }>; errores?: Array<{ nombre?: string; error?: string }> };
   [k: string]: unknown;
 };
 
@@ -701,7 +704,11 @@ export function textoResultadoCierre(res: ResultadoCierre | null | undefined, pr
       : `Semana cerrada: se ${creados === 1 ? "creó 1 pago" : `crearon ${creados} pagos`} en Borrador.`,
   ];
   if (existentes) partes.push(`${existentes === 1 ? "1 ya existía" : `${existentes} ya existían`} y no se duplicó.`);
-  if (omitidos) partes.push(`${personas(omitidos)} sin monto no ${omitidos === 1 ? "generó" : "generaron"} pago.`);
+  const detalle = res?.pagos?.omitidos ?? [];
+  if (detalle.length) partes.push(`Sin pago nuevo: ${detalle.map((o) => `${o.nombre ?? "Alguien"} (${o.motivo ?? "sin monto"})`).join("; ")}.`);
+  else if (omitidos) partes.push(`${personas(omitidos)} sin monto no ${omitidos === 1 ? "generó" : "generaron"} pago.`);
+  const fallas = res?.pagos?.errores ?? [];
+  if (fallas.length) partes.push(`No se pudo crear el pago de ${fallas.map((f) => f.nombre ?? "alguien").join(", ")}: regístralo en Pagos.`);
   return partes.join(" ");
 }
 

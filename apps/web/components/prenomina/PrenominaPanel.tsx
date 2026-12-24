@@ -264,10 +264,17 @@ export default function PrenominaPanel({
         toast.success(created === 1 ? "Se creó 1 borrador de pago" : `Se crearon ${created} borradores de pago`);
       }
       if (skipped > 0) {
-        const msg =
-          skipped === 1
-            ? "1 persona se omitió por no tener sueldo registrado"
-            : `${skipped} personas se omitieron por no tener sueldo registrado`;
+        // La API dice por qué a cada quien: a unos les falta sueldo y otros ya tienen un pago en esas fechas.
+        const motivos: Array<{ reason?: string }> = Array.isArray(res?.skipped) ? res.skipped : [];
+        const yaPagados = motivos.filter((m) => m.reason?.startsWith("ya tiene")).length;
+        const sinMonto = skipped - yaPagados;
+        const cuantas = (n: number) => (n === 1 ? "1 persona" : `${n} personas`);
+        const msg = [
+          yaPagados ? `${cuantas(yaPagados)} ya ${yaPagados === 1 ? "tiene" : "tienen"} un pago en esas fechas` : "",
+          sinMonto ? `${cuantas(sinMonto)} no ${sinMonto === 1 ? "tiene" : "tienen"} monto que pagar` : "",
+        ]
+          .filter(Boolean)
+          .join(" y ");
         if (created === 0) toast.error(msg);
         else toast.warning(msg);
       } else if (created === 0) {
