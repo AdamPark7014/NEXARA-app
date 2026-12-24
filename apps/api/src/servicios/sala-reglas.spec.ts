@@ -38,6 +38,7 @@ describe('sala del cliente: carriles', () => {
     expect(esSlugDeSala('servicio-12')).toBe(true);
     expect(esSlugDeSala('servicio-')).toBe(false);
     expect(esSlugDeSala('general')).toBe(false);
+    expect(esSlugDeSala('proyecto-3')).toBe(true);
     expect(esSlugDeSala(null)).toBe(false);
   });
 });

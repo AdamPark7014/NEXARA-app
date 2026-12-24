@@ -15,8 +15,8 @@ export type CarrilSala = {
 
 export const slugDeSala = (clienteId: number) => `servicio-${clienteId}`;
 
-/** ¿Este canal es la sala de un cliente? */
-export const esSlugDeSala = (slug: string | null | undefined) => typeof slug === 'string' && /^servicio-\d+$/.test(slug);
+/** ¿Este canal es una sala con carriles? La del cliente de servicio (`servicio-N`) o la del proyecto (`proyecto-N`, `salas/`). */
+export const esSlugDeSala = (slug: string | null | undefined) => typeof slug === 'string' && /^(servicio|proyecto)-\d+$/.test(slug);
 
 /**
  * Un mensaje sin carril en la sala (apps viejas sin carriles, respuesta desde la notificación) no se queda para todo el

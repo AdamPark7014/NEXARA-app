@@ -82,6 +82,7 @@ import { ProcurementModule } from './procurement/procurement.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { ChatModule } from './chat/chat.module.js';
+import { SalasModule } from './salas/salas.module.js';
 import { HealthModule } from './health/health.module';
 import { SettingsModule } from './settings/settings.module';
 import { UserPreferencesModule } from './user-preferences/user-preferences.module';
@@ -193,6 +194,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     AuditModule,
     AnalyticsModule,
     ChatModule,
+    SalasModule,
     HealthModule,
     SettingsModule,
     UserPreferencesModule,
