@@ -14,6 +14,8 @@ enum MapaEquipoRules {
         let lat: Double
         let lng: Double
         let activo: Bool
+        /// Cuándo se supo su posición por última vez (ISO de la API).
+        var actualizado: String? = nil
     }
 
     /// Solo quien tiene punto; una vez por persona (la fila más reciente del API manda).
@@ -27,7 +29,8 @@ enum MapaEquipoRules {
             guard id > 0, !vistos.contains(id) else { continue }
             vistos.insert(id)
             out.append(Persona(id: id, nombre: f.nombre.isEmpty ? "Usuario #\(id)" : f.nombre,
-                               avatarUrl: f.avatarUrl, lat: lat, lng: lng, activo: f.isActive))
+                               avatarUrl: f.avatarUrl, lat: lat, lng: lng, activo: f.isActive,
+                               actualizado: f.updatedAt.isEmpty ? nil : f.updatedAt))
         }
         return out
     }
@@ -51,6 +54,31 @@ enum MapaEquipoRules {
             if i == 0 { titulo = "Inicio" } else if i == validos.count - 1 { titulo = "Último punto" } else { titulo = "Punto \(i + 1)" }
             return Parada(id: i, hora: AttendanceClock.shortTime(t.0.updatedAt), titulo: titulo, lat: t.1, lng: t.2)
         }
+    }
+
+    // MARK: Mapa grande (`MapaEquipoPantalla`; Android `MapaEquipoRules.kt`)
+
+    /// Cada cuánto se vuelven a pedir las posiciones con el mapa abierto.
+    static let refrescoNs: UInt64 = 30_000_000_000
+    static let maxParadas = 12
+    static let pista = "Toca a alguien para ver su recorrido de hoy."
+    static let nadie = "Nadie comparte su ubicación ahora"
+    static let nadieDetalle = "Aquí sale cada persona al registrar su entrada con la ubicación encendida."
+    static let sinPuntos = "Todavía no hay puntos de su recorrido de hoy."
+
+    /// Hasta 12 renglones: el inicio, el último y los intermedios repartidos.
+    static func visibles(_ paradas: [Parada]) -> [Parada] {
+        guard paradas.count > maxParadas else { return paradas }
+        let paso = Double(paradas.count - 1) / Double(maxParadas - 1)
+        return (0..<maxParadas).map { paradas[Int((Double($0) * paso).rounded())] }
+    }
+
+    /// «Última señal 14:32 · 18 puntos hoy»; sin hora o sin puntos, solo lo que se sabe.
+    static func detalle(_ actualizado: String?, puntos: Int?) -> String {
+        var partes: [String] = []
+        if let actualizado, !actualizado.isEmpty { partes.append("Última señal \(AttendanceClock.shortTime(actualizado))") }
+        if let puntos, puntos > 0 { partes.append(puntos == 1 ? "1 punto hoy" : "\(puntos) puntos hoy") }
+        return partes.isEmpty ? "Sin señal reciente" : partes.joined(separator: " · ")
     }
 }
 
@@ -176,12 +204,7 @@ struct MapaEquipoView: View {
         }
     }
 
-    /// Hasta 12 renglones: el inicio, el último y los intermedios repartidos.
-    private var paradasVisibles: [MapaEquipoRules.Parada] {
-        guard paradas.count > 12 else { return paradas }
-        let paso = Double(paradas.count - 1) / 11
-        return (0...11).map { paradas[Int((Double($0) * paso).rounded())] }
-    }
+    private var paradasVisibles: [MapaEquipoRules.Parada] { MapaEquipoRules.visibles(paradas) }
 
     private func acercar(_ p: MapaEquipoRules.Parada) {
         NxHaptics.tick()

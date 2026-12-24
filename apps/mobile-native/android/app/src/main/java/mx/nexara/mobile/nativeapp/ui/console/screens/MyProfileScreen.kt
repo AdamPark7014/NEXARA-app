@@ -329,8 +329,20 @@ fun MyProfileScreen(
     onOpenRecibos: (() -> Unit)? = null,
     /** «Tu firma» (dirección): «Ver lo que espera tu firma» abre Aprobaciones (null = el rol no lo abre). */
     onOpenAprobaciones: (() -> Unit)? = null,
+    /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo. Vivía en Inicio; aquí va igual que en iOS (24-12-2026). */
+    onAbrirLoTuyo: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    // Solo quien es de campo; si falla o la API aún no lo tiene, el bloque no sale.
+    val loTuyo by androidx.compose.runtime.produceState<mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto?>(null, context) {
+        value = try {
+            mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository(context.applicationContext).miPerfilUnico()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+    }
     var lecturaIaPermitida by remember(context) { mutableStateOf(PermisoLecturaIa.estaConcedido(context)) }
     val authRepo = remember(context) { AuthRepository(context) }
     // La sesión se relee cuando cambia (foto nueva, módulos…): guardarla sube `SessionRevision`.
@@ -477,6 +489,19 @@ fun MyProfileScreen(
                 onCambiarFoto = if (perfil.aplica) ({ selectorFoto = true }) else null,
                 onDescartarErrorFoto = perfilVm::descartarErrorFoto,
             )
+        }
+
+        // ── Lo tuyo hoy: actividades, viáticos, vehículo, herramienta, kit y rendimiento de quien es de campo ──
+        loTuyo?.takeIf { mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules.mostrar(it) }?.let { mio ->
+            bloque("lo-tuyo") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NxSectionTitle(title = "Lo tuyo hoy")
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip(
+                        items = mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules.tarjetas(mio),
+                        onSelect = onAbrirLoTuyo,
+                    )
+                }
+            }
         }
 
         // ── Mis números del mes (quien no se mide, no ve la tarjeta) ──

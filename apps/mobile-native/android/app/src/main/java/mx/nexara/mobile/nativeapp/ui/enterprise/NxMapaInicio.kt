@@ -4,16 +4,23 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Shader
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -29,6 +36,8 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedAssets
 
 /*
  * El mapa chico de Inicio (A1 «Obra», Adam 20-12-2026: «me gusta mucho por el tema de la geolocalización del mapa embebido»).
@@ -65,7 +74,41 @@ data class NxPinMapa(
     val titulo: String? = null,
     /** Hasta dos letras dentro del círculo de una persona. */
     val iniciales: String? = null,
+    /** La foto de la persona: se pinta dentro del círculo cuando llega; mientras tanto (o si no hay), sus iniciales. */
+    val fotoUrl: String? = null,
+    /**
+     * El color de la persona (ARGB, `NxTintas.dePersona`). Con él, el pin es su retrato, igual que en iOS: foto o iniciales sobre su
+     * color, aro blanco y, si va atrasada o sin actividad, un punto rojo o ámbar. null = el círculo de color de siempre.
+     */
+    val tinta: Int? = null,
+    /** 1 = normal; menos, atenuado (los demás, cuando se mira el recorrido de una persona). */
+    val alpha: Float = 1f,
 )
+
+/** Las fotos de los [pines] ya bajadas, por URL. Cada una entra al mapa cuando llega; una que falla no detiene a las demás. */
+@Composable
+internal fun rememberFotosDePines(pines: List<NxPinMapa>): Map<String, Bitmap> {
+    val context = LocalContext.current.applicationContext
+    val urls = remember(pines) { pines.mapNotNull { p -> p.fotoUrl?.takeIf { it.isNotBlank() } }.distinct() }
+    val fotos = remember { mutableStateMapOf<String, Bitmap>() }
+    LaunchedEffect(urls) {
+        urls.filter { it !in fotos }.forEach { url ->
+            launch { ProtectedAssets.bitmap(context, url, LADO_FOTO_PX)?.let { fotos[url] = it } }
+        }
+    }
+    return fotos
+}
+
+private const val LADO_FOTO_PX = 192
+
+/**
+ * El mapa «lite» de Google abre la app de Google Maps al tocarlo, y se queda con el toque aunque la tarjeta que lo envuelve sea la que
+ * se toca (Adam, 24-12-2026: «le picas y te abre Google Maps»). Esta capa va encima: Google no ve el toque y lo recibe la tarjeta.
+ */
+@Composable
+internal fun NxCapaSinGoogleMaps(modifier: Modifier) {
+    Box(modifier.pointerInput(Unit) {})
+}
 
 /**
  * Medidas del encuadre, a la vista de las pruebas. El zoom se calcula aquí (Mercator, en dp) y no con `newLatLngBounds`: esa llamada falla o
@@ -182,6 +225,7 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
         LaunchedEffect(centro, zoom, cargado) {
             if (cargado) runCatching { camara.move(CameraUpdateFactory.newLatLngZoom(centro, zoom)) }
         }
+        val fotos = rememberFotosDePines(pines)
         GoogleMap(
             modifier = Modifier.matchParentSize(),
             cameraPositionState = camara,
@@ -193,7 +237,8 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
         ) {
             val densidad = LocalDensity.current.density
             pines.forEach { pin ->
-                val icono = remember(pin.tipo, pin.iniciales, densidad) { iconoDe(pin, densidad) }
+                val foto = pin.fotoUrl?.let { fotos[it] }
+                val icono = remember(pin.tipo, pin.iniciales, pin.tinta, foto, densidad) { iconoDe(pin, densidad, foto) }
                 Marker(
                     state = remember(pin.punto) { MarkerState(position = LatLng(pin.punto.lat, pin.punto.lng)) },
                     icon = icono,
@@ -202,6 +247,7 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
                 )
             }
         }
+        NxCapaSinGoogleMaps(Modifier.matchParentSize())
     }
 }
 
@@ -210,7 +256,27 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
 /** El verde de marca en la escala de matiz de Google (0–360): el mismo teal del logotipo. */
 private const val MATIZ_MARCA = 165f
 
-internal fun iconoDe(pin: NxPinMapa, densidad: Float): BitmapDescriptor? = runCatching {
+/** Diámetro del retrato en el mapa chico y en el grande (y ahí, el de la persona elegida). */
+internal const val RETRATO_CHICO_DP = 34
+internal const val RETRATO_GRANDE_DP = 46
+internal const val RETRATO_ELEGIDO_DP = 58
+
+internal fun iconoDe(
+    pin: NxPinMapa,
+    densidad: Float,
+    foto: Bitmap? = null,
+    ladoRetratoDp: Int = RETRATO_CHICO_DP,
+    elegido: Boolean = false,
+): BitmapDescriptor? = runCatching {
+    val tinta = pin.tinta
+    if (tinta != null) {
+        val punto = when (pin.tipo) {
+            NxPinTipo.PERSONA_ATRASADA -> 0xFFC93C3C.toInt()
+            NxPinTipo.PERSONA_SIN_ACTIVIDAD -> 0xFFB7791F.toInt()
+            else -> null
+        }
+        return@runCatching BitmapDescriptorFactory.fromBitmap(retrato(densidad, ladoRetratoDp, tinta, pin.iniciales, foto, punto, elegido))
+    }
     when (pin.tipo) {
         NxPinTipo.LUGAR -> BitmapDescriptorFactory.defaultMarker(MATIZ_MARCA)
         NxPinTipo.PROPIA -> BitmapDescriptorFactory.fromBitmap(circulo(densidad, 22, 0xFF3AA9CC.toInt(), null, halo = true))
@@ -219,6 +285,57 @@ internal fun iconoDe(pin: NxPinMapa, densidad: Float): BitmapDescriptor? = runCa
         NxPinTipo.PERSONA_SIN_ACTIVIDAD -> BitmapDescriptorFactory.fromBitmap(circulo(densidad, 30, 0xFFB7791F.toInt(), pin.iniciales))
     }
 }.getOrNull()
+
+/**
+ * El retrato de una persona para el mapa, igual que en iOS: aro blanco (verde de marca si es la elegida), dentro su foto recortada en
+ * círculo o sus iniciales sobre su color, y abajo a la derecha el punto de atención si lo hay.
+ */
+private fun retrato(densidad: Float, ladoDp: Int, tinta: Int, iniciales: String?, foto: Bitmap?, punto: Int?, elegido: Boolean): Bitmap {
+    val lado = (ladoDp * densidad).toInt().coerceAtLeast(12)
+    val bitmap = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+    val lienzo = Canvas(bitmap)
+    val pintura = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    val centro = lado / 2f
+    var radio = centro - 0.5f * densidad
+    if (elegido) {
+        pintura.color = 0xFF168570.toInt()
+        lienzo.drawCircle(centro, centro, radio, pintura)
+        radio -= 3f * densidad
+    }
+    pintura.color = android.graphics.Color.WHITE
+    lienzo.drawCircle(centro, centro, radio, pintura)
+    radio -= 2f * densidad
+    if (foto != null && foto.width > 0 && foto.height > 0) {
+        val escala = 2f * radio / minOf(foto.width, foto.height)
+        pintura.shader = BitmapShader(foto, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(
+                Matrix().apply {
+                    setScale(escala, escala)
+                    postTranslate(centro - foto.width * escala / 2f, centro - foto.height * escala / 2f)
+                },
+            )
+        }
+        lienzo.drawCircle(centro, centro, radio, pintura)
+        pintura.shader = null
+    } else {
+        pintura.color = tinta
+        lienzo.drawCircle(centro, centro, radio, pintura)
+        pintura.color = android.graphics.Color.WHITE
+        pintura.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        pintura.textAlign = Paint.Align.CENTER
+        pintura.textSize = radio * 0.72f
+        lienzo.drawText(iniciales.orEmpty().take(2).uppercase().ifBlank { "?" }, centro, centro - (pintura.descent() + pintura.ascent()) / 2f, pintura)
+    }
+    if (punto != null) {
+        val r = 5.5f * densidad
+        val en = lado - r
+        pintura.color = android.graphics.Color.WHITE
+        lienzo.drawCircle(en, en, r, pintura)
+        pintura.color = punto
+        lienzo.drawCircle(en, en, r - 1.5f * densidad, pintura)
+    }
+    return bitmap
+}
 
 /** Un círculo con filo blanco (y, si lleva, sus iniciales): el punto azul de la persona o la cara del equipo. */
 private fun circulo(densidad: Float, ladoDp: Int, relleno: Int, iniciales: String?, halo: Boolean = false): Bitmap {

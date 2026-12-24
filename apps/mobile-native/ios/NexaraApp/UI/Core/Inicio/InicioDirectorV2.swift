@@ -176,8 +176,8 @@ struct InicioDirectorV2Contenido: View {
 
     // MARK: 0 · El equipo en campo, en un mapa
 
-    /// Arriba de las cifras (aquí no hay «frase del día»: «Hoy en NEXARA» es lo primero). Tocarlo abre la pizarra del
-    /// equipo, como «Ver a todos». Los pines en rojo o ámbar salen del equipo por excepción que ya se calculó.
+    /// Arriba de las cifras (aquí no hay «frase del día»: «Hoy en NEXARA» es lo primero). Tocarlo abre el mapa
+    /// grande con todos y sus recorridos; «Ver a todos», la pizarra. Los pines en rojo o ámbar salen del equipo por excepción que ya se calculó.
     @ViewBuilder
     private var mapaDelEquipo: some View {
         if mapaEquipo.permitido {
@@ -187,7 +187,8 @@ struct InicioDirectorV2Contenido: View {
                     personas: mapaEquipo.personas,
                     atencion: InicioMapaReglas.atencion(modelo.equipoPorExcepcion?.excepciones ?? []),
                     alcance: "todos",
-                    onAbrir: onOpenActividades
+                    miUsuarioId: modelo.miUsuarioId,
+                    onPersona: onOpenPersona
                 )
             }
         }

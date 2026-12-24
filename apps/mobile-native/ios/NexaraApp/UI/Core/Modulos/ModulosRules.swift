@@ -487,12 +487,16 @@ enum ModulosRules {
         var icono: String { vertiente == .comercial ? "cart" : (modulo?.icono ?? "checkmark.square") }
         /// El color de la web (13-12-2026): Proyectos azul (`--m-proyectos`), Servicios violeta (`--m-asistencia`)
         /// y Operativo tierra (`--m-almacen`), como Android `ModulosRules.colorDeVertiente`.
-        var tinta: NxTinta {
+        var tinta: NxTinta { NxTintas.deWeb(rgb) }
+        /// El mismo color para letra: en oscuro se aclara para que la cifra se lea sobre la tarjeta (igual que Android).
+        var tintaTexto: Color { NxTintas.textoDeWeb(rgb) }
+
+        private var rgb: UInt32 {
             switch vertiente {
-            case .proyectos: return NxTintas.deWeb(0x0680B8)
-            case .servicios: return NxTintas.deWeb(0x7A68BA)
-            case .comercial: return NxTintas.deWeb(0x4D75C1)
-            case .operativo: return NxTintas.deWeb(0xB05E2A)
+            case .proyectos: return 0x0680B8
+            case .servicios: return 0x7A68BA
+            case .comercial: return 0x4D75C1
+            case .operativo: return 0xB05E2A
             }
         }
     }

@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console
 
 import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
 import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
+import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
 import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 
@@ -871,17 +872,13 @@ fun ConsoleNavHost(
                 onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
                 onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
                 onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
-                onAbrirParteDelPerfil = { parte ->
-                    val modulo = when (parte) {
-                        PerfilUnicoRules.VIATICOS -> CoreExtraModule.VIATICOS
-                        PerfilUnicoRules.VEHICULO -> CoreExtraModule.VEHICULOS
-                        PerfilUnicoRules.HERRAMIENTA, PerfilUnicoRules.KIT -> CoreExtraModule.HERRAMIENTAS
-                        else -> null
-                    }
+                conVertientes = !escritorio,
+                onAbrirVertiente = { cuadro ->
+                    OperativoRules.areaPedida = OperativoRules.areaDeTarjeta(cuadro.vertiente)
+                    val modulo = cuadro.modulo?.extra
                     when {
-                        parte == PerfilUnicoRules.ACTIVIDADES && CoreModule.ACTIVIDADES in modules -> selectTab(ConsoleRoutes.Activities)
-                        parte == PerfilUnicoRules.RENDIMIENTO -> navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true }
-                        modulo != null && modulo in extras -> navController.navigate(ConsoleRoutes.forExtra(modulo)) { launchSingleTop = true }
+                        modulo != null -> navController.navigate(ConsoleRoutes.forExtra(modulo)) { launchSingleTop = true }
+                        CoreModule.ACTIVIDADES in modules -> selectTab(ConsoleRoutes.Activities)
                     }
                 },
             )
@@ -1179,6 +1176,18 @@ fun ConsoleNavHost(
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
                     onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
+                    onAbrirLoTuyo = { parte ->
+                        val modulo = when (parte) {
+                            PerfilUnicoRules.VIATICOS -> CoreExtraModule.VIATICOS
+                            PerfilUnicoRules.VEHICULO -> CoreExtraModule.VEHICULOS
+                            PerfilUnicoRules.HERRAMIENTA, PerfilUnicoRules.KIT -> CoreExtraModule.HERRAMIENTAS
+                            else -> null
+                        }
+                        when {
+                            parte == PerfilUnicoRules.ACTIVIDADES && CoreModule.ACTIVIDADES in modules -> selectTab(ConsoleRoutes.Activities)
+                            modulo != null && modulo in extras -> navController.navigate(ConsoleRoutes.forExtra(modulo)) { launchSingleTop = true }
+                        }
+                    },
                     onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) ({ navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }) else null,
                 )
             }

@@ -401,6 +401,24 @@ extension DemoStore {
         return rows
     }
 
+    /// El recorrido de hoy de una persona del mapa: sale de la oficina y termina donde el mapa la pinta.
+    func fxGpsRecorridoDe(_ persona: Int, now: Date) -> [DemoJSON] {
+        guard let fila = fxGpsTeam(now: now).first(where: { ($0["usuarioId"] as? Int) == persona }),
+              let lat = fila["latitud"] as? Double, let lng = fila["longitud"] as? Double else { return [] }
+        let salida = (lat: DemoImages.coords.latitude - 0.011, lng: DemoImages.coords.longitude + 0.012)
+        // Fracción del camino y un desvío para que la línea siga calles y no sea recta.
+        let pasos: [(f: Double, desvio: Double)] = [(0, 0), (0.18, 0.0012), (0.36, -0.0009), (0.55, 0.0014), (0.78, -0.0006), (1, 0)]
+        return pasos.enumerated().map { indice, paso in
+            dj([
+                "id": 900 + indice,
+                "latitud": salida.lat + (lat - salida.lat) * paso.f + paso.desvio,
+                "longitud": salida.lng + (lng - salida.lng) * paso.f + paso.desvio,
+                "velocidadKmh": 0.0,
+                "ultimaActualizacion": DemoClock.iso(now.addingTimeInterval(-TimeInterval((pasos.count - 1 - indice) * 9 * 60 + 60))),
+            ])
+        }
+    }
+
     /// Recorrido de hoy: solo existe si ya registraste entrada. Sale de la oficina (la entrada), llega a la obra y
     /// de ahí un punto cada 30 min con la app abierta, como en `ShiftGpsTracker`; nunca antes de la entrada ni
     /// después de «ahora».

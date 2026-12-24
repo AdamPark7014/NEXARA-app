@@ -27,4 +27,20 @@ final class MapaEquipoRulesTests: XCTestCase {
         let paradas = MapaEquipoRules.paradas(puntos)
         XCTAssertEqual(paradas.map(\.titulo), ["Inicio", "Punto 2", "Último punto"])
     }
+
+    func testTreintaPuntosCabenEnDoceRenglonesConLasPuntas() {
+        let paradas = (0..<30).map { MapaEquipoRules.Parada(id: $0, hora: "", titulo: "", lat: 19, lng: -98) }
+        let visibles = MapaEquipoRules.visibles(paradas)
+        XCTAssertEqual(visibles.count, 12)
+        XCTAssertEqual(visibles.first?.id, 0)
+        XCTAssertEqual(visibles.last?.id, 29)
+        XCTAssertEqual(MapaEquipoRules.visibles(Array(paradas.prefix(5))).count, 5)
+    }
+
+    func testElDetalleSoloDiceLoQueSeSabe() {
+        XCTAssertEqual(MapaEquipoRules.detalle(nil, puntos: nil), "Sin señal reciente")
+        XCTAssertEqual(MapaEquipoRules.detalle(nil, puntos: 1), "1 punto hoy")
+        XCTAssertEqual(MapaEquipoRules.detalle(nil, puntos: 18), "18 puntos hoy")
+        XCTAssertTrue(MapaEquipoRules.detalle("2026-12-24T20:32:00.000Z", puntos: 3).hasSuffix(" · 3 puntos hoy"))
+    }
 }

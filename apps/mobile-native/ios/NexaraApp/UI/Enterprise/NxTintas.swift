@@ -162,6 +162,15 @@ enum NxTintas {
         )
     }
 
+    /// El color de la web para letra: en oscuro, 40 % hacia el blanco.
+    static func textoDeWeb(_ rgb: UInt32) -> Color {
+        let r = CGFloat((rgb >> 16) & 0xFF) / 255, g = CGFloat((rgb >> 8) & 0xFF) / 255, b = CGFloat(rgb & 0xFF) / 255
+        return dinamico(
+            claro: UIColor(red: r, green: g, blue: b, alpha: 1),
+            oscuro: UIColor(red: r + (1 - r) * 0.4, green: g + (1 - g) * 0.4, blue: b + (1 - b) * 0.4, alpha: 1)
+        )
+    }
+
     /// Ocho tintas apagadas para las iniciales de una persona (croma bajo, tonos repartidos).
     static let numPersonas = 8
 

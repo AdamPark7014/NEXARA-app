@@ -16,6 +16,12 @@
   - Campos nuevos, nada se quitó: `crm/resumen` trae `seguimientosHoy` y `equipo`; `crm/embudo` trae `nuevos`, `ganadas` y `seguimiento` por tarjeta, y respeta `vista`; `crm/prospectos` trae `seguimiento` por fila.
   - Pruebas: tipos en verde; CRM 59 en la API; Ventas 20 y textos 5 en la web. Arrastrar, agendar, cerrar un seguimiento y ganar, probados en navegador contra la API local. Claro y oscuro a 1440, 960 y 390.
   - Plataformas: API y web hecho; Android e iOS PENDIENTE (lo lleva «Igualar la app con la web»): lista de «Hoy toca dar seguimiento» con Llamar, WhatsApp y Hecho, y agendar desde la oportunidad.
+- **23-12 23:11 México / 24-12 05:11 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Inicio igual en Android e iOS y mapa del equipo dentro de la app. En main, SIN PUBLICAR.**
+  - Adam (04:59 UTC): «Tienes que homologarlos ambos que sean igualitos»; el mapa embebido con todos y su trayectoria al tocarlos. Las dos tiendas ya están en 1.5.7: eran diferencias de código, no versión vieja.
+  - Mapa grande `MapaEquipoPantalla` (.kt y .swift): se abre al tocar el mapa de Inicio (iOS mandaba a Actividades; Android abría Google Maps). Fotos, posiciones cada 30 s, recorrido de hoy y «Ver su día». Reglas y textos en `MapaEquipoRules` de cada app.
+  - Android: las fotos no salían porque el DTO no traía `avatarUrl`; las tres áreas pasan a Inicio bajo el saludo (`InicioVertientes`), jornada compacta, y «Lo tuyo hoy» pasa a Mi perfil, como iOS. iOS: «Hola, X» y la fecha para todos.
+  - Web: no cambia. API: sin cambios; `gps/team` solo contesta a dirección.
+  - Falta: compilar en CI, capturas lado a lado y publicar todo junto con el OK de Adam.
 - **23-12 22:52 México / 24-12 04:52 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). La base de las maquetas aprobadas en la web: colores, encabezado, cifras, barra de arriba y la franja de cada área. En main, SIN DESPLEGAR. Sin migración.**
   - OK de Adam (04:21 UTC del 24-12): «todas las maquetas que me acabas de hacer, sí te las apruebo continúa». No cubre publicar en el servidor. Lienzo: https://claude.ai/artifact/4E82ugei6tnTrDiYBB456z.
   - Paleta: la única de tema oscuro es la de `app/ui-firma.scss` (`body.dark`); se quitó el bloque de grafito de `ui-v2.scss` que la pisaba. El botón principal es de tinta (`--ui-accion*`), no verde: usa `variant="primary"` y no `background: var(--ui-brand)`.

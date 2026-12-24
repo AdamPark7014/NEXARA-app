@@ -119,6 +119,17 @@ def main():
 
     entrar("direccion")
     capturar("inicio-direccion")
+    # El mapa del equipo: queda abajo del primer pliegue, se abre grande y al tocar a alguien sale su recorrido.
+    sh("input swipe 540 1450 540 750 600")
+    time.sleep(3)
+    capturar("inicio-direccion-mapa")
+    if tocar(r"Toca para abrir el mapa", 8):
+        capturar("mapa-equipo")
+        if tocar(r"^Luis Fernando|^Mariana|^Diego", 7):
+            capturar("mapa-equipo-recorrido")
+    sh(f"am force-stop {APP}")
+    sh(f"am start -W -n {ACTIVIDAD}")
+    time.sleep(10)
     if tocar(r"^Asignar con IA$", 5):
         capturar("asignar-ia-entrada")
         if tocar(r"^Ej\.:", 2):

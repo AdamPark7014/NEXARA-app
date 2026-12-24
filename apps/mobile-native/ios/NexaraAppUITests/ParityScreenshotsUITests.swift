@@ -1483,6 +1483,51 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
+    /// El mapa grande del equipo (Adam, 24-12-2026): se abre al tocar el mapa de Inicio, con todos, y al tocar a alguien
+    /// dibuja su recorrido de hoy. Capturas 330 a 332.
+    func testMapaDelEquipo() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-mapa-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo de dirección")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2)
+        numero = 329
+        let mapa = app.descendants(matching: .any).matching(identifier: "inicio-director-mapa-equipo").firstMatch
+        var vueltas = 0
+        while !(mapa.exists && mapa.isHittable), vueltas < 5 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            vueltas += 1
+        }
+        guard mapa.exists else {
+            adjuntarJerarquia("dbg-sin-mapa-equipo")
+            XCTFail("El inicio de dirección no tiene el mapa del equipo")
+            return
+        }
+        capturar("inicio-mapa-equipo")
+        tocar(mapa)
+        let cerrar = app.buttons.matching(identifier: "mapa-equipo-cerrar").firstMatch
+        XCTAssertTrue(cerrar.waitForExistence(timeout: 8), "Tocar el mapa no abrió el mapa grande")
+        Thread.sleep(forTimeInterval: 4)
+        capturar("mapa-equipo-todos")
+        let persona = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "mapa-equipo-persona-")).firstMatch
+        if persona.waitForExistence(timeout: 5) {
+            tocar(persona)
+            XCTAssertTrue(app.buttons["Ver su día"].waitForExistence(timeout: 5), "Tocar a la persona no mostró su recorrido")
+            Thread.sleep(forTimeInterval: 4)
+            capturar("mapa-equipo-recorrido")
+        } else {
+            XCTFail("El mapa grande no lista a nadie")
+        }
+        cerrarRecorrido()
+    }
+
     /// La flotilla del CEO en oscuro: la lista y la ficha de una unidad.
     func testOscuroFlotilla() throws {
         guard lanzarOscuro(direccion: true, clave: "flotilla"), irA("tab-mas", "Módulos") else {

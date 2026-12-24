@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import coil.request.SuccessResult
+import androidx.core.graphics.drawable.toBitmap
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -71,6 +73,20 @@ object ProtectedAssets {
         loader ?: synchronized(this) {
             loader ?: build(context.applicationContext).also { loader = it }
         }
+
+    /**
+     * La foto como mapa de bits (para lo que no es Compose: los pines de Google Maps). Con la sesión, chica ([ladoPx]) y sin
+     * hardware, porque se vuelve a dibujar en un lienzo. null = no hay o no se pudo: quien la pide pinta las iniciales.
+     */
+    suspend fun bitmap(context: Context, url: String?, ladoPx: Int): Bitmap? {
+        val resuelta = resolve(url)
+        if (resuelta.isBlank()) return null
+        if (resuelta.startsWith("data:", ignoreCase = true)) {
+            return withContext(Dispatchers.Default) { decodeDataUrlBitmap(resuelta, ladoPx) }
+        }
+        val pedido = ImageRequest.Builder(context).data(resuelta).size(ladoPx).allowHardware(false).build()
+        return ((imageLoader(context).execute(pedido) as? SuccessResult)?.drawable)?.toBitmap()
+    }
 
     private fun build(context: Context): ImageLoader {
         val auth = AuthRepository(context)

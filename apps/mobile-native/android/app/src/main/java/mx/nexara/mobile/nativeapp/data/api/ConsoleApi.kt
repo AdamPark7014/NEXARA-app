@@ -1015,6 +1015,8 @@ data class GpsUserDto(
     val id: Long,
     val nombre: String,
     val email: String? = null,
+    /** Su foto, para el pin del mapa del equipo (la API ya la mandaba). */
+    val avatarUrl: String? = null,
 )
 
 data class GpsLocationDto(

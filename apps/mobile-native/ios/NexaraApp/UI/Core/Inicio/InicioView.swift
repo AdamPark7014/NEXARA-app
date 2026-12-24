@@ -102,10 +102,9 @@ struct InicioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                // Dirección (la maqueta): «Hola, Valeria» es el título y arriba solo va la fecha; el técnico, «Mi día».
+                // «Hola, Valeria» y la fecha, para todos y en las dos apps (Adam, 24-12-2026: «que sean igualitos»).
                 InicioHeader(
-                    titulo: esDireccion ? InicioRules.saludo(session.currentUser?.nombre) : "Mi día",
-                    saludo: esDireccion ? nil : InicioRules.saludo(session.currentUser?.nombre),
+                    titulo: InicioRules.saludo(session.currentUser?.nombre),
                     grande: true,
                     persona: session.currentUser.map { (nombre: $0.nombre, url: $0.avatarUrl) },
                     onOpenNotifications: onOpenNotifications,
@@ -420,7 +419,8 @@ struct InicioView: View {
             refreshToken: refreshToken,
             miUsuarioId: u.flatMap { Int($0.id) },
             alcance: CoreOrg.esExterna(email: u?.email, roleKey: u?.roleKey) ? "todos" : "tu equipo",
-            onAbrir: onOpenActividades
+            onAbrir: onOpenActividades,
+            onPersona: onOpenPersona
         )
     }
 

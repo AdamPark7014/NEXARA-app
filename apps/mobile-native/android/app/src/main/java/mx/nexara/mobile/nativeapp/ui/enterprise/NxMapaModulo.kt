@@ -59,6 +59,12 @@ import com.google.maps.android.compose.rememberCameraPositionState
  * Robolectric no puede cargar Google Play Services: las capturas sustituyen el mapa por un dibujo con [LocalNxMapaModulo].
  */
 
+/**
+ * A qué se acerca el mapa cuando quien lo usa lo decide (el mapa del equipo a pantalla completa). La cámara solo se mueve cuando cambia
+ * [clave]: así, al refrescar las posiciones cada 30 s, no se le quita a la persona el lugar que estaba mirando.
+ */
+data class NxEncuadre(val clave: String, val puntos: List<NxPuntoMapa>, val zoomUnPunto: Float = NxMapaMedidas.ZOOM_UN_PUNTO)
+
 /** Lo que dibuja el mapa. */
 data class NxMapaModuloSpec(
     val pines: List<NxPinMapa>,
@@ -70,6 +76,8 @@ data class NxMapaModuloSpec(
     val seleccion: Int? = null,
     /** `true` = se mueve y se acerca (pantalla completa); `false` = imagen fija «lite» (franjas de una tarjeta). */
     val interactivo: Boolean = false,
+    /** Encuadre propio; null = todos los pines y la ruta, como siempre. Con él, el mapa sale aunque no haya pines. */
+    val encuadre: NxEncuadre? = null,
 )
 
 /** Medidas del círculo de precisión, a la vista de las pruebas. */
@@ -114,10 +122,15 @@ private val CIELO_PRECISION = Color(0xFF3AA9CC)
 
 @Composable
 internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, relleno: PaddingValues, alTocarPin: ((Int) -> Unit)?) {
-    if (spec.pines.isEmpty()) return
+    val encuadre = spec.encuadre?.takeIf { it.puntos.isNotEmpty() }
+    if (spec.pines.isEmpty() && encuadre == null) return
     val oscuro = NxTheme.colors.isDark
     val estilo = remember(oscuro) { MapStyleOptions(if (oscuro) NxMapaEstilos.OSCURO else NxMapaEstilos.CLARO) }
-    val puntos = remember(spec.pines, spec.ruta) { (spec.pines.map { it.punto } + spec.ruta).distinct() }
+    val puntos = if (encuadre != null) {
+        remember(encuadre.clave) { encuadre.puntos.distinct() }
+    } else {
+        remember(spec.pines, spec.ruta) { (spec.pines.map { it.punto } + spec.ruta).distinct() }
+    }
     val propiedades = remember(estilo) { MapProperties(mapStyleOptions = estilo) }
     val interfaz = remember(spec.interactivo) {
         MapUiSettings(
@@ -138,18 +151,23 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
         val libreAncho = maxWidth.value - relleno.calculateLeftPadding(direccion).value - relleno.calculateRightPadding(direccion).value
         val libreAlto = maxHeight.value - relleno.calculateTopPadding().value - relleno.calculateBottomPadding().value
         val margen = if (spec.pines.any { it.tipo != NxPinTipo.LUGAR && it.tipo != NxPinTipo.PROPIA }) 22f else 10f
-        val zoom = remember(puntos, libreAncho, libreAlto, margen) { NxMapaMedidas.zoomPara(puntos, libreAncho, libreAlto, margen) }
+        val zoom = remember(puntos, libreAncho, libreAlto, margen) {
+            if (encuadre != null && puntos.size == 1) encuadre.zoomUnPunto else NxMapaMedidas.zoomPara(puntos, libreAncho, libreAlto, margen)
+        }
         val centro = remember(puntos) { NxMapaMedidas.centro(puntos).let { LatLng(it.lat, it.lng) } }
         val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(centro, zoom) }
         var cargado by remember { mutableStateOf(false) }
-        LaunchedEffect(centro, zoom, cargado) {
-            if (cargado) runCatching { camara.move(CameraUpdateFactory.newLatLngZoom(centro, zoom)) }
+        LaunchedEffect(centro, zoom, cargado, encuadre?.clave) {
+            if (!cargado) return@LaunchedEffect
+            val destino = CameraUpdateFactory.newLatLngZoom(centro, zoom)
+            if (encuadre != null) camara.animate(destino, 500) else runCatching { camara.move(destino) }
         }
         // La parada elegida en el carrusel se acerca al centro sin cambiar el zoom que la persona dejó.
         LaunchedEffect(spec.seleccion, cargado) {
             val pin = spec.seleccion?.let { spec.pines.getOrNull(it) } ?: return@LaunchedEffect
-            if (cargado && spec.interactivo) runCatching { camara.animate(CameraUpdateFactory.newLatLng(LatLng(pin.punto.lat, pin.punto.lng))) }
+            if (cargado && spec.interactivo && encuadre == null) runCatching { camara.animate(CameraUpdateFactory.newLatLng(LatLng(pin.punto.lat, pin.punto.lng))) }
         }
+        val fotos = rememberFotosDePines(spec.pines)
         GoogleMap(
             modifier = Modifier.matchParentSize(),
             cameraPositionState = camara,
@@ -182,10 +200,12 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
             }
             spec.pines.forEachIndexed { i, pin ->
                 val elegido = spec.seleccion == i
-                val icono = remember(pin.tipo, pin.iniciales, densidad, elegido) { iconoModulo(pin, densidad, elegido) }
+                val foto = pin.fotoUrl?.let { fotos[it] }
+                val icono = remember(pin.tipo, pin.iniciales, pin.tinta, foto, densidad, elegido) { iconoModulo(pin, densidad, elegido, foto) }
                 Marker(
                     state = remember(pin.punto) { MarkerState(position = LatLng(pin.punto.lat, pin.punto.lng)) },
                     icon = icono,
+                    alpha = pin.alpha,
                     anchor = if (pin.tipo == NxPinTipo.LUGAR) androidx.compose.ui.geometry.Offset(0.5f, 1f) else androidx.compose.ui.geometry.Offset(0.5f, 0.5f),
                     zIndex = when {
                         elegido -> 3f
@@ -199,10 +219,12 @@ internal fun NxMapaModuloGoogle(spec: NxMapaModuloSpec, modifier: Modifier, rell
                 )
             }
         }
+        if (!spec.interactivo && alTocarPin == null) NxCapaSinGoogleMaps(Modifier.matchParentSize())
     }
 }
 
-private fun iconoModulo(pin: NxPinMapa, densidad: Float, elegido: Boolean): BitmapDescriptor? {
+private fun iconoModulo(pin: NxPinMapa, densidad: Float, elegido: Boolean, foto: Bitmap?): BitmapDescriptor? {
+    if (pin.tinta != null) return iconoDe(pin, densidad, foto, if (elegido) RETRATO_ELEGIDO_DP else RETRATO_GRANDE_DP, elegido)
     val esParada = pin.tipo == NxPinTipo.PERSONA && !pin.iniciales.isNullOrBlank()
     if (!esParada || !elegido) return iconoDe(pin, densidad)
     return runCatching { BitmapDescriptorFactory.fromBitmap(circuloElegido(densidad, pin.iniciales.orEmpty())) }.getOrNull()

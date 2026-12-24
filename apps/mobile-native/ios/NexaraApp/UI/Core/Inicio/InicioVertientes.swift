@@ -78,7 +78,7 @@ struct InicioVertientes: View {
                     .minimumScaleFactor(0.8)
                 Text(texto)
                     .font(cifra == nil ? NxV2Type.nota : NxV2Type.notaFuerte)
-                    .foregroundStyle(cifra == nil ? NxColors.fg2 : cuadro.tinta.relleno)
+                    .foregroundStyle(cifra == nil ? NxColors.fg2 : cuadro.tintaTexto)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)

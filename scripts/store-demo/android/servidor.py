@@ -108,6 +108,10 @@ class Api(BaseHTTPRequestHandler):
             return self.json({"access_token": "demo", "expiresAt": VENCE})
         if clave == "chat/ligas":
             return self.json(ligas(rol, cuerpo))
+        # El recorrido de una persona: la fecha es la del día del volcado, así que basta con quién es.
+        persona = re.search(r"(?:^|&)userId=(\d+)", consulta)
+        if clave == "gps/trajectory" and persona:
+            consulta = f"userId={persona[1]}"
         r = rol["mapa"].get((self.command, f"{clave}?{consulta}")) or rol["mapa"].get((self.command, clave))
         if r is None:
             self.anotar("SIN DATOS")

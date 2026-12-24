@@ -1333,6 +1333,8 @@ struct NxAvatar: View {
     var estilo: Estilo = .suave
     var borde: Color? = nil
     var punto: Color? = nil
+    /// La foto ya bajada (los pines del mapa la traen lista); nil = la baja el avatar con `url`.
+    var imagen: UIImage? = nil
 
     private var relleno: Color {
         switch estilo {
@@ -1362,6 +1364,10 @@ struct NxAvatar: View {
             if let retrato = DemoRetratos.imagen(para: nombre) {
                 // Solo con el demo activo: rostros sintéticos (ver `DemoRetratos`).
                 Image(uiImage: retrato)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else if let imagen {
+                Image(uiImage: imagen)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else if let url, !url.isEmpty {

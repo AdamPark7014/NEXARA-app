@@ -1,7 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
-import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
@@ -70,6 +68,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,6 +113,9 @@ import mx.nexara.mobile.nativeapp.ui.common.NotificationHealthBanner
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
 import mx.nexara.mobile.nativeapp.ui.common.rememberProblemaDeAvisos
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
+import mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules
+import mx.nexara.mobile.nativeapp.ui.console.cifrasDeInicio
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
@@ -172,8 +174,10 @@ fun InicioScreen(
     onOpenPerfil: (() -> Unit)? = null,
     /** «Registrar regreso» de la unidad que sigue fuera: abre Vehículos directo en el checklist de regreso; null = el rol no abre Vehículos. */
     onRegistrarRegreso: (() -> Unit)? = null,
-    /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo (actividades, viáticos, vehículo, herramienta, kit, rendimiento). */
-    onAbrirParteDelPerfil: (String) -> Unit = {},
+    /** En tableta y pantalla grande las áreas ya van arriba del «Resumen»: ahí no se repiten. */
+    conVertientes: Boolean = true,
+    /** Una de las tres áreas de arriba (Proyectos, Servicios, Operativo). */
+    onAbrirVertiente: (ModulosRules.CuadroVertiente) -> Unit = {},
     /** «Te toca decidir»: «Revisar» una cotización; null = el rol no abre Cotizaciones y el botón no sale. */
     onOpenCotizacion: ((Long) -> Unit)? = null,
 ) {
@@ -190,6 +194,14 @@ fun InicioScreen(
     val problemaAvisos = rememberProblemaDeAvisos()
     val decidirVm: TeTocaDecidirViewModel = viewModel()
     val decidir by decidirVm.state.collectAsState()
+
+    // Las tres áreas bajo el saludo, igual que iOS y la web. Sin Clientes: ya no es un módulo del menú (13-12).
+    val areas = remember(extras, state.tieneActividades, conVertientes) {
+        if (!conVertientes) emptyList()
+        else InicioVertientesRules.cuadros(ModulosRules.vertientes(ModulosRules.visibles(extras, tieneClientes = false), state.tieneActividades))
+    }
+    var recargaDeAreas by remember { mutableIntStateOf(0) }
+    val cifrasDeAreas = cifrasDeInicio(remember(areas) { areas.map { it.vertiente }.toSet() }, conDecidir = false, recarga = recargaDeAreas)
 
     // Al volver a la app se relee todo, sin esperar al siguiente tic.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -229,6 +241,7 @@ fun InicioScreen(
             vm.load(initial = false)
             attendanceVm?.refresh(initial = false)
             decidirVm.refrescar()
+            recargaDeAreas++
         },
         // Fase 0 del Inicio premium: el fondo de página con dos luces suaves arriba (en vez del gris liso).
         modifier = Modifier.fillMaxSize().nxFondoProfundo(),
@@ -250,6 +263,16 @@ fun InicioScreen(
                 )
             }
 
+            if (areas.isNotEmpty()) {
+                item(key = "areas") {
+                    InicioVertientes(
+                        cuadros = areas,
+                        cifras = { v -> InicioCifrasRules.cifrasDe(v, cifrasDeAreas.proyectos, cifrasDeAreas.servicios, cifrasDeAreas.operativo, cifrasDeAreas.resumen) },
+                        onAbrir = onAbrirVertiente,
+                    )
+                }
+            }
+
             problemaAvisos.actual?.let { p ->
                 item(key = "avisos-telefono") {
                     NotificationHealthBanner(problema = p, onOcultar = problemaAvisos::ocultar)
@@ -261,16 +284,17 @@ fun InicioScreen(
             val festivo = FestivoRules.estado(state.festivos, CoreActivityKinds.todayInMexico())
             val festivos = state.festivos
             val puedeChecar = attendanceVm != null && attendance != null && attendanceVm.viewMode.canRegisterSelf
-            // Mockup de la Ola 3: con la jornada abierta, lo de ahora va arriba y la jornada aparte.
-            val jornadaAbajo = puedeChecar && attendance?.current?.isOpen == true && actual != null &&
-                !state.esDireccion && state.tieneActividades && festivo != FestivoRules.Estado.DESCANSA
+            // La dirección ya con entrada no ve su propia fila en Inicio (se checa y se termina en Asistencia): el Inicio es del equipo.
+            // Sin entrada sigue saliendo para poder registrarla. Igual que iOS.
+            val direccionYaEntro = state.esDireccion &&
+                (attendance?.current?.isOpen == true || attendance?.misChecadas.orEmpty().any { it.type.equals("entrada", true) })
             val jornadaHero: (@Composable () -> Unit)? =
                 if (puedeChecar && attendanceVm != null && attendance != null) {
                     {
                         JornadaHero(
                             vm = attendanceVm,
                             state = attendance,
-                            compacta = jornadaAbajo,
+                            compacta = true,
                             onComida = onOpenComidas,
                             onVerJornada = onOpenAsistencia,
                             onTerminarActividad = { id ->
@@ -286,10 +310,16 @@ fun InicioScreen(
             if (festivo == FestivoRules.Estado.DESCANSA && festivos != null) {
                 item(key = "festivo") { FestivoDescansaContenido(festivos) }
             } else if (puedeChecar && attendanceVm != null && attendance != null) {
-                // Dirección v2: con una actividad abajo, la jornada es una línea bajo el saludo.
-                item(key = "jornada") { jornadaHero?.invoke() }
+                // Con la entrada registrada, la jornada es una línea bajo las áreas.
+                if (!direccionYaEntro) item(key = "jornada") { jornadaHero?.invoke() }
             } else if (festivo == FestivoRules.Estado.LABORA) {
                 festivos?.festivoHoy?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
+            }
+
+            // Con el tablero de dirección va dentro de él, en su lugar de siempre; para los demás, aquí. También en un día de descanso:
+            // quien pidió el dinero o el permiso espera igual.
+            if (hayQueDecidir && !conTablero) {
+                item(key = "te-toca-decidir") { teTocaDecidir() }
             }
 
             // En un día de descanso no se checa (el servidor rechaza la entrada): no se ofrece «Iniciar»
@@ -298,12 +328,6 @@ fun InicioScreen(
                 item(key = "aviso") {
                     AvisoCard(aviso = a, onClick = { a.activityId?.let { onOpenActivity(it, null) } })
                 }
-            }
-
-            // Con el tablero de dirección va dentro de él, en su lugar de siempre; para los demás, aquí. También en un día de descanso:
-            // quien pidió el dinero o el permiso espera igual.
-            if (hayQueDecidir && !conTablero) {
-                item(key = "te-toca-decidir") { teTocaDecidir() }
             }
 
             if (festivo == FestivoRules.Estado.DESCANSA && festivos != null) {
@@ -408,7 +432,7 @@ fun InicioScreen(
                         }
                         if (!state.esDireccion) {
                             item(key = "mapa-equipo") {
-                                InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades)
+                                InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades, onPersona = onOpenPersona)
                             }
                         }
                         if (siguientes.isNotEmpty()) {
@@ -434,16 +458,7 @@ fun InicioScreen(
                     }
                     if (!state.esDireccion) {
                         item(key = "mapa-equipo") {
-                            InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades)
-                        }
-                    }
-                }
-                // «Lo tuyo hoy» (6.6): el perfil único de instaladores y soporte, una sola llamada a `me/perfil`.
-                state.perfil?.takeIf { PerfilUnicoRules.mostrar(it) }?.let { perfil ->
-                    item(key = "lo-tuyo") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SectionTitle("Lo tuyo hoy")
-                            NxMetricStrip(items = PerfilUnicoRules.tarjetas(perfil), onSelect = onAbrirParteDelPerfil)
+                            InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades, onPersona = onOpenPersona)
                         }
                     }
                 }
@@ -670,7 +685,7 @@ private fun JornadaHero(
             minutosDeshacer = minutosDeshacer,
             onDeshacer = { vm.deshacerSalida() },
             compacta = compacta,
-            lineaCompacta = InicioV2Rules.lineaJornada(true, fmtHoraCorta(inicioIso), state.gpsActivo),
+            lineaCompacta = if (jornada == InicioRules.Jornada.COMPLETADA) titulo else InicioV2Rules.lineaJornada(true, fmtHoraCorta(inicioIso), state.gpsActivo),
             trabajadoCompacto = InicioRules.tiempoCorrido(trabajadoMs / 1000L),
         )
         state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
@@ -716,13 +731,20 @@ internal fun JornadaTarjeta(
     trabajadoCompacto: String? = null,
 ) {
     val c = NxTheme.colors
-    if (compacta && jornada == InicioRules.Jornada.EN_JORNADA && lineaCompacta != null) {
-        // Fase 0 del Inicio premium: la jornada es una cápsula de vidrio —la línea arriba y, abajo, «Comida» y «Registrar salida» a un
+    if (compacta && jornada != InicioRules.Jornada.SIN_ENTRADA && lineaCompacta != null) {
+        val abierta = jornada == InicioRules.Jornada.EN_JORNADA
+        // Fase 0 del Inicio premium: la jornada es una cápsula de vidrio —la línea arriba y, abajo, «Comida» y «Cerrar mi jornada» a un
         // toque, cada una en su mitad—, no una línea suelta con dos botones de texto.
         Column(Modifier.fillMaxWidth().nxVidrio(NxShapes.Card)) {
-            JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = abierta, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             HorizontalDivider(color = c.border)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (!abierta) {
+                TextButton(onClick = onVerJornada, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Ver jornada", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                }
+            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onComida, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Restaurant, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -730,7 +752,7 @@ internal fun JornadaTarjeta(
                 }
                 Box(Modifier.width(1.dp).height(24.dp).background(c.border))
                 TextButton(onClick = onSalida, enabled = !loading, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text("Registrar salida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                    Text("Cerrar mi jornada", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
             }
             if (minutosDeshacer != null) {
@@ -775,7 +797,7 @@ internal fun JornadaTarjeta(
                 // Sin entrada, el botón va abajo a todo lo ancho (maqueta de teléfono: la acción grande y verde).
                 InicioRules.Jornada.SIN_ENTRADA -> Unit
                 InicioRules.Jornada.EN_JORNADA -> JornadaBoton(
-                    text = "Registrar salida",
+                    text = "Cerrar mi jornada",
                     icon = null,
                     primario = false,
                     loading = loading,

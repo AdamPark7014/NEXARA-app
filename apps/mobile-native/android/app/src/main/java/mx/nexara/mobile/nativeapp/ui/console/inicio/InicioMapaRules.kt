@@ -115,7 +115,14 @@ object InicioMapaRules {
     /** Lo que pide atención en un pin: solo se pinta rojo o ámbar si el dato de atraso ya está a mano. */
     enum class Atencion { NORMAL, ATRASADA, SIN_ACTIVIDAD }
 
-    data class Persona(val id: Long, val nombre: String, val punto: NxPuntoMapa)
+    data class Persona(
+        val id: Long,
+        val nombre: String,
+        val punto: NxPuntoMapa,
+        val avatarUrl: String? = null,
+        /** Cuándo se supo su posición por última vez (ISO de la API). */
+        val actualizado: String? = null,
+    )
 
     /**
      * Las personas del equipo con punto válido (una vez cada una: el API ya trae la última posición de cada quien), sin quien
@@ -129,7 +136,7 @@ object InicioMapaRules {
             if (id <= 0 || id == excluyendo || id in vistos) continue
             val p = punto(f.latitud, f.longitud) ?: continue
             vistos += id
-            salida += Persona(id, f.usuario?.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Usuario #$id", p)
+            salida += Persona(id, f.usuario?.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Usuario #$id", p, f.usuario?.avatarUrl?.trim()?.takeIf { it.isNotEmpty() }, f.ultimaActualizacion)
         }
         return salida
     }
@@ -200,7 +207,7 @@ object InicioMapaRules {
         }
     }
 
-    fun etiquetaMapaEquipo(cantidad: Int) = "Mapa del equipo: ${enCampoTexto(cantidad)}. Toca para ver a todos."
+    fun etiquetaMapaEquipo(cantidad: Int) = "Mapa del equipo: ${enCampoTexto(cantidad)}. Toca para abrir el mapa."
 
     /** TalkBack de «Cómo llegar»: con el nombre del lugar si lo hay. */
     fun etiquetaComoLlegar(lugar: String?): String {

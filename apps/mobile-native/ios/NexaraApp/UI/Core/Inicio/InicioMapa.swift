@@ -315,15 +315,21 @@ struct InicioMapaAhora: View {
 
 /// Mini mapa del Inicio de dirección: el equipo en campo (`GET gps/team`), un pin por persona (su foto o iniciales; punto
 /// rojo si va atrasada y ámbar si no tiene actividad, solo cuando ese dato ya está a mano), la cámara encuadra a todos
-/// con zoom mínimo de calle y arriba a la izquierda «N en campo». Tocarlo abre la pizarra del equipo (lo mismo que «Ver a
-/// todos»). Sin ubicaciones no se pinta nada: quien lo usa decide.
+/// con zoom mínimo de calle y arriba a la izquierda «N en campo». Tocarlo abre el mapa grande (`MapaEquipoPantalla`); «Ver
+/// a todos» abre la pizarra. Sin ubicaciones no se pinta nada: quien lo usa decide.
 struct InicioMapaEquipo: View {
     let personas: [MapaEquipoRules.Persona]
     let atencion: [Int: InicioMapaReglas.Atencion]
     /// «todos» (dirección, RH) o «tu equipo» (supervisión): va en el chip de arriba.
     var alcance: String? = nil
-    let onAbrir: () -> Void
+    var miUsuarioId: Int? = nil
+    /// «Ver su día», desde el mapa grande.
+    let onPersona: (Int) -> Void
 
+    @State private var abierto = false
+    /// A quién abrir cuando el mapa grande termine de cerrarse (dos cubiertas a la vez se pisan).
+    @State private var personaPendiente: Int?
+    @StateObject private var fotos = MapaFotosModelo()
     @State private var camara: MapCameraPosition
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
@@ -331,12 +337,14 @@ struct InicioMapaEquipo: View {
         personas: [MapaEquipoRules.Persona],
         atencion: [Int: InicioMapaReglas.Atencion],
         alcance: String? = nil,
-        onAbrir: @escaping () -> Void
+        miUsuarioId: Int? = nil,
+        onPersona: @escaping (Int) -> Void
     ) {
         self.personas = personas
         self.atencion = atencion
         self.alcance = alcance
-        self.onAbrir = onAbrir
+        self.miUsuarioId = miUsuarioId
+        self.onPersona = onPersona
         let encuadre = InicioMapaReglas.encuadreEquipo(personas) ?? InicioMapaReglas.encuadrePorOmision
         _camara = State(initialValue: .region(encuadre.region))
     }
@@ -351,18 +359,10 @@ struct InicioMapaEquipo: View {
 
     private var encuadre: InicioMapaReglas.Encuadre? { InicioMapaReglas.encuadreEquipo(personas) }
 
-    private func punto(_ atencion: InicioMapaReglas.Atencion?) -> Color? {
-        switch atencion {
-        case .atrasada: return NxColors.danger
-        case .sinActividad: return NxColors.warning
-        case .normal, .none: return nil
-        }
-    }
-
     var body: some View {
         Button {
             NxHaptics.tick()
-            onAbrir()
+            abierto = true
         } label: {
             VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
@@ -375,7 +375,8 @@ struct InicioMapaEquipo: View {
                                 size: 30,
                                 estilo: .persona,
                                 borde: Color.white,
-                                punto: punto(atencion[persona.id])
+                                punto: atencion[persona.id]?.color,
+                                imagen: fotos.foto(persona.avatarUrl)
                             )
                         }
                     }
@@ -384,7 +385,7 @@ struct InicioMapaEquipo: View {
                 .allowsHitTesting(false)
                 InicioMapaChip {
                     HStack(spacing: 6) {
-                        Circle().fill(NxColors.success).frame(width: 8, height: 8)
+                        Circle().fill(personas.isEmpty ? NxColors.muted : NxColors.success).frame(width: 8, height: 8)
                         Text(InicioMapaReglas.chipMapa(personas.count, alcance: alcance))
                             .font(NxV2Type.notaFuerte)
                             .foregroundStyle(NxColors.fg)
@@ -433,9 +434,27 @@ struct InicioMapaEquipo: View {
         .buttonStyle(NxPressableStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(InicioMapaReglas.etiquetaMapaEquipo(personas.count))
-        .accessibilityHint("Abre la pizarra del equipo")
+        .accessibilityHint("Abre el mapa grande")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("inicio-director-mapa-equipo")
+        .task(id: personas.compactMap(\.avatarUrl)) { await fotos.cargar(personas.compactMap(\.avatarUrl)) }
+        .fullScreenCover(isPresented: $abierto, onDismiss: {
+            guard let id = personaPendiente else { return }
+            personaPendiente = nil
+            onPersona(id)
+        }) {
+            MapaEquipoPantalla(
+                personas: personas,
+                miUsuarioId: miUsuarioId,
+                alcance: alcance,
+                atencion: atencion,
+                onCerrar: { abierto = false },
+                onPersona: { id in
+                    personaPendiente = id
+                    abierto = false
+                }
+            )
+        }
         .onChange(of: encuadre) { _, nuevo in
             guard let nuevo else { return }
             if reducirMovimiento {
@@ -479,7 +498,9 @@ struct InicioMapaDelEquipo: View {
     let miUsuarioId: Int?
     /// «todos» (RH) o «tu equipo» (supervisión).
     let alcance: String
+    /// «Ver a todos»: la pizarra.
     let onAbrir: () -> Void
+    let onPersona: (Int) -> Void
 
     @StateObject private var modelo = InicioMapaEquipoModelo()
 
@@ -492,7 +513,7 @@ struct InicioMapaDelEquipo: View {
             if modelo.permitido {
                 NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver a todos", identificador: "inicio-mapa-equipo",
                                  onAccion: onAbrir) {
-                    InicioMapaEquipo(personas: modelo.personas, atencion: [:], alcance: alcance, onAbrir: onAbrir)
+                    InicioMapaEquipo(personas: modelo.personas, atencion: [:], alcance: alcance, miUsuarioId: miUsuarioId, onPersona: onPersona)
                 }
             }
         }

@@ -745,6 +745,8 @@ extension DemoStore {
         case ("GET", "team"):
             return reply(fxGpsTeam(now: now))
         case ("GET", "trajectory"):
+            // El recorrido de alguien del equipo (el mapa grande de Inicio).
+            if let persona = query["userId"].flatMap({ Int($0) }) { return reply(fxGpsRecorridoDe(persona, now: now)) }
             return reply(fxGpsTrajectory(date: query["date"] ?? DemoClock.day(now), now: now))
         case ("PATCH", "consent"):
             gpsConsent = (json["enabled"] as? Bool) ?? false

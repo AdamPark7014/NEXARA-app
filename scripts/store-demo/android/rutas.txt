@@ -87,6 +87,11 @@ festivos/mio
 formatos-actividad
 gps/me
 gps/team
+gps/trajectory?userId=101
+gps/trajectory?userId=102
+gps/trajectory?userId=104
+gps/trajectory?userId=105
+gps/trajectory?userId=108
 guardias
 integra/identity/me
 llamadas/activas

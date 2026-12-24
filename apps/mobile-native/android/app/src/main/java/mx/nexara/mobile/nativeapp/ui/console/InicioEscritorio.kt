@@ -592,11 +592,11 @@ internal data class DatosDeInicio(
 
 /** Como `useCifras` de la web: solo pide lo de los cuadros que la persona ve, más sus decisiones pendientes. */
 @Composable
-internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Boolean = true): DatosDeInicio {
+internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Boolean = true, /** Sube para volver a pedirlas. */ recarga: Int = 0): DatosDeInicio {
     if (LocalInspectionMode.current) return DatosDeInicio()
     val app = LocalContext.current.applicationContext
     var datos by remember { mutableStateOf(DatosDeInicio()) }
-    LaunchedEffect(cuadros) {
+    LaunchedEffect(cuadros, recarga) {
         coroutineScope {
             if (ModulosRules.Vertiente.PROYECTOS in cuadros) launch {
                 val filas = runCatching { CoreExtrasRepository(app).proyectos() }.getOrNull()

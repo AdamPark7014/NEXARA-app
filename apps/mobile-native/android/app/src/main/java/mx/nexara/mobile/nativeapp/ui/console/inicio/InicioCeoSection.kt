@@ -41,6 +41,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,8 +89,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
@@ -209,7 +208,7 @@ internal fun InicioCeoContenido(
     }
     // A1 «Obra»: el equipo en campo sobre un mapa real (`GET gps/team`). Sin ubicaciones (sin permiso, sin señal o nadie con jornada abierta) no sale.
     val bloqueMapa: @Composable () -> Unit = {
-        EquipoEnCampoMapa(ubicaciones = ceo.ubicaciones, excepciones = equipo.excepciones, miId = miId, onPizarra = onPizarra)
+        EquipoEnCampoMapa(ubicaciones = ceo.ubicaciones, excepciones = equipo.excepciones, miId = miId, onPizarra = onPizarra, onPersona = onPersona)
     }
     val bloqueCifras: @Composable () -> Unit = {
         // 2 · Dos cifras con comparación. Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
@@ -604,7 +603,7 @@ internal object ParaAtender {
 /**
  * El equipo en campo (Adam, 20-12: «me gusta mucho por el tema de la geolocalización del mapa embebido»): un mapa real de Google en modo
  * lite con una cara por persona (sus iniciales; roja si lleva una actividad atrasada, ámbar si no tiene ninguna) y «6 en campo · 1
- * atrasada». Toda la tarjeta abre la pizarra del equipo. Los datos son los de `GET gps/team` (solo dirección; el API niega al resto):
+ * atrasada». Toda la tarjeta abre el mapa grande ([MapaEquipoPantalla]); «Ver a todos», la pizarra. Los datos son los de `GET gps/team` (solo dirección; el API niega al resto):
  * la última posición de quien tiene la jornada abierta y dio su consentimiento. Sin ubicaciones válidas no se pinta nada.
  */
 @Composable
@@ -614,30 +613,32 @@ internal fun EquipoEnCampoMapa(
     miId: Long?,
     onPizarra: () -> Unit,
     alcance: String = "todos",
+    onPersona: (Long) -> Unit = {},
 ) {
     // Sin `gps/team` (sin permiso o sin respuesta) no sale; con la lista vacía (domingo, nadie en campo) sale centrado en Puebla.
     if (ubicaciones == null) return
     val personas = remember(ubicaciones, miId) { InicioMapaRules.equipoEnCampo(ubicaciones, miId) }
     val c = NxTheme.colors
     val atencion = remember(excepciones) { InicioMapaRules.atencion(excepciones) }
-    val pines = remember(personas, atencion) {
-        personas.map { p ->
-            NxPinMapa(
-                punto = p.punto,
-                tipo = when (atencion[p.id]) {
-                    InicioMapaRules.Atencion.ATRASADA -> NxPinTipo.PERSONA_ATRASADA
-                    InicioMapaRules.Atencion.SIN_ACTIVIDAD -> NxPinTipo.PERSONA_SIN_ACTIVIDAD
-                    else -> NxPinTipo.PERSONA
-                },
-                titulo = p.nombre,
-                iniciales = InicioMapaRules.iniciales(p.nombre),
-            )
-        }
+    val pines = remember(personas, atencion, c.isDark) { personas.map { pinDePersona(it, atencion[it.id], c.isDark) } }
+    var mapaAbierto by remember { mutableStateOf(false) }
+    if (mapaAbierto) {
+        MapaEquipoPantalla(
+            inicial = ubicaciones,
+            atencion = atencion,
+            miId = miId,
+            alcance = alcance,
+            onCerrar = { mapaAbierto = false },
+            onPersona = { id ->
+                mapaAbierto = false
+                onPersona(id)
+            },
+        )
     }
     val leyenda = remember(personas, atencion) { InicioMapaRules.leyenda(personas, atencion) }
     // Como la maqueta: título de sección con «Ver a todos», el mapa de borde a borde con su chip arriba y la leyenda abajo.
     NxSeccionMaqueta(titulo = "Tu equipo en el mapa", accion = "Ver a todos", onAccion = onPizarra) {
-        NxTarjetaVidrio(onClick = onPizarra, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        NxTarjetaVidrio(onClick = { mapaAbierto = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Box(
                 Modifier.fillMaxWidth().height(178.dp).semantics(mergeDescendants = true) {
                     contentDescription = InicioMapaRules.etiquetaMapaEquipo(personas.size)
@@ -655,6 +656,11 @@ internal fun EquipoEnCampoMapa(
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (personas.isEmpty()) c.muted else c.success))
                     Text(InicioMapaRules.chipMapa(personas.size, alcance), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
                 }
+                // Dice que se abre grande, igual que en iOS.
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(10.dp).size(30.dp).clip(RoundedCornerShape(10.dp)).background(c.surface.copy(alpha = 0.92f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.OpenInFull, contentDescription = null, tint = c.fg, modifier = Modifier.size(15.dp)) }
             }
             if (leyenda.isNotEmpty()) {
                 Row(
@@ -680,7 +686,7 @@ internal fun EquipoEnCampoMapa(
  * equipo y Tere a todos. Lo pide aquí mismo (`gps/team`); a un técnico el API le contesta 403 y no sale (su mapa es el de «Ahora»).
  */
 @Composable
-internal fun InicioMapaDelEquipo(miId: Long?, alcance: String, onAbrir: () -> Unit) {
+internal fun InicioMapaDelEquipo(miId: Long?, alcance: String, onAbrir: () -> Unit, onPersona: (Long) -> Unit = {}) {
     val context = LocalContext.current
     val repo = remember(context) { mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context.applicationContext) }
     var ubicaciones by remember { mutableStateOf<List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?>(null) }
@@ -693,5 +699,5 @@ internal fun InicioMapaDelEquipo(miId: Long?, alcance: String, onAbrir: () -> Un
             null
         }
     }
-    EquipoEnCampoMapa(ubicaciones = ubicaciones, excepciones = emptyList(), miId = miId, onPizarra = onAbrir, alcance = alcance)
+    EquipoEnCampoMapa(ubicaciones = ubicaciones, excepciones = emptyList(), miId = miId, onPizarra = onAbrir, alcance = alcance, onPersona = onPersona)
 }
