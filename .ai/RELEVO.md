@@ -22,7 +22,7 @@
 - Web: pruebas · API: no aplica · Android: hecho · iOS: hecho, falta la compilación de GitHub.
 ## 2026-12-24 15:47 (México) · 21:47 UTC · Segunda vuelta de tareas: 38 de 43 se completan en la app Android real
 **Hilo «Igualar la app con la web».** Cinco se atoraron; tres eran del guion y dos de la app:
-## 2026-12-24 16:35 (México) · 22:35 UTC · Tercera vuelta de tareas: 40 de 43, y una falla importante de Android en evidencias
+## 2026-12-24 16:23 (México) · 22:23 UTC · Tercera vuelta de tareas: 40 de 43, y una falla importante de Android en evidencias
 **Hilo «Igualar la app con la web».** La CI de ce126e02 quedó en verde completa. En la vuelta con cámara de verdad salió:
 - **Android, evidencias:** al guardar cualquier paso, la app olvidaba lo que solo trae la consulta (`deEscritorio`, `formulario`, `tipoClave`, `archivos`). Tras «Empezar», un trabajo de escritorio pedía 2 fotos en sitio, y el formulario de su tipo volvía a ser el genérico hasta salir y entrar. Ahora se conserva (`CoreActivityRules.conLoDelGet`, con prueba). iOS vuelve a consultar y no lo tenía; ahí solo se corrigió el nombre del siguiente paso.
 - **Android, pantallas completas:** en la cámara, el lector de códigos, el video de la vuelta, los visores de foto y de documentos, el último botón quedaba debajo de la barra del teléfono. Usan ya `NxVentanaCompleta` con `systemBarsPadding`. iOS no aplica.
