@@ -1815,7 +1815,8 @@ export class VehiclesService {
         motivo: c.motivoUso ?? null,
         ...this.comoVaLaSolicitud(c, cadenas.get(c.id)),
       })),
-      disponibles: flotilla.filter((v) => v.disponible),
+      // La que ya tiene apartada o en uso va arriba, en `activa`: ofrecérsela otra vez confunde.
+      disponibles: flotilla.filter((v) => v.disponible && v.id !== (activa?.['vehiculo'] as { id?: number } | undefined)?.id),
       flotilla: flotilla
         .filter((v) => v.activo)
         .map((v) => ({

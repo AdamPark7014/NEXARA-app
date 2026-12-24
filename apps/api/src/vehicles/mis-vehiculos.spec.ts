@@ -100,6 +100,14 @@ describe('misVehiculos · qué se puede tomar o pedir', () => {
     expect(r.disponibles.map((x: any) => x.id)).toEqual([1, 4, 6]);
   });
 
+  it('no vuelve a ofrecer la que esa persona ya tiene arriba', async () => {
+    const x = build([control({ id: 61, vehiculo: { id: 1, nombre: 'Unidad 1', placas: null } })], [unidad(1), unidad(2)]);
+    (x.service as any).filaFlotilla.mockImplementation((a: any) => ({ id: a.id, nombre: a.nombre, placas: null, activo: a.activo, disponible: true, conductor: null, proximaDevolucion: null }));
+    const r = await x.service.misVehiculos(5, 1);
+    expect(r.activa).toMatchObject({ vehiculo: { id: 1 } });
+    expect(r.disponibles.map((v: any) => v.id)).toEqual([2]);
+  });
+
   it('para pedir con fecha manda todas las activas, sin decir quién las trae', async () => {
     const r = await armar([unidad(1), unidad(2, { activo: false }), unidad(3)], [{ vehicleAssetId: 3, descripcion: 'Balatas' }]);
     expect(r.flotilla).toEqual([
