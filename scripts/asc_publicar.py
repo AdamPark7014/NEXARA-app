@@ -149,6 +149,9 @@ def textos(version: str) -> None:
     for campo, archivo, tope in (("description", "descripcion", 4000), ("promotionalText", "promocional", 170), ("keywords", "palabras-clave", 100)):
         with open(os.path.join(RAIZ_FICHA, archivo + ".txt"), encoding="utf-8") as fh:
             nuevos[campo] = fh.read().strip()
+        if campo == "description":  # El modo de muestra solo existe en iPhone y iPad: Google Play no lleva este párrafo.
+            with open(os.path.join(RAIZ_FICHA, "solo-app-store.txt"), encoding="utf-8") as fh:
+                nuevos[campo] = nuevos[campo].replace("\n\nAviso de privacidad", "\n\n" + fh.read().strip() + "\n\nAviso de privacidad")
         if not 0 < len(nuevos[campo]) <= tope:
             raise SystemExit(f"{archivo}: tiene {len(nuevos[campo])} caracteres y Apple acepta hasta {tope}")
     vid, st = {vs: (v, s) for v, vs, s in versiones()}[version]
