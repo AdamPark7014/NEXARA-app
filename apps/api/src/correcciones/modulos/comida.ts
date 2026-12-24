@@ -81,7 +81,7 @@ export class ComidaCorregible implements ModuloCorregible {
           una({
             clave: 'no-regrese',
             titulo: propia ? 'Todavía no regreso de comer' : 'Todavía no regresa de comer',
-            detalle: `Se quita el regreso de las ${horaAviso(comida.checkoutTime)}.`,
+            detalle: `Se quita el regreso de las ${horaAviso(comida.checkoutTime)}`,
             boton: 'Quitar regreso',
             bandeja: `Quitar su regreso de comida de las ${horaAviso(comida.checkoutTime)}`,
             reciente: dentroDeLaVentana(comida.checkoutTime, ahora),
@@ -93,7 +93,7 @@ export class ComidaCorregible implements ModuloCorregible {
         una({
           clave: 'no-sali',
           titulo: propia ? 'No salí a comer' : 'No salió a comer',
-          detalle: `Se quita la salida a comer de las ${horaAviso(comida.checkinTime)}.`,
+          detalle: `Se quita la salida a comer de las ${horaAviso(comida.checkinTime)}`,
           boton: 'Quitar salida',
           bandeja: `Quitar su salida a comer ${cuando}`,
           reciente: dentroDeLaVentana(comida.checkinTime, ahora),
