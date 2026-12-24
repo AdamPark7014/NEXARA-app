@@ -146,7 +146,8 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
         horasPorDia: Math.min(empresa.maxima, Math.max(1, Math.round(Number(jornada) || empresa.normal))),
         personas: Math.max(1, Math.round(Number(personas) || 1)),
         partidas: filas
-          .filter((f) => f.concepto.trim() && numero(f.cantidad) > 0)
+          // Sin cantidad todavía también se guarda: si no, el concepto escrito desaparecía al guardar.
+          .filter((f) => f.concepto.trim())
           .map((f) => ({ concepto: f.concepto.trim(), cantidad: numero(f.cantidad), horasPorUnidad: numero(f.horasPorUnidad) })),
       });
       pintar(nuevo);

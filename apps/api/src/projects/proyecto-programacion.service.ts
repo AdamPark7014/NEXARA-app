@@ -17,8 +17,8 @@
  * paralelo. Los avisos por actividad se callan y al final sale UNO por persona.
  *
  * Los días que ya pasaron (antes de hoy, día de México) no se crean: nacerían vencidos y el cierre de la
- * jornada los pasaría a «No cumplida». Se informan en `omitidas`. Los festivos no se excluyen: este servicio
- * no tiene la lista, así que un festivo entre lunes y viernes sí genera su actividad.
+ * jornada los pasaría a «No cumplida». Se informan en `omitidas`. Tampoco se crea en un festivo que
+ * no le toca trabajar a quien lleva la etapa; también va a `omitidas`.
  */
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -31,6 +31,8 @@ import { MINUTOS_JORNADA_NETOS } from '../activities/actividad-un-solo-dia.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { appUrls } from '../common/app-urls.js';
 import { workDateKey } from '../common/time/workday.js';
+import { leerFestivos } from '../festivos/festivos-datos.js';
+import { comoLeToca } from '../festivos/festivos-reglas.js';
 import { cubreDia, diasDeEtapa, planearDias } from './proyecto-programacion-dias.js';
 import {
   claveDia,
@@ -338,6 +340,8 @@ export class ProyectoProgramacionService {
     }
 
     const yaProgramadas = this.programadasPorEtapa(p.activities, ahora);
+    const claves = planes.flatMap((plan) => diasDeEtapa(plan.periodo)).sort();
+    const festivos = await leerFestivos(this.prisma, tenantId, claves[0], claves[claves.length - 1]);
     const creadas: Array<ActividadProgramada & { hitoId: number }> = [];
     /** `activityId` es null cuando no se creó por otra razón que «ya existe» (los días que ya pasaron). */
     const omitidas: Array<{ hitoId: number; sitio: string | null; motivo: string; activityId: number | null }> = [];
@@ -369,8 +373,20 @@ export class ProyectoProgramacionService {
           hitoId: plan.hito.id,
           sitio,
         });
-        const dias = planeados.filter((dia) => dia.fecha >= hoy);
-        const pasados = planeados.length - dias.length;
+        const vigentes = planeados.filter((dia) => dia.fecha >= hoy);
+        const pasados = planeados.length - vigentes.length;
+        const descansa = (fecha: string) =>
+          festivos.find((f) => f.fecha === fecha && !f.finDeSemana && !comoLeToca(f, { userId: plan.responsableId }).trabaja);
+        const dias = vigentes.filter((dia) => !descansa(dia.fecha));
+        const deDescanso = vigentes.map((dia) => descansa(dia.fecha)).filter((f): f is NonNullable<typeof f> => Boolean(f));
+        if (deDescanso.length > 0) {
+          omitidas.push({
+            hitoId: plan.hito.id,
+            sitio: sitioTexto,
+            motivo: `No se labora: ${deDescanso.map((f) => `${f.nombre} (${f.fecha.slice(8)}/${f.fecha.slice(5, 7)})`).join(', ')}`,
+            activityId: null,
+          });
+        }
         if (pasados > 0) {
           omitidas.push({
             hitoId: plan.hito.id,

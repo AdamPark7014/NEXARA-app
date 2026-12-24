@@ -253,7 +253,8 @@ export class ProyectoPlaneacionService {
     const [actual, { reglas }] = await Promise.all([this.cargar(id, tenantId), this.reglas(tenantId)]);
     // El ajuste por persona vive dentro del plan: guardar el plan otra vez no lo borra (lo que ya no cuadre se ve
     // como «falta por repartir» al leerlo).
-    const reparto = ((actual?.planeacion ?? null) as PlanGuardado | null)?.reparto;
+    const anterior = (actual?.planeacion ?? null) as PlanGuardado | null;
+    const reparto = anterior?.reparto;
     const partidas = dto.partidas
       .map((x) => ({ concepto: x.concepto.trim(), cantidad: Number(x.cantidad), horasPorUnidad: Number(x.horasPorUnidad) }))
       .filter((x) => x.concepto);
@@ -264,7 +265,7 @@ export class ProyectoPlaneacionService {
         turno: dto.turno,
         horasPorDia: Math.min(reglas.jornadaMaximaH, dto.horasPorDia),
         planeacion: {
-          personas: dto.personas, diasPorSemana: dto.diasPorSemana ?? reglas.diasPorSemana, partidas,
+          personas: dto.personas, diasPorSemana: dto.diasPorSemana ?? anterior?.diasPorSemana ?? reglas.diasPorSemana, partidas,
           ...(reparto ? { reparto } : {}),
         } as Prisma.InputJsonValue,
       },

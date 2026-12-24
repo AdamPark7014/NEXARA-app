@@ -509,4 +509,13 @@ describe('programar actividades · fallas al sumar el apoyo', () => {
     const r = await service.programar(7, { etapas: etapa }, { id: 3 }, 1);
     expect(r.apoyosFallidos).toEqual([]);
   });
+
+  it('un festivo de ley no genera actividad y se dice cuál fue', async () => {
+    const { service, activities } = build();
+    // El 16-11-2026 (tercer lunes) es descanso obligatorio.
+    const r = await service.programar(7, { etapas: [{ hitoId: 101, inicio: '2026-11-16', fin: '2026-11-17', responsableId: 4 }] }, { id: 3 }, 1);
+    expect(activities.create).toHaveBeenCalledTimes(1);
+    expect(activities.create.mock.calls[0][0]).toMatchObject({ periodoInicio: '2026-11-17' });
+    expect(r.omitidas).toEqual([expect.objectContaining({ hitoId: 101, motivo: expect.stringMatching(/^No se labora: .*\(16\/11\)$/) })]);
+  });
 });

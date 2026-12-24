@@ -20,6 +20,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import Modal from "@/components/ui/Modal";
 import InlineAlert from "@/components/ui/InlineAlert";
 import { toast } from "@/components/Toast";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import { listCatalogProducts, type ProductoDeCatalogo } from "@/lib/stock-api";
 import {
   PRICE_ORIGIN_LABEL,
   deactivatePriceBreak,
@@ -106,6 +108,56 @@ export default function WholesalePanel({
     } finally {
       setCargandoDetalle(false);
     }
+  };
+
+  /** Catálogo para elegir por nombre; `null` mientras carga o si no se pudo leer (entonces se escribe el número). */
+  const [productos, setProductos] = useState<ProductoDeCatalogo[] | null>(null);
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
+  const hayDetalle = seleccionado != null;
+  useEffect(() => {
+    if (!hayDetalle || productos) return;
+    let vigente = true;
+    listCatalogProducts(token)
+      .then((lista) => vigente && setProductos(lista))
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [hayDetalle, productos, token]);
+
+  const campoProducto = (valor: string, alCambiar: (v: string) => void) =>
+    productos ? (
+      <select aria-label="Producto" value={valor} onChange={(e) => alCambiar(e.target.value)} style={inp}>
+        <option value="">Elige el producto</option>
+        {productos.map((p) => (
+          <option key={p.id} value={String(p.id)}>
+            {p.name} · {p.sku}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <input aria-label="Número del producto" placeholder="Número del producto" value={valor} onChange={(e) => alCambiar(e.target.value)} style={inp} />
+    );
+
+  const quitarConvenio = () => {
+    if (!seleccionado) return;
+    const { supplierId } = seleccionado;
+    setConfirmar({
+      title: "Quitar el convenio",
+      message: "Deja de aparecer como mayorista. Sus condiciones y escalones se conservan por si vuelve a haber convenio.",
+      confirmLabel: "Quitar convenio",
+      danger: true,
+      fn: async () => {
+        try {
+          await updateWholesaleTerms(token, supplierId, { esMayorista: false });
+          setSeleccionado(null);
+          await cargar();
+          toast.success("Convenio quitado");
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "No se pudo quitar el convenio");
+        }
+      },
+    });
   };
 
   const refrescarDetalle = async () => {
@@ -424,10 +476,15 @@ export default function WholesalePanel({
                 El crédito <strong>avisa</strong> al comprar; no bloquea la orden.
               </p>
               {canManage && (
-                <div style={{ marginTop: 10 }}>
+                <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
                   <Button size="sm" onClick={guardarTerms} loading={guardandoTerms}>
                     Guardar condiciones
                   </Button>
+                  {seleccionado?.esMayorista ? (
+                    <Button size="sm" variant="ghost" onClick={quitarConvenio}>
+                      Quitar convenio
+                    </Button>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -489,12 +546,8 @@ export default function WholesalePanel({
               {canManage && (
                 <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr 1fr 1fr auto", alignItems: "end" }}>
                   <div>
-                    <span style={lbl}>Producto (ID)</span>
-                    <input
-                      value={nuevoEscalon.productId}
-                      onChange={(e) => setNuevoEscalon({ ...nuevoEscalon, productId: e.target.value })}
-                      style={inp}
-                    />
+                    <span style={lbl}>Producto</span>
+                    {campoProducto(nuevoEscalon.productId, (productId) => setNuevoEscalon({ ...nuevoEscalon, productId }))}
                   </div>
                   <div>
                     <span style={lbl}>Desde (piezas)</span>
@@ -560,14 +613,9 @@ export default function WholesalePanel({
                   key={i}
                   style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr 1fr auto", marginBottom: 8 }}
                 >
-                  <input
-                    placeholder="Producto (ID)"
-                    value={l.productId}
-                    onChange={(e) =>
-                      setSimLineas((p) => p.map((x, j) => (i === j ? { ...x, productId: e.target.value } : x)))
-                    }
-                    style={inp}
-                  />
+                  {campoProducto(l.productId, (productId) =>
+                    setSimLineas((p) => p.map((x, j) => (i === j ? { ...x, productId } : x))),
+                  )}
                   <input
                     type="number"
                     min={1}
@@ -697,6 +745,7 @@ export default function WholesalePanel({
           </div>
         )}
       </Modal>
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </>
   );
 }
