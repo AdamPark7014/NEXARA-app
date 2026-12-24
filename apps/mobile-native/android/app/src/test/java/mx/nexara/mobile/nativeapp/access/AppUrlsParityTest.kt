@@ -68,6 +68,7 @@ class AppUrlsParityTest {
         home("erpHrOrgchart", "/erp/hr/orgchart"),
 
         // ── Módulos de «Más»: el aviso abre su ficha, no la casa de Core ─────
+        Case("erpSupervision", "/erp/supervision", PanelId.ERP, CoreKeys.SUPERVISION, null),
         Case("erpApprovals", "/erp/approvals?highlight=1", PanelId.ERP, CoreKeys.APROBACIONES, null),
         Case("erpMisVehiculos", "/erp/vehiculos/mis-vehiculos?highlight=1", PanelId.ERP, CoreKeys.VEHICULOS, null),
         Case("erpVehiculos", "/erp/vehiculos?tab=requests&highlight=1", PanelId.ERP, CoreKeys.VEHICULOS, null),

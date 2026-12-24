@@ -47,7 +47,8 @@ enum TrayectoRules {
         cancelada: Bool,
         deOficina: Bool = false
     ) -> Estado {
-        let resumen = tramos.filter { terminado($0) }.map { resumenDe($0) }
+        let resumen = tramos.filter { terminado($0) }
+            .flatMap { [resumenDe($0)] + TrayectoRutaRules.extrasDeTramo($0) }
         if let enCamino = abierto(tramos) {
             let esIda = enCamino.tipo == ida
             let reloj = ActivityDetailFormat.clock(enCamino.startedAt)

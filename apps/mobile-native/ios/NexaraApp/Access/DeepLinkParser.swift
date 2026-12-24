@@ -254,6 +254,11 @@ enum DeepLinkParser {
         case "approvals", "aprobaciones":
             // El aviso «espera tu aprobación» abre Aprobaciones (antes caía en la casa de Core).
             return .core(extraLink(.aprobaciones))
+        case "ventas":
+            // Los avisos de Ventas: prospectos, embudo y lo que toca hoy.
+            return .core(extraLink(.ventas))
+        case "supervision":
+            return .core(extraLink(.supervision))
         case "my-profile", "mi-perfil":
             return .core(CoreLink(module: .perfil))
         case "recibos-nomina", "recibo-nomina":

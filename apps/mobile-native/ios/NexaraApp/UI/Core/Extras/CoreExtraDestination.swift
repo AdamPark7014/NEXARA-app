@@ -48,6 +48,10 @@ struct CoreExtraDestination: View {
             OperativoView()
         case .documentos:
             DocumentosView()
+        case .ventas:
+            VentasView()
+        case .supervision:
+            SupervisionView()
         }
     }
 
@@ -57,7 +61,7 @@ struct CoreExtraDestination: View {
         switch module {
         case .vehiculos, .kpisEquipo, .proyectos, .almacen, .viaticos, .herramientas,
              .cotizaciones, .gastos, .aprobaciones, .pagosEmpleados, .control, .reuniones, .usuarios, .servicios, .operativo,
-             .documentos:
+             .documentos, .ventas, .supervision:
             return true
         }
     }

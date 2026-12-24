@@ -6,6 +6,7 @@ import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaVentaDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoDto
 import mx.nexara.mobile.nativeapp.data.api.PuedesMandarDto
+import mx.nexara.mobile.nativeapp.data.api.SeguimientoDto
 import mx.nexara.mobile.nativeapp.ui.console.ConsoleRoutes
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
@@ -41,6 +42,7 @@ class VentasRulesTest {
         val p = prospecto(yaEsCliente = listOf(cliente, servicio))
         val a = VentasRules.acciones(p, veEquipo = false, puedes = PuedesMandarDto(proyecto = true, servicio = false))
         assertTrue(a.convertir)
+        assertTrue(a.agendar)
         assertTrue(a.perder)
         assertEquals(listOf(cliente), a.mandar)
         assertNull(a.loLleva)
@@ -89,7 +91,7 @@ class VentasRulesTest {
     @Test
     fun `oportunidad y motivo`() {
         assertEquals("Escribe de qué es la oportunidad.", VentasRules.faltaEnOportunidad(" ", "100"))
-        assertEquals("El monto no puede ser negativo.", VentasRules.faltaEnOportunidad("CCTV", "-5"))
+        assertEquals("Escribe el monto con números, por ejemplo 12500.", VentasRules.faltaEnOportunidad("CCTV", "-5"))
         assertNull(VentasRules.faltaEnOportunidad("CCTV", ""))
         assertEquals(125000.5, VentasRules.monto("$125,000.50")!!, 0.001)
         assertEquals("Di por qué se perdió: sirve para vender mejor.", VentasRules.faltaEnMotivo("  "))
@@ -129,6 +131,50 @@ class VentasRulesTest {
         assertEquals("Sin fecha de cierre" to false, VentasRules.textoCierre(null, "2026-12-16"))
         assertEquals("$12,500", VentasRules.pesos(12499.6))
         assertEquals("1 oportunidad abierta", VentasRules.oportunidades(1))
+    }
+
+    @Test
+    fun `el monto guardado se corrige sin signos ni comas`() {
+        assertEquals("12500", VentasRules.montoEditable(12_500.0))
+        assertEquals("1234.5", VentasRules.montoEditable(1_234.5))
+        assertEquals("", VentasRules.montoEditable(0.0))
+        assertEquals("", VentasRules.montoEditable(null))
+    }
+
+    @Test
+    fun `cuando toca se cuenta en dias de Mexico`() {
+        fun toca(dia: String) = VentasRules.cuandoToca(dia, "2026-12-24")?.first
+        assertEquals("hoy", toca("2026-12-24"))
+        assertEquals("mañana", toca("2026-12-25"))
+        assertEquals("ayer", toca("2026-12-23"))
+        assertEquals("hace 6 días", toca("2026-12-18"))
+        assertEquals("lun 28", toca("2026-12-28"))
+        assertEquals("4 ene", toca("2027-01-04"))
+        assertNull(toca("mañana"))
+    }
+
+    @Test
+    fun `el seguimiento dice que y cuando`() {
+        // Las 20:00 de México ya son otro día en UTC.
+        fun texto(tipo: String, dia: String) =
+            VentasRules.textoSeguimiento(SeguimientoDto(1, tipo, VentasRules.instante(dia, "20:00")), "2026-12-24")?.first
+        assertEquals("Llamar hoy", texto("llamada", "2026-12-24"))
+        assertEquals("Seguir mañana", texto("otro", "2026-12-25"))
+        assertEquals("Venció ayer", texto("visita", "2026-12-23"))
+        assertNull(VentasRules.textoSeguimiento(null, "2026-12-24"))
+        assertEquals("2026-12-26T12:00:00-06:00", VentasRules.instante("2026-12-26", ""))
+        assertEquals("2027-01-04", VentasRules.diaEn(7, "2026-12-28"))
+        assertEquals("Ese día ya pasó.", VentasRules.faltaEnDia("2026-12-23", "2026-12-24"))
+        assertNull(VentasRules.faltaEnDia("2026-12-24", "2026-12-24"))
+    }
+
+    @Test
+    fun `lo de hoy dice la hora de Mexico`() {
+        val ahora = java.time.Instant.parse("2026-12-24T19:00:00Z")
+        assertEquals("Hoy 12:00" to NxTone.Warning, VentasRules.textoVence("2026-12-24T18:00:00.000Z", ahora))
+        assertEquals("Hoy 18:30" to NxTone.Info, VentasRules.textoVence("2026-12-25T00:30:00.000Z", ahora))
+        assertEquals("Venció ayer" to NxTone.Danger, VentasRules.textoVence("2026-12-23T18:00:00.000Z", ahora))
+        assertNull(VentasRules.textoVence("", ahora))
     }
 
     @Test

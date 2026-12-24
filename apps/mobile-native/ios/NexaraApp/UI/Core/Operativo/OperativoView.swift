@@ -9,9 +9,12 @@ struct OperativoView: View {
     @State private var tareas: [OperativoActividad]?
     @State private var comercial: [OperativoActividad]?
     @State private var clientes: [ClienteFinalFila]?
+    @State private var prospectos: ProspectosVenta?
     @State private var cargando = false
     @State private var error: String?
     @State private var aviso: String?
+    @State private var listo: String?
+    @State private var proyecto: Int?
     @State private var buscar = ""
     @State private var nueva = false
     @State private var clienteAbierto: ClienteFinalFila?
@@ -39,6 +42,7 @@ struct OperativoView: View {
                         case .tareas: resumen?.tareasAbiertas
                         case .comercial: resumen?.comercialAbiertas
                         case .clientes: resumen?.clientesFinales
+                        case .prospectos: resumen?.prospectos
                         }
                         return PastillaDeConsulta(
                             etiqueta: v.rawValue,
@@ -67,6 +71,10 @@ struct OperativoView: View {
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
+        .avisoSnackbar($listo)
+        .navigationDestination(item: $proyecto) { id in
+            ProyectoDetalleView(proyectoId: id).nxBrandNavBar(title: "Proyecto")
+        }
         .task {
             // La tarjeta Comercial u Operativo del Inicio pide su área; se toma una sola vez.
             if let area = OperativoRules.areaPedida {
@@ -88,11 +96,18 @@ struct OperativoView: View {
     }
 
     @ViewBuilder private var contenido: some View {
-        let cargado = vista == .clientes ? clientes != nil : actividadesDeLaVista != nil
         if !cargado, let error {
             NxErrorState(message: error, retry: { Task { await cargar() } })
         } else if !cargado {
             NxSkeletonList(itemCount: 5, itemHeight: 72)
+        } else if vista == .prospectos {
+            if let prospectos {
+                ProspectosOperativoView(datos: prospectos) { texto, abierto in
+                    listo = texto
+                    proyecto = abierto
+                    Task { await cargar() }
+                }
+            }
         } else if vista == .clientes {
             let l = OperativoRules.filtrar(clientes ?? [], buscar)
             if l.isEmpty {
@@ -127,13 +142,24 @@ struct OperativoView: View {
         switch vista {
         case .tareas: return tareas
         case .comercial: return comercial
-        case .clientes: return nil
+        case .clientes, .prospectos: return nil
+        }
+    }
+
+    /// ¿Ya hay algo que enseñar en la vista de ahora?
+    private var cargado: Bool { cargado(vista) }
+
+    private func cargado(_ v: OperativoRules.Vista) -> Bool {
+        switch v {
+        case .tareas: return tareas != nil
+        case .comercial: return comercial != nil
+        case .clientes: return clientes != nil
+        case .prospectos: return prospectos != nil
         }
     }
 
     private func cargarSiFalta() async {
-        let falta = vista == .clientes ? clientes == nil : actividadesDeLaVista == nil
-        if falta { error = nil; await cargar() }
+        if !cargado { error = nil; await cargar() }
     }
 
     private func cargar() async {
@@ -147,12 +173,12 @@ struct OperativoView: View {
             case .tareas: tareas = try await OperativoRepository.shared.actividades(tipo: "tarea")
             case .comercial: comercial = try await OperativoRepository.shared.actividades(tipo: "comercial")
             case .clientes: clientes = try await OperativoRepository.shared.clientes()
+            case .prospectos: prospectos = try await VentasRepository.shared.prospectosDeOperativo()
             }
             error = nil
         } catch {
             let mensaje = error.toUserMessage(fallback: "No se pudo cargar Operativo")
-            let hayDatos = v == .clientes ? clientes != nil : (v == .tareas ? tareas : comercial) != nil
-            if hayDatos { aviso = mensaje } else { self.error = mensaje }
+            if cargado(v) { aviso = mensaje } else { self.error = mensaje }
         }
     }
 }

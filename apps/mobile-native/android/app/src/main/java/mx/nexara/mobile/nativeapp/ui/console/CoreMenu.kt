@@ -68,6 +68,7 @@ enum class CoreExtraModule(
     VENTAS(CoreKeys.VENTAS, "Ventas", "/erp/ventas", "Tus prospectos y lo que estás por cerrar.", Group.HOY),
     DOCUMENTOS(CoreKeys.DOCUMENTOS, "Documentos", "/erp/documentos", "Cartas, oficios e informes con la portada de NEXARA.", Group.HOY),
     PROYECTOS(CoreKeys.PROYECTOS, "Proyectos", "/erp/proyectos", "Fechas, cronograma, alcance, equipo, presupuesto y documentos.", Group.HOY),
+    SUPERVISION(CoreKeys.SUPERVISION, "Supervisión", "/erp/supervision", "El plan de mañana y el cierre del día.", Group.HOY),
     KPIS_EQUIPO(CoreKeys.KPIS_EQUIPO, "Desempeño", "/erp/desempeno", "Contra lo planeado, por semana o mes.", Group.HOY),
     ALMACEN(CoreKeys.ALMACEN, "Almacén", "/erp/almacen", "Inventario, entradas y salidas, y reabastecimiento.", Group.RECURSOS),
     HERRAMIENTAS(CoreKeys.HERRAMIENTAS, "Herramientas", "/erp/almacen/herramientas", "Pide herramienta, revisa tu kit y tus préstamos.", Group.RECURSOS),

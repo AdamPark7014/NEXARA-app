@@ -37,7 +37,7 @@ export default function BuscadorCliente({ token, valueNombre, valueId, onPick }:
     tRef.current = setTimeout(() => {
       setLoading(true);
       void buscarClientesParecidos(token, { nombre: texto, soloCodigo: true })
-        .then((rows) => { if (vigente) setOps(rows.filter((r) => r.puedeUsar)); })
+        .then((rows) => { if (vigente) setOps(rows.filter((r) => r.puedeUsar && r.serviceClientId)); })
         .catch(() => { if (vigente) { setOps([]); setError('No se pudo buscar. Cambia el texto para reintentar.'); } })
         .finally(() => { if (vigente) setLoading(false); });
     }, 250);
@@ -99,8 +99,8 @@ export default function BuscadorCliente({ token, valueNombre, valueId, onPick }:
                 }}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  const id = o.serviceClientId ?? o.id;
-                  onPick(id, o.nombre);
+                  // El renglón lleva el cliente de Servicios: el id del padrón de ventas es otro.
+                  onPick(o.serviceClientId ?? null, o.nombre);
                   setQ(o.nombre);
                   setOpen(false);
                 }}

@@ -83,6 +83,11 @@ class OfflineQueueRulesTest {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/ai/complejidad/sugerir", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos/terminar", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/7/trayectos/punto", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/crm/prospectos/7/tomar", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/crm/oportunidades/7", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/operativo/prospectos/7/mandar", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/supervision/cierre", "PUT"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/tool-requests/7/deliver", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/tool-requests/7/return", "POST"))
         // La prórroga del propio préstamo sí se encola.

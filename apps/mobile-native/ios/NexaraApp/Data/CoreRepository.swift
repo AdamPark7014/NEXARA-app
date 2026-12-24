@@ -267,15 +267,17 @@ final class CoreRepository {
         return todos.filter { miId == nil || $0.userId == nil || $0.userId == miId }
     }
 
-    /// `POST me/activities/:id/trayectos` `{tipo, lat?, lng?}`: «Iniciar trayecto» (IDA) o
+    /// `POST me/activities/:id/trayectos` `{tipo, modo?, lat?, lng?}`: «Iniciar trayecto» (IDA) o
     /// «Regreso a la oficina» (REGRESO). Solo en línea: la hora la pone el servidor y, encolado,
     /// el tramo empezaría cuando regrese la señal. Los 400 («Ya vas en camino…») llegan tal cual.
     @discardableResult
-    func iniciarTrayecto(activityId: Int, tipo: String, lat: Double?, lng: Double?) async throws -> ActivityTrayecto? {
+    func iniciarTrayecto(
+        activityId: Int, tipo: String, lat: Double?, lng: Double?, modo: String?
+    ) async throws -> ActivityTrayecto? {
         try await CoreRepository.requireOnline()
         let data = try await api.postJSON(
             "me/activities/\(activityId)/trayectos",
-            body: IniciarTrayectoPayload(tipo: tipo, lat: lat, lng: lng)
+            body: IniciarTrayectoPayload(tipo: tipo, lat: lat, lng: lng, modo: modo)
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
         return try? JSONDecoder().decode(ActivityTrayecto.self, from: data)
@@ -291,6 +293,26 @@ final class CoreRepository {
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
         return try? JSONDecoder().decode(ActivityTrayecto.self, from: data)
+    }
+
+    /// `GET me/activities/:id/trayectos/ruta`: cuánto tarda, por dónde y cuánto cuesta, antes de salir.
+    func rutaTrayecto(activityId: Int, tipo: String, modo: String, lat: Double?, lng: Double?) async throws -> RutaTrayecto {
+        try await CoreRepository.requireOnline()
+        var query = "tipo=\(tipo)&modo=\(modo)"
+        if let lat, let lng { query += "&lat=\(lat)&lng=\(lng)" }
+        let data = try await api.get("me/activities/\(activityId)/trayectos/ruta?\(query)")
+        return try decode(RutaTrayecto.self, from: data)
+    }
+
+    /// `POST me/activities/:id/trayectos/punto`: dónde va. Devuelve si ya se salió de la ruta. Nunca se
+    /// encola: una ubicación vieja no dice por dónde va ahora.
+    func puntoTrayecto(activityId: Int, lat: Double, lng: Double) async throws -> DesvioRuta? {
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "me/activities/\(activityId)/trayectos/punto",
+            body: PuntoTrayectoPayload(lat: lat, lng: lng)
+        )
+        return try? JSONDecoder().decode(PuntoTrayectoRespuesta.self, from: data).desvio
     }
 
     /// Quien reparte un despacho lo pasa a su equipo. Devuelve cuántos quedaron asignados.

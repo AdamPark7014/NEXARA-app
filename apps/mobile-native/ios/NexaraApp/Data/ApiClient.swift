@@ -292,7 +292,8 @@ final class ApiClient {
         // el teléfono para reenviarlo horas después). Paridad con `SOLO_EN_LINEA` de Android.
         if path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" { return true }
         // El trayecto toma la hora del servidor: encolado, la ida empezaría cuando vuelva la señal.
-        if path.hasSuffix("/trayectos") || path.hasSuffix("/trayectos/terminar") { return true }
+        if path.hasSuffix("/trayectos") || path.hasSuffix("/trayectos/terminar")
+            || path.hasSuffix("/trayectos/punto") { return true }
         // Vista previa del tiempo de una autoasignación: solo sirve mientras se llena el alta.
         if path.hasSuffix("/tiempo-calculado") { return true }
         // Chat: el asistente de #general y las tarjetas de las ligas son consultas del momento
@@ -308,6 +309,10 @@ final class ApiClient {
         if path.hasPrefix("employee-payments") { return true }
         // Vacaciones y permisos: una solicitud que sale horas después, o dos veces, es peor que saber que no se pudo.
         if path.hasPrefix("ausencias") { return true }
+        // Ventas: tomar un prospecto o moverlo de etapa lo gana quien llega primero; encolado, pisaría a otro.
+        if path.hasPrefix("crm/") || path.hasPrefix("operativo/prospectos/") { return true }
+        // Supervisión: el plan y el cierre valen en el momento.
+        if path.hasPrefix("supervision") { return true }
         // Pedir una compra: encolada, saldría horas después o dos veces.
         if path.hasPrefix("me/pedidos-compra") { return true }
         // Firmar un recibo de nómina (20-12-2026): es un acuse con valor legal; encolada, la firma llegaría horas después, con

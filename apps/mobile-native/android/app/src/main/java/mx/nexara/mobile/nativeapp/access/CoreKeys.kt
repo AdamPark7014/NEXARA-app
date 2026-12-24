@@ -97,4 +97,7 @@ object CoreKeys {
 
     /** Vacaciones y permisos (`/erp/ausencias`): todo el personal, desde Perfil y Horarios; tampoco es un módulo de «Más». */
     const val AUSENCIAS = "ausencias"
+
+    /** Supervisión (`/erp/supervision`): el plan de mañana y el cierre del día. */
+    const val SUPERVISION = "supervision"
 }

@@ -76,8 +76,10 @@ enum ModulosRules {
         deExtra(.proyectos, familia: .clientesObra, variacion: 20, icono: "folder"),
         deExtra(.servicios, familia: .clientesObra, variacion: -48, icono: "headset"),
         deExtra(.operativo, familia: .clientesObra, variacion: 100, icono: "checklist"),
+        deExtra(.ventas, familia: .clientesObra, variacion: -12, icono: "target"),
         deExtra(.documentos, familia: .clientesObra, variacion: 60, icono: "doc.richtext"),
         deExtra(.aprobaciones, familia: .equipo, variacion: -26, icono: "checkmark.seal"),
+        deExtra(.supervision, familia: .equipo, variacion: -36, icono: "calendar.badge.checkmark"),
         deExtra(.kpisEquipo, familia: .equipo, variacion: 14, icono: "chart.line.uptrend.xyaxis"),
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
         deExtra(.herramientas, familia: .recursos, variacion: -18, icono: "wrench.and.screwdriver"),
@@ -407,6 +409,10 @@ enum ModulosRules {
             return "Fechas, equipo y presupuesto"
         case .aprobaciones:
             return "Lo que espera tu aprobación"
+        case .ventas:
+            return "Tus prospectos y tu embudo"
+        case .supervision:
+            return "Plan de mañana y cierre del día"
         case .kpisEquipo:
             return "Cumplimiento y horas del equipo"
         case .almacen:

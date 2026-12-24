@@ -53,7 +53,7 @@ final class OperativoRulesTests: XCTestCase {
         // El área interna se rotula «Operativo», como su tarjeta del Inicio.
         XCTAssertEqual(OperativoRules.Area.interna.rawValue, "Operativo")
         XCTAssertEqual(OperativoRules.area(de: .comercial), .comercial)
-        XCTAssertEqual(OperativoRules.Area.comercial.vistas.map(\.rawValue), ["Clientes", "Ventas"])
+        XCTAssertEqual(OperativoRules.Area.comercial.vistas.map(\.rawValue), ["Clientes", "Ventas", "Prospectos"])
         for v in OperativoRules.Vista.allCases {
             XCTAssertEqual(OperativoRules.Area.allCases.filter { $0.vistas.contains(v) }.count, 1)
         }

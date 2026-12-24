@@ -2,6 +2,9 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 02:26 México (24-12 08:26 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Supervisión, Ventas y ruta del trayecto en las dos apps.**
+  Supervisión (plan de mañana y cierre del día) entra a Android e iPhone. iPhone gana Ventas (prospectos, embudo, seguimientos), los prospectos de Operativo y la ruta del trayecto con pasos, pasaje y aviso de desvío, que ya tenía Android. Android gana lo que faltaba de Ventas: seguimientos de hoy, agendar, anotar qué dijo la persona, corregir monto, fecha o nombre, y las ganadas del mes; pasa de tarjetas a lista y ficha, igual que iPhone. En Android, Ventas, los prospectos de Operativo y Supervisión ya no se encolan sin señal. Web: el buscador de cliente de Supervisión ya no guarda el id del padrón de ventas como si fuera de Servicios.
+  Web: hecho. API: no cambia. Android e iOS: hecho, compila en CI. Falta: capturas por perfil y visto bueno de Adam antes de tiendas.
 - **24-12 01:15 México / 07:15 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). Capturas de iPad 13" para App Store y suite de iOS en verde. Nada publicado.**
   - `ios-screenshots.yml` acepta la clase `13` (iPad Pro 13", 2064x2752): 8 láminas en `docs/store/ios-screenshots/ipad-13`, vistas a ojo. `asc_publicar.py` las sube con `accion=capturas` si existen; esa subida NO se ha probado contra Apple.
   - El recorrido reconoce la barra superior del iPad (`escritorio-logo`, `escritorio-chat`, `escritorio-buscar`): en 13" no hay pestañas.

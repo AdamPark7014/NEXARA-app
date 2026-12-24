@@ -85,6 +85,10 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     case control = "erp-control"
     /// Documentos (`/erp/documentos`, reestructura 12.3): cartas, oficios, informes y constancias con su PDF.
     case documentos = "erp-documentos"
+    /// Ventas (`/erp/ventas`, 9.1 y 9.2): prospectos y embudo. La API lo suma al menú de quien vende.
+    case ventas = "erp-ventas"
+    /// Supervisión (`/erp/supervision`): el plan de mañana y el cierre del día.
+    case supervision
 
     var id: String { rawValue }
 
@@ -106,6 +110,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .usuarios: return "Usuarios"
         case .control: return "Centro de control"
         case .documentos: return "Documentos"
+        case .ventas: return "Ventas"
+        case .supervision: return "Supervisión"
         }
     }
 
@@ -129,6 +135,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .usuarios: return "person.crop.circle.badge.checkmark"    // ManageAccounts
         case .control: return "slider.horizontal.3"                    // Tune
         case .documentos: return "doc.richtext.fill"                   // Description
+        case .ventas: return "target"                                  // TrendingUp
+        case .supervision: return "calendar.badge.checkmark"           // EventAvailable
         }
     }
 
@@ -151,6 +159,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .usuarios: return "/erp/users"
         case .control: return "/erp/control"
         case .documentos: return "/erp/documentos"
+        case .ventas: return "/erp/ventas"
+        case .supervision: return "/erp/supervision"
         }
     }
 
@@ -173,6 +183,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .usuarios: return "Quién tiene cuenta, su puesto y su último acceso."
         case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
         case .documentos: return "Cartas, oficios, informes y constancias con su PDF."
+        case .ventas: return "Tus prospectos y lo que estás por cerrar."
+        case .supervision: return "El plan de mañana y el cierre del día."
         }
     }
 
@@ -208,7 +220,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
-        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios, .operativo, .documentos:
+        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios, .operativo, .documentos,
+             .ventas, .supervision:
             return summary
         }
     }
@@ -243,7 +256,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
 
     var group: Group {
         switch self {
-        case .cotizaciones, .proyectos, .servicios, .operativo, .kpisEquipo, .aprobaciones: return .hoy
+        case .cotizaciones, .proyectos, .servicios, .operativo, .ventas, .kpisEquipo, .aprobaciones, .supervision: return .hoy
         case .almacen, .herramientas, .vehiculos, .reuniones: return .recursos
         case .gastos, .pagosEmpleados, .viaticos: return .finanzas
         case .control, .usuarios, .documentos: return .gobierno

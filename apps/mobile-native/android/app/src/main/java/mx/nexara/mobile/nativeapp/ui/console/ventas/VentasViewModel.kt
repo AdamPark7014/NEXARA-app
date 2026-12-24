@@ -13,10 +13,13 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
 import mx.nexara.mobile.nativeapp.data.api.EmbudoDto
 import mx.nexara.mobile.nativeapp.data.api.NuevoProspectoBody
+import mx.nexara.mobile.nativeapp.data.api.NuevoSeguimientoBody
+import mx.nexara.mobile.nativeapp.data.api.OportunidadDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoMandadoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectosDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenVentasDto
+import mx.nexara.mobile.nativeapp.data.api.SeguimientoPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.VentasRepository
 
@@ -34,9 +37,9 @@ data class VentasUiState(
     val error: String? = null,
     /** Lo que salió bien o mal tras un toque: se muestra una vez y se borra. */
     val aviso: String? = null,
-    /** El prospecto u oportunidad que está guardando un cambio: sus botones esperan (doble toque). */
-    val ocupado: Long? = null,
-    /** Una hoja (alta, convertir, motivo, mandar) guardando. */
+    /** Lo de hoy y lo atrasado: a quién llamar, escribir o visitar. */
+    val pendientes: List<SeguimientoPendienteDto> = emptyList(),
+    /** La hoja abierta está guardando: un cambio a la vez (doble toque). */
     val guardando: Boolean = false,
     val errorHoja: String? = null,
 ) {
@@ -84,6 +87,7 @@ class VentasViewModel(app: Application) : AndroidViewModel(app) {
     fun cambiarVista(v: VentasRules.Vista) {
         if (v == _state.value.vista) return
         _state.update { it.copy(vista = v, prospectos = null, embudo = null, error = null) }
+        cargarPendientes()
         cargar(refresco = false)
     }
 
@@ -107,6 +111,15 @@ class VentasViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // Las cifras son de adorno: si fallan, la lista dice qué pasó.
             runCatching { repo.resumen() }.getOrNull()?.let { r -> _state.update { it.copy(resumen = r) } }
+        }
+        cargarPendientes()
+    }
+
+    private fun cargarPendientes() {
+        val alcance = VentasRules.vistaDelEmbudo(_state.value.vista)
+        viewModelScope.launch {
+            val filas = runCatching { repo.seguimientos(alcance.api) }.getOrNull() ?: return@launch
+            _state.update { if (VentasRules.vistaDelEmbudo(it.vista) == alcance) it.copy(pendientes = filas) else it }
         }
     }
 
@@ -135,34 +148,37 @@ class VentasViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Un cambio de un toque sobre un prospecto u oportunidad. Si alguien se adelantó, la lista se recarga y lo dice. */
-    private fun unToque(id: Long, listo: String, onOk: () -> Unit = {}, hacer: suspend () -> Unit) {
-        if (_state.value.ocupado != null) return
-        _state.update { it.copy(ocupado = id) }
-        viewModelScope.launch {
-            try {
-                hacer()
-                _state.update { it.copy(ocupado = null, aviso = listo) }
-                onOk()
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
-                _state.update { it.copy(ocupado = null, aviso = e.toUserMessage("No se pudo guardar")) }
-            }
-            refrescar()
+    /** Lo tomado pasa a «Míos»: ahí sigue el trabajo. */
+    fun tomar(p: ProspectoDto, onListo: () -> Unit) = enHoja("No se pudo tomar", { "${VentasRules.quienEs(p)} queda a tu nombre." }, {
+        _state.update { it.copy(vista = VentasRules.Vista.MIOS, prospectos = null) }
+        onListo()
+    }) { repo.tomar(p.id) }
+
+    fun reabrir(p: ProspectoDto, onListo: () -> Unit) =
+        enHoja("No se pudo reabrir", { "Prospecto reabierto." }, { onListo() }) { repo.cambiarProspecto(p.id, "reabrir") }
+
+    fun moverOportunidad(o: OportunidadDto, etapa: String, onListo: () -> Unit) = enHoja(
+        "No se pudo mover",
+        { if (etapa == "WON") "Ganada: ${o.titulo.orEmpty()}." else "Movida a «${VentasRules.etiquetaEtapa(etapa)}»." },
+        { onListo() },
+    ) { repo.moverOportunidad(o.id, etapa) }
+
+    fun corregirOportunidad(id: Long, titulo: String, valor: String, cierre: String, onListo: () -> Unit) {
+        VentasRules.faltaEnOportunidad(titulo, valor)?.let { f -> _state.update { it.copy(errorHoja = f) }; return }
+        val monto = VentasRules.monto(valor) ?: 0.0
+        enHoja("No se pudo guardar el cambio", { "Oportunidad corregida." }, { onListo() }) {
+            repo.corregirOportunidad(id, titulo, monto, cierre)
         }
     }
 
-    /** Lo tomado pasa a «Míos»: ahí sigue el trabajo. */
-    fun tomar(p: ProspectoDto) = unToque(p.id, "${VentasRules.quienEs(p)} queda a tu nombre.", onOk = {
-        _state.update { it.copy(vista = VentasRules.Vista.MIOS, prospectos = null) }
-    }) { repo.tomar(p.id) }
+    fun agendar(s: NuevoSeguimientoBody, onListo: () -> Unit) =
+        enHoja("No se pudo agendar", { "Seguimiento agendado." }, { onListo() }) { repo.agendar(s) }
 
-    fun reabrir(p: ProspectoDto) = unToque(p.id, "Prospecto reabierto.") { repo.cambiarProspecto(p.id, "reabrir") }
-
-    fun moverOportunidad(id: Long, titulo: String?, etapa: String) =
-        unToque(id, if (etapa == "WON") "Ganada: ${titulo.orEmpty()}." else "Movida a «${VentasRules.etiquetaEtapa(etapa)}».") {
-            repo.moverOportunidad(id, etapa)
-        }
+    fun seguimientoHecho(id: Long, resultado: String, siguiente: NuevoSeguimientoBody?, onListo: () -> Unit) = enHoja(
+        "No se pudo guardar",
+        { if (siguiente == null) "Seguimiento hecho." else "Seguimiento hecho. El siguiente quedó agendado." },
+        { onListo() },
+    ) { repo.seguimientoHecho(id, resultado, siguiente) }
 
     /** Las hojas: un toque a la vez, el error se queda en la hoja y al terminar se cierra y se recarga. */
     private fun enHoja(predeterminado: String, listo: (Any?) -> String, onListo: (Any?) -> Unit, hacer: suspend () -> Any?) {
@@ -177,6 +193,8 @@ class VentasViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 _state.update { it.copy(guardando = false, errorHoja = e.toUserMessage(predeterminado)) }
+                // Si alguien se adelantó, la lista ya lo dice.
+                refrescar()
             }
         }
     }
