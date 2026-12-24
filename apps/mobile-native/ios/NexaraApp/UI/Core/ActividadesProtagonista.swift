@@ -42,9 +42,14 @@ struct ActividadesOrdenMenu: View {
     let index: Int
     let total: Int
     let onMove: (Int, Int) -> Void
+    /// Lo que va antes del orden: «Cómo llegar» en la tarjeta de «Ahora», para que quepa en un solo renglón.
+    var onComoLlegar: (() -> Void)? = nil
 
     var body: some View {
         Menu {
+            if let onComoLlegar {
+                Button(action: onComoLlegar) { Label("Cómo llegar", systemImage: "location") }
+            }
             if index > 1 {
                 Button { onMove(index, 0) } label: { Label("Hacerla primera", systemImage: "arrow.up.to.line") }
             }
@@ -61,7 +66,7 @@ struct ActividadesOrdenMenu: View {
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("Cambiar el orden de esta actividad")
+        .accessibilityLabel(onComoLlegar == nil ? "Cambiar el orden de esta actividad" : "Cómo llegar y cambiar el orden")
         .accessibilityIdentifier("actividad-ordenar")
     }
 }
@@ -177,12 +182,6 @@ private struct ActividadesProtagonistaContenido: View {
             encabezado
             evidencia
             botones
-            if let motivo = motivoNoTerminar {
-                Text(motivo)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if let error = iniciarError ?? pausaError {
                 Text(error)
                     .font(NxV2Type.secundario)
@@ -202,12 +201,6 @@ private struct ActividadesProtagonistaContenido: View {
         } message: {
             Text("Tu reloj se detiene; la reanudas desde la actividad o al subir evidencia.")
         }
-    }
-
-    /// Solo la ya empezada con pasos por hacer: «Faltan 3 de 4 pasos: fotos en sitio, formulario y foto de salida.»
-    private var motivoNoTerminar: String? {
-        guard ActividadesUx.terminarAparte(item) else { return nil }
-        return ActividadesUx.motivoNoTerminar(item)
     }
 
     // MARK: Cabecera: icono, estado, título (toda la fila abre la actividad)
@@ -252,11 +245,16 @@ private struct ActividadesProtagonistaContenido: View {
             .accessibilityAddTraits(.isButton)
             // El mismo identificador que las filas: las pruebas de interfaz abren «la primera actividad» con él.
             .accessibilityIdentifier("actividad-detalle")
-            VStack(spacing: 0) {
-                if mostrarOrden {
-                    ActividadesOrdenMenu(index: posicion - 1, total: total, onMove: onMove)
-                }
-                if let lugar { comoLlegar(lugar) }
+            // Un solo botón a la derecha: con menú de orden, «Cómo llegar» va adentro. Dos apilados dejaban un hueco en la tarjeta.
+            if mostrarOrden {
+                ActividadesOrdenMenu(
+                    index: posicion - 1,
+                    total: total,
+                    onMove: onMove,
+                    onComoLlegar: urlMapa.map { url in { openURL(url) } }
+                )
+            } else if let lugar {
+                comoLlegar(lugar)
             }
         }
     }

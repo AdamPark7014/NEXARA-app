@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Checkbox
+import mx.nexara.mobile.nativeapp.ui.console.activities.BotonPausar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
@@ -83,7 +84,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -305,7 +305,7 @@ internal fun AhoraTarjeta(
                 )
             }
             val pausar: @Composable (Modifier) -> Unit = { m ->
-                NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, contentColor = c.fg, modifier = m)
+                BotonPausar(onClick = onPausar, modifier = m)
             }
             // La principal y «Pausar» en la misma fila, a la altura del pulgar; con letra grande o acostado se apilan para que no se corten.
             if (!pausable) {

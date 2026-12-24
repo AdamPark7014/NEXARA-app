@@ -150,13 +150,13 @@ fun TuLugarTarjeta(
     }
 }
 
-/** «Semana | Mes»: dos píldoras, la elegida con el verde de marca. Zona táctil de 48 dp aunque se vean de 32. */
+/** «Semana | Mes»: dos píldoras, la elegida en tinta como todos los filtros. Zona táctil de 48 dp aunque se vean de 32. */
 @Composable
 private fun SelectorPeriodo(periodo: String, onPeriodo: (String) -> Unit) {
     val c = NxTheme.colors
     Row(
-        Modifier.height(36.dp).clip(NxShapes.Pill).background(c.sunken).padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.height(36.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(MiLugarRules.SEMANA to "Semana", MiLugarRules.MES to "Mes").forEach { (clave, texto) ->
@@ -169,14 +169,15 @@ private fun SelectorPeriodo(periodo: String, onPeriodo: (String) -> Unit) {
                     .clickable(role = Role.RadioButton, enabled = !activo) { onPeriodo(clave) }
                     .padding(vertical = 8.dp)
                     .clip(NxShapes.Pill)
-                    .background(if (activo) c.brand else androidx.compose.ui.graphics.Color.Transparent)
-                    .padding(horizontal = 10.dp),
+                    .background(if (activo) c.fg else c.card)
+                    .border(1.dp, if (activo) c.fg else c.border, NxShapes.Pill)
+                    .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     texto,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (activo) androidx.compose.ui.graphics.Color.White else c.fg2,
+                    color = if (activo) c.surface else c.fg2,
                     maxLines = 1,
                 )
             }

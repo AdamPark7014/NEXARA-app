@@ -111,7 +111,7 @@ internal fun ActividadesBuscador(
         NxSearchField(
             value = consulta,
             onValueChange = onConsulta,
-            placeholder = "Buscar por actividad, cliente o folio",
+            placeholder = "Actividad, cliente o folio",
             modifier = Modifier.weight(1f),
         )
         if (conFiltros) {
@@ -328,7 +328,8 @@ internal fun ProtagonistaActividad(
     direccion: String? = null,
     posicion: NxPuntoMapa? = null,
     destacada: Boolean = false,
-    control: (@Composable () -> Unit)? = null,
+    /** El menú de orden; recibe «Cómo llegar» para llevarlo adentro y que la tarjeta tenga un solo botón a la derecha. */
+    control: (@Composable (onComoLlegar: (() -> Unit)?) -> Unit)? = null,
     /** Tras pausar desde la tarjeta: la lista vuelve a cargar. */
     onPausado: () -> Unit = {},
 ) {
@@ -386,12 +387,12 @@ internal fun ProtagonistaActividad(
                         }
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    control?.invoke()
-                    if (destino != null) {
-                        IconButton(onClick = { comoLlegar(context, destino, lugar) }) {
-                            Icon(Icons.Filled.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
-                        }
+                val llegar: (() -> Unit)? = destino?.let { { comoLlegar(context, it, lugar) } }
+                if (control != null) {
+                    control(llegar)
+                } else if (llegar != null) {
+                    IconButton(onClick = llegar) {
+                        Icon(Icons.Filled.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
                     }
                 }
             }
@@ -423,9 +424,6 @@ internal fun ProtagonistaActividad(
                     BotonPausar(onClick = { pidiendoPausa = true })
                 }
             }
-            InicioRules.motivoNoTerminar(a)?.takeIf { InicioRules.terminarAparte(a) }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2)
-            }
             iniciarError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.dangerText) }
         }
     }
@@ -443,10 +441,10 @@ internal fun ProtagonistaActividad(
 
 /** «Pausar» hundido y con filo, del mismo alto que la acción verde: está a la mano sin competirle (igual que iOS). */
 @Composable
-private fun BotonPausar(onClick: () -> Unit) {
+internal fun BotonPausar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = NxTheme.colors
     Row(
-        Modifier
+        modifier
             .heightIn(min = NxProfundidad.BotonAlto)
             .clip(NxShapes.Boton)
             .background(c.sunken)
@@ -454,7 +452,7 @@ private fun BotonPausar(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         Icon(Icons.Outlined.Pause, contentDescription = null, tint = c.fg, modifier = Modifier.size(18.dp))
         Text("Pausar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)

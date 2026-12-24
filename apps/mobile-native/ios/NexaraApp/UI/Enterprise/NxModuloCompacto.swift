@@ -212,6 +212,15 @@ extension View {
     }
 }
 
+extension View {
+    /// En las pantallas sin barra superior (Inicio): lo que se desplaza se esconde al llegar a la hora, en vez de encimarse.
+    func nxTapaLaHora() -> some View {
+        overlay(alignment: .top) {
+            NxFondoDeCabecera().frame(height: 0)
+        }
+    }
+}
+
 /// Fondo de lo que va fijo arriba: tapa la lista que pasa por debajo y pinta el mismo trozo de luz que tiene la pantalla en ese
 /// lugar, así la cabecera y el contenido se ven de una pieza (con el color liso quedaba una raya).
 struct NxFondoDeCabecera: View {

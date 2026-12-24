@@ -990,13 +990,14 @@ internal fun OpenActivityCard(
             posicion = posicion,
             destacada = highlighted,
             onPausado = onPausado,
-            control = if (canReorder && total > 1) ({
+            control = if (canReorder && total > 1) ({ llegar ->
                 ControlDeOrden(
                     lugar = index + 1,
                     total = total,
                     onSubir = if (index > 0) ({ onMove(index, index - 1) }) else null,
                     onBajar = if (index < total - 1) ({ onMove(index, index + 1) }) else null,
                     onPrimero = if (index > 1) ({ onMove(index, 0) }) else null,
+                    onComoLlegar = llegar,
                 )
             }) else null,
         )
@@ -1097,6 +1098,7 @@ internal fun ControlDeOrden(
     onBajar: (() -> Unit)?,
     onPrimero: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onComoLlegar: (() -> Unit)? = null,
 ) {
     var abierto by remember { mutableStateOf(false) }
     val acciones = buildList {
@@ -1127,6 +1129,7 @@ internal fun ControlDeOrden(
                 color = NxColors.Muted,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            if (onComoLlegar != null) OpcionDeOrden(Icons.Outlined.Navigation, "Cómo llegar", onComoLlegar) { abierto = false }
             OpcionDeOrden(Icons.Outlined.ArrowUpward, if (lugar > 1) "Subir al lugar ${lugar - 1}" else "Subir", onSubir) { abierto = false }
             OpcionDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primera", onPrimero) { abierto = false }
             OpcionDeOrden(Icons.Outlined.ArrowDownward, if (lugar < total) "Bajar al lugar ${lugar + 1}" else "Bajar", onBajar) { abierto = false }

@@ -23,8 +23,9 @@ struct LigarDesdeElEquipo: View {
                         .lineLimit(1)
                     if cargando { ProgressView().controlSize(.small) }
                 }
-                .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
-                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+                // Se ve pegado a su renglón; el toque sigue llegando a 44 pt.
+                .contentShape(Rectangle().inset(by: -9))
             }
             .buttonStyle(.plain)
             .disabled(cargando)
@@ -34,6 +35,7 @@ struct LigarDesdeElEquipo: View {
         }
         // Alineado con el nombre: margen (14), foto (36) y el hueco entre ambos (12).
         .padding(.leading, 62)
+        .padding(.bottom, 10)
         .padding(.trailing, NxSpacing.screenH)
         .sheet(isPresented: Binding(get: { opciones != nil }, set: { if !$0 { opciones = nil } })) {
             if let opciones {

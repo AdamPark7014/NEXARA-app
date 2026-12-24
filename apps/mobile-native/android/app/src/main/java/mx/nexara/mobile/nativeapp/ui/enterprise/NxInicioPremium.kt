@@ -89,7 +89,14 @@ object NxProfundidad {
     const val AlfaMarcaOscuro = 0.20f
     const val AlfaCieloOscuro = 0.16f
 
-    // ── Vidrio ──
+    /** En las pantallas sin barra superior (Inicio): lo que se desplaza se esconde al llegar a la hora, en vez de encimarse. */
+@Composable
+fun NxTapaLaHora(modifier: Modifier = Modifier) {
+    val alto = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    Box(modifier.fillMaxWidth().nxLuzDeFondo(alto).statusBarsPadding())
+}
+
+// ── Vidrio ──
     const val AlfaVidrioClaro = 0.89f
     const val AlfaVidrioOscuro = 0.62f
 
@@ -163,7 +170,7 @@ fun nxColorDeFondo(): Color = if (nxSobreFondoDeLaApp()) Color.Transparent else 
 fun Modifier.nxFondoDePantalla(): Modifier = if (nxSobreFondoDeLaApp()) this else this.background(NxTheme.colors.surface)
 
 @Composable
-internal fun Modifier.nxLuzDeFondo(): Modifier {
+internal fun Modifier.nxLuzDeFondo(altoDePantalla: androidx.compose.ui.unit.Dp? = null): Modifier {
     val c = NxTheme.colors
     val base = c.surface
     val marca = (if (c.isDark) NxProfundidad.MarcaOscuro else NxProfundidad.MarcaClaro)
@@ -173,18 +180,19 @@ internal fun Modifier.nxLuzDeFondo(): Modifier {
     return this.drawBehind {
         drawRect(base)
         val ancho = size.width
+        val alto = altoDePantalla?.toPx() ?: size.height
         // El mismo tono con alfa 0 al final: pasar por «transparente negro» deja un halo gris en el borde de la luz.
         drawRect(
             Brush.radialGradient(
                 colors = listOf(marca, marca.copy(alpha = 0f)),
-                center = Offset(ancho, -size.height * 0.03f),
+                center = Offset(ancho, -alto * 0.03f),
                 radius = ancho * 1.05f,
             ),
         )
         drawRect(
             Brush.radialGradient(
                 colors = listOf(cielo, cielo.copy(alpha = 0f)),
-                center = Offset(-ancho * 0.08f, size.height * 0.02f),
+                center = Offset(-ancho * 0.08f, alto * 0.02f),
                 radius = ancho * 0.9f,
             ),
         )

@@ -131,7 +131,7 @@ fun NxBotonDeFila(
     titulo: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    lleno: Boolean = true,
+    lleno: Boolean = false,
     habilitado: Boolean = true,
 ) {
     val c = NxTheme.colors

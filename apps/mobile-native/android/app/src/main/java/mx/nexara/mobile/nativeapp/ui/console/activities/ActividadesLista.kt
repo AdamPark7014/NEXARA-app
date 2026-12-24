@@ -110,7 +110,8 @@ internal fun ActividadesAsignarBoton(onFormatos: (() -> Unit)?, onIa: (() -> Uni
             else -> onIa?.invoke()
         }
     }
-    Box {
+    // El mismo margen derecho que el contenido (la barra ya pone 4).
+    Box(Modifier.padding(end = 12.dp)) {
         Row(
             Modifier
                 .height(36.dp)

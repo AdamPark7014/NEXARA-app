@@ -146,6 +146,7 @@ struct InicioView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.xl)
         }
+        .nxTapaLaHora()
         // Aviso de demostración: ocupa su propio lugar sobre la barra inferior y la lista se detiene encima.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if conAvisoDemo && DemoMode.isActive && !DemoMode.sinBanner {
