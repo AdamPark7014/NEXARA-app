@@ -122,7 +122,7 @@ interface ReunionesApi {
 /** De qué es la reunión (10.2, 18-12-2026): PROYECTO · SERVICIO · COMERCIAL · INTERNA, con su etiqueta lista. */
 data class DeQueEsDto(val destino: String? = null, val id: Long? = null, val nombre: String? = null, val etiqueta: String? = null)
 
-data class PersonaBreveDto(val id: Long? = null, val nombre: String? = null, val email: String? = null, val avatarUrl: String? = null)
+data class PersonaBreveDto(val id: Long? = null, val nombre: String? = null, val email: String? = null, val avatarUrl: String? = null, val puesto: String? = null)
 
 /** Una fila de reunión. Lo de la minuta, el medio y las personas llega desde el 24-12-2026. */
 data class ReunionDto(

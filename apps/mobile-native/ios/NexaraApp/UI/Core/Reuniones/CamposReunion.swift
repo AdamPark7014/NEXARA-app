@@ -107,6 +107,7 @@ struct HojaPersonas: View {
     var body: some View {
         NxSheet(
             title: titulo,
+            cancelLabel: varias ? "Cancelar" : "Cerrar",
             actionLabel: varias ? etiqueta(marcadas.count) : nil,
             actionEnabled: !marcadas.isEmpty || motivoSinNadie == nil,
             actionLoading: guardando,
