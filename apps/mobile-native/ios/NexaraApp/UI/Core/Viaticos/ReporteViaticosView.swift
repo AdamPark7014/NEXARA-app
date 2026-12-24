@@ -132,11 +132,10 @@ struct ReporteViaticosView: View {
 
     private var periodo: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
-            Picker("Periodo", selection: $porFechas) {
-                Text("Por mes").tag(false)
-                Text("Por fechas").tag(true)
-            }
-            .pickerStyle(.segmented)
+            NxFormChips(
+                opciones: [NxOpcion(id: false, titulo: "Por mes"), NxOpcion(id: true, titulo: "Por fechas")],
+                seleccion: porFechas
+            ) { porFechas = $0 }
             if porFechas {
                 DatePicker("Desde", selection: $desde, in: ...hasta, displayedComponents: .date)
                 DatePicker("Hasta", selection: $hasta, in: desde..., displayedComponents: .date)

@@ -123,51 +123,55 @@ struct SeccionDestinoGasto: View {
 
     @State private var eligiendo = false
 
+    /// Si lo elegido se liga a un proyecto o a un cliente concreto.
+    private var llevaLiga: Bool {
+        guard let destino else { return false }
+        return destino != .operativo || operativoConClienteFinal
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
-            NxFormGroup(header: titulo) {
-                Picker(titulo, selection: Binding(
-                    get: { destino },
-                    set: { nuevo in
-                        if nuevo != destino { eleccion = nil }
-                        destino = nuevo
-                    }
-                )) {
-                    ForEach(DestinoGasto.allCases) { d in
-                        Text(d == .operativo && operativoConClienteFinal ? "Cliente final" : d.etiqueta).tag(Optional(d))
-                    }
-                }
-                .pickerStyle(.segmented)
-                .disabled(!habilitado)
-                .padding(NxSpacing.s)
-                .accessibilityIdentifier("viatico-destino")
+            NxFormChips(
+                header: titulo,
+                opciones: DestinoGasto.allCases.map { d in
+                    NxOpcion(id: d, titulo: d == .operativo && operativoConClienteFinal ? "Cliente final" : d.etiqueta)
+                },
+                seleccion: destino,
+                habilitado: habilitado
+            ) { nuevo in
+                if nuevo != destino { eleccion = nil }
+                destino = nuevo
+            }
+            .accessibilityIdentifier("viatico-destino")
 
-                if let destino, destino != .operativo || operativoConClienteFinal {
-                    NxInsetDivider()
-                    NxFormRow(
-                        destino == .proyecto ? "Proyecto" : destino == .servicio ? "Cliente de servicio" : "Cliente final",
-                        detalle: eleccion?.nombre ?? "Elegir",
-                        onClick: { eligiendo = true }
-                    ) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
+            if llevaLiga || conForaneo {
+                NxFormGroup {
+                    if llevaLiga {
+                        NxFormRow(
+                            destino == .proyecto ? "Proyecto" : destino == .servicio ? "Cliente de servicio" : "Cliente final",
+                            detalle: eleccion?.nombre ?? "Elegir",
+                            onClick: { eligiendo = true }
+                        ) {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(NxColors.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .disabled(!habilitado)
                     }
-                    .disabled(!habilitado)
-                }
-                if conForaneo {
-                NxInsetDivider()
-                Toggle(isOn: $foraneo) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Fuera de la ciudad").font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
-                        Text("Abre hospedaje y casetas.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                    if llevaLiga && conForaneo { NxInsetDivider() }
+                    if conForaneo {
+                        Toggle(isOn: $foraneo) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Fuera de la ciudad").font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
+                                Text("Abre hospedaje y casetas.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                            }
+                        }
+                        .tint(NxColors.brand)
+                        .disabled(!habilitado)
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .padding(.vertical, 8)
                     }
-                }
-                .tint(NxColors.brand)
-                .disabled(!habilitado)
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 8)
                 }
             }
         }

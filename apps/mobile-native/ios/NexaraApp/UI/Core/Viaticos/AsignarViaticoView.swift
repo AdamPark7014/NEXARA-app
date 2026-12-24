@@ -53,14 +53,21 @@ struct AsignarViaticoView: View {
     var body: some View {
         NxSheet(
             title: "Asignar viático",
-            actionLabel: "Asignar",
-            actionEnabled: genteLista && falta == nil && !enviando,
+            actionLabel: genteLista ? "Asignar" : (elegidas.count > 1 ? "Seguir con \(elegidas.count) personas" : elegidas.count == 1 ? "Seguir con 1 persona" : "Seguir"),
+            actionEnabled: genteLista ? falta == nil && !enviando : !elegidas.isEmpty,
             actionLoading: enviando,
-            disabledReason: falta,
+            disabledReason: genteLista ? falta : "Elige a quién",
             size: .alta,
             dismissDisabled: enviando,
             onCancel: { dismiss() },
-            onAction: { asignar() }
+            onAction: {
+                if genteLista {
+                    asignar()
+                } else {
+                    genteLista = true
+                    consulta = ""
+                }
+            }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 quien
@@ -79,13 +86,12 @@ struct AsignarViaticoView: View {
                         CampoDelineado(etiqueta: "Para qué (opcional)", texto: $motivo, error: nil, multilinea: true, minLineas: 2, habilitado: !enviando)
                     }
 
-                    NxFormGroup(header: "¿En qué?") {
-                        NxChoiceList(
-                            opciones: rubros.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
-                            seleccion: categoria,
-                            habilitado: !enviando
-                        ) { categoriaElegida = $0 }
-                    }
+                    NxFormChips(
+                        header: "¿En qué?",
+                        opciones: rubros.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                        seleccion: categoria,
+                        habilitado: !enviando
+                    ) { categoriaElegida = $0 }
 
                     NxTextButton(masDatos ? "Ocultar más datos" : "Más datos: periodo, actividades y vehículo") { masDatos.toggle() }
                     if masDatos { opcionales }
@@ -139,12 +145,6 @@ struct AsignarViaticoView: View {
         } else {
             VStack(alignment: .leading, spacing: NxSpacing.s) {
                 NxSearchField(text: $consulta, placeholder: "Buscar persona")
-                if !elegidas.isEmpty {
-                    NxPrimaryButton(elegidas.count == 1 ? "Seguir con 1 persona" : "Seguir con \(elegidas.count) personas") {
-                        genteLista = true
-                        consulta = ""
-                    }
-                }
                 NxFormGroup(header: "¿A quién?") {
                     let coinciden = AsignarViaticoRules.filtrar(personas, consulta: consulta)
                     if cargandoPersonas {

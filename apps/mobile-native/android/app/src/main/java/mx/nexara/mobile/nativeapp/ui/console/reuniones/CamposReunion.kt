@@ -56,7 +56,7 @@ private val ES_MX: Locale = Locale.forLanguageTag("es-MX")
 
 /** «jue 11 dic 2026» para el campo; vacío si no hay día. */
 internal fun diaLegible(fecha: String): String =
-    runCatching { LocalDate.parse(fecha.trim()).format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", ES_MX)).replace(".", "") }.getOrDefault("")
+    runCatching { LocalDate.parse(fecha.trim()).format(DateTimeFormatter.ofPattern("d MMM yyyy", ES_MX)).replace(".", "") }.getOrDefault("")
 
 /** Campo de solo lectura que abre el calendario del sistema. El día se guarda como AAAA-MM-DD. */
 @OptIn(ExperimentalMaterial3Api::class)

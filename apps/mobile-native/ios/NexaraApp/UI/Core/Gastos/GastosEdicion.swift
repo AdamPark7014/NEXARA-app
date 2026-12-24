@@ -182,21 +182,21 @@ struct HojaEditarGasto: View {
                     )
                 }
 
-                NxFormGroup(header: "Categoría") {
-                    NxChoiceList(
-                        opciones: GastosRules.categorias.map { NxOpcion(id: $0, titulo: $0) },
-                        seleccion: categoria,
-                        habilitado: !enviando
-                    ) { categoria = $0 }
-                }
+                NxFormChips(
+                    header: "Categoría",
+                    opciones: GastosRules.categorias.map { NxOpcion(id: $0, titulo: $0) },
+                    seleccion: categoria,
+                    habilitado: !enviando
+                ) { categoria = $0 }
 
-                NxFormGroup(header: "¿Cuándo?") {
-                    NxChoiceList(
-                        opciones: dias.map { NxOpcion(id: $0.id, titulo: $0.etiqueta) },
-                        seleccion: diaElegido,
-                        habilitado: !enviando
-                    ) { diaElegido = $0 }
-                    NxInsetDivider()
+                NxFormChips(
+                    header: "¿Cuándo?",
+                    opciones: dias.map { NxOpcion(id: $0.id, titulo: $0.etiqueta) },
+                    seleccion: diaElegido,
+                    habilitado: !enviando
+                ) { diaElegido = $0 }
+
+                NxFormGroup {
                     NxFormRow("Otra fecha", trailing: {
                         DatePicker("Otra fecha", selection: otraFecha, in: ...NxClock.now, displayedComponents: .date)
                             .labelsHidden()

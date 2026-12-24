@@ -159,13 +159,12 @@ struct HojaEditarViatico: View {
                     )
                 }
 
-                NxFormGroup(header: "¿En qué?") {
-                    NxChoiceList(
-                        opciones: Viatico.categorias.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
-                        seleccion: categoria,
-                        habilitado: !enviando
-                    ) { categoria = $0 }
-                }
+                NxFormChips(
+                    header: "¿En qué?",
+                    opciones: Viatico.categorias.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                    seleccion: categoria,
+                    habilitado: !enviando
+                ) { categoria = $0 }
 
                 GrupoDeFotoViatico(
                     titulo: "Foto del ticket",

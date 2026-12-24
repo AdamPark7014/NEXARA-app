@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +47,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -135,65 +133,49 @@ internal fun HojaEntregarHerramienta(
      */
     codigoObligatorio: Boolean = pideCodigo,
 ) {
-    val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var codigo by remember { mutableStateOf("") }
     var fotos by remember { mutableStateOf<List<GeoPhoto>>(emptyList()) }
     var camara by remember { mutableStateOf(false) }
 
     val falta = EvidenciaPrestamoRules.faltaParaEntregar(pideCodigo && codigoObligatorio, codigo, fotos.size)
 
-    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Entregar herramienta",
+        fraccionDeAlto = 0.92f,
+        etiquetaAccion = "Entregar",
+        accionHabilitada = falta == null && !enviando,
+        accionCargando = enviando,
+        motivoDeshabilitada = falta,
+        onAccion = { if (falta == null) onEntregar(codigo.trim().takeIf { pideCodigo }, fotos) },
+    ) {
+        Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
+        Text("Se la lleva $persona.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+        if (codigoVencido) {
             Text(
-                "Entregar herramienta",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
+                "El código de recolección ya venció: genera otro en Préstamos.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.DangerText,
             )
-            Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
-            Text("Se la lleva $persona.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-            if (codigoVencido) {
-                Text(
-                    "El código de recolección ya venció: genera otro en Préstamos.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NxColors.DangerText,
-                )
-            }
-            if (pideCodigo) {
-                NxFormTextField(
-                    value = codigo,
-                    onValueChange = { codigo = it.take(12) },
-                    label = "Código que enseña quien la recoge",
-                    imeAction = ImeAction.Done,
-                )
-            }
-            FotosDeEvidencia(
-                titulo = "Cómo sale",
-                hint = "La herramienta completa y, si ya trae golpes o desgaste, un acercamiento.",
-                fotos = fotos,
-                maximo = EvidenciaPrestamoRules.MAX_FOTOS,
-                enabled = !enviando,
-                onTomar = { camara = true },
-                onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
-            )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
-            BotonDeHoja(
-                texto = "Entregar",
-                enviando = enviando,
-                habilitado = falta == null,
-                onClick = { if (falta == null) onEntregar(codigo.trim().takeIf { pideCodigo }, fotos) },
-            )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
-            TextButton(
-                onClick = onCerrar,
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) { Text("Cancelar") }
         }
+        if (pideCodigo) {
+            NxFormTextField(
+                value = codigo,
+                onValueChange = { codigo = it.take(12) },
+                label = "Código que enseña quien la recoge",
+                imeAction = ImeAction.Done,
+            )
+        }
+        FotosDeEvidencia(
+            titulo = "Cómo sale",
+            hint = "La herramienta completa y, si ya trae golpes o desgaste, un acercamiento.",
+            fotos = fotos,
+            maximo = EvidenciaPrestamoRules.MAX_FOTOS,
+            enabled = !enviando,
+            onTomar = { camara = true },
+            onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
+        )
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 
     if (camara) {
@@ -226,7 +208,6 @@ internal fun HojaRecibirHerramienta(
     onRecibir: (condicion: EvidenciaPrestamoRules.Condicion, descripcion: String?, fotos: List<GeoPhoto>) -> Unit,
     onCerrar: () -> Unit,
 ) {
-    val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var condicion by remember { mutableStateOf<EvidenciaPrestamoRules.Condicion?>(null) }
     var descripcion by remember { mutableStateOf("") }
     var fotos by remember { mutableStateOf<List<GeoPhoto>>(emptyList()) }
@@ -234,92 +215,77 @@ internal fun HojaRecibirHerramienta(
 
     val falta = EvidenciaPrestamoRules.faltaParaRecibir(condicion, descripcion, fotos.size)
 
-    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                "Recibir herramienta",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-            )
-            Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
-            Text("La regresa $persona.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-
-            NxDenseSectionHeader(
-                title = "Cómo salió",
-                hint = if (fotosDeSalida.isEmpty()) "Salió sin foto: no hay con qué comparar." else "Compárala con estas fotos.",
-            )
-            MiniaturasProtegidas(urls = fotosDeSalida, descripcion = "Cómo salió")
-
-            NxDenseSectionHeader(title = "¿Cómo volvió?")
-            EvidenciaPrestamoRules.Condicion.entries.forEach { opcion ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = AlturaToque)
-                        .clickable(enabled = !enviando) { condicion = opcion },
-                ) {
-                    RadioButton(selected = condicion == opcion, onClick = { condicion = opcion }, enabled = !enviando)
-                    Column {
-                        Text(
-                            opcion.etiqueta,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = NxColors.Slate,
-                        )
-                        Text(opcion.ayuda, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                    }
-                }
-            }
-
-            if (condicion?.pideFoto != false) {
-                FotosDeEvidencia(
-                    titulo = "Cómo volvió",
-                    hint = "Desde el mismo ángulo que al salir; si hay daño, un acercamiento.",
-                    fotos = fotos,
-                    maximo = EvidenciaPrestamoRules.MAX_FOTOS,
-                    enabled = !enviando,
-                    onTomar = { camara = true },
-                    onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Recibir herramienta",
+        fraccionDeAlto = 0.92f,
+        etiquetaAccion = "Recibir",
+        accionHabilitada = falta == null && !enviando,
+        accionCargando = enviando,
+        motivoDeshabilitada = falta,
+        onAccion = {
+            val elegida = condicion
+            if (falta == null && elegida != null) {
+                onRecibir(
+                    elegida,
+                    descripcion.trim().takeIf { it.isNotEmpty() },
+                    if (elegida.pideFoto) fotos else emptyList(),
                 )
             }
+        },
+    ) {
+        Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
+        Text("La regresa $persona.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
 
-            NxFormTextField(
-                value = descripcion,
-                onValueChange = { descripcion = it.take(500) },
-                label = EvidenciaPrestamoRules.preguntaDescripcion(condicion),
-                singleLine = false,
-                minLines = 2,
-                imeAction = ImeAction.Done,
-            )
+        NxDenseSectionHeader(
+            title = "Cómo salió",
+            hint = if (fotosDeSalida.isEmpty()) "Salió sin foto: no hay con qué comparar." else "Compárala con estas fotos.",
+        )
+        MiniaturasProtegidas(urls = fotosDeSalida, descripcion = "Cómo salió")
 
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
-            BotonDeHoja(
-                texto = "Recibir",
-                enviando = enviando,
-                habilitado = falta == null,
-                onClick = {
-                    val elegida = condicion
-                    if (falta == null && elegida != null) {
-                        onRecibir(
-                            elegida,
-                            descripcion.trim().takeIf { it.isNotEmpty() },
-                            if (elegida.pideFoto) fotos else emptyList(),
-                        )
-                    }
-                },
-            )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
-            TextButton(
-                onClick = onCerrar,
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) { Text("Cancelar") }
+        NxDenseSectionHeader(title = "¿Cómo volvió?")
+        EvidenciaPrestamoRules.Condicion.entries.forEach { opcion ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = AlturaToque)
+                    .clickable(enabled = !enviando) { condicion = opcion },
+            ) {
+                RadioButton(selected = condicion == opcion, onClick = { condicion = opcion }, enabled = !enviando)
+                Column {
+                    Text(
+                        opcion.etiqueta,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = NxColors.Slate,
+                    )
+                    Text(opcion.ayuda, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                }
+            }
         }
+
+        if (condicion?.pideFoto != false) {
+            FotosDeEvidencia(
+                titulo = "Cómo volvió",
+                hint = "Desde el mismo ángulo que al salir; si hay daño, un acercamiento.",
+                fotos = fotos,
+                maximo = EvidenciaPrestamoRules.MAX_FOTOS,
+                enabled = !enviando,
+                onTomar = { camara = true },
+                onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
+            )
+        }
+
+        NxFormTextField(
+            value = descripcion,
+            onValueChange = { descripcion = it.take(500) },
+            label = EvidenciaPrestamoRules.preguntaDescripcion(condicion),
+            singleLine = false,
+            minLines = 2,
+            imeAction = ImeAction.Done,
+        )
+
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
 
     if (camara) {

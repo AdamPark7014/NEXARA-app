@@ -229,10 +229,10 @@ struct NxFormGroup<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let header, !header.isEmpty {
+                // El título de sección de las maquetas, igual que en Android y en el resto de la app.
                 Text(header)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg2)
-                    .padding(.horizontal, 4)
+                    .font(NxV2Type.seccion)
+                    .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
             }
             VStack(spacing: 0) { content }
@@ -262,6 +262,34 @@ struct NxInsetDivider: View {
             .frame(height: 1)
             .padding(.leading, NxSpacing.screenH)
             .accessibilityHidden(true)
+    }
+}
+
+/// Elegir una entre opciones de una o dos palabras (rubro, categoría, día): chips en renglones, como en Android.
+/// Con detalle o textos largos se usa `NxChoiceList`.
+struct NxFormChips<ID: Hashable>: View {
+    var header: String? = nil
+    let opciones: [NxOpcion<ID>]
+    let seleccion: ID?
+    var habilitado: Bool = true
+    let onSelect: (ID) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let header {
+                Text(header)
+                    .font(NxV2Type.seccion)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            CoreFlowLayout(spacing: 8) {
+                ForEach(opciones) { opcion in
+                    NxFilterPill(label: opcion.titulo, selected: opcion.id == seleccion) { onSelect(opcion.id) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(!habilitado)
     }
 }
 
