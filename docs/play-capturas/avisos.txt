@@ -1,6 +1,6 @@
 no encontré «^Luis Fernando»
-    489 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-    124 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    524 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    117 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
      20 direccion	VACIO	GET	/api/chat/asistente/estado
      13 direccion	VACIO	GET	/api/attendance/estado-jornada
       4 tecnico	VACIO	GET	/api/chat/asistente/estado
@@ -9,11 +9,13 @@ no encontré «^Luis Fernando»
       2 direccion	VACIO	GET	/api/me/perfil
       2 direccion	VACIO	GET	/api/gestion-viaticos/bandeja
       2 direccion	VACIO	GET	/api/activities/no-cumplidas/por-reprogramar?dias=14
+      2 direccion	SIN DATOS	GET	/api/procurement/purchase-orders?page=1&limit=50
       1 tecnico	VACIO	GET	/api/me/perfil
       1 tecnico	VACIO	GET	/api/attendance/estado-jornada
       1 tecnico	VACIO	GET	/api/activities/5153/equipos
       1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/88
       1 tecnico	SIN DATOS	GET	/api/correcciones/vehiculo/61
+      1 tecnico	SIN DATOS	GET	/api/activities/5153/cotizacion-abierta
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
       1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
       1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
