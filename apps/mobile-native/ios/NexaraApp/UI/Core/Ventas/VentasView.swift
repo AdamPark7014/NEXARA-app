@@ -8,11 +8,19 @@ struct VentasView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                NxEncabezadoDeModulo(
-                    pastillas: filtros,
-                    consulta: modelo.seccion == .prospectos ? $modelo.buscar : nil,
-                    placeholder: "Nombre, empresa, correo o teléfono"
-                )
+                if modelo.seccion == .prospectos || !deQuien.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        NxEncabezadoDeModulo(
+                            consulta: modelo.seccion == .prospectos ? $modelo.buscar : nil,
+                            placeholder: "Nombre, empresa, correo o teléfono"
+                        )
+                        // Bajo las pestañas, de quién y en qué estado son dos menús: nunca una segunda fila de chips.
+                        HStack(spacing: 16) {
+                            NxFiltroEnMenu(pastillas: deQuien)
+                            NxFiltroEnMenu(pastillas: estados)
+                        }
+                    }
+                }
                 if modelo.cargado, let error = modelo.error {
                     MoreAvisoDesactualizado(mensaje: error, onCerrar: reintentar)
                 }
@@ -60,7 +68,7 @@ struct VentasView: View {
         }
     }
 
-    private var filtros: [PastillaDeConsulta] {
+    private var deQuien: [PastillaDeConsulta] {
         let vistas = VentasReglas.vistas(modelo.seccion, veEquipo: modelo.veEquipo)
         var lista: [PastillaDeConsulta] = []
         if vistas.count > 1 {
@@ -77,12 +85,14 @@ struct VentasView: View {
                 )
             }
         }
-        if modelo.seccion == .prospectos {
-            lista += VentasReglas.Estado.allCases.map { e in
-                PastillaDeConsulta(etiqueta: e.etiqueta, seleccionada: e == modelo.estado, onClick: { modelo.cambiar(estado: e) })
-            }
-        }
         return lista
+    }
+
+    private var estados: [PastillaDeConsulta] {
+        guard modelo.seccion == .prospectos else { return [] }
+        return VentasReglas.Estado.allCases.map { e in
+            PastillaDeConsulta(etiqueta: e.etiqueta, seleccionada: e == modelo.estado, onClick: { modelo.cambiar(estado: e) })
+        }
     }
 
     /// A quién llamar, escribir o visitar hoy, con lo atrasado primero.

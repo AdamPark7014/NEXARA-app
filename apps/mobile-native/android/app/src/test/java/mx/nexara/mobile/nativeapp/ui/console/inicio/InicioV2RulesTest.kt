@@ -59,6 +59,7 @@ class InicioV2RulesTest {
         assertEquals("▼ 2 vs semana pasada", InicioV2Rules.comparar(80, 82)!!.texto)
         assertEquals(false, InicioV2Rules.comparar(80, 82)!!.sube)
         assertNull(InicioV2Rules.comparar(80, 80)!!.sube)
+        assertNull(InicioV2Rules.comparar(80, 0)) // La semana pasada nadie midió: «▲ 80» no dice nada.
         assertNull("sin dato anterior no hay comparación", InicioV2Rules.comparar(80, null))
         assertEquals("▲ 12 % vs semana pasada", InicioV2Rules.compararPorcentaje(112.0, 100.0)!!.texto)
         assertNull(InicioV2Rules.compararPorcentaje(10.0, 0.0))

@@ -33,15 +33,7 @@ struct RevisionVehiculosAcceso: View {
                     subtitulo: subtitulo,
                     chevron: true,
                     leading: {
-                        Image(systemName: "checkmark.circle")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(Color.white)
-                            .frame(width: 40, height: 40)
-                            .background(
-                                ModulosRules.tintaDe(CoreExtraModule.vehiculos.rawValue).relleno,
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            )
-                            .accessibilityHidden(true)
+                        NxIconoColorCuadro(clave: "vehiculos", lado: 40)
                     },
                     trailing: { EmptyView() }
                 )

@@ -137,9 +137,9 @@ object InicioV2Rules {
 
     data class Comparacion(val texto: String, val sube: Boolean?)
 
-    /** «▲ 4 vs semana pasada» / «▼ 2 vs semana pasada» / «= vs semana pasada»; sin dato anterior, no hay comparación. */
+    /** «▲ 4 vs semana pasada» / «▼ 2 vs semana pasada» / «= vs semana pasada»; sin dato anterior (o en cero: nadie midió), no hay comparación. */
     fun comparar(actual: Int?, anterior: Int?, contra: String = "semana pasada"): Comparacion? {
-        if (actual == null || anterior == null) return null
+        if (actual == null || anterior == null || anterior == 0) return null
         val d = actual - anterior
         return when {
             d > 0 -> Comparacion("▲ $d vs $contra", true)

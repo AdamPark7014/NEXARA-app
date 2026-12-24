@@ -345,19 +345,12 @@ private fun EditorDocumento(
         }
     }
 
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraTitulo(if (id == null) "Nuevo documento" else ficha?.folio ?: "Documento")
     Column(Modifier.fillMaxSize().nxFondoDePantalla()) {
         // Sin flecha propia: la de la barra (y el gesto) pasa por `salir`, con su aviso de cambios sin guardar.
-        Row(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = 4.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (ficha != null) Row(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = 4.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        id == null -> "Nuevo documento"
-                        else -> ficha?.folio ?: "Documento"
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = NxColors.Slate,
-                )
-                if (ficha != null) Text(ficha?.titulo.orEmpty(), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(ficha?.titulo.orEmpty(), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             ficha?.let { NxStatusChip(DocumentosRules.estadoTexto(it), if (emitido) NxTone.Success else NxTone.Neutral) }
             Box(Modifier.size(12.dp))

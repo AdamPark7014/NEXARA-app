@@ -1037,7 +1037,8 @@ internal fun OpenActivityCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(a.titulo.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val palabra = alerta?.tono?.texto()
-                Text(
+                // Sin nada que decir no se pinta: el renglón vacío subía el título.
+                if (detalle.isNotEmpty() || palabra != null) Text(
                     buildAnnotatedString {
                         if (alerta != null && palabra != null) {
                             withStyle(SpanStyle(color = palabra, fontWeight = FontWeight.SemiBold)) { append(alerta.texto) }

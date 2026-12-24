@@ -217,12 +217,11 @@ struct HerramientasView: View {
 
         bloquePorAprobar
 
-        if let resumen = vm.resumenEmpresa {
-            let hayVencidos = vm.estado.empresa.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
-            // «5 abiertos · 1 vencido» en una línea sobre los filtros; en rojo solo si algo se pasó de fecha.
+        // Solo si algo se pasó de fecha: «1 abierto» sin nada debajo (lo abierto estaba en «Por aprobar») confundía.
+        if let resumen = vm.resumenEmpresa, vm.estado.empresa.contains(where: { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }) {
             Text(resumen)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.muted)
+                .foregroundStyle(NxColors.dangerText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
         }
@@ -403,17 +402,14 @@ struct HerramientasView: View {
         let total = vm.estado.prestamos.count
         let consulta = vm.consulta
 
-        if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.prestamos, hoy: vm.hoy) {
-            let hayVencidos = vm.estado.prestamos.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
-            MoreTarjeta {
-                Text("Lo que tienes prestado")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                // Rojo solo si hay algo vencido: lo demás es una cuenta neutra.
-                Text(resumen)
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.fg)
-            }
+        // Solo si algo se pasó de fecha: la cuenta sola repetía el filtro y la lista de abajo.
+        if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.prestamos, hoy: vm.hoy),
+           vm.estado.prestamos.contains(where: { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }) {
+            Text(resumen)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.dangerText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
         }
 
         NxEncabezadoDeModulo(

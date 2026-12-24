@@ -156,6 +156,7 @@ final class InicioDirectorV2Tests: XCTestCase {
         XCTAssertEqual(igual?.leido, "Igual que la semana pasada")
         XCTAssertNil(InicioV2Rules.comparar(80, nil), "sin dato anterior no hay comparación")
         XCTAssertNil(InicioV2Rules.comparar(nil, 80))
+        XCTAssertNil(InicioV2Rules.comparar(80, 0), "la semana pasada nadie midió")
         XCTAssertEqual(InicioV2Rules.comparar(5, 3, contra: "ayer")?.texto, "▲ 2 vs ayer")
     }
 

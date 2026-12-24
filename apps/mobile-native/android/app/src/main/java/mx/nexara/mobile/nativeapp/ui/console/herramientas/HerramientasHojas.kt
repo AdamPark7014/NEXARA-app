@@ -3,7 +3,6 @@ package mx.nexara.mobile.nativeapp.ui.console.herramientas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -43,6 +40,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
@@ -88,7 +86,6 @@ internal fun HojaPedirPrestamo(
     var motivo by remember { mutableStateOf("") }
     var actividades by remember { mutableStateOf<List<HerramientaActividadDto>>(emptyList()) }
     var actividad by remember { mutableStateOf<HerramientaActividadDto?>(null) }
-    var menuAbierto by remember { mutableStateOf(false) }
     var destino by remember { mutableStateOf<DestinoGasto?>(null) }
     var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var opcionesDestino by remember { mutableStateOf<OpcionesDestino?>(null) }
@@ -229,33 +226,14 @@ internal fun HojaPedirPrestamo(
 
         // Sin actividades abiertas no hay nada que elegir: es un préstamo suelto.
         if (actividades.isNotEmpty()) {
-            Box {
-                MoreBotonContorno(
-                    onClick = { menuAbierto = true },
-                    enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) {
-                    Text(actividad?.let(::textoActividad) ?: "Actividad (opcional)")
-                }
-                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Sin actividad") },
-                        onClick = {
-                            actividad = null
-                            menuAbierto = false
-                        },
-                    )
-                    actividades.forEach { opcion ->
-                        DropdownMenuItem(
-                            text = { Text(textoActividad(opcion)) },
-                            onClick = {
-                                actividad = opcion
-                                menuAbierto = false
-                            },
-                        )
-                    }
-                }
-            }
+            PickerField(
+                label = "Actividad (opcional)",
+                value = actividad?.let(::textoActividad),
+                placeholder = "Sin actividad",
+                options = actividades,
+                optionText = ::textoActividad,
+                onPick = { actividad = it },
+            )
         }
 
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }

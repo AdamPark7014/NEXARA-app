@@ -987,7 +987,7 @@ fun ConsoleNavHost(
                 // Actividades, Chat y Asistencia (maqueta v4) llevan solo título y su acción: la campana y la foto viven en Inicio, igual que en iPhone.
                 val sinPerfil = enRaizDeModulo || currentRoute in listOf(ConsoleRoutes.Activities, ConsoleRoutes.Chat, ConsoleRoutes.Attendance)
                 NxLargeTopBar(
-                    titulo = currentTitle,
+                    titulo = cabeceraDestino.titulo ?: currentTitle,
                     estado = cabeceraEstado,
                     avatar = if (sinPerfil) null else ({ NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) }),
                     onAvatar = if (sinPerfil) null else ({ navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } }),

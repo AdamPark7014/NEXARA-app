@@ -101,6 +101,9 @@ fun rememberNxCabeceraEstado(): NxCabeceraEstado {
 @Stable
 class NxCabeceraDestino {
     var contenido by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
+
+    /** Lo que está abierto dentro del módulo («Nuevo documento»): sustituye al nombre del módulo mientras dura. */
+    var titulo by mutableStateOf<String?>(null)
 }
 
 val LocalNxCabeceraAcciones = compositionLocalOf<NxCabeceraDestino?> { null }
@@ -112,6 +115,16 @@ fun NxCabeceraAcciones(contenido: @Composable RowScope.() -> Unit) {
     DisposableEffect(destino) {
         destino.contenido = { ultimo() }
         onDispose { destino.contenido = null }
+    }
+}
+
+/** La pantalla que se abre dentro de un módulo se nombra en la barra, no en un segundo título debajo. */
+@Composable
+fun NxCabeceraTitulo(titulo: String) {
+    val destino = LocalNxCabeceraAcciones.current ?: return
+    DisposableEffect(destino, titulo) {
+        destino.titulo = titulo
+        onDispose { if (destino.titulo == titulo) destino.titulo = null }
     }
 }
 

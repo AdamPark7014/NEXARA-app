@@ -157,7 +157,10 @@ struct DesempenoView: View {
         if let yo = d.yo {
             TuLugarCard(fila: yo, total: d.conLugar.count, minimo: d.minimoMedidas)
         }
-        if d.conLugar.isEmpty {
+        // Con gente en «Sin lugar todavía» esa lista ya lo dice; el aviso grande encima solo la empujaba.
+        if d.conLugar.isEmpty, !d.sinLugar.isEmpty {
+            EmptyView()
+        } else if d.conLugar.isEmpty {
             NxEmptyState(
                 title: d.sinLugar.contains { $0.resumen.medidas > 0 } ? "Todavía nadie completa el mínimo" : "Sin actividades terminadas en este periodo",
                 subtitle: "Para entrar al ranking hacen falta \(d.minimoMedidas) actividades terminadas con horas planeadas.",
@@ -244,15 +247,19 @@ private struct TuLugarCard: View {
     var body: some View {
         let r = fila.resumen
         HStack(spacing: 14) {
-            Text(fila.lugar.map { "#\($0)" } ?? "—")
-                .font(NxV2Type.cifraGrande)
-                .foregroundStyle(NxColors.fg)
-                .monospacedDigit()
+            if let lugar = fila.lugar {
+                Text("#\(lugar)")
+                    .font(NxV2Type.cifraGrande)
+                    .foregroundStyle(NxColors.fg)
+                    .monospacedDigit()
+            } else {
+                NxIconoColorCuadro(clave: "desempeno", lado: 40)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(DesempenoRules.tuLugar(fila, total: total, minimo: minimo))
                     .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(NxColors.fg)
-                Text("\(r.indice.map { "Índice \($0): " } ?? "")\(r.alto) antes del plan · \(r.enTiempo) en tiempo · \(r.bajo) después\(r.noCumplidas > 0 ? " · \(r.noCumplidas) no cumplidas" : "")")
+                Text(r.medidas == 0 && r.noCumplidas == 0 ? "Cuentan las terminadas con horas planeadas." : "\(r.indice.map { "Índice \($0): " } ?? "")\(r.alto) antes del plan · \(r.enTiempo) en tiempo · \(r.bajo) después\(r.noCumplidas > 0 ? " · \(r.noCumplidas) no cumplidas" : "")")
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)

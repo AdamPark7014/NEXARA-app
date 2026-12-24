@@ -572,7 +572,6 @@ private fun OpcionesUnaSola(titulo: String, opciones: List<Pair<String, String>>
 /** La fila de entrada desde Vehículos: lleva el recuento de daños por revisar para que no haya que abrirla a ciegas. */
 @Composable
 fun RevisionVehiculosAcceso(porRevisar: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = NxTheme.colors
     NxGrupo(modifier = modifier) {
         NxFila(
             principal = "Revisión",
@@ -583,16 +582,7 @@ fun RevisionVehiculosAcceso(porRevisar: Int?, onClick: () -> Unit, modifier: Mod
                 else -> "$porRevisar daños por revisar"
             },
             inicio = {
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(
-                        mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(
-                            mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VEHICULOS.key, c.isDark,
-                        ).relleno,
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    androidx.compose.material3.Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
-                }
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro("VEHICULOS", lado = 40.dp)
             },
             onClick = onClick,
             separador = false,

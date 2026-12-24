@@ -138,9 +138,14 @@ enum DecisionesRules {
         centavos.map { Dinero.pesos($0) }
     }
 
+    /// Quién lo pide, salvo que el título ya lo diga («Permiso · Pablo Nieto»).
+    private static func personaSiFalta(_ e: ElementoDecision) -> String? {
+        limpio(e.persona).flatMap { e.titulo.localizedCaseInsensitiveContains($0) ? nil : $0 }
+    }
+
     /// «persona · $monto · detalle», sin las piezas vacías.
     static func lineaSecundaria(_ elemento: ElementoDecision) -> String {
-        [limpio(elemento.persona), montoTexto(elemento.montoCentavos), limpio(elemento.detalle)]
+        [personaSiFalta(elemento), montoTexto(elemento.montoCentavos), limpio(elemento.detalle)]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
@@ -319,7 +324,7 @@ enum DecisionesRules {
     /// Lo mismo en un renglón: quién, cuánto y de qué. El detalle completo sale al abrirlo.
     static func lineaCorta(_ fila: Fila) -> String {
         let e = fila.elemento
-        let partes = [limpio(e.persona), montoTexto(e.montoCentavos)].compactMap { $0 }
+        let partes = [personaSiFalta(e), montoTexto(e.montoCentavos)].compactMap { $0 }
         return (partes.isEmpty ? [limpio(e.detalle), limpio(fila.grupo.titulo)] : partes + [limpio(fila.grupo.titulo)])
             .compactMap { $0 }
             .joined(separator: " · ")
