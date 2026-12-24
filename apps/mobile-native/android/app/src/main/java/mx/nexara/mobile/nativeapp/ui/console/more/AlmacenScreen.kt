@@ -69,10 +69,12 @@ fun AlmacenScreen(
     comprasVm: PedirCompraViewModel = viewModel(),
     conteoVm: ConteoAlmacenViewModel = viewModel(),
     porRecibirVm: PorRecibirViewModel = viewModel(),
+    ordenesVm: OrdenCompraViewModel = viewModel(),
 ) {
     val compras by comprasVm.estado.collectAsState()
     val conteo by conteoVm.estado.collectAsState()
     val porRecibir by porRecibirVm.estado.collectAsState()
+    val ordenes by ordenesVm.estado.collectAsState()
     var porPedir by remember { mutableStateOf<PedirCompraRules.Formulario?>(null) }
     val state by vm.state.collectAsState()
     val vista by vm.vista.collectAsState()
@@ -96,6 +98,7 @@ fun AlmacenScreen(
         vm.arrancar()
         comprasVm.cargar()
         porRecibirVm.cargar()
+        ordenesVm.cargar()
     }
     // Al abrir, y cada vez que sale un pedido: lo pedido pasa a «Ya pedido».
     LaunchedEffect(compras.mandados) { conteoVm.cargar() }
@@ -150,6 +153,7 @@ fun AlmacenScreen(
             comprasVm.cargar()
             conteoVm.cargar()
             porRecibirVm.cargar()
+            ordenesVm.cargar()
         },
         // Las vistas del módulo son pestañas (no chips): lo único fijo además de la barra.
         cabeceraFija = {
@@ -189,6 +193,10 @@ fun AlmacenScreen(
 
             if (compras.puedePedir) {
                 item(key = "pedir-compra") { PedirCompraBloque(compras, comprasVm) }
+            }
+
+            if (ordenes.visible) {
+                item(key = "ordenes-compra") { OrdenCompraBloque(ordenes, ordenesVm) }
             }
 
             conteo.aviso?.let { aviso ->

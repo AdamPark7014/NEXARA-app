@@ -265,6 +265,8 @@ extension DemoStore {
                 return reply(escaneo.payload, status: escaneo.status)
             }
             return isGet ? reply([DemoJSON]()) : empty()
+        case "procurement" where parts.count >= 2 && parts[1] == "purchase-orders":
+            return reply(routeOrdenesCompra(method: method, parts: parts))
         case "catalog" where isGet && parts.count == 2 && parts[1] == "products":
             return reply(fxBuscarProductos(query["q"] ?? ""))
         case "warehouse":

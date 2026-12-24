@@ -1,0 +1,395 @@
+package mx.nexara.mobile.nativeapp.ui.console.more
+
+import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.OrdenCompraDto
+import mx.nexara.mobile.nativeapp.data.api.OrdenesCompraApi
+import mx.nexara.mobile.nativeapp.data.api.ProveedorDto
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+
+data class OrdenCompraEstado(
+    /** Trae `procurement.manage` y el servidor ya contestó: sin las dos, el bloque no sale. */
+    val visible: Boolean = false,
+    val ordenes: List<OrdenCompraDto> = emptyList(),
+    val proveedores: List<ProveedorDto> = emptyList(),
+    val enviando: Boolean = false,
+    val error: String? = null,
+    val aviso: String? = null,
+)
+
+class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
+    private val sesion = AuthRepository(app.applicationContext)
+    private val puede = PorRol.creaOrdenesDeCompra(sesion.loadSession())
+
+    /** Sin cola: una orden encolada saldría horas después o dos veces. */
+    private val api: OrdenesCompraApi = ApiClient.authed(
+        tokenProvider = { sesion.token() },
+        companyIdProvider = { sesion.companyId() },
+        withOffline = false,
+    ).create(OrdenesCompraApi::class.java)
+
+    private val _estado = MutableStateFlow(OrdenCompraEstado())
+    val estado: StateFlow<OrdenCompraEstado> = _estado
+
+    /** Si falla, Almacén se ve como siempre: esto es un extra. */
+    fun cargar() {
+        if (!puede) return
+        viewModelScope.launch {
+            try {
+                val (ordenes, proveedores) = withContext(Dispatchers.IO) { api.ordenes().data.orEmpty() to api.proveedores() }
+                _estado.update { it.copy(visible = true, ordenes = ordenes, proveedores = proveedores) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Se queda lo que ya se veía.
+            }
+        }
+    }
+
+    fun limpiarError() = _estado.update { it.copy(error = null) }
+    fun descartarAviso() = _estado.update { it.copy(aviso = null) }
+
+    fun crear(f: OrdenCompraRules.Formulario, onListo: () -> Unit) {
+        OrdenCompraRules.falta(f)?.let { falta ->
+            _estado.update { it.copy(error = falta) }
+            return
+        }
+        enviar("No se pudo crear la orden. Lo que escribiste sigue aquí.", onListo) {
+            val o = api.crear(OrdenCompraRules.cuerpo(f, NxFormat.hoyMexico().toString()))
+            "${o.poNumber ?: "Orden"} creada. Falta que la aprueben."
+        }
+    }
+
+    fun guardarProveedor(nombre: String, rfc: String, nota: String, rfcAntes: String, onListo: () -> Unit) {
+        OrdenCompraRules.faltaProveedor(nombre, rfc, rfcAntes)?.let { falta ->
+            _estado.update { it.copy(error = falta) }
+            return
+        }
+        enviar("No se pudo guardar el proveedor", onListo) {
+            api.guardarProveedor(OrdenCompraRules.cuerpoProveedor(nombre, rfc, nota))
+            "«${nombre.trim()}» guardado."
+        }
+    }
+
+    private fun enviar(fallo: String, onListo: () -> Unit, accion: suspend () -> String) {
+        if (_estado.value.enviando) return
+        _estado.update { it.copy(enviando = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val aviso = withContext(Dispatchers.IO) { accion() }
+                _estado.update { it.copy(aviso = aviso) }
+                onListo()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _estado.update { it.copy(error = e.toUserMessage(fallo)) }
+            } finally {
+                _estado.update { it.copy(enviando = false) }
+                cargar()
+            }
+        }
+    }
+}
+
+/** El bloque de Almacén de quien compra: crear una orden, ver en qué van y los proveedores. */
+@Composable
+fun OrdenCompraBloque(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
+    var creando by remember { mutableStateOf(false) }
+    var viendo by remember { mutableStateOf(false) }
+    var proveedores by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        estado.aviso?.let { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) }
+        NxGrupo {
+            NxFila(
+                principal = "Nueva orden de compra",
+                secundario = "Con proveedor y precios",
+                onClick = {
+                    vm.limpiarError()
+                    creando = true
+                },
+            )
+            if (estado.ordenes.isNotEmpty()) {
+                NxFila(
+                    principal = "Órdenes de compra",
+                    secundario = OrdenCompraRules.resumen(estado.ordenes),
+                    onClick = { viendo = true },
+                )
+            }
+            NxFila(
+                principal = "Proveedores",
+                secundario = if (estado.proveedores.size == 1) "1 registrado" else "${estado.proveedores.size} registrados",
+                onClick = {
+                    vm.limpiarError()
+                    proveedores = true
+                },
+                separador = false,
+            )
+        }
+    }
+
+    if (creando) HojaNuevaOrden(estado, vm) { creando = false }
+    if (viendo) HojaOrdenes(estado.ordenes) { viendo = false }
+    if (proveedores) HojaProveedores(estado, vm) { proveedores = false }
+}
+
+@Composable
+private fun PreguntaSalir(onSalir: () -> Unit, onSeguir: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onSeguir,
+        title = { Text("¿Salir sin guardar?") },
+        text = { Text("Se pierde lo que escribiste.") },
+        confirmButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onSalir) {
+                Text("Salir", color = NxColors.DangerText, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onSeguir) { Text("Seguir") }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
+    var f by remember { mutableStateOf(OrdenCompraRules.Formulario()) }
+    var preguntaSalir by remember { mutableStateOf(false) }
+    val poner = { nuevo: OrdenCompraRules.Formulario ->
+        f = nuevo
+        vm.limpiarError()
+    }
+    if (preguntaSalir) PreguntaSalir(onSalir = onCerrar, onSeguir = { preguntaSalir = false })
+
+    NxSheet(
+        onDismiss = { if (!estado.enviando) { if (f.sucio) preguntaSalir = true else onCerrar() } },
+        titulo = "Nueva orden de compra",
+        fraccionDeAlto = 0.88f,
+        etiquetaAccion = "Crear orden",
+        accionCargando = estado.enviando,
+        onAccion = { vm.crear(f, onCerrar) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            NxFormTextField(value = f.proveedor, onValueChange = { poner(f.copy(proveedor = it.take(255))) }, label = "Proveedor")
+            val sugeridos = OrdenCompraRules.sugerencias(estado.proveedores, f.proveedor)
+            if (sugeridos.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sugeridos.forEach { nombre -> NxTextButton(nombre, onClick = { poner(f.copy(proveedor = nombre)) }) }
+                }
+            }
+            if (OrdenCompraRules.esNuevo(estado.proveedores, f.proveedor)) {
+                Text(
+                    "Es un proveedor nuevo: se da de alta con la orden.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                )
+            }
+            f.renglones.forEach { r ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NxFormTextField(
+                        value = r.articulo,
+                        onValueChange = { poner(f.cambiar(r.copy(articulo = it.take(300)))) },
+                        label = "Artículo",
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NxFormTextField(
+                            value = r.cantidad,
+                            onValueChange = { poner(f.cambiar(r.copy(cantidad = it.take(9)))) },
+                            label = "Cant.",
+                            modifier = Modifier.width(88.dp),
+                            keyboardType = KeyboardType.Decimal,
+                        )
+                        NxFormTextField(
+                            value = r.precio,
+                            onValueChange = { poner(f.cambiar(r.copy(precio = it.take(14)))) },
+                            label = "Precio por pieza",
+                            modifier = Modifier.weight(1f),
+                            keyboardType = KeyboardType.Decimal,
+                        )
+                        if (f.renglones.size > 1) {
+                            IconButton(onClick = { poner(f.sinRenglon(r.clave)) }) {
+                                Icon(Icons.Default.Close, contentDescription = "Quitar artículo", tint = NxColors.Muted)
+                            }
+                        }
+                    }
+                }
+            }
+            if (f.renglones.size < OrdenCompraRules.MAX_RENGLONES) {
+                NxTextButton("Otro artículo", onClick = { poner(f.conOtroRenglon()) })
+            }
+            DatePickerField(
+                label = "¿Cuándo llega? (opcional)",
+                value = f.llega,
+                onValueChange = { poner(f.copy(llega = it)) },
+            )
+            Text(
+                "Total ${NxFormat.money(OrdenCompraRules.total(f))}",
+                style = MaterialTheme.typography.titleMedium,
+                color = NxColors.Slate,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HojaOrdenes(ordenes: List<OrdenCompraDto>, onCerrar: () -> Unit) {
+    NxSheet(onDismiss = onCerrar, titulo = "Órdenes de compra", abrirCompleta = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ordenes.forEach { o ->
+                MoreTarjeta {
+                    Text(o.supplier?.name ?: "Proveedor", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                    Text(
+                        listOfNotNull(o.poNumber, NxFormat.money(o.totalAmount, o.currency)).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NxColors.Muted,
+                    )
+                    Text(OrdenCompraRules.partidas(o), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                    PedirCompraRules.dia(o.expectedDate?.take(10))?.let {
+                        Text("Llega el ${NxFormat.fechaCorta(it)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                    }
+                    NxStatusChip(
+                        OrdenCompraRules.estado(o.status),
+                        when (OrdenCompraRules.tono(o.status)) {
+                            OrdenCompraRules.Tono.ESPERA -> NxTone.Warning
+                            OrdenCompraRules.Tono.CURSO -> NxTone.Info
+                            OrdenCompraRules.Tono.BIEN -> NxTone.Success
+                            OrdenCompraRules.Tono.NEUTRO -> NxTone.Neutral
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HojaProveedores(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
+    /** El que se corrige; con `id` nulo, uno nuevo. */
+    var ficha by remember { mutableStateOf<ProveedorDto?>(null) }
+    ficha?.let { p -> HojaProveedor(p, estado, vm) { ficha = null } }
+
+    NxSheet(onDismiss = onCerrar, titulo = "Proveedores", abrirCompleta = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NxTextButton("Nuevo proveedor", onClick = {
+                vm.limpiarError()
+                ficha = ProveedorDto()
+            })
+            if (estado.proveedores.isNotEmpty()) {
+                NxGrupo {
+                    estado.proveedores.forEachIndexed { i, p ->
+                        NxFila(
+                            principal = p.name.orEmpty(),
+                            secundario = p.rfc ?: "Sin RFC",
+                            onClick = {
+                                vm.limpiarError()
+                                ficha = p
+                            },
+                            separador = i < estado.proveedores.lastIndex,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HojaProveedor(p: ProveedorDto, estado: OrdenCompraEstado, vm: OrdenCompraViewModel, onCerrar: () -> Unit) {
+    var nombre by remember { mutableStateOf(p.name.orEmpty()) }
+    var rfc by remember { mutableStateOf(p.rfc.orEmpty()) }
+    var nota by remember { mutableStateOf(p.description.orEmpty()) }
+    var preguntaSalir by remember { mutableStateOf(false) }
+    val sucio = nombre != p.name.orEmpty() || rfc != p.rfc.orEmpty() || nota != p.description.orEmpty()
+    if (preguntaSalir) PreguntaSalir(onSalir = onCerrar, onSeguir = { preguntaSalir = false })
+
+    NxSheet(
+        onDismiss = { if (!estado.enviando) { if (sucio) preguntaSalir = true else onCerrar() } },
+        titulo = p.name ?: "Nuevo proveedor",
+        etiquetaAccion = "Guardar",
+        accionHabilitada = sucio,
+        accionCargando = estado.enviando,
+        onAccion = { vm.guardarProveedor(nombre, rfc, nota, p.rfc.orEmpty(), onCerrar) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            estado.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            // El servidor lo reconoce por el nombre: cambiarlo daría de alta a otro.
+            if (p.id == null) {
+                NxFormTextField(
+                    value = nombre,
+                    onValueChange = {
+                        nombre = it.take(255)
+                        vm.limpiarError()
+                    },
+                    label = "Nombre o razón social",
+                )
+            }
+            NxFormTextField(
+                value = rfc,
+                onValueChange = {
+                    rfc = it.take(13)
+                    vm.limpiarError()
+                },
+                label = "RFC (opcional)",
+            )
+            NxFormTextField(
+                value = nota,
+                onValueChange = { nota = it.take(1000) },
+                label = "Qué vende o cómo contactarlo (opcional)",
+                singleLine = false,
+                minLines = 2,
+            )
+        }
+    }
+}

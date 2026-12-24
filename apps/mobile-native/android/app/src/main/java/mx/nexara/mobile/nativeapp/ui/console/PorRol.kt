@@ -49,6 +49,10 @@ object PorRol {
     fun operaAlmacen(user: SessionUser?): Boolean =
         puedeBorrarDefinitivo(user) || (!esDireccion(user) && tiene(user, STOCK_MANAGE))
 
+    /** Crea órdenes de compra y da de alta proveedores: lo mismo que pide `POST procurement/purchase-orders`. */
+    fun creaOrdenesDeCompra(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "procurement.manage"))
+
     /** Dirección que solo consulta (el rol CEO de prueba, Claudia): el nivel alto ya opera. */
     fun direccionQueConsulta(user: SessionUser?): Boolean = esDireccion(user) && !puedeBorrarDefinitivo(user)
 

@@ -46,6 +46,11 @@ enum AlmacenReglas {
         )
     }
 
+    /// Crea órdenes de compra y da de alta proveedores: lo mismo que pide `POST procurement/purchase-orders`.
+    static func creaOrdenes(_ usuario: SessionUser?) -> Bool {
+        usuario.map { $0.isSuperAdmin || $0.permissions.contains("procurement.manage") } ?? false
+    }
+
     /// Solo quien opera escanea: registrar entradas y salidas es suyo.
     static func muestraEscaner(_ perfil: Perfil) -> Bool { perfil == .opera }
 

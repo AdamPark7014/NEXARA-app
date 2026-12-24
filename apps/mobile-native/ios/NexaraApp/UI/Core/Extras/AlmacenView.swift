@@ -29,6 +29,7 @@ struct AlmacenView: View {
     @StateObject private var compras = PedirCompraModelo()
     @StateObject private var conteo = ConteoAlmacenModelo()
     @StateObject private var porRecibir = PorRecibirModelo()
+    @StateObject private var ordenes = OrdenCompraModelo()
     @State private var porPedir: PorPedir?
     @State private var estado = CoreExtrasEstado<AlmacenConsulta>()
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
@@ -105,6 +106,8 @@ struct AlmacenView: View {
 
                     if compras.puedePedir { PedirCompraBloque(modelo: compras) }
 
+                    if ordenes.visible { OrdenCompraBloque(modelo: ordenes) }
+
                     if let aviso = conteo.aviso {
                         MoreAvisoDesactualizado(mensaje: aviso) { conteo.aviso = nil }
                     }
@@ -148,6 +151,7 @@ struct AlmacenView: View {
                 await recargarTodo()
                 await compras.cargar()
                 await porRecibir.cargar()
+                await ordenes.cargar()
             }
         }
         // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
@@ -159,6 +163,7 @@ struct AlmacenView: View {
         .task { await compras.cargar() }
         .task { await conteo.cargar() }
         .task { await porRecibir.cargar() }
+        .task { await ordenes.cargar() }
         .sheet(item: $porPedir) { pedido in
             HojaPedirCompra(modelo: compras, inicial: pedido.formulario) {
                 porPedir = nil
