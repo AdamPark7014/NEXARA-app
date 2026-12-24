@@ -26,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.nexara.mobile.nativeapp.data.api.AccesoAlPlanDto
 import mx.nexara.mobile.nativeapp.data.api.CierreSupervisionDto
+import mx.nexara.mobile.nativeapp.data.api.CoordinadorDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaCierreDto
 import mx.nexara.mobile.nativeapp.data.api.PlanDiarioDto
 import mx.nexara.mobile.nativeapp.data.api.PlanRenglonDto
@@ -54,17 +56,28 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 internal sealed interface HojaSupervision {
-    data class Editar(val renglon: PlanRenglonDto, val nuevo: Boolean) : HojaSupervision
-    data object Pegar : HojaSupervision
-    data class Renglon(val plan: PlanDiarioDto, val renglon: PlanRenglonDto) : HojaSupervision
+    data class Editar(val renglon: PlanRenglonDto, val nuevo: Boolean, val destino: DestinoRenglon) : HojaSupervision
+    data class Pegar(val destino: DestinoRenglon) : HojaSupervision
+    data class Renglon(val planId: Long, val renglon: PlanRenglonDto, val acceso: AccesoAlPlanDto?, val autor: String?) : HojaSupervision
     data class Devolver(val plan: PlanDiarioDto) : HojaSupervision
+    data class Fallas(val texto: String) : HojaSupervision
     data class Persona(val persona: PersonaCierreDto) : HojaSupervision
-    data object Entregar : HojaSupervision
+    data class Entregar(val anterior: String?) : HojaSupervision
 }
 
+internal fun Tono.nx(): NxTone = when (this) {
+    Tono.BIEN -> NxTone.Success
+    Tono.INFO -> NxTone.Info
+    Tono.AVISO -> NxTone.Warning
+    Tono.MAL -> NxTone.Danger
+    Tono.NEUTRO -> NxTone.Neutral
+}
+
+private fun chip(m: Marca?): (@Composable () -> Unit)? = m?.let { { NxStatusChip(it.texto, it.tono.nx()) } }
+
 /**
- * Supervisión (`/erp/supervision`). Cada encargado arma el plan de mañana; el supervisor lo recibe y lo programa de un
- * toque, y al final del día entrega el cierre a dirección, que aquí ve los recibidos.
+ * Supervisión (`/erp/supervision`). Cada encargado arma el plan de mañana; el supervisor general lo programa y al final del
+ * día entrega el cierre a dirección. Qué se ve y qué se puede hacer lo dice el servidor.
  */
 @Composable
 fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel = viewModel()) {
@@ -77,8 +90,7 @@ fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel
 
     val datos = planes.datos
     val vePlan = datos != null && SupervisionRules.vePlan(datos)
-    val veCierre = datos != null && SupervisionRules.veCierre(datos)
-    val verCierre = veCierre && (enCierre || !vePlan)
+    val verCierre = datos != null && SupervisionRules.veCierre(datos) && enCierre
 
     LaunchedEffect(verCierre) { if (verCierre) vm.cargarCierre() }
     LaunchedEffect(envio.aviso) {
@@ -89,7 +101,7 @@ fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            if (vePlan && veCierre) {
+            if (datos != null && SupervisionRules.veCierre(datos)) {
                 NxTabs(
                     options = listOf("Plan de mañana", "Cierre del día"),
                     selectedIndex = if (verCierre) 1 else 0,
@@ -114,8 +126,8 @@ fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel
                         }
                         !vePlan -> item(key = "sin-gente") {
                             NxEmptyState(
-                                title = "No tienes gente a tu cargo",
-                                subtitle = "Aquí mandan su plan quienes llevan un equipo.",
+                                title = "Nada para ti en este plan",
+                                subtitle = "Aquí planea quien tiene gente a cargo. Lo tuyo de mañana sale en Actividades.",
                                 icon = Icons.Outlined.TaskAlt,
                             )
                         }
@@ -127,6 +139,7 @@ fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel
         NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
     }
 
+    val listo = { hoja = null }
     val cerrar = {
         if (!envio.enviando) {
             vm.limpiarError()
@@ -134,13 +147,14 @@ fun SupervisionScreen(onAbrirActividad: (Long) -> Unit, vm: SupervisionViewModel
         }
     }
     when (val h = hoja) {
-        is HojaSupervision.Editar -> HojaRenglon(vm, h.renglon, h.nuevo, onCerrar = { hoja = null })
-        HojaSupervision.Pegar -> HojaPegar(vm, onCerrar = { hoja = null })
-        is HojaSupervision.Renglon -> HojaDeRenglon(vm, envio, h.plan, h.renglon, onAbrirActividad, onCerrar = cerrar) { hoja = null }
-        is HojaSupervision.Devolver -> HojaDevolver(vm, envio, h.plan, onCerrar = cerrar) { hoja = null }
-        is HojaSupervision.Persona -> HojaPersonaDelCierre(h.persona, onAbrirActividad, onCerrar = { hoja = null })
-        HojaSupervision.Entregar -> HojaEntregar(vm, envio, onCerrar = cerrar) { hoja = null }
-        // Un fallo fuera de una hoja (mandar el plan, «Programar todo») no se queda callado.
+        is HojaSupervision.Editar -> HojaRenglon(vm, envio, h, onCerrar = cerrar, onListo = listo)
+        is HojaSupervision.Pegar -> HojaPegar(vm, envio, h.destino, onEscribir = { hoja = it }, onCerrar = cerrar, onListo = listo)
+        is HojaSupervision.Renglon -> HojaDeRenglon(vm, envio, h, onHoja = { hoja = it }, onCerrar = cerrar, onListo = listo)
+        is HojaSupervision.Devolver -> HojaDevolver(vm, envio, h.plan, onCerrar = cerrar, onListo = listo)
+        is HojaSupervision.Fallas -> HojaFallas(h.texto, onCerrar = listo)
+        is HojaSupervision.Persona -> HojaPersonaDelCierre(h.persona, onAbrirActividad, onCerrar = listo)
+        is HojaSupervision.Entregar -> HojaEntregar(vm, envio, h.anterior, onCerrar = cerrar, onListo = listo)
+        // Un fallo fuera de una hoja (mandar el plan, recordar) no se queda callado.
         null -> LaunchedEffect(envio.error) {
             val error = envio.error ?: return@LaunchedEffect
             snackbar.showSnackbar(error)
@@ -159,15 +173,16 @@ private fun LazyListScope.planDeManana(
 ) {
     item(key = "dia") {
         val dia by vm.diaPlan.collectAsState()
-        NxPeriodNavigator(
-            etiqueta = SupervisionRules.tituloDia(dia, vm.hoy),
-            onAnterior = { vm.moverPlan(-1) },
-            onSiguiente = { vm.moverPlan(1) },
-        )
-    }
-    item(key = "aviso") {
         val estado by vm.planes.collectAsState()
-        estado.avisoRefresco?.let { MoreAvisoDesactualizado(it, onCerrar = vm::cargarPlanes) }
+        // El aviso va con el navegador: como renglón propio, vacío dejaba un hueco doble.
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+            NxPeriodNavigator(
+                etiqueta = dia?.let { SupervisionRules.tituloDia(it, vm.hoy) }.orEmpty(),
+                onAnterior = { vm.moverPlan(-1) },
+                onSiguiente = { vm.moverPlan(1) },
+            )
+            estado.avisoRefresco?.let { MoreAvisoDesactualizado(it, onCerrar = vm::cargarPlanes) }
+        }
     }
     // Al cambiar de día se sabe quién puede qué, pero sus planes aún no llegan.
     if (datos.planes == null) {
@@ -177,158 +192,290 @@ private fun LazyListScope.planDeManana(
         }
         return
     }
-    if (datos.puedeEnviar == true) item(key = "mio") { MiPlan(vm, SupervisionRules.planPropio(datos), onHoja) }
-    if (datos.rol != "supervisor") return
-
-    val planes = datos.planes
-    val faltan = datos.faltantes.orEmpty()
-    val i = datos.indicadores
-    if (planes.isNotEmpty()) {
-        item(key = "cifras") {
-            NxCifrasCompactas(
-                listOf(
-                    NxMetric("recibidos", "Planes recibidos", planes.size.toString()),
-                    NxMetric("actividades", "Actividades", (i?.actividadesProgramadas ?: 0).toString()),
-                    NxMetric("sin", "Personas sin nada", (i?.personasSinAsignacion ?: 0).toString()),
-                ),
-            )
-        }
-    }
-    i?.conflictosHorario.orEmpty().takeIf { it.isNotEmpty() }?.let { choques ->
-        item(key = "choques") {
-            NxGrupo(titulo = "Se enciman a la misma hora") {
-                choques.forEachIndexed { n, c ->
+    val porDecidir = datos.porDecidir.orEmpty()
+    if (porDecidir.isNotEmpty()) {
+        item(key = "decidir") {
+            NxGrupo(titulo = "Te toca decidir") {
+                porDecidir.forEachIndexed { i, d ->
+                    val r = d.renglon ?: return@forEachIndexed
                     NxFila(
-                        principal = c.personaNombre.orEmpty(),
-                        secundario = "${SupervisionRules.actividades(c.count ?: 0)} a las ${c.horario.orEmpty()}",
-                        separador = n < choques.lastIndex,
+                        principal = r.personaNombre.orEmpty(),
+                        secundario = "Está en «${r.choque?.proyecto.orEmpty()}» y ${d.autor.orEmpty()} lo planeó en «${r.proyectoNombre.orEmpty()}».",
+                        inicio = { NxAvatar(r.personaNombre, fotoUrl = r.personaAvatar) },
+                        fin = chip(SupervisionRules.marca(r)),
+                        onClick = { d.planId?.let { onHoja(HojaSupervision.Renglon(it, r, acceso = null, autor = d.autor)) } },
+                        separador = i < porDecidir.lastIndex,
+                        maxLineasSecundario = 3,
                     )
                 }
             }
         }
     }
-    planes.forEach { plan ->
-        item(key = "plan-${plan.id}") { PlanRecibido(vm, plan, onHoja, onAbrirActividad) }
+    if (SupervisionRules.mandaElSuyo(datos)) {
+        item(key = "mio") { MiPlan(vm, datos, onHoja, onAbrirActividad) }
+        item(key = "gente") { TuGente(vm, SupervisionRules.planPropio(datos), onHoja) }
     }
-    if (faltan.isNotEmpty()) {
-        item(key = "faltan") {
-            NxGrupo(titulo = "Faltan por mandar") {
-                faltan.forEachIndexed { n, p ->
-                    NxFila(principal = p.nombre.orEmpty(), inicio = { NxAvatar(p.nombre, fotoUrl = p.avatarUrl) }, separador = n < faltan.lastIndex)
-                }
-            }
-        }
-    } else if (planes.isEmpty()) {
+    if (datos.rol != "supervisor") return
+
+    val recibidos = SupervisionRules.recibidos(datos)
+    val faltan = SupervisionRules.faltanPorMandar(datos, vm.yo)
+    if (datos.puedeCerrar == true) item(key = "anotar") { AnotarPlan(vm, datos, onHoja) }
+    recibidos.forEach { plan ->
+        item(key = "plan-${plan.id}") { PlanRecibido(vm, plan, recibidos, onHoja, onAbrirActividad) }
+    }
+    if (faltan.isNotEmpty()) item(key = "faltan") { FaltanPorMandar(vm, faltan) }
+    if (recibidos.isEmpty() && faltan.isEmpty() && datos.puedeEnviar != true) {
         item(key = "nadie") {
             NxEmptyState(title = "Aún no hay planes para este día", subtitle = "Cuando tu gente los mande, aquí los programas.", icon = Icons.Outlined.TaskAlt)
         }
     }
 }
 
-/** Lo que esta persona manda: lo que está armando, lo que ya mandó o la invitación a empezar. */
+/** Lo que falta mandar: se corrige aquí y sale junto. */
 @Composable
-private fun MiPlan(vm: SupervisionViewModel, mandado: PlanDiarioDto?, onHoja: (HojaSupervision) -> Unit) {
-    val borrador by vm.borrador.collectAsState()
+private fun PorMandar(
+    vm: SupervisionViewModel,
+    filas: List<PlanRenglonDto>,
+    destino: DestinoRenglon,
+    titulo: String,
+    boton: String,
+    onHoja: (HojaSupervision) -> Unit,
+) {
     val envio by vm.envio.collectAsState()
-    val fijo = SupervisionRules.yaTieneActividades(mandado)
-    val armando = borrador.takeIf { !fijo }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (armando != null) {
-            if (armando.isNotEmpty()) {
-                NxGrupo(titulo = "Tu plan, sin mandar") {
-                    armando.forEachIndexed { i, r ->
-                        NxFila(
-                            principal = r.actividad?.takeIf { it.isNotBlank() } ?: "Falta escribir qué va a hacer",
-                            secundario = SupervisionRules.detalle(r),
-                            fin = if (SupervisionRules.faltaEnRenglon(r) != null) ({ NxStatusChip("Incompleta", NxTone.Warning) }) else null,
-                            onClick = { onHoja(HojaSupervision.Editar(r, nuevo = false)) },
-                            separador = i < armando.lastIndex,
-                        )
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSecondaryButton("Agregar", onClick = { onHoja(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true)) }, modifier = Modifier.weight(1f))
-                NxSecondaryButton("Varias de una vez", onClick = { onHoja(HojaSupervision.Pegar) }, modifier = Modifier.weight(1f))
-            }
-            NxPrimaryButton("Mandar plan", onClick = vm::enviarPlan, enabled = armando.isNotEmpty(), loading = envio.enviando)
-            NxTextButton("Descartar lo que llevo", onClick = vm::descartarBorrador, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
-            return@Column
-        }
-        if (mandado == null) {
-            NxGrupo(titulo = "Tu plan") {
-                NxFila(principal = "Todavía no lo mandas", secundario = "Di qué hará cada quien; tu supervisor lo programa.", separador = false)
-            }
-            NxPrimaryButton("Armar el plan", onClick = {
-                vm.empezar(null)
-                onHoja(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true))
-            })
-            return@Column
-        }
-        val renglones = SupervisionRules.renglonesDe(mandado)
-        NxGrupo(titulo = "Tu plan") {
+    if (filas.isEmpty()) return
+    NxGrupo(titulo = titulo) {
+        filas.forEachIndexed { i, r ->
+            val falta = SupervisionRules.faltaEnRenglon(r)
             NxFila(
-                principal = SupervisionRules.actividades(renglones.size),
-                secundario = mandado.notaSupervisor?.takeIf { it.isNotBlank() }?.let { "Tu supervisor dice: $it" },
-                fin = { EstadoDelPlan(mandado) },
-                separador = renglones.isNotEmpty(),
-                maxLineasSecundario = 6,
+                principal = r.actividad?.takeIf { it.isNotBlank() } ?: "Falta escribir qué va a hacer",
+                secundario = listOfNotNull(SupervisionRules.detalle(r), falta?.let { "$it." }).joinToString("\n"),
+                fin = if (falta != null) ({ NxStatusChip("Incompleta", NxTone.Warning) }) else null,
+                onClick = { onHoja(HojaSupervision.Editar(r, nuevo = false, destino = destino)) },
+                separador = i < filas.lastIndex,
+                maxLineasSecundario = 4,
             )
-            renglones.forEachIndexed { i, r ->
-                NxFila(principal = r.actividad.orEmpty(), secundario = SupervisionRules.detalle(r), negrita = false, separador = i < renglones.lastIndex)
-            }
-        }
-        if (!fijo) {
-            NxSecondaryButton("Corregir y volver a mandar", onClick = { vm.empezar(mandado) }, modifier = Modifier.fillMaxWidth())
         }
     }
+    NxPrimaryButton(boton, onClick = { vm.mandar(destino) }, loading = envio.enviando)
+    NxTextButton("Empezar de nuevo", onClick = { vm.vaciar(destino) }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
-private fun EstadoDelPlan(plan: PlanDiarioDto) {
-    val tono = when {
-        plan.estado == "DEVUELTO" -> NxTone.Warning
-        plan.estado == "PROGRAMADO" && SupervisionRules.porProgramar(plan) == 0 -> NxTone.Success
-        else -> NxTone.Info
+private fun AgregarOPegar(vm: SupervisionViewModel, destino: DestinoRenglon, onHoja: (HojaSupervision) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxSecondaryButton("Agregar", onClick = { onHoja(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true, destino = destino)) }, modifier = Modifier.weight(1f))
+        NxSecondaryButton("Pegar o dictar", onClick = { onHoja(HojaSupervision.Pegar(destino)) }, modifier = Modifier.weight(1f))
     }
-    NxStatusChip(SupervisionRules.estado(plan), tono)
 }
 
+/** El plan de quien lo hace: lo que ya mandó, que se corrige actividad por actividad, y lo que está armando. */
 @Composable
-private fun PlanRecibido(vm: SupervisionViewModel, plan: PlanDiarioDto, onHoja: (HojaSupervision) -> Unit, onAbrirActividad: (Long) -> Unit) {
-    val envio by vm.envio.collectAsState()
-    val renglones = SupervisionRules.renglonesDe(plan)
-    val faltan = SupervisionRules.porProgramar(plan)
+private fun MiPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja: (HojaSupervision) -> Unit, onAbrirActividad: (Long) -> Unit) {
+    val mias by vm.mias.collectAsState()
+    val plan = SupervisionRules.planPropio(datos)
+    val enviado = plan?.takeIf { it.estado != "DEVUELTO" }
+    val devuelto = plan != null && enviado == null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        NxGrupo {
-            NxFila(
-                principal = plan.autor?.nombre?.takeIf { it.isNotBlank() } ?: "Plan recibido",
-                secundario = plan.notaSupervisor?.takeIf { it.isNotBlank() && plan.estado == "DEVUELTO" }?.let { "Le pediste: $it" }
-                    ?: SupervisionRules.actividades(renglones.size),
-                inicio = { NxAvatar(plan.autor?.nombre, fotoUrl = plan.autor?.avatarUrl) },
-                fin = { EstadoDelPlan(plan) },
-                separador = renglones.isNotEmpty(),
-            )
-            renglones.forEachIndexed { i, r ->
-                val creada = r.actividadCreadaId
+        if (devuelto) {
+            NxGrupo(titulo = "Te devolvieron el plan") {
                 NxFila(
-                    principal = r.actividad.orEmpty(),
-                    secundario = SupervisionRules.detalle(r),
-                    fin = if (creada != null) ({ NxStatusChip("Programada", NxTone.Success) }) else null,
-                    onClick = { if (creada != null) onAbrirActividad(creada) else onHoja(HojaSupervision.Renglon(plan, r)) },
-                    separador = i < renglones.lastIndex,
+                    principal = plan?.notaSupervisor?.takeIf { it.isNotBlank() } ?: "Hay que corregirlo",
+                    secundario = "Corrígelo aquí abajo y vuelve a mandarlo.",
+                    separador = false,
                 )
             }
         }
-        if (faltan > 0) {
+        if (enviado != null) {
+            val renglones = enviado.renglones.orEmpty()
+            NxGrupo(titulo = "Tu plan") {
+                NxFila(
+                    principal = SupervisionRules.actividades(renglones.size),
+                    secundario = listOfNotNull(
+                        SupervisionRules.horaDelDia(enviado.createdAt).takeIf { it.isNotEmpty() }?.let { "Mandado a las $it" },
+                        enviado.supervisor?.nombre?.takeIf { enviado.estado != "PROGRAMADO" }?.let { "lo programa $it" },
+                    ).joinToString(" · ").ifEmpty { null },
+                    fin = chip(SupervisionRules.estado(enviado)),
+                    separador = renglones.isNotEmpty(),
+                    maxLineasSecundario = 3,
+                )
+                Renglones(enviado, onHoja, onAbrirActividad)
+            }
+        } else if (mias.isEmpty() && !devuelto) {
+            NxGrupo(titulo = "Tu plan") {
+                NxFila(
+                    principal = "Todavía no lo mandas",
+                    secundario = "Una actividad por persona. A las ${SupervisionRules.enDoce(datos.horaPlan)} se avisa a quien no lo ha mandado.",
+                    separador = false,
+                    maxLineasSecundario = 3,
+                )
+            }
+        }
+        if (enviado == null || enviado.acceso?.editar == true) AgregarOPegar(vm, DestinoRenglon.Mio, onHoja)
+        PorMandar(
+            vm, mias, DestinoRenglon.Mio,
+            titulo = if (enviado != null) "Agregar a tu plan" else "Sin mandar",
+            boton = when {
+                enviado != null -> "Agregar ${SupervisionRules.actividades(mias.size)}"
+                devuelto -> "Volver a mandarlo"
+                else -> "Mandar el plan"
+            },
+            onHoja = onHoja,
+        )
+    }
+}
+
+/** A quién le falta algo ese día. */
+@Composable
+private fun TuGente(vm: SupervisionViewModel, plan: PlanDiarioDto?, onHoja: (HojaSupervision) -> Unit) {
+    val equipo by vm.equipo.collectAsState()
+    val mias by vm.mias.collectAsState()
+    val datos = equipo ?: return
+    val gente = SupervisionRules.gente(datos, plan?.takeIf { it.estado != "DEVUELTO" }?.renglones.orEmpty() + mias)
+    if (gente.isEmpty()) return
+    NxGrupo(titulo = "Tu gente", pie = SupervisionRules.resumenDeGente(gente)) {
+        gente.forEachIndexed { i, g ->
+            NxFila(
+                principal = g.persona.nombre.orEmpty() + if (g.persona.id == vm.yo) " (tú)" else "",
+                secundario = if (g.libre) "Sin nada todavía" else g.tiene.joinToString("\n"),
+                inicio = { NxAvatar(g.persona.nombre, fotoUrl = g.persona.avatarUrl) },
+                onClick = {
+                    onHoja(HojaSupervision.Editar(vm.nuevoRenglon(g.persona.id, g.persona.nombre), nuevo = true, destino = DestinoRenglon.Mio))
+                },
+                separador = i < gente.lastIndex,
+                maxLineasSecundario = 6,
+            )
+        }
+    }
+}
+
+/** El plan que llegó por WhatsApp o de palabra, a nombre de su coordinador. */
+@Composable
+private fun AnotarPlan(vm: SupervisionViewModel, datos: PlanesSupervisionDto, onHoja: (HojaSupervision) -> Unit) {
+    val ajenas by vm.ajenas.collectAsState()
+    val autor by vm.autor.collectAsState()
+    val autores = SupervisionRules.autores(datos, vm.yo)
+    if (autores.isEmpty()) return
+    val deQuien = autores.firstOrNull { it.first == autor }?.second
+    val yaMando = SupervisionRules.recibidos(datos).any { it.autorId == autor && it.acceso?.editar == true }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (ajenas.isEmpty()) {
+            NxSecondaryButton("Anotar un plan", onClick = { onHoja(HojaSupervision.Pegar(DestinoRenglon.Ajeno)) }, modifier = Modifier.fillMaxWidth())
+        } else {
+            PorMandar(
+                vm, ajenas, DestinoRenglon.Ajeno,
+                titulo = "${deQuien ?: "Plan"}, por revisar",
+                boton = if (yaMando) "Agregar al plan" else "Anotar el plan",
+                onHoja = onHoja,
+            )
+            AgregarOPegar(vm, DestinoRenglon.Ajeno, onHoja)
+        }
+    }
+}
+
+@Composable
+private fun Renglones(plan: PlanDiarioDto, onHoja: (HojaSupervision) -> Unit, onAbrirActividad: (Long) -> Unit) {
+    val renglones = plan.renglones.orEmpty()
+    val planId = plan.id ?: return
+    renglones.forEachIndexed { i, r ->
+        val creada = r.actividadCreadaId
+        val abrir: (() -> Unit)? = when {
+            creada != null -> ({ onAbrirActividad(creada) })
+            plan.acceso?.programar == true || r.choque != null -> ({ onHoja(HojaSupervision.Renglon(planId, r, plan.acceso, plan.autor?.nombre)) })
+            plan.acceso?.editar == true -> ({
+                onHoja(HojaSupervision.Editar(SupervisionRules.borradorDe(r, revisado = true), nuevo = false, destino = DestinoRenglon.Plan(planId)))
+            })
+            else -> null
+        }
+        NxFila(
+            principal = r.actividad.orEmpty(),
+            secundario = SupervisionRules.detalle(r),
+            fin = chip(SupervisionRules.marca(r)),
+            onClick = abrir,
+            separador = i < renglones.lastIndex,
+            maxLineasSecundario = 3,
+        )
+    }
+}
+
+/** Un plan recibido: se abre uno a la vez, y ahí mismo se programa, se corrige o se devuelve. */
+@Composable
+private fun PlanRecibido(
+    vm: SupervisionViewModel,
+    plan: PlanDiarioDto,
+    recibidos: List<PlanDiarioDto>,
+    onHoja: (HojaSupervision) -> Unit,
+    onAbrirActividad: (Long) -> Unit,
+) {
+    val envio by vm.envio.collectAsState()
+    val elegido by vm.elegido.collectAsState()
+    val abierto = SupervisionRules.abierto(recibidos, elegido)?.id == plan.id
+    val mio = plan.autorId == vm.yo
+    val renglones = plan.renglones.orEmpty()
+    val faltan = SupervisionRules.porProgramar(plan).size
+    val acceso = plan.acceso
+    val planId = plan.id
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NxGrupo {
+            NxFila(
+                principal = if (mio) "Tu gente directa" else plan.autor?.nombre?.takeIf { it.isNotBlank() } ?: "Plan recibido",
+                secundario = SupervisionRules.detalleDelPlan(plan, mio),
+                inicio = { NxAvatar(plan.autor?.nombre, fotoUrl = plan.autor?.avatarUrl) },
+                fin = chip(SupervisionRules.estado(plan)),
+                onClick = if (abierto) null else ({ vm.abrirPlan(planId) }),
+                separador = abierto,
+            )
+            if (abierto) {
+                if (plan.estado == "DEVUELTO") {
+                    NxFila(principal = "Le pediste", secundario = plan.notaSupervisor?.takeIf { it.isNotBlank() } ?: "Que lo corrija", separador = renglones.isNotEmpty(), maxLineasSecundario = 6)
+                }
+                if (renglones.isEmpty()) {
+                    NxFila(principal = plan.texto?.takeIf { it.isNotBlank() } ?: "Este plan llegó sin actividades.", negrita = false, separador = false)
+                }
+                Renglones(plan, onHoja, onAbrirActividad)
+            }
+        }
+        if (!abierto) return@Column
+        if (acceso?.programar == true && faltan > 0) {
             NxPrimaryButton(
-                if (faltan == 1) "Programar la que falta" else "Programar las $faltan",
-                onClick = { vm.programarTodo(plan) },
+                when {
+                    faltan == renglones.size -> "Programar todo"
+                    faltan == 1 -> "Programar la que falta"
+                    else -> "Programar las $faltan que faltan"
+                },
+                onClick = { vm.programarTodo(plan) { onHoja(HojaSupervision.Fallas(it)) } },
                 loading = envio.enviando,
             )
         }
-        if (plan.estado != "DEVUELTO" && !SupervisionRules.yaTieneActividades(plan)) {
+        if (acceso?.retomar == true) {
+            NxSecondaryButton("Retomarlo como llegó", onClick = { vm.retomar(plan) }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
+        }
+        if (acceso?.editar == true && planId != null) {
+            NxSecondaryButton(
+                "Agregar actividad",
+                onClick = { onHoja(HojaSupervision.Editar(vm.nuevoRenglon(), nuevo = true, destino = DestinoRenglon.Plan(planId))) },
+                enabled = !envio.enviando,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (acceso?.devolver == true) {
             NxTextButton("Devolver para que lo corrija", onClick = { onHoja(HojaSupervision.Devolver(plan)) }, enabled = !envio.enviando, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun FaltanPorMandar(vm: SupervisionViewModel, faltan: List<CoordinadorDto>) {
+    val envio by vm.envio.collectAsState()
+    NxGrupo(titulo = "Faltan por mandar") {
+        faltan.forEachIndexed { i, c ->
+            NxFila(
+                principal = c.nombre.orEmpty(),
+                secundario = SupervisionRules.detalleDeQuienFalta(c),
+                inicio = { NxAvatar(c.nombre, fotoUrl = c.avatarUrl) },
+                fin = { NxTextButton("Recordar", onClick = { vm.recordar(c) }, enabled = !envio.enviando) },
+                separador = i < faltan.lastIndex,
+                maxLineasSecundario = 3,
+            )
         }
     }
 }
@@ -347,6 +494,7 @@ private fun LazyListScope.cierreDelDia(vm: SupervisionViewModel, onHoja: (HojaSu
     }
     item(key = "cierre") {
         val estado by vm.cierre.collectAsState()
+        val dia by vm.diaCierre.collectAsState()
         val datos = estado.datos
         val error = estado.error
         Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
@@ -354,72 +502,115 @@ private fun LazyListScope.cierreDelDia(vm: SupervisionViewModel, onHoja: (HojaSu
             when {
                 datos == null && error != null -> NxErrorBlock(error, onRetry = vm::cargarCierre)
                 datos == null -> NxSkeletonList(itemCount = 5, itemHeight = 72.dp)
-                datos.rol == "direccion" -> CierresRecibidos(datos, onHoja)
-                else -> {
-                    ResumenDelCierre(datos.personas.orEmpty(), datos.totales.orEmpty(), SupervisionRules.planVsReal(datos.planVsReal), onHoja)
-                    if (datos.puedeEntregar == true) {
-                        NxPrimaryButton("Entregar a dirección", onClick = { onHoja(HojaSupervision.Entregar) })
-                    } else {
-                        NxGrupo {
-                            NxFila(
-                                principal = "Ya lo entregaste a dirección",
-                                secundario = datos.cierre?.comentario?.takeIf { it.isNotBlank() },
-                                separador = false,
-                                maxLineasSecundario = 8,
-                            )
-                        }
-                    }
-                }
+                datos.rol == "direccion" -> CierresRecibidos(datos, esHoy = dia == vm.hoy, onHoja)
+                else -> CierrePropio(datos, esHoy = dia == vm.hoy, onHoja)
             }
         }
     }
 }
 
 @Composable
-private fun CierresRecibidos(datos: CierreSupervisionDto, onHoja: (HojaSupervision) -> Unit) {
+private fun CierrePropio(datos: CierreSupervisionDto, esHoy: Boolean, onHoja: (HojaSupervision) -> Unit) {
+    val entregado = datos.cierre
+    ResumenDelCierre(datos.personas.orEmpty(), datos.totales.orEmpty(), SupervisionRules.lineaDelDia(datos.totales.orEmpty(), datos.planVsReal), onHoja)
+    when {
+        datos.soloLectura == true ->
+            Text("El cierre a dirección lo entrega el supervisor general.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+        entregado != null -> {
+            NxGrupo {
+                NxFila(
+                    principal = SupervisionRules.horaDelDia(entregado.createdAt).let { if (it.isEmpty()) "Entregado a dirección" else "Entregado a las $it" },
+                    secundario = entregado.comentario?.takeIf { it.isNotBlank() } ?: "Sin comentario",
+                    separador = false,
+                    maxLineasSecundario = 12,
+                )
+            }
+            if (datos.puedeCorregir == true) {
+                NxSecondaryButton("Corregir", onClick = { onHoja(HojaSupervision.Entregar(entregado.comentario.orEmpty())) }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        datos.puedeEntregar == true -> {
+            if (esHoy) Text("Se entrega a las ${SupervisionRules.enDoce(datos.horaCierre)}.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+            NxPrimaryButton("Entregar a dirección", onClick = { onHoja(HojaSupervision.Entregar(null)) })
+        }
+    }
+}
+
+/** Lo que ve dirección: los cierres entregados y, mientras no lleguen, cómo va el día. */
+@Composable
+private fun CierresRecibidos(datos: CierreSupervisionDto, esHoy: Boolean, onHoja: (HojaSupervision) -> Unit) {
     val cierres = datos.cierres.orEmpty()
-    if (cierres.isEmpty()) {
-        NxEmptyState(title = "Sin cierre de este día", subtitle = "Cuando el supervisor lo entregue, aquí lo ves y te avisamos.", icon = Icons.Outlined.TaskAlt)
+    val pendientes = datos.pendientes.orEmpty()
+    if (cierres.isEmpty() && pendientes.isEmpty()) {
+        NxEmptyState(title = "Sin cierre de este día", subtitle = "No hay un supervisor general que lo entregue. Se elige en Usuarios.", icon = Icons.Outlined.TaskAlt)
         return
     }
     cierres.forEach { c ->
-        NxGrupo {
-            NxFila(
-                principal = c.supervisor?.nombre?.takeIf { it.isNotBlank() } ?: "Supervisor",
-                secundario = c.comentario?.takeIf { it.isNotBlank() } ?: "Sin comentario",
-                inicio = { NxAvatar(c.supervisor?.nombre, fotoUrl = c.supervisor?.avatarUrl) },
-                separador = false,
-                maxLineasSecundario = 12,
-            )
-        }
-        c.resumenJson?.let { ResumenDelCierre(it.personas.orEmpty(), it.totales.orEmpty(), null, onHoja) }
+        CabezaDeCierre(c.supervisor?.nombre, c.supervisor?.avatarUrl, c.comentario?.takeIf { it.isNotBlank() } ?: "Sin comentario", Marca("Entregado", Tono.BIEN))
+        c.resumenJson?.let { ResumenDelCierre(it.personas.orEmpty(), it.totales.orEmpty(), SupervisionRules.lineaDelDia(it.totales.orEmpty(), null), onHoja) }
+    }
+    pendientes.forEach { p ->
+        CabezaDeCierre(
+            p.supervisor?.nombre,
+            p.supervisor?.avatarUrl,
+            if (esHoy) "Así va el día. Lo entrega a las ${SupervisionRules.enDoce(datos.horaCierre)}." else "No entregó su cierre.",
+            Marca(if (esHoy) "En curso" else "Sin entregar", Tono.AVISO),
+        )
+        ResumenDelCierre(p.personas.orEmpty(), p.totales.orEmpty(), SupervisionRules.lineaDelDia(p.totales.orEmpty(), null), onHoja)
     }
 }
 
 @Composable
-private fun ResumenDelCierre(
-    personas: List<PersonaCierreDto>,
-    totales: Map<String, Int>,
-    planVsReal: String?,
-    onHoja: (HojaSupervision) -> Unit,
-) {
-    NxCifrasCompactas(SupervisionRules.CIFRAS.map { (clave, etiqueta) -> NxMetric(clave, etiqueta, (totales[clave] ?: 0).toString()) })
-    planVsReal?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2) }
+private fun CabezaDeCierre(nombre: String?, foto: String?, linea: String, marca: Marca) {
+    NxGrupo {
+        NxFila(
+            principal = nombre?.takeIf { it.isNotBlank() } ?: "Supervisor general",
+            secundario = linea,
+            inicio = { NxAvatar(nombre, fotoUrl = foto) },
+            fin = chip(marca),
+            separador = false,
+            maxLineasSecundario = 12,
+        )
+    }
+}
+
+@Composable
+private fun ResumenDelCierre(personas: List<PersonaCierreDto>, totales: Map<String, Int>, linea: String, onHoja: (HojaSupervision) -> Unit) {
+    NxCifrasCompactas(SupervisionRules.cifras(totales).map { (etiqueta, n) -> NxMetric(etiqueta, etiqueta, n.toString()) })
+    if (linea.isNotEmpty()) Text(linea, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
     if (personas.isEmpty()) {
-        NxEmptyState(title = "Nadie en este día", subtitle = "No hay personas en tu equipo para la fecha elegida.", icon = Icons.Outlined.TaskAlt)
+        NxEmptyState(title = "Nadie en este día", subtitle = "No hay personas a cargo para la fecha elegida.", icon = Icons.Outlined.TaskAlt)
         return
     }
-    NxGrupo(titulo = "Por persona") {
-        personas.forEachIndexed { i, p ->
-            val asistencia = SupervisionRules.asistencia(p)
-            NxFila(
-                principal = p.nombre.orEmpty(),
-                secundario = SupervisionRules.resumenDe(p),
-                inicio = { NxAvatar(p.nombre) },
-                fin = if (asistencia != null) ({ NxStatusChip(asistencia, if (p.falta == true) NxTone.Danger else NxTone.Warning) }) else null,
-                onClick = { onHoja(HojaSupervision.Persona(p)) },
-                separador = i < personas.lastIndex,
-            )
+    val (con, sin) = SupervisionRules.enOrden(personas)
+    if (con.isNotEmpty()) {
+        NxGrupo(titulo = "Por persona") {
+            con.forEachIndexed { i, p ->
+                NxFila(
+                    principal = p.nombre.orEmpty(),
+                    secundario = SupervisionRules.nota(p).ifEmpty { null },
+                    inicio = { NxAvatar(p.nombre, fotoUrl = p.avatarUrl) },
+                    fin = {
+                        val hechas = SupervisionRules.hechas(p)
+                        val total = p.programadas ?: 0
+                        NxStatusChip("$hechas de $total", if (hechas >= total) NxTone.Success else if ((p.noCumplidas ?: 0) > 0) NxTone.Danger else NxTone.Warning)
+                    },
+                    onClick = { onHoja(HojaSupervision.Persona(p)) },
+                    separador = i < con.lastIndex,
+                )
+            }
+        }
+    }
+    if (sin.isNotEmpty()) {
+        NxGrupo(titulo = "Sin actividades") {
+            sin.forEachIndexed { i, p ->
+                NxFila(
+                    principal = p.nombre.orEmpty(),
+                    secundario = SupervisionRules.nota(p).ifEmpty { if (p.checo == true) "Checó" else null },
+                    inicio = { NxAvatar(p.nombre, fotoUrl = p.avatarUrl) },
+                    separador = i < sin.lastIndex,
+                )
+            }
         }
     }
 }

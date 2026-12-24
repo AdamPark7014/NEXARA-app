@@ -1,14 +1,31 @@
 import Foundation
 
+/// De qué es un renglón: las horas caen en un proyecto, en un cliente de Servicios o en ninguno.
+enum QueEs: String, CaseIterable {
+    case proyecto = "Proyecto", servicio = "Servicio", interno = "Interna"
+}
+
+/// Alguien del equipo y lo que tiene ese día; `libre` = nada todavía.
+struct GenteDelDia: Identifiable {
+    let persona: PersonaSupervision
+    let tiene: [String]
+    let libre: Bool
+
+    var id: Int { persona.id }
+}
+
 /// Supervisión: el plan de mañana y el cierre del día — espejo de `SupervisionRules.kt` (mismos textos y casos).
 enum SupervisionReglas {
+    typealias Marca = (texto: String, tono: NxTone)
+
     static let maxRenglones = 200
+    static let maxTexto = 6000
     static let minActividad = 3
     static let prioridades: [(valor: String, texto: String)] = [
         (valor: "alta", texto: "Prioridad alta"), (valor: "media", texto: "Prioridad media"), (valor: "baja", texto: "Prioridad baja"),
     ]
 
-    // MARK: El día
+    // MARK: El día y la hora
 
     private static func calendario() -> Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -16,17 +33,17 @@ enum SupervisionReglas {
         return c
     }
 
-    private static func formato(_ patron: String, _ region: String) -> DateFormatter {
+    private static func formato(_ patron: String, _ region: String, zona: String = "UTC") -> DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: region)
-        f.timeZone = TimeZone(identifier: "UTC")
+        f.timeZone = TimeZone(identifier: zona)
         f.dateFormat = patron
         return f
     }
 
     private static func fecha(_ dia: String) -> Date? { formato("yyyy-MM-dd", "en_US_POSIX").date(from: dia) }
 
-    /// «Mañana» para el plan es el siguiente día de lunes a viernes, como la web.
+    /// El siguiente día de lunes a viernes. Los festivos los sabe el servidor: esto solo sirve si no contesta.
     static func siguienteHabil(_ hoy: String) -> String {
         var d = HorariosReglas.sumar(hoy, 1)
         for _ in 0..<2 {
@@ -49,97 +66,172 @@ enum SupervisionReglas {
         }
     }
 
+    /// Primera hora que trae un texto, en minutos del día; nil si no trae.
+    private static func minutos(_ texto: String?) -> Int? {
+        guard let texto, let r = texto.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) else { return nil }
+        let p = texto[r].split(separator: ":").compactMap { Int($0) }
+        guard p.count == 2, p[0] <= 23, p[1] <= 59 else { return nil }
+        return p[0] * 60 + p[1]
+    }
+
+    private static func corta(_ m: Int) -> String { String(format: "%d:%02d", m / 60, m % 60) }
+
+    /// `HH:MM` de la primera hora que trae un texto.
+    static func hora(de texto: String?) -> String? { minutos(texto).map { String(format: "%02d:%02d", $0 / 60, $0 % 60) } }
+
+    /// «8:30 a 15:00», «8:30» o lo que hayan escrito.
+    static func horario(_ r: PlanRenglon) -> String? {
+        let escrito = limpio(r.horarioEstimado)
+        guard let desde = minutos(escrito) else { return escrito.isEmpty ? nil : escrito }
+        if let hasta = minutos(r.horarioFin) { return "\(corta(desde)) a \(corta(hasta))" }
+        return escrito.count <= 5 ? corta(desde) : escrito
+    }
+
+    /// «17:00» → «5:00 p.m.»
+    static func enDoce(_ hhmm: String?) -> String {
+        guard let m = minutos(hhmm) else { return "" }
+        let h = m / 60
+        return String(format: "%d:%02d ", h % 12 == 0 ? 12 : h % 12, m % 60) + (h < 12 ? "a.m." : "p.m.")
+    }
+
+    /// La hora de México de un momento: «4:52 p.m.»
+    static func horaDelDia(_ iso: String?) -> String {
+        guard let iso else { return "" }
+        let conMs = ISO8601DateFormatter()
+        conMs.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let d = conMs.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
+        return enDoce(formato("HH:mm", "en_US_POSIX", zona: "America/Mexico_City").string(from: d))
+    }
+
     // MARK: Qué ve cada quien
 
-    /// Manda su plan o recibe el de su gente. Dirección solo recibe cierres.
-    static func vePlan(_ p: PlanesSupervision) -> Bool { p.rol == "supervisor" || p.puedeEnviar == true }
-
-    static func veCierre(_ p: PlanesSupervision) -> Bool { p.puedeCerrar == true }
-
-    static func planPropio(_ p: PlanesSupervision) -> PlanDiario? { (p.rol == "supervisor" ? p.propios : p.planes)?.first }
-
-    static func renglones(de plan: PlanDiario?) -> [PlanRenglon] { plan?.renglones ?? plan?.renglonesJson ?? [] }
-
-    /// Con una actividad ya creada el servidor no deja mandarlo otra vez ni devolverlo.
-    static func yaTieneActividades(_ plan: PlanDiario?) -> Bool {
-        plan?.estado == "PROGRAMADO" || renglones(de: plan).contains { $0.actividadCreadaId != nil }
+    static func vePlan(_ p: PlanesSupervision) -> Bool {
+        p.rol == "supervisor" || p.puedeEnviar == true || !(p.porDecidir ?? []).isEmpty
     }
 
-    static func porProgramar(_ plan: PlanDiario) -> Int {
-        plan.estado == "DEVUELTO" ? 0 : renglones(de: plan).filter { $0.actividadCreadaId == nil }.count
+    /// Quien tiene gente a cargo ve cómo cerró, aunque el cierre lo entregue otro.
+    static func veCierre(_ p: PlanesSupervision) -> Bool { p.rol == "supervisor" }
+
+    /// Arma su plan y se lo manda a quien programa. El supervisor general lo anota y lo programa él mismo.
+    static func mandaElSuyo(_ p: PlanesSupervision) -> Bool { p.puedeEnviar == true && p.puedeCerrar != true }
+
+    static func planPropio(_ p: PlanesSupervision) -> PlanDiario? { p.propios?.first }
+
+    /// Quien solo manda el suyo también lo recibe en `planes`: aquí van los que se programan.
+    static func recibidos(_ p: PlanesSupervision) -> [PlanDiario] { p.rol == "supervisor" ? (p.planes ?? []) : [] }
+
+    static func faltanPorMandar(_ p: PlanesSupervision, yo: Int) -> [Coordinador] {
+        (p.coordinadores ?? []).filter { $0.estado == "FALTA" && $0.id != yo }
     }
 
-    static func estado(_ plan: PlanDiario) -> (texto: String, tono: NxTone) {
-        if plan.estado == "DEVUELTO" { return ("Devuelto", .warning) }
-        guard plan.estado == "PROGRAMADO" else { return ("Enviado", .info) }
-        return porProgramar(plan) > 0 ? ("Programado en parte", .info) : ("Programado", .success)
+    /// El que se ve abierto: el que se tocó, si no el primero sin programar.
+    static func abierto(_ recibidos: [PlanDiario], elegido: Int?) -> PlanDiario? {
+        recibidos.first { $0.id == elegido } ?? recibidos.first { $0.estado == "ENVIADO" } ?? recibidos.first
     }
 
-    // MARK: Armar el plan
+    /// De quién puede ser un plan que se anota aquí.
+    static func autores(_ p: PlanesSupervision, yo: Int) -> [(id: Int, nombre: String)] {
+        let mio = p.puedeEnviar == true ? [(id: yo, nombre: "Mi gente directa")] : []
+        return mio + (p.coordinadores ?? []).filter { $0.id != yo }.map { (id: $0.id, nombre: $0.nombre ?? "") }
+    }
+
+    static func porProgramar(_ plan: PlanDiario) -> [PlanRenglon] { (plan.renglones ?? []).filter { $0.actividadCreadaId == nil } }
+
+    static func estado(_ plan: PlanDiario) -> Marca {
+        switch plan.estado {
+        case "DEVUELTO": return ("Devuelto", .warning)
+        case "PROGRAMADO": return ("Programado", .success)
+        default: return ("Por programar", .info)
+        }
+    }
+
+    /// «3 actividades · llegó a las 4:52 p.m.»
+    static func detalle(del plan: PlanDiario, mio: Bool) -> String {
+        let total = (plan.renglones ?? []).count
+        let listos = total - porProgramar(plan).count
+        let cuando = horaDelDia(plan.createdAt)
+        var partes = [actividades(total)]
+        if plan.estado == "DEVUELTO" {
+            partes.append("lo está corrigiendo")
+        } else if listos > 0 && listos < total {
+            partes.append(listos == 1 ? "1 ya programada" : "\(listos) ya programadas")
+        } else if !cuando.isEmpty {
+            partes.append("\(mio ? "anotado" : "llegó") a las \(cuando)")
+        }
+        return partes.joined(separator: " · ")
+    }
+
+    static func detalle(deQuienFalta c: Coordinador) -> String {
+        let aviso = horaDelDia(c.recordadoAt)
+        return aviso.isEmpty ? "Aún no manda su plan" : "Aún no manda su plan. Se le avisó a las \(aviso)"
+    }
+
+    // MARK: Un renglón
 
     private static func limpio(_ t: String?) -> String { (t ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private static func palabras(_ t: String?) -> [String] {
-        limpio(t).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
-            .lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    private static func sinMarcas(_ r: PlanRenglon) -> PlanRenglon {
+        var c = r
+        c.interna = nil
+        c.personaAvatar = nil
+        c.seCancelo = nil
+        c.ausente = nil
+        c.choque = nil
+        return c
     }
 
-    /// «Ana», «Ana López» o el nombre completo; si dos personas coinciden no se adivina.
-    static func persona(_ nombre: String, en equipo: [PersonaSupervision]) -> PersonaSupervision? {
-        let buscado = palabras(nombre)
-        guard !buscado.isEmpty else { return nil }
-        let iguales = equipo.filter { palabras($0.nombre) == buscado }
-        if iguales.count == 1 { return iguales[0] }
-        let parecidos = equipo.filter { p in
-            let suyas = palabras(p.nombre)
-            return buscado.allSatisfy { suyas.contains($0) }
-        }
-        return parecidos.count == 1 ? parecidos[0] : nil
+    /// Copia para corregir. Lo ya guardado sin proyecto ni cliente es interno; lo que propone la IA se pregunta.
+    static func borrador(de r: PlanRenglon, revisado: Bool) -> PlanRenglon {
+        var c = sinMarcas(r)
+        c.horarioEstimado = hora(de: r.horarioEstimado) ?? r.horarioEstimado
+        c.interna = revisado && r.proyectoId == nil && r.clienteId == nil && liga(de: r) == nil
+        c.actividadCreadaId = nil
+        return c
     }
 
-    /// Una línea, un renglón: «Ana: instalar 4 cámaras». Solo se separa si el nombre es de alguien del equipo; si no, la línea
-    /// entera es la actividad («Revisar aire-acondicionado» no es de una persona llamada «Revisar aire»).
-    static func separar(_ texto: String, equipo: [PersonaSupervision], nuevoId: () -> String) -> [PlanRenglon] {
-        texto.components(separatedBy: .newlines).map { limpio($0) }.filter { !$0.isEmpty }.map { linea in
-            var r = PlanRenglon(id: nuevoId(), actividad: String(linea.prefix(500)), prioridad: "media")
-            if let corte = linea.firstIndex(where: { ":-–—".contains($0) }) {
-                let que = limpio(String(linea[linea.index(after: corte)...]))
-                let nombre = limpio(String(linea[..<corte]))
-                if nombre.count >= 2, !que.isEmpty, let p = persona(nombre, en: equipo) {
-                    r.personaId = p.id
-                    r.personaNombre = p.nombre
-                    r.actividad = String(que.prefix(500))
-                }
-            }
-            return r
-        }
+    /// Lo que se manda: sin las marcas de esta pantalla.
+    static func paraMandar(_ r: PlanRenglon) -> PlanRenglon {
+        var c = sinMarcas(r)
+        c.actividad = limpio(r.actividad)
+        return c
     }
 
+    static func deQueEs(_ r: PlanRenglon) -> QueEs? {
+        if r.proyectoId != nil { return .proyecto }
+        if r.clienteId != nil { return .servicio }
+        return r.interna == true ? .interno : nil
+    }
+
+    /// Lo que le falta para poder mandarlo, junto; nil si está completo.
     static func falta(en r: PlanRenglon) -> String? {
-        if r.personaId == nil { return "Elige quién lo hace" }
-        if limpio(r.actividad).count < minActividad { return "Escribe qué va a hacer" }
-        return nil
+        var faltas: [String] = []
+        if r.personaId == nil { faltas.append("la persona") }
+        if limpio(r.actividad).count < minActividad { faltas.append("qué va a hacer") }
+        if deQueEs(r) == nil { faltas.append("de qué es") }
+        return faltas.isEmpty ? nil : "Falta " + enLista(faltas)
     }
 
-    /// Lo que impide mandar el plan; nil = se puede. Sin persona el supervisor no podría programarlo.
+    /// La hora de fin va después de la de inicio; nil = está bien.
+    static func horaMal(_ r: PlanRenglon) -> String? {
+        guard let hasta = minutos(r.horarioFin) else { return nil }
+        guard let desde = minutos(r.horarioEstimado) else { return "Pon también la hora de inicio." }
+        return hasta > desde ? nil : "La hora de fin va después de la de inicio."
+    }
+
     static func faltaParaEnviar(_ renglones: [PlanRenglon]) -> String? {
         if renglones.isEmpty { return "Agrega al menos una actividad" }
         if renglones.count > maxRenglones { return "El plan admite hasta \(maxRenglones) actividades" }
         let incompletos = renglones.filter { falta(en: $0) != nil }.count
-        if incompletos == 1 { return "A una actividad le falta quién o qué. Tócala para completarla." }
-        if incompletos > 1 { return "A \(incompletos) actividades les falta quién o qué. Tócalas para completarlas." }
+        if incompletos == 1 { return "A una actividad le falta algo. Tócala para completarla." }
+        if incompletos > 1 { return "A \(incompletos) actividades les falta algo. Tócalas para completarlas." }
         return nil
     }
 
-    /// «Ana López · 09:00 · IPADE · Prioridad alta»
+    /// «Ana López · 9:00 a 14:00 · IPADE · Prioridad alta»
     static func detalle(_ r: PlanRenglon) -> String {
         let quien = limpio(r.personaNombre)
-        var partes = [quien.isEmpty ? "Falta elegir quién" : quien]
-        let hora = limpio(r.horarioEstimado)
-        if !hora.isEmpty { partes.append(hora) }
-        if let liga = liga(de: r) { partes.append(liga) }
-        if r.prioridad == "alta" { partes.append("Prioridad alta") }
-        return partes.joined(separator: " · ")
+        return [quien.isEmpty ? "Sin persona" : quien, horario(r), liga(de: r), r.prioridad == "alta" ? "Prioridad alta" : nil]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     /// El proyecto manda sobre el cliente: ya dice de quién es.
@@ -150,59 +242,168 @@ enum SupervisionReglas {
         return cliente.isEmpty ? nil : cliente
     }
 
+    /// Lo que conviene ver de un renglón sin abrirlo.
+    static func marca(_ r: PlanRenglon) -> Marca? {
+        if r.actividadCreadaId != nil { return ("Programada", .success) }
+        if r.personaId == nil { return ("Sin persona", .warning) }
+        if r.choque?.negado == true { return ("No se mueve", .danger) }
+        if let c = r.choque, c.resuelto != true { return ("Por decidir", .warning) }
+        if r.ausente == true { return ("Ausente", .warning) }
+        return r.seCancelo == true ? ("Se canceló", .warning) : nil
+    }
+
+    /// Lo que hay que saber antes de programarlo, con las palabras de la web.
+    static func avisos(_ r: PlanRenglon, dia: String) -> [String] {
+        var lista: [String] = []
+        if r.actividadCreadaId == nil && r.personaId == nil { lista.append("Falta elegir a la persona.") }
+        if r.actividadCreadaId == nil && r.seCancelo == true { lista.append("Su actividad se canceló. Se puede volver a programar.") }
+        if r.ausente == true {
+            let quien = limpio(r.personaNombre)
+            lista.append("\(quien.isEmpty ? "Esa persona" : quien) tiene permiso, vacaciones o falta justificada ese día.")
+        }
+        guard let c = r.choque else { return lista }
+        let proyecto = c.proyecto ?? ""
+        if c.negado == true {
+            lista.append("\(c.decidio ?? "") dijo que se queda en «\(proyecto)». Elige a otra persona.")
+        } else if c.resuelto == true {
+            let que = c.decidio.map { "\($0) dijo que sí se mueve." } ?? "Al programarlo se le avisa a su responsable."
+            lista.append("Ese día también está en «\(proyecto)». \(que)")
+        } else {
+            let deciden = (c.deciden ?? []).compactMap { $0.nombre }
+            let pueden = deciden.count > 1 ? "pueden" : "puede"
+            lista.append("Ya está planeado el \(HorariosReglas.dia(dia)) en «\(proyecto)». Solo lo \(pueden) mover \(enLista(deciden)).")
+        }
+        return lista
+    }
+
+    static func puedeDecirSi(_ r: PlanRenglon) -> Bool {
+        guard let c = r.choque, c.puedoDecidir == true else { return false }
+        return c.resuelto != true
+    }
+
+    static func puedeDecirNo(_ r: PlanRenglon) -> Bool {
+        guard let c = r.choque, c.puedoDecidir == true else { return false }
+        return c.negado != true && !(c.resuelto == true && c.decidio == nil)
+    }
+
+    /// «Ese día ya tiene: Revisar NVR.»
+    static func yaTiene(_ personaId: Int?, _ equipo: EquipoSupervision?) -> String? {
+        guard let personaId else { return nil }
+        let suyo = (equipo?.yaTienen ?? []).filter { $0.personaId == personaId }.compactMap { $0.titulo }
+        return suyo.isEmpty ? nil : "Ese día ya tiene: \(suyo.joined(separator: ", "))."
+    }
+
+    /// A quién le falta algo ese día: primero quien no tiene nada.
+    static func gente(_ equipo: EquipoSupervision, _ renglones: [PlanRenglon]) -> [GenteDelDia] {
+        let deEstePlan = Set(renglones.compactMap { $0.actividadCreadaId })
+        let todos = (equipo.equipo ?? []).map { p -> GenteDelDia in
+            let enPlan = renglones.filter { $0.personaId == p.id }
+                .map { r in [horario(r), r.actividad].compactMap { $0 }.joined(separator: " · ") }
+            let ya = (equipo.yaTienen ?? []).filter { $0.personaId == p.id && !deEstePlan.contains($0.id ?? 0) }
+                .map { t in "Ya tiene: " + [horaDelDia(t.inicio), t.titulo ?? ""].filter { !$0.isEmpty }.joined(separator: " · ") }
+            return GenteDelDia(persona: p, tiene: enPlan + ya, libre: enPlan.isEmpty && ya.isEmpty)
+        }
+        return todos.filter { $0.libre } + todos.filter { !$0.libre }
+    }
+
+    static func resumen(deGente gente: [GenteDelDia]) -> String {
+        let libres = gente.filter { $0.libre }.count
+        return libres == 0 ? "Todos tienen algo para ese día" : "\(libres) de \(gente.count) sin nada para ese día"
+    }
+
     // MARK: Programar
 
     static func actividades(_ n: Int) -> String { n == 1 ? "1 actividad" : "\(n) actividades" }
 
-    /// Lo que se le dice a quien tocó «Programar todo». Un fallo no esconde lo que sí salió.
-    static func resultado(_ resultados: [ResultadoProgramar], renglones: [PlanRenglon]) -> String {
+    /// Lo que se le dice a quien tocó «Programar todo». Un fallo no esconde lo que sí salió, y cada uno dice por qué.
+    static func resultado(_ resultados: [ResultadoProgramar], renglones: [PlanRenglon]) -> (texto: String, bien: Bool) {
         let fallas = resultados.filter { !limpio($0.error).isEmpty }
         let hechas = resultados.filter { $0.actividadId != nil }.count
-        guard let primera = fallas.first else {
-            return hechas == 1 ? "Actividad programada. Ya le avisamos." : "\(actividades(hechas)) programadas. Ya les avisamos."
+        if fallas.isEmpty {
+            return (hechas == 1 ? "Actividad programada. Ya le avisamos." : "\(actividades(hechas)) programadas. Ya les avisamos.", true)
         }
-        let cual = String(limpio(renglones.first { $0.id == primera.renglonId }?.actividad).prefix(60))
-        let porQue = [cual, limpio(primera.error)].filter { !$0.isEmpty }.joined(separator: ": ")
-        let mas = fallas.count > 1 ? " Y \(fallas.count - 1) más." : ""
         let si = hechas > 0 ? "\(hechas == 1 ? "Quedó" : "Quedaron") \(actividades(hechas)). " : ""
-        let cuantas = fallas.count == 1 ? "una" : String(fallas.count)
-        return "\(si)No se pudo \(cuantas). \(porQue).\(mas)".replacingOccurrences(of: "..", with: ".")
+        let porQue = fallas.map { f -> String in
+            let cual = String(limpio(renglones.first { $0.id == f.renglonId }?.actividad).prefix(60))
+            return "«\(cual)»: \(f.error ?? "")"
+        }.joined(separator: "\n")
+        return ("\(si)No se pudo \(fallas.count == 1 ? "una" : String(fallas.count)).\n\(porQue)", false)
     }
 
     // MARK: Cierre
 
-    /// (clave del servidor, etiqueta) en el orden de la web.
-    static let cifras: [(clave: String, etiqueta: String)] = [
-        (clave: "programadas", etiqueta: "Programadas"), (clave: "terminadas", etiqueta: "Cumplidas"),
-        (clave: "en_revision", etiqueta: "En revisión"), (clave: "no_cumplidas", etiqueta: "No cumplidas"),
-        (clave: "sin_empezar", etiqueta: "Sin empezar"), (clave: "en_curso", etiqueta: "En curso"),
-        (clave: "checadas", etiqueta: "Checaron"), (clave: "retardos", etiqueta: "Retardos"), (clave: "faltas", etiqueta: "Faltas"),
-    ]
-
-    /// «3 programadas · 2 cumplidas · 1 sin empezar»; sin ceros.
-    static func resumen(de p: PersonaCierre) -> String {
-        let cuentas: [(n: Int?, una: String, varias: String)] = [
-            (n: p.programadas, una: "programada", varias: "programadas"), (n: p.terminadas, una: "cumplida", varias: "cumplidas"),
-            (n: p.enRevision, una: "en revisión", varias: "en revisión"), (n: p.noCumplidas, una: "no cumplida", varias: "no cumplidas"),
-            (n: p.sinEmpezar, una: "sin empezar", varias: "sin empezar"), (n: p.enCurso, una: "en curso", varias: "en curso"),
+    /// Planeado, hecho y fuera de plan. «Hecho» cuenta lo entregado aunque falte revisarlo: la revisión es de su encargado.
+    static func cifras(_ totales: [String: Int]) -> [(etiqueta: String, valor: Int)] {
+        func n(_ k: String) -> Int { totales[k] ?? 0 }
+        return [
+            (etiqueta: "Planeado", valor: max(0, n("programadas") - n("fuera_de_plan"))),
+            (etiqueta: "Hecho", valor: n("terminadas") + n("en_revision")),
+            (etiqueta: "Fuera de plan", valor: n("fuera_de_plan")),
         ]
-        let partes = cuentas.compactMap { c -> String? in
-            guard let n = c.n, n > 0 else { return nil }
-            return "\(n) \(n == 1 ? c.una : c.varias)"
+    }
+
+    private static func contar(_ n: Int?, _ uno: String, _ varios: String) -> String? {
+        guard let n, n > 0 else { return nil }
+        return "\(n) \(n == 1 ? uno : varios)"
+    }
+
+    /// «2 por revisar · 5 checaron · 1 retardo · 1 actividad del plan sin programar»
+    static func linea(delDia totales: [String: Int], plan: PlanVsReal?) -> String {
+        [
+            contar(totales["en_revision"], "por revisar", "por revisar"),
+            contar(totales["checadas"], "checó", "checaron"),
+            contar(totales["retardos"], "retardo", "retardos"),
+            contar(totales["faltas"], "falta", "faltas"),
+            contar(plan?.sinProgramar, "actividad del plan sin programar", "actividades del plan sin programar"),
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    static func hechas(_ p: PersonaCierre) -> Int { (p.terminadas ?? 0) + (p.enRevision ?? 0) }
+
+    /// Asistencia y lo que no salió, en una línea.
+    static func nota(_ p: PersonaCierre) -> String {
+        var asistencia: String?
+        if p.justificado == true {
+            asistencia = "Permiso o falta justificada"
+        } else if p.falta == true {
+            asistencia = "Faltó"
+        } else if p.retardo == true {
+            let m = p.minutosTarde ?? 0
+            asistencia = m > 0 ? "Llegó \(m) min tarde" : "Llegó tarde"
         }
-        return partes.isEmpty ? "Sin actividades" : partes.joined(separator: " · ")
+        return [
+            asistencia,
+            contar(p.noCumplidas, "no cumplida", "no cumplidas"),
+            contar(p.enCurso, "en curso", "en curso"),
+            contar(p.sinEmpezar, "sin empezar", "sin empezar"),
+        ].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// «Faltó», «12 min tarde», «No checó»; nil = llegó a tiempo.
-    static func asistencia(_ p: PersonaCierre) -> String? {
-        if p.falta == true { return "Faltó" }
-        if p.retardo == true { return "\(p.minutosTarde ?? 0) min tarde" }
-        return p.checo == true ? nil : "No checó"
+    /// Arriba quien no salió como debía, al final quien ya terminó; aparte, quien no tenía nada.
+    static func enOrden(_ personas: [PersonaCierre]) -> (con: [PersonaCierre], sin: [PersonaCierre]) {
+        func peso(_ p: PersonaCierre) -> Int {
+            if (p.noCumplidas ?? 0) > 0 { return 0 }
+            if p.falta == true && p.justificado != true { return 1 }
+            return hechas(p) < (p.programadas ?? 0) ? 2 : 3
+        }
+        let orden = personas.sorted { a, b in peso(a) == peso(b) ? (a.nombre ?? "") < (b.nombre ?? "") : peso(a) < peso(b) }
+        return (orden.filter { ($0.programadas ?? 0) > 0 }, orden.filter { ($0.programadas ?? 0) == 0 })
     }
 
-    static func planVsReal(_ p: PlanVsReal?) -> String? {
-        guard let p, let total = p.planificados, total > 0 else { return nil }
-        let sin = p.sinProgramar ?? 0
-        return "Del plan se cumplieron \(p.cumplidos ?? 0) de \(total)" + (sin > 0 ? " · \(sin) sin programar" : "")
+    static func bucket(_ clave: String?) -> Marca? {
+        switch clave {
+        case "terminada": return ("Terminada", .success)
+        case "en_revision": return ("En revisión", .info)
+        case "no_cumplida": return ("No cumplida", .danger)
+        case "en_curso": return ("En curso", .warning)
+        case "sin_empezar": return ("Sin empezar", .neutral)
+        default: return nil
+        }
+    }
+
+    /// «Ana, Beto y Caro»
+    static func enLista(_ partes: [String]) -> String {
+        guard let ultima = partes.last, partes.count > 1 else { return partes.first ?? "" }
+        return partes.dropLast().joined(separator: ", ") + " y " + ultima
     }
 }

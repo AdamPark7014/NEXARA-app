@@ -1,15 +1,14 @@
 import SwiftUI
 
-/// Supervisión (`/erp/supervision`) — espejo de `SupervisionScreen.kt`. Cada encargado arma el plan de mañana; el supervisor lo
-/// recibe y lo programa de un toque, y al final del día entrega el cierre a dirección, que aquí ve los recibidos.
+/// Supervisión (`/erp/supervision`) — espejo de `SupervisionScreen.kt`. Cada encargado arma el plan de mañana; el supervisor
+/// general lo programa y al final del día entrega el cierre a dirección. Qué se ve y qué se puede hacer lo dice el servidor.
 struct SupervisionView: View {
     @StateObject private var modelo = SupervisionModelo()
     @State private var pestana = 0
     @State private var actividad: Int?
 
-    private var vePlan: Bool { modelo.planes.map(SupervisionReglas.vePlan) ?? false }
     private var veCierre: Bool { modelo.planes.map(SupervisionReglas.veCierre) ?? false }
-    private var enCierre: Bool { veCierre && (pestana == 1 || !vePlan) }
+    private var enCierre: Bool { veCierre && pestana == 1 }
 
     var body: some View {
         ScrollView {
@@ -21,7 +20,7 @@ struct SupervisionView: View {
         .refreshable { await cargar() }
         .nxScreenBackground()
         .nxEncabezadoFijo {
-            if vePlan && veCierre {
+            if veCierre {
                 NxSegmented(options: ["Plan de mañana", "Cierre del día"], selection: $pestana)
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.top, 4)
@@ -51,12 +50,14 @@ struct SupervisionView: View {
     @ViewBuilder
     private func contenido(de hoja: HojaSupervision) -> some View {
         switch hoja {
-        case .editar(let r, let nuevo): RenglonDePlanView(modelo: modelo, inicial: r, nuevo: nuevo)
-        case .pegar: PegarPlanView(modelo: modelo)
-        case .renglon(let plan, let r): FichaDeRenglonView(modelo: modelo, plan: plan, renglon: r)
+        case .editar(let r, let nuevo, let destino): RenglonDePlanView(modelo: modelo, inicial: r, nuevo: nuevo, destino: destino)
+        case .pegar(let destino): PegarPlanView(modelo: modelo, destino: destino)
+        case .renglon(let planId, let r, let acceso, let autor):
+            FichaDeRenglonView(modelo: modelo, planId: planId, renglon: r, acceso: acceso, autor: autor)
         case .devolver(let plan): DevolverPlanView(modelo: modelo, plan: plan)
+        case .fallas(let texto): FallasDelPlanView(modelo: modelo, texto: texto)
         case .persona(let p): PersonaDelCierreView(modelo: modelo, persona: p, onAbrir: { abrir($0) })
-        case .entregar: EntregarCierreView(modelo: modelo)
+        case .entregar(let anterior): EntregarCierreView(modelo: modelo, anterior: anterior)
         }
     }
 
@@ -67,21 +68,25 @@ struct SupervisionView: View {
         if let datos = modelo.planes {
             if SupervisionReglas.vePlan(datos) {
                 NxPeriodNavigator(
-                    titulo: SupervisionReglas.tituloDia(modelo.diaPlan, hoy: modelo.hoy),
+                    titulo: modelo.diaPlan.map { SupervisionReglas.tituloDia($0, hoy: modelo.hoy) } ?? "",
                     onAtras: { modelo.moverPlan(-1) },
                     onAdelante: { modelo.moverPlan(1) }
                 )
                 if let error = modelo.errorPlanes { MoreAvisoDesactualizado(mensaje: error, onCerrar: reintentar) }
-                if let recibidos = datos.planes {
-                    if datos.puedeEnviar == true { miPlan(SupervisionReglas.planPropio(datos)) }
-                    if datos.rol == "supervisor" { delEquipo(datos, recibidos) }
+                if datos.planes != nil {
+                    porDecidir(datos.porDecidir ?? [])
+                    if SupervisionReglas.mandaElSuyo(datos) {
+                        miPlan(datos)
+                        tuGente(SupervisionReglas.planPropio(datos))
+                    }
+                    if datos.rol == "supervisor" { delEquipo(datos) }
                 } else if modelo.errorPlanes == nil {
                     NxSkeletonList(itemCount: 4, itemHeight: 64)
                 }
             } else {
                 NxEmptyState(
-                    title: "No tienes gente a tu cargo",
-                    subtitle: "Aquí mandan su plan quienes llevan un equipo.",
+                    title: "Nada para ti en este plan",
+                    subtitle: "Aquí planea quien tiene gente a cargo. Lo tuyo de mañana sale en Actividades.",
                     systemImage: "calendar.badge.checkmark"
                 )
             }
@@ -92,112 +97,163 @@ struct SupervisionView: View {
         }
     }
 
-    /// Lo que esta persona manda: lo que está armando, lo que ya mandó o la invitación a empezar.
     @ViewBuilder
-    private func miPlan(_ mandado: PlanDiario?) -> some View {
-        let fijo = SupervisionReglas.yaTieneActividades(mandado)
-        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            if let armando = modelo.borrador, !fijo {
-                armado(armando)
-            } else if let mandado {
-                enviado(mandado, fijo: fijo)
-            } else {
-                NxFormGroup(header: "Tu plan") {
-                    NxFila(titulo: "Todavía no lo mandas", subtitulo: "Di qué hará cada quien; tu supervisor lo programa.")
-                }
-                NxPrimaryButton("Armar el plan") {
-                    modelo.empezar(desde: nil)
-                    modelo.hoja = .editar(modelo.nuevoRenglon(), nuevo: true)
-                }
-                .accessibilityIdentifier("supervision-armar")
-            }
-        }
+    private func chip(_ marca: SupervisionReglas.Marca?) -> some View {
+        if let marca { NxStatusChip(text: marca.texto, tone: marca.tono) }
+    }
+
+    private func avatar(_ nombre: String?, _ url: String?) -> some View {
+        NxAvatar(nombre: nombre ?? "", url: url, size: 40)
     }
 
     @ViewBuilder
-    private func armado(_ renglones: [PlanRenglon]) -> some View {
-        if !renglones.isEmpty {
-            NxFormGroup(header: "Tu plan, sin mandar") {
-                ForEach(Array(renglones.enumerated()), id: \.element.id) { i, r in
+    private func porDecidir(_ lista: [PorDecidir]) -> some View {
+        if !lista.isEmpty {
+            NxFormGroup(header: "Te toca decidir") {
+                ForEach(Array(lista.enumerated()), id: \.offset) { i, d in
                     if i > 0 { NxInsetDivider() }
                     NxFila(
-                        titulo: (r.actividad ?? "").isEmpty ? "Falta escribir qué va a hacer" : (r.actividad ?? ""),
-                        subtitulo: SupervisionReglas.detalle(r),
+                        titulo: d.renglon.personaNombre ?? "",
+                        subtitulo: "Está en «\(d.renglon.choque?.proyecto ?? "")» y \(d.autor ?? "") lo planeó en «\(d.renglon.proyectoNombre ?? "")».",
                         chevron: true,
-                        onClick: { modelo.hoja = .editar(r, nuevo: false) },
-                        trailing: {
-                            if SupervisionReglas.falta(en: r) != nil { NxStatusChip(text: "Incompleta", tone: .warning) }
-                        }
+                        onClick: { modelo.abrir(.renglon(planId: d.planId, d.renglon, nil, autor: d.autor)) },
+                        leading: { avatar(d.renglon.personaNombre, d.renglon.personaAvatar) },
+                        trailing: { chip(SupervisionReglas.marca(d.renglon)) }
                     )
                 }
             }
         }
-        HStack(spacing: NxSpacing.s) {
-            NxSecondaryButton("Agregar", fullWidth: true) { modelo.hoja = .editar(modelo.nuevoRenglon(), nuevo: true) }
-            NxSecondaryButton("Varias de una vez", fullWidth: true) { modelo.hoja = .pegar }
-        }
-        NxPrimaryButton("Mandar plan", loading: modelo.enviando, enabled: !renglones.isEmpty) { modelo.enviarPlan() }
-        NxTextButton("Descartar lo que llevo") { modelo.descartarBorrador() }
-            .disabled(modelo.enviando)
-            .frame(maxWidth: .infinity)
     }
 
+    /// Lo que falta mandar: se corrige aquí y sale junto.
     @ViewBuilder
-    private func enviado(_ plan: PlanDiario, fijo: Bool) -> some View {
-        let renglones = SupervisionReglas.renglones(de: plan)
-        let nota = plan.notaSupervisor ?? ""
-        NxFormGroup(header: "Tu plan") {
-            NxFila(
-                titulo: SupervisionReglas.actividades(renglones.count),
-                subtitulo: nota.isEmpty ? nil : "Tu supervisor dice: \(nota)",
-                trailing: { chipEstado(plan) }
+    private func porMandar(_ filas: [PlanRenglon], _ destino: DestinoRenglon, titulo: String, boton: String) -> some View {
+        if !filas.isEmpty {
+            NxFormGroup(header: titulo) {
+                ForEach(Array(filas.enumerated()), id: \.element.id) { i, r in
+                    if i > 0 { NxInsetDivider() }
+                    filaPorMandar(r, destino)
+                }
+            }
+            NxPrimaryButton(boton, loading: modelo.enviando) { modelo.mandar(destino) }
+            NxTextButton("Empezar de nuevo") { modelo.vaciar(destino) }
+                .disabled(modelo.enviando)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func filaPorMandar(_ r: PlanRenglon, _ destino: DestinoRenglon) -> some View {
+        let falta = SupervisionReglas.falta(en: r)
+        let que = r.actividad ?? ""
+        return NxFila(
+            titulo: que.isEmpty ? "Falta escribir qué va a hacer" : que,
+            subtitulo: SupervisionReglas.detalle(r) + (falta.map { "\n\($0)." } ?? ""),
+            chevron: true,
+            onClick: { modelo.abrir(.editar(r, nuevo: false, destino)) },
+            trailing: { if falta != nil { NxStatusChip(text: "Incompleta", tone: .warning) } }
+        )
+    }
+
+    private func agregarOPegar(_ destino: DestinoRenglon) -> some View {
+        HStack(spacing: NxSpacing.s) {
+            NxSecondaryButton("Agregar", fullWidth: true) { modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, destino)) }
+            NxSecondaryButton("Pegar o dictar", fullWidth: true) { modelo.abrir(.pegar(destino)) }
+        }
+    }
+
+    /// El plan de quien lo hace: lo que ya mandó, que se corrige actividad por actividad, y lo que está armando.
+    private func miPlan(_ datos: PlanesSupervision) -> some View {
+        let plan = SupervisionReglas.planPropio(datos)
+        let devuelto = plan?.estado == "DEVUELTO"
+        let enviado = devuelto ? nil : plan
+        let nota = plan?.notaSupervisor ?? ""
+        return VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            if devuelto {
+                NxFormGroup(header: "Te devolvieron el plan") {
+                    NxFila(titulo: nota.isEmpty ? "Hay que corregirlo" : nota, subtitulo: "Corrígelo aquí abajo y vuelve a mandarlo.")
+                }
+            }
+            if let enviado {
+                planMandado(enviado)
+            } else if modelo.mias.isEmpty && !devuelto {
+                NxFormGroup(header: "Tu plan") {
+                    NxFila(
+                        titulo: "Todavía no lo mandas",
+                        subtitulo: "Una actividad por persona. A las \(SupervisionReglas.enDoce(datos.horaPlan)) se avisa a quien no lo ha mandado."
+                    )
+                }
+            }
+            if enviado == nil || enviado?.acceso?.editar == true { agregarOPegar(.mio) }
+            porMandar(
+                modelo.mias, .mio,
+                titulo: enviado == nil ? "Sin mandar" : "Agregar a tu plan",
+                boton: enviado != nil
+                    ? "Agregar \(SupervisionReglas.actividades(modelo.mias.count))"
+                    : devuelto ? "Volver a mandarlo" : "Mandar el plan"
             )
-            ForEach(renglones) { r in
-                NxInsetDivider()
-                NxFila(titulo: r.actividad ?? "", subtitulo: SupervisionReglas.detalle(r))
+        }
+    }
+
+    private func planMandado(_ plan: PlanDiario) -> some View {
+        let hora = SupervisionReglas.horaDelDia(plan.createdAt)
+        let quien = plan.estado == "PROGRAMADO" ? nil : plan.supervisor?.nombre
+        let linea = [hora.isEmpty ? nil : "Mandado a las \(hora)", quien.map { "lo programa \($0)" }].compactMap { $0 }.joined(separator: " · ")
+        return NxFormGroup(header: "Tu plan") {
+            NxFila(
+                titulo: SupervisionReglas.actividades((plan.renglones ?? []).count),
+                subtitulo: linea.isEmpty ? nil : linea,
+                trailing: { chip(SupervisionReglas.estado(plan)) }
+            )
+            renglones(plan)
+        }
+    }
+
+    /// A quién le falta algo ese día.
+    @ViewBuilder
+    private func tuGente(_ plan: PlanDiario?) -> some View {
+        if let equipo = modelo.equipo {
+            let mandadas = plan?.estado == "DEVUELTO" ? [] : (plan?.renglones ?? [])
+            let gente = SupervisionReglas.gente(equipo, mandadas + modelo.mias)
+            if !gente.isEmpty {
+                NxFormGroup(header: "Tu gente", footer: SupervisionReglas.resumen(deGente: gente)) {
+                    ForEach(Array(gente.enumerated()), id: \.element.id) { i, g in
+                        if i > 0 { NxInsetDivider() }
+                        NxFila(
+                            titulo: (g.persona.nombre ?? "") + (g.id == modelo.yo ? " (tú)" : ""),
+                            subtitulo: g.libre ? "Sin nada todavía" : g.tiene.joined(separator: "\n"),
+                            chevron: true,
+                            onClick: { modelo.abrir(.editar(modelo.nuevoRenglon(g.persona), nuevo: true, .mio)) },
+                            leading: { avatar(g.persona.nombre, g.persona.avatarUrl) },
+                            trailing: { EmptyView() }
+                        )
+                    }
+                }
             }
         }
-        if !fijo {
-            NxSecondaryButton("Corregir y volver a mandar", fullWidth: true) { modelo.empezar(desde: plan) }
-        }
-    }
-
-    private func chipEstado(_ plan: PlanDiario) -> some View {
-        let estado = SupervisionReglas.estado(plan)
-        return NxStatusChip(text: estado.texto, tone: estado.tono)
     }
 
     // MARK: Lo que manda el equipo
 
     @ViewBuilder
-    private func delEquipo(_ datos: PlanesSupervision, _ recibidos: [PlanDiario]) -> some View {
-        let faltan = datos.faltantes ?? []
-        let choques = datos.indicadores?.conflictosHorario ?? []
-        if !recibidos.isEmpty { NxCifrasCompactas(cifras: cifrasDelPlan(datos, recibidos)) }
-        if !choques.isEmpty {
-            NxFormGroup(header: "Se enciman a la misma hora") {
-                ForEach(Array(choques.enumerated()), id: \.offset) { i, c in
-                    if i > 0 { NxInsetDivider() }
-                    NxFila(
-                        titulo: c.personaNombre ?? "",
-                        subtitulo: "\(SupervisionReglas.actividades(c.count ?? 0)) a las \(c.horario ?? "")"
-                    )
-                }
-            }
-        }
-        ForEach(recibidos) { plan in recibido(plan) }
+    private func delEquipo(_ datos: PlanesSupervision) -> some View {
+        let recibidos = SupervisionReglas.recibidos(datos)
+        let faltan = SupervisionReglas.faltanPorMandar(datos, yo: modelo.yo)
+        let abierto = SupervisionReglas.abierto(recibidos, elegido: modelo.elegido)?.id
+        if datos.puedeCerrar == true { anotarPlan(datos) }
+        ForEach(recibidos) { plan in recibido(plan, abierto: plan.id == abierto) }
         if !faltan.isEmpty {
             NxFormGroup(header: "Faltan por mandar") {
-                ForEach(Array(faltan.enumerated()), id: \.element.id) { i, p in
+                ForEach(Array(faltan.enumerated()), id: \.element.id) { i, c in
                     if i > 0 { NxInsetDivider() }
                     NxFila(
-                        titulo: p.nombre ?? "",
-                        leading: { NxAvatar(nombre: p.nombre ?? "", url: p.avatarUrl, size: 40) },
-                        trailing: { EmptyView() }
+                        titulo: c.nombre ?? "",
+                        subtitulo: SupervisionReglas.detalle(deQuienFalta: c),
+                        leading: { avatar(c.nombre, c.avatarUrl) },
+                        trailing: { NxTextButton("Recordar") { modelo.recordar(c) }.disabled(modelo.enviando) }
                     )
                 }
             }
-        } else if recibidos.isEmpty {
+        } else if recibidos.isEmpty && datos.puedeEnviar != true {
             NxEmptyState(
                 title: "Aún no hay planes para este día",
                 subtitle: "Cuando tu gente los mande, aquí los programas.",
@@ -206,56 +262,105 @@ struct SupervisionView: View {
         }
     }
 
-    /// Las mismas tres cifras de Android; la que va en cero no se pinta.
-    private func cifrasDelPlan(_ datos: PlanesSupervision, _ recibidos: [PlanDiario]) -> [NxCifraCompacta] {
-        [
-            NxCifraCompacta(id: "recibidos", valor: String(recibidos.count), etiqueta: "Planes recibidos"),
-            NxCifraCompacta(id: "actividades", valor: String(datos.indicadores?.actividadesProgramadas ?? 0), etiqueta: "Actividades"),
-            NxCifraCompacta(id: "sin", valor: String(datos.indicadores?.personasSinAsignacion ?? 0), etiqueta: "Personas sin nada"),
-        ]
-    }
-
-    private func recibido(_ plan: PlanDiario) -> some View {
-        let renglones = SupervisionReglas.renglones(de: plan)
-        let faltan = SupervisionReglas.porProgramar(plan)
-        let nota = plan.estado == "DEVUELTO" ? (plan.notaSupervisor ?? "") : ""
-        return VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            NxFormGroup {
-                NxFila(
-                    titulo: plan.autor?.nombre ?? "Plan recibido",
-                    subtitulo: nota.isEmpty ? SupervisionReglas.actividades(renglones.count) : "Le pediste: \(nota)",
-                    leading: { NxAvatar(nombre: plan.autor?.nombre ?? "", url: plan.autor?.avatarUrl, size: 40) },
-                    trailing: { chipEstado(plan) }
-                )
-                ForEach(renglones) { r in
-                    NxInsetDivider()
-                    NxFila(
-                        titulo: r.actividad ?? "",
-                        subtitulo: SupervisionReglas.detalle(r),
-                        chevron: true,
-                        onClick: {
-                            if let id = r.actividadCreadaId { abrir(id) } else { modelo.hoja = .renglon(plan, r) }
-                        },
-                        trailing: {
-                            if r.actividadCreadaId != nil { NxStatusChip(text: "Programada", tone: .success) }
-                        }
-                    )
+    /// El plan que llegó por WhatsApp o de palabra, a nombre de su coordinador.
+    @ViewBuilder
+    private func anotarPlan(_ datos: PlanesSupervision) -> some View {
+        let autores = SupervisionReglas.autores(datos, yo: modelo.yo)
+        if !autores.isEmpty {
+            let deQuien = autores.first { $0.id == modelo.autor }?.nombre ?? "Plan"
+            let yaMando = SupervisionReglas.recibidos(datos).contains { $0.autorId == modelo.autor && $0.acceso?.editar == true }
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if modelo.ajenas.isEmpty {
+                    NxSecondaryButton("Anotar un plan", fullWidth: true) { modelo.abrir(.pegar(.ajeno)) }
+                } else {
+                    porMandar(modelo.ajenas, .ajeno, titulo: "\(deQuien), por revisar", boton: yaMando ? "Agregar al plan" : "Anotar el plan")
+                    agregarOPegar(.ajeno)
                 }
-            }
-            if faltan > 0 {
-                NxPrimaryButton(faltan == 1 ? "Programar la que falta" : "Programar las \(faltan)", loading: modelo.enviando) {
-                    modelo.programarTodo(plan)
-                }
-            }
-            if plan.estado != "DEVUELTO" && !SupervisionReglas.yaTieneActividades(plan) {
-                NxTextButton("Devolver para que lo corrija") { modelo.hoja = .devolver(plan) }
-                    .disabled(modelo.enviando)
-                    .frame(maxWidth: .infinity)
             }
         }
     }
 
+    private func renglones(_ plan: PlanDiario) -> some View {
+        ForEach(plan.renglones ?? []) { r in
+            NxInsetDivider()
+            NxFila(
+                titulo: r.actividad ?? "",
+                subtitulo: SupervisionReglas.detalle(r),
+                chevron: accion(plan, r) != nil,
+                onClick: accion(plan, r),
+                trailing: { chip(SupervisionReglas.marca(r)) }
+            )
+        }
+    }
+
+    private func accion(_ plan: PlanDiario, _ r: PlanRenglon) -> (() -> Void)? {
+        if let id = r.actividadCreadaId { return { abrir(id) } }
+        if plan.acceso?.programar == true || r.choque != nil {
+            return { modelo.abrir(.renglon(planId: plan.id, r, plan.acceso, autor: plan.autor?.nombre)) }
+        }
+        guard plan.acceso?.editar == true else { return nil }
+        return { modelo.abrir(.editar(SupervisionReglas.borrador(de: r, revisado: true), nuevo: false, .plan(plan.id))) }
+    }
+
+    /// Un plan recibido: se abre uno a la vez, y ahí mismo se programa, se corrige o se devuelve.
+    private func recibido(_ plan: PlanDiario, abierto: Bool) -> some View {
+        let mio = plan.autorId == modelo.yo
+        let nota = plan.notaSupervisor ?? ""
+        let texto = plan.texto ?? ""
+        return VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            NxFormGroup {
+                NxFila(
+                    titulo: mio ? "Tu gente directa" : (plan.autor?.nombre ?? "Plan recibido"),
+                    subtitulo: SupervisionReglas.detalle(del: plan, mio: mio),
+                    chevron: !abierto,
+                    onClick: abierto ? nil : { modelo.elegido = plan.id },
+                    leading: { avatar(plan.autor?.nombre, plan.autor?.avatarUrl) },
+                    trailing: { chip(SupervisionReglas.estado(plan)) }
+                )
+                if abierto {
+                    if plan.estado == "DEVUELTO" {
+                        NxInsetDivider()
+                        NxFila(titulo: "Le pediste", subtitulo: nota.isEmpty ? "Que lo corrija" : nota)
+                    }
+                    if (plan.renglones ?? []).isEmpty {
+                        NxInsetDivider()
+                        NxFila(titulo: texto.isEmpty ? "Este plan llegó sin actividades." : texto)
+                    }
+                    renglones(plan)
+                }
+            }
+            if abierto { botones(plan) }
+        }
+    }
+
+    @ViewBuilder
+    private func botones(_ plan: PlanDiario) -> some View {
+        let faltan = SupervisionReglas.porProgramar(plan).count
+        let todas = faltan == (plan.renglones ?? []).count
+        if plan.acceso?.programar == true && faltan > 0 {
+            NxPrimaryButton(
+                todas ? "Programar todo" : faltan == 1 ? "Programar la que falta" : "Programar las \(faltan) que faltan",
+                loading: modelo.enviando
+            ) { modelo.programarTodo(plan) }
+        }
+        if plan.acceso?.retomar == true {
+            NxSecondaryButton("Retomarlo como llegó", enabled: !modelo.enviando, fullWidth: true) { modelo.retomar(plan) }
+        }
+        if plan.acceso?.editar == true {
+            NxSecondaryButton("Agregar actividad", enabled: !modelo.enviando, fullWidth: true) {
+                modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, .plan(plan.id)))
+            }
+        }
+        if plan.acceso?.devolver == true {
+            NxTextButton("Devolver para que lo corrija") { modelo.abrir(.devolver(plan)) }
+                .disabled(modelo.enviando)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
     // MARK: Cierre del día
+
+    private var esHoy: Bool { modelo.diaCierre == modelo.hoy }
 
     @ViewBuilder
     private var cierreDelDia: some View {
@@ -267,16 +372,7 @@ struct SupervisionView: View {
         )
         if let datos = modelo.cierre {
             if let error = modelo.errorCierre { MoreAvisoDesactualizado(mensaje: error, onCerrar: reintentar) }
-            if datos.rol == "direccion" {
-                recibidos(datos.cierres ?? [])
-            } else {
-                resumen(personas: datos.personas ?? [], totales: datos.totales ?? [:], plan: SupervisionReglas.planVsReal(datos.planVsReal))
-                if datos.puedeEntregar == true {
-                    NxPrimaryButton("Entregar a dirección") { modelo.hoja = .entregar }
-                } else {
-                    NxFormGroup { NxFila(titulo: "Ya lo entregaste a dirección", subtitulo: datos.cierre?.comentario) }
-                }
-            }
+            if datos.rol == "direccion" { cierresRecibidos(datos) } else { cierrePropio(datos) }
         } else if let error = modelo.errorCierre {
             NxErrorBlock(message: error, onRetry: reintentar)
         } else {
@@ -284,61 +380,126 @@ struct SupervisionView: View {
         }
     }
 
+    private func pista(_ texto: String) -> some View {
+        Text(texto).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2)
+    }
+
     @ViewBuilder
-    private func recibidos(_ cierres: [CierreEntregado]) -> some View {
-        if cierres.isEmpty {
+    private func cierrePropio(_ datos: CierreSupervision) -> some View {
+        resumen(personas: datos.personas ?? [], totales: datos.totales ?? [:], plan: datos.planVsReal)
+        if datos.soloLectura == true {
+            pista("El cierre a dirección lo entrega el supervisor general.")
+        } else if let entregado = datos.cierre {
+            let hora = SupervisionReglas.horaDelDia(entregado.createdAt)
+            let comentario = entregado.comentario ?? ""
+            NxFormGroup {
+                NxFila(
+                    titulo: hora.isEmpty ? "Entregado a dirección" : "Entregado a las \(hora)",
+                    subtitulo: comentario.isEmpty ? "Sin comentario" : comentario
+                )
+            }
+            if datos.puedeCorregir == true {
+                NxSecondaryButton("Corregir", fullWidth: true) { modelo.abrir(.entregar(comentario)) }
+            }
+        } else if datos.puedeEntregar == true {
+            if esHoy { pista("Se entrega a las \(SupervisionReglas.enDoce(datos.horaCierre)).") }
+            NxPrimaryButton("Entregar a dirección") { modelo.abrir(.entregar(nil)) }
+        }
+    }
+
+    /// Lo que ve dirección: los cierres entregados y, mientras no lleguen, cómo va el día.
+    @ViewBuilder
+    private func cierresRecibidos(_ datos: CierreSupervision) -> some View {
+        let cierres = datos.cierres ?? []
+        let pendientes = datos.pendientes ?? []
+        if cierres.isEmpty && pendientes.isEmpty {
             NxEmptyState(
                 title: "Sin cierre de este día",
-                subtitle: "Cuando el supervisor lo entregue, aquí lo ves y te avisamos.",
+                subtitle: "No hay un supervisor general que lo entregue. Se elige en Usuarios.",
                 systemImage: "calendar.badge.checkmark"
             )
         }
         ForEach(cierres) { c in
             let comentario = c.comentario ?? ""
-            NxFormGroup {
-                NxFila(
-                    titulo: c.supervisor?.nombre ?? "Supervisor",
-                    subtitulo: comentario.isEmpty ? "Sin comentario" : comentario,
-                    leading: { NxAvatar(nombre: c.supervisor?.nombre ?? "", url: c.supervisor?.avatarUrl, size: 40) },
-                    trailing: { EmptyView() }
-                )
-            }
+            cabeza(c.supervisor, comentario.isEmpty ? "Sin comentario" : comentario, ("Entregado", .success))
             if let r = c.resumenJson { resumen(personas: r.personas ?? [], totales: r.totales ?? [:], plan: nil) }
+        }
+        ForEach(Array(pendientes.enumerated()), id: \.offset) { _, p in
+            cabeza(
+                p.supervisor,
+                esHoy ? "Así va el día. Lo entrega a las \(SupervisionReglas.enDoce(datos.horaCierre))." : "No entregó su cierre.",
+                (esHoy ? "En curso" : "Sin entregar", .warning)
+            )
+            resumen(personas: p.personas ?? [], totales: p.totales ?? [:], plan: nil)
+        }
+    }
+
+    private func cabeza(_ quien: PersonaSupervision?, _ linea: String, _ marca: SupervisionReglas.Marca) -> some View {
+        NxFormGroup {
+            NxFila(
+                titulo: quien?.nombre ?? "Supervisor general",
+                subtitulo: linea,
+                leading: { avatar(quien?.nombre, quien?.avatarUrl) },
+                trailing: { chip(marca) }
+            )
         }
     }
 
     @ViewBuilder
-    private func resumen(personas: [PersonaCierre], totales: [String: Int], plan: String?) -> some View {
-        NxCifrasCompactas(cifras: SupervisionReglas.cifras.map { c in
-            NxCifraCompacta(id: c.clave, valor: String(totales[c.clave] ?? 0), etiqueta: c.etiqueta)
+    private func resumen(personas: [PersonaCierre], totales: [String: Int], plan: PlanVsReal?) -> some View {
+        let linea = SupervisionReglas.linea(delDia: totales, plan: plan)
+        let orden = SupervisionReglas.enOrden(personas)
+        NxCifrasCompactas(cifras: SupervisionReglas.cifras(totales).map { c in
+            NxCifraCompacta(id: c.etiqueta, valor: String(c.valor), etiqueta: c.etiqueta)
         })
-        if let plan { Text(plan).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2) }
+        if !linea.isEmpty { pista(linea) }
         if personas.isEmpty {
             NxEmptyState(
                 title: "Nadie en este día",
-                subtitle: "No hay personas en tu equipo para la fecha elegida.",
+                subtitle: "No hay personas a cargo para la fecha elegida.",
                 systemImage: "calendar.badge.checkmark"
             )
-        } else {
+        }
+        if !orden.con.isEmpty {
             NxFormGroup(header: "Por persona") {
-                ForEach(Array(personas.enumerated()), id: \.element.id) { i, p in
+                ForEach(Array(orden.con.enumerated()), id: \.element.id) { i, p in
                     if i > 0 { NxInsetDivider() }
-                    filaPersona(p)
+                    conActividades(p)
+                }
+            }
+        }
+        if !orden.sin.isEmpty {
+            NxFormGroup(header: "Sin actividades") {
+                ForEach(Array(orden.sin.enumerated()), id: \.element.id) { i, p in
+                    if i > 0 { NxInsetDivider() }
+                    sinActividades(p)
                 }
             }
         }
     }
 
-    private func filaPersona(_ p: PersonaCierre) -> some View {
-        NxFila(
+    private func conActividades(_ p: PersonaCierre) -> some View {
+        let nota = SupervisionReglas.nota(p)
+        let hechas = SupervisionReglas.hechas(p)
+        let total = p.programadas ?? 0
+        let tono: NxTone = hechas >= total ? .success : (p.noCumplidas ?? 0) > 0 ? .danger : .warning
+        return NxFila(
             titulo: p.nombre ?? "",
-            subtitulo: SupervisionReglas.resumen(de: p),
+            subtitulo: nota.isEmpty ? nil : nota,
             chevron: true,
-            onClick: { modelo.hoja = .persona(p) },
-            leading: { NxAvatar(nombre: p.nombre ?? "", url: nil, size: 40) },
-            trailing: {
-                if let texto = SupervisionReglas.asistencia(p) { NxStatusChip(text: texto, tone: p.falta == true ? .danger : .warning) }
-            }
+            onClick: { modelo.abrir(.persona(p)) },
+            leading: { avatar(p.nombre, p.avatarUrl) },
+            trailing: { NxStatusChip(text: "\(hechas) de \(total)", tone: tono) }
+        )
+    }
+
+    private func sinActividades(_ p: PersonaCierre) -> some View {
+        let nota = SupervisionReglas.nota(p)
+        return NxFila(
+            titulo: p.nombre ?? "",
+            subtitulo: nota.isEmpty ? (p.checo == true ? "Checó" : nil) : nota,
+            leading: { avatar(p.nombre, p.avatarUrl) },
+            trailing: { EmptyView() }
         )
     }
 }

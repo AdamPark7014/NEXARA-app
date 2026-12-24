@@ -1,20 +1,33 @@
 import SwiftUI
 
+/// A dónde va un renglón que se escribe o se corrige.
+enum DestinoRenglon: Hashable {
+    /// Mi plan, sin mandar.
+    case mio
+    /// El plan que alguien me dictó, sin anotar.
+    case ajeno
+    /// Un plan que ya está en el servidor.
+    case plan(Int)
+}
+
 /// Lo que se abre encima de Supervisión.
 enum HojaSupervision: Identifiable {
-    case editar(PlanRenglon, nuevo: Bool)
-    case pegar
-    case renglon(PlanDiario, PlanRenglon)
+    case editar(PlanRenglon, nuevo: Bool, DestinoRenglon)
+    case pegar(DestinoRenglon)
+    case renglon(planId: Int, PlanRenglon, AccesoAlPlan?, autor: String?)
     case devolver(PlanDiario)
+    case fallas(String)
     case persona(PersonaCierre)
-    case entregar
+    /// Con el comentario ya entregado, si se está corrigiendo.
+    case entregar(String?)
 
     var id: String {
         switch self {
-        case .editar(let r, _): return "editar-\(r.id)"
+        case .editar(let r, _, _): return "editar-\(r.id)"
         case .pegar: return "pegar"
-        case .renglon(let p, let r): return "renglon-\(p.id)-\(r.id)"
+        case .renglon(let plan, let r, _, _): return "renglon-\(plan)-\(r.id)"
         case .devolver(let p): return "devolver-\(p.id)"
+        case .fallas: return "fallas"
         case .persona(let p): return "persona-\(p.id)"
         case .entregar: return "entregar"
         }
@@ -25,18 +38,24 @@ enum HojaSupervision: Identifiable {
 @MainActor
 final class SupervisionModelo: ObservableObject {
     let hoy: String
-    @Published private(set) var diaPlan: String
+    let yo: Int
+    /// nil = el siguiente día de trabajo, que lo dice el servidor (sabe de festivos).
+    @Published private(set) var diaPlan: String?
     @Published private(set) var diaCierre: String
     @Published private(set) var planes: PlanesSupervision?
     @Published private(set) var errorPlanes: String?
     @Published private(set) var cierre: CierreSupervision?
     @Published private(set) var errorCierre: String?
-    @Published private(set) var equipo: [PersonaSupervision] = []
-    /// nil = todavía no se leen, o no se pudo (se vuelve a pedir al abrir la lista).
-    @Published private(set) var ligas: [LigaDePlan]?
-    @Published private(set) var errorLigas: String?
-    /// El plan que se está armando para `diaPlan`; nil = no se ha empezado.
-    @Published private(set) var borrador: [PlanRenglon]?
+    /// nil = todavía no se lee, o no se pudo (`errorEquipo`).
+    @Published private(set) var equipo: EquipoSupervision?
+    @Published private(set) var errorEquipo: String?
+    /// Mi plan a medias para `diaPlan`; se guarda en el teléfono.
+    @Published private(set) var mias: [PlanRenglon] = []
+    /// Lo que se está anotando a nombre de `autor`.
+    @Published private(set) var ajenas: [PlanRenglon] = []
+    @Published var autor: Int?
+    /// El plan recibido que se tocó.
+    @Published var elegido: Int?
     @Published private(set) var enviando = false
     @Published var errorEnvio: String?
     @Published var aviso: String?
@@ -44,29 +63,52 @@ final class SupervisionModelo: ObservableObject {
 
     private let repo = SupervisionRepository.shared
     private let cuenta = SessionStore.shared.currentUser?.id ?? ""
+    /// La devolución que ya se puso en la mesa: si la persona quita sus renglones, no regresan solos.
+    private var devueltoVisto: String?
 
     init() {
         let dia = AttendanceClock.dayString(NxClock.now)
-        let manana = SupervisionReglas.siguienteHabil(dia)
         hoy = dia
-        diaPlan = manana
         diaCierre = dia
-        borrador = SupervisionRepository.shared.borrador(cuenta: SessionStore.shared.currentUser?.id ?? "", fecha: manana)
+        yo = Int(SessionStore.shared.currentUser?.id ?? "") ?? 0
     }
 
     func cargarPlanes() async {
-        let dia = diaPlan
+        let pedido = diaPlan
         do {
-            let datos = try await repo.planes(fecha: dia)
-            if dia == diaPlan {
-                planes = datos
-                errorPlanes = nil
+            var datos = try await repo.planes(fecha: pedido)
+            var dia = pedido ?? datos.fecha ?? ""
+            // Sin señal puede contestar lo guardado de ayer: ese «siguiente día» ya pasó.
+            if pedido == nil && dia <= hoy {
+                dia = SupervisionReglas.siguienteHabil(hoy)
+                datos = try await repo.planes(fecha: dia)
             }
-            if datos.puedeEnviar == true && equipo.isEmpty { equipo = try await repo.equipo() }
+            guard pedido == diaPlan else { return }
+            if pedido == nil {
+                diaPlan = dia
+                mias = repo.borrador(cuenta: cuenta, fecha: dia) ?? []
+            }
+            planes = datos
+            errorPlanes = nil
+            ponerDevuelto(SupervisionReglas.planPropio(datos))
+            await cargarEquipo()
         } catch is CancellationError {
             return
         } catch {
-            if dia == diaPlan { errorPlanes = error.toUserMessage(fallback: "No se pudieron cargar los planes") }
+            if pedido == diaPlan { errorPlanes = error.toUserMessage(fallback: "No se pudieron cargar los planes") }
+        }
+    }
+
+    func cargarEquipo() async {
+        guard let dia = diaPlan else { return }
+        errorEquipo = nil
+        do {
+            let datos = try await repo.equipo(fecha: dia)
+            if dia == diaPlan { equipo = datos }
+        } catch is CancellationError {
+            return
+        } catch {
+            if dia == diaPlan { errorEquipo = error.toUserMessage(fallback: "No se pudo leer a tu equipo") }
         }
     }
 
@@ -85,14 +127,20 @@ final class SupervisionModelo: ObservableObject {
     }
 
     func moverPlan(_ dias: Int) {
-        diaPlan = HorariosReglas.sumar(diaPlan, dias)
+        guard let actual = diaPlan else { return }
+        let dia = HorariosReglas.sumar(actual, dias)
+        diaPlan = dia
         // Lo del otro día no se deja a la vista con la fecha nueva. Quién puede qué no cambia con el día.
         planes?.planes = nil
         planes?.propios = nil
-        planes?.faltantes = nil
-        planes?.indicadores = nil
+        planes?.coordinadores = nil
+        planes?.porDecidir = nil
         errorPlanes = nil
-        borrador = repo.borrador(cuenta: cuenta, fecha: diaPlan)
+        equipo = nil
+        ajenas = []
+        autor = nil
+        elegido = nil
+        mias = repo.borrador(cuenta: cuenta, fecha: dia) ?? []
         Task { await cargarPlanes() }
     }
 
@@ -110,84 +158,156 @@ final class SupervisionModelo: ObservableObject {
         hoja = nil
     }
 
-    // MARK: Armar el plan
-
-    private func ponerBorrador(_ renglones: [PlanRenglon]?) {
-        borrador = renglones
-        repo.guardarBorrador(cuenta: cuenta, fecha: diaPlan, renglones: renglones, hoy: hoy)
+    func abrir(_ nueva: HojaSupervision) {
+        errorEnvio = nil
+        hoja = nueva
     }
 
-    /// Desde cero, o desde lo que ya había mandado (para corregirlo: el servidor reemplaza el plan completo).
-    func empezar(desde anterior: PlanDiario?) {
-        ponerBorrador(SupervisionReglas.renglones(de: anterior).map { r in
-            var copia = r
-            copia.actividadCreadaId = nil
-            return copia
-        })
+    // MARK: Armar
+
+    private func ponerMias(_ renglones: [PlanRenglon]) {
+        mias = renglones
+        guard let dia = diaPlan else { return }
+        repo.guardarBorrador(cuenta: cuenta, fecha: dia, renglones: renglones.isEmpty ? nil : renglones, hoy: hoy)
     }
 
-    func descartarBorrador() { ponerBorrador(nil) }
-
-    func nuevoRenglon() -> PlanRenglon { PlanRenglon(id: UUID().uuidString, prioridad: "media") }
-
-    func guardarRenglon(_ r: PlanRenglon) {
-        var lista = borrador ?? []
-        if let i = lista.firstIndex(where: { $0.id == r.id }) { lista[i] = r } else { lista.append(r) }
-        ponerBorrador(lista)
+    private func poner(_ renglones: [PlanRenglon], en destino: DestinoRenglon) {
+        if destino == .ajeno { ajenas = renglones } else { ponerMias(renglones) }
     }
 
-    func quitarRenglon(_ id: String) { ponerBorrador((borrador ?? []).filter { $0.id != id }) }
-
-    func agregar(deTexto texto: String) {
-        ponerBorrador((borrador ?? []) + SupervisionReglas.separar(texto, equipo: equipo, nuevoId: { UUID().uuidString }))
+    /// Lo devuelto vuelve a la mesa tal como se mandó, para corregirlo y no para escribirlo otra vez.
+    private func ponerDevuelto(_ plan: PlanDiario?) {
+        guard let plan, plan.estado == "DEVUELTO" else { return }
+        let cual = "\(plan.id)|\(plan.updatedAt ?? "")"
+        guard cual != devueltoVisto else { return }
+        devueltoVisto = cual
+        if mias.isEmpty { ponerMias((plan.renglones ?? []).map { SupervisionReglas.borrador(de: $0, revisado: true) }) }
     }
 
-    func cargarLigas() async {
-        guard ligas == nil else { return }
-        errorLigas = nil
-        do {
-            ligas = try await repo.ligas()
-        } catch is CancellationError {
+    func nuevoRenglon(_ persona: PersonaSupervision? = nil) -> PlanRenglon {
+        PlanRenglon(id: UUID().uuidString, personaId: persona?.id, personaNombre: persona?.nombre, prioridad: "media")
+    }
+
+    /// Lo que está sin mandar se queda en el teléfono; lo de un plan ya mandado se guarda en el servidor.
+    func guardar(_ r: PlanRenglon, en destino: DestinoRenglon) {
+        guard case .plan(let planId) = destino else {
+            var lista = destino == .ajeno ? ajenas : mias
+            if let i = lista.firstIndex(where: { $0.id == r.id }) { lista[i] = r } else { lista.append(r) }
+            poner(lista, en: destino)
+            cerrar()
             return
-        } catch {
-            errorLigas = error.toUserMessage(fallback: "No se pudieron cargar los proyectos y clientes")
+        }
+        enviar("No se pudo guardar. Lo que escribiste sigue aquí.") { [self] in
+            try await repo.guardarRenglon(planId: planId, SupervisionReglas.paraMandar(r))
+            hoja = nil
+            aviso = "Listo, ya está en el plan."
+            await cargarPlanes()
+        }
+    }
+
+    func quitar(_ id: String, de destino: DestinoRenglon) {
+        guard case .plan(let planId) = destino else {
+            poner((destino == .ajeno ? ajenas : mias).filter { $0.id != id }, en: destino)
+            cerrar()
+            return
+        }
+        enviar("No se pudo quitar") { [self] in
+            try await repo.quitarRenglon(planId: planId, renglonId: id)
+            hoja = nil
+            aviso = "Actividad quitada del plan."
+            await cargarPlanes()
+        }
+    }
+
+    func vaciar(_ destino: DestinoRenglon) { poner([], en: destino) }
+
+    /// El servidor lo parte en renglones; aquí se revisan antes de mandarlos.
+    func separar(_ texto: String, en destino: DestinoRenglon) {
+        let limpio = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        let de = destino == .ajeno ? autor : nil
+        enviar("No se pudo separar el texto. Sigue aquí para reintentar.") { [self] in
+            let r = try await repo.separar(limpio, autorId: de)
+            let nuevas = (r.renglones ?? []).map { crudo -> PlanRenglon in
+                var n = SupervisionReglas.borrador(de: crudo, revisado: false)
+                n.id = UUID().uuidString
+                return n
+            }
+            poner((destino == .ajeno ? ajenas : mias) + nuevas, en: destino)
+            hoja = nil
+            aviso = r.conIa == true
+                ? "Revisa cada actividad antes de mandarla."
+                : "Lo partí por líneas. Revisa la persona y de qué es cada una."
         }
     }
 
     // MARK: Mandar
 
-    func enviarPlan() {
-        let renglones = borrador ?? []
-        if let falta = SupervisionReglas.faltaParaEnviar(renglones) {
+    func mandar(_ destino: DestinoRenglon) {
+        guard let datos = planes, let dia = diaPlan else { return }
+        let ajeno = destino == .ajeno
+        let filas = ajeno ? ajenas : mias
+        if let falta = SupervisionReglas.faltaParaEnviar(filas) {
             aviso = falta
             return
         }
-        let dia = diaPlan
-        enviar("No se pudo mandar el plan. Lo que armaste sigue aquí.") { [self] in
-            try await repo.enviarPlan(fecha: dia, renglones: renglones)
-            repo.guardarBorrador(cuenta: cuenta, fecha: dia, renglones: nil, hoy: hoy)
-            if dia == diaPlan { borrador = nil }
-            aviso = "Plan enviado. Ya le avisamos a tu supervisor."
+        let de = autor
+        let propio = SupervisionReglas.planPropio(datos).flatMap { $0.estado == "DEVUELTO" ? nil : $0 }
+        let suyo = SupervisionReglas.recibidos(datos).first { $0.autorId == de && $0.acceso?.editar == true }
+        enviar("No se pudo mandar. Lo que armaste sigue aquí.") { [self] in
+            if let plan = ajeno ? suyo : propio {
+                try await meter(filas, en: plan.id, destino)
+                if ajeno { elegido = plan.id }
+                aviso = "Ya están en el plan."
+            } else {
+                let nuevo = try await repo.enviarPlan(
+                    fecha: dia, renglones: filas.map(SupervisionReglas.paraMandar), autorId: ajeno && de != yo ? de : nil
+                )
+                poner([], en: destino)
+                if ajeno {
+                    elegido = nuevo?.id
+                    autor = nil
+                }
+                aviso = ajeno ? "Plan anotado. Ya lo puedes programar." : "Plan mandado. Ya le avisamos a quien lo programa."
+            }
             await cargarPlanes()
         }
     }
 
-    func programar(_ plan: PlanDiario, _ r: PlanRenglon) {
+    /// De una en una: si alguna falla, las que ya entraron salen de la lista y no se duplican al reintentar.
+    private func meter(_ filas: [PlanRenglon], en planId: Int, _ destino: DestinoRenglon) async throws {
+        var quedan = filas
+        do {
+            while let r = quedan.first {
+                try await repo.guardarRenglon(planId: planId, SupervisionReglas.paraMandar(r))
+                quedan.removeFirst()
+            }
+            poner([], en: destino)
+        } catch {
+            poner(quedan, en: destino)
+            await cargarPlanes()
+            throw error
+        }
+    }
+
+    func programar(planId: Int, _ r: PlanRenglon) {
         enviar("No se pudo programar") { [self] in
-            try await repo.programar(planId: plan.id, renglonId: r.id)
+            try await repo.programar(planId: planId, renglonId: r.id)
+            elegido = planId
             hoja = nil
             aviso = "Actividad programada. Ya le avisamos."
             await cargarPlanes()
         }
     }
 
+    /// Lo que no salió se dice completo, en su hoja; lo demás sí quedó.
     func programarTodo(_ plan: PlanDiario) {
-        let renglones = SupervisionReglas.renglones(de: plan)
-        let pendientes = Set(renglones.filter { $0.actividadCreadaId == nil }.map { $0.id })
+        let pendientes = Set(SupervisionReglas.porProgramar(plan).map { $0.id })
         enviar("No se pudo programar") { [self] in
+            elegido = plan.id
             do {
-                let resultados = try await repo.programarTodo(planId: plan.id)
-                aviso = SupervisionReglas.resultado(resultados.filter { pendientes.contains($0.renglonId ?? "") }, renglones: renglones)
+                let resultados = try await repo.programarTodo(planId: plan.id).filter { pendientes.contains($0.renglonId ?? "") }
+                let r = SupervisionReglas.resultado(resultados, renglones: plan.renglones ?? [])
+                if r.bien { aviso = r.texto } else { hoja = .fallas(r.texto) }
             } catch {
                 // Aunque la respuesta se pierda, algunas pudieron quedar: se vuelve a leer.
                 await cargarPlanes()
@@ -200,19 +320,49 @@ final class SupervisionModelo: ObservableObject {
     func devolver(_ plan: PlanDiario, nota: String) {
         enviar("No se pudo devolver") { [self] in
             try await repo.devolver(planId: plan.id, nota: nota.trimmingCharacters(in: .whitespacesAndNewlines))
+            elegido = plan.id
             hoja = nil
             aviso = "Plan devuelto. Ya le avisamos."
             await cargarPlanes()
         }
     }
 
-    func entregarCierre(_ comentario: String) {
+    func retomar(_ plan: PlanDiario) {
+        enviar("No se pudo retomar") { [self] in
+            try await repo.retomar(planId: plan.id)
+            elegido = plan.id
+            aviso = "El plan quedó como llegó."
+            await cargarPlanes()
+        }
+    }
+
+    func decidir(planId: Int, _ r: PlanRenglon, si: Bool) {
+        enviar("No se pudo guardar tu respuesta") { [self] in
+            try await repo.mover(planId: planId, renglonId: r.id, si: si)
+            hoja = nil
+            aviso = si ? "Listo, se puede programar." : "Avisamos que no se mueve."
+            await cargarPlanes()
+        }
+    }
+
+    func recordar(_ c: Coordinador) {
+        guard let dia = diaPlan else { return }
+        enviar("No le pudimos avisar") { [self] in
+            let r = try await repo.recordar(autorId: c.id, fecha: dia)
+            aviso = r.yaEstaba == true
+                ? "Ya se le había avisado a las \(SupervisionReglas.horaDelDia(r.recordadoAt))"
+                : "Le avisamos a \(c.nombre ?? "")"
+            await cargarPlanes()
+        }
+    }
+
+    func entregarCierre(_ comentario: String, corrige: Bool) {
         let dia = diaCierre
         let texto = comentario.trimmingCharacters(in: .whitespacesAndNewlines)
         enviar("No se pudo entregar. Tu comentario sigue aquí.") { [self] in
             try await repo.entregarCierre(fecha: dia, comentario: texto.isEmpty ? nil : texto)
             hoja = nil
-            aviso = "Cierre entregado a dirección."
+            aviso = corrige ? "Cierre corregido. Dirección ya lo sabe." : "Cierre entregado a dirección."
             await cargarCierre()
         }
     }

@@ -43,7 +43,10 @@ extension DemoStore {
             let plan = dj([
                 "id": 8301,
                 "estado": "ENVIADO",
+                "autorId": 104,
                 "autor": dj(["id": 104, "nombre": "Daniela Reyes"]),
+                "createdAt": DemoClock.iso(DemoClock.now.addingTimeInterval(-40 * 60)),
+                "acceso": dj(["programar": true, "devolver": true, "retomar": false, "editar": true]),
                 "renglones": [
                     renglonDemo("a", 102, "Mariana López", "Configurar las cámaras del acceso", "10:00", "Corporativo Norte", creada: nil),
                     renglonDemo("b", 105, "Jorge Salas", "Peinar el rack del sitio", "12:00", "Corporativo Norte", creada: nil),
@@ -53,24 +56,40 @@ extension DemoStore {
                 "rol": "supervisor",
                 "puedeEnviar": false,
                 "puedeCerrar": true,
+                "fecha": SupervisionReglas.siguienteHabil(DemoClock.day(DemoClock.now)),
+                "horaPlan": "17:00",
                 "planes": [plan],
-                "faltantes": [DemoJSON](),
+                "coordinadores": [
+                    dj(["id": 104, "nombre": "Daniela Reyes", "estado": "ENVIADO"]),
+                    dj(["id": 106, "nombre": "Raúl Ortega", "estado": "FALTA"]),
+                ],
+                "porDecidir": [DemoJSON](),
                 "propios": [DemoJSON](),
-                "indicadores": dj(["planesRecibidos": 1, "personasSinAsignacion": 0, "actividadesProgramadas": 2, "conflictosHorario": [DemoJSON]()]),
             ]))
         case "cierre":
             return (200, dj([
                 "rol": "supervisor",
+                "horaCierre": "18:30",
+                "soloLectura": false,
                 "puedeEntregar": true,
                 "personas": [
                     personaCierreDemo(102, "Mariana López", 2, 0, tarde: 0),
                     personaCierreDemo(105, "Jorge Salas", 1, 1, tarde: 12),
                 ],
-                "totales": dj(["programadas": 4, "terminadas": 3, "sin_empezar": 1, "checadas": 2, "retardos": 1]),
-                "planVsReal": dj(["planificados": 4, "cumplidos": 3, "sinProgramar": 0]),
+                "totales": dj(["programadas": 4, "terminadas": 3, "sin_empezar": 1, "fuera_de_plan": 1, "checadas": 2, "retardos": 1]),
+                "planVsReal": dj(["planificados": 3, "cumplidos": 2, "sinProgramar": 0]),
             ]))
         default:
-            return (200, dj(["equipo": [DemoJSON]()]))
+            return (200, dj([
+                "equipo": [
+                    dj(["id": 102, "nombre": "Mariana López", "puesto": "Técnica"]),
+                    dj(["id": 105, "nombre": "Jorge Salas", "puesto": "Técnico"]),
+                ],
+                "otros": [DemoJSON](),
+                "proyectos": [dj(["id": 1, "nombre": "Corporativo Norte", "cliente": "Grupo Norte"])],
+                "clientes": [DemoJSON](),
+                "yaTienen": [DemoJSON](),
+            ]))
         }
     }
 }

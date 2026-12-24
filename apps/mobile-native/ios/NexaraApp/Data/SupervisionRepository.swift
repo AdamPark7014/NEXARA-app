@@ -15,15 +15,36 @@ struct PlanRenglon: Codable, Hashable, Identifiable {
     var clienteNombre: String?
     var proyectoId: Int?
     var proyectoNombre: String?
-    /// `HH:MM`, o vacío.
+    /// `HH:MM`. Los planes de antes pueden traer texto («en la mañana»).
     var horarioEstimado: String?
+    var horarioFin: String?
     /// `alta` · `media` · `baja`.
     var prioridad: String?
     /// La actividad que salió de este renglón; nil = falta programarlo.
     var actividadCreadaId: Int?
+    /// Solo en el teléfono: ya se dijo que no es de ningún proyecto ni cliente.
+    var interna: Bool?
+    // Lo que agrega el servidor al enseñarlo.
+    var personaAvatar: String?
+    /// Se programó y luego se canceló su actividad.
+    var seCancelo: Bool?
+    /// Tiene permiso, vacaciones o falta justificada ese día.
+    var ausente: Bool?
+    var choque: ChoqueDePlan?
 }
 
-struct PersonaSupervision: Decodable, Hashable, Identifiable {
+/// La persona ya está ese día en otro proyecto: solo la mueven los responsables de los dos.
+struct ChoqueDePlan: Codable, Hashable {
+    var proyecto: String?
+    var titulo: String?
+    var deciden: [PersonaSupervision]?
+    var resuelto: Bool?
+    var negado: Bool?
+    var decidio: String?
+    var puedoDecidir: Bool?
+}
+
+struct PersonaSupervision: Codable, Hashable, Identifiable {
     var id: Int
     var nombre: String?
     var puesto: String?
@@ -32,25 +53,40 @@ struct PersonaSupervision: Decodable, Hashable, Identifiable {
 
 struct PlanDiario: Decodable, Hashable, Identifiable {
     var id: Int
+    var texto: String?
     /// `ENVIADO` · `PROGRAMADO` · `DEVUELTO`.
     var estado: String?
     var notaSupervisor: String?
     var renglones: [PlanRenglon]?
-    /// Los planes propios de un supervisor llegan con sus renglones aquí.
-    var renglonesJson: [PlanRenglon]?
+    var autorId: Int?
     var autor: PersonaSupervision?
+    var supervisor: PersonaSupervision?
+    var createdAt: String?
+    var updatedAt: String?
+    var acceso: AccesoAlPlan?
 }
 
-struct ChoqueDeHorario: Decodable, Hashable {
-    var personaNombre: String?
-    var horario: String?
-    var count: Int?
+/// Lo que quien mira puede hacer: los botones salen de aquí, nunca del nombre del rol.
+struct AccesoAlPlan: Decodable, Hashable {
+    var programar: Bool?
+    var devolver: Bool?
+    var retomar: Bool?
+    var editar: Bool?
 }
 
-struct IndicadoresPlan: Decodable, Hashable {
-    var personasSinAsignacion: Int?
-    var actividadesProgramadas: Int?
-    var conflictosHorario: [ChoqueDeHorario]?
+struct Coordinador: Decodable, Hashable, Identifiable {
+    var id: Int
+    var nombre: String?
+    var avatarUrl: String?
+    /// El estado de su plan, o `FALTA`.
+    var estado: String?
+    var recordadoAt: String?
+}
+
+struct PorDecidir: Decodable, Hashable {
+    var planId: Int
+    var autor: String?
+    var renglon: PlanRenglon
 }
 
 struct PlanesSupervision: Decodable {
@@ -58,21 +94,51 @@ struct PlanesSupervision: Decodable {
     var rol: String?
     var puedeEnviar: Bool?
     var puedeCerrar: Bool?
+    var fecha: String?
+    /// «17:00»: cuándo se le avisa a quien no ha mandado su plan.
+    var horaPlan: String?
     var planes: [PlanDiario]?
-    var faltantes: [PersonaSupervision]?
-    var indicadores: IndicadoresPlan?
+    var coordinadores: [Coordinador]?
+    var porDecidir: [PorDecidir]?
     var propios: [PlanDiario]?
+}
+
+struct ProyectoDePlan: Decodable, Hashable, Identifiable {
+    var id: Int
+    var nombre: String?
+    var cliente: String?
+}
+
+/// Lo que alguien ya tiene programado ese día.
+struct YaTiene: Decodable, Hashable {
+    var personaId: Int?
+    var id: Int?
+    var titulo: String?
+    var inicio: String?
+}
+
+struct EquipoSupervision: Decodable {
+    var equipo: [PersonaSupervision]?
+    /// De otras áreas, a quienes también se les puede asignar.
+    var otros: [PersonaSupervision]?
+    var proyectos: [ProyectoDePlan]?
+    var clientes: [PersonaSupervision]?
+    var yaTienen: [YaTiene]?
 }
 
 struct ActividadDelCierre: Decodable, Hashable, Identifiable {
     var id: Int
     var titulo: String?
     var estatus: String?
+    var bucket: String?
+    /// Salió ese mismo día, sin venir de un plan.
+    var fuera: Bool?
 }
 
 struct PersonaCierre: Decodable, Hashable, Identifiable {
     var userId: Int
     var nombre: String?
+    var avatarUrl: String?
     var programadas: Int?
     var terminadas: Int?
     var enRevision: Int?
@@ -83,12 +149,13 @@ struct PersonaCierre: Decodable, Hashable, Identifiable {
     var retardo: Bool?
     var minutosTarde: Int?
     var falta: Bool?
+    var justificado: Bool?
     var actividades: [ActividadDelCierre]?
 
     var id: Int { userId }
 
     private enum CodingKeys: String, CodingKey {
-        case userId, nombre, programadas, terminadas, checo, retardo, minutosTarde, falta, actividades
+        case userId, nombre, avatarUrl, programadas, terminadas, checo, retardo, minutosTarde, falta, justificado, actividades
         case enRevision = "en_revision"
         case noCumplidas = "no_cumplidas"
         case sinEmpezar = "sin_empezar"
@@ -110,19 +177,32 @@ struct ResumenCierre: Decodable, Hashable {
 struct CierreEntregado: Decodable, Hashable, Identifiable {
     var id: Int
     var comentario: String?
+    var createdAt: String?
     var supervisor: PersonaSupervision?
     var resumenJson: ResumenCierre?
+}
+
+/// Un cierre que no se ha entregado, como va en este momento.
+struct CierrePendiente: Decodable, Hashable {
+    var supervisor: PersonaSupervision?
+    var personas: [PersonaCierre]?
+    var totales: [String: Int]?
 }
 
 struct CierreSupervision: Decodable {
     /// `supervisor` entrega el suyo; `direccion` ve los recibidos.
     var rol: String?
+    var horaCierre: String?
     var personas: [PersonaCierre]?
     var totales: [String: Int]?
     var planVsReal: PlanVsReal?
     var cierre: CierreEntregado?
+    /// Un encargado ve cómo cerró su gente; el cierre lo entrega el supervisor general.
+    var soloLectura: Bool?
     var puedeEntregar: Bool?
+    var puedeCorregir: Bool?
     var cierres: [CierreEntregado]?
+    var pendientes: [CierrePendiente]?
 }
 
 struct ResultadoProgramar: Decodable, Hashable {
@@ -131,14 +211,14 @@ struct ResultadoProgramar: Decodable, Hashable {
     var error: String?
 }
 
-/// Un proyecto o un cliente de Servicios al que se liga un renglón.
-struct LigaDePlan: Hashable, Identifiable {
-    var proyectoId: Int?
-    var clienteId: Int?
-    var nombre: String
-    var detalle: String
+struct TextoSeparado: Decodable {
+    var conIa: Bool?
+    var renglones: [PlanRenglon]?
+}
 
-    var id: String { proyectoId.map { "p\($0)" } ?? "c\(clienteId ?? 0)" }
+struct Recordatorio: Decodable {
+    var recordadoAt: String?
+    var yaEstaba: Bool?
 }
 
 /// Leer usa lo último guardado sin señal; mandar, programar, devolver o entregar **no se encola** (`ApiClient.isOnlineOnly`).
@@ -153,7 +233,23 @@ final class SupervisionRepository {
     private struct EnviarPlan: Encodable {
         let fecha: String
         let renglones: [PlanRenglon]
+        /// Lo anota quien lo recibe, a nombre de su coordinador.
+        let autorId: Int?
     }
+
+    private struct Separar: Encodable {
+        let texto: String
+        let autorId: Int?
+    }
+
+    private struct Recordar: Encodable {
+        let autorId: Int
+        let fecha: String
+    }
+
+    private struct GuardarRenglon: Encodable { let renglon: PlanRenglon }
+
+    private struct Mover: Encodable { let mover: Bool }
 
     private struct Programar: Encodable { let renglonId: String }
 
@@ -164,39 +260,54 @@ final class SupervisionRepository {
         let comentario: String?
     }
 
-    private struct Equipo: Decodable { var equipo: [PersonaSupervision]? }
-
     private struct Programadas: Decodable { var resultados: [ResultadoProgramar]? }
 
-    func planes(fecha: String) async throws -> PlanesSupervision {
-        try JSONDecoder().decode(PlanesSupervision.self, from: try await ApiClient.shared.get("supervision/planes", query: ["fecha": fecha]))
+    /// Sin fecha, el siguiente día de trabajo: el servidor sabe de festivos.
+    func planes(fecha: String?) async throws -> PlanesSupervision {
+        try JSONDecoder().decode(
+            PlanesSupervision.self,
+            from: try await ApiClient.shared.get("supervision/planes", query: fecha.map { ["fecha": $0] } ?? [:])
+        )
     }
 
-    func equipo() async throws -> [PersonaSupervision] {
-        try JSONDecoder().decode(Equipo.self, from: try await ApiClient.shared.get("supervision/equipo")).equipo ?? []
+    func equipo(fecha: String) async throws -> EquipoSupervision {
+        try JSONDecoder().decode(EquipoSupervision.self, from: try await ApiClient.shared.get("supervision/equipo", query: ["fecha": fecha]))
     }
 
     func cierre(fecha: String) async throws -> CierreSupervision {
         try JSONDecoder().decode(CierreSupervision.self, from: try await ApiClient.shared.get("supervision/cierre", query: ["fecha": fecha]))
     }
 
-    /// Proyectos abiertos y clientes de Servicios. El renglón lleva el cliente de Servicios, no el id del padrón de ventas.
-    func ligas() async throws -> [LigaDePlan] {
-        let proyectos = try await CoreRepository.shared.operationalProjects()
-            .filter { $0.status != "COMPLETED" && $0.status != "CANCELLED" }
-            .map { p in
-                LigaDePlan(proyectoId: p.id, clienteId: nil, nombre: p.title, detalle: p.clientName.isEmpty ? "Proyecto" : "Proyecto · \(p.clientName)")
-            }
-        let filas = ApiClient.decodeMapList(try await ApiClient.shared.get("activities/clientes-de-servicio"))
-        let clientes = filas.compactMap { fila -> LigaDePlan? in
-            guard let id = ActivityParse.int(fila["serviceClientId"]), id > 0 else { return nil }
-            return LigaDePlan(proyectoId: nil, clienteId: id, nombre: ActivityParse.str(fila["name"]), detalle: "Cliente de Servicios")
-        }
-        return proyectos + clientes
+    func enviarPlan(fecha: String, renglones: [PlanRenglon], autorId: Int?) async throws -> PlanDiario? {
+        let data = try await enviar("plan", EnviarPlan(fecha: fecha, renglones: renglones, autorId: autorId))
+        // Ya quedó mandado: si la respuesta no se entiende, no se dice que falló.
+        return try? JSONDecoder().decode(PlanDiario.self, from: data)
     }
 
-    func enviarPlan(fecha: String, renglones: [PlanRenglon]) async throws {
-        _ = try await enviar("plan", EnviarPlan(fecha: fecha, renglones: renglones))
+    /// Parte un texto pegado o dictado en renglones. Propone; no guarda nada.
+    func separar(_ texto: String, autorId: Int?) async throws -> TextoSeparado {
+        try JSONDecoder().decode(TextoSeparado.self, from: try await enviar("separar", Separar(texto: texto, autorId: autorId)))
+    }
+
+    func recordar(autorId: Int, fecha: String) async throws -> Recordatorio {
+        try JSONDecoder().decode(Recordatorio.self, from: try await enviar("recordar", Recordar(autorId: autorId, fecha: fecha)))
+    }
+
+    /// Agrega el renglón al plan ya mandado, o lo corrige si su id ya está.
+    func guardarRenglon(planId: Int, _ r: PlanRenglon) async throws {
+        _ = try await enviar("plan/\(planId)/renglon", GuardarRenglon(renglon: r))
+    }
+
+    func quitarRenglon(planId: Int, renglonId: String) async throws {
+        _ = try await enviar("plan/\(planId)/renglon/\(renglonId)/quitar", Vacio())
+    }
+
+    func mover(planId: Int, renglonId: String, si: Bool) async throws {
+        _ = try await enviar("plan/\(planId)/renglon/\(renglonId)/mover", Mover(mover: si))
+    }
+
+    func retomar(planId: Int) async throws {
+        _ = try await enviar("plan/\(planId)/retomar", Vacio())
     }
 
     func programar(planId: Int, renglonId: String) async throws {

@@ -1,10 +1,14 @@
 package mx.nexara.mobile.nativeapp.ui.console.supervision
 
-import java.text.Normalizer
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.data.api.CoordinadorDto
+import mx.nexara.mobile.nativeapp.data.api.EquipoSupervisionDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaCierreDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaSupervisionDto
 import mx.nexara.mobile.nativeapp.data.api.PlanDiarioDto
@@ -13,20 +17,32 @@ import mx.nexara.mobile.nativeapp.data.api.PlanVsRealDto
 import mx.nexara.mobile.nativeapp.data.api.PlanesSupervisionDto
 import mx.nexara.mobile.nativeapp.data.api.ResultadoProgramarDto
 
-/** Reglas y textos de Supervisión. Sin Android: se prueba solo. Gemelo de `SupervisionReglas.swift`. */
+/** De qué es un renglón: las horas caen en un proyecto, en un cliente de Servicios o en ninguno. */
+enum class QueEs(val texto: String) { PROYECTO("Proyecto"), SERVICIO("Servicio"), INTERNO("Interna") }
+
+enum class Tono { BIEN, INFO, AVISO, MAL, NEUTRO }
+
+data class Marca(val texto: String, val tono: Tono)
+
+/** Alguien del equipo y lo que tiene ese día; [libre] = nada todavía. */
+data class GenteDelDia(val persona: PersonaSupervisionDto, val tiene: List<String>, val libre: Boolean)
+
+/** Reglas y textos de Supervisión, iguales a `supervision-plan.ts` de la web. Sin Android: se prueba solo. Gemelo de `SupervisionReglas.swift`. */
 object SupervisionRules {
     /** Los topes del servidor (`plan-renglones.ts`). */
     const val MAX_RENGLONES = 200
+    const val MAX_TEXTO = 6000
     const val MIN_ACTIVIDAD = 3
 
     val PRIORIDADES = listOf("alta" to "Alta", "media" to "Media", "baja" to "Baja")
 
     private val ES = Locale("es", "MX")
-    private val NOMBRE_Y_QUE = Regex("""^(.{2,80}?)\s*[:\-–—]\s*(.+)$""")
+    private val MEXICO = ZoneId.of("America/Mexico_City")
+    private val HORA = Regex("""(\d{1,2}):(\d{2})""")
 
-    // ── El día ───────────────────────────────────────────────────────────────
+    // ── El día y la hora ─────────────────────────────────────────────────────
 
-    /** «Mañana» para el plan es el siguiente día de lunes a viernes, como la web. */
+    /** El siguiente día de lunes a viernes. Los festivos los sabe el servidor: esto solo sirve si no contesta. */
     fun siguienteHabil(hoy: LocalDate): LocalDate {
         var d = hoy.plusDays(1)
         while (d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY) d = d.plusDays(1)
@@ -34,94 +50,157 @@ object SupervisionRules {
     }
 
     /** «Hoy, jueves 24» · «Mañana, viernes 25» · «Lunes 28 de diciembre». */
-    fun tituloDia(dia: LocalDate, hoy: LocalDate): String {
-        val corto = dia.format(DateTimeFormatter.ofPattern("EEEE d", ES))
-        return when (dia) {
-            hoy -> "Hoy, $corto"
-            hoy.plusDays(1) -> "Mañana, $corto"
-            hoy.minusDays(1) -> "Ayer, $corto"
-            else -> dia.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES)).replaceFirstChar { it.titlecase(ES) }
+    fun tituloDia(dia: LocalDate, hoy: LocalDate): String = when (dia) {
+        hoy -> "Hoy, ${diaDe(dia)}"
+        hoy.plusDays(1) -> "Mañana, ${diaDe(dia)}"
+        hoy.minusDays(1) -> "Ayer, ${diaDe(dia)}"
+        else -> dia.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES)).replaceFirstChar { it.titlecase(ES) }
+    }
+
+    /** «jueves 24» */
+    fun diaDe(dia: LocalDate): String = dia.format(DateTimeFormatter.ofPattern("EEEE d", ES))
+
+    /** Primera hora que trae un texto; null si no trae. */
+    fun horaDe(texto: String?): LocalTime? {
+        val m = HORA.find(texto.orEmpty()) ?: return null
+        val h = m.groupValues[1].toInt()
+        val min = m.groupValues[2].toInt()
+        return if (h > 23 || min > 59) null else LocalTime.of(h, min)
+    }
+
+    private fun corta(h: LocalTime) = "${h.hour}:${h.minute.toString().padStart(2, '0')}"
+
+    /** «8:30 a 15:00», «8:30» o lo que hayan escrito. */
+    fun horario(r: PlanRenglonDto): String? {
+        val escrito = r.horarioEstimado?.trim().orEmpty()
+        val desde = horaDe(escrito)
+        val hasta = horaDe(r.horarioFin)
+        return when {
+            desde != null && hasta != null -> "${corta(desde)} a ${corta(hasta)}"
+            desde != null && HORA.matches(escrito) -> corta(desde)
+            else -> escrito.ifEmpty { null }
         }
     }
+
+    /** «17:00» → «5:00 p.m.» */
+    fun enDoce(hhmm: String?): String = horaDe(hhmm)?.let { h ->
+        "${if (h.hour % 12 == 0) 12 else h.hour % 12}:${h.minute.toString().padStart(2, '0')} ${if (h.hour < 12) "a.m." else "p.m."}"
+    }.orEmpty()
+
+    /** La hora de México de un momento: «4:52 p.m.» */
+    fun horaDelDia(iso: String?): String =
+        runCatching { enDoce(Instant.parse(iso).atZone(MEXICO).toLocalTime().toString()) }.getOrDefault("")
 
     // ── Qué ve cada quien ────────────────────────────────────────────────────
 
-    /** Manda su plan o recibe el de su gente. Dirección solo recibe cierres. */
-    fun vePlan(p: PlanesSupervisionDto): Boolean = p.rol == "supervisor" || p.puedeEnviar == true
+    fun vePlan(p: PlanesSupervisionDto): Boolean = p.rol == "supervisor" || p.puedeEnviar == true || !p.porDecidir.isNullOrEmpty()
 
-    fun veCierre(p: PlanesSupervisionDto): Boolean = p.puedeCerrar == true
+    /** Quien tiene gente a cargo ve cómo cerró, aunque el cierre lo entregue otro. */
+    fun veCierre(p: PlanesSupervisionDto): Boolean = p.rol == "supervisor"
 
-    fun planPropio(p: PlanesSupervisionDto): PlanDiarioDto? = (if (p.rol == "supervisor") p.propios else p.planes)?.firstOrNull()
+    /** Arma su plan y se lo manda a quien programa. El supervisor general lo anota y lo programa él mismo. */
+    fun mandaElSuyo(p: PlanesSupervisionDto): Boolean = p.puedeEnviar == true && p.puedeCerrar != true
 
-    fun renglonesDe(plan: PlanDiarioDto?): List<PlanRenglonDto> = plan?.renglones ?: plan?.renglonesJson ?: emptyList()
+    fun planPropio(p: PlanesSupervisionDto): PlanDiarioDto? = p.propios?.firstOrNull()
 
-    /** Con una actividad ya creada el servidor no deja mandarlo otra vez ni devolverlo. */
-    fun yaTieneActividades(plan: PlanDiarioDto?): Boolean =
-        plan?.estado == "PROGRAMADO" || renglonesDe(plan).any { it.actividadCreadaId != null }
+    /** Quien solo manda el suyo también lo recibe en `planes`: aquí van los que se programan. */
+    fun recibidos(p: PlanesSupervisionDto): List<PlanDiarioDto> = if (p.rol == "supervisor") p.planes.orEmpty() else emptyList()
 
-    fun porProgramar(plan: PlanDiarioDto): Int = if (plan.estado == "DEVUELTO") 0 else renglonesDe(plan).count { it.actividadCreadaId == null }
+    fun faltanPorMandar(p: PlanesSupervisionDto, yo: Long): List<CoordinadorDto> =
+        p.coordinadores.orEmpty().filter { it.estado == "FALTA" && it.id != yo }
 
-    fun estado(plan: PlanDiarioDto): String = when {
-        plan.estado == "DEVUELTO" -> "Devuelto"
-        plan.estado == "PROGRAMADO" && porProgramar(plan) > 0 -> "Programado en parte"
-        plan.estado == "PROGRAMADO" -> "Programado"
-        else -> "Enviado"
+    /** El que se ve abierto: el que se tocó, si no el primero sin programar. */
+    fun abierto(recibidos: List<PlanDiarioDto>, elegido: Long?): PlanDiarioDto? =
+        recibidos.firstOrNull { it.id == elegido } ?: recibidos.firstOrNull { it.estado == "ENVIADO" } ?: recibidos.firstOrNull()
+
+    /** De quién puede ser un plan que se anota aquí. */
+    fun autores(p: PlanesSupervisionDto, yo: Long): List<Pair<Long, String>> =
+        (if (p.puedeEnviar == true) listOf(yo to "Mi gente directa") else emptyList()) +
+            p.coordinadores.orEmpty().filter { it.id != null && it.id != yo }.map { it.id!! to it.nombre.orEmpty() }
+
+    fun porProgramar(plan: PlanDiarioDto): List<PlanRenglonDto> = plan.renglones.orEmpty().filter { it.actividadCreadaId == null }
+
+    fun estado(plan: PlanDiarioDto): Marca = when (plan.estado) {
+        "DEVUELTO" -> Marca("Devuelto", Tono.AVISO)
+        "PROGRAMADO" -> Marca("Programado", Tono.BIEN)
+        else -> Marca("Por programar", Tono.INFO)
     }
 
-    // ── Armar el plan ────────────────────────────────────────────────────────
-
-    private fun plano(t: String): String =
-        Normalizer.normalize(t.trim().lowercase(ES), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("\\s+"), " ")
-
-    /** «Ana», «Ana López» o el nombre completo; si dos personas coinciden no se adivina. */
-    fun personaDe(nombre: String, equipo: List<PersonaSupervisionDto>): PersonaSupervisionDto? {
-        val buscado = plano(nombre)
-        if (buscado.isEmpty()) return null
-        val conId = equipo.filter { it.id != null }
-        conId.singleOrNull { plano(it.nombre.orEmpty()) == buscado }?.let { return it }
-        val palabras = buscado.split(" ")
-        return conId.filter { p -> plano(p.nombre.orEmpty()).split(" ").containsAll(palabras) }.singleOrNull()
+    /** «3 actividades · llegó a las 4:52 p.m.» */
+    fun detalleDelPlan(plan: PlanDiarioDto, mio: Boolean): String {
+        val total = plan.renglones.orEmpty().size
+        val listos = total - porProgramar(plan).size
+        val cuando = horaDelDia(plan.createdAt)
+        return listOfNotNull(
+            actividades(total),
+            when {
+                plan.estado == "DEVUELTO" -> "lo está corrigiendo"
+                listos in 1 until total -> if (listos == 1) "1 ya programada" else "$listos ya programadas"
+                cuando.isNotEmpty() -> "${if (mio) "anotado" else "llegó"} a las $cuando"
+                else -> null
+            },
+        ).joinToString(" · ")
     }
+
+    fun detalleDeQuienFalta(c: CoordinadorDto): String {
+        val aviso = horaDelDia(c.recordadoAt)
+        return if (aviso.isEmpty()) "Aún no manda su plan" else "Aún no manda su plan. Se le avisó a las $aviso"
+    }
+
+    // ── Un renglón ───────────────────────────────────────────────────────────
 
     /**
-     * Una línea, un renglón: «Ana: instalar 4 cámaras». Solo se separa si el nombre es de alguien del equipo; si no, la línea
-     * entera es la actividad («Revisar aire-acondicionado» no es de una persona llamada «Revisar aire»).
+     * Copia para corregir. Lo ya guardado sin proyecto ni cliente es interno; lo que propone la IA se pregunta.
      */
-    fun separar(texto: String, equipo: List<PersonaSupervisionDto>, nuevoId: () -> String): List<PlanRenglonDto> =
-        texto.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { linea ->
-            val m = NOMBRE_Y_QUE.find(linea)
-            val persona = m?.let { personaDe(it.groupValues[1], equipo) }
-            PlanRenglonDto(
-                id = nuevoId(),
-                personaId = persona?.id,
-                personaNombre = persona?.nombre,
-                actividad = (if (persona != null) m.groupValues[2] else linea).take(500),
-                prioridad = "media",
-            )
-        }
+    fun borradorDe(r: PlanRenglonDto, revisado: Boolean): PlanRenglonDto = r.copy(
+        horarioEstimado = horaDe(r.horarioEstimado)?.toString() ?: r.horarioEstimado,
+        interna = revisado && r.proyectoId == null && r.clienteId == null && r.proyectoNombre.isNullOrBlank() && r.clienteNombre.isNullOrBlank(),
+        actividadCreadaId = null, personaAvatar = null, seCancelo = null, ausente = null, choque = null,
+    )
 
-    fun faltaEnRenglon(r: PlanRenglonDto): String? = when {
-        r.personaId == null -> "Elige quién lo hace"
-        r.actividad.orEmpty().trim().length < MIN_ACTIVIDAD -> "Escribe qué va a hacer"
+    /** Lo que se manda: sin las marcas de esta pantalla. */
+    fun paraMandar(r: PlanRenglonDto): PlanRenglonDto =
+        r.copy(actividad = r.actividad?.trim(), interna = null, personaAvatar = null, seCancelo = null, ausente = null, choque = null)
+
+    fun deQueEs(r: PlanRenglonDto): QueEs? = when {
+        r.proyectoId != null -> QueEs.PROYECTO
+        r.clienteId != null -> QueEs.SERVICIO
+        r.interna == true -> QueEs.INTERNO
         else -> null
     }
 
-    /** Lo que impide mandar el plan; null = se puede. Sin persona el supervisor no podría programarlo. */
+    /** Lo que le falta para poder mandarlo, junto; null si está completo. */
+    fun faltaEnRenglon(r: PlanRenglonDto): String? {
+        val faltas = listOfNotNull(
+            "la persona".takeIf { r.personaId == null },
+            "qué va a hacer".takeIf { r.actividad.orEmpty().trim().length < MIN_ACTIVIDAD },
+            "de qué es".takeIf { deQueEs(r) == null },
+        )
+        return if (faltas.isEmpty()) null else "Falta ${enLista(faltas)}"
+    }
+
+    /** La hora de fin va después de la de inicio; null = está bien. */
+    fun horaMal(r: PlanRenglonDto): String? {
+        val hasta = horaDe(r.horarioFin) ?: return null
+        val desde = horaDe(r.horarioEstimado) ?: return "Pon también la hora de inicio."
+        return if (hasta > desde) null else "La hora de fin va después de la de inicio."
+    }
+
     fun faltaParaEnviar(renglones: List<PlanRenglonDto>): String? {
         val incompletos = renglones.count { faltaEnRenglon(it) != null }
         return when {
             renglones.isEmpty() -> "Agrega al menos una actividad"
             renglones.size > MAX_RENGLONES -> "El plan admite hasta $MAX_RENGLONES actividades"
-            incompletos == 1 -> "A una actividad le falta quién o qué. Tócala para completarla."
-            incompletos > 1 -> "A $incompletos actividades les falta quién o qué. Tócalas para completarlas."
+            incompletos == 1 -> "A una actividad le falta algo. Tócala para completarla."
+            incompletos > 1 -> "A $incompletos actividades les falta algo. Tócalas para completarlas."
             else -> null
         }
     }
 
-    /** «Ana López · 09:00 · IPADE · Prioridad alta» */
+    /** «Ana López · 9:00 a 14:00 · IPADE · Prioridad alta» */
     fun detalle(r: PlanRenglonDto): String = listOfNotNull(
-        r.personaNombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Falta elegir quién",
-        r.horarioEstimado?.trim()?.takeIf { it.isNotEmpty() },
+        r.personaNombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Sin persona",
+        horario(r),
         ligaDe(r),
         "Prioridad alta".takeIf { r.prioridad == "alta" },
     ).joinToString(" · ")
@@ -130,53 +209,142 @@ object SupervisionRules {
     fun ligaDe(r: PlanRenglonDto): String? =
         r.proyectoNombre?.trim()?.takeIf { it.isNotEmpty() } ?: r.clienteNombre?.trim()?.takeIf { it.isNotEmpty() }
 
+    /** Lo que conviene ver de un renglón sin abrirlo. */
+    fun marca(r: PlanRenglonDto): Marca? {
+        val c = r.choque
+        return when {
+            r.actividadCreadaId != null -> Marca("Programada", Tono.BIEN)
+            r.personaId == null -> Marca("Sin persona", Tono.AVISO)
+            c?.negado == true -> Marca("No se mueve", Tono.MAL)
+            c != null && c.resuelto != true -> Marca("Por decidir", Tono.AVISO)
+            r.ausente == true -> Marca("Ausente", Tono.AVISO)
+            r.seCancelo == true -> Marca("Se canceló", Tono.AVISO)
+            else -> null
+        }
+    }
+
+    /** Lo que hay que saber antes de programarlo, con las palabras de la web. */
+    fun avisos(r: PlanRenglonDto, dia: LocalDate): List<String> = buildList {
+        if (r.actividadCreadaId == null && r.personaId == null) add("Falta elegir a la persona.")
+        if (r.actividadCreadaId == null && r.seCancelo == true) add("Su actividad se canceló. Se puede volver a programar.")
+        if (r.ausente == true) add("${r.personaNombre?.takeIf { it.isNotBlank() } ?: "Esa persona"} tiene permiso, vacaciones o falta justificada ese día.")
+        val c = r.choque ?: return@buildList
+        val deciden = c.deciden.orEmpty().mapNotNull { it.nombre }
+        add(
+            when {
+                c.negado == true -> "${c.decidio.orEmpty()} dijo que se queda en «${c.proyecto.orEmpty()}». Elige a otra persona."
+                c.resuelto == true -> "Ese día también está en «${c.proyecto.orEmpty()}». " +
+                    (c.decidio?.let { "$it dijo que sí se mueve." } ?: "Al programarlo se le avisa a su responsable.")
+                else -> "Ya está planeado el ${diaDe(dia)} en «${c.proyecto.orEmpty()}». Solo lo ${if (deciden.size > 1) "pueden" else "puede"} mover ${enLista(deciden)}."
+            },
+        )
+    }
+
+    fun puedeDecirSi(r: PlanRenglonDto): Boolean = r.choque.let { it?.puedoDecidir == true && it.resuelto != true }
+
+    fun puedeDecirNo(r: PlanRenglonDto): Boolean = r.choque.let { it?.puedoDecidir == true && it.negado != true && !(it.resuelto == true && it.decidio == null) }
+
+    /** «Ese día ya tiene: Revisar NVR.» */
+    fun yaTiene(personaId: Long?, equipo: EquipoSupervisionDto?): String? =
+        equipo?.yaTienen.orEmpty().filter { personaId != null && it.personaId == personaId }.mapNotNull { it.titulo }
+            .takeIf { it.isNotEmpty() }?.let { "Ese día ya tiene: ${it.joinToString(", ")}." }
+
+    /** A quién le falta algo ese día: primero quien no tiene nada. */
+    fun gente(equipo: EquipoSupervisionDto, renglones: List<PlanRenglonDto>): List<GenteDelDia> {
+        val deEstePlan = renglones.mapNotNull { it.actividadCreadaId }.toSet()
+        return equipo.equipo.orEmpty().filter { it.id != null }.map { p ->
+            val enPlan = renglones.filter { it.personaId == p.id }.map { listOfNotNull(horario(it), it.actividad).joinToString(" · ") }
+            val ya = equipo.yaTienen.orEmpty().filter { it.personaId == p.id && it.id !in deEstePlan }
+                .map { "Ya tiene: " + listOf(horaDelDia(it.inicio), it.titulo.orEmpty()).filter { t -> t.isNotEmpty() }.joinToString(" · ") }
+            GenteDelDia(p, enPlan + ya, libre = enPlan.isEmpty() && ya.isEmpty())
+        }.sortedBy { !it.libre }
+    }
+
+    fun resumenDeGente(gente: List<GenteDelDia>): String {
+        val libres = gente.count { it.libre }
+        return if (libres == 0) "Todos tienen algo para ese día" else "$libres de ${gente.size} sin nada para ese día"
+    }
+
     // ── Programar ────────────────────────────────────────────────────────────
 
     fun actividades(n: Int): String = if (n == 1) "1 actividad" else "$n actividades"
 
-    /** Lo que se le dice a quien tocó «Programar todo». Un fallo no esconde lo que sí salió. */
+    /** Lo que se le dice a quien tocó «Programar todo». Un fallo no esconde lo que sí salió, y cada uno dice por qué. */
     fun resultado(resultados: List<ResultadoProgramarDto>, renglones: List<PlanRenglonDto>): Pair<String, Boolean> {
         val fallas = resultados.filter { !it.error.isNullOrBlank() }
         val hechas = resultados.count { it.actividadId != null }
         if (fallas.isEmpty()) return (if (hechas == 1) "Actividad programada. Ya le avisamos." else "${actividades(hechas)} programadas. Ya les avisamos.") to true
-        val primera = fallas.first()
-        val cual = renglones.firstOrNull { it.id == primera.renglonId }?.actividad?.trim().orEmpty().take(60)
-        val porQue = listOf(cual, primera.error.orEmpty()).filter { it.isNotEmpty() }.joinToString(": ")
-        val mas = if (fallas.size > 1) " Y ${fallas.size - 1} más." else ""
         val si = if (hechas > 0) "${if (hechas == 1) "Quedó" else "Quedaron"} ${actividades(hechas)}. " else ""
-        return "${si}No se pudo ${if (fallas.size == 1) "una" else fallas.size.toString()}. $porQue.$mas".replace("..", ".") to false
+        val porQue = fallas.joinToString("\n") { f ->
+            "«${renglones.firstOrNull { it.id == f.renglonId }?.actividad?.trim().orEmpty().take(60)}»: ${f.error}"
+        }
+        return "${si}No se pudo ${if (fallas.size == 1) "una" else fallas.size.toString()}.\n$porQue" to false
     }
 
     // ── Cierre ───────────────────────────────────────────────────────────────
 
-    /** (clave del servidor, etiqueta) en el orden de la web. */
-    val CIFRAS = listOf(
-        "programadas" to "Programadas", "terminadas" to "Cumplidas", "en_revision" to "En revisión", "no_cumplidas" to "No cumplidas",
-        "sin_empezar" to "Sin empezar", "en_curso" to "En curso", "checadas" to "Checaron", "retardos" to "Retardos", "faltas" to "Faltas",
-    )
-
-    /** «3 programadas · 2 cumplidas · 1 sin empezar»; sin ceros. */
-    fun resumenDe(p: PersonaCierreDto): String {
-        val partes = listOf(
-            (p.programadas ?: 0) to "programadas", (p.terminadas ?: 0) to "cumplidas", (p.enRevision ?: 0) to "en revisión",
-            (p.noCumplidas ?: 0) to "no cumplidas", (p.sinEmpezar ?: 0) to "sin empezar", (p.enCurso ?: 0) to "en curso",
-        ).filter { it.first > 0 }.map { (n, t) -> "$n ${if (n == 1) t.replace("adas", "ada").replace("idas", "ida") else t}" }
-        return if (partes.isEmpty()) "Sin actividades" else partes.joinToString(" · ")
+    /** Planeado, hecho y fuera de plan. «Hecho» cuenta lo entregado aunque falte revisarlo: la revisión es de su encargado. */
+    fun cifras(totales: Map<String, Int>): List<Pair<String, Int>> {
+        fun n(k: String) = totales[k] ?: 0
+        return listOf(
+            "Planeado" to maxOf(0, n("programadas") - n("fuera_de_plan")),
+            "Hecho" to n("terminadas") + n("en_revision"),
+            "Fuera de plan" to n("fuera_de_plan"),
+        )
     }
 
-    /** «Faltó», «12 min tarde», «No checó»; null = llegó a tiempo. */
-    fun asistencia(p: PersonaCierreDto): String? = when {
-        p.falta == true -> "Faltó"
-        p.retardo == true -> "${p.minutosTarde ?: 0} min tarde"
-        p.checo != true -> "No checó"
+    private fun contar(n: Int, uno: String, varios: String) = if (n == 0) null else "$n ${if (n == 1) uno else varios}"
+
+    /** «2 por revisar · 5 checaron · 1 retardo · 1 actividad del plan sin programar» */
+    fun lineaDelDia(totales: Map<String, Int>, plan: PlanVsRealDto?): String = listOfNotNull(
+        contar(totales["en_revision"] ?: 0, "por revisar", "por revisar"),
+        contar(totales["checadas"] ?: 0, "checó", "checaron"),
+        contar(totales["retardos"] ?: 0, "retardo", "retardos"),
+        contar(totales["faltas"] ?: 0, "falta", "faltas"),
+        contar(plan?.sinProgramar ?: 0, "actividad del plan sin programar", "actividades del plan sin programar"),
+    ).joinToString(" · ")
+
+    fun hechas(p: PersonaCierreDto): Int = (p.terminadas ?: 0) + (p.enRevision ?: 0)
+
+    /** Asistencia y lo que no salió, en una línea. */
+    fun nota(p: PersonaCierreDto): String = listOfNotNull(
+        when {
+            p.justificado == true -> "Permiso o falta justificada"
+            p.falta == true -> "Faltó"
+            p.retardo == true -> (p.minutosTarde ?: 0).let { if (it > 0) "Llegó $it min tarde" else "Llegó tarde" }
+            else -> null
+        },
+        contar(p.noCumplidas ?: 0, "no cumplida", "no cumplidas"),
+        contar(p.enCurso ?: 0, "en curso", "en curso"),
+        contar(p.sinEmpezar ?: 0, "sin empezar", "sin empezar"),
+    ).joinToString(" · ")
+
+    /** Arriba quien no salió como debía, al final quien ya terminó; aparte, quien no tenía nada. */
+    fun enOrden(personas: List<PersonaCierreDto>): Pair<List<PersonaCierreDto>, List<PersonaCierreDto>> {
+        fun falto(p: PersonaCierreDto) = p.falta == true && p.justificado != true
+        val (con, sin) = personas.partition { (it.programadas ?: 0) > 0 }
+        val peso = { p: PersonaCierreDto ->
+            when {
+                (p.noCumplidas ?: 0) > 0 -> 0
+                falto(p) -> 1
+                hechas(p) < (p.programadas ?: 0) -> 2
+                else -> 3
+            }
+        }
+        val nombre = { p: PersonaCierreDto -> p.nombre.orEmpty() }
+        return con.sortedWith(compareBy(peso, nombre)) to sin.sortedWith(compareBy({ !falto(it) }, nombre))
+    }
+
+    fun bucket(clave: String?): Marca? = when (clave) {
+        "terminada" -> Marca("Terminada", Tono.BIEN)
+        "en_revision" -> Marca("En revisión", Tono.INFO)
+        "no_cumplida" -> Marca("No cumplida", Tono.MAL)
+        "en_curso" -> Marca("En curso", Tono.AVISO)
+        "sin_empezar" -> Marca("Sin empezar", Tono.NEUTRO)
         else -> null
     }
 
-    /** «2 de 5 cumplidas · 1 sin programar» */
-    fun planVsReal(p: PlanVsRealDto?): String? {
-        val total = p?.planificados ?: 0
-        if (p == null || total == 0) return null
-        val sin = p.sinProgramar ?: 0
-        return "Del plan se cumplieron ${p.cumplidos ?: 0} de $total" + if (sin > 0) " · $sin sin programar" else ""
-    }
+    /** «Ana, Beto y Caro» */
+    fun enLista(partes: List<String>): String =
+        if (partes.size < 2) partes.firstOrNull().orEmpty() else "${partes.dropLast(1).joinToString(", ")} y ${partes.last()}"
 }

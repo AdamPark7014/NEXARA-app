@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 05:56 México (11:56 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Supervisión en las dos apps, igual que la web nueva.**
+  - Plan de mañana: hora de inicio y fin, proyecto, servicio o interna, quién ya tiene algo, quién sigue libre, pegar o dictar y que se separe solo, agregar o quitar en un plan ya mandado, corregir lo devuelto sin reescribirlo. Quien programa puede anotar un plan a nombre de su coordinador, recordar a quien falta, devolver, retomar y decidir si alguien se mueve de proyecto. Los botones salen de `acceso`, no del rol.
+  - Cierre: Planeado, Hecho y Fuera de plan; se puede corregir después de entregado; un encargado lo ve sin entregarlo; dirección ve los entregados y los que faltan.
+  - Verificado: 11 pruebas de reglas en Kotlin y las mismas 11 en Swift, tipos de Android sin errores nuevos, y contra la API local: mandar, agregar, quitar, devolver, retomar, programar, recordar, entregar y corregir, y quién la ve en su menú (campo no). No verificado: compilación de iOS (la da GitHub), teléfono real ni producción.
+  - Plataformas: Web y API ya estaban (b6f796d) · Android hecho · iOS hecho.
 - **2026-12-24 05:35 México (11:35 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Expediente laboral editable en web, Android e iPhone.**
   - Recursos Humanos y dirección ya corrigen los datos personales, el contrato, el ingreso y el jefe; agregan y quitan documentos (se suma «Reglamento», que las suspensiones pedían y nadie podía subir); y piden cambios de sueldo, puesto o jefe. Dirección los aprueba; si los captura dirección, se aplican al momento. Un cambio pedido por error se cancela.
   - API: `POST hr/expediente/solicitudes/:id/cancelar` y `DELETE hr/expediente/documentos/:id` nuevos; mensajes claros cuando un dato se pasa de largo. Sin migración. Las apps necesitan el servidor nuevo.

@@ -11,8 +11,12 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.DevolverPlanRequest
 import mx.nexara.mobile.nativeapp.data.api.EntregarCierreRequest
 import mx.nexara.mobile.nativeapp.data.api.EnviarPlanRequest
+import mx.nexara.mobile.nativeapp.data.api.GuardarRenglonRequest
+import mx.nexara.mobile.nativeapp.data.api.MoverRequest
 import mx.nexara.mobile.nativeapp.data.api.PlanRenglonDto
 import mx.nexara.mobile.nativeapp.data.api.ProgramarRenglonRequest
+import mx.nexara.mobile.nativeapp.data.api.RecordarPlanRequest
+import mx.nexara.mobile.nativeapp.data.api.SepararTextoRequest
 import mx.nexara.mobile.nativeapp.data.api.SupervisionApi
 
 /**
@@ -36,18 +40,28 @@ class SupervisionRepository(context: Context) {
     private val lectura = api(sinSenal = true)
     private val escritura = api(sinSenal = false)
 
-    suspend fun planes(fecha: String) = withContext(Dispatchers.IO) { lectura.planes(fecha) }
+    suspend fun planes(fecha: String?) = withContext(Dispatchers.IO) { lectura.planes(fecha) }
 
-    suspend fun equipo() = withContext(Dispatchers.IO) { lectura.equipo().equipo.orEmpty() }
+    suspend fun equipo(fecha: String) = withContext(Dispatchers.IO) { lectura.equipo(fecha) }
 
     suspend fun cierre(fecha: String) = withContext(Dispatchers.IO) { lectura.cierre(fecha) }
 
-    suspend fun proyectos() = withContext(Dispatchers.IO) { lectura.proyectos() }
+    suspend fun enviarPlan(fecha: String, renglones: List<PlanRenglonDto>, autorId: Long?) =
+        withContext(Dispatchers.IO) { escritura.enviarPlan(EnviarPlanRequest(fecha, renglones, autorId)) }
 
-    suspend fun clientesDeServicio() = withContext(Dispatchers.IO) { lectura.clientesDeServicio() }
+    suspend fun separar(texto: String, autorId: Long?) = withContext(Dispatchers.IO) { escritura.separar(SepararTextoRequest(texto, autorId)) }
 
-    suspend fun enviarPlan(fecha: String, renglones: List<PlanRenglonDto>) =
-        withContext(Dispatchers.IO) { escritura.enviarPlan(EnviarPlanRequest(fecha, renglones)) }
+    suspend fun recordar(autorId: Long, fecha: String) = withContext(Dispatchers.IO) { escritura.recordar(RecordarPlanRequest(autorId, fecha)) }
+
+    suspend fun guardarRenglon(planId: Long, r: PlanRenglonDto) =
+        withContext(Dispatchers.IO) { escritura.guardarRenglon(planId, GuardarRenglonRequest(r)).close() }
+
+    suspend fun quitarRenglon(planId: Long, renglonId: String) = withContext(Dispatchers.IO) { escritura.quitarRenglon(planId, renglonId).close() }
+
+    suspend fun mover(planId: Long, renglonId: String, si: Boolean) =
+        withContext(Dispatchers.IO) { escritura.mover(planId, renglonId, MoverRequest(si)).close() }
+
+    suspend fun retomar(planId: Long) = withContext(Dispatchers.IO) { escritura.retomar(planId).close() }
 
     suspend fun programarRenglon(planId: Long, renglonId: String) =
         withContext(Dispatchers.IO) { escritura.programarRenglon(planId, ProgramarRenglonRequest(renglonId)) }

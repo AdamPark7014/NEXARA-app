@@ -14,21 +14,26 @@ private struct Nota: View {
     }
 }
 
-/// Una actividad del plan: quién, qué, a qué hora y de qué proyecto o cliente. Elegir es otro paso de la MISMA hoja.
+/// Una actividad del plan: quién, qué, de qué es y a qué hora. Elegir es otro paso de la MISMA hoja.
 struct RenglonDePlanView: View {
     @ObservedObject var modelo: SupervisionModelo
     let nuevo: Bool
+    let destino: DestinoRenglon
 
     private enum Paso { case datos, persona, liga }
 
     @State private var r: PlanRenglon
+    @State private var que: QueEs?
     @State private var paso = Paso.datos
     @State private var busca = ""
 
-    init(modelo: SupervisionModelo, inicial: PlanRenglon, nuevo: Bool) {
+    init(modelo: SupervisionModelo, inicial: PlanRenglon, nuevo: Bool, destino: DestinoRenglon) {
         self.modelo = modelo
         self.nuevo = nuevo
+        self.destino = destino
+        let porNombre: QueEs? = !(inicial.proyectoNombre ?? "").isEmpty ? .proyecto : !(inicial.clienteNombre ?? "").isEmpty ? .servicio : nil
         _r = State(initialValue: inicial)
+        _que = State(initialValue: SupervisionReglas.deQueEs(inicial) ?? porNombre)
     }
 
     private func texto(_ campo: WritableKeyPath<PlanRenglon, String?>) -> Binding<String> {
@@ -49,54 +54,113 @@ struct RenglonDePlanView: View {
     }
 
     private var datos: some View {
-        let falta = SupervisionReglas.falta(en: r)
-        let persona = modelo.equipo.first { $0.id == r.personaId }
+        let falta = SupervisionReglas.falta(en: r) ?? SupervisionReglas.horaMal(r)
         return NxSheet(
-            title: nuevo ? "Agregar al plan" : "Cambiar",
-            actionLabel: "Listo",
-            actionEnabled: falta == nil,
+            title: nuevo ? "Agregar al plan" : "Corregir",
+            actionLabel: nuevo ? "Agregar" : "Guardar",
+            actionEnabled: falta == nil && !modelo.enviando,
+            actionLoading: modelo.enviando,
             disabledReason: falta,
             size: .alta,
+            dismissDisabled: modelo.enviando,
             onCancel: { modelo.cerrar() },
-            onAction: {
-                modelo.guardarRenglon(r)
-                modelo.cerrar()
-            }
+            onAction: { modelo.guardar(r, en: destino) }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxFormGroup {
-                    NxFila(
-                        titulo: r.personaNombre ?? "¿Quién lo hace?",
-                        subtitulo: persona?.puesto,
-                        chevron: true,
-                        onClick: { ir(a: .persona) },
-                        leading: { NxAvatar(nombre: r.personaNombre ?? "", url: persona?.avatarUrl, size: 40) },
-                        trailing: { EmptyView() }
-                    )
-                }
+                ErrorEnHoja(texto: modelo.errorEnvio)
+                quien
                 CampoDelineado(etiqueta: "¿Qué va a hacer?", texto: texto(\.actividad), multilinea: true, minLineas: 2, maxLargo: 500)
-                NxFormGroup {
-                    NxFila(
-                        titulo: SupervisionReglas.liga(de: r) ?? "Proyecto o cliente (opcional)",
-                        chevron: true,
-                        onClick: { ir(a: .liga) }
-                    )
-                }
-                if (r.horarioEstimado ?? "").isEmpty {
-                    NxSecondaryButton("Poner hora", fullWidth: true) { r.horarioEstimado = "10:00" }
-                } else {
-                    NxFormGroup { FilaDeHora(titulo: "Hora", hora: texto(\.horarioEstimado)) }
-                    NxTextButton("Quitar la hora") { r.horarioEstimado = nil }
-                }
+                deQue
+                horas
                 OpcionesEnChips(opciones: SupervisionReglas.prioridades, elegida: r.prioridad ?? "media") { r.prioridad = $0 }
                 CampoDelineado(etiqueta: "Cómo o hasta dónde (opcional)", texto: texto(\.como), multilinea: true, maxLargo: 800)
                 CampoDelineado(etiqueta: "Para qué (opcional)", texto: texto(\.porque), multilinea: true, maxLargo: 800)
                 if !nuevo {
-                    NxTextButton("Quitar del plan", tint: NxColors.dangerText) {
-                        modelo.quitarRenglon(r.id)
-                        modelo.cerrar()
-                    }
-                    .frame(maxWidth: .infinity)
+                    NxTextButton("Quitar del plan", tint: NxColors.dangerText) { modelo.quitar(r.id, de: destino) }
+                        .disabled(modelo.enviando)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private var quien: some View {
+        let todos = (modelo.equipo?.equipo ?? []) + (modelo.equipo?.otros ?? [])
+        let persona = todos.first { $0.id == r.personaId }
+        let escrito = r.personaNombre ?? ""
+        let sinElegir = r.personaId == nil
+        return NxFormGroup(footer: SupervisionReglas.yaTiene(r.personaId, modelo.equipo)) {
+            NxFila(
+                titulo: sinElegir || escrito.isEmpty ? "¿Quién lo hace?" : escrito,
+                subtitulo: sinElegir && !escrito.isEmpty ? "El texto decía «\(escrito)»." : persona?.puesto,
+                chevron: true,
+                onClick: { ir(a: .persona) },
+                leading: { NxAvatar(nombre: escrito, url: persona?.avatarUrl, size: 40) },
+                trailing: { EmptyView() }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var deQue: some View {
+        NxSegmented(
+            options: QueEs.allCases.map { $0.rawValue },
+            selectedIndex: que.flatMap { QueEs.allCases.firstIndex(of: $0) } ?? -1,
+            onSelect: { elegir(QueEs.allCases[$0]) }
+        )
+        if let que {
+            if que == .interno {
+                Nota(texto: "No se carga a ningún proyecto ni cliente: oficina, compras, capacitación.")
+            } else {
+                NxFormGroup {
+                    NxFila(
+                        titulo: SupervisionReglas.liga(de: r) ?? (que == .proyecto ? "Elige el proyecto" : "Elige el cliente"),
+                        chevron: true,
+                        onClick: { ir(a: .liga) }
+                    )
+                }
+            }
+        } else {
+            Nota(texto: "Di de qué es: así las horas caen donde deben.")
+        }
+    }
+
+    /// Es de una sola cosa: al cambiar se suelta la otra.
+    private func elegir(_ nuevoQue: QueEs) {
+        que = nuevoQue
+        r.interna = nuevoQue == .interno
+        if nuevoQue != .proyecto {
+            r.proyectoId = nil
+            r.proyectoNombre = nil
+        }
+        if nuevoQue != .servicio {
+            r.clienteId = nil
+            r.clienteNombre = nil
+        }
+    }
+
+    @ViewBuilder
+    private var horas: some View {
+        if SupervisionReglas.hora(de: r.horarioEstimado) == nil {
+            NxSecondaryButton("Poner hora", fullWidth: true) {
+                r.horarioEstimado = "10:00"
+                r.horarioFin = nil
+            }
+        } else {
+            NxFormGroup {
+                FilaDeHora(titulo: "Desde", hora: texto(\.horarioEstimado))
+                if !(r.horarioFin ?? "").isEmpty {
+                    NxInsetDivider()
+                    FilaDeHora(titulo: "Hasta", hora: texto(\.horarioFin))
+                }
+            }
+            if let mal = SupervisionReglas.horaMal(r) { ErrorEnHoja(texto: mal) }
+            HStack {
+                if (r.horarioFin ?? "").isEmpty { NxTextButton("Poner hora de fin") { r.horarioFin = "18:00" } }
+                Spacer()
+                NxTextButton("Quitar la hora") {
+                    r.horarioEstimado = nil
+                    r.horarioFin = nil
                 }
             }
         }
@@ -104,34 +168,56 @@ struct RenglonDePlanView: View {
 
     private var buscado: String { busca.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    private func coincide(_ texto: String?) -> Bool { buscado.isEmpty || (texto ?? "").localizedStandardContains(buscado) }
+
+    /// Mientras no se lee la gente y los proyectos, se espera o se reintenta aquí mismo.
+    @ViewBuilder
+    private var sinEquipo: some View {
+        if let error = modelo.errorEquipo {
+            NxErrorBlock(message: error, onRetry: { Task { await modelo.cargarEquipo() } })
+        } else {
+            NxSkeletonList(itemCount: 5, itemHeight: 56)
+        }
+    }
+
     private var elegirPersona: some View {
-        let visibles = buscado.isEmpty ? modelo.equipo : modelo.equipo.filter { ($0.nombre ?? "").localizedStandardContains(buscado) }
-        return NxSheet(title: "¿Quién lo hace?", cancelLabel: "Volver", size: .alta, onCancel: { ir(a: .datos) }) {
+        NxSheet(title: "¿Quién lo hace?", cancelLabel: "Volver", size: .alta, onCancel: { ir(a: .datos) }) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if modelo.equipo.count > 8 { NxSearchField(text: $busca, placeholder: "Buscar por nombre") }
-                if visibles.isEmpty {
-                    Nota(texto: buscado.isEmpty
-                        ? "No se pudo leer a tu equipo. Vuelve y jala la pantalla hacia abajo para reintentar."
-                        : "Nadie se llama así.")
-                } else {
-                    NxFormGroup {
-                        ForEach(Array(visibles.enumerated()), id: \.element.id) { i, p in
-                            if i > 0 { NxInsetDivider() }
-                            NxFila(
-                                titulo: p.nombre ?? "",
-                                subtitulo: p.puesto,
-                                onClick: {
-                                    r.personaId = p.id
-                                    r.personaNombre = p.nombre
-                                    ir(a: .datos)
-                                },
-                                leading: { NxAvatar(nombre: p.nombre ?? "", url: p.avatarUrl, size: 40) },
-                                trailing: {
-                                    if p.id == r.personaId { Image(systemName: "checkmark").foregroundStyle(NxColors.brand) }
-                                }
-                            )
-                        }
+                if let equipo = modelo.equipo {
+                    let suyos = (equipo.equipo ?? []).filter { coincide($0.nombre) }
+                    let otros = (equipo.otros ?? []).filter { coincide($0.nombre) }
+                    NxSearchField(text: $busca, placeholder: "Buscar por nombre")
+                    if suyos.isEmpty && otros.isEmpty {
+                        Nota(texto: buscado.isEmpty ? "No tienes a quién asignarle." : "Nadie se llama así.")
                     }
+                    grupo("Tu gente", suyos)
+                    grupo("De otras áreas", otros)
+                } else {
+                    sinEquipo
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func grupo(_ titulo: String, _ gente: [PersonaSupervision]) -> some View {
+        if !gente.isEmpty {
+            NxFormGroup(header: titulo) {
+                ForEach(Array(gente.enumerated()), id: \.element.id) { i, p in
+                    if i > 0 { NxInsetDivider() }
+                    NxFila(
+                        titulo: p.nombre ?? "",
+                        subtitulo: SupervisionReglas.yaTiene(p.id, modelo.equipo) ?? p.puesto,
+                        onClick: {
+                            r.personaId = p.id
+                            r.personaNombre = p.nombre
+                            ir(a: .datos)
+                        },
+                        leading: { NxAvatar(nombre: p.nombre ?? "", url: p.avatarUrl, size: 40) },
+                        trailing: {
+                            if p.id == r.personaId { Image(systemName: "checkmark").foregroundStyle(NxColors.brand) }
+                        }
+                    )
                 }
             }
         }
@@ -141,112 +227,185 @@ struct RenglonDePlanView: View {
     private static let aLaVista = 40
 
     private var elegirLiga: some View {
-        NxSheet(title: "¿De qué proyecto o cliente?", cancelLabel: "Volver", size: .alta, onCancel: { ir(a: .datos) }) {
+        let esCliente = que == .servicio
+        return NxSheet(
+            title: esCliente ? "¿De qué cliente?" : "¿De qué proyecto?", cancelLabel: "Volver", size: .alta, onCancel: { ir(a: .datos) }
+        ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSearchField(text: $busca, placeholder: "Buscar proyecto o cliente")
-                if let todas = modelo.ligas {
-                    listaDeLigas(todas)
-                } else if let error = modelo.errorLigas {
-                    NxErrorBlock(message: error, onRetry: { Task { await modelo.cargarLigas() } })
+                if let equipo = modelo.equipo {
+                    NxSearchField(text: $busca, placeholder: esCliente ? "Buscar cliente" : "Buscar proyecto o cliente")
+                    listaDeLigas(
+                        esCliente
+                            ? (equipo.clientes ?? []).map { ProyectoDePlan(id: $0.id, nombre: $0.nombre, cliente: nil) }
+                            : (equipo.proyectos ?? []),
+                        vacio: esCliente ? "No hay clientes de Servicios activos." : "No hay proyectos abiertos."
+                    )
                 } else {
-                    NxSkeletonList(itemCount: 5, itemHeight: 56)
+                    sinEquipo
                 }
             }
         }
-        .task { await modelo.cargarLigas() }
     }
 
     @ViewBuilder
-    private func listaDeLigas(_ todas: [LigaDePlan]) -> some View {
-        let hallados = buscado.isEmpty
-            ? todas
-            : todas.filter { $0.nombre.localizedStandardContains(buscado) || $0.detalle.localizedStandardContains(buscado) }
-        if buscado.isEmpty {
-            NxFormGroup { NxFila(titulo: "Ninguno, es trabajo interno", onClick: { ligar(nil) }) }
-        }
+    private func listaDeLigas(_ todas: [ProyectoDePlan], vacio: String) -> some View {
+        let hallados = todas.filter { coincide($0.nombre) || (!buscado.isEmpty && coincide($0.cliente)) }
         if hallados.isEmpty {
-            if !buscado.isEmpty { Nota(texto: "Nada con ese nombre.") }
+            Nota(texto: todas.isEmpty ? vacio : "Nada con ese nombre.")
         } else {
             NxFormGroup(footer: hallados.count > Self.aLaVista ? "Hay más. Escribe parte del nombre para encontrarlos." : nil) {
                 ForEach(Array(hallados.prefix(Self.aLaVista).enumerated()), id: \.element.id) { i, l in
                     if i > 0 { NxInsetDivider() }
-                    NxFila(titulo: l.nombre, subtitulo: l.detalle, onClick: { ligar(l) })
+                    NxFila(titulo: l.nombre ?? "", subtitulo: l.cliente, onClick: { ligar(l) })
                 }
             }
         }
     }
 
-    private func ligar(_ l: LigaDePlan?) {
-        r.proyectoId = l?.proyectoId
-        r.proyectoNombre = l?.proyectoId == nil ? nil : l?.nombre
-        r.clienteId = l?.clienteId
-        r.clienteNombre = l?.clienteId == nil ? nil : l?.nombre
+    private func ligar(_ l: ProyectoDePlan) {
+        if que == .servicio {
+            r.clienteId = l.id
+            r.clienteNombre = l.nombre
+        } else {
+            r.proyectoId = l.id
+            r.proyectoNombre = l.nombre
+        }
         ir(a: .datos)
     }
 }
 
+/// Un plan que llegó por WhatsApp, o dictado con el micrófono del teclado: se parte en renglones y se revisan.
 struct PegarPlanView: View {
     @ObservedObject var modelo: SupervisionModelo
+    let destino: DestinoRenglon
     @State private var texto = ""
+
+    private var autores: [(id: Int, nombre: String)] {
+        guard destino == .ajeno, let datos = modelo.planes else { return [] }
+        return SupervisionReglas.autores(datos, yo: modelo.yo)
+    }
+
+    private var falta: String? {
+        if destino == .ajeno && modelo.autor == nil { return "Di de quién es el plan" }
+        return texto.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 ? "Pega o dicta el plan" : nil
+    }
 
     var body: some View {
         NxSheet(
-            title: "Varias de una vez",
-            actionLabel: "Agregar",
-            actionEnabled: !texto.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            title: destino == .ajeno ? "Anotar un plan" : "Pegar o dictar",
+            actionLabel: "Separar",
+            actionEnabled: falta == nil && !modelo.enviando,
+            actionLoading: modelo.enviando,
+            disabledReason: falta,
             size: .alta,
+            dismissDisabled: modelo.enviando,
             onCancel: { modelo.cerrar() },
-            onAction: {
-                modelo.agregar(deTexto: texto)
-                modelo.cerrar()
-            }
+            onAction: { modelo.separar(texto, en: destino) }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                Nota(texto: "Escribe o dicta una por renglón, con el nombre primero. Por ejemplo: «Ana: instalar 4 cámaras».")
-                CampoDelineado(etiqueta: "Actividades", texto: $texto, multilinea: true, minLineas: 6)
+                ErrorEnHoja(texto: modelo.errorEnvio)
+                if destino == .ajeno {
+                    ElegirEnMenu(
+                        etiqueta: "De quién es el plan", valor: autores.first { $0.id == modelo.autor }?.nombre, vacio: "Elige de quién"
+                    ) {
+                        ForEach(autores, id: \.id) { a in Button(a.nombre) { modelo.autor = a.id } }
+                    }
+                }
+                CampoDelineado(
+                    etiqueta: "Texto del plan", texto: $texto, multilinea: true, minLineas: 6,
+                    habilitado: !modelo.enviando, maxLargo: SupervisionReglas.maxTexto
+                )
+                Nota(texto: "Dilo como lo dirías por WhatsApp. La IA lo parte en actividades con persona, proyecto y horario, y las revisas antes de mandarlas.")
+                if destino == .ajeno && modelo.autor != nil {
+                    NxTextButton("Mejor escribo una por una") { modelo.abrir(.editar(modelo.nuevoRenglon(), nuevo: true, destino)) }
+                        .disabled(modelo.enviando)
+                }
             }
         }
     }
 }
 
-/// Un renglón de un plan recibido, completo antes de programarlo.
+/// Un renglón de un plan: lo que hay que saber de él, decidir si la persona se mueve, programarlo o corregirlo.
 struct FichaDeRenglonView: View {
     @ObservedObject var modelo: SupervisionModelo
-    let plan: PlanDiario
+    let planId: Int
     let renglon: PlanRenglon
+    let acceso: AccesoAlPlan?
+    let autor: String?
 
     private var datos: [(que: String, valor: String)] {
-        [
-            (que: "Cómo", valor: renglon.como ?? ""), (que: "Para qué", valor: renglon.porque ?? ""),
-            (que: "Cliente", valor: renglon.clienteNombre ?? ""), (que: "Proyecto", valor: renglon.proyectoNombre ?? ""),
+        let avisos = SupervisionReglas.avisos(renglon, dia: modelo.diaPlan ?? "").map { (que: "Ojo", valor: $0) }
+        let lo = [
+            (que: "Lo planeó", valor: autor ?? ""), (que: "Cómo", valor: renglon.como ?? ""), (que: "Para qué", valor: renglon.porque ?? ""),
+            (que: "Ese día está en", valor: renglon.choque?.titulo ?? ""),
         ].filter { !$0.valor.isEmpty }
+        return avisos + lo
     }
 
     var body: some View {
-        let sePuede = plan.estado != "DEVUELTO"
+        let programa = acceso?.programar == true
         NxSheet(
             title: "Actividad del plan",
             cancelLabel: "Cerrar",
-            actionLabel: sePuede ? "Programar" : nil,
+            actionLabel: programa ? "Programar" : nil,
             actionEnabled: renglon.personaId != nil && !modelo.enviando,
             actionLoading: modelo.enviando,
-            disabledReason: sePuede && renglon.personaId == nil ? "No trae persona. Devuélvelo para que digan quién lo hace." : nil,
+            disabledReason: programa && renglon.personaId == nil ? "Falta elegir a la persona" : nil,
             size: .alta,
             dismissDisabled: modelo.enviando,
             onCancel: { modelo.cerrar() },
-            onAction: sePuede ? { modelo.programar(plan, renglon) } : nil
+            onAction: programa ? { modelo.programar(planId: planId, renglon) } : nil
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                ErrorEnHoja(texto: modelo.errorEnvio)
                 NxFormGroup {
                     NxFila(titulo: renglon.actividad ?? "", subtitulo: SupervisionReglas.detalle(renglon))
-                    ForEach(datos, id: \.que) { d in
+                    ForEach(Array(datos.enumerated()), id: \.offset) { _, d in
                         NxInsetDivider()
                         NxFila(titulo: d.que, subtitulo: d.valor)
                     }
                 }
-                if !sePuede { Nota(texto: "Lo devolviste: se programa cuando lo corrijan y lo vuelvan a mandar.") }
-                ErrorEnHoja(texto: modelo.errorEnvio)
+                decidir
+                if acceso?.editar == true { corregir }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var decidir: some View {
+        let si = SupervisionReglas.puedeDecirSi(renglon)
+        let no = SupervisionReglas.puedeDecirNo(renglon)
+        if si || no {
+            HStack(spacing: NxSpacing.s) {
+                if si {
+                    NxSecondaryButton("Sí se mueve", enabled: !modelo.enviando, fullWidth: true) { modelo.decidir(planId: planId, renglon, si: true) }
+                }
+                if no {
+                    NxSecondaryButton("No se mueve", enabled: !modelo.enviando, fullWidth: true) { modelo.decidir(planId: planId, renglon, si: false) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var corregir: some View {
+        NxSecondaryButton("Corregir", enabled: !modelo.enviando, fullWidth: true) {
+            modelo.abrir(.editar(SupervisionReglas.borrador(de: renglon, revisado: true), nuevo: false, .plan(planId)))
+        }
+        NxTextButton("Quitar del plan", tint: NxColors.dangerText) { modelo.quitar(renglon.id, de: .plan(planId)) }
+            .disabled(modelo.enviando)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// Lo que no se pudo programar, completo: en un aviso que se va solo no se alcanza a leer.
+struct FallasDelPlanView: View {
+    @ObservedObject var modelo: SupervisionModelo
+    let texto: String
+
+    var body: some View {
+        NxSheet(title: "Falta resolver", cancelLabel: "Entendido", onCancel: { modelo.cerrar() }) {
+            Text(texto).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -287,44 +446,64 @@ struct PersonaDelCierreView: View {
 
     var body: some View {
         let suyas = persona.actividades ?? []
+        let nota = SupervisionReglas.nota(persona)
         NxSheet(title: persona.nombre ?? "", cancelLabel: "Cerrar", size: .alta, onCancel: { modelo.cerrar() }) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                Nota(texto: SupervisionReglas.asistencia(persona) ?? "Llegó a tiempo")
+                Nota(texto: nota.isEmpty ? "Llegó a tiempo" : nota)
                 if suyas.isEmpty {
                     Nota(texto: "Sin actividades ese día.")
                 } else {
                     NxFormGroup {
                         ForEach(Array(suyas.enumerated()), id: \.element.id) { i, a in
                             if i > 0 { NxInsetDivider() }
-                            NxFila(titulo: a.titulo ?? "", subtitulo: a.estatus, chevron: true, onClick: { onAbrir(a.id) })
+                            fila(a)
                         }
                     }
                 }
             }
         }
     }
+
+    private func fila(_ a: ActividadDelCierre) -> some View {
+        let marca = SupervisionReglas.bucket(a.bucket)
+        return NxFila(
+            titulo: a.titulo ?? "",
+            subtitulo: a.fuera == true ? "Fuera de plan" : (marca == nil ? a.estatus : nil),
+            chevron: true,
+            onClick: { onAbrir(a.id) },
+            trailing: { if let marca { NxStatusChip(text: marca.texto, tone: marca.tono) } }
+        )
+    }
 }
 
 struct EntregarCierreView: View {
     @ObservedObject var modelo: SupervisionModelo
-    @State private var comentario = ""
+    /// El comentario ya entregado, si se está corrigiendo.
+    let anterior: String?
+    @State private var comentario: String
+
+    init(modelo: SupervisionModelo, anterior: String?) {
+        self.modelo = modelo
+        self.anterior = anterior
+        _comentario = State(initialValue: anterior ?? "")
+    }
 
     var body: some View {
         NxSheet(
-            title: "Entregar a dirección",
+            title: anterior == nil ? "Entregar a dirección" : "Corregir el cierre",
             actionLabel: "Entregar",
             actionEnabled: !modelo.enviando,
             actionLoading: modelo.enviando,
             dismissDisabled: modelo.enviando,
             onCancel: { modelo.cerrar() },
-            onAction: { modelo.entregarCierre(comentario) }
+            onAction: { modelo.entregarCierre(comentario, corrige: anterior != nil) }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 CampoDelineado(
                     etiqueta: "Comentario para dirección (opcional)", texto: $comentario, multilinea: true, minLineas: 4,
                     habilitado: !modelo.enviando, maxLargo: 2000
                 )
-                Nota(texto: "Dirección recibe el aviso con las cifras del día y el detalle por persona.")
+                Nota(texto: "Qué no salió y por qué, y qué pasa a mañana. Dirección recibe el aviso con las cifras del día.")
                 ErrorEnHoja(texto: modelo.errorEnvio)
             }
         }
