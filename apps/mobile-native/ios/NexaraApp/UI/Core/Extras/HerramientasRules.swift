@@ -81,9 +81,15 @@ enum HerramientasReglas {
 
     /// Lo que se puede hacer con un préstamo de otra persona desde «Préstamos».
     enum AccionDePrestamo: Hashable {
-        case entregar, recibir
+        case entregar, nuevoCodigo, recibir
 
-        var etiqueta: String { self == .entregar ? "Entregar" : "Recibir" }
+        var etiqueta: String {
+            switch self {
+            case .entregar: return "Entregar"
+            case .nuevoCodigo: return "Generar otro código"
+            case .recibir: return "Recibir"
+            }
+        }
     }
 
     /// Qué préstamos se enseñan. «Abiertos» es lo que todavía se debe.
@@ -598,12 +604,18 @@ enum HerramientasReglas {
     }
 
     /// `APPROVED` se entrega y `IN_USE` se recibe. Lo demás ya no es de la ventanilla.
-    static func accionDePrestamo(_ prestamo: PrestamoHerramienta) -> AccionDePrestamo? {
+    /// Con el código de recolección vencido el servidor no deja entregar: se genera otro (volver a aprobar), como en Android.
+    static func accionDePrestamo(_ prestamo: PrestamoHerramienta, ahora: Date = Date()) -> AccionDePrestamo? {
         switch clave(prestamo.status) {
-        case "APPROVED": return .entregar
+        case "APPROVED": return codigoVencido(prestamo, ahora: ahora) ? .nuevoCodigo : .entregar
         case "IN_USE": return .recibir
         default: return nil
         }
+    }
+
+    static func codigoVencido(_ prestamo: PrestamoHerramienta, ahora: Date) -> Bool {
+        guard prestamo.pickupCode?.nilSiVacio != nil, let caduca = instante(prestamo.pickupExpiresAt) else { return false }
+        return NxClock.resolve(ahora) >= caduca
     }
 
     /// Un préstamo con código pide teclearlo al entregar (`validarPickup` del servidor).

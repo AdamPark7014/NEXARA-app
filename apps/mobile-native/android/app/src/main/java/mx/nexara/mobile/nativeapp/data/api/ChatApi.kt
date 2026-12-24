@@ -36,6 +36,8 @@ data class ChatChannelDto(
     val peer: ChatPeerDto? = null,
     /** Conversación de otros que se ve por supervisión (solo lectura). */
     val supervised: Boolean = false,
+    /** Silenciado por mí: lleva su campana tachada en la lista. */
+    val muted: Boolean = false,
     /** Foto del canal (`/uploads/chat/…`); nula en directos o si no tiene (18-12-2026). */
     val fotoUrl: String? = null,
     /** Emoji que eligió la IA por el nombre, y su color (`azul`, `verde`…). */

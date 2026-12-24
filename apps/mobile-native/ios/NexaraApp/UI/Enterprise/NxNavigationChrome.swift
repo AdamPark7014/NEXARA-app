@@ -19,7 +19,18 @@ private struct NxShellChromeKey: EnvironmentKey {
     static let defaultValue: NxShellChrome? = nil
 }
 
+private struct NxOpenPerfilKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
+    /// Abre «Mi perfil» desde la foto de la cabecera de las pestañas. Lo pone `CoreShellView`; con `nil` la foto no sale
+    /// (en iPad de escritorio la foto y la campana ya están en la barra de arriba).
+    var nxOpenPerfil: (() -> Void)? {
+        get { self[NxOpenPerfilKey.self] }
+        set { self[NxOpenPerfilKey.self] = newValue }
+    }
+
     /// Abre la bandeja de notificaciones. Lo pone `CoreShellView`; fuera del
     /// shell (portal, inicio de sesión) es `nil` y la campana no se dibuja.
     var nxOpenNotifications: (() -> Void)? {
@@ -196,7 +207,9 @@ private struct NxBrandNavBarModifier: ViewModifier {
                 .onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
                 .environment(\.nxAcentoModulo, tintaModulo?.relleno ?? acentoHeredado)
         )
-        .navigationBarTitleDisplayMode(tituloGrande ? .large : .inline)
+        // Homologación con Android (Adam, 24-12-2026: «que sean igualitos»): el título va en la misma fila que la flecha y las
+        // acciones, a la izquierda y con el cuadro de su módulo; ya no baja a un segundo renglón (`NxLargeTopBar` de Android).
+        .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(fondoBarra, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         // Core: la barra toma el tema de la app (clara de día, oscura de noche; la hora y la batería las pone
@@ -205,9 +218,9 @@ private struct NxBrandNavBarModifier: ViewModifier {
         // Volver = solo la flecha, sin el nombre de la pantalla anterior (Android).
         .toolbarRole(.editor)
         .toolbar {
-            if muestraTitulo && !tituloGrande {
+            if muestraTitulo {
                 ToolbarItem(placement: .principal) {
-                    NxBrandNavTitle(text: title ?? "", estilo: estilo, modulo: modulo)
+                    NxBrandNavTitle(text: title ?? "", estilo: estilo, modulo: modulo, grande: tituloGrande)
                 }
             }
             if muestraCampana {
@@ -243,29 +256,99 @@ private struct NxBrandNavBarModifier: ViewModifier {
     }
 }
 
-/// Título de la barra en una línea: 17 SemiBold #14171F en Core, 16 SemiBold blanco en el
-/// portal (Android `titleMedium`).
-private struct NxBrandNavTitle: View {
+/// Título de la barra en una línea. En Core va a la izquierda, junto a la flecha: 24 en la raíz de una pestaña o de un módulo
+/// (con el cuadro de su ícono) y 20 en un detalle, como Android. En el portal, 16 blanco y al centro.
+struct NxBrandNavTitle: View {
     let text: String
     let estilo: NxNavBarEstilo
     var modulo: String? = nil
+    var grande: Bool = false
+
+    private var fuente: Font {
+        if estilo == .portal { return .system(size: estilo.tamanoTitulo, weight: .semibold) }
+        return NxFont.titulo(grande ? 26 : 20, relativeTo: grande ? .title : .title3)
+    }
 
     var body: some View {
+        if estilo == .portal {
+            contenido
+        } else {
+            contenido
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // La barra del sistema mide 44: la letra crece hasta donde cabe y no se corta.
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        }
+    }
+
+    private var contenido: some View {
         HStack(spacing: 10) {
             if let modulo, let datos = ModulosRules.porClave(modulo) {
                 Image(systemName: datos.icono)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.white)
-                    .frame(width: 28, height: 28)
-                    .background(ModulosRules.tinta(de: datos).relleno, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(width: 32, height: 32)
+                    .background(ModulosRules.tinta(de: datos).relleno, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: estilo.tamanoTitulo, weight: .semibold))
+                .font(fuente)
                 .foregroundStyle(estilo.tinta)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)
+        }
+    }
+}
+
+/// La cabecera de una pestaña raíz, igual a la de Android: título a la izquierda y, a la derecha, lo propio de la pantalla
+/// (`accesorio`), la campana y la foto de quien usa la app.
+private struct NxRaizModifier<Accesorio: View>: ViewModifier {
+    let titulo: String
+    let accesorio: Accesorio
+    @Environment(\.nxOpenNotifications) private var openNotifications
+    @Environment(\.nxOpenPerfil) private var openPerfil
+    @ObservedObject private var session = SessionStore.shared
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(titulo)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(NxColors.surface, for: .navigationBar)
+            // Volver = solo la flecha, sin el nombre de la pestaña (igual que `nxBrandNavBar`).
+            .toolbarRole(.editor)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    NxBrandNavTitle(text: titulo, estilo: .core, grande: true)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 2) {
+                        accesorio
+                        // Sin foto que abrir (iPad de escritorio), la campana tampoco se repite: las dos están en la barra de arriba.
+                        if let openPerfil {
+                            if let openNotifications { NxBellButton(action: openNotifications) }
+                            foto(openPerfil)
+                        }
+                    }
+                }
+            }
+            .preference(key: NxBrandNavBarInteriorKey.self, value: true)
+    }
+
+    @ViewBuilder
+    private func foto(_ abrir: @escaping () -> Void) -> some View {
+        if let user = session.currentUser {
+            Button {
+                NxHaptics.tick()
+                abrir()
+            } label: {
+                NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 38, estilo: .persona)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityLabel("Tu perfil")
+            .accessibilityIdentifier("cabecera-perfil")
         }
     }
 }
@@ -276,7 +359,7 @@ extension View {
     /// flecha de volver #14171F (solo si la pantalla está apilada) y, a la derecha, la campana
     /// #14171F con su insignia roja. La hora y la batería van en oscuro (`NxStatusBar`).
     ///
-    /// - `title`: si se da, se pinta con la letra exacta de Android y se usa como
+    /// - `title`: si se da, se pinta con la letra y la posición de Android y se usa como
     ///   `navigationTitle`. Con `nil` se respeta el título que ponga la pantalla.
     /// - `showsBell`: SISTEMA-APPS: una sola campana, solo en las pantallas RAÍZ (Inicio, Actividades,
     ///   Chat, Asistencia, Más), que la piden con `showsBell: true`. Las pantallas de detalle, las
@@ -299,18 +382,14 @@ extension View {
         modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo, modulo: modulo, grande: grande))
     }
 
-    /// Pestaña raíz con el título GRANDE del sistema (34, el mismo de Chat y Módulos con `NxPantallaGrande`):
-    /// «una sola cabecera por pestaña raíz» de la dirección v2. Capataz de apps 06-12: Actividades y Asistencia
-    /// llevaban la barra compacta de 17 de las pantallas de detalle y en Android van con título grande.
-    /// Las pantallas que se empujan desde aquí siguen con `nxBrandNavBar` (compacta).
+    /// Pestaña raíz: el título a la izquierda y, en la misma fila, lo propio de la pantalla, la campana y la foto (Android
+    /// `NxLargeTopBar`). Las pantallas que se empujan desde aquí siguen con `nxBrandNavBar`.
     func nxRaizGrande(_ title: String) -> some View {
-        self
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
-            .toolbarBackground(NxColors.surface, for: .navigationBar)
-            // Volver = solo la flecha, sin el nombre de la pestaña (igual que `nxBrandNavBar`).
-            .toolbarRole(.editor)
-            .preference(key: NxBrandNavBarInteriorKey.self, value: true)
+        modifier(NxRaizModifier(titulo: title, accesorio: EmptyView()))
+    }
+
+    func nxRaizGrande<Accesorio: View>(_ title: String, @ViewBuilder accesorio: () -> Accesorio) -> some View {
+        modifier(NxRaizModifier(titulo: title, accesorio: accesorio()))
     }
 
     /// Oculta la barra inferior del shell mientras esta pantalla está a la vista

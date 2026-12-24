@@ -253,6 +253,7 @@ struct CoreShellView: View {
             }
         }
         .environment(\.nxOpenNotifications, abrirNotificaciones)
+        .environment(\.nxOpenPerfil, esEscritorio ? nil : { present(.perfil) })
         .environment(\.nxShellChrome, chrome)
         .fullScreenCover(item: $overlay) { item in
             overlayScreen(item)
@@ -405,10 +406,8 @@ struct CoreShellView: View {
             .id(chatNonce)
         case .actividades:
             NavigationStack {
+                // La cabecera la pone ella misma: lleva «Asignar con IA» junto a la campana.
                 ActividadesHomeView()
-                    // La campana vive solo en Inicio (una sola cabecera por pestaña raíz): aquí ya van «Asignar» y «+».
-                    // Título grande como Chat y Módulos (y como Android).
-                    .nxRaizGrande(CoreShellTab.actividades.barTitle)
             }
         case .asistencias:
             NavigationStack {
@@ -419,7 +418,7 @@ struct CoreShellView: View {
                 .nxRaizGrande(CoreShellTab.asistencias.barTitle)
             }
         case .mas:
-            // La lanzadera «Módulos» trae su propio título grande y su perfil: sin barra superior.
+            // La lanzadera «Módulos» pone su propia cabecera de pestaña (`NxPantallaGrande`).
             NavigationStack {
                 ModulosView(
                     modules: extraModules,
@@ -653,7 +652,7 @@ struct CoreShellView: View {
         switch link.module {
         case .actividades:
             selected = .actividades
-            if let vista = link.vista, vista == "mias" || vista == "equipo" {
+            if let vista = link.vista, ["mias", "equipo", "traslados"].contains(vista) {
                 UserDefaults.standard.set(vista, forKey: coreActividadesVistaKey)
             }
             if let activityId = link.activityId {

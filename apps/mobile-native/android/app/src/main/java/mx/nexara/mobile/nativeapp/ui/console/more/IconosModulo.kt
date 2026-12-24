@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Handshake
@@ -32,6 +33,7 @@ object IconosModulo {
     val Proyectos: ImageVector get() = Icons.Outlined.Folder
     val Desempeno: ImageVector get() = Icons.Outlined.Insights
     val Aprobaciones: ImageVector get() = Icons.AutoMirrored.Outlined.FactCheck
+    val Supervision: ImageVector get() = Icons.Outlined.EventAvailable
     val Almacen: ImageVector get() = Icons.Outlined.Inventory2
     val Herramientas: ImageVector get() = Icons.Outlined.Build
     val Vehiculos: ImageVector get() = Icons.Outlined.DirectionsCar
@@ -56,6 +58,7 @@ object IconosModulo {
         CoreExtraModule.VIATICOS -> Viaticos
         CoreExtraModule.GASTOS -> Gastos
         CoreExtraModule.APROBACIONES -> Aprobaciones
+        CoreExtraModule.SUPERVISION -> Supervision
         CoreExtraModule.PAGOS_EMPLEADOS -> Nomina
         CoreExtraModule.CONTROL -> Control
         CoreExtraModule.REUNIONES -> Reuniones

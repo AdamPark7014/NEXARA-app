@@ -301,7 +301,7 @@ final class DecisionesTests: XCTestCase {
         )
         var varias = try grupo(.cotizaciones)
         varias.cantidad = 3
-        XCTAssertEqual(DecisionesRules.resumenGrupo(varias), "Te pidieron revisar 3 cotizaciones antes de enviarla.")
+        XCTAssertEqual(DecisionesRules.resumenGrupo(varias), "Te pidieron revisar 3 cotizaciones antes de enviarlas.")
     }
 
     func testCuandoHayMasDeLosQueCabenSeDiceCuantosFaltan() throws {

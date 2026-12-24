@@ -18,8 +18,6 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,15 +43,15 @@ import mx.nexara.mobile.nativeapp.data.api.EvidenceFlowDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
-import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
@@ -473,27 +471,7 @@ fun ActivityDetailScreen(
                 modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp),
             )
 
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = c.surface,
-                contentColor = c.brand,
-            ) {
-                ACTIVITY_TABS.forEachIndexed { i, label ->
-                    Tab(
-                        selected = selectedTab == i,
-                        onClick = { selectedTab = i },
-                        text = {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selectedTab == i) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        },
-                        selectedContentColor = c.brandText,
-                        unselectedContentColor = c.fg2,
-                    )
-                }
-            }
+            NxTabs(options = ACTIVITY_TABS, selectedIndex = selectedTab, onSelect = { selectedTab = it })
 
             when (selectedTab) {
                 ACTIVITY_TAB_DETALLE -> {
@@ -583,8 +561,16 @@ fun ActivityDetailScreen(
                             },
                             extraContent = {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    // Historial: quién cambió qué y las notas del equipo (pantalla propia).
-                                    abrirHistorial?.let { HistorialEntrada(onAbrir = it) }
+                                    // «¿De qué es?» (17-12): proyecto, servicio, cliente comercial o interna; solo a quien la API deja ligar.
+                                    LigarActividadCard(
+                                        activityId = detail.id,
+                                        titulo = detail.titulo,
+                                        refreshKey = recarga,
+                                        onCambio = { mensaje ->
+                                            recarga++
+                                            scope.launch { snackbarHostState.showSnackbar(mensaje) }
+                                        },
+                                    )
                                     // Costo directo (28-10): solo dirección y coordinación de Admin y Operaciones.
                                     ActividadCostoCard(
                                         activityId = detail.id,

@@ -706,3 +706,28 @@
     justify-content: center;
   }
 }
+
+/* «⋯» junto a los botones del título, a su misma altura. */
+.mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-boton-radio);
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+  cursor: pointer;
+}
+
+.mas:hover,
+.mas[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.mas:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}

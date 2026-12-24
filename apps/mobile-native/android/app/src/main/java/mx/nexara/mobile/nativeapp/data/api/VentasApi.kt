@@ -17,6 +17,8 @@ data class ResumenVentasDto(
     val prospectosSinDueno: Int? = null,
     val oportunidades: Int? = null,
     val valorAbierto: Double? = null,
+    /** Seguimientos de hoy o atrasados. */
+    val seguimientosHoy: Int? = null,
     val veEquipo: Boolean? = null,
 )
 
@@ -35,6 +37,31 @@ data class ClienteReconocidoDto(
 /** A qué puede mandar un prospecto quien mira. */
 data class PuedesMandarDto(val proyecto: Boolean? = null, val servicio: Boolean? = null)
 
+/** El siguiente contacto pendiente con un prospecto o una oportunidad. */
+data class SeguimientoDto(
+    val id: Long? = null,
+    /** llamada · whatsapp · correo · visita · reunion · otro */
+    val tipo: String? = null,
+    val cuando: String? = null,
+    val nota: String? = null,
+)
+
+/** Un seguimiento de hoy o atrasado, con a quién buscar. */
+data class SeguimientoPendienteDto(
+    val id: Long,
+    val tipo: String? = null,
+    val cuando: String? = null,
+    val nota: String? = null,
+    val quien: String? = null,
+    val de: String? = null,
+    val telefono: String? = null,
+    val correo: String? = null,
+    val lleva: PersonaVentaDto? = null,
+    val mio: Boolean? = null,
+)
+
+data class SeguimientosDto(val filas: List<SeguimientoPendienteDto>? = null)
+
 data class ProspectoDto(
     val id: Long,
     val nombre: String? = null,
@@ -51,6 +78,7 @@ data class ProspectoDto(
     /** Solo en Ventas; Operativo no lo manda. */
     val mio: Boolean? = null,
     val yaEsCliente: List<ClienteReconocidoDto>? = null,
+    val seguimiento: SeguimientoDto? = null,
 )
 
 data class ProspectosDto(
@@ -71,6 +99,7 @@ data class OportunidadDto(
     val telefono: String? = null,
     val lleva: PersonaVentaDto? = null,
     val mia: Boolean? = null,
+    val seguimiento: SeguimientoDto? = null,
 )
 
 data class ColumnaEmbudoDto(
@@ -88,6 +117,8 @@ data class EmbudoDto(
     val veEquipo: Boolean? = null,
     val abierto: SumaEmbudoDto? = null,
     val columnas: List<ColumnaEmbudoDto>? = null,
+    /** Las ganadas del mes en curso. */
+    val ganadas: SumaEmbudoDto? = null,
 )
 
 data class NuevoProspectoBody(
@@ -106,7 +137,25 @@ data class CambiarProspectoBody(val accion: String, val motivo: String? = null)
 data class ConvertirProspectoBody(val titulo: String, val valor: Double, val cierre: String)
 
 /** Solo viaja lo que no es null (Moshi omite los null): la API distingue «no lo cambies» de «bórralo». */
-data class CambiarOportunidadBody(val etapa: String? = null, val motivo: String? = null)
+data class CambiarOportunidadBody(
+    val etapa: String? = null,
+    val motivo: String? = null,
+    val titulo: String? = null,
+    val valor: Double? = null,
+    /** `aaaa-mm-dd`; vacío la quita. */
+    val cierre: String? = null,
+)
+
+/** `cuando` lleva su huso (`2026-12-26T12:00:00-06:00`). Agendar otro reemplaza al pendiente. */
+data class NuevoSeguimientoBody(
+    val tipo: String,
+    val cuando: String,
+    val nota: String,
+    val prospectoId: Long? = null,
+    val oportunidadId: Long? = null,
+)
+
+data class SeguimientoHechoBody(val resultado: String, val siguiente: NuevoSeguimientoBody? = null)
 
 data class MandarProspectoBody(val destino: String, val clienteId: Long, val titulo: String)
 
@@ -139,6 +188,15 @@ interface VentasApi {
 
     @POST("crm/prospectos/{id}/mandar")
     suspend fun mandar(@Path("id") id: Long, @Body body: MandarProspectoBody): ProspectoMandadoDto
+
+    @GET("crm/seguimientos")
+    suspend fun seguimientos(@Query("vista") vista: String): SeguimientosDto
+
+    @POST("crm/seguimientos")
+    suspend fun agendar(@Body body: NuevoSeguimientoBody): IdVentaDto
+
+    @POST("crm/seguimientos/{id}/hecho")
+    suspend fun seguimientoHecho(@Path("id") id: Long, @Body body: SeguimientoHechoBody): IdVentaDto
 
     @GET("crm/embudo")
     suspend fun embudo(@Query("vista") vista: String): EmbudoDto

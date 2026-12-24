@@ -36,6 +36,7 @@ import {
 import { assertCanCreateToolLoan, assertCanManageTools, hasToolsManageAccess } from './tools-access.js';
 import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 import { BusquedaRapidaService } from './busqueda-rapida.service.js';
+import { ResumenHerramientasService } from './resumen-herramientas.service.js';
 import { MAX_FOTOS_EVIDENCIA, fotosDelCuerpo } from './evidencia-prestamo.js';
 
 interface MulterFile {
@@ -56,6 +57,7 @@ export class ToolRequestsController {
   constructor(
     private readonly toolRequestsService: ToolRequestsService,
     private readonly busquedaRapidaService: BusquedaRapidaService,
+    private readonly resumenHerramientas: ResumenHerramientasService,
   ) {}
 
   // ===== INVENTARIO INTELIGENTE =====
@@ -83,6 +85,13 @@ export class ToolRequestsController {
     return this.busquedaRapidaService.buscar({ q, tipo, limite, usuario: user }, companyId);
   }
 
+  /** Portada de Herramientas: cifras, lo que espera respuesta, lo que no ha vuelto y los kits. Va antes de `:id`. */
+  @Get('resumen')
+  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.TOOLS_INVENTORY] })
+  async resumen(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.resumenHerramientas.resumen(user, companyId);
+  }
+
   // Dirección ve todo sin administrar (Adam, 04-11-2026): leer pide `tools.inventory` o `tools.manage`.
   @Get('inventory')
   @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.TOOLS_INVENTORY] })
@@ -91,7 +100,8 @@ export class ToolRequestsController {
     @Query('includeRetired') includeRetired?: string,
     @CurrentCompanyId() companyId?: number | null,
   ) {
-    return this.toolRequestsService.getInventory(q, includeRetired === 'true', companyId);
+    const items = await this.toolRequestsService.getInventory(q, includeRetired === 'true', companyId);
+    return this.resumenHerramientas.conPoseedor(items, companyId);
   }
 
   @Post('inventory')
@@ -306,6 +316,13 @@ export class ToolRequestsController {
     );
   }
 
+  /** A quién se le puede asignar kit. El selector usaba «a quién le asigno actividades», y al encargado le salía vacío. */
+  @Get('kits/personas')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async personasParaKit(@CurrentCompanyId() companyId: number | null) {
+    return this.toolRequestsService.personasParaKit(companyId);
+  }
+
   @Post('kits/assign')
   @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
   async assignKitItem(
@@ -320,6 +337,7 @@ export class ToolRequestsController {
       },
       {
         id: user.id,
+        email: user.email,
         isSuperAdmin: user.isSuperAdmin,
         permissions: user.permissions,
       },
@@ -663,6 +681,29 @@ export class ToolRequestsController {
       companyId,
       user?.email,
     );
+  }
+
+  /** «Otra fecha» en una solicitud y «Renovar» en una herramienta que ya anda fuera. */
+  @Post(':id/mover-devolucion')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async moverDevolucion(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: { dia?: string } | undefined,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.toolRequestsService.moverDevolucion(id, data?.dia, { id: user.id, email: user.email }, companyId);
+  }
+
+  /** «Avisarle»: recordatorio a quien trae la herramienta. */
+  @Post(':id/recordar')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async recordarDevolucion(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.toolRequestsService.recordarDevolucion(id, { email: user.email }, companyId);
   }
 
   // Eliminar solicitud: borrado definitivo, solo nivel alto (Adam, 20-12-2026).

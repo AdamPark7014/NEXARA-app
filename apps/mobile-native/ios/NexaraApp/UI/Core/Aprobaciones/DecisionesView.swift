@@ -170,7 +170,7 @@ struct FilaDeDecision: View {
         let secundario = linea ?? DecisionesRules.lineaSecundaria(elemento)
 
         VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
                 GlifoDeDecision(clave: grupo.clave)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(DecisionesRules.tituloElemento(elemento))
@@ -221,8 +221,7 @@ struct FilaDeDecision: View {
                 Text(DecisionesRules.textoRevisar)
                     .font(NxType.labelLarge)
                     .foregroundStyle(NxColors.brandText)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: NxMetrics.primaryButtonHeight)
+                    .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
                     .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
                     .contentShape(Rectangle())
             }

@@ -359,7 +359,7 @@ private struct PagarPersonaView: View {
         NxSheet(
             title: fila.nombre ?? "Pago",
             cancelLabel: sePuedePagar ? "Cancelar" : "Cerrar",
-            actionLabel: sePuedePagar ? "Pagar" : nil,
+            actionLabel: sePuedePagar ? "Pagar \(HorariosReglas.pesos(Double(max(total, 0)) / 100))" : nil,
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,

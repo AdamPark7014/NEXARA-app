@@ -26,8 +26,18 @@ struct ActivityTrayectoCard: View {
     @State private var tramos: [ActivityTrayecto]?
     @State private var tick = 0
     @State private var enviando = false
+    // La ruta antes de salir: modo, lo calculado y si se está pidiendo.
+    @State private var modo: TrayectoRutaRules.Modo = .transporte
+    @State private var ruta: RutaTrayecto?
+    @State private var pidiendoRuta = false
+    @State private var errorRuta: String?
+    @State private var verRutaEnCamino = false
+    @State private var desvio: DesvioRuta?
 
     private var taskKey: String { "\(activityId)-\(refreshToken)-\(tick)" }
+
+    /// El tramo en camino; al cerrarse, se deja de mandar la ubicación.
+    private var abiertoId: Int? { tramos.flatMap { TrayectoRules.abierto($0) }?.id }
 
     private var estado: TrayectoRules.Estado? {
         guard let tramos else { return nil }
@@ -51,6 +61,7 @@ struct ActivityTrayectoCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: taskKey) { await cargar() }
+        .task(id: abiertoId) { await seguirRuta() }
     }
 
     // MARK: Vista
@@ -81,6 +92,12 @@ struct ActivityTrayectoCard: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            }
+            if estado.accion == .iniciarIda || estado.accion == .regreso {
+                antesDeSalir(tipo: estado.accion == .regreso ? TrayectoRules.regreso : TrayectoRules.ida)
+            }
+            if let enCamino = TrayectoRules.abierto(tramos) {
+                rutaEnCamino(enCamino)
             }
             switch estado.accion {
             case .iniciarIda:
@@ -116,7 +133,102 @@ struct ActivityTrayectoCard: View {
         }
     }
 
+    /// En qué se va y, si lo pide, la ruta con su pasaje. Salir sin verla también se puede.
+    @ViewBuilder
+    private func antesDeSalir(tipo: String) -> some View {
+        OpcionesEnChips(
+            opciones: TrayectoRutaRules.Modo.allCases.map { (valor: $0, texto: $0.etiqueta) },
+            elegida: modo
+        ) { nuevo in
+            guard nuevo != modo else { return }
+            modo = nuevo
+            ruta = nil
+            errorRuta = nil
+        }
+        .disabled(pidiendoRuta || enviando)
+        if let ruta {
+            TrayectoRutaVista(
+                resumen: TrayectoRutaRules.resumen(ruta),
+                pasaje: TrayectoRutaRules.pasaje(ruta),
+                aviso: TrayectoRutaRules.avisoAproximada(ruta),
+                pasos: ruta.pasos ?? [],
+                polilinea: ruta.polilinea,
+                destino: ruta.destino
+            )
+        } else {
+            NxSecondaryButton("Ver la ruta y el pasaje", systemImage: "map", loading: pidiendoRuta, fullWidth: true) {
+                Task { await pedirRuta(tipo: tipo) }
+            }
+        }
+        if let errorRuta {
+            Text(errorRuta)
+                .font(.system(size: 13))
+                .foregroundStyle(NxColors.dangerText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Ya en camino: el aviso si se salió de la ruta y la ruta que se le enseñó al salir.
+    @ViewBuilder
+    private func rutaEnCamino(_ tramo: ActivityTrayecto) -> some View {
+        if let aviso = TrayectoRutaRules.avisoDesvio(desvio) {
+            Text(aviso)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(NxColors.dangerText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if TrayectoRutaRules.tieneRuta(tramo) {
+            if verRutaEnCamino {
+                TrayectoRutaVista(
+                    resumen: nil,
+                    pasaje: TrayectoRutaRules.pasajeEnCamino(tramo),
+                    aviso: nil,
+                    pasos: tramo.pasos ?? [],
+                    polilinea: tramo.polilinea,
+                    destino: nil
+                )
+            }
+            NxSecondaryButton(
+                verRutaEnCamino ? "Ocultar la ruta" : "Ver la ruta", systemImage: "map", loading: false, fullWidth: true
+            ) { verRutaEnCamino.toggle() }
+        }
+    }
+
     // MARK: Datos
+
+    @MainActor
+    private func pedirRuta(tipo: String) async {
+        guard !pidiendoRuta else { return }
+        pidiendoRuta = true
+        errorRuta = nil
+        defer { pidiendoRuta = false }
+        let punto = await TrayectoUbicacion.punto()
+        do {
+            ruta = try await CoreRepository.shared.rutaTrayecto(
+                activityId: activityId, tipo: tipo, modo: modo.rawValue, lat: punto?.latitude, lng: punto?.longitude
+            )
+        } catch {
+            errorRuta = error.toUserMessage(fallback: "No se pudo calcular la ruta")
+        }
+    }
+
+    /// En camino: la ubicación cada minuto y medio; la API dice si ya se salió de la ruta (y le avisa).
+    /// Sin señal o sin permiso se salta esa vuelta y se intenta en la siguiente.
+    @MainActor
+    private func seguirRuta() async {
+        desvio = nil
+        guard abiertoId != nil else { return }
+        while !Task.isCancelled {
+            if let punto = await TrayectoUbicacion.punto(segundos: 10) {
+                if let nuevo = try? await CoreRepository.shared.puntoTrayecto(
+                    activityId: activityId, lat: punto.latitude, lng: punto.longitude
+                ), !Task.isCancelled {
+                    desvio = nuevo
+                }
+            }
+            try? await Task.sleep(nanoseconds: TrayectoRutaRules.cadaNanosegundos)
+        }
+    }
 
     @MainActor
     private func cargar() async {
@@ -145,12 +257,14 @@ struct ActivityTrayectoCard: View {
             switch accion {
             case .iniciarIda:
                 _ = try await repo.iniciarTrayecto(
-                    activityId: activityId, tipo: TrayectoRules.ida, lat: punto?.latitude, lng: punto?.longitude
+                    activityId: activityId, tipo: TrayectoRules.ida, lat: punto?.latitude, lng: punto?.longitude,
+                    modo: modo.rawValue
                 )
                 onAviso("Trayecto iniciado")
             case .regreso:
                 _ = try await repo.iniciarTrayecto(
-                    activityId: activityId, tipo: TrayectoRules.regreso, lat: punto?.latitude, lng: punto?.longitude
+                    activityId: activityId, tipo: TrayectoRules.regreso, lat: punto?.latitude, lng: punto?.longitude,
+                    modo: modo.rawValue
                 )
                 onAviso("Regreso iniciado")
             case .llegue:

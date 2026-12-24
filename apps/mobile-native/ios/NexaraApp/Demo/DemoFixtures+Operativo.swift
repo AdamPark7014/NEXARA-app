@@ -33,7 +33,7 @@ extension DemoStore {
         let sub = parts.count > 1 ? parts[1] : ""
         switch (method, sub) {
         case ("GET", "resumen"):
-            return (dj(["tareasAbiertas": o.tareas.count, "comercialAbiertas": o.comercial.count, "clientesFinales": o.clientes.count]), 200)
+            return (dj(["tareasAbiertas": o.tareas.count, "comercialAbiertas": o.comercial.count, "clientesFinales": o.clientes.count, "prospectos": 3]), 200)
         case ("POST", "actividades"):
             let titulo = (json["titulo"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard titulo.count >= 4 else { return (dj(["message": "Escribe qué hay que hacer (al menos 4 letras)."]), 400) }
@@ -45,6 +45,10 @@ extension DemoStore {
             return (dj(["id": id, "folio": "AN-\(id)"]), 201)
         case ("GET", "actividades"):
             return (o.tareas + o.comercial, 200)
+        case ("GET", "prospectos"):
+            return (fxProspectosDeOperativo(), 200)
+        case ("POST", "prospectos"):
+            return (dj(["destino": json["destino"] ?? "servicio", "id": 0, "folio": "SV-0042"]), 201)
         case ("GET", "clientes"):
             guard parts.count > 2, let id = Int(parts[2]), var c = o.clientes.first(where: { $0["id"] as? Int == id }) else {
                 return (o.clientes, 200)

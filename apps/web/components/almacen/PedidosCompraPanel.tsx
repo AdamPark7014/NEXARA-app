@@ -131,19 +131,31 @@ export default function PedidosCompraPanel({ token, pedidos, onCambio }: { token
   );
 }
 
-function PedirCompraDialog({ token, onClose, onListo }: { token: string; onClose: () => void; onListo: () => Promise<void> }) {
-  const [form, setForm] = useState<FormPedidoCompra>(formPedidoVacio);
+export function PedirCompraDialog({
+  token,
+  inicial,
+  onClose,
+  onListo,
+}: {
+  token: string;
+  /** Ya lleno con lo que falta (el Resumen de Almacén); solo queda revisar cantidades. */
+  inicial?: FormPedidoCompra;
+  onClose: () => void;
+  onListo: () => Promise<void>;
+}) {
+  const [deArranque] = useState<FormPedidoCompra>(() => inicial ?? formPedidoVacio());
+  const [form, setForm] = useState<FormPedidoCompra>(deArranque);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const enCurso = useRef(false);
-  const siguiente = useRef(2);
+  const siguiente = useRef(Math.max(...deArranque.renglones.map((r) => r.clave)) + 1);
   const poner = (cambio: Partial<FormPedidoCompra>) => {
     setError(null);
     setForm((f) => ({ ...f, ...cambio }));
   };
   const ponerRenglon = (clave: number, cambio: { material?: string; cantidad?: string }) =>
     poner({ renglones: form.renglones.map((r) => (r.clave === clave ? { ...r, ...cambio } : r)) });
-  const sucio = Boolean(form.para.trim() || form.detalle.trim() || form.renglones.some((r) => r.material.trim()));
+  const sucio = form !== deArranque && Boolean(form.para.trim() || form.detalle.trim() || form.renglones.some((r) => r.material.trim()));
 
   const mandar = async (e?: FormEvent) => {
     e?.preventDefault();

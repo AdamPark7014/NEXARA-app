@@ -26,5 +26,7 @@ const EN_COLUMNA: readonly string[] = [
 
 export function vaEnColumna(pathname: string | null | undefined): boolean {
   const ruta = (pathname ?? "").split(/[?#]/)[0]!.replace(/\/+$/, "");
+  // Vehículos entero: la lista del teléfono abre la ficha, y sus pantallas hijas son listas y tarjetas. La captura no.
+  if (/^\/erp\/vehiculos\/(\d+|mis-vehiculos|revision)$/.test(ruta)) return true;
   return EN_COLUMNA.includes(ruta);
 }

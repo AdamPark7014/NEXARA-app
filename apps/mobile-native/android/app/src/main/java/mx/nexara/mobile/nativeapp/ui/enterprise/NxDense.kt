@@ -257,7 +257,7 @@ fun NxFilterPill(
         selected = selected,
         onClick = onClick,
         modifier = modifier,
-        leadingIcon = tinta?.let { punto -> { Box(Modifier.size(8.dp).clip(CircleShape).background(punto)) } },
+        leadingIcon = tinta?.let { punto -> { Box(Modifier.size(8.dp).clip(CircleShape).background(if (selected) Color.White else punto)) } },
         label = {
             Text(label, maxLines = 1)
             if (count != null) {

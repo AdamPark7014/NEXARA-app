@@ -168,6 +168,11 @@ struct TarjetaPrestamoEmpresa: View {
 
             EvidenciaDelPrestamo(prestamo: prestamo)
 
+            if accion == .nuevoCodigo {
+                Text("El código para recogerla ya venció.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.dangerText)
+            }
             if let accion {
                 NxSecondaryButton(accion.etiqueta, enabled: !enviando, fullWidth: true) { onAccion(accion) }
             }

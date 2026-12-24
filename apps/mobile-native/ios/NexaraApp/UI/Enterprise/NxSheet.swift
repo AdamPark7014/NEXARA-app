@@ -6,9 +6,9 @@ import SwiftUI
 // completa para dos filas). Ahora todas son `NxSheet`:
 //  - detent medio si el contenido es corto (`.corta`) y completo solo si de verdad lo necesita (`.alta`);
 //  - título de 17 seminegrita CENTRADO;
-//  - «Cancelar» arriba a la izquierda y la acción arriba a la derecha (iOS);
+//  - «Cancelar» arriba a la izquierda y la acción en un botón abajo, a la mano (igual en Android, 24-12-2026);
 //  - margen de 16 y fondo de pantalla (`NxColors.surface`) con grupos blancos;
-//  - nada deshabilitado sin decir por qué: `disabledReason` se pinta bajo la barra.
+//  - nada deshabilitado sin decir por qué: `disabledReason` se pinta sobre el botón.
 //
 // Para presentar: `.sheet(item: $x) { NxSheet(title: "…", onCancel: { x = nil }) { … } }`.
 
@@ -104,8 +104,11 @@ struct NxSheet<Content: View>: View {
     private var detentes: Set<PresentationDetent> {
         guard midePorSuCuenta else { return size.detents }
         guard altoContenido > 0 else { return [.medium] }
-        return [.height(altoContenido + Self.marcoDeHoja + pieAlto + (motivoVisible == nil ? 0 : 36)), .large]
+        return [.height(altoContenido + Self.marcoDeHoja + pieAlto + altoDeAccion + (motivoVisible == nil ? 0 : 36)), .large]
     }
+
+    /// Botón (54) y sus márgenes.
+    private var altoDeAccion: CGFloat { actionLabel == nil || onAction == nil ? 0 : 74 }
 
     private var motivoVisible: String? {
         guard actionLabel != nil, !actionEnabled, !actionLoading else { return nil }
@@ -117,15 +120,6 @@ struct NxSheet<Content: View>: View {
         VStack(spacing: 0) {
             barra
             Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
-            if let motivo = motivoVisible {
-                Text(motivo)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.top, 10)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if scrolls {
                 ScrollView {
                     content
@@ -147,6 +141,7 @@ struct NxSheet<Content: View>: View {
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            pieDeAccion
         }
         .background(NxColors.elevada.ignoresSafeArea())
         .interactiveDismissDisabled(dismissDisabled || swipeDisabled)
@@ -167,7 +162,27 @@ struct NxSheet<Content: View>: View {
         }
     }
 
-    /// Cancelar · título · acción. Los dos lados miden lo mismo para que el título quede en el centro.
+    /// El botón principal de la hoja y, si está apagado, por qué.
+    @ViewBuilder
+    private var pieDeAccion: some View {
+        if let actionLabel, let onAction {
+            VStack(alignment: .leading, spacing: 8) {
+                if let motivo = motivoVisible {
+                    Text(motivo)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                NxPrimaryButton(actionLabel, loading: actionLoading, enabled: actionEnabled, action: onAction)
+                    .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+        }
+    }
+
+    /// Cancelar a la izquierda y el título al centro. La acción va abajo, a la mano (igual que en Android).
     private var barra: some View {
         ZStack {
             Text(title)
@@ -188,26 +203,7 @@ struct NxSheet<Content: View>: View {
                 }
                 .buttonStyle(NxBotonDeBarra())
                 .disabled(dismissDisabled)
-                Spacer(minLength: 8)
-                if let actionLabel, let onAction {
-                    Button(action: onAction) {
-                        Group {
-                            if actionLoading {
-                                ProgressView().controlSize(.small).tint(NxColors.brand)
-                            } else {
-                                Text(actionLabel)
-                                    .font(Font.system(.headline, weight: .semibold))
-                                    .foregroundStyle(actionEnabled ? NxColors.brandText : NxColors.muted)
-                                    .lineLimit(1)
-                            }
-                        }
-                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .trailing)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(NxBotonDeBarra())
-                    .disabled(!actionEnabled || actionLoading)
-                    .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
-                }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, NxSpacing.screenH)
         }

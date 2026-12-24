@@ -1,9 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,15 +17,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.SupervisedUserCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,55 +35,56 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
-import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
-import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
 import mx.nexara.mobile.nativeapp.ui.console.activities.EnEsperaRevision
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
-import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
-import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
  * Aprobaciones (`/erp/approvals`) en el teléfono.
@@ -211,7 +211,7 @@ fun AprobacionesScreen(
 
             when (estado) {
                 NxEstadoPantalla.CARGANDO -> item(key = "esqueleto") {
-                    NxSkeletonList(itemCount = 3, itemHeight = 196.dp)
+                    NxEsqueletoInicio(filas = 4, bloqueAlto = null)
                 }
 
                 NxEstadoPantalla.ERROR -> item(key = "error") {
@@ -222,54 +222,21 @@ fun AprobacionesScreen(
                 // está detenido esperándote. Sin botón: recargar se hace tirando de la lista.
                 NxEstadoPantalla.VACIO -> item(key = "vacio") {
                     NxEmptyState(
-                        title = "No hay nada esperándote",
-                        subtitle = "Ninguna solicitud espera tu aprobación. " +
-                            "Cuando alguien te necesite, aparece aquí y te llega el aviso.",
+                        title = "Nada por aprobar",
+                        subtitle = "Cuando alguien necesite tu aprobación, aparece aquí y te llega un aviso.",
                         icon = IconosModulo.Aprobaciones,
                     )
                 }
 
                 NxEstadoPantalla.CONTENIDO -> {
-                    // Lo que más le llega a los mandos y se decide de un toque va primero (como en la web).
-                    seccionDecisiones(
-                        grupos = state.decisiones,
-                        errorDeLectura = state.errorDecisiones,
-                        decidiendo = state.decidiendoElemento,
-                        hayDecisionEnCamino = state.decidiendoElemento != null || state.decidiendo != null || state.aprobandoLote,
-                        enLinea = enLinea,
-                        puedeAbrirCotizacion = onOpenCotizacion != null,
-                        onReintentar = vm::refrescar,
-                        onAprobar = { vm.decidirElemento(it, aprobar = true) },
-                        onRechazar = {
-                            vm.descartarAvisoDecision()
-                            rechazandoDecision = it
-                        },
-                        onRevisar = { onOpenCotizacion?.invoke(it.id) },
-                    )
-                    seccionNoCumplidas(
-                        items = state.noCumplidas,
-                        error = state.errorNoCumplidas,
-                        elegidas = state.elegidasNoCumplidas,
-                        enviando = state.reprogramandoLote,
-                        enLinea = enLinea,
-                        onReintentar = vm::cargarNoCumplidas,
-                        onAlternar = vm::alternarNoCumplida,
-                        onTodas = vm::alternarTodasNoCumplidas,
-                        onReprogramar = {
-                            vm.descartarErrorLote()
-                            reprogramandoNoCumplidas = true
-                        },
-                    )
                     if (todas.isNotEmpty()) {
-                        // Regla 8: una sola fila de filtros, sin recuento (las cifras viven en la tira),
-                        // dentro de la lista y llegando al borde.
+                        // Los chips que filtran, con su recuento, dentro de la lista y llegando al borde.
                         item(key = "filtros") {
                             NxFilterBar(sangrado = NxMedidas.MargenLateral) {
                                 AprobacionesRules.Filtro.entries.forEach { opcion ->
                                     NxFilterPill(
                                         label = opcion.etiqueta,
-                                        count = null,
-                                        color = AprobacionesRules.colorDeFiltro(opcion),
+                                        count = conteos[opcion],
                                         selected = opcion == filtro,
                                         onClick = { vm.alternarFiltro(opcion) },
                                     )
@@ -280,7 +247,7 @@ fun AprobacionesScreen(
                         item(key = "cabecera") {
                             NxSectionTitle(
                                 title = if (filtro == AprobacionesRules.Filtro.TODAS) "Esperan tu aprobación" else filtro.etiqueta,
-                                subtitle = if (visibles.isEmpty()) null else AprobacionesRules.resumenDeLista(visibles),
+                                subtitle = AprobacionesRules.resumenImporte(visibles),
                                 trailing = {
                                     NxLupa(
                                         abierta = buscandoAbierto,
@@ -295,7 +262,7 @@ fun AprobacionesScreen(
                                 NxCampoBusqueda(
                                     consulta = consulta,
                                     onConsulta = { consulta = it },
-                                    placeholder = "Buscar por folio, solicitante o proveedor",
+                                    placeholder = "Buscar por solicitud, persona o folio",
                                 )
                             }
                         }
@@ -312,14 +279,18 @@ fun AprobacionesScreen(
                                     )
                                 } else {
                                     NxEmptyState(
-                                        title = "Nada en «${filtro.etiqueta.lowercase()}»",
+                                        title = when (filtro) {
+                                            AprobacionesRules.Filtro.ATRASADAS -> "Ninguna atrasada"
+                                            AprobacionesRules.Filtro.CIERRAN -> "Tu aprobación no es la última"
+                                            AprobacionesRules.Filtro.TODAS -> "Nada en este filtro"
+                                        },
                                         subtitle = when (filtro) {
                                             AprobacionesRules.Filtro.ATRASADAS ->
                                                 "Ninguna lleva más de dos días sin resolver. Vas al día."
                                             AprobacionesRules.Filtro.CIERRAN ->
-                                                "En ninguna tu aprobación es la última: todas pasan a otra persona después de ti."
+                                                "En todas, después de ti aprueba otra persona."
                                             AprobacionesRules.Filtro.TODAS ->
-                                                "No hay nada en este filtro."
+                                                "Prueba con otro filtro."
                                         },
                                         actionLabel = "Ver todas",
                                         onAction = { vm.alternarFiltro(AprobacionesRules.Filtro.TODAS) },
@@ -346,48 +317,70 @@ fun AprobacionesScreen(
                         }
                     }
 
-                    // Lo que se aprueba en otra pantalla o con otro gesto, DESPUÉS de la lista propia.
-                    val hayOtras = state.evidencias.total > 0 || state.viaticos > 0 || state.gastos > 0
-                    if (hayOtras) {
-                        item(key = "otras") {
-                            NxSectionTitle(
-                                title = "Otras aprobaciones",
-                                subtitle = "Se revisan en su propia pantalla.",
-                                modifier = Modifier.padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
-                            )
+                    // Con un filtro puesto solo se habla de aprobaciones; lo demás vuelve con «Todas».
+                    if (todas.isEmpty() || filtro == AprobacionesRules.Filtro.TODAS) {
+                        seccionDecisiones(
+                            grupos = state.decisiones,
+                            errorDeLectura = state.errorDecisiones,
+                            decidiendo = state.decidiendoElemento,
+                            hayDecisionEnCamino = state.decidiendoElemento != null || state.decidiendo != null || state.aprobandoLote,
+                            enLinea = enLinea,
+                            puedeAbrirCotizacion = onOpenCotizacion != null,
+                            onReintentar = vm::refrescar,
+                            onAprobar = { vm.decidirElemento(it, aprobar = true) },
+                            onRechazar = {
+                                vm.descartarAvisoDecision()
+                                rechazandoDecision = it
+                            },
+                            onRevisar = { onOpenCotizacion?.invoke(it.id) },
+                        )
+                        seccionNoCumplidas(
+                            items = state.noCumplidas,
+                            error = state.errorNoCumplidas,
+                            elegidas = state.elegidasNoCumplidas,
+                            enviando = state.reprogramandoLote,
+                            enLinea = enLinea,
+                            onReintentar = vm::cargarNoCumplidas,
+                            onAlternar = vm::alternarNoCumplida,
+                            onTodas = vm::alternarTodasNoCumplidas,
+                            onReprogramar = {
+                                vm.descartarErrorLote()
+                                reprogramandoNoCumplidas = true
+                            },
+                        )
+                        if (state.evidencias.total > 0) {
+                            item(key = "evidencias") {
+                                SeccionEvidencias(
+                                    evidencias = state.evidencias,
+                                    bloqueada = state.aprobandoLote || state.decidiendo != null,
+                                    enviando = state.aprobandoLote,
+                                    onLote = { pidiendoLote = true },
+                                    onRevisar = { id -> onOpenActivity(id, "evidencias") },
+                                )
+                            }
                         }
-                    }
-                    if (state.evidencias.total > 0) {
-                        item(key = "evidencias") {
-                            SeccionEvidencias(
-                                evidencias = state.evidencias,
-                                bloqueada = state.aprobandoLote || state.decidiendo != null,
-                                enviando = state.aprobandoLote,
-                                onLote = { pidiendoLote = true },
-                                onRevisar = { id -> onOpenActivity(id, "evidencias") },
-                            )
-                        }
-                    }
-                    if (state.viaticos > 0 || state.gastos > 0) {
-                        item(key = "otras-pantallas") {
-                            NxGrupo {
-                                if (state.viaticos > 0) {
-                                    FilaDeOtraPantalla(
-                                        clase = InicioV2Rules.Clase.VIATICO,
-                                        titulo = "Viáticos",
-                                        detalle = BandejaRules.textoCuenta(state.viaticos, "por aprobar", "por aprobar"),
-                                        separador = state.gastos > 0,
-                                        onClick = onOpenViaticos,
-                                    )
-                                }
-                                if (state.gastos > 0) {
-                                    FilaDeOtraPantalla(
-                                        clase = InicioV2Rules.Clase.GASTO,
-                                        titulo = "Gastos",
-                                        detalle = BandejaRules.textoCuenta(state.gastos, "por aprobar", "por aprobar"),
-                                        separador = false,
-                                        onClick = onOpenGastos,
-                                    )
+                        if (state.viaticos > 0 || state.gastos > 0) {
+                            item(key = "otras-pantallas") {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NxSectionTitle(title = "Viáticos y gastos", subtitle = "Se aprueban en su propia pantalla.")
+                                    NxGrupo {
+                                        if (state.viaticos > 0) {
+                                            NxFila(
+                                                principal = "Viáticos del equipo",
+                                                secundario = BandejaRules.textoCuenta(state.viaticos, "espera tu aprobación", "esperan tu aprobación"),
+                                                separador = state.gastos > 0,
+                                                onClick = onOpenViaticos,
+                                            )
+                                        }
+                                        if (state.gastos > 0) {
+                                            NxFila(
+                                                principal = "Gastos",
+                                                secundario = BandejaRules.textoCuenta(state.gastos, "espera tu aprobación", "esperan tu aprobación"),
+                                                separador = false,
+                                                onClick = onOpenGastos,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -483,7 +476,7 @@ fun AprobacionesScreen(
 
 // ── Evidencias y lo que vive en otra pantalla ─
 
-/** Lo que espera revisión: cuántas te tocan, las más viejas a la vista y un botón para el lote. */
+/** Las evidencias por revisar en su grupo: cuántas te tocan, las más viejas a la vista (cada una abre su actividad) y el lote al final. */
 @Composable
 private fun SeccionEvidencias(
     evidencias: BandejaRules.Evidencias,
@@ -492,94 +485,51 @@ private fun SeccionEvidencias(
     onLote: () -> Unit,
     onRevisar: (Long) -> Unit,
 ) {
-    NxCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Evidencias", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-            Text(BandejaRules.resumen(evidencias), style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-            // Revisión previa (20-12-2026): qué conviene revisar con calma y qué se aprueba de un toque.
-            val conPrevia = BandejaRules.conPrevia(evidencias)
-            BandejaRules.resumenPrevio(evidencias)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Slate, fontWeight = FontWeight.SemiBold)
+    val ahora = remember { NxReloj.ahora() }
+    val conPrevia = BandejaRules.conPrevia(evidencias)
+    val aLaVista = (BandejaRules.ordenPrevio(evidencias.teTocan) + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
+    val faltan = evidencias.total - aLaVista.size
+    val cuantas = BandejaRules.loteDe(evidencias).size
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NxSectionTitle(
+            title = "Evidencias por revisar",
+            subtitle = listOfNotNull(
+                BandejaRules.resumen(evidencias),
+                BandejaRules.resumenPrevio(evidencias),
+                BandejaRules.NOTA_IA_SUGIERE.takeIf { conPrevia },
+            ).filter { it.isNotBlank() }.joinToString("\n"),
+        )
+        NxGrupo {
+            aLaVista.forEachIndexed { i, r ->
+                NxFila(
+                    principal = EnEsperaRevision.titulo(r),
+                    secundario = listOfNotNull(BandejaRules.lineaPrevia(r), EnEsperaRevision.detalle(r, ahora))
+                        .filter { it.isNotBlank() }
+                        .joinToString("\n"),
+                    separador = i < aLaVista.lastIndex || faltan > 0 || cuantas > 0,
+                    maxLineasSecundario = 3,
+                    onClick = { onRevisar(r.activityId) },
+                )
             }
-            val cuantas = BandejaRules.loteDe(evidencias).size
+            if (faltan > 0) {
+                Text(
+                    "Y $faltan más. Las más viejas salen primero.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                    modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
+                )
+            }
             if (cuantas > 0) {
-                // Secundario: la única primaria llena de esta pantalla vive en el detalle de cada solicitud.
                 NxSecondaryButton(
                     text = BandejaRules.textoBotonLote(cuantas, soloBien = conPrevia),
                     onClick = onLote,
                     enabled = !bloqueada,
                     loading = enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = ALTO_BOTON),
-                )
-            }
-            if (conPrevia) {
-                Text(BandejaRules.NOTA_IA_SUGIERE, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-            }
-            val ahora = remember { NxReloj.ahora() }
-            val aLaVista = (BandejaRules.ordenPrevio(evidencias.teTocan) + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
-            aLaVista.forEach { r ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = NxMedidas.Tactil)
-                        .clickable { onRevisar(r.activityId) },
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            EnEsperaRevision.titulo(r),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = NxColors.Slate,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        BandejaRules.lineaPrevia(r)?.let { linea ->
-                            Text(
-                                linea,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (BandejaRules.estadoPrevio(r) == BandejaRules.BIEN) NxColors.SuccessText else NxColors.WarningText,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Text(
-                            EnEsperaRevision.detalle(r, ahora),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NxColors.Fg2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text("Revisar", style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
-                }
-            }
-            val faltan = evidencias.total - aLaVista.size
-            if (faltan > 0) {
-                Text(
-                    "Y $faltan más. Las más viejas salen primero.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Fg2,
+                    modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = ALTO_BOTON),
                 )
             }
         }
     }
-}
-
-/** Lo que se autoriza en su propia pantalla: aquí solo se avisa cuántos esperan. */
-@Composable
-private fun FilaDeOtraPantalla(clase: InicioV2Rules.Clase, titulo: String, detalle: String, separador: Boolean, onClick: () -> Unit) {
-    val oscuro = NxTheme.colors.isDark
-    val (tinta, icono) = remember(clase, oscuro) { tintaEIconoDe(clase, oscuro) }
-    NxFila(
-        principal = titulo,
-        secundario = detalle,
-        inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
-        flecha = true,
-        separador = separador,
-        onClick = onClick,
-    )
 }
 
 /** Las estrellas se eligen, como al revisar una sola; la nota se puede editar. Igual que en la web. */
@@ -647,9 +597,9 @@ private fun DialogoDeLote(
 // ── Una pendiente ────────────────────────────────────────────────────────────
 
 /**
- * Una solicitud esperando tu aprobación, como fila de la lista agrupada (la misma del Inicio): glifo de lo que es, qué es, quién la pide
- * y de qué trata, el importe y lo que lleva esperando a la derecha. Rechazar vive en el detalle ([HojaDeAprobacion]) porque pide
- * motivo; la palomita aprueba desde la fila con una confirmación que dice el importe (capataz 13-12: eran tres toques).
+ * Una solicitud esperando tu aprobación, igual que en iOS: a la izquierda QUÉ es, de qué se trata y de QUIÉN con el folio (y a quién
+ * cubres, si es el caso); a la derecha CUÁNTO con su único chip de estado y la palomita, que aprueba con una confirmación. Toda la fila
+ * abre el detalle, donde vive Rechazar porque pide motivo.
  */
 @Composable
 private fun FilaDeAprobacion(
@@ -660,49 +610,54 @@ private fun FilaDeAprobacion(
     onAprobar: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
-    val clase = remember(fila.tipo) { InicioV2Rules.claseDe(fila.tipo) }
-    val (tinta, icono) = remember(clase, c.isDark) { tintaEIconoDe(clase, c.isDark) }
-    val importe = fila.importe.takeIf { it.isNotBlank() && it != "—" }
-    NxFila(
-        principal = fila.titulo,
-        secundario = listOfNotNull(
-            fila.solicita.takeIf { it.isNotBlank() },
-            // Igual que en el Inicio: si te llegó por una delegación, «Cubres a Sofía» ocupa el lugar del detalle (el detalle completo está en la hoja).
-            fila.cubresANombre?.let { "Cubres a $it" } ?: fila.detalle ?: fila.flujo,
-        ).joinToString("\n"),
-        inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
-        fin = {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.End) {
-                if (importe != null) {
-                    Text(
-                        importe,
-                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                        color = NxColors.Slate,
-                        maxLines = 1,
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = "Revisar", onClick = onRevisar)
+            .heightIn(min = 64.dp)
+            .padding(start = NxMedidas.MargenLateral, end = if (onAprobar != null) 8.dp else NxMedidas.MargenLateral, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(fila.tipo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                fila.concepto?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                listOfNotNull(fila.solicitaYFolio.takeIf { it.isNotBlank() }, fila.cubresA).forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (fila.traeImporte) {
+                    NxDineroText(
+                        fila.importe,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
+                        color = c.fg,
+                        fontWeight = FontWeight.Bold,
                     )
+                } else {
+                    Text("Sin importe", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
-                InicioV2Rules.esperaCorta(fila.horasEsperando)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (fila.atrasada) c.warningText else c.muted, maxLines = 1)
+                val (texto, tono) = AprobacionesRules.chipEspera(fila.minutosEsperando, fila.atrasada)
+                NxStatusChip(texto, tono)
+            }
+        }
+        if (onAprobar != null) {
+            IconButton(onClick = onAprobar, enabled = !bloqueada, modifier = Modifier.size(NxMedidas.Tactil)) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(if (bloqueada) c.border else c.brand),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Check, contentDescription = "Aprobar ${fila.titulo}", tint = Color.White, modifier = Modifier.size(20.dp))
                 }
             }
-            if (onAprobar != null) {
-                IconButton(onClick = onAprobar, enabled = !bloqueada, modifier = Modifier.size(NxMedidas.Tactil)) {
-                    Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(if (bloqueada) c.border else c.brand),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Check, contentDescription = "Aprobar ${fila.titulo}", tint = Color.White)
-                    }
-                }
-            }
-          }
-        },
-        flecha = onAprobar == null,
-        separador = separador,
-        onClick = onRevisar,
-        maxLineasSecundario = 2,
-    )
+        }
+    }
+    if (separador) {
+        HorizontalDivider(Modifier.padding(start = NxMedidas.MargenLateral), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+    }
 }
 
 /**
@@ -728,7 +683,7 @@ private fun HojaDeAprobacion(
         accionHabilitada = !bloqueada,
         etiquetaDestructiva = "Rechazar",
         onDestructiva = onRechazar,
-        etiquetaCancelar = null,
+        etiquetaCancelar = "Cerrar",
     ) {
         NxStatusChip(fila.esperaTexto, if (fila.atrasada) NxTone.Danger else NxTone.Neutral)
         fila.cubresA?.let { MarcaCubres(it) }

@@ -84,8 +84,6 @@ struct PagosEmpleadosView: View {
         }
         .refreshable { await cargar(refresco: true) }
         .nxScreenBackground()
-        // Ola 2 (19-12-2026): búsqueda del sistema bajo el título; antes una caja de 44 pt dentro del scroll.
-        .nxBuscar($consulta, prompt: "Buscar por empleado, concepto o folio", aplica: todos.count > Self.umbralBusqueda)
         // Registrar es la acción de la pantalla: un «+» en la barra, sin botón flotante que tape la última
         // fila. En el vacío el botón ya está en el mensaje: uno solo por pantalla.
         .nxAddButton("Registrar pago", visible: estado == .contenido) { registrando = true }
@@ -113,19 +111,23 @@ struct PagosEmpleadosView: View {
     private func contenido(todos: [PagoEmpleado], visibles: [PagoEmpleado]) -> some View {
         let conteos = PagosRules.conteos(todos)
 
-        // Chips que SOLO filtran: el recuento va sin paréntesis, sin punto de color y sin repetirse en otra
-        // tira de cifras ni en el encabezado.
-        NxFilterBar {
-            ForEach(PagosRules.Filtro.allCases, id: \.self) { opcion in
-                NxFilterPill(
-                    label: opcion.etiqueta,
-                    count: conteos[opcion],
-                    selected: opcion == filtro,
+        let c = PagosRules.cifras(todos)
+        NxEncabezadoDeModulo(
+            cifras: [
+                NxCifraCompacta(id: "pagado", valor: Dinero.pesos(c.pagadoCentavos), etiqueta: "Pagado", color: NxColors.verde),
+                NxCifraCompacta(id: "borrador", valor: Dinero.pesos(c.borradorCentavos), etiqueta: "En borrador", color: NxColors.naranja),
+            ],
+            pastillas: PagosRules.Filtro.allCases.map { opcion in
+                PastillaDeConsulta(
+                    etiqueta: opcion.etiqueta,
+                    conteo: conteos[opcion],
+                    seleccionada: opcion == filtro,
                     onClick: { alternarFiltro(opcion) }
                 )
-            }
-        }
-        .nxSangradoHorizontal()
+            },
+            consulta: todos.count > Self.umbralBusqueda ? $consulta : nil,
+            placeholder: "Buscar por empleado, concepto o folio"
+        )
 
         // Lo único que puede hacer que el total de abajo esté mal.
         if let texto = PagosRules.avisoImportesTexto(todos) {
@@ -135,11 +137,7 @@ struct PagosEmpleadosView: View {
         if visibles.isEmpty {
             sinCoincidencias
         } else {
-            // El encabezado dice qué se ve y cuánto suma (MXN), sin número de filas.
-            NxSectionHeader(
-                title: PagosRules.tituloLista(filtro),
-                subtitle: PagosRules.subtituloLista(filtro, visibles: visibles)
-            )
+            NxSectionHeader(title: PagosRules.tituloLista(filtro))
             // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea, no una
             // tarjeta por pago dentro de otra caja.
             VStack(spacing: 0) {

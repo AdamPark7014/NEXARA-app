@@ -8,12 +8,14 @@ enum OperativoRules {
         /// Las actividades comerciales: en el área Comercial se llaman «Ventas» (como la web, 18-12-2026).
         case comercial = "Ventas"
         case clientes = "Clientes"
+        /// Quien escribió y sigue esperando; a quien ya es cliente se le manda directo (5.4).
+        case prospectos = "Prospectos"
 
         var tipoApi: String? {
             switch self {
             case .tareas: return "tarea"
             case .comercial: return "comercial"
-            case .clientes: return nil
+            case .clientes, .prospectos: return nil
             }
         }
     }
@@ -21,7 +23,7 @@ enum OperativoRules {
     /// Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial. Proyectos y
     /// Servicios tienen su módulo; aquí viven las otras dos, como la web (`erp/operativo`). Interna: lo de la
     /// oficina (en el teléfono, las tareas; actividades y traslados están en Actividades). Comercial: clientes
-    /// finales y ventas, sin traslados.
+    /// finales, ventas y prospectos, sin traslados.
     enum Area: String, CaseIterable {
         /// En la web el área es `interna`, pero se rotula «Operativo», como su tarjeta del Inicio (18-12-2026).
         case interna = "Operativo"
@@ -30,7 +32,7 @@ enum OperativoRules {
         var vistas: [Vista] {
             switch self {
             case .interna: return [.tareas]
-            case .comercial: return [.clientes, .comercial]
+            case .comercial: return [.clientes, .comercial, .prospectos]
             }
         }
     }

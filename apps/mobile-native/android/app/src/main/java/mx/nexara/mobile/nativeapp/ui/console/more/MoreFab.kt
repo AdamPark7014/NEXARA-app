@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,15 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 /**
- * El botón de «crear nuevo» de las pantallas de «Más» (sistema de apps, 03-12-2026): FAB extendido en
- * el acento del módulo (verde de marca fuera de uno), radio único de botón, a 16 dp del borde. Es el único de la app en estas pantallas; la lista de cada
- * pantalla lleva ≥ 88 dp de relleno inferior para que nunca tape la última fila.
+ * «Crear nuevo» de las pantallas de «Módulos»: el «+» de la barra superior, igual que en iPhone (`nxAddButton`, Adam 24-12-2026:
+ * las dos apps idénticas). Nada flota encima de la lista. Donde no hay barra que lo reciba queda el botón flotante de siempre.
  */
 @Composable
 fun BoxScope.MoreFab(
@@ -33,6 +34,12 @@ fun BoxScope.MoreFab(
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Default.Add,
 ) {
+    if (LocalNxCabeceraAcciones.current != null) {
+        NxCabeceraAcciones {
+            IconButton(onClick = onClick) { Icon(Icons.Default.Add, contentDescription = text, tint = NxTheme.acentoTexto) }
+        }
+        return
+    }
     ExtendedFloatingActionButton(
         onClick = onClick,
         icon = { Icon(icon, contentDescription = null) },
@@ -48,5 +55,5 @@ fun BoxScope.MoreFab(
     )
 }
 
-/** Relleno inferior de una lista con FAB: 56 de botón + 16 de margen + 16 de aire. */
-val RellenoConFab = 88.dp
+/** Relleno inferior de una lista con «+» en la barra: solo aire, ya nada la tapa. */
+val RellenoConFab = 24.dp

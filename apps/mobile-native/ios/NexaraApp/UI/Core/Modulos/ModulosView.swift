@@ -108,7 +108,7 @@ struct ModulosView: View {
                 await modelo.refrescar(favoritos: clavesFavoritas, extras: modules)
                 await modelo.cargarVertientes(vertientes.map(\.vertiente))
             },
-            accesorio: { avatarPerfil },
+            accesorio: { EmptyView() },
             content: { contenido }
         )
         .searchable(
@@ -179,26 +179,6 @@ struct ModulosView: View {
                 subtitle: "Tu cuenta todavía no tiene módulos. Pídele a dirección que te los active.",
                 systemImage: "square.grid.2x2"
             )
-        }
-    }
-
-    // MARK: Cabecera
-
-    /// Tu foto (o tus iniciales) junto al título: abre tu perfil. El mismo acceso está en «Cuenta».
-    @ViewBuilder
-    private var avatarPerfil: some View {
-        if let user = session.currentUser {
-            Button {
-                NxHaptics.tick()
-                destino = .perfil
-            } label: {
-                NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 40, estilo: .persona)
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityLabel("Tu perfil")
-            .accessibilityIdentifier("modulos-perfil-avatar")
         }
     }
 
@@ -384,33 +364,6 @@ struct ModulosView: View {
         } else {
             onAbrirActividades()
         }
-    }
-
-    /// «2 en obra · 3 tickets abiertos · 1 venta abierta»: lo que no vale cero de las áreas, en una línea. Primero la
-    /// cifra principal de cada área y luego las demás, hasta cinco.
-    private var cifrasDeAreas: [NxCifraEnLinea] {
-        let porArea: [[NxCifraEnLinea]] = vertientes.map { cuadro in
-            guard let cifras = modelo.cifrasVertientes[cuadro.vertiente] else { return [] }
-            var lista: [NxCifraEnLinea] = []
-            for (indice, parte) in CifrasDeVertientes.sinCeros(cifras.linea).enumerated() {
-                guard let corte = parte.firstIndex(of: " ") else { continue }
-                lista.append(NxCifraEnLinea(
-                    id: "\(cuadro.id)-\(indice)",
-                    valor: String(parte[..<corte]),
-                    etiqueta: String(parte[parte.index(after: corte)...])
-                ))
-            }
-            return lista
-        }
-        var salida: [NxCifraEnLinea] = []
-        var nivel = 0
-        while salida.count < 5, porArea.contains(where: { nivel < $0.count }) {
-            for lista in porArea where nivel < lista.count && salida.count < 5 {
-                salida.append(lista[nivel])
-            }
-            nivel += 1
-        }
-        return salida
     }
 
     // MARK: Vertientes (letra de accesibilidad: una fila grande por área)

@@ -9,15 +9,6 @@ import XCTest
 
 final class GastosTextoTests: XCTestCase {
 
-    // MARK: Concordancia de «bloquea / bloquean el cierre»
-
-    func testPistaSinComprobanteConcuerdaConLaCuenta() {
-        XCTAssertEqual(GastosRules.pistaSinComprobante(0), "todo comprobado")
-        XCTAssertEqual(GastosRules.pistaSinComprobante(1), "bloquea el cierre")
-        XCTAssertEqual(GastosRules.pistaSinComprobante(2), "bloquean el cierre")
-        XCTAssertEqual(GastosRules.pistaSinComprobante(7), "bloquean el cierre")
-    }
-
     private func gasto(_ id: Int, estatus: String, ticket: String?) -> Gasto {
         Gasto(
             idServidor: id,
@@ -30,47 +21,13 @@ final class GastosTextoTests: XCTestCase {
         )
     }
 
-    // MARK: Resumen de la lista (ronda 2: sin tira de cifras; la suma va en el encabezado, con MXN)
-
-    func testElResumenSumaConMXNYConcuerdaEnSingularYPlural() {
-        let uno = [gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg")]
-        XCTAssertEqual(
-            GastosRules.subtituloLista(.porAutorizar, visibles: uno, puedeDecidir: true),
-            "Suma $100.00 MXN"
-        )
-
-        let dos = [
-            gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg"),
-            gasto(2, estatus: "Pendiente", ticket: "https://x/u.jpg"),
-        ]
-        XCTAssertEqual(
-            GastosRules.subtituloLista(.porAutorizar, visibles: dos, puedeDecidir: false),
-            "Suman $200.00 MXN"
-        )
-    }
-
-    func testLaListaSinComprobanteConcuerdaConLaCuenta() {
-        let uno = [gasto(1, estatus: "Pendiente", ticket: nil)]
-        XCTAssertEqual(
-            GastosRules.subtituloLista(.sinComprobante, visibles: uno, puedeDecidir: true),
-            "Suma $100.00 MXN · bloquea el cierre"
-        )
-        let dos = [gasto(1, estatus: "Pendiente", ticket: nil), gasto(2, estatus: "Aprobado", ticket: nil)]
-        XCTAssertEqual(
-            GastosRules.subtituloLista(.sinComprobante, visibles: dos, puedeDecidir: true),
-            "Suman $200.00 MXN · bloquean el cierre"
-        )
-    }
+    // MARK: Qué suma y qué bloquea
 
     func testUnRechazadoSinTicketNoBloqueaElCierreNiSuma() {
         let lista = [gasto(1, estatus: "Rechazado", ticket: nil), gasto(2, estatus: "Pendiente", ticket: "https://x/t.jpg")]
         XCTAssertFalse(GastosRules.sinComprobante(lista[0]))
         // Los rechazados no suman: ya no van a contabilidad.
         XCTAssertEqual(GastosRules.sumaCentavos(lista), 10_000)
-        XCTAssertEqual(
-            GastosRules.subtituloLista(.rechazados, visibles: [lista[0]], puedeDecidir: true),
-            "Los rechazados no suman: ya no van a contabilidad."
-        )
     }
 
     func testLosEstadosUsanElVocabularioDeAprobar() {

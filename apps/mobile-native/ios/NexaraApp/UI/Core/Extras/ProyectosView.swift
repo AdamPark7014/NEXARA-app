@@ -42,12 +42,11 @@ struct ProyectosView: View {
                 if vista == 1 {
                     MoreCabecera(titulo: "Clientes de proyecto")
                     if pastillasDeGrupo.count > 1 {
-                        FilaDePastillasDeConsulta(
+                        NxEncabezadoDeModulo(
                             pastillas: pastillasDeGrupo.map { g in
                                 PastillaDeConsulta(etiqueta: g.titulo, conteo: ProyectosRules.delGrupo(clientes, grupo: g).count,
                                                    seleccionada: g == grupoVisto, onClick: { verGrupo = g })
-                            },
-                            alBorde: true
+                            }
                         )
                     }
                     NxAgrupadaLista(grupo) { c in
@@ -61,14 +60,8 @@ struct ProyectosView: View {
                         .buttonStyle(NxPressableStyle())
                     }
                 } else {
-                if let c = cliente {
-                    FilaDePastillasDeConsulta(
-                        pastillas: [PastillaDeConsulta(etiqueta: "\(c.nombre) · Quitar", conteo: nil, seleccionada: true, onClick: { cliente = nil })],
-                        alBorde: true
-                    )
-                }
-                FilaDePastillasDeConsulta(
-                    pastillas: ProyectosRules.Filtro.allCases.map { opcion in
+                NxEncabezadoDeModulo(
+                    pastillas: pastillasDeCliente + ProyectosRules.Filtro.allCases.map { opcion in
                         PastillaDeConsulta(
                             etiqueta: opcion.etiqueta,
                             conteo: conteos[opcion],
@@ -76,7 +69,8 @@ struct ProyectosView: View {
                             onClick: { filtro = opcion }
                         )
                     },
-                    alBorde: true
+                    consulta: todos.count > 6 ? $consulta : nil,
+                    placeholder: "Proyecto, cliente o responsable"
                 )
 
                 if let aviso = estado.avisoDesactualizado {
@@ -112,22 +106,30 @@ struct ProyectosView: View {
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, NxSpacing.xs)
+            .padding(.top, NxSpacing.s)
             .padding(.bottom, NxSpacing.screenH)
         }
-        .nxBuscar($consulta, prompt: "Buscar por proyecto, cliente o responsable")
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task { if !estado.hayDatos { await cargar() } }
         // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink("Archivo") {
+                NavigationLink {
                     ArchivoView(tipo: .proyectos).nxBrandNavBar(title: "Archivo de proyectos")
+                } label: {
+                    Image(systemName: "archivebox")
                 }
+                .accessibilityLabel("Archivo")
                 .accessibilityIdentifier("proyectos-archivo")
             }
         }
+    }
+
+    /// El cliente elegido en «Clientes», primero en la fila y con cómo quitarlo.
+    private var pastillasDeCliente: [PastillaDeConsulta] {
+        guard let cliente else { return [] }
+        return [PastillaDeConsulta(etiqueta: "\(cliente.nombre) · Quitar", seleccionada: true, onClick: { self.cliente = nil })]
     }
 
     @ViewBuilder

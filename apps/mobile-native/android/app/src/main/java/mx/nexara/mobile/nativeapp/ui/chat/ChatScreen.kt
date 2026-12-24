@@ -3,6 +3,9 @@ package mx.nexara.mobile.nativeapp.ui.chat
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.ui.semantics.heading
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRelleno
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.runtime.produceState
@@ -392,11 +395,21 @@ internal fun formatLastMessagePreview(preview: String?): Pair<String, Boolean>? 
     if (raw.startsWith("Archivo:", ignoreCase = true)) {
         val nombre = raw.removePrefix("Archivo:").trim()
         // Una nota de voz se lee «Nota de voz», no «nota-de-voz-1733….m4a».
-        return (if (NotaDeVozRules.esNotaDeVoz(nombre)) "Nota de voz" else nombre) to true
+        return (if (NotaDeVozRules.esNotaDeVoz(nombre)) textoDeNota(nombre) else nombre) to true
+    }
+    // En un canal la vista previa trae al autor delante: «Mariana: Archivo: nota-de-voz-…».
+    val adjunto = raw.indexOf("archivo: ", ignoreCase = true)
+    if (adjunto >= 0) {
+        val nombre = raw.substring(adjunto + "archivo: ".length).trim()
+        if (NotaDeVozRules.esNotaDeVoz(nombre)) return textoDeNota(nombre) to true
     }
     val normalized = if (raw.length > 72) "${raw.take(72).trimEnd()}…" else raw
     return normalized to false
 }
+
+/** «Nota de voz · 0:12», o «Nota de voz» si el nombre no dice cuánto dura. */
+private fun textoDeNota(nombre: String): String =
+    NotaDeVozRules.duracionDeNombre(nombre)?.let { "Nota de voz · ${NotaDeVozRules.reloj(it)}" } ?: "Nota de voz"
 
 private fun buildChatListItems(
     messages: List<ChatMessageDto>,
@@ -2439,8 +2452,6 @@ fun ChatScreen(
                         ChatBotonCircular(Icons.Default.Videocam, "Videollamada", {
                             ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = true))
                         })
-                    } else {
-                        ChatBotonCircular(Icons.Default.Search, "Buscar en el chat", { vm.toggleSearch() })
                     }
                     Box {
                         ChatBotonCircular(Icons.Default.MoreVert, "Opciones del canal", { channelMenuExpanded = true })
@@ -2967,8 +2978,7 @@ fun ChatScreen(
         }
         ChatBotonNuevo(onClick = { showNewConversation = true })
     }
-    // La búsqueda queda oculta bajo el título y se revela al jalar la lista hacia abajo.
-    val listaState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = 1)
+    val listaState = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().nxFondoProfundo()) {
         when {
@@ -3513,6 +3523,7 @@ internal fun FilaCanal(
         append(ch.name)
         if (hasUnread) append(", ${ch.unreadCount} sin leer")
         if (esFavorito) append(", fijado")
+        if (ch.muted) append(", silenciado")
         preview?.first?.let { append(". $it") }
     }
     val inicio = buildList {
@@ -3545,7 +3556,7 @@ internal fun FilaCanal(
                             Text(
                                 if (directo) ch.name else "# ${ch.name}",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
+                                fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.Normal,
                                 color = c.fg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -3553,17 +3564,27 @@ internal fun FilaCanal(
                             )
                             channelIcon(ch.kind)?.let { Icon(it, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp)) }
                             if (esFavorito) Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                            if (ch.muted) Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
                         }
                         hora?.let {
                             Text(
                                 it,
                                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                color = if (hasUnread) c.brandText else c.muted,
+                                color = if (hasUnread && !ch.muted) c.brandText else c.muted,
                                 maxLines = 1,
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // El micrófono de una nota de voz y el clip de un adjunto, como en iPhone.
+                        if (preview?.second == true) {
+                            Icon(
+                                if (preview.first.startsWith("Nota de voz")) Icons.Filled.Mic else Icons.Outlined.AttachFile,
+                                contentDescription = null,
+                                tint = if (hasUnread) c.fg else c.muted,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
                         Text(
                             preview?.first ?: ChatFormato.detalleCanal(ch.kind, ch.topic).orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
@@ -3593,68 +3614,35 @@ internal fun FilaCanal(
     }
 }
 
+/** «Hoy», «Lunes 30 de noviembre»: píldora centrada entre mensajes, igual que en iPhone. */
 @Composable
-internal fun ChatDateDivider(label: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(NxColors.Border),
-        )
+internal fun ChatDateDivider(label: String) =
+    ChatPildoraDivisora(label, fondo = NxTheme.colors.card, texto = NxTheme.colors.muted)
+
+/** Mensajes sin leer no son una alarma: va en verde de marca, no en rojo. */
+@Composable
+private fun ChatUnreadDivider() =
+    ChatPildoraDivisora("Mensajes nuevos", fondo = NxTheme.colors.brandSoft, texto = NxTheme.colors.brandText)
+
+@Composable
+private fun ChatPildoraDivisora(etiqueta: String, fondo: Color, texto: Color) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
         Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 12.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = NxColors.Muted,
-        )
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(NxColors.Border),
+            etiqueta,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = texto,
+            maxLines = 1,
+            modifier = Modifier
+                .clip(NxShapes.Pill)
+                .background(fondo, NxShapes.Pill)
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .semantics { heading() },
         )
     }
 }
 
-@Composable
-private fun ChatUnreadDivider() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(NxColors.Brand),
-        )
-        // Mensajes sin leer no son una alarma: el rojo se queda para lo urgente.
-        Text(
-            text = "Mensajes nuevos",
-            modifier = Modifier.padding(horizontal = 12.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = NxColors.BrandDark,
-        )
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(NxColors.Brand),
-        )
-    }
-}
-
-/** Campo de búsqueda de la lista de conversaciones: píldora de vidrio de 48 dp con «Buscar» en el teclado (chat premium, 20-12-2026). */
+/** Campo de búsqueda de la lista de conversaciones: el mismo campo relleno de toda la app (`NxSearchField`) con «Buscar» en el teclado. */
 @Composable
 internal fun ChatSearchField(
     value: String,
@@ -3668,7 +3656,7 @@ internal fun ChatSearchField(
     Row(
         modifier
             .heightIn(min = NxMedidas.Tactil)
-            .nxVidrio(NxShapes.Pill)
+            .background(nxRelleno(), RoundedCornerShape(12.dp))
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -4335,7 +4323,6 @@ internal fun ChatMessageCard(
                 }
             }
             Row(
-                modifier = Modifier.align(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -4363,20 +4350,20 @@ internal fun ChatMessageCard(
                 // Palomitas solo en lo MÍO: enviado, entregado o leído (la cuenta la hace la API).
                 if (isOwn) ChatPalomitas(receipt = msg.receipt)
             }
-            // Un dato por renglón (como la web y iOS, 24bda734): la cuenta y «Ver hilo» aparte.
             if (showThreadHint && canThread && msg.replyCount > 0) {
-                Column(
-                    modifier = Modifier.clickable { onOpenThread(msg) },
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                val tono = if (isOwn) Color.White else NxColors.BrandDark
+                Row(
+                    Modifier.heightIn(min = NxMedidas.Tactil).clickable { onOpenThread(msg) },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    val tono = if (isOwn) Color.White else NxColors.BrandDark
+                    Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null, tint = tono, modifier = Modifier.size(14.dp))
                     Text(
-                        "${msg.replyCount} ${if (msg.replyCount == 1) "respuesta" else "respuestas"}",
-                        style = MaterialTheme.typography.labelSmall,
+                        "${msg.replyCount} ${if (msg.replyCount == 1) "respuesta" else "respuestas"} · Ver hilo",
+                        style = MaterialTheme.typography.labelMedium,
                         color = tono,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                    Text("Ver hilo", style = MaterialTheme.typography.labelSmall, color = tono, fontWeight = FontWeight.Medium)
                 }
             }
         }

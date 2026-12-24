@@ -1,26 +1,26 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
 import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -38,9 +39,12 @@ import java.time.Instant
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.bg
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
@@ -56,6 +60,38 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 
 /** Alto mínimo de cualquier cosa que se toque: guantes y sol de mediodía. */
 internal val AlturaToque = 48.dp
+
+/** Una herramienta o un préstamo, como fila de una lista agrupada (iOS `NxAgrupadaLista`): sin tarjeta propia. */
+@Composable
+internal fun FilaDeHerramienta(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = contenido,
+    )
+}
+
+/** Las filas de una lista en una sola tarjeta, con separador fino entre ellas. */
+@Composable
+internal fun <T> ListaDeHerramientas(elementos: List<T>, fila: @Composable (T) -> Unit) {
+    NxGrupo {
+        elementos.forEachIndexed { i, elemento ->
+            if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp))
+            fila(elemento)
+        }
+    }
+}
+
+/** Chips en una fila; si no caben, bajan al siguiente renglón: nunca se cortan. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FilaDeChips(contenido: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { contenido() }
+}
 
 /** El tono de las reglas, traducido al del design system. */
 internal fun HerramientasRules.Tono.nx(): NxTone = when (this) {
@@ -83,7 +119,6 @@ internal fun TarjetaKit(
 ) {
     val titulo = HerramientasRules.tituloPieza(asignacion)
     val identificacion = HerramientasRules.identificacionPieza(asignacion)
-    val renglones = HerramientasRules.renglonesPieza(asignacion)
     val abiertos = HerramientasRules.eventosAbiertos(asignacion)
     val revisionVencida = HerramientasRules.revisionVencida(asignacion, hoy)
     val estadoPieza = HerramientasRules.etiquetaEstadoPieza(asignacion.inventoryItem?.status)
@@ -99,46 +134,43 @@ internal fun TarjetaKit(
         plazoRevision?.let { append("Revisión: $it. ") }
     }
 
-    MoreTarjeta {
+    FilaDeHerramienta {
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.clearAndSetSemantics { contentDescription = descripcion },
         ) {
             Text(
                 titulo,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleSmall,
                 color = NxColors.Slate,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Código, modelo y serie, uno por renglón. Con dos se cortaba la serie.
+            // Código, modelo y serie en una línea (si no cabe, baja a la segunda).
             Text(
-                renglones.joinToString("\n").ifEmpty { identificacion },
-                style = MaterialTheme.typography.labelMedium,
+                identificacion,
+                style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (desdeCuando.isNotEmpty()) {
                 Text(
                     "Asignada desde el $desdeCuando",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NxStatusChip(estadoPieza, HerramientasRules.tonoEstadoPieza(asignacion.inventoryItem?.status).nx())
+            // Toda fila lleva su chip: lo que pide atención o, si no hay nada, «Sin pendientes».
+            FilaDeChips {
+                val mostrarEstado = HerramientasRules.estadoPiezaMerecePalabra(asignacion.inventoryItem?.status)
+                if (mostrarEstado) NxStatusChip(estadoPieza, HerramientasRules.tonoEstadoPieza(asignacion.inventoryItem?.status).nx())
                 if (abiertos > 0) {
-                    NxStatusChip(
-                        if (abiertos == 1) "1 daño sin cerrar" else "$abiertos daños sin cerrar",
-                        NxTone.Danger,
-                    )
+                    NxStatusChip(if (abiertos == 1) "1 daño sin cerrar" else "$abiertos daños sin cerrar", NxTone.Warning)
                 }
-                if (revisionVencida) NxStatusChip("Revisión vencida", NxTone.Warning)
+                if (revisionVencida) NxStatusChip("Revisión vencida", NxTone.Danger)
+                if (!mostrarEstado && abiertos == 0 && !revisionVencida) NxStatusChip("Sin pendientes", NxTone.Success)
             }
 
             // El plazo de revisión solo se enseña cuando hay revisión programada:
@@ -146,7 +178,7 @@ internal fun TarjetaKit(
             if (!revisionVencida && plazoRevision != null) {
                 Text(
                     "Próxima revisión: ${HerramientasRules.fechaCorta(asignacion.proximaInspeccion)} · $plazoRevision",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )
             }
@@ -167,7 +199,7 @@ internal fun TarjetaKit(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(NxTone.Danger.bg(), RoundedCornerShape(8.dp))
+                            .background(NxTone.Warning.bg(), RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 }
@@ -179,7 +211,7 @@ internal fun TarjetaKit(
 
         MoreBotonContorno(
             onClick = onReportar,
-            modifier = Modifier.heightIn(min = AlturaToque),
+            modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
         ) {
             Text("Reportar daño", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
         }
@@ -206,7 +238,6 @@ internal fun TarjetaPrestamo(
 ) {
     val titulo = HerramientasRules.tituloPrestamo(prestamo)
     val identificacion = HerramientasRules.identificacionPrestamo(prestamo)
-    val renglones = HerramientasRules.renglonesPrestamo(prestamo)
     val estado = HerramientasRules.etiquetaEstado(prestamo.status)
     val plazo = HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)
         ?.takeIf { HerramientasRules.estaAbierto(prestamo) }
@@ -221,31 +252,28 @@ internal fun TarjetaPrestamo(
         if (codigoVigente) append("Código de recolección $codigo. ")
     }
 
-    MoreTarjeta {
+    FilaDeHerramienta {
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.clearAndSetSemantics { contentDescription = descripcion },
         ) {
             Text(
                 titulo,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleSmall,
                 color = NxColors.Slate,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Modelo y serie, cada uno en su renglón. Dos líneas alcanzan: la serie es la segunda.
+            // Modelo y serie en una línea (si no cabe, baja a la segunda).
             Text(
-                renglones.joinToString("\n").ifEmpty { identificacion },
-                style = MaterialTheme.typography.labelMedium,
+                identificacion,
+                style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            FilaDeChips {
                 NxStatusChip(estado, HerramientasRules.tonoEstado(prestamo.status).nx())
                 plazo?.let {
                     NxStatusChip(it, HerramientasRules.tonoPlazo(prestamo.expectedReturnDate, hoy).nx())
@@ -258,7 +286,7 @@ internal fun TarjetaPrestamo(
             if (devolver.isNotEmpty() && HerramientasRules.estaAbierto(prestamo)) {
                 Text(
                     "Devolver el $devolver",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )
             }
@@ -301,7 +329,7 @@ internal fun TarjetaPrestamo(
         if (HerramientasRules.sePuedeRenovar(prestamo)) {
             MoreBotonContorno(
                 onClick = onRenovar,
-                modifier = Modifier.heightIn(min = AlturaToque),
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
             ) {
                 Text("Pedir más plazo", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
@@ -379,78 +407,56 @@ internal fun DialogoRenovar(
     var motivo by remember(prestamo.id) { mutableStateOf("") }
     val fecha = opciones.getOrNull(elegida)?.second
 
-    AlertDialog(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        title = {
-            Column {
-                Text(
-                    "MÁS PLAZO",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = NxColors.Muted,
-                )
-                Text(
-                    HerramientasRules.tituloPrestamo(prestamo),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = NxColors.Slate,
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Pedir más plazo",
+        etiquetaAccion = if (enviando) "Enviando…" else "Pedir",
+        onAccion = { fecha?.let { onConfirmar(it, motivo.trim().takeIf { t -> t.isNotEmpty() }) } },
+        accionHabilitada = !enviando && fecha != null,
+        accionCargando = enviando,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(HerramientasRules.tituloPrestamo(prestamo), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                 HerramientasRules.textoPlazo(prestamo.expectedReturnDate, hoy)?.let { plazo ->
                     Text(
-                        "Ahora la devuelves el ${HerramientasRules.fechaCorta(prestamo.expectedReturnDate)} · $plazo",
+                        "Ahora la devuelves el ${HerramientasRules.fechaCorta(prestamo.expectedReturnDate, hoy)} · $plazo",
                         style = MaterialTheme.typography.bodySmall,
                         color = NxColors.Muted,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    opciones.forEachIndexed { indice, (etiqueta, _) ->
-                        NxFilterChip(
-                            selected = indice == elegida,
-                            onClick = { elegida = indice },
-                            enabled = !enviando,
-                            label = { Text(etiqueta) },
-                        )
+            }
+            Text("¿Hasta cuándo?", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+            NxGrupo {
+                opciones.forEachIndexed { indice, (etiqueta, dia) ->
+                    if (indice > 0) HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = indice == elegida, enabled = !enviando, role = Role.RadioButton) { elegida = indice }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(etiqueta, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
+                            Text("Hasta el ${HerramientasRules.fechaCorta(dia, hoy)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                        }
+                        if (indice == elegida) Icon(Icons.Outlined.Check, contentDescription = null, tint = NxTheme.colors.brandText)
                     }
                 }
-                fecha?.let {
-                    Text(
-                        "La pedirías hasta el ${HerramientasRules.fechaCorta(it)}",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = NxColors.Slate,
-                    )
-                }
-                OutlinedTextField(
-                    value = motivo,
-                    onValueChange = { motivo = it.take(500) },
-                    label = { Text("¿Por qué? (opcional)") },
-                    placeholder = { Text("Ej. La obra se alargó una semana.") },
-                    enabled = !enviando,
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    "Queda pendiente: alguien de almacén tiene que aprobarla.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NxColors.Muted,
-                )
-                error?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
-                }
             }
-        },
-        confirmButton = {
-            MoreBoton(
-                onClick = { fecha?.let { onConfirmar(it, motivo.trim().takeIf { t -> t.isNotEmpty() }) } },
-                enabled = !enviando && fecha != null,
-                modifier = Modifier.heightIn(min = AlturaToque),
-            ) {
-                Text(if (enviando) "Enviando…" else "Pedir prórroga", fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                value = motivo,
+                onValueChange = { motivo = it.take(500) },
+                label = { Text("¿Por qué? (opcional)") },
+                supportingText = { Text("Queda pendiente: quien opera el almacén tiene que aprobarla.") },
+                enabled = !enviando,
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }
-        },
-    )
+        }
+    }
 }

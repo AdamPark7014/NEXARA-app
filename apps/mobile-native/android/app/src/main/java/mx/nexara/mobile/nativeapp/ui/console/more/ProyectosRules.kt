@@ -250,25 +250,22 @@ object ProyectosRules {
         return r.motivo?.trim()?.ifEmpty { null } ?: "Sin fecha de fin"
     }
 
-    /**
-     * El plazo para la tarjeta, sin repetir la señal: cuando el chip ya dice «Retrasado», aquí van los
-     * días («6 días de retraso»), no «Retrasado 6 días» otra vez. Con otra salud, igual que [plazoTexto].
-     */
-    fun plazoDeTarjeta(proyecto: ProyectoResumenDto): String {
-        val retraso = proyecto.resumen?.diasDeRetraso ?: 0
-        if (retraso > 0) return "$retraso ${if (retraso == 1) "día" else "días"} de retraso"
-        return plazoTexto(proyecto)
+    /** Lo que dice el chip: «En riesgo», «En tiempo»; un proyecto retrasado dice cuánto: «Retrasado 6 días». */
+    fun etiquetaChip(proyecto: ProyectoResumenDto): String {
+        val etiqueta = etiquetaSalud(proyecto)
+        val dias = proyecto.resumen?.diasDeRetraso ?: 0
+        if (saludDe(proyecto) != Salud.RETRASADO || dias <= 0) return etiqueta
+        return "$etiqueta $dias ${if (dias == 1) "día" else "días"}"
     }
 
-    /** Una línea con el equipo y los requerimientos, para no gastar un renglón por dato; `null` sin nada. */
-    fun detalleCorto(proyecto: ProyectoResumenDto): String? {
-        val equipo = proyecto.equipoCount ?: 0
-        val req = proyecto.resumen?.requerimientos
-        val partes = listOfNotNull(
-            if (equipo > 0) "$equipo en el equipo" else null,
-            if (req != null && (req.total ?: 0) > 0) "${req.cumplidos ?: 0} de ${req.total} requerimientos" else null,
-        )
-        return partes.joinToString(" · ").ifEmpty { null }
+    /**
+     * «Quedan 9 días · Próximo: Entrega de acabados · 5 dic». Un proyecto retrasado no repite el atraso (ya va en el chip) y uno
+     * cerrado no cuenta plazo; `null` si no hay nada que decir.
+     */
+    fun lineaDeFechas(proyecto: ProyectoResumenDto): String? {
+        val salud = saludDe(proyecto)
+        val conPlazo = (proyecto.resumen?.diasDeRetraso ?: 0) <= 0 && salud != Salud.TERMINADO && salud != Salud.CANCELADO
+        return listOfNotNull(plazoTexto(proyecto).takeIf { conPlazo }, proximoHitoTexto(proyecto)).joinToString(" · ").ifEmpty { null }
     }
 
     /** «Próximo: Entrega de equipos · 25 sep» · `null` si no hay cronograma. */

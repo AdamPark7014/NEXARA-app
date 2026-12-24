@@ -326,6 +326,9 @@ class CotizacionesRulesTest {
     fun theClientLineLeadsWithTheCompany() {
         // Empresa arriba y contacto en el renglón de abajo.
         assertEquals("Bachoco\nIng. Pérez", CotizacionesRules.clienteTexto(cotizacion()))
+        assertEquals("Bachoco", CotizacionesRules.clientePrincipal(cotizacion()))
+        assertEquals("Ing. Pérez", CotizacionesRules.clientePrincipal(cotizacion(clienteEmpresa = null)))
+        assertEquals("CCTV planta 2 · Comercial", CotizacionesRules.conceptoTexto(cotizacion()))
         assertEquals("Bachoco", CotizacionesRules.clienteTexto(cotizacion(clienteNombre = null)))
         assertEquals("Ing. Pérez", CotizacionesRules.clienteTexto(cotizacion(clienteEmpresa = null)))
         // Cuando empresa y contacto son la misma cadena no se repite.

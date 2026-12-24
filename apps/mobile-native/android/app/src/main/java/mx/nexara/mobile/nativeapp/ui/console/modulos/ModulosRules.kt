@@ -49,6 +49,8 @@ object ModulosRules {
         // Verde azulado: el único hueco con ΔE ≥ 0.03 de todas las demás (NxTintasTest).
         extra(CoreExtraModule.DOCUMENTOS, NxFamiliaModulo.CLIENTES_OBRA, -90.0),
         extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -26.0),
+        // Verde: hueco con ΔE ≥ 0.03 de todas las demás (NxTintasTest).
+        extra(CoreExtraModule.SUPERVISION, NxFamiliaModulo.EQUIPO, -36.0),
         extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 14.0),
         extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, 0.0),
         extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -18.0),

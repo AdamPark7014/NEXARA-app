@@ -512,7 +512,7 @@ struct ChatConversationView: View {
         .background(NxFondoProfundo().ignoresSafeArea())
         .navigationTitle(title)
         .nxBrandNavBar(showsBell: false)
-        // Título centrado: a la izquierda la flecha de volver; a la derecha llamar y videollamada (si el módulo
+        // Título junto a la flecha: a la izquierda la flecha de volver; a la derecha llamar y videollamada (si el módulo
         // está prendido) y UN menú «Opciones» con la búsqueda y los fijados (ronda 2, T4).
         .toolbar {
             ToolbarItem(placement: .principal) { header }
@@ -655,6 +655,8 @@ struct ChatConversationView: View {
             }
         }
         .foregroundStyle(NxColors.fg)
+        // Pegado a la flecha de volver, como en Android.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -663,9 +665,9 @@ struct ChatConversationView: View {
     private var glifoDelCanal: some View {
         if let canal = channel {
             if canal.isDirect {
-                NxAvatar(nombre: canal.name, url: canal.peerAvatarUrl.nilIfEmpty, size: 30, estilo: .persona)
+                NxAvatar(nombre: canal.name, url: canal.peerAvatarUrl.nilIfEmpty, size: 36, estilo: .persona)
             } else {
-                ChatCuadroCanal(canal: canal, lado: 30)
+                ChatCuadroCanal(canal: canal, lado: 36)
             }
         }
     }

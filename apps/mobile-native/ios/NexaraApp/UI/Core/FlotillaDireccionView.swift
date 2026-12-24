@@ -23,7 +23,8 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     @State private var errorSolicitudes: String?
     @State private var decidiendo = false
     @State private var errorDecision: String?
-    /// La solicitud que se está revisando (aprobar o rechazar vive en la hoja, no en la tarjeta).
+    @State private var consulta = ""
+    /// La solicitud que se está rechazando: el motivo se pide en la hoja.
     @State private var revisando: SolicitudPorAprobar?
     @State private var aviso: String?
 
@@ -53,14 +54,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 if let resumen = datos?.resumen {
                     cifras(resumen)
                 }
-                ForEach(datos?.avisos ?? [], id: \.self) { aviso in
-                    NxAlertBanner(alert: NxAlert(
-                        id: aviso.titulo ?? "aviso",
-                        title: aviso.titulo ?? "",
-                        subtitle: aviso.texto,
-                        tone: aviso.tono == "danger" ? .danger : (aviso.tono == "warning" ? .warning : .info)
-                    ))
-                }
+                porAtender
                 let reparto = FlotillaRules.repartoDelMes(datos?.reparto)
                 if !reparto.isEmpty {
                     NxAgrupada(titulo: "A dónde se fue") {
@@ -76,13 +70,30 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                     }
                 }
                 if !vehiculos.isEmpty {
-                    NxAgrupada(
-                        titulo: "Flotilla",
-                        subtitulo: "\(vehiculos.count) en total, \(ocupados) afuera"
-                    ) {
-                        ForEach(Array(vehiculos.enumerated()), id: \.element.id) { indice, v in
-                            if indice > 0 { NxAgrupadaDivisor() }
-                            fila(v)
+                    let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let vistos = texto.isEmpty ? vehiculos : vehiculos.filter { $0.titulo.localizedCaseInsensitiveContains(texto) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        NxTituloConLupa(
+                            titulo: "Flotilla",
+                            subtitulo: "\(vehiculos.count) en total, \(ocupados) afuera",
+                            consulta: vehiculos.count > 6 ? $consulta : nil,
+                            placeholder: "Buscar por nombre o placas"
+                        )
+                        if vistos.isEmpty {
+                            NxEmptyState(
+                                title: "Sin coincidencias",
+                                subtitle: "Prueba con otro nombre o con las placas.",
+                                systemImage: "magnifyingglass",
+                                actionLabel: "Limpiar búsqueda",
+                                onAction: { consulta = "" }
+                            )
+                        } else {
+                            NxAgrupada {
+                                ForEach(Array(vistos.enumerated()), id: \.element.id) { indice, v in
+                                    if indice > 0 { NxAgrupadaDivisor() }
+                                    fila(v)
+                                }
+                            }
                         }
                     }
                 }
@@ -112,7 +123,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 persona: FlotillaRules.quienPide(solicitud),
                 datos: datosDeRevision(solicitud),
                 motivo: solicitud.motivoUso?.nilSiVacio,
-                motivoDeRechazoObligatorio: false,
+                empiezaRechazando: true,
                 enviando: decidiendo,
                 error: errorDecision,
                 onCerrar: { revisando = nil },
@@ -132,6 +143,39 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         return datos
     }
 
+    /// Todos los avisos del mes juntos en un grupo: el punto de color dice cuánto urge cada uno.
+    @ViewBuilder
+    private var porAtender: some View {
+        let avisos = datos?.avisos ?? []
+        if !avisos.isEmpty {
+            NxAgrupada(titulo: "Por atender · \(avisos.count)") {
+                ForEach(Array(avisos.enumerated()), id: \.offset) { indice, aviso in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    HStack(alignment: .center, spacing: 12) {
+                        Circle()
+                            .fill(aviso.tono == "danger" ? NxColors.rojo : (aviso.tono == "warning" ? NxColors.naranja : NxColors.azul))
+                            .frame(width: 10, height: 10)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(aviso.titulo ?? "")
+                                .font(NxV2Type.cuerpoFuerte)
+                                .foregroundStyle(NxColors.fg)
+                            if let texto = aviso.texto, !texto.isEmpty {
+                                Text(texto)
+                                    .font(NxV2Type.secundario)
+                                    .foregroundStyle(NxColors.muted)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, NxSpacing.s + 2)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
     // MARK: Solicitudes por aprobar
 
     /// Solo sale si hay algo que decidir, o si no se pudo saber.
@@ -149,14 +193,14 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // La cuenta va dentro del título, no suelta a la derecha. Toda la fila abre la hoja de revisión.
+            // La cuenta va dentro del título, no suelta a la derecha.
             NxAgrupada(titulo: "Solicitudes por aprobar · \(pendientes.count)") {
                 ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaSolicitudVehiculo(
                         solicitud: solicitud,
                         decidiendo: decidiendo,
-                        onRevisar: {
+                        onRechazar: {
                             errorDecision = nil
                             revisando = solicitud
                         },
@@ -301,44 +345,32 @@ private func nxTonoDeFlotilla(_ tono: FlotillaRules.Tono) -> NxTone {
     }
 }
 
-/// Una solicitud de otra persona, como fila de la lista agrupada: el vehículo, quién lo pide, cuándo y para qué. Capataz
-/// 13-12: «Aprobar» va en la fila (un toque; usar un vehículo no mueve dinero) y «Revisar» abre la hoja para rechazar
-/// con nota. Sin chip «Por aprobar»: el título de la sección ya lo dice.
+/// Una solicitud de otra persona, igual que en Android (`FilaSolicitud`): el vehículo, quién lo pide, cuándo, para qué y con qué
+/// palabras; «Rechazar» (pide el motivo en su hoja) y «Aprobar» en la misma fila.
 private struct FilaSolicitudVehiculo: View {
     let solicitud: SolicitudPorAprobar
     let decidiendo: Bool
-    let onRevisar: () -> Void
+    let onRechazar: () -> Void
     let onAprobar: () -> Void
 
-    /// Ronda 3 (19-12-2026): la fila dice quién, cuándo y para qué actividad (una línea cada una; antes cuatro renglones
-    /// de hasta dos líneas, filas de 6). El motivo de uso completo está en la hoja «Revisar solicitud» (`datosDeRevision`).
     private var detalles: [String] {
         [
             FlotillaRules.quienPide(solicitud),
             FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada),
             solicitud.actividad?.titulo?.nilSiVacio,
+            solicitud.motivoUso?.nilSiVacio.map { "«\($0)»" },
         ].compactMap { $0 }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: onRevisar) {
-                FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles, lineasPorDetalle: 1) { EmptyView() }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            .disabled(decidiendo)
-            .accessibilityLabel("Solicitud de \(FlotillaRules.quienPide(solicitud)): \(FlotillaRules.vehiculoDe(solicitud))")
-            .accessibilityHint("Abre la solicitud para revisarla o rechazarla")
+            FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles, lineasPorDetalle: 1) { EmptyView() }
+                .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
-                Button("Aprobar", action: onAprobar)
-                    .buttonStyle(NxPillButtonStyle(fill: NxColors.brandDeep, foreground: .white))
-                    .disabled(decidiendo)
+                NxSecondaryButton("Rechazar", enabled: !decidiendo, fullWidth: true, tint: NxColors.dangerText, action: onRechazar)
+                    .accessibilityIdentifier("flotilla-rechazar-\(solicitud.id)")
+                NxPrimaryButton("Aprobar", loading: decidiendo, enabled: !decidiendo, action: onAprobar)
                     .accessibilityIdentifier("flotilla-aprobar-\(solicitud.id)")
-                Button("Revisar", action: onRevisar)
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-                    .disabled(decidiendo)
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, 12)

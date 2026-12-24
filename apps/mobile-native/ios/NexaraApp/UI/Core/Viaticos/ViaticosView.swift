@@ -90,6 +90,15 @@ struct ViaticosView: View {
 
     private var enEquipo: Bool { actual == .equipo }
 
+    /// «Tu saldo de viáticos» (7.3), solo en lo propio: lo que tiene para gastar y lo que viene en camino, sin ceros.
+    private var cifrasDeSaldo: [NxCifraCompacta] {
+        guard actual == .mios, !ViaticoSesion.administra, let saldo else { return [] }
+        return SaldoViaticosRules.cifras(saldo).enumerated().map { indice, cifra in
+            NxCifraCompacta(id: cifra.titulo, valor: cifra.monto, etiqueta: cifra.titulo, color: indice == 0 ? NxColors.brandText : nil)
+        }
+        .filter { !NxCifraCompacta.vacia($0.valor) }
+    }
+
     private var enLista: Bool { actual == .equipo || actual == .mios }
 
     private var base: [Viatico] { enEquipo ? delEquipo : mios }
@@ -155,8 +164,12 @@ struct ViaticosView: View {
                         NxSkeletonList(itemCount: 4, itemHeight: 96)
                     }
 
-                    if actual == .mios, !ViaticoSesion.administra, let saldo {
-                        TiraSaldoViaticos(saldo: saldo)
+                    if enLista, !base.isEmpty || !cifrasDeSaldo.isEmpty {
+                        NxEncabezadoDeModulo(
+                            cifras: cifrasDeSaldo,
+                            consulta: base.isEmpty ? nil : $consulta,
+                            placeholder: enEquipo ? "Persona, motivo o monto" : "Motivo, proyecto o monto"
+                        )
                     }
 
                     if actual == .facturar {
@@ -241,7 +254,6 @@ struct ViaticosView: View {
             }
         }
         .nxScreenBackground()
-        .nxBuscar($consulta, prompt: "Buscar por concepto, persona o folio", aplica: enLista && !todos.isEmpty)
         // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
         // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
         .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || actual == .mios)) {
@@ -476,48 +488,3 @@ private struct TarjetaViatico: View {
     }
 }
 
-
-/// «Tu saldo de viáticos» (reestructura 7.3, espejo de la tira web): lo que tiene para gastar en grande y, al lado, lo
-/// que está por recibir y por aprobar, que todavía no se puede gastar.
-struct TiraSaldoViaticos: View {
-    let saldo: SaldoViaticos
-
-    var body: some View {
-        let cifras = SaldoViaticosRules.cifras(saldo)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            Text("Tu saldo de viáticos")
-                .font(NxV2Type.secundarioFuerte)
-                .foregroundStyle(NxColors.muted)
-            HStack(alignment: .top, spacing: NxSpacing.m) {
-                ForEach(Array(cifras.enumerated()), id: \.offset) { indice, cifra in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(cifra.titulo)
-                            .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                        Text(cifra.monto)
-                            .font(.system(size: indice == 0 ? 22 : 16, weight: .bold).monospacedDigit())
-                            .foregroundStyle(indice == 0 ? NxColors.brandText : NxColors.fg)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        if let detalle = cifra.detalle {
-                            Text(detalle)
-                                .font(NxV2Type.secundario)
-                                .foregroundStyle(NxColors.muted)
-                                .lineLimit(1)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-        .padding(NxSpacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .fill(NxColors.card)
-        )
-    }
-}

@@ -95,6 +95,9 @@ class HerramientasRulesTest {
         assertNull(HerramientasRules.fecha("mañana"))
         assertNull(HerramientasRules.fecha("2026-13-45T00:00:00Z"))
         assertEquals("", HerramientasRules.fechaCorta(null))
+        // El año solo sale cuando no es el año en curso.
+        assertEquals("30 sep", HerramientasRules.fechaCorta("2026-09-30", hoy))
+        assertEquals("30 sep 2025", HerramientasRules.fechaCorta("2025-09-30", hoy))
     }
 
     @Test
@@ -335,7 +338,7 @@ class HerramientasRulesTest {
             prestamo(id = 3L, status = "APPROVED", expectedReturnDate = "2026-10-01"),
             prestamo(id = 4L, status = "RETURNED"),
         )
-        assertEquals("2 vencidas · 1 abierta", HerramientasRules.resumenPrestamos(lista, hoy))
+        assertEquals("3 abiertos · 2 vencidos", HerramientasRules.resumenPrestamos(lista, hoy))
         // Sin nada abierto no hay resumen que enseñar: se calla en vez de decir «0».
         assertNull(HerramientasRules.resumenPrestamos(listOf(prestamo(status = "RETURNED")), hoy))
         assertNull(HerramientasRules.resumenPrestamos(emptyList(), hoy))

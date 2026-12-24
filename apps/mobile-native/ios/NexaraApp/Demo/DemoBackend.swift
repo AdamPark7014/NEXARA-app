@@ -289,6 +289,12 @@ extension DemoStore {
                 return DemoReply(status: 200, data: Data("null".utf8))
             }
             return empty()
+        case "crm":
+            let r = routeVentas(method: method, parts: parts, query: query, json: json)
+            return reply(r.payload, status: r.status)
+        case "supervision":
+            let r = routeSupervision(method: method, parts: parts)
+            return reply(r.payload, status: r.status)
         case "ausencias":
             // Vacaciones y permisos (`DemoFixtures+Ausencias`).
             let respuesta = routeAusencias(method: method, parts: parts, query: query)
@@ -345,13 +351,13 @@ extension DemoStore {
             let range = ConsoleHelpersFallback.range(query)
             return reply(fxKpis(desde: range.desde, hasta: range.hasta))
         case "activities":
-            return routeMyActivities(method: method, parts: parts, json: json, now: now, isGet: isGet)
+            return routeMyActivities(method: method, parts: parts, query: query, json: json, now: now, isGet: isGet)
         default:
             return empty()
         }
     }
 
-    private func routeMyActivities(method: String, parts: [String], json: DemoJSON, now: Date, isGet: Bool) -> DemoReply {
+    private func routeMyActivities(method: String, parts: [String], query: [String: String], json: DemoJSON, now: Date, isGet: Bool) -> DemoReply {
         // me/activities
         if parts.count == 2 {
             if isGet { return reply(fxMyActivities()) }
@@ -381,7 +387,7 @@ extension DemoStore {
             return reply(dj(["ok": true, "inicioRealAt": DemoClock.iso(now)]))
         case "trayectos":
             // me/activities/:id/trayectos y …/trayectos/terminar (`DemoFixtures+Trayectos`).
-            let respuesta = routeTrayectos(method: method, parts: parts, activityId: id, json: json, now: now)
+            let respuesta = routeTrayectos(method: method, parts: parts, activityId: id, json: json, now: now, query: query)
             return reply(respuesta.payload, status: respuesta.status)
         case "pausar", "reanudar":
             let respuesta = routeSesionPropia(action: action, activityId: id, json: json, now: now)

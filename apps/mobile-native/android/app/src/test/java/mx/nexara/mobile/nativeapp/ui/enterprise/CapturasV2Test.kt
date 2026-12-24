@@ -380,7 +380,7 @@ class CapturasV2Test {
     private fun HojaIa(estado: AsistenteUiState, contenido: @Composable () -> Unit) {
         HojaDeCaptura(
             titulo = "Asignar con IA",
-            subtitulo = if (estado.fase == FaseAsistente.PROPUESTAS) "Revisa y corrige lo que haga falta" else "Dilo o escríbelo",
+            subtitulo = if (estado.fase == FaseAsistente.PROPUESTAS) "Revisa y corrige lo que haga falta" else null,
             etiquetaAccion = if (estado.fase == FaseAsistente.PROPUESTAS && estado.propuestas.size == 1) "Asignar" else null,
             fondo = { Column(Modifier.fillMaxSize()) { InicioDirectorSinBarra() } },
         ) { contenido() }
@@ -399,11 +399,11 @@ class CapturasV2Test {
 
     @Test fun iaReposoClaro() = capturar("2-asignar-ia-entrada", false) {
         val e = AsistenteUiState(fase = FaseAsistente.REPOSO, texto = "Asigna a Diego revisar las cámaras de Santa Elena mañana a las 9")
-        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
+        HojaIa(e) { Entrada(e, control) }
     }
     @Test fun iaReposoOscuro() = capturar("2-asignar-ia-entrada", true) {
         val e = AsistenteUiState(fase = FaseAsistente.REPOSO)
-        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
+        HojaIa(e) { Entrada(e, control) }
     }
     @Test fun iaGrabandoClaro() = capturar("2-asignar-ia-grabando", false) {
         val e = AsistenteUiState(fase = FaseAsistente.GRABANDO, msGrabados = 7_400, ondas = List(AsistenteIaRules.BARRAS_ONDA) { (0.12f + 0.78f * kotlin.math.abs(kotlin.math.sin(it * 0.9f + 1f)) * (0.55f + 0.45f * kotlin.math.cos(it * 0.31f))).coerceIn(0.08f, 1f) })
@@ -415,7 +415,7 @@ class CapturasV2Test {
     }
     @Test fun iaPensandoClaro() = capturar("2-asignar-ia-pensando", false) {
         val e = AsistenteUiState(fase = FaseAsistente.PENSANDO, texto = "Asigna a Diego revisar las cámaras de Santa Elena mañana a las 9")
-        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
+        HojaIa(e) { Entrada(e, control) }
     }
     @Test fun iaPropuestaClaro() = capturar("2-asignar-ia-propuesta", false) {
         val e = propuestasDeEjemplo()
@@ -436,7 +436,7 @@ class CapturasV2Test {
             falla = AsistenteIaRules.Falla.SIN_MICROFONO,
             mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_MICROFONO),
         )
-        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
+        HojaIa(e) { Entrada(e, control) }
     }
     @Test fun iaSinConexionClaro() = capturar("2-asignar-ia-sin-conexion", false) {
         val e = AsistenteUiState(
@@ -445,7 +445,7 @@ class CapturasV2Test {
             falla = AsistenteIaRules.Falla.SIN_CONEXION,
             mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_CONEXION),
         )
-        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
+        HojaIa(e) { Entrada(e, control) }
     }
 
     // ── 3 · Chat ────────────────────────────────────────────────────────────
@@ -1304,7 +1304,7 @@ class CapturasV2Test {
             etiquetaCancelar = "Cancelar",
             fondo = { Column(Modifier.fillMaxSize()) { TrasladosDeCaptura() } },
         ) {
-            LigarContenido(o, estado, onEstado = {}, falta = null, error = null)
+            LigarContenido(o, estado, onEstado = {}, error = null)
         }
     }
 

@@ -3,10 +3,6 @@
 import Corregir from "@/components/correcciones/Corregir";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
-import HandymanOutlined from "@mui/icons-material/HandymanOutlined";
-import HourglassBottomOutlined from "@mui/icons-material/HourglassBottomOutlined";
-import PersonOutlineOutlined from "@mui/icons-material/PersonOutlineOutlined";
-import ReportProblemOutlined from "@mui/icons-material/ReportProblemOutlined";
 import FileDownloadOutlined from "@mui/icons-material/FileDownloadOutlined";
 import { getSocketBaseUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -32,18 +28,18 @@ import {
   DataTable,
   FilterChip,
   FilterChips,
+  LinkButton,
   ListFooter,
   ModuleToolbar,
-  PersonCell,
   SearchInput,
   SkeletonRows,
-  Stat,
-  StatRow,
   StatusBadge,
   type Column,
 } from "./base";
 import { tonoDeVariante } from "./almacen/PiezasAlmacen";
+import { Persona } from "./cotizaciones/persona";
 import { useUser } from "./UserContext";
+import { contar } from "@/lib/plural";
 import ToolLoanTimeline from "./ToolLoanTimeline";
 import { DialogoDevolucion, DialogoEntrega, VisorEvidencia, faltaEvidencia } from "./herramientas/EvidenciaPrestamo";
 import { toast } from "./Toast";
@@ -70,12 +66,16 @@ function fmtDate(value: string | null) {
 
 type ToolRequestsTableProps = {
   highlightId?: string | null;
+  /** Aprobar, entregar y recibir. Sin él, la lista se consulta sin botones. */
+  puedeDecidir: boolean;
+  onCambio?: () => void;
 };
 
-const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = null }) => {
+const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = null, puedeDecidir, onCambio }) => {
   const { user } = useUser();
   const token = user?.token ?? "";
-  const canManage = hasPermission(user, PERMISSIONS.TOOLS_MANAGE);
+  // Las multas las abre quien gestiona personal: al encargado de herramientas la API se las niega.
+  const veMultas = puedeDecidir && hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE);
 
   const [items, setItems] = useState<ToolRequestRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +83,8 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [searchQ, setSearchQ] = useState("");
-  const [filterStatus, setFilterStatus] = useState("");
+  // Se abre en lo que anda fuera; un aviso trae su solicitud, que puede estar en cualquier estado.
+  const [filterStatus, setFilterStatus] = useState(highlightId ? "" : "IN_USE");
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -115,12 +116,13 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
   }, [token, load]);
 
   const runAction = async (id: number, action: () => Promise<unknown>) => {
-    if (!canManage) return;
+    if (!puedeDecidir) return;
     setBusyId(id);
     setActionError(null);
     try {
       await action();
       await load();
+      onCambio?.();
     } catch (err) {
       setActionError(formatApiError(err, "No se pudo completar la acción"));
     } finally {
@@ -149,6 +151,7 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
   const alTerminar = (mensaje: string) => {
     toast.success(mensaje);
     void load();
+    onCambio?.();
   };
 
   /** Lo que queda tras la búsqueda: sobre esto cuentan los chips de estado. */
@@ -176,39 +179,24 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
   }, [buscadas, filterStatus, highlightId]);
 
   const ahora = new Date();
-  const counts = {
-    total: items.length,
-    pending: items.filter((t) => t.status === "PENDING").length,
-    inUse: items.filter((t) => t.status === "IN_USE").length,
-    overdue: items.filter((t) => t.status === "IN_USE" && diaPactadoVencido(t.expectedReturnDate, ahora)).length,
-  };
   const alternarEstado = (valor: string) => setFilterStatus((f) => (f === valor ? "" : valor));
 
   const columns: Column<ToolRequestRow>[] = [
     {
-      key: "user",
-      label: "Usuario",
-      render: (r) => <PersonCell name={r.requestedByName} subtitle={r.requestedByEmail || undefined} size={28} />,
-      width: 200,
-    },
-    {
       key: "tool",
-      label: "Herramienta",
-      width: 240,
+      label: "Herramienta y quién la pidió",
       render: (r) => (
-        <span className={`${s.doble} ${s.herramienta}`}>
-          <span className={s.fuerte}>{r.toolName}</span>
-          <span className={s.tenue}>
-            {r.model} / {r.serialNumber.slice(0, 20)}
-          </span>
-          {/* Para qué se pidió (proyecto, servicio u operativo): quien aprueba lo ve antes de decidir. */}
-          {r.propositoLabel ? (
-            <span className={s.tenue} title={r.propositoLabel}>
-              {r.propositoLabel.length > 48 ? `${r.propositoLabel.slice(0, 48)}…` : r.propositoLabel}
+        <span className={s.conFoto}>
+          <Persona nombre={r.requestedByName} avatarUrl={r.requestedByAvatarUrl} tam={36} />
+          <span className={s.doble}>
+            <span className={s.fuerte}>
+              {r.toolName} {r.model}
             </span>
-          ) : null}
-          <span className={s.tenue} title={r.reason}>
-            {r.reason.length > 48 ? `${r.reason.slice(0, 48)}…` : r.reason}
+            <span className={s.tenue}>
+              {r.requestedByName} · serie {r.serialNumber}
+            </span>
+            {/* Para qué se pidió (proyecto, servicio u operativo): quien aprueba lo ve antes de decidir. */}
+            <span className={s.tenue}>{[r.propositoLabel, r.reason].filter(Boolean).join(" · ")}</span>
           </span>
         </span>
       ),
@@ -218,11 +206,20 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
       label: "Estado y avance",
       render: (r) => {
         const vencida = r.status === "IN_USE" && diaPactadoVencido(r.expectedReturnDate, ahora);
+        const falta = faltaEvidencia(r);
+        const fotos = r.deliveryPhotos.length + r.returnPhotos.length;
         return (
           <div className={s.estado}>
             <span className={s.insignias}>
-              <StatusBadge label={toolRequestStatusLabel(r.status)} tone={tonoDeVariante(toolRequestStatusVariant(r.status))} size="sm" dot />
-              {vencida ? <StatusBadge label="Vencida" tone="danger" size="sm" /> : null}
+              <StatusBadge
+                label={vencida ? "No ha vuelto" : toolRequestStatusLabel(r.status)}
+                tone={vencida ? "danger" : tonoDeVariante(toolRequestStatusVariant(r.status))}
+                size="sm"
+                dot
+              />
+              {falta.entrega ? <StatusBadge label="Salió sin foto" tone="warning" size="sm" /> : null}
+              {falta.devolucion ? <StatusBadge label="Volvió sin foto" tone="warning" size="sm" /> : null}
+              {falta.hay ? <LinkButton onClick={() => setViendo(r)}>Ver {contar(fotos, "foto")}</LinkButton> : null}
             </span>
             <ToolLoanTimeline
               status={r.status}
@@ -237,32 +234,11 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
           </div>
         );
       },
-      width: 220,
-    },
-    {
-      key: "evidencia",
-      label: "Evidencia",
-      render: (r) => {
-        const falta = faltaEvidencia(r);
-        const fotos = r.deliveryPhotos.length + r.returnPhotos.length;
-        if (!falta.hay && !falta.entrega && !falta.devolucion) return <span className={s.tenue}>—</span>;
-        return (
-          <span className={s.insignias}>
-            {falta.hay ? (
-              <Button size="sm" variant="ghost" onClick={() => setViendo(r)}>
-                Ver {fotos} {fotos === 1 ? "foto" : "fotos"}
-              </Button>
-            ) : null}
-            {falta.entrega ? <StatusBadge label="Salió sin foto" tone="warning" size="sm" /> : null}
-            {falta.devolucion ? <StatusBadge label="Volvió sin foto" tone="warning" size="sm" /> : null}
-          </span>
-        );
-      },
-      width: 170,
+      width: 240,
     },
     {
       key: "expectedReturnDate",
-      label: "Devolución",
+      label: "Se devuelve",
       // Cuándo vuelve es lo que se busca; cuándo se pidió va debajo, y quién aprobó, junto al estado.
       render: (r) => (
         <span className={s.doble}>
@@ -270,15 +246,19 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
           <span className={`${s.tenue} ${s.sinCorte}`}>Pedida el {fmtDate(r.requestDate)}</span>
         </span>
       ),
-      width: 150,
+      width: 140,
     },
   ];
+
+  const esMia = (r: ToolRequestRow) => Boolean(user?.email) && r.requestedByEmail.toLowerCase() === String(user?.email).toLowerCase();
 
   const acciones = (r: ToolRequestRow) => {
     const busy = busyId === r.id;
     return (
       <>
-        {r.status === "PENDING" && (
+        {/* Nadie se aprueba lo suyo: la API lo niega y el botón solo daría error. */}
+        {r.status === "PENDING" && esMia(r) ? <span className={s.tenue}>La aprueba dirección</span> : null}
+        {r.status === "PENDING" && !esMia(r) && (
           <>
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => rechazar(r)}>
               Rechazar
@@ -295,7 +275,7 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
         )}
         {r.status === "IN_USE" && (
           <Button size="sm" variant="tonal" loading={busy} onClick={() => recibir(r)}>
-            Devolución
+            Recibir
           </Button>
         )}
         {r.status === "IN_USE" || r.status === "RETURNED" || r.status === "REJECTED" ? (
@@ -305,85 +285,10 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
     );
   };
 
-  const pendingQueue = useMemo(
-    () => items.filter((t) => t.status === "PENDING"),
-    [items],
-  );
-
   return (
     <div className={s.pila}>
-      {!loading || items.length > 0 ? (
-        <StatRow ariaLabel="Resumen de solicitudes" cols={4}>
-          <Stat label="Total" value={counts.total} icon={<HandymanOutlined />} iconTone="neutral" onClick={() => setFilterStatus("")} pressed={filterStatus === ""} />
-          <Stat
-            label="Pendientes"
-            value={counts.pending}
-            hint="esperan aprobación"
-            tone={counts.pending > 0 ? "warning" : "default"}
-            icon={<HourglassBottomOutlined />}
-            iconTone={counts.pending > 0 ? "warning" : "neutral"}
-            onClick={() => alternarEstado("PENDING")}
-            pressed={filterStatus === "PENDING"}
-          />
-          <Stat
-            label="En uso"
-            value={counts.inUse}
-            hint="fuera del almacén"
-            tone="brand"
-            icon={<PersonOutlineOutlined />}
-            onClick={() => alternarEstado("IN_USE")}
-            pressed={filterStatus === "IN_USE"}
-          />
-          <Stat
-            label="Vencidas"
-            value={counts.overdue}
-            hint="pasaron su fecha de devolución"
-            tone={counts.overdue > 0 ? "danger" : "success"}
-            icon={<ReportProblemOutlined />}
-            iconTone={counts.overdue > 0 ? "danger" : "success"}
-            semaforo={counts.overdue > 0 ? "rojo" : "verde"}
-          />
-        </StatRow>
-      ) : null}
-
-      {canManage && pendingQueue.length > 0 && (
-        <Card aria-label="Cola de aprobación">
-          <CardHead title={`Cola de aprobación (${pendingQueue.length})`} subtitle="Lo que espera tu visto bueno para poder entregarse." />
-          <ul className={s.cola}>
-            {pendingQueue.map((r) => (
-              <li key={r.id} className={s.colaFila}>
-                <div className={s.colaTexto}>
-                  <span className={s.fuerte}>{r.toolName}</span>
-                  <PersonCell name={r.requestedByName} subtitle={`${r.model} / ${r.serialNumber}`} size={28} />
-                  <ToolLoanTimeline
-                    status={r.status}
-                    requestDate={r.requestDate}
-                    approvalDate={r.approvalDate}
-                    pickedUpAt={r.pickedUpAt}
-                    deliveryDate={r.deliveryDate}
-                    returnDate={r.returnDate}
-                  />
-                </div>
-                <div className={s.colaAcciones}>
-                  <Button variant="ghost" disabled={busyId === r.id} onClick={() => rechazar(r)}>
-                    Rechazar
-                  </Button>
-                  <Button
-                    variant="tonal"
-                    loading={busyId === r.id}
-                    onClick={() => runAction(r.id, () => approveToolRequest(token, r.id))}
-                  >
-                    Aprobar
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <Card aria-label="Solicitudes de herramientas">
-        <CardHead title="Solicitudes de herramientas" subtitle="Quién pidió qué, en qué va cada préstamo y cuándo vuelve." />
+      <Card aria-label="Préstamos de herramientas">
+        <CardHead title="Préstamos" subtitle="Quién pidió qué, para qué, en qué va y cuándo vuelve." />
         {(error || actionError) && (
           <div className={s.avisos}>
             {error && (
@@ -404,7 +309,7 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
             <SearchInput
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="Buscar herramienta, usuario, serie…"
+              placeholder="Herramienta, persona o serie"
               aria-label="Buscar solicitudes"
             />
           }
@@ -480,12 +385,11 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
             rows={visibleItems}
             rowKey={(r) => r.id}
             flush
-            ariaLabel="Solicitudes de herramientas"
-            rowActions={canManage ? acciones : undefined}
+            ariaLabel="Préstamos de herramientas"
+            rowActions={puedeDecidir ? acciones : undefined}
             rowActionsLabel="Acciones"
-            rowActionsAlwaysVisible
-            emptyTitle="Sin solicitudes"
-            emptyDescription="No hay solicitudes con los filtros actuales"
+            emptyTitle="Sin préstamos"
+            emptyDescription={filterStatus === "IN_USE" && !searchQ ? "Ninguna herramienta anda fuera." : "Ninguno con esos filtros."}
             emptyAction={
               searchQ || filterStatus ? (
                 <Button
@@ -496,16 +400,16 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
                     setFilterStatus("");
                   }}
                 >
-                  Quitar filtros
+                  Ver todos
                 </Button>
               ) : undefined
             }
           />
         )}
-        {!loading && visibleItems.length > 0 ? <ListFooter total={visibleItems.length} unit="solicitudes" /> : null}
+        {!loading && visibleItems.length > 0 ? <ListFooter total={visibleItems.length} unit={visibleItems.length === 1 ? "préstamo" : "préstamos"} /> : null}
       </Card>
 
-      <FinesTable tipo="herramienta" showUser={true} />
+      {veMultas ? <FinesTable tipo="herramienta" /> : null}
       <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
       <DialogoEntrega
         token={token}

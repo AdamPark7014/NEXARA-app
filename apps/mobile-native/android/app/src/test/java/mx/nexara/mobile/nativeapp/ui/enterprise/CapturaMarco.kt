@@ -55,7 +55,7 @@ internal fun HojaDeCaptura(
     titulo: String,
     subtitulo: String?,
     etiquetaAccion: String? = null,
-    etiquetaCancelar: String? = null,
+    etiquetaCancelar: String? = if (etiquetaAccion != null) "Cancelar" else "Cerrar",
     /** La segunda decisión bajo la primaria («Rechazar»), como en la hoja real. */
     etiquetaDestructiva: String? = null,
     /** La pantalla de la que sale la hoja (se ve atenuada detrás, como en el teléfono): sin ella la hoja flota sobre gris plano y se pierde el contexto. */

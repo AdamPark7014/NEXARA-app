@@ -62,12 +62,9 @@ class ContactoRulesTest {
     }
 
     @Test
-    fun llegarYLlamarSoloDejaEsasDos() {
-        val a = ContactoRules.llegarYLlamar("2221234567", "Reforma 222")
-        assertEquals(listOf(ContactoRules.Tipo.LLAMAR, ContactoRules.Tipo.MAPA), a.map { it.tipo })
-        assertEquals("Cómo llegar", ContactoRules.etiqueta(a[1], comoLlegar = true))
-        assertEquals("Mapa", ContactoRules.etiqueta(a[1]))
-        assertEquals("Llamar", ContactoRules.etiqueta(a[0], comoLlegar = true))
+    fun lasPalabrasSonLasDeIos() {
+        val a = ContactoRules.acciones("2221234567", "ana@cliente.test", "Reforma 222")
+        assertEquals(listOf("Llamar", "WhatsApp", "Correo", "Cómo llegar"), a.map { it.tipo.etiqueta })
     }
 
     @Test

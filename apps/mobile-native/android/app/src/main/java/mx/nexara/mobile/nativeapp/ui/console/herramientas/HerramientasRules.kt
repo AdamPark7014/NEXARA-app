@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Las cuentas de Herramientas, sin una sola línea de Android: así se prueban en
@@ -56,7 +57,6 @@ object HerramientasRules {
 
     /** Las pestañas de la pantalla. La primera de [vistas] es la que se abre. */
     enum class Vista(val etiqueta: String) {
-        POR_APROBAR("Por aprobar"),
         EMPRESA("Préstamos"),
         INVENTARIO("Inventario"),
         KIT("Mi kit"),
@@ -65,7 +65,8 @@ object HerramientasRules {
 
     fun vistas(perfil: Perfil): List<Vista> = when (perfil) {
         Perfil.DIRECCION -> listOf(Vista.EMPRESA, Vista.INVENTARIO)
-        Perfil.ADMINISTRA -> listOf(Vista.POR_APROBAR, Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS)
+        // «Por aprobar» no es una pestaña: vive arriba de «Préstamos», como en iPhone.
+        Perfil.ADMINISTRA -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS)
         Perfil.PERSONAL -> listOf(Vista.KIT, Vista.PRESTAMOS)
     }
 
@@ -80,7 +81,7 @@ object HerramientasRules {
 
     fun botonPrincipal(perfil: Perfil, vista: Vista): BotonPrincipal? = when {
         perfil == Perfil.ADMINISTRA && vista == Vista.INVENTARIO -> BotonPrincipal.NUEVA_HERRAMIENTA
-        perfil != Perfil.DIRECCION && (vista == Vista.KIT || vista == Vista.PRESTAMOS) -> BotonPrincipal.PEDIR_PRESTAMO
+        perfil == Perfil.PERSONAL || (perfil == Perfil.ADMINISTRA && vista == Vista.PRESTAMOS) -> BotonPrincipal.PEDIR_PRESTAMO
         else -> null
     }
 
@@ -143,8 +144,7 @@ object HerramientasRules {
 
     /** El estado visto desde fuera: «La traes tú» solo es cierto para quien la trae. */
     fun etiquetaEstadoEmpresa(status: String?): String = when (clave(status)) {
-        "APPROVED" -> "Por entregar"
-        "IN_USE" -> "Prestada"
+        "IN_USE" -> "En uso"
         else -> etiquetaEstado(status)
     }
 
@@ -160,8 +160,8 @@ object HerramientasRules {
 
     // ── Fechas ───────────────────────────────────────────────────────────────
 
-    private val FORMATO_CORTO: DateTimeFormatter =
-        mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.patron("d MMM yyyy")
+    private val FORMATO_CORTO: DateTimeFormatter = NxFormat.patron("d MMM")
+    private val FORMATO_CON_ANIO: DateTimeFormatter = NxFormat.patron("d MMM yyyy")
 
     /**
      * Texto ISO del API → el día que le toca en México.
@@ -182,10 +182,11 @@ object HerramientasRules {
         return runCatching { Instant.parse(texto) }.getOrNull()
     }
 
-    /** «30 sep 2026», o vacío si no hay fecha: nunca un «null» en pantalla. */
-    fun fechaCorta(iso: String?): String = fecha(iso)?.format(FORMATO_CORTO).orEmpty()
+    /** «30 sep», o vacío si no hay fecha: nunca un «null» en pantalla. El año solo sale cuando no es el año en curso, como en iPhone. */
+    fun fechaCorta(iso: String?, hoy: LocalDate = NxReloj.hoy()): String = fecha(iso)?.let { fechaCorta(it, hoy) }.orEmpty()
 
-    fun fechaCorta(dia: LocalDate): String = dia.format(FORMATO_CORTO)
+    fun fechaCorta(dia: LocalDate, hoy: LocalDate = NxReloj.hoy()): String =
+        dia.format(if (dia.year == hoy.year) FORMATO_CORTO else FORMATO_CON_ANIO)
 
     /** Días que faltan para [iso]. Negativo = ya venció. `null` = no hay fecha. */
     fun diasPara(iso: String?, hoy: LocalDate): Long? {
@@ -350,17 +351,24 @@ object HerramientasRules {
 
     // ── Resúmenes ────────────────────────────────────────────────────────────
 
-    /** «2 vencidas · 3 abiertas», o `null` cuando no hay nada abierto que contar. */
+    /**
+     * «5 abiertos · 1 vencido», o `null` cuando no hay nada abierto que contar. Es LA cuenta de préstamos de la pantalla: sale de la
+     * misma lista que el filtro «Abiertos».
+     */
     fun resumenPrestamos(prestamos: List<PrestamoHerramientaDto>, hoy: LocalDate): String? {
         val abiertos = prestamos.filter { estaAbierto(it) }
         if (abiertos.isEmpty()) return null
         val vencidos = abiertos.count { estaVencido(it, hoy) }
-        val partes = mutableListOf<String>()
-        if (vencidos > 0) partes += if (vencidos == 1) "1 vencida" else "$vencidos vencidas"
-        val resto = abiertos.size - vencidos
-        if (resto > 0) partes += if (resto == 1) "1 abierta" else "$resto abiertas"
+        val partes = mutableListOf(if (abiertos.size == 1) "1 abierto" else "${abiertos.size} abiertos")
+        if (vencidos > 0) partes += if (vencidos == 1) "1 vencido" else "$vencidos vencidos"
         return partes.joinToString(" · ")
     }
+
+    /** «2 préstamos y 1 prórroga»: de qué se compone lo «Por aprobar». */
+    fun composicionPorAprobar(prestamos: Int, prorrogas: Int): String = listOfNotNull(
+        if (prestamos > 0) (if (prestamos == 1) "1 préstamo" else "$prestamos préstamos") else null,
+        if (prorrogas > 0) (if (prorrogas == 1) "1 prórroga" else "$prorrogas prórrogas") else null,
+    ).joinToString(" y ")
 
     /** Lo que el kit reclama: daños sin cerrar y revisiones pasadas de fecha. */
     fun resumenKit(kit: List<KitAsignacionDto>, hoy: LocalDate): String? {
@@ -403,10 +411,11 @@ object HerramientasRules {
 
     // ── Toda la empresa ──────────────────────────────────────────────────────
 
-    /** Qué préstamos de la empresa se enseñan. Los dos son de lo que sigue abierto. */
+    /** Qué préstamos de la empresa se enseñan. */
     enum class FiltroEmpresa(val etiqueta: String) {
         ABIERTOS("Abiertos"),
         VENCIDOS("Vencidos"),
+        HISTORIAL("Historial"),
     }
 
     fun filtrarEmpresa(
@@ -416,15 +425,16 @@ object HerramientasRules {
     ): List<PrestamoHerramientaDto> = when (filtro) {
         FiltroEmpresa.ABIERTOS -> prestamos.filter { estaAbierto(it) }
         FiltroEmpresa.VENCIDOS -> prestamos.filter { estaVencido(it, hoy) }
+        FiltroEmpresa.HISTORIAL -> prestamos
     }
 
     /** Lo que espera a Iván, de lo más viejo a lo más nuevo: lo primero que entró es lo que más espera. */
     fun porAprobar(prestamos: List<PrestamoHerramientaDto>): List<PrestamoHerramientaDto> =
         prestamos.filter { clave(it.status) == "PENDING" }.sortedBy { it.requestDate.orEmpty() }
 
-    /** Lo que ya se aprobó o se entregó: la pestaña «Préstamos» de Iván. */
-    fun porOperar(prestamos: List<PrestamoHerramientaDto>): List<PrestamoHerramientaDto> =
-        prestamos.filter { clave(it.status) in setOf("APPROVED", "IN_USE") }
+    /** Sin los que esperan aprobación: quien administra los ve arriba, en «Por aprobar». */
+    fun sinPorAprobar(prestamos: List<PrestamoHerramientaDto>): List<PrestamoHerramientaDto> =
+        prestamos.filter { clave(it.status) != "PENDING" }
 
     fun personaDe(prestamo: PrestamoHerramientaDto): String =
         prestamo.usuario?.nombre?.trim()?.ifEmpty { null } ?: "Sin persona registrada"
@@ -455,6 +465,20 @@ object HerramientasRules {
     /** Solo se pide teclear el código a quien lo tiene: uno viejo sin código se entrega sin más. */
     fun pideCodigo(prestamo: PrestamoHerramientaDto): Boolean = !prestamo.pickupCode.isNullOrBlank()
 
+    /** Los renglones que ayudan a decidir un préstamo por aprobar. */
+    fun datosDeRevision(prestamo: PrestamoHerramientaDto): List<String> = listOfNotNull(
+        renglonesPrestamo(prestamo).takeIf { it.isNotEmpty() }?.joinToString(" · "),
+        fechaCorta(prestamo.expectedReturnDate).takeIf { it.isNotEmpty() }?.let { "La regresaría el $it" },
+    )
+
+    /** De cuándo a cuándo se corre la fecha de una prórroga. */
+    fun datosDeRevision(renovacion: RenovacionPendienteDto): List<String> {
+        val antes = fechaCorta(renovacion.previousReturnDate ?: renovacion.toolRequest?.expectedReturnDate)
+        val despues = fechaCorta(renovacion.newReturnDate)
+        if (despues.isEmpty()) return emptyList()
+        return listOf(if (antes.isEmpty()) "Pide hasta el $despues" else "Del $antes al $despues")
+    }
+
     fun nombreRenovacion(renovacion: RenovacionPendienteDto): String =
         renovacion.toolRequest?.let { tituloPrestamo(it) } ?: "Herramienta sin nombre"
 
@@ -475,33 +499,38 @@ object HerramientasRules {
 
     /**
      * `GET inventory` no dice quién trae cada pieza: se cruza con los préstamos abiertos y los kits.
-     * Si la pieza dice estar asignada y no aparece en ninguna de las dos, se dice así, sin inventar nombre.
+     * `null` = ninguna de las dos la tiene a nombre de alguien: basta con su chip.
      */
     fun quienLaTrae(
         pieza: KitPiezaDto,
         prestamos: List<PrestamoHerramientaDto>,
         kits: List<KitAsignacionDto>,
-    ): String {
+    ): String? {
         val id = pieza.id
         if (id != null) {
             prestamos.firstOrNull { it.inventoryItemId == id && clave(it.status) == "IN_USE" }?.let {
                 return "La trae ${personaDe(it)}"
             }
             prestamos.firstOrNull { it.inventoryItemId == id && clave(it.status) == "APPROVED" }?.let {
-                return "Por entregar a ${personaDe(it)}"
+                return "Reservada para ${personaDe(it)}"
             }
             kitActivo(kits).firstOrNull { it.inventoryItemId == id }?.user?.nombre?.trim()?.ifEmpty { null }?.let {
                 return "En el kit de $it"
             }
         }
-        return when (clave(pieza.status)) {
-            "AVAILABLE" -> "En almacén"
-            "ASSIGNED" -> "Asignada; falta saber a quién"
-            "IN_REPAIR" -> "En reparación"
-            "RETIRED" -> "Dada de baja"
-            else -> "Sin estado"
-        }
+        return null
     }
+
+    /** El chip de una pieza del inventario: en qué anda, sin repetir el nombre de quien la trae. */
+    fun chipDePieza(pieza: KitPiezaDto, quien: String?): Pair<String, Tono> = when {
+        clave(pieza.status) == "ASSIGNED" -> (if (quien?.startsWith("En el kit") == true) "En kit" else "En préstamo") to Tono.MARCA
+        // Libre en el inventario pero ya prometida a alguien (préstamo aprobado, todavía sin recoger).
+        clave(pieza.status) == "AVAILABLE" && quien?.startsWith("Reservada") == true -> "Reservada" to Tono.INFO
+        else -> etiquetaEstadoPieza(pieza.status) to tonoEstadoPieza(pieza.status)
+    }
+
+    /** En «Mi kit» todo está asignado: solo se dice el estado cuando es otro (en reparación, dada de baja…). */
+    fun estadoPiezaMerecePalabra(status: String?): Boolean = clave(status) != "ASSIGNED"
 
     // ── Formularios ──────────────────────────────────────────────────────────
 
@@ -565,31 +594,32 @@ object HerramientasRules {
     const val AYUDA_BUSQUEDA = "Escribe el nombre, el modelo o la serie."
 
     fun vacioInventario(perfil: Perfil): Vacio = Vacio(
-        titulo = "Todavía no hay herramientas dadas de alta",
+        titulo = "Todavía no hay herramientas",
         texto = when (perfil) {
-            Perfil.ADMINISTRA -> "Da de alta la primera con su nombre, modelo, serie y dos fotos."
-            else -> "Las da de alta quien opera el almacén. En cuanto haya, aquí ves cuáles son y quién las trae."
+            Perfil.ADMINISTRA -> "Da de alta la primera con el botón «+»: nombre, modelo, serie y dos fotos."
+            else -> "Almacén las da de alta. En cuanto estén, aquí ves cada pieza y quién la trae."
         },
     )
 
     fun vacioPrestamosEmpresa(perfil: Perfil, filtro: FiltroEmpresa, total: Int): Vacio = when {
-        filtro == FiltroEmpresa.VENCIDOS && total > 0 ->
-            Vacio("Ningún préstamo vencido", "Todo lo prestado sigue dentro de su fecha.")
-        perfil == Perfil.ADMINISTRA ->
-            Vacio("Nada por entregar ni por recibir", "Cuando apruebes un préstamo aparece aquí para entregarlo.")
-        else ->
-            Vacio("Sin préstamos abiertos", "Cuando alguien pida una herramienta y la aprueben, aquí la ves.")
+        total == 0 -> Vacio(
+            "Todavía no hay préstamos",
+            if (perfil == Perfil.ADMINISTRA) {
+                "Cuando alguien pida una herramienta te llega aquí, en «Por aprobar». Aprobada, aquí la entregas y la recibes."
+            } else {
+                "Cuando alguien del equipo pida una herramienta y se la aprueben, aquí ves quién la trae y para cuándo."
+            },
+        )
+        else -> Vacio(
+            "Nada en «${filtro.etiqueta.lowercase(Locale.ROOT)}»",
+            if (filtro == FiltroEmpresa.VENCIDOS) "Ningún préstamo está pasado de fecha. Al día." else "Ahora mismo nadie trae una herramienta prestada.",
+        )
     }
-
-    val VACIO_POR_APROBAR = Vacio(
-        "Nada por aprobar",
-        "Cuando alguien pida una herramienta o más plazo, aparece aquí.",
-    )
 
     val VACIO_MIS_PRESTAMOS = Vacio(
         "Todavía no pides herramienta prestada",
-        "Toca «Pedir préstamo», busca la herramienta y di cuándo la regresas. " +
-            "Aquí sale su fecha y su código para recogerla.",
+        "Pide una, busca la herramienta y di hasta cuándo la ocupas. " +
+            "Aquí verás si te la aprueban, su fecha de devolución y su código para recogerla.",
     )
 
     /** Lo que esta pantalla no hace, dicho al pie sin mandar a nadie al navegador. */

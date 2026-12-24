@@ -1614,7 +1614,7 @@ export class WarehouseService {
     if (filters?.warehouseId) where.warehouseId = filters.warehouseId;
     if (filters?.status) where.status = filters.status;
     if (filters?.companyId != null) where.companyId = filters.companyId;
-    return this.prisma.cycleCount.findMany({
+    const conteos = await this.prisma.cycleCount.findMany({
       where,
       include: {
         warehouse: { select: { id: true, name: true, code: true } },
@@ -1622,6 +1622,16 @@ export class WarehouseService {
       },
       orderBy: { scheduledFor: 'desc' },
     });
+    if (!conteos.length) return [];
+
+    // El avance («2 de 3 contados») va en la lista; los renglones solo en el detalle.
+    const yaContados = await this.prisma.cycleCountItem.groupBy({
+      by: ['cycleCountId'],
+      where: { cycleCountId: { in: conteos.map((c) => c.id) }, countedQty: { not: null } },
+      _count: { _all: true },
+    });
+    const porConteo = new Map(yaContados.map((g) => [g.cycleCountId, g._count._all]));
+    return conteos.map((c) => ({ ...c, contados: porConteo.get(c.id) ?? 0 }));
   }
 
   async getCycleCount(id: number, companyId?: number | null) {

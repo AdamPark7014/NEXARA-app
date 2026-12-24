@@ -4,12 +4,10 @@ import SwiftUI
 //
 // Adam calificó la app en 2/10: «los módulos se ven excesivamente equis». La receta de una pantalla de módulo:
 //  1. Título GRANDE nativo con la tinta del módulo (`nxBrandNavBar(…, modulo:)`), igual que las pestañas.
-//  2. Búsqueda del sistema (`nxBuscar`): vive bajo el título y se esconde hasta que se jala la lista; ya no es una caja
-//     de 44 pt que empuja la primera fila bajo el pliegue.
-//  3. UNA sola fila de filtros (pestañas subrayadas o chips) fija bajo la barra (`nxEncabezadoFijo`), no dentro del scroll
-//     ni apilada con otra.
-//  4. Cifras solo si no son cero, en UNA línea de texto (`NxCifrasEnLinea`), no cuatro cajas.
-//  5. La primera fila de la lista a la vista en un iPhone chico.
+//  2. Cifras, filtros y búsqueda en un solo encabezado (`NxEncabezadoDeModulo`), el mismo que Android (24-12-2026): cifras
+//     sin ceros, una fila de chips con la lupa al final y el campo solo cuando se abre.
+//  3. Las pestañas de un módulo con varias vistas van fijas bajo la barra (`nxEncabezadoFijo`).
+//  4. La primera fila de la lista a la vista en un iPhone chico.
 // Aplicada a Viáticos, Gastos, Proyectos y Herramientas (Ola 1), a Cotizaciones, Vehículos, Nómina y Desempeño (Ola 2) y a
 // Almacén y Aprobaciones (Ronda 3).
 
@@ -36,70 +34,159 @@ enum NxModuloCompacto {
     static func usaTituloGrande(_ clave: String) -> Bool { conTituloGrande.contains(clave) }
 }
 
-/// Una cifra de la línea de resumen. Las que valen cero NO se arman: quien llama solo agrega las que importan.
-struct NxCifraEnLinea: Identifiable {
+/// Una cifra de la franja de arriba («$297,134.00» y debajo «Por cerrar · MXN»). `valor` va ya escrito.
+struct NxCifraCompacta: Identifiable {
     let id: String
-    /// «2», «$1,200».
     let valor: String
-    /// Lo que cuenta la cifra: «esperan tu visto bueno».
     let etiqueta: String
-    /// Resalta el valor en ámbar: algo pide una acción de quien mira.
-    var pideAccion: Bool = false
+    /// Color del número cuando significa algo (ámbar = pide una acción).
+    var color: Color? = nil
+    /// Con acción la cifra filtra la lista.
+    var onTap: (() -> Void)? = nil
+
+    /// «$0.00», «0 h», «—» o vacío: una cifra en cero no informa y no se pinta (Android `nxCifraVacia`).
+    static func vacia(_ valor: String) -> Bool { !valor.contains { $0.isNumber && $0 != "0" } }
 }
 
-/// Las cifras de una pantalla en UNA línea de texto («2 esperan tu visto bueno · $1,200 por comprobar»). Sin cifras (lista
-/// vacía) no dibuja nada y no deja hueco.
-struct NxCifrasEnLinea: View {
-    let cifras: [NxCifraEnLinea]
+/// La franja de cifras sin tarjeta: el número (17, tabular) con su etiqueta (13) debajo, hasta tres a lo ancho y con más se
+/// desliza. Es la misma de Android (`NxCifrasCompactas`). Sin cifras que mostrar no dibuja nada.
+struct NxCifrasCompactas: View {
+    let cifras: [NxCifraCompacta]
+
+    private var visibles: [NxCifraCompacta] { cifras.filter { !NxCifraCompacta.vacia($0.valor) } }
 
     var body: some View {
-        if !cifras.isEmpty {
-            composicion
-                .font(NxType.bodySmall)
-                .foregroundColor(NxColors.fg2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .combine)
+        if visibles.count > 3 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 20) { ForEach(visibles) { celda($0) } }
+            }
+        } else if !visibles.isEmpty {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(visibles) { celda($0).frame(maxWidth: .infinity, alignment: .leading) }
+            }
         }
     }
 
-    private var composicion: Text {
-        var texto = Text("")
-        for (indice, cifra) in cifras.enumerated() {
-            if indice > 0 { texto = texto + Text("  ·  ") }
-            let valor = Text(cifra.valor)
-                .fontWeight(.semibold)
-                .foregroundColor(cifra.pideAccion ? NxColors.warningText : NxColors.fg)
-            texto = texto + valor + Text(" " + cifra.etiqueta)
+    @ViewBuilder
+    private func celda(_ cifra: NxCifraCompacta) -> some View {
+        if let onTap = cifra.onTap {
+            Button(action: onTap) { textos(cifra) }.buttonStyle(NxPressableStyle())
+        } else {
+            textos(cifra)
         }
-        return texto
+    }
+
+    private func textos(_ cifra: NxCifraCompacta) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NxDinero.texto(
+                cifra.valor,
+                fuente: Font.system(.headline, weight: .semibold),
+                centavos: Font.system(.caption, weight: .semibold)
+            )
+            .foregroundStyle(cifra.color ?? NxColors.fg)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            Text(cifra.etiqueta)
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(1)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(cifra.etiqueta): \(cifra.valor)")
     }
 }
 
-/// `.searchable` con interruptor: en una pantalla con varias vistas (Herramientas) la búsqueda solo existe donde filtra algo.
-private struct NxBuscarSiAplica: ViewModifier {
-    let aplica: Bool
-    @Binding var texto: String
-    let prompt: String
+/// La lupa de una lista: abre el campo de búsqueda y, ya abierto, lo cierra con una X (Android `NxLupa`).
+struct NxLupa: View {
+    let abierta: Bool
+    let onTap: () -> Void
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if aplica {
-            content.searchable(text: $texto, placement: .navigationBarDrawer(displayMode: .automatic), prompt: prompt)
-        } else {
-            content
+    @Environment(\.nxAcentoModulo) private var acento
+
+    var body: some View {
+        Button {
+            NxHaptics.tick()
+            onTap()
+        } label: {
+            Image(systemName: abierta ? "xmark" : "magnifyingglass")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(abierta ? (acento ?? NxColors.brandText) : NxColors.fg2)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(abierta ? "Cerrar la búsqueda" : "Buscar")
+        .accessibilityIdentifier("nx-lupa")
+    }
+}
+
+/// El título de una sección con su lupa a la derecha y, abierta, el campo debajo. `consulta: nil` = pocos renglones, sin lupa.
+struct NxTituloConLupa: View {
+    let titulo: String
+    var subtitulo: String? = nil
+    var consulta: Binding<String>? = nil
+    var placeholder = "Buscar…"
+
+    @State private var abierta = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let consulta {
+                let buscando = abierta || !consulta.wrappedValue.isEmpty
+                NxSectionHeader(title: titulo, subtitle: subtitulo) {
+                    NxLupa(abierta: buscando) {
+                        if buscando { consulta.wrappedValue = "" ; abierta = false } else { abierta = true }
+                    }
+                }
+                if buscando { NxSearchField(text: consulta, placeholder: placeholder, tomaFoco: true) }
+            } else {
+                NxSectionHeader(title: titulo, subtitle: subtitulo)
+            }
+        }
+    }
+}
+
+/// Lo de arriba de TODA lista de módulo, igual que en Android (`NxEncabezadoDeModulo`) y en este orden: cifras → una fila de
+/// filtros con la lupa al final → el campo de búsqueda solo si se abrió (o ya hay texto). Vive dentro de la lista y se va con
+/// ella al desplazar. `consulta: nil` = no hay búsqueda. Va dentro de un contenedor con el margen lateral de la pantalla.
+struct NxEncabezadoDeModulo: View {
+    var cifras: [NxCifraCompacta] = []
+    var pastillas: [PastillaDeConsulta] = []
+    var consulta: Binding<String>? = nil
+    var placeholder = "Buscar…"
+
+    @State private var abierta = false
+
+    private var buscando: Bool { consulta.map { abierta || !$0.wrappedValue.isEmpty } ?? false }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            NxCifrasCompactas(cifras: cifras)
+            if !pastillas.isEmpty || consulta != nil {
+                HStack(spacing: 0) {
+                    if pastillas.isEmpty {
+                        Spacer(minLength: 0)
+                    } else if consulta == nil {
+                        FilaDePastillasDeConsulta(pastillas: pastillas, alBorde: true)
+                    } else {
+                        FilaDePastillasDeConsulta(pastillas: pastillas)
+                    }
+                    if let consulta {
+                        NxLupa(abierta: buscando) {
+                            if buscando { consulta.wrappedValue = "" ; abierta = false } else { abierta = true }
+                        }
+                    }
+                }
+            }
+            if buscando, let consulta {
+                NxSearchField(text: consulta, placeholder: placeholder, tomaFoco: true)
+            }
         }
     }
 }
 
 extension View {
-    /// La búsqueda nativa del sistema para una lista de módulo: bajo el título grande y escondida hasta que se jala la
-    /// lista (`automatic`). Va aplicada a la pantalla DENTRO de un `NavigationStack`. El texto lo filtra la pantalla.
-    /// `aplica: false` la quita (la vista de ahora no tiene qué buscar).
-    func nxBuscar(_ texto: Binding<String>, prompt: String, aplica: Bool = true) -> some View {
-        modifier(NxBuscarSiAplica(aplica: aplica, texto: texto, prompt: prompt))
-    }
-
     /// Fija `encabezado` (pestañas, fila de filtros) justo bajo la barra de navegación. A diferencia de apilarlo en un
     /// `VStack` sobre el `ScrollView`, deja al scroll tocando la barra y el título grande se encoge con él.
     func nxEncabezadoFijo<Encabezado: View>(@ViewBuilder _ encabezado: () -> Encabezado) -> some View {

@@ -63,9 +63,9 @@ class ActividadesCifrasYBusquedaTest {
 
     @Test
     fun laPizarraFiltraPorLaCifraTocadaYLaSuelta() {
-        assertEquals(EquipoAro.RETRASO, ActividadesUx.alternarAro(null, "retraso"))
-        assertNull(ActividadesUx.alternarAro(EquipoAro.RETRASO, "retraso"))
-        assertEquals(EquipoAro.LIBRE, ActividadesUx.alternarAro(EquipoAro.RETRASO, "libre"))
+        assertEquals(EquipoAro.ATRASADO, ActividadesUx.alternarAro(null, "atrasado"))
+        assertNull(ActividadesUx.alternarAro(EquipoAro.ATRASADO, "atrasado"))
+        assertEquals(EquipoAro.LIBRE, ActividadesUx.alternarAro(EquipoAro.ATRASADO, "libre"))
         assertEquals("una clave que no es de la pizarra no cambia nada", EquipoAro.LIBRE, ActividadesUx.alternarAro(EquipoAro.LIBRE, "otra"))
     }
 

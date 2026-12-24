@@ -37,7 +37,7 @@ struct VehiculosView: View {
     @State private var porRevisar: Int?
     /// La unidad libre que se tocó: sus acciones («Registrar salida», «Solicitar») salen en una hoja de acciones (Ola 2).
     @State private var elegida: VehiculoFlota?
-    /// Búsqueda del sistema (solo con una flota grande).
+    /// Lo que se busca con la lupa del título (solo con una flota grande).
     @State private var consulta = ""
 
     /// El API ya manda solo los libres; el demo trae también uno en uso.
@@ -218,17 +218,32 @@ struct VehiculosView: View {
                     }
                 }
                 if !disponibles.isEmpty {
-                    NxAgrupada(
-                        titulo: "Disponibles · \(disponibles.count)",
-                        subtitulo: "Toca una para sacarla o pedirla"
-                    ) {
-                        ForEach(Array(disponiblesVisibles.enumerated()), id: \.element.id) { indice, vehiculo in
-                            if indice > 0 { NxAgrupadaDivisor() }
-                            DisponibleVehiculoRow(
-                                vehiculo: vehiculo,
-                                estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
-                                onElegir: { elegida = vehiculo }
+                    VStack(alignment: .leading, spacing: 8) {
+                        NxTituloConLupa(
+                            titulo: "Disponibles · \(disponibles.count)",
+                            subtitulo: "Toca una para sacarla o pedirla",
+                            consulta: disponibles.count > 6 ? $consulta : nil,
+                            placeholder: "Buscar por nombre o placas"
+                        )
+                        if disponiblesVisibles.isEmpty {
+                            NxEmptyState(
+                                title: "Sin coincidencias",
+                                subtitle: "Prueba con otro nombre o con las placas.",
+                                systemImage: "magnifyingglass",
+                                actionLabel: "Limpiar búsqueda",
+                                onAction: { consulta = "" }
                             )
+                        } else {
+                            NxAgrupada {
+                                ForEach(Array(disponiblesVisibles.enumerated()), id: \.element.id) { indice, vehiculo in
+                                    if indice > 0 { NxAgrupadaDivisor() }
+                                    DisponibleVehiculoRow(
+                                        vehiculo: vehiculo,
+                                        estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
+                                        onElegir: { elegida = vehiculo }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -253,7 +268,6 @@ struct VehiculosView: View {
         // Dar de alta una unidad es de quien lleva el inventario y no la acción de la pantalla: un «+» en la barra (con la
         // lista vacía, el aviso ya lo ofrece) y no un botón de contorno al pie.
         .nxAddButton("Dar de alta unidad", visible: daDeAltaUnidades && !vacio) { dandoDeAlta = true }
-        .nxBuscar($consulta, prompt: "Buscar por nombre o placas", aplica: disponibles.count > 6)
         .refreshable {
             await cargar()
             await cargarInterruptor(forzar: true)

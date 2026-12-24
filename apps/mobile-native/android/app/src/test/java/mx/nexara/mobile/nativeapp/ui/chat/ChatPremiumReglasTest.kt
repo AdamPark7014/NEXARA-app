@@ -293,7 +293,9 @@ class ChatPremiumReglasTest {
     @Test
     fun laVistaPreviaDeLoDemasNoCambia() {
         assertEquals("hola, ¿ya llegó el material?" to false, vista("hola, ¿ya llegó el material?"))
-        assertEquals("Nota de voz" to true, vista("Archivo: nota-de-voz-1-12s.m4a"))
+        assertEquals("Nota de voz · 0:12" to true, vista("Archivo: nota-de-voz-1-12s.m4a"))
+        assertEquals("Nota de voz" to true, vista("Archivo: nota-de-voz-1.m4a"))
+        assertEquals("en un canal viene con su autor", "Nota de voz · 0:12" to true, vista("Mariana: Archivo: nota-de-voz-1-12s.m4a"))
         assertEquals("Hola @Luis" to false, vista("Hola [@Luis](user:3)"))
         assertEquals("un texto normal que dice Reenviado de nadie" to false, vista("un texto normal que dice Reenviado de nadie"))
         assertNull(vista(null))

@@ -6,11 +6,13 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -278,9 +281,11 @@ fun NxChipMapa(
     modifier: Modifier = Modifier,
     icono: ImageVector? = null,
     color: Color = Color.Unspecified,
+    /** Punto de estado antes del texto («Ahora · En curso», «En tiempo»). */
+    punto: Color? = null,
 ) {
     val c = NxTheme.colors
-    val tinta = if (color == Color.Unspecified) c.fg2 else color
+    val tinta = if (color == Color.Unspecified) c.fg else color
     Row(
         modifier
             .clip(NxShapes.Pill)
@@ -289,8 +294,9 @@ fun NxChipMapa(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        if (icono != null) Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(14.dp))
-        Text(texto, style = MaterialTheme.typography.labelMedium, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (punto != null) Box(Modifier.size(8.dp).background(punto, CircleShape))
+        if (icono != null) Icon(icono, contentDescription = null, tint = if (color == Color.Unspecified) c.brandText else color, modifier = Modifier.size(14.dp))
+        Text(texto, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

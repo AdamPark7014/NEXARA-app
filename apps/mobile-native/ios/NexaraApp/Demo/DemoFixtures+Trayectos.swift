@@ -19,6 +19,8 @@ struct DemoTrayecto {
     var finMotivo: String?
     /// Lo que «daba la ruta» al salir.
     let estimadoMin: Int
+    /// AUTO | TRANSPORTE
+    var modo = "AUTO"
 }
 
 extension DemoStore {
@@ -60,14 +62,22 @@ extension DemoStore {
 
     /// `GET me/activities/:id/trayectos`, `POST …/trayectos` `{tipo, lat?, lng?}` y
     /// `POST …/trayectos/terminar` `{lat?, lng?}`.
-    func routeTrayectos(method: String, parts: [String], activityId: Int, json: DemoJSON, now: Date) -> DemoRespuesta {
+    func routeTrayectos(method: String, parts: [String], activityId: Int, json: DemoJSON, now: Date, query: [String: String] = [:]) -> DemoRespuesta {
+        let modoPedido = query["modo"] ?? "TRANSPORTE"
+        let tipoPedido = query["tipo"] ?? "IDA"
         let sub = parts.count > 4 ? parts[4] : ""
+        if method == "GET", sub == "ruta" { return (200, rutaDemo(modo: modoPedido, tipo: tipoPedido)) }
         if method == "GET" {
             let todos = trayectosSembrados() + trayectos
             let lista = todos.filter { $0.activityId == activityId }.map { trayectoJSON($0, now: now) }
             return (200, lista)
         }
         guard method == "POST" else { return (200, DemoJSON()) }
+
+        // Dónde va: en la demo siempre va en la ruta.
+        if sub == "punto" {
+            return (200, dj(["desvio": dj(["activityId": activityId, "metros": 40, "fuera": false, "avisado": false])]))
+        }
 
         // «Llegué»: cierra el tramo abierto de esta actividad.
         if sub == "terminar" {
@@ -103,10 +113,38 @@ extension DemoStore {
             startedAt: now,
             endedAt: nil,
             finMotivo: nil,
-            estimadoMin: tipo == "IDA" ? Self.rutaIdaMin : Self.rutaRegresoMin
+            estimadoMin: tipo == "IDA" ? Self.rutaIdaMin : Self.rutaRegresoMin,
+            modo: json["modo"] as? String ?? "AUTO"
         )
         trayectos.append(tramo)
         return (200, trayectoJSON(tramo, now: now))
+    }
+
+    /// Los pasos del transporte en la demo, con el texto como lo arma la API.
+    private var pasosDemo: [DemoJSON] {
+        [
+            dj(["tipo": "CAMINAR", "minutos": 4, "metros": 300, "texto": "Camina 4 min a Paseo Bravo"]),
+            dj(["tipo": "CAMION", "minutos": 15, "metros": 6000, "linea": "L2", "sube": "Paseo Bravo", "baja": "CAPU",
+                "paradas": 9, "texto": "Toma L2 hacia CAPU en Paseo Bravo y baja en CAPU (9 paradas, 15 min)"]),
+            dj(["tipo": "CAMINAR", "minutos": 3, "metros": 220, "texto": "Camina 3 min al sitio"]),
+        ]
+    }
+
+    /// `GET …/trayectos/ruta`: como cuando no hay ruta de Google en auto, y con pasos y pasaje en transporte.
+    private func rutaDemo(modo: String, tipo: String) -> DemoJSON {
+        let minutos = tipo == "REGRESO" ? Self.rutaRegresoMin : Self.rutaIdaMin
+        let destino = dj(["lat": 19.0433, "lng": -98.1981, "nombre": tipo == "REGRESO" ? "Oficina" : "Sitio"])
+        if modo == "TRANSPORTE" {
+            return dj([
+                "tipo": tipo, "modo": modo, "minutos": minutos + 10, "km": 6.5, "fuente": "google", "aproximada": false,
+                "pasos": pasosDemo, "caminataMin": 7, "destino": destino,
+                "pasaje": dj(["monto": 17, "fuente": "tarifa", "abordajes": 2]),
+            ])
+        }
+        return dj([
+            "tipo": tipo, "modo": modo, "minutos": minutos, "km": 6.2, "fuente": "osrm", "aproximada": true,
+            "pasos": [DemoJSON](), "destino": destino,
+        ])
     }
 
     /// Cierra lo abierto (todo, o solo una actividad o un tipo), como `cerrarAbiertos` del API:
@@ -131,13 +169,19 @@ extension DemoStore {
             "activityId": tramo.activityId,
             "userId": DemoMode.meId,
             "tipo": tramo.tipo,
-            "modo": "AUTO",
+            "modo": tramo.modo,
             "startedAt": DemoClock.iso(tramo.startedAt),
             "endedAt": isoOrNull(tramo.endedAt),
             "minutos": minutos,
             "estimadoMin": tramo.estimadoMin,
             "estimadoFuente": "aproximado",
         ])
+        if tramo.modo == "TRANSPORTE" {
+            json["pasos"] = pasosDemo
+            json["pasaje"] = 17
+            json["pasajeFuente"] = "tarifa"
+            json["pasajeAbordajes"] = 2
+        }
         if let motivo = tramo.finMotivo {
             json["finMotivo"] = motivo
         } else {

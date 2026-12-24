@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.ventas
 import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoDto
 import mx.nexara.mobile.nativeapp.data.api.PuedesMandarDto
+import mx.nexara.mobile.nativeapp.data.api.SeguimientoDto
 import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
@@ -135,13 +136,14 @@ object VentasRules {
     data class Acciones(
         val tomar: Boolean = false,
         val convertir: Boolean = false,
+        val agendar: Boolean = false,
         val mandar: List<ClienteReconocidoDto> = emptyList(),
         val perder: Boolean = false,
         val reabrir: Boolean = false,
         /** «Lo lleva Iván», cuando es de otra persona. */
         val loLleva: String? = null,
     ) {
-        val alguna: Boolean get() = tomar || convertir || mandar.isNotEmpty() || perder || reabrir
+        val alguna: Boolean get() = tomar || convertir || agendar || mandar.isNotEmpty() || perder || reabrir
     }
 
     fun acciones(p: ProspectoDto, veEquipo: Boolean, puedes: PuedesMandarDto?): Acciones {
@@ -153,6 +155,7 @@ object VentasRules {
             sinDueno && abierto -> Acciones(tomar = true)
             abierto && loLlevo -> Acciones(
                 convertir = true,
+                agendar = true,
                 mandar = p.yaEsCliente.orEmpty().filter { puede(puedes, it) },
                 perder = true,
                 loLleva = lleva,
@@ -180,9 +183,16 @@ object VentasRules {
         return t.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
     }
 
+    /** El monto guardado, listo para corregirlo: «12500» o «1234.5». */
+    fun montoEditable(n: Double?): String = when {
+        n == null || n <= 0.0 -> ""
+        n == Math.rint(n) -> n.toLong().toString()
+        else -> n.toString()
+    }
+
     fun faltaEnOportunidad(titulo: String, valor: String): String? = when {
         titulo.isBlank() -> "Escribe de qué es la oportunidad."
-        monto(valor) == null -> "El monto no puede ser negativo."
+        monto(valor) == null -> "Escribe el monto con números, por ejemplo 12500."
         else -> null
     }
 
@@ -227,15 +237,88 @@ object VentasRules {
         }.getOrNull()
     }
 
-    /** La línea de datos de un prospecto: origen, teléfono, correo y día. */
-    fun lineaDeDatos(p: ProspectoDto): String =
-        listOfNotNull(etiquetaOrigen(p.origen), p.telefono?.trim()?.ifEmpty { null }, p.correo?.trim()?.ifEmpty { null }, diaCorto(p.creado))
+    /** «Ya es cliente · Recomendación · 15 dic». */
+    fun detalle(p: ProspectoDto): String =
+        listOfNotNull("Ya es cliente".takeIf { p.yaEsCliente.orEmpty().isNotEmpty() }, etiquetaOrigen(p.origen), diaCorto(p.creado))
             .joinToString(" · ")
 
     /** «$12,500»: pesos sin centavos, como el embudo de la web. */
     fun pesos(n: Double?): String = OperativoRules.pesos(Math.round(n ?: 0.0).toDouble())
 
     fun oportunidades(n: Int): String = if (n == 1) "1 oportunidad abierta" else "$n oportunidades abiertas"
+
+    // ── Seguimientos ────────────────────────────────────────────────────────
+
+    val TIPOS: List<Pair<String, String>> = listOf(
+        "llamada" to "Llamada",
+        "whatsapp" to "WhatsApp",
+        "correo" to "Correo",
+        "visita" to "Visita",
+        "reunion" to "Reunión",
+        "otro" to "Otro",
+    )
+
+    private val VERBOS = mapOf("llamada" to "Llamar", "whatsapp" to "WhatsApp", "correo" to "Correo", "visita" to "Visita", "reunion" to "Reunión")
+
+    val ATAJOS: List<Pair<Int, String>> = listOf(0 to "Hoy", 1 to "Mañana", 3 to "En 3 días", 7 to "En una semana")
+
+    val RESPUESTAS = listOf("No contestó", "Quiere que lo visitemos", "Pidió cotización", "Lo está pensando")
+
+    private val DIAS_DE_SEMANA = listOf("jue", "vie", "sáb", "dom", "lun", "mar", "mié")
+
+    fun diaEn(dias: Int, hoy: String): String = OperativoRules.deDia((OperativoRules.diaDe(hoy) ?: 0L) + dias)
+
+    /** Del día y la hora elegidos (en México) al instante que guarda la API. México va en UTC-6 todo el año. */
+    fun instante(dia: String, hora: String): String = "${dia}T${hora.ifBlank { "12:00" }}:00-06:00"
+
+    /** El día y la hora de México de un instante de la API: `2026-12-24` y `12:00`. */
+    private fun enMexico(iso: String?): java.time.ZonedDateTime? = runCatching {
+        java.time.OffsetDateTime.parse(iso.orEmpty().trim()).atZoneSameInstant(java.time.ZoneId.of("America/Mexico_City"))
+    }.getOrNull()
+
+    /** «hoy», «mañana», «jue 17», «ayer», «hace 6 días», y a cuántos días está: contado en días de México. */
+    fun cuandoToca(dia: String, hoy: String): Pair<String, Long>? {
+        val d = OperativoRules.diaDe(dia) ?: return null
+        val n = d - (OperativoRules.diaDe(hoy) ?: return null)
+        val texto = when {
+            n == 0L -> "hoy"
+            n == 1L -> "mañana"
+            n == -1L -> "ayer"
+            n < 0 -> "hace ${-n} días"
+            n < 7 -> "${DIAS_DE_SEMANA[(d % 7).toInt()]} ${dia.takeLast(2).toIntOrNull() ?: 0}"
+            else -> diaMes(dia) ?: dia
+        }
+        return texto to n
+    }
+
+    /** La etiqueta de la fila: «Llamar hoy», «Visita jue 17», «Seguir mañana», «Venció ayer». */
+    fun textoSeguimiento(s: SeguimientoDto?, hoy: String): Pair<String, NxTone>? {
+        val dia = enMexico(s?.cuando)?.toLocalDate()?.toString() ?: return null
+        val (texto, dias) = cuandoToca(dia, hoy) ?: return null
+        if (dias < 0) return "Venció $texto" to NxTone.Danger
+        val tono = when (dias) {
+            0L -> NxTone.Danger
+            1L -> NxTone.Warning
+            else -> NxTone.Neutral
+        }
+        return "${VERBOS[s?.tipo] ?: "Seguir"} $texto" to tono
+    }
+
+    /** La etiqueta de «Hoy toca»: «Venció ayer», «Hoy 12:00». */
+    fun textoVence(iso: String?, ahora: java.time.Instant): Pair<String, NxTone>? {
+        val fecha = enMexico(iso) ?: return null
+        val hoy = ahora.atZone(fecha.zone).toLocalDate().toString()
+        val (texto, dias) = cuandoToca(fecha.toLocalDate().toString(), hoy) ?: return null
+        if (dias < 0) return "Venció $texto" to NxTone.Danger
+        val etiqueta = if (dias == 0L) "Hoy %02d:%02d".format(java.util.Locale.ROOT, fecha.hour, fecha.minute) else texto
+        return etiqueta to (if (fecha.toInstant().isBefore(ahora)) NxTone.Warning else NxTone.Info)
+    }
+
+    fun faltaEnDia(dia: String, hoy: String): String? = when {
+        dia.isBlank() -> "Pon el día del seguimiento."
+        dia < hoy -> "Ese día ya pasó."
+        else -> null
+    }
 
     data class Vacio(val titulo: String, val texto: String)
 

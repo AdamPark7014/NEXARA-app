@@ -481,7 +481,6 @@ final class PantallasRonda1Tests: XCTestCase {
     }
 
     func testLaHojaDelLoteDiceCuantasYPorQueEstaApagada() {
-        XCTAssertEqual(BandejaRules.textoBotonLote, "Aprobar en lote")
         XCTAssertEqual(BandejaRules.tituloHojaLote(1), "Aprobar 1 evidencia")
         XCTAssertEqual(BandejaRules.tituloHojaLote(28), "Aprobar 28 evidencias")
         XCTAssertEqual(

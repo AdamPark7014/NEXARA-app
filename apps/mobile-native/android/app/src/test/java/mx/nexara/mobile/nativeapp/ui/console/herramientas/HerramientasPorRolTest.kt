@@ -64,7 +64,7 @@ class HerramientasPorRolTest {
     fun `cada quien abre lo suyo`() {
         assertEquals(listOf(Vista.EMPRESA, Vista.INVENTARIO), HerramientasRules.vistas(Perfil.DIRECCION))
         assertEquals(
-            listOf(Vista.POR_APROBAR, Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS),
+            listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KIT, Vista.PRESTAMOS),
             HerramientasRules.vistas(Perfil.ADMINISTRA),
         )
         assertEquals(listOf(Vista.KIT, Vista.PRESTAMOS), HerramientasRules.vistas(Perfil.PERSONAL))
@@ -86,7 +86,7 @@ class HerramientasPorRolTest {
 
         assertEquals(BotonPrincipal.NUEVA_HERRAMIENTA, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.INVENTARIO))
         assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.PRESTAMOS))
-        assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.POR_APROBAR))
+        assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.KIT))
         assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.EMPRESA))
     }
 
@@ -100,8 +100,8 @@ class HerramientasPorRolTest {
     @Test
     fun `visto desde fuera nadie la trae tu`() {
         assertEquals("La traes tú", HerramientasRules.etiquetaEstado("IN_USE"))
-        assertEquals("Prestada", HerramientasRules.etiquetaEstadoEmpresa("IN_USE"))
-        assertEquals("Por entregar", HerramientasRules.etiquetaEstadoEmpresa("APPROVED"))
+        assertEquals("En uso", HerramientasRules.etiquetaEstadoEmpresa("IN_USE"))
+        assertEquals("Lista para recoger", HerramientasRules.etiquetaEstadoEmpresa("APPROVED"))
         assertEquals("Por aprobar", HerramientasRules.etiquetaEstadoEmpresa("PENDING"))
     }
 
@@ -116,6 +116,7 @@ class HerramientasPorRolTest {
 
         assertEquals(listOf(1L, 2L), HerramientasRules.filtrarEmpresa(lista, FiltroEmpresa.ABIERTOS, hoy).map { it.id })
         assertEquals(listOf(1L), HerramientasRules.filtrarEmpresa(lista, FiltroEmpresa.VENCIDOS, hoy).map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), HerramientasRules.filtrarEmpresa(lista, FiltroEmpresa.HISTORIAL, hoy).map { it.id })
     }
 
     @Test
@@ -128,7 +129,7 @@ class HerramientasPorRolTest {
             prestamo(5, "REJECTED"),
         )
         assertEquals(listOf(3L, 1L), HerramientasRules.porAprobar(lista).map { it.id })
-        assertEquals(listOf(2L, 4L), HerramientasRules.porOperar(lista).map { it.id })
+        assertEquals(listOf(2L, 4L, 5L), HerramientasRules.sinPorAprobar(lista).map { it.id })
     }
 
     @Test
@@ -190,16 +191,18 @@ class HerramientasPorRolTest {
             KitAsignacionDto(id = 21, inventoryItemId = 4, returnedAt = "2026-10-01", user = HerramientaPersonaDto(nombre = "Luis")),
         )
         assertEquals("La trae Ana", HerramientasRules.quienLaTrae(prestada, prestamos, kits))
-        assertEquals("Por entregar a Joan", HerramientasRules.quienLaTrae(pieza(2), prestamos, kits))
+        assertEquals("Reservada para Joan", HerramientasRules.quienLaTrae(pieza(2), prestamos, kits))
         assertEquals("En el kit de Iván", HerramientasRules.quienLaTrae(pieza(3, "ASSIGNED"), prestamos, kits))
-        assertEquals("Asignada; falta saber a quién", HerramientasRules.quienLaTrae(pieza(4, "ASSIGNED"), prestamos, kits))
+        assertNull(HerramientasRules.quienLaTrae(pieza(4, "ASSIGNED"), prestamos, kits))
     }
 
     @Test
-    fun `sin nadie que la traiga se dice donde esta`() {
-        assertEquals("En almacén", HerramientasRules.quienLaTrae(pieza(1), emptyList(), emptyList()))
-        assertEquals("En reparación", HerramientasRules.quienLaTrae(pieza(2, "IN_REPAIR"), emptyList(), emptyList()))
-        assertEquals("Dada de baja", HerramientasRules.quienLaTrae(pieza(3, "RETIRED"), emptyList(), emptyList()))
+    fun `el chip de la pieza dice en que anda`() {
+        assertEquals("Disponible", HerramientasRules.chipDePieza(pieza(1), null).first)
+        assertEquals("Reservada", HerramientasRules.chipDePieza(pieza(1), "Reservada para Joan").first)
+        assertEquals("En kit", HerramientasRules.chipDePieza(pieza(3, "ASSIGNED"), "En el kit de Iván").first)
+        assertEquals("En préstamo", HerramientasRules.chipDePieza(pieza(4, "ASSIGNED"), null).first)
+        assertEquals("En reparación", HerramientasRules.chipDePieza(pieza(2, "IN_REPAIR"), null).first)
     }
 
     @Test
@@ -257,8 +260,8 @@ class HerramientasPorRolTest {
 
     @Test
     fun `el inventario vacio dice que sigue segun quien mira`() {
-        assertEquals("Todavía no hay herramientas dadas de alta", HerramientasRules.vacioInventario(Perfil.DIRECCION).titulo)
-        assertTrue(HerramientasRules.vacioInventario(Perfil.DIRECCION).texto.contains("quien opera el almacén"))
+        assertEquals("Todavía no hay herramientas", HerramientasRules.vacioInventario(Perfil.DIRECCION).titulo)
+        assertTrue(HerramientasRules.vacioInventario(Perfil.DIRECCION).texto.contains("Almacén"))
         assertFalse(HerramientasRules.vacioInventario(Perfil.DIRECCION).texto.contains("Iván"))
         assertTrue(HerramientasRules.vacioInventario(Perfil.ADMINISTRA).texto.contains("Da de alta la primera"))
     }
@@ -266,15 +269,15 @@ class HerramientasPorRolTest {
     @Test
     fun `sin vencidos no es lo mismo que sin prestamos`() {
         assertEquals(
-            "Ningún préstamo vencido",
+            "Nada en «vencidos»",
             HerramientasRules.vacioPrestamosEmpresa(Perfil.DIRECCION, FiltroEmpresa.VENCIDOS, total = 3).titulo,
         )
         assertEquals(
-            "Sin préstamos abiertos",
+            "Todavía no hay préstamos",
             HerramientasRules.vacioPrestamosEmpresa(Perfil.DIRECCION, FiltroEmpresa.VENCIDOS, total = 0).titulo,
         )
         assertEquals(
-            "Nada por entregar ni por recibir",
+            "Todavía no hay préstamos",
             HerramientasRules.vacioPrestamosEmpresa(Perfil.ADMINISTRA, FiltroEmpresa.ABIERTOS, total = 0).titulo,
         )
     }

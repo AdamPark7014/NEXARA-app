@@ -33,14 +33,14 @@ object BandejaRules {
         return Evidencias(teTocan = teTocan, deOtros = deOtros)
     }
 
-    /** «28 te tocan · 27 con sus jefes». Solo dice lo que no es cero. */
+    /** «28 te tocan · 27 las revisan sus jefes». Solo dice lo que no es cero. */
     fun resumen(e: Evidencias): String = listOfNotNull(
         when (e.teTocan.size) {
             0 -> null
             1 -> "1 te toca"
             else -> "${e.teTocan.size} te tocan"
         },
-        e.deOtros.size.takeIf { it > 0 }?.let { "$it con sus jefes" },
+        e.deOtros.size.takeIf { it > 0 }?.let { if (it == 1) "1 la revisa su jefe" else "$it las revisan sus jefes" },
     ).joinToString(" · ")
 
     /**
@@ -86,8 +86,8 @@ object BandejaRules {
     fun textoBotonLote(cuantas: Int, soloBien: Boolean = false): String = when {
         soloBien && cuantas == 1 -> "Aprobar la que se ve bien"
         soloBien -> "Aprobar las $cuantas que se ven bien"
-        cuantas == 1 -> "Aprobar 1"
-        else -> "Aprobar $cuantas en lote"
+        cuantas == 1 -> "Aprobar 1 evidencia"
+        else -> "Aprobar $cuantas evidencias"
     }
 
     const val NOTA_IA_SUGIERE = "La IA sugiere; la decisión y las estrellas siguen siendo tuyas."

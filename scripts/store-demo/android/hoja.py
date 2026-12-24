@@ -13,3 +13,5 @@ for i, f in enumerate(fotos):
     lapiz.text((x + 6, y + 8), f.stem, fill="black")
     hoja.paste(Image.open(f).convert("RGB").resize((AN, AL), Image.LANCZOS), (x, y + 28))
 hoja.save(sys.argv[2], quality=82)
+# Qué hay en cada lugar, para comparar con las capturas de iPhone sin adivinar.
+Path(sys.argv[2]).with_name("orden.txt").write_text("\n".join(f.stem for f in fotos) + "\n", encoding="utf-8")

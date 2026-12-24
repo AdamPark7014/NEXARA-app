@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,9 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Inbox
@@ -53,19 +52,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -583,14 +582,13 @@ fun NxSearchField(
         singleLine = true,
         enabled = enabled,
         textStyle = MaterialTheme.typography.bodyMedium,
-        // Buscador relleno, sin marco en reposo (el filo de marca aparece solo al escribir): el marco gris lo hacía pesar como un campo
-        // obligatorio de formulario. Mismo criterio en iOS.
-        shape = NxShapes.Pill,
+        // Buscador relleno y sin marco, con esquinas de 12: el mismo de iPhone.
+        shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = NxTheme.acento,
+            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
             unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
             disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedContainerColor = NxColors.Card,
+            focusedContainerColor = nxRelleno(),
             unfocusedContainerColor = nxRelleno(),
             disabledContainerColor = nxRelleno(),
             cursorColor = NxTheme.acento,

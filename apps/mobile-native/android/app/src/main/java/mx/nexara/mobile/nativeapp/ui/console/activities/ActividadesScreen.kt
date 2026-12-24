@@ -1,9 +1,11 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,25 +29,22 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -55,7 +54,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,19 +68,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.punto
-import mx.nexara.mobile.nativeapp.ui.enterprise.texto
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.IOException
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -95,61 +95,54 @@ import mx.nexara.mobile.nativeapp.data.api.BoardAsignadaPorMiDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivitiesResponseDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardResponseDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
-import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
+import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
+import mx.nexara.mobile.nativeapp.ui.console.util.abrirContacto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxIcons
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
-import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
-import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
-import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
-import mx.nexara.mobile.nativeapp.ui.console.util.NxLlamarIcono
-import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
-import mx.nexara.mobile.nativeapp.ui.console.util.abrirContacto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import java.io.IOException
-import java.time.Instant
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
-import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
-import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
+import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
 
 private const val ACTIVIDADES_PREFS = "nexara_actividades"
@@ -408,10 +401,8 @@ internal fun TeamBoardContent(
     var filtro by rememberSaveable { mutableStateOf<EquipoAro?>(null) }
     /** Tipo de trabajo o vertiente (6.2, 6.3); null = todo. */
     var ver by rememberSaveable { mutableStateOf<EquipoEstado.Ver?>(null) }
-    /** Búsqueda de personas (lupa del título «Equipo»): nombre, puesto y lo que traen abierto. */
+    /** Búsqueda de personas: nombre, puesto y lo que traen abierto. */
     var consulta by rememberSaveable { mutableStateOf("") }
-    var buscando by rememberSaveable { mutableStateOf(false) }
-    val buscandoAbierto = buscando || consulta.isNotEmpty()
     val opcionesVer = EquipoEstado.opcionesVer(users)
     val visibles = ActividadesUx.buscarEquipo(
         EquipoEstado.filtrarVer(EquipoEstado.filtrar(users, filtro), ver.takeIf { v -> opcionesVer.any { it.first == v } }),
@@ -468,20 +459,24 @@ internal fun TeamBoardContent(
                         )
                     }
                     NxEstadoPantalla.CONTENIDO -> {
-                        // Regla 7: la tira solo se pinta cuando hay equipo que contar. Las cifras viven SOLO
-                        // aquí: los chips de abajo filtran, no repiten el número.
-                        // Cada cifra filtra a su gente (Trabajando · Por atender · Libres); tocarla otra vez la suelta.
+                        // Regla 7: solo con equipo que contar. Una fila de pastillas con su cuenta, que a la vez filtra
+                        // (tocarla otra vez la suelta): la misma de iOS, una por aro.
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            NxMetricStrip(
-                                items = metricas,
-                                seleccion = filtro?.clave,
-                                onSelect = { filtro = ActividadesUx.alternarAro(filtro, it) },
-                            )
+                            NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+                                metricas.forEach { m ->
+                                    NxFilterPill(
+                                        label = m.etiqueta,
+                                        count = m.valor.toIntOrNull(),
+                                        selected = filtro?.clave == m.clave,
+                                        onClick = { filtro = ActividadesUx.alternarAro(filtro, m.clave) },
+                                    )
+                                }
+                            }
                         }
                         // A quién hay que ir a ver hoy y por qué; sin nadie, no ocupa lugar.
                         if (paraAtender.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                ParaAtenderHoy(grupos = paraAtender, meId = meId, onOpenPerson = onOpenPerson)
+                                ParaAtenderHoy(grupos = paraAtender, onOpenPerson = onOpenPerson)
                             }
                         }
                         if (onEnCurso != null && rango == BoardRange.HOY) {
@@ -496,56 +491,25 @@ internal fun TeamBoardContent(
                                 }
                             }
                         }
-                        // Equipo: su encabezado y, pegados a la lista que filtran, los chips (sin recuento; las
-                        // cifras viven solo en la tira). Se desplazan con la lista: lo fijo es la barra y el segmentado.
+                        // El buscador sale con cuatro personas o más, y se queda mientras haya algo escrito.
+                        if (consulta.isNotEmpty() || users.size >= ActividadesUx.MINIMO_PARA_BUSCADOR) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar persona")
+                            }
+                        }
                         item(span = { GridItemSpan(maxLineSpan) }) {
+                            val solo = listOfNotNull(filtro?.etiqueta?.lowercase(), ver?.etiqueta?.lowercase())
                             NxSectionTitle(
-                                title = "Equipo",
-                                modifier = Modifier.padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
+                                title = "Personas",
+                                subtitle = solo.takeIf { it.isNotEmpty() }?.joinToString(" · ", prefix = "Solo: "),
                                 trailing = {
-                                    NxLupa(
-                                        abierta = buscandoAbierto,
-                                        conTexto = consulta.isNotEmpty(),
-                                        onClick = { if (buscandoAbierto) { consulta = ""; buscando = false } else buscando = true },
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        // Tipo de trabajo y vertiente (6.2, 6.3): solo si la API ya los manda.
+                                        if (opcionesVer.isNotEmpty()) SelectorDeVer(opciones = opcionesVer, ver = ver, onVer = { ver = it })
+                                        if (filtro != null) NxTextButton(text = "Ver a todos", onClick = { filtro = null })
+                                    }
                                 },
                             )
-                        }
-                        if (buscandoAbierto) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                NxCampoBusqueda(consulta = consulta, onConsulta = { consulta = it }, placeholder = "Buscar por nombre, puesto o actividad")
-                            }
-                        }
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            NxFilterBar(sangrado = NxMedidas.MargenLateral) {
-                                EquipoEstado.filtros(users).forEach { f ->
-                                    NxFilterPill(
-                                        label = f.etiqueta,
-                                        count = null,
-                                        color = f.color,
-                                        selected = filtro == f.aro,
-                                        // Tocar el filtro activo vuelve a «Todos».
-                                        onClick = { filtro = if (filtro == f.aro) null else f.aro },
-                                    )
-                                }
-                            }
-                        }
-                        // Tipo de trabajo y vertiente (6.2, 6.3): solo si la API ya los manda; cada pastilla dice
-                        // cuántas actividades abiertas hay de esa clase.
-                        if (opcionesVer.isNotEmpty()) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                NxFilterBar(sangrado = NxMedidas.MargenLateral) {
-                                    opcionesVer.forEach { (v, n) ->
-                                        NxFilterPill(
-                                            label = v.etiqueta,
-                                            count = n,
-                                            color = null,
-                                            selected = ver == v,
-                                            onClick = { ver = if (ver == v) null else v },
-                                        )
-                                    }
-                                }
-                            }
                         }
                         if (visibles.isEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -554,7 +518,7 @@ internal fun TeamBoardContent(
                                         title = BuscarRules.sinResultados(consulta),
                                         subtitle = "Prueba con otro nombre o suelta los filtros.",
                                         actionLabel = "Ver a todos",
-                                        onAction = { filtro = null; ver = null; consulta = ""; buscando = false },
+                                        onAction = { filtro = null; ver = null; consulta = "" },
                                         icon = Icons.Outlined.Groups,
                                     )
                                 } else {
@@ -568,8 +532,16 @@ internal fun TeamBoardContent(
                                 }
                             }
                         }
-                        gridItems(visibles, key = { it.id }) { u ->
-                            PersonBoardCard(user = u, meId = meId, ahora = ahora, onClick = { onOpenPerson(u.id) }, onLigar = if (ligarRepo != null) ({ ligando = it }) else null)
+                        // Una sola superficie con un renglón por persona, como en iOS: no diez tarjetas.
+                        if (visibles.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                NxGrupo {
+                                    visibles.forEachIndexed { i, u ->
+                                        if (i > 0) HorizontalDivider(modifier = Modifier.padding(start = 78.dp), color = NxColors.BorderSubtle)
+                                        PersonBoardCard(user = u, meId = meId, ahora = ahora, onClick = { onOpenPerson(u.id) }, onLigar = if (ligarRepo != null) ({ ligando = it }) else null)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -638,57 +610,80 @@ private fun Chevron() {
     )
 }
 
+/** «Qué actividades ver»: un menú con la cuenta de cada clase («Todas», «De campo · 4»…), igual que en iOS. */
+@Composable
+private fun SelectorDeVer(opciones: List<Pair<EquipoEstado.Ver, Int>>, ver: EquipoEstado.Ver?, onVer: (EquipoEstado.Ver?) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            modifier = Modifier
+                .heightIn(min = NxMedidas.Tactil)
+                .clip(NxShapes.Pill)
+                .clickable(role = Role.Button) { abierto = true }
+                .semantics(mergeDescendants = true) { contentDescription = "Qué actividades ver: ${ver?.etiqueta ?: "Todas"}" }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(ver?.etiqueta ?: "Todas", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            DropdownMenuItem(text = { Text("Todas") }, onClick = { abierto = false; onVer(null) })
+            opciones.forEach { (v, n) ->
+                DropdownMenuItem(text = { Text("${v.etiqueta} · $n") }, onClick = { abierto = false; onVer(v) })
+            }
+        }
+    }
+}
+
 /**
- * «Para atender hoy» — `AtencionEquipo.tsx` de la web: atrasados, sin nada
- * asignado y sin entrada hoy. En el teléfono los grupos se apilan, cada uno en
- * la misma superficie con filas que «Asignadas por mí», y enseñan cinco
- * renglones antes de «Ver N más». Tocar un renglón abre a la persona.
+ * «Por atender hoy» — `AtencionEquipo.tsx` de la web: atrasados, sin actividad y sin entrada hoy. Los grupos van en una
+ * sola superficie, cada uno con su punto y su palabra, y enseñan cinco renglones antes de «Ver N más». Tocar un renglón
+ * abre a la persona.
  */
 @Composable
-private fun ParaAtenderHoy(grupos: List<EquipoEstado.GrupoAtencion>, meId: Long?, onOpenPerson: (Long) -> Unit) {
+private fun ParaAtenderHoy(grupos: List<EquipoEstado.GrupoAtencion>, onOpenPerson: (Long) -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
         NxSectionTitle(title = "Por atender hoy")
-        grupos.forEach { grupo ->
-            GrupoParaAtender(grupo = grupo, meId = meId, onOpenPerson = onOpenPerson)
+        NxGrupo {
+            grupos.forEachIndexed { i, grupo ->
+                if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                GrupoParaAtender(grupo = grupo, onOpenPerson = onOpenPerson)
+            }
         }
     }
 }
 
 @Composable
-private fun GrupoParaAtender(grupo: EquipoEstado.GrupoAtencion, meId: Long?, onOpenPerson: (Long) -> Unit) {
+private fun GrupoParaAtender(grupo: EquipoEstado.GrupoAtencion, onOpenPerson: (Long) -> Unit) {
     var todos by rememberSaveable(grupo.clave) { mutableStateOf(false) }
     val visibles = if (todos) grupo.renglones else grupo.renglones.take(EquipoEstado.VISIBLES_POR_GRUPO)
     val resto = grupo.renglones.size - EquipoEstado.VISIBLES_POR_GRUPO
-    NxCard(contentPadding = PaddingValues(0.dp)) {
-        // Título del grupo: el punto lleva el color y la palabra va en tinta normal, con su cuenta
-        // dentro del texto («Atrasados · 1»), nunca como un número suelto a la derecha.
+    val tinta = grupo.color?.let { nxTinta(it) }
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(grupo.color?.let { nxTinta(it) } ?: NxColors.Muted),
-            )
+            Box(Modifier.size(8.dp).clip(CircleShape).background(tinta ?: NxColors.Muted))
             Text(
                 grupo.titulo,
                 style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
-                modifier = Modifier.weight(1f),
+                color = tinta ?: NxColors.Slate,
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
         visibles.forEach { r ->
-            HorizontalDivider(color = NxColors.BorderSubtle)
-            RenglonParaAtender(r, meId = meId, onClick = { onOpenPerson(r.persona.id) })
+            HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = NxColors.BorderSubtle)
+            RenglonParaAtender(r, onClick = { onOpenPerson(r.persona.id) })
         }
         if (resto > 0) {
-            HorizontalDivider(color = NxColors.BorderSubtle)
+            HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = NxColors.BorderSubtle)
             TextButton(
                 onClick = { todos = !todos },
                 modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
@@ -704,17 +699,17 @@ private fun GrupoParaAtender(grupo: EquipoEstado.GrupoAtencion, meId: Long?, onO
 }
 
 @Composable
-private fun RenglonParaAtender(r: EquipoEstado.RenglonAtencion, meId: Long?, onClick: () -> Unit) {
+private fun RenglonParaAtender(r: EquipoEstado.RenglonAtencion, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = NxMedidas.Tactil)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        PersonAvatar(r.persona.nombre, r.persona.avatarUrl, 40.dp)
+        PersonAvatar(r.persona.nombre, r.persona.avatarUrl, 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -729,14 +724,14 @@ private fun RenglonParaAtender(r: EquipoEstado.RenglonAtencion, meId: Long?, onC
                     modifier = Modifier.weight(1f),
                 )
                 r.meta?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1)
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, maxLines = 1)
                 }
             }
             Text(
                 r.principal,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (r.colorPrincipal != null) FontWeight.SemiBold else FontWeight.Normal,
-                color = r.colorPrincipal?.let { nxTinta(it) } ?: NxColors.Slate,
+                color = r.colorPrincipal?.let { nxTinta(it) } ?: NxColors.Fg2,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -750,10 +745,8 @@ private fun RenglonParaAtender(r: EquipoEstado.RenglonAtencion, meId: Long?, onC
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // «Sin entrada · falta preguntar por qué»: escribirle desde la misma fila, sin salir a Chat y buscarlo.
-            NxPersonaAcciones(personaId = r.persona.id, yoId = meId, nombre = r.persona.nombre, telefono = r.persona.telefono, modifier = Modifier.padding(top = 6.dp))
         }
-        Box(Modifier.padding(top = 10.dp)) { Chevron() }
+        Chevron()
     }
 }
 
@@ -859,13 +852,11 @@ private fun AsignadaPorMiRow(a: BoardAsignadaPorMiDto, onClick: () -> Unit) {
 }
 
 /**
- * Una persona en la pizarra. Antes era una tarjeta de media pantalla con un aro de color
- * alrededor de un avatar enorme: el estado se leía solo por el color y el puesto se cortaba.
- * Ahora es una fila a todo lo ancho: avatar, nombre y puesto completos, UNA señal de estado
- * (el chip, con palabra) y debajo qué está haciendo. Lo detallado vive en la pizarra de esa
- * persona, a un toque de aquí.
+ * Una persona en la pizarra como RENGLÓN de la lista agrupada, igual que en iOS: el aro de color de la foto dice su estado y a
+ * la derecha se lee qué está haciendo y en qué situación está, un dato por renglón. «Escribir» va a un toque; «Llamar»,
+ * dejando el dedo puesto en la fila. Lo detallado vive en el día de esa persona.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun PersonBoardCard(
     user: TeamBoardUserDto,
@@ -875,40 +866,44 @@ internal fun PersonBoardCard(
     onLigar: ((TeamBoardOpenActivityDto) -> Unit)? = null,
 ) {
     val aro = EquipoEstado.aro(user.status)
-    val atrasado = user.status?.trim()?.lowercase() == "atrasado"
     val abierta = user.openActivities.orEmpty().firstOrNull()
-    NxCard(onClick = onClick) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                PersonAvatar(user.nombre, user.avatarUrl, 40.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        user.nombre ?: "—",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = NxColors.Slate,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    user.puesto?.takeIf { it.isNotBlank() }?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NxColors.Muted,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                NxStatusChip(aro.estado, ActividadesUx.tonoDeAro(aro))
-                // «Escribir»: su mensaje directo en Chat, a un toque (sin Chat en la cuenta o siendo uno mismo, no se pinta).
-                NxEscribirIcono(personaId = user.id, yoId = meId, nombre = user.nombre, modifier = Modifier.offset(x = 8.dp, y = (-6).dp))
+    val contexto = LocalContext.current
+    val llamar = ContactoRules.llamarA(user.id, meId, user.telefono)
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = if (llamar != null) ({ menu = true }) else null,
+                onLongClickLabel = "Llamar",
+            )
+            .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        // El aro ES el estado: no hace falta además una pastilla. Para el lector de pantalla va dicho en palabras.
+        Box(
+            Modifier
+                .size(50.dp)
+                .border(3.dp, nxTinta(aro.color), CircleShape)
+                .semantics { contentDescription = aro.estado },
+            contentAlignment = Alignment.Center,
+        ) { PersonAvatar(user.nombre, user.avatarUrl, 44.dp) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                user.nombre?.takeIf { it.isNotBlank() } ?: "—",
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            user.puesto?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
                 EquipoEstado.queHace(user),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = NxColors.Slate,
                 maxLines = 2,
@@ -917,64 +912,53 @@ internal fun PersonBoardCard(
             // Dos etiquetas como la web: «De campo» o «Administrativa», y de qué es (Proyecto, Servicio, Traslado, Tarea).
             val etiquetas = EquipoEstado.etiquetas(abierta)
             if (etiquetas.isNotEmpty()) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     etiquetas.forEach { NxStatusChip(it, NxTone.Neutral) }
                 }
             }
             // De qué cliente o proyecto es (Adam, 17-12-2026): se toca para cambiarlo, o «+ Ligar…» si no tiene.
+            val deQuien = LigarRules.deQuienTexto(abierta) ?: EquipoEstado.lugar(user)
             if (abierta != null && onLigar != null) {
-                val quien = LigarRules.deQuienTexto(abierta)
                 TextButton(
                     onClick = { onLigar(abierta) },
                     modifier = Modifier.heightIn(min = NxMedidas.Tactil),
                     contentPadding = PaddingValues(horizontal = 0.dp),
                 ) {
                     Text(
-                        quien ?: "+ Ligar a cliente o proyecto",
-                        style = MaterialTheme.typography.bodySmall,
+                        deQuien ?: "+ Ligar a cliente o proyecto",
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (quien != null) NxColors.Slate else NxColors.BrandDark,
+                        color = if (deQuien != null) NxColors.Muted else NxColors.BrandDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             } else {
-                LigarRules.deQuienTexto(abierta)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                deQuien?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
-            // Folio, encargo y situación (o la entrada y el «sin nada hace»): una sola línea de datos.
-            // Dónde vive lo que hace (6.3) va primero: «Proyecto IPADE · AN-1042 · Atrasado 20 min».
-            val contexto = (listOfNotNull(EquipoEstado.lugar(user)) + EquipoEstado.contexto(user, ahora).lines())
-                .filter { it.isNotBlank() && it != CoreActivityRules.boardStatusLabel("activo") }
-                .joinToString(" · ")
-            if (contexto.isNotBlank()) {
+            // Folio, encargo y atraso, o la entrada y el tiempo sin actividad: uno por renglón; solo el último se tiñe.
+            val lineas = EquipoEstado.contexto(user, ahora).lines().filter { it.isNotBlank() }
+            lineas.forEachIndexed { i, linea ->
+                val tarde = aro == EquipoAro.ATRASADO && i == lineas.lastIndex
                 Text(
-                    contexto,
+                    linea,
                     style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        atrasado -> NxColors.DangerText
-                        aro == EquipoAro.RETRASO -> NxColors.WarningText
-                        else -> NxColors.Muted
-                    },
-                    maxLines = 3,
+                    fontWeight = if (tarde) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (tarde) NxColors.DangerText else NxColors.Muted,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             // Sin nada abierto: folio y hora de lo último que terminó.
             EquipoEstado.ultimaDeTarjeta(user, ahora)?.let { ultima ->
-                Text(
-                    ultima.replace("\n", " · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Muted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(ultima, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             // El avance de lo que trae entre manos: es dato, no adorno.
             abierta?.progressPct?.let { pct ->
                 val v = pct.coerceIn(0.0, 100.0)
                 LinearProgressIndicator(
                     progress = { (v / 100.0).toFloat() },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(NxShapes.Pill),
+                    modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(4.dp).clip(NxShapes.Pill),
                     color = if (v >= 100.0) NxColors.Success else NxColors.Brand,
                     trackColor = NxColors.BorderSubtle,
                 )
@@ -982,18 +966,27 @@ internal fun PersonBoardCard(
             val marcas = EquipoEstado.marcas(user, meId)
             if (marcas.isNotEmpty()) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     marcas.forEach { m -> NxStatusDot(m.texto, color = m.color, fontSize = 12.sp) }
                 }
             }
-            // «Llamar»: el marcador con su número, si lo tiene y no soy yo (tanda 2 de «funciones que faltan»). El renglón de arriba ya
-            // lleva «Escribir» y el estado; un segundo ícono ahí le quitaría el lugar al nombre en un teléfono de 360 dp.
-            if (ContactoRules.llamarA(user.id, meId, user.telefono) != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    NxLlamarIcono(personaId = user.id, yoId = meId, telefono = user.telefono, nombre = user.nombre, modifier = Modifier.offset(x = 8.dp))
+        }
+        Box {
+            // «Escribir»: su mensaje directo en Chat (sin Chat en la cuenta o siendo uno mismo, no se pinta).
+            NxEscribirIcono(personaId = user.id, yoId = meId, nombre = user.nombre)
+            if (llamar != null) {
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Llamar") },
+                        leadingIcon = { Icon(Icons.Outlined.Call, contentDescription = null) },
+                        onClick = {
+                            menu = false
+                            abrirContacto(contexto, ContactoRules.Accion(ContactoRules.Tipo.LLAMAR, llamar))
+                        },
+                    )
                 }
             }
         }
@@ -1113,7 +1106,7 @@ private fun MisActividadesContent(
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             // Lo primero que se tiene que ver es la actividad, no la bienvenida.
-            item {
+            if (ActividadesUx.muestraAutoasignar(canSelfAssign)) item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1123,18 +1116,28 @@ private fun MisActividadesContent(
                     Spacer(Modifier.weight(1f))
                     // Siempre visible: con cola es secundario (el primario es la #1);
                     // con la cola vacía también tiene que estar, aunque haya hechas hoy.
-                    if (ActividadesUx.muestraAutoasignar(canSelfAssign)) {
-                        TextButton(
-                            onClick = { onSelfAssign?.invoke() },
-                            modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                        ) {
-                            Text(
-                                ActividadesUx.TEXTO_AUTOASIGNAR,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = NxColors.BrandDark,
-                            )
-                        }
+                    TextButton(
+                        onClick = { onSelfAssign?.invoke() },
+                        modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                    ) {
+                        Text(
+                            ActividadesUx.TEXTO_AUTOASIGNAR,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NxColors.BrandDark,
+                        )
                     }
+                }
+            }
+
+            // Cada cifra abre su lista (tocar la elegida otra vez la suelta).
+            if (metricas.isNotEmpty()) {
+                item {
+                    // Maqueta 21-12: chips como Chat, igual que iOS.
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxChipsCifras(
+                        items = metricas,
+                        seleccion = seleccionVigente,
+                        onSelect = { seleccion = ActividadesUx.alternarSeleccion(seleccionVigente, it) },
+                    )
                 }
             }
 
@@ -1158,18 +1161,6 @@ private fun MisActividadesContent(
                             onLimpiar = { filtros = ActividadesPremiumRules.Filtros() },
                         )
                     }
-                }
-            }
-
-            // Cada cifra abre su lista (tocar la elegida otra vez la suelta).
-            if (metricas.isNotEmpty()) {
-                item {
-                    // Maqueta 21-12: chips como Chat, igual que iOS.
-                    mx.nexara.mobile.nativeapp.ui.enterprise.NxChipsCifras(
-                        items = metricas,
-                        seleccion = seleccionVigente,
-                        onSelect = { seleccion = ActividadesUx.alternarSeleccion(seleccionVigente, it) },
-                    )
                 }
             }
 
@@ -1215,30 +1206,20 @@ private fun MisActividadesContent(
                             )
                         }
                     }
-                    if (secciones.porHacer && canReorder) {
-                        item {
-                            Text(
-                                "Tú decides el orden: usa las flechas de cada tarjeta. Cada cambio pide un motivo corto.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                            )
-                        }
-                    } else if (secciones.porHacer && open.size > 1 && consulta.isBlank() && seleccionVigente == null) {
-                        item {
-                            Text(
-                                "El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                            )
-                        }
-                    }
-
                     // El lugar de cada una es el de la cola completa (no el de la lista filtrada): la #1 sigue siendo la #1.
                     // La actividad de ahora va primero, como protagonista; el resto, en el orden de la cola.
                     val colaMostrada = if (!secciones.porHacer) emptyList() else {
                         ahoraActividad?.let { p -> listOf(p) + abiertasVista.filter { it.id != p.id } } ?: abiertasVista
                     }
-                    itemsIndexed(colaMostrada, key = { _, a -> "open-${a.id}" }) { _, a ->
+                    val enCola = colaMostrada.size - if (ahoraActividad != null) 1 else 0
+                    colaMostrada.forEachIndexed { lugarEnVista, a ->
+                        // «En cola · 3» separa a la protagonista de lo que sigue, como en iOS.
+                        if (enCola > 0 && lugarEnVista == colaMostrada.size - enCola) {
+                            item(key = "titulo-cola") {
+                                NxSectionTitle(title = ActividadesPremiumRules.tituloCola(enCola), modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                        item(key = "open-${a.id}") {
                         val index = open.indexOfFirst { it.id == a.id }.coerceAtLeast(0)
                         OpenActivityCard(
                             a = a,
@@ -1278,6 +1259,16 @@ private fun MisActividadesContent(
                             onRepartir = { user?.id?.let(onOpenPerson) },
                             onMove = { from, to -> if (to in open.indices && to != from) pendingMove = PendingMove(a, from, to) },
                         )
+                        }
+                    }
+                    if (secciones.porHacer && !canReorder && open.size > 1 && consulta.isBlank() && seleccionVigente == null) {
+                        item(key = "nota-orden") {
+                            Text(
+                                "El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NxColors.Muted,
+                            )
+                        }
                     }
 
                     if (secciones.seguimiento && seguimientoVista.isNotEmpty()) {
@@ -1359,7 +1350,7 @@ private fun MisActividadesContent(
                 }
             }
 
-            // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con una cifra de «Por hacer» o
+            // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con una cifra de «Por atender» o
             // «En seguimiento» elegida, o con una búsqueda, no estorba.
             if ((estado == NxEstadoPantalla.CONTENIDO || estado == NxEstadoPantalla.VACIO) && secciones.hechasHoy && consulta.isBlank()) {
                 seccionAnteriores(anteriores, onOpen = { id -> onOpenActivity(id, null) })
@@ -1611,7 +1602,7 @@ internal fun ControlDeOrden(
                     customActions = acciones
                 },
         ) {
-            Icon(Icons.Outlined.SwapVert, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(22.dp))
+            Icon(Icons.Outlined.MoreHoriz, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(22.dp))
         }
         androidx.compose.material3.DropdownMenu(
             expanded = abierto,

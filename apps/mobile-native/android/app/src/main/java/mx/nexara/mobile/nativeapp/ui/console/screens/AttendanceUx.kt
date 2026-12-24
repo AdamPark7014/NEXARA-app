@@ -4,7 +4,6 @@ import java.time.Duration
 import java.time.Instant
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
@@ -30,16 +29,6 @@ object AttendanceUx {
     fun excepcionesPrimero(personas: List<AttendancePersona>): List<AttendancePersona> =
         personas.sortedBy { prioridad(it) }
 
-    /**
-     * Ya no se pinta en la tira (sobraba: el encabezado y la pastilla «Todos»
-     * dicen lo mismo), pero la constante se queda porque `estadoDeMetrica`
-     * tiene que seguir sabiendo que «total» no filtra por ningún estado.
-     */
-    const val METRICA_TOTAL = "total"
-    const val METRICA_EN_JORNADA = "en_jornada"
-    const val METRICA_COMPLETARON = "completaron"
-    const val METRICA_SIN_CHECADA = "sin_checada"
-
     /** Los colores del estado como ARGB, para no arrastrar Compose a las pruebas. */
     const val VERDE = 0xFF16A34AL
     const val AZUL = 0xFF2563EBL
@@ -53,75 +42,6 @@ object AttendanceUx {
         AttendanceEstado.COMPLETO -> AZUL
         AttendanceEstado.JUSTIFICADA -> MORADO
         AttendanceEstado.AUSENTE -> GRIS
-    }
-
-    /**
-     * La tira de cifras del día.
-     *
-     * Regla 7 del contrato de diseño: sin nadie en el alcance **no se pinta
-     * nada**. Cuatro celdas en `0` encima de un «Sin registros» tapan lo único
-     * que ayuda ahí, que es la frase que explica de dónde saldría la primera
-     * fila. Un día real en el que faltaron todos SÍ se enseña, porque eso es
-     * información.
-     */
-    fun metricas(personas: List<AttendancePersona>, ahora: Instant = NxReloj.ahora()): List<NxMetric> {
-        if (personas.isEmpty()) return emptyList()
-        val porEstado = personas.groupingBy { it.estado }.eachCount()
-        // Una jornada abierta de más de 24 h es un olvido de salida: no cuenta como «En jornada».
-        val vencidas = personas.count { jornadaVencida(it, ahora) }
-        val enJornada = (porEstado[AttendanceEstado.PRESENTE] ?: 0) - vencidas
-        val completaron = porEstado[AttendanceEstado.COMPLETO] ?: 0
-        val sinChecada = porEstado[AttendanceEstado.AUSENTE] ?: 0
-        // Tres y no cuatro: `NxMetricStrip` pasa a dos filas a partir de la
-        // cuarta, y dos filas empujaban a la primera persona fuera de la
-        // pantalla. El total del equipo no se pierde —lo dicen el encabezado
-        // de la lista y la pastilla «Todos»—, así que la celda que se va es la
-        // única que no aportaba nada que no estuviera ya escrito dos veces.
-        return listOf(
-            NxMetric(
-                clave = METRICA_EN_JORNADA,
-                etiqueta = "En jornada",
-                valor = enJornada.toString(),
-                pista = buildString {
-                    append(if (enJornada == 0) "nadie dentro" else "registraron entrada")
-                    if (vencidas > 0) append("\n$vencidas sin salida")
-                },
-            ),
-            NxMetric(
-                clave = METRICA_COMPLETARON,
-                etiqueta = "Completaron",
-                valor = completaron.toString(),
-                pista = "entrada y salida",
-            ),
-            NxMetric(
-                clave = METRICA_SIN_CHECADA,
-                etiqueta = "Sin entrada",
-                valor = sinChecada.toString(),
-                // Solo se tiñe si alguien falta: si no falta nadie, la tira va en gris y tranquila.
-                pista = if (sinChecada == 0) "todos registrados" else "sin entrada registrada",
-                color = ROJO.takeIf { sinChecada > 0 },
-            ),
-        )
-    }
-
-    /**
-     * La celda de la tira que corresponde a cada filtro de la lista, y al revés:
-     * tocar «Sin checada» en la tira y tocar la pastilla «Sin checada» de la
-     * barra tienen que hacer lo mismo y quedar marcadas las dos.
-     */
-    fun estadoDeMetrica(clave: String): AttendanceEstado? = when (clave) {
-        METRICA_EN_JORNADA -> AttendanceEstado.PRESENTE
-        METRICA_COMPLETARON -> AttendanceEstado.COMPLETO
-        METRICA_SIN_CHECADA -> AttendanceEstado.AUSENTE
-        else -> null
-    }
-
-    fun metricaDeEstado(estado: AttendanceEstado?): String? = when (estado) {
-        AttendanceEstado.PRESENTE -> METRICA_EN_JORNADA
-        AttendanceEstado.COMPLETO -> METRICA_COMPLETARON
-        AttendanceEstado.AUSENTE -> METRICA_SIN_CHECADA
-        // «Falta justificada» no tiene celda propia: vive solo en la barra de filtros.
-        else -> null
     }
 
     /**
@@ -183,12 +103,12 @@ object AttendanceUx {
     fun hayJornadaAbierta(personas: List<AttendancePersona>, miJornadaAbierta: Boolean): Boolean =
         miJornadaAbierta || personas.any { it.estado == AttendanceEstado.PRESENTE }
 
-    /**
-     * Título de la sección con su recuento adentro: «Equipo del día · 8» o «Sin checada · 2» cuando hay
-     * filtro. Un solo encabezado: el número no va suelto ni entre paréntesis.
-     */
-    fun tituloLista(filtro: AttendanceEstado?, visibles: Int): String =
-        if (filtro == null) "Equipo del día · $visibles" else "${etiquetaFiltro(filtro)} · $visibles"
+    /** El título de la lista: «Equipo» o el filtro elegido. Sin recuento: ya lo lleva el chip. */
+    fun tituloLista(filtro: AttendanceEstado?): String = if (filtro == null) "Equipo" else etiquetaFiltro(filtro)
+
+    /** Debajo del nombre de quien no ha entrado. */
+    fun notaSinEntrada(trabajando: Boolean): String =
+        if (trabajando) "Con actividad en curso · falta preguntar por qué" else "Falta preguntar por qué"
 
     /** Lo que dice la pastilla del filtro: en plural, porque cuenta personas («Completaron 3»). */
     fun etiquetaFiltro(estado: AttendanceEstado): String = when (estado) {

@@ -181,6 +181,8 @@ fun PdfViewerScreen(
     title: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Con acción, «Compartir» arriba a la derecha. */
+    onCompartir: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize()) {
         Row(
@@ -189,6 +191,7 @@ fun PdfViewerScreen(
         ) {
             TextButton(onClick = onClose) { Text("Cerrar") }
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            onCompartir?.let { TextButton(onClick = it) { Text("Compartir") } }
         }
         PdfViewer(file = file, modifier = Modifier.weight(1f))
     }

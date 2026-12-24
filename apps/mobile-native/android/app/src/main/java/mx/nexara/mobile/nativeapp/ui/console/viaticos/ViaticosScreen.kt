@@ -195,7 +195,7 @@ fun ViaticosScreen(
                             cifras = if (enEquipo) emptyList() else state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty(),
                             consulta = if (base.isNotEmpty()) consulta else null,
                             onConsulta = { consulta = it },
-                            placeholderBusqueda = if (enEquipo) "Buscar por persona, motivo o monto" else "Buscar por motivo, proyecto o monto",
+                            placeholderBusqueda = if (enEquipo) "Persona, motivo o monto" else "Motivo, proyecto o monto",
                         )
                     }
                 }
@@ -253,8 +253,7 @@ fun ViaticosScreen(
                                 icon = IconosModulo.Viaticos,
                             )
                         } else if (enEquipo) {
-                            // La acción de la pantalla es el botón flotante (con lista o sin ella): el vacío
-                            // solo explica, sin un segundo botón.
+                            // La acción de la pantalla es el «+» de la barra: el vacío solo explica.
                             NxEmptyState(
                                 title = PasosViaticosRules.vacio(null),
                                 subtitle = "Lo que pidan aparecerá aquí, en el paso en que vaya.",
@@ -264,6 +263,8 @@ fun ViaticosScreen(
                             NxEmptyState(
                                 title = "Todavía no pides viáticos",
                                 subtitle = "Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.",
+                                actionLabel = "Pedir viático",
+                                onAction = onNuevoViatico,
                                 icon = IconosModulo.Viaticos,
                             )
                         }
@@ -312,8 +313,7 @@ fun ViaticosScreen(
             )
         }
 
-        // Pedir (o asignar) es la acción de esta pantalla y la única primaria llena: un botón flotante
-        // siempre a la mano del pulgar, con la lista llena o vacía (el vacío no repite el botón).
+        // Pedir (o asignar): el «+» de la barra, como en iPhone.
         val asignar = enEquipo && state.puedeAutorizar
         if (enEquipo && asignar || actual == Pestana.MIOS) {
             MoreFab(

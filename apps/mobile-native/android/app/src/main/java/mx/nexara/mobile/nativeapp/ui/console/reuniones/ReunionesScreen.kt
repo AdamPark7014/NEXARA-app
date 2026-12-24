@@ -102,7 +102,9 @@ fun ReunionesScreen(
                     item(key = "vacio") {
                         NxEmptyState(
                             title = "Todavía no hay reuniones",
-                            subtitle = if (vm.puedeConducir) "Convoca la primera con «Nueva reunión»: se puede grabar con el micrófono y sale la minuta." else "Aquí ves las reuniones a las que te convocan, su minuta y tus acuerdos.",
+                            subtitle = if (vm.puedeConducir) "Convoca la primera: se puede grabar con el micrófono y sale la minuta." else "Aquí ves las reuniones a las que te convocan, su minuta y tus acuerdos.",
+                            actionLabel = "Nueva reunión".takeIf { conFab },
+                            onAction = { onNueva?.invoke(); Unit }.takeIf { conFab },
                             icon = IconosModulo.Reuniones,
                         )
                     }

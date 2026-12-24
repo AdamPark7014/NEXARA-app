@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import kotlin.math.roundToInt
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
  * Almacén en el teléfono: qué hay y qué está por acabarse. Mover inventario se hace solo
@@ -59,11 +60,14 @@ object AlmacenRules {
     /** Sin existencia ninguna: el caso que hay que enseñar en rojo, no en ámbar. */
     fun agotado(nivel: StockLevelDto): Boolean = (cantidad(nivel) ?: -1.0) <= 0.0
 
-    /** «12» · «12.5» · «—». Sin decimales cuando no los tiene. */
+    /** Coma de miles y punto decimal, hasta dos decimales y sin ceros de más. */
+    private val CANTIDAD get() = java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols(java.util.Locale.US))
+
+    /** «12» · «1,250» · «12.5» · «—». */
     fun formato(valor: Double?): String {
         val v = valor?.takeIf { it.isFinite() } ?: return "—"
         val redondeado = (v * 100).roundToInt() / 100.0
-        return if (redondeado % 1.0 == 0.0) redondeado.toLong().toString() else redondeado.toString()
+        return CANTIDAD.format(redondeado)
     }
 
     /** Cuánto de la barra se llena: existencia contra punto de reorden, 0–1. */
@@ -91,20 +95,39 @@ object AlmacenRules {
     }
 
     /**
-     * La línea de abajo del renglón: mínimo, reservado y disponible, solo cuando
-     * aportan algo. Sin punto de reorden se dice, porque explica por qué ese
-     * producto nunca va a salir en las alertas.
+     * La línea bajo el nombre: «Quedan 2 · mínimo 5 · 1 reservado · Bodega central». El mínimo y lo
+     * reservado solo salen cuando los hay (iOS `AlmacenReglas.detalleExistencia`).
      */
     fun detalleTexto(nivel: StockLevelDto): String {
-        val partes = mutableListOf<String>()
-        val punto = puntoDeReorden(nivel)
-        if (punto != null && punto > 0.0) partes += "mínimo ${formato(punto)}" else partes += "sin mínimo fijado"
-        val apartado = reservado(nivel)
-        if (apartado != null && apartado > 0.0) {
-            partes += "${formato(apartado)} apartado"
-            partes += "${formato(disponible(nivel))} libre"
+        val existencia = formato(cantidad(nivel))
+        val partes = mutableListOf(
+            when {
+                agotado(nivel) -> "Sin existencia"
+                bajoMinimo(nivel) -> "Quedan $existencia"
+                else -> "Hay $existencia"
+            },
+        )
+        puntoDeReorden(nivel)?.takeIf { it > 0.0 }?.let { partes += "mínimo ${formato(it)}" }
+        reservado(nivel)?.takeIf { it > 0.0 }?.let {
+            partes += if (it == 1.0) "1 reservado" else "${formato(it)} reservados"
         }
-        return partes.joinToString("\n")
+        partes += nivel.warehouse?.name?.trim()?.ifEmpty { null }
+            ?: nivel.warehouse?.code?.trim()?.ifEmpty { null }
+            ?: "Sin almacén asignado"
+        return partes.joinToString(" · ")
+    }
+
+    /** «3 productos bajo mínimo», «12 productos», «4 movimientos»: la cuenta va una sola vez, aquí. */
+    fun tituloLista(vista: Vista, total: Int): String = when (vista) {
+        Vista.BAJO_MINIMO -> if (total == 1) "1 producto bajo mínimo" else "$total productos bajo mínimo"
+        Vista.TODO -> if (total == 1) "1 producto" else "$total productos"
+        Vista.MOVIMIENTOS -> if (total == 1) "1 movimiento" else "$total movimientos"
+    }
+
+    fun subtituloLista(vista: Vista, agotados: Int): String? = when (vista) {
+        Vista.BAJO_MINIMO -> if (agotados > 0) "$agotados sin existencia" else null
+        Vista.TODO -> null
+        Vista.MOVIMIENTOS -> "Del más reciente al más viejo"
     }
 
     /** Las vistas de la pantalla. La primera de [vistas] es la que se abre. */
@@ -144,15 +167,16 @@ object AlmacenRules {
         "RETURN" -> "Devolución"
         "SCRAP" -> "Merma"
         "PRODUCTION_IN" -> "Entrada de producción"
-        "PRODUCTION_OUT" -> "Salida de producción"
+        "PRODUCTION_OUT" -> "Salida a producción"
         else -> "Movimiento"
     }
 
-    /** Lo que entra se lee distinto de lo que sale; `null` para lo demás. */
-    fun entra(tipo: String?): Boolean? = when (tipo?.trim()?.uppercase()) {
-        "RECEIPT", "RETURN", "PRODUCTION_IN" -> true
-        "DISPATCH", "SCRAP", "PRODUCTION_OUT" -> false
-        else -> null
+    /** Entradas en verde, salidas y traspasos en azul, ajustes y mermas en ámbar, el resto neutro. */
+    fun tonoMovimiento(tipo: String?): NxTone = when (tipo?.trim()?.uppercase()) {
+        "RECEIPT", "PRODUCTION_IN", "RETURN" -> NxTone.Success
+        "DISPATCH", "TRANSFER", "PRODUCTION_OUT" -> NxTone.Info
+        "ADJUSTMENT", "SCRAP" -> NxTone.Warning
+        else -> NxTone.Neutral
     }
 
     fun tituloMovimiento(m: MovimientoStockDto): String =
@@ -161,21 +185,21 @@ object AlmacenRules {
     private fun almacenDe(a: mx.nexara.mobile.nativeapp.data.api.StockAlmacenDto?): String? =
         a?.name?.trim()?.ifEmpty { null } ?: a?.code?.trim()?.ifEmpty { null }
 
-    /** «De Central a Obra» · «A Central» · «De Central». `null` si el movimiento no dice almacén. */
+    /** «Central → Obra» · «Entra a Central» · «Sale de Central». `null` si el movimiento no dice almacén. */
     fun rutaMovimiento(m: MovimientoStockDto): String? {
         val desde = almacenDe(m.fromWarehouse)
         val hacia = almacenDe(m.toWarehouse)
         return when {
-            desde != null && hacia != null -> "De $desde a $hacia"
-            hacia != null -> "A $hacia"
-            desde != null -> "De $desde"
+            desde != null && hacia != null -> "$desde → $hacia"
+            hacia != null -> "Entra a $hacia"
+            desde != null -> "Sale de $desde"
             else -> null
         }
     }
 
     /** Quién lo hizo es lo que dirección viene a ver; sin dato se dice, no se inventa. */
     fun quienLoHizo(m: MovimientoStockDto): String =
-        m.createdBy?.nombre?.trim()?.ifEmpty { null }?.let { "Lo hizo $it" } ?: "Sin persona registrada"
+        m.createdBy?.nombre?.trim()?.ifEmpty { null }?: "Sin persona registrada"
 
     fun filtrarMovimientos(movimientos: List<MovimientoStockDto>, consulta: String): List<MovimientoStockDto> {
         val q = consulta.trim().lowercase()
@@ -194,17 +218,16 @@ object AlmacenRules {
 
     // ── Vacíos ───────────────────────────────────────────────────────────────
 
-    /** Hoy NEXARA no tiene productos capturados: cada quien lee qué sigue. */
+    /** Cada quien lee qué sigue. */
     fun vacioSinExistencias(perfil: Perfil): String = when (perfil) {
-        Perfil.OPERA -> "Todavía no hay productos con existencia. Escanea el código de uno para darlo de alta " +
-            "y registra su primera entrada."
-        Perfil.DIRECCION -> "Todavía no hay productos con existencia. En cuanto quien opera el almacén los dé de alta, aquí los ves."
-        Perfil.CONSULTA -> "Todavía no hay productos con existencia. Los da de alta quien opera el almacén."
+        Perfil.DIRECCION -> "Todavía no hay productos con existencia. Cuando almacén dé de alta el primero y registre su entrada, aquí lo ves."
+        Perfil.OPERA -> "Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada."
+        Perfil.CONSULTA -> "Todavía no hay productos con existencia. Cuando almacén los registre, aquí ves qué hay y en dónde."
     }
 
     fun vacioMovimientos(perfil: Perfil): String = when (perfil) {
-        Perfil.OPERA -> "Cuando registres una entrada o una salida con el escáner, aquí queda."
-        else -> "Cuando quien opera el almacén registre una entrada o una salida, aquí sale con quién la hizo."
+        Perfil.OPERA -> "Cada entrada y salida que registres con el escáner queda aquí, con quién la hizo."
+        else -> "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 
     /** Búsqueda por producto, SKU o almacén; sin texto devuelve la lista entera. */
@@ -238,17 +261,6 @@ object AlmacenRules {
     /** Orden del inventario completo: alfabético, que es como se busca a ojo. */
     fun ordenarPorNombre(niveles: List<StockLevelDto>): List<StockLevelDto> =
         niveles.sortedWith(compareBy({ titulo(it).lowercase() }, { ubicacionTexto(it).lowercase() }))
-
-    /** «sin existencia» y «bajo mínimo», uno por renglón; `null` si todo está bien. */
-    fun resumenAlertas(bajoMinimo: List<StockLevelDto>): String? {
-        if (bajoMinimo.isEmpty()) return null
-        val agotados = bajoMinimo.count { agotado(it) }
-        val partes = mutableListOf<String>()
-        if (agotados > 0) partes += "$agotados sin existencia"
-        val restantes = bajoMinimo.size - agotados
-        if (restantes > 0) partes += "$restantes bajo mínimo"
-        return partes.joinToString("\n")
-    }
 
     /** Qué no hace esta pantalla. */
     fun limite(perfil: Perfil): String = when (perfil) {

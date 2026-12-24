@@ -16,16 +16,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -58,13 +61,11 @@ import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.comoLlegar
-import mx.nexara.mobile.nativeapp.ui.console.inicio.estadoAhora as estadoAhoraInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
@@ -74,9 +75,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -192,7 +192,7 @@ internal fun ActividadesFiltrosHoja(
         etiquetaAccion = ActividadesPremiumRules.textoVer(visibles),
         onAccion = onCerrar,
         accionHabilitada = visibles > 0,
-        etiquetaCancelar = null,
+        etiquetaCancelar = "Cerrar",
     ) {
         FiltrosContenido(filtros, onFiltros, cola)
     }
@@ -290,6 +290,14 @@ internal fun estadoDeCola(a: MyActivityItemDto): Pair<String, NxTone> {
 
 private val AltoMapaProtagonista = 112.dp
 
+/** El ícono del botón según lo que hace, los mismos que iOS (`iconoDeAccion`). */
+private fun iconoDeAccion(tipo: ActividadesUx.PrimaryKind) = when (tipo) {
+    ActividadesUx.PrimaryKind.INICIAR -> Icons.Outlined.PlayArrow
+    ActividadesUx.PrimaryKind.CONTINUAR, ActividadesUx.PrimaryKind.CORREGIR -> Icons.Outlined.PhotoCamera
+    ActividadesUx.PrimaryKind.REPARTIR -> Icons.AutoMirrored.Outlined.Send
+    else -> Icons.Outlined.Info
+}
+
 /**
  * La #1 de la cola con el lenguaje «Obra» del Inicio: arriba el mapa del lugar (si el detalle trae coordenadas; sin ellas, la tarjeta sin mapa),
  * el título, el anillo de tiempo y evidencia con sus dos datos, y UN solo botón de marca con el siguiente paso. [control] es el control de
@@ -327,7 +335,7 @@ internal fun ProtagonistaActividad(
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
     val pasos = InicioRules.avance(a)
-    val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.let { "Sigue: $it" }
+    val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.let { "Sigue: ${it.replaceFirstChar(Char::uppercase)}" }
     val evidencia = ActividadesPremiumRules.evidenciaLinea(a)
     val linea = ActividadesPremiumRules.lineaAhora(a, segundos)
     val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
@@ -370,7 +378,7 @@ internal fun ProtagonistaActividad(
                     control?.invoke()
                     if (destino != null) {
                         IconButton(onClick = { comoLlegar(context, destino, lugar) }) {
-                            Icon(Icons.Outlined.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
+                            Icon(Icons.Filled.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
                         }
                     }
                 }
@@ -381,9 +389,9 @@ internal fun ProtagonistaActividad(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(evidencia, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        Text(evidencia, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 1)
                         Spacer(Modifier.weight(1f))
-                        sigue?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        sigue?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     val avance = pasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else 0f } ?: 0f
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
@@ -396,7 +404,7 @@ internal fun ProtagonistaActividad(
                     text = accion.label,
                     onClick = onAccion,
                     loading = iniciando,
-                    icon = if (accion.marcaInicio) Icons.Outlined.PlayArrow else null,
+                    icon = iconoDeAccion(accion.kind),
                     modifier = Modifier.weight(1f),
                 )
                 if (ActividadesPremiumRules.pausaEnTarjeta(a)) {
@@ -404,7 +412,6 @@ internal fun ProtagonistaActividad(
                         text = "Pausar",
                         onClick = { pidiendoPausa = true },
                         icon = Icons.Outlined.Pause,
-                        contentColor = c.fg,
                     )
                 }
             }
@@ -547,9 +554,7 @@ private fun FranjaMapaActividad(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.clip(NxShapes.Pill).background(c.card.copy(alpha = 0.96f)).clickable(role = Role.Button, onClick = onAbrir)) {
-                NxStatusChip(estado, tono)
-            }
+            NxChipMapa(estado, Modifier.clickable(role = Role.Button, onClick = onAbrir), punto = tono.punto())
             Spacer(Modifier.weight(1f))
             if (cerca != null) NxChipMapa(cerca, Modifier.clearAndSetSemantics { })
         }
@@ -562,19 +567,7 @@ private fun FranjaMapaActividad(
                 NxChipMapa(lugar, Modifier.weight(1f, fill = false).clearAndSetSemantics { }, icono = mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoLugarMapa)
             }
             Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.clip(NxShapes.Pill).background(c.brand).padding(horizontal = 10.dp, vertical = 5.dp).clearAndSetSemantics { },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(Icons.Outlined.Navigation, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                Text(
-                    InicioMapaRules.TITULO_COMO_LLEGAR,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
-                    maxLines = 1,
-                )
-            }
+            NxChipMapa(InicioMapaRules.TITULO_COMO_LLEGAR, Modifier.clearAndSetSemantics { }, icono = Icons.Outlined.Navigation, color = c.brandText)
         }
     }
 }

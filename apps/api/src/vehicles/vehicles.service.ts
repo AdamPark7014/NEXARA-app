@@ -56,6 +56,7 @@ import {
 } from './kilometraje.js';
 import { capturaGuiadaPrendida } from './interruptor-vehiculos.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
+import { apartadoPorOtro, estaEnTaller, fechaHora, quienFirma } from './prestamos-reglas.js';
 import { sitioOficina } from '../attendance/asistencia-confiable.js';
 import { ESTATUS_CERRADOS } from '../activities/rellenar-tiempos.js';
 import { veTodoCostos, type ActorCostos } from '../costos/costos-acceso.js';
@@ -568,7 +569,7 @@ export class VehiclesService {
     if (action === 'reject') {
       const updated = await this.resolverSiSigueIgual(id, step, companyId, { estatusAprobacion: 'Rechazado', approvalTrail: trail });
       if (updated.solicitanteId) {
-        await this.notificationHierarchy.notifyVehicleRejected(updated.solicitanteId, id, record.nombreVehiculo || 'Vehículo');
+        await this.notificationHierarchy.notifyVehicleRejected(updated.solicitanteId, id, record.nombreVehiculo || 'Vehículo', body?.note);
       }
       return updated;
     }
@@ -651,6 +652,10 @@ export class VehiclesService {
   ) {
     try {
       if (!companyId) return;
+      // `relatedId` es el préstamo, no la unidad: la liga abría la ficha de otro vehículo (o de ninguno).
+      const uso = await this.prisma['vehicleControl'].findFirst({ where: { id: relatedId, companyId }, select: { vehicleId: true } });
+      const unidadId = uso ? uso.vehicleId : relatedId;
+      const relatedUrl = unidadId ? `/erp/vehiculos/${unidadId}?tab=viajes` : '/erp/vehiculos';
       const liz = await this.prisma.user.findMany({
         where: {
           isActive: true,
@@ -669,7 +674,7 @@ export class VehiclesService {
             message: mensaje.slice(0, 2000),
             relatedEntityId: relatedId,
             entityType: 'VehicleControl',
-            relatedUrl: `/erp/vehiculos/${relatedId}`,
+            relatedUrl,
             priority: 'high',
             companyId,
           },
@@ -1041,6 +1046,9 @@ export class VehiclesService {
       throw new ForbiddenException('Solo quien pidió la unidad o su encargado puede registrar la salida');
     }
     if (record.fotosSalida) throw new BadRequestException('Ya registraste la salida del vehículo');
+    // Dos salidas de la misma unidad: la segunda espera a que regrese la primera (antes quedaba «En uso» con dos personas).
+    const afuera = record.vehicleId ? await this.usoAbiertoDeUnidad(record.vehicleId, companyId) : null;
+    if (afuera && afuera.id !== id) throw new BadRequestException('El vehículo sigue afuera: primero hay que registrar su regreso');
 
     const datos = await this.revisarCaptura(entrada, 'salida');
     const alertas = await this.revisarKmSalida(datos, record.vehicleId, companyId, actor, entrada.forzarKm, id);
@@ -1127,6 +1135,7 @@ export class VehiclesService {
     if (!asset) throw new BadRequestException('Vehículo no encontrado');
     if (asset.estatus === 'Asignado') throw new BadRequestException('El vehículo ya está asignado');
     if (asset.activo === false) throw new BadRequestException('El vehículo está dado de baja');
+    await this.exigirQueSePuedaTomar(asset, actor.id, companyId);
 
     const actividadId = Number(opciones.actividadId);
     const conActividad = Number.isInteger(actividadId) && actividadId > 0;
@@ -1191,6 +1200,42 @@ export class VehiclesService {
     }
     await this.avisarAlertasKm(companyId ?? asset.companyId, asset.nombre || `inventario #${id}`, alertas, controlId ?? id);
     return controlId ? { ...actualizado, usoId: controlId } : actualizado;
+  }
+
+  /**
+   * Tomar una unidad sin pedirla (24-12-2026): que no ande afuera con un préstamo, que nadie más la tenga apartada
+   * para hoy y que no esté en el taller. Solo se veía el estatus del inventario, que un préstamo no cambia.
+   */
+  private async exigirQueSePuedaTomar(asset: { id: number; nombre?: string | null; estatus?: string | null }, quienId: number, companyId?: number | null) {
+    const nombre = asset.nombre || 'El vehículo';
+    const [vivos, taller] = await Promise.all([
+      this.prisma['vehicleControl'].findMany({
+        where: { vehicleId: asset.id, estatusAprobacion: 'Aprobado', entregaEstatus: { in: ['En uso', 'Pendiente'] }, ...companyWhere(companyId ?? null) },
+        select: {
+          id: true, solicitanteId: true, encargadoId: true, estatusAprobacion: true, entregaEstatus: true, fechaInicioAprobada: true, fechaFinAprobada: true,
+          solicitante: { select: { nombre: true } }, encargado: { select: { nombre: true } },
+        },
+      }),
+      this.enElTaller(companyId, asset.id),
+    ]);
+    const afuera = vivos.find((c: any) => c.entregaEstatus === 'En uso');
+    if (afuera) throw new BadRequestException(`${(afuera.encargado ?? afuera.solicitante)?.nombre ?? 'Alguien'} trae ${nombre}: primero hay que registrar su regreso.`);
+    const apartado = apartadoPorOtro(vivos, quienId);
+    if (apartado) {
+      const desde = apartado.fechaInicioAprobada;
+      throw new BadRequestException(`${nombre} está apartado para ${(apartado.encargado ?? apartado.solicitante)?.nombre ?? 'otra persona'}${desde ? ` desde el ${fechaHora(desde)}` : ''}.`);
+    }
+    const motivo = taller.get(asset.id) ?? (estaEnTaller(asset.estatus) ? asset.estatus : null);
+    if (motivo) throw new BadRequestException(`${nombre} está en revisión: ${motivo}`);
+  }
+
+  /** Unidades con una incidencia en reparación, y por qué. */
+  private async enElTaller(companyId: number | null | undefined, vehicleId?: number): Promise<Map<number, string>> {
+    const filas = await this.prisma['vehicleIncident'].findMany({
+      where: { estatus: 'EN_REPARACION', vehicleAssetId: vehicleId ?? { not: null }, ...companyWhere(companyId ?? null) },
+      select: { vehicleAssetId: true, descripcion: true },
+    });
+    return new Map(filas.map((f: { vehicleAssetId: number | null; descripcion: string }) => [Number(f.vehicleAssetId), f.descripcion]));
   }
 
   /** El uso abierto de una unidad, si salió del inventario con actividad. */
@@ -1675,9 +1720,10 @@ export class VehiclesService {
   async misVehiculos(userId: number, companyId?: number | null) {
     const where = companyWhere(companyId ?? null);
 
-    const [controles, assets] = await Promise.all([
+    const [controles, assets, taller] = await Promise.all([
       this.prisma['vehicleControl'].findMany({
-        where: { solicitanteId: userId, ...where },
+        // También lo que trae a su cargo aunque lo haya pedido otra persona: la API le deja registrar salida y regreso.
+        where: { OR: [{ solicitanteId: userId }, { encargadoId: userId }], ...where },
         orderBy: { fechaSolicitud: 'desc' },
         take: 30,
         include: {
@@ -1691,15 +1737,26 @@ export class VehiclesService {
         orderBy: [{ activo: 'desc' }, { nombre: 'asc' }],
         include: this.incluirParaFlotilla(),
       }),
+      this.enElTaller(companyId),
     ]);
 
-    const flotilla = assets.map((a: any) => this.filaFlotilla(a));
+    // Lo que se puede tomar ahora y, para pedir con fecha, todas: cuál anda afuera y hasta cuándo (sin decir con quién).
+    const flotilla = assets.map((a: any) => {
+      const fila = this.filaFlotilla(a);
+      const apartado = apartadoPorOtro((a.controles ?? []) as any[], userId);
+      const enRevision = taller.has(a.id) || estaEnTaller(a.estatus);
+      return { ...fila, disponible: fila.disponible && !apartado && !enRevision, enRevision, apartadoDesde: apartado?.fechaInicioAprobada ?? null };
+    });
+    const pendientes = controles.filter((c: any) => c.estatusAprobacion === 'Pendiente' && c.solicitanteId === userId);
+    const cadenas = new Map<number, Awaited<ReturnType<VehiclesService['cadenaDe']>>>(
+      await Promise.all(pendientes.map(async (c: any) => [c.id, await this.cadenaDe(c)] as const)),
+    );
 
     // Una asignación viva es: una solicitud aprobada sin devolver, o un vehículo
     // del inventario que salió a nombre de esta persona.
-    const control = controles.find(
-      (c: any) => c.estatusAprobacion === 'Aprobado' && c.entregaEstatus !== 'Devuelto',
-    );
+    // La que ya salió manda: con otra aprobada para después, la pantalla ofrecía esa salida y no dejaba regresar esta.
+    const vivas = controles.filter((c: any) => c.estatusAprobacion === 'Aprobado' && c.entregaEstatus !== 'Devuelto');
+    const control = vivas.find((c: any) => c.entregaEstatus === 'En uso') ?? vivas[0];
     const assetPropio = assets.find((a: any) => a.assignedToId === userId && a.estatus === 'Asignado');
 
     let activa: Record<string, unknown> | null = null;
@@ -1724,6 +1781,10 @@ export class VehiclesService {
         combustibleInicioPct: control.combustibleInicioPct ?? null,
         requiereSalida: !control.fotosSalida,
         requiereDevolucion: Boolean(control.fotosSalida) && !control.fotosDevolucion,
+        extension:
+          control.renovacionEstatus === 'Pendiente' && control.renovacionSolicitadaFin
+            ? { hasta: control.renovacionSolicitadaFin }
+            : null,
       };
     } else if (assetPropio) {
       activa = {
@@ -1743,7 +1804,7 @@ export class VehiclesService {
 
     return {
       activa,
-      solicitudes: controles.map((c: any) => ({
+      solicitudes: controles.filter((c: any) => c.solicitanteId == null || c.solicitanteId === userId).map((c: any) => ({
         id: c.id,
         nombreVehiculo: c.vehiculo?.nombre ?? c.nombreVehiculo ?? null,
         placasVehiculo: c.vehiculo?.placas ?? c.placasVehiculo ?? null,
@@ -1751,8 +1812,39 @@ export class VehiclesService {
         entregaEstatus: c.entregaEstatus,
         fechaInicioSolicitada: c.fechaInicioSolicitada ?? null,
         fechaFinSolicitada: c.fechaFinSolicitada ?? null,
+        motivo: c.motivoUso ?? null,
+        ...this.comoVaLaSolicitud(c, cadenas.get(c.id)),
       })),
       disponibles: flotilla.filter((v) => v.disponible),
+      flotilla: flotilla
+        .filter((v) => v.activo)
+        .map((v) => ({
+          id: v.id,
+          nombre: v.nombre,
+          placas: v.placas,
+          disponible: v.disponible,
+          enRevision: v.enRevision,
+          ocupadoHasta: v.conductor ? v.proximaDevolucion : null,
+          apartadoDesde: v.apartadoDesde,
+        })),
+    };
+  }
+
+  private async cadenaDe(c: { companyId?: number | null; fechaSolicitud?: Date | null }) {
+    const r = await this.reglasAprobacion?.cadena('vehicles', 0, c.companyId ?? null, c.fechaSolicitud ?? null).catch(() => null);
+    return r?.chain?.length ? r.chain : buildApprovalChain('vehicles');
+  }
+
+  /** De quién espera firma, qué le contestaron y si todavía la puede cancelar (lo mismo que exige `cancelarPropio`). */
+  private comoVaLaSolicitud(c: any, cadena?: ReturnType<typeof buildApprovalChain>) {
+    const rastro = (Array.isArray(c.approvalTrail) ? c.approvalTrail : []) as TrailEntry[];
+    const paso = Number(c.approvalStep ?? 0);
+    const pendiente = c.estatusAprobacion === 'Pendiente';
+    const cierre = pendiente ? null : [...rastro].reverse().find((x) => x.action === 'reject' || x.action === 'cancel');
+    return {
+      espera: pendiente && cadena ? quienFirma(cadena[paso]) : null,
+      respuesta: cierre?.note?.trim() || null,
+      puedeCancelar: pendiente && paso === 0 && rastro.length === 0,
     };
   }
 

@@ -67,7 +67,7 @@ class AlmacenRulesTest {
     fun withoutAReorderPointNothingIsLowStock() {
         assertFalse(AlmacenRules.bajoMinimo(nivel(cantidad = "0", reorden = "0")))
         assertFalse(AlmacenRules.bajoMinimo(nivel(cantidad = "0", reorden = null)))
-        assertEquals("sin mínimo fijado", AlmacenRules.detalleTexto(nivel(cantidad = "3", reorden = null)))
+        assertEquals("Hay 3 · Bodega central", AlmacenRules.detalleTexto(nivel(cantidad = "3", reorden = null)))
     }
 
     @Test
@@ -137,9 +137,9 @@ class AlmacenRulesTest {
 
     @Test
     fun theDetailLineOnlySaysWhatItKnows() {
-        assertEquals("mínimo 5", AlmacenRules.detalleTexto(nivel(cantidad = "10", reorden = "5")))
+        assertEquals("Hay 10 · mínimo 5 · Bodega central", AlmacenRules.detalleTexto(nivel(cantidad = "10", reorden = "5")))
         assertEquals(
-            "mínimo 5\n3 apartado\n7 libre",
+            "Hay 10 · mínimo 5 · 3 reservados · Bodega central",
             AlmacenRules.detalleTexto(nivel(cantidad = "10", reorden = "5", reservado = "3")),
         )
     }
@@ -186,13 +186,11 @@ class AlmacenRulesTest {
     }
 
     @Test
-    fun theAlertSummaryOnlyAppearsWhenThereIsSomethingToSay() {
-        assertNull(AlmacenRules.resumenAlertas(emptyList()))
-        val mezcla = listOf(
-            nivel(id = 1, cantidad = "0", reorden = "5"),
-            nivel(id = 2, cantidad = "2", reorden = "5"),
-            nivel(id = 3, cantidad = "1", reorden = "5"),
-        )
-        assertEquals("1 sin existencia\n2 bajo mínimo", AlmacenRules.resumenAlertas(mezcla))
+    fun theListHeadingCarriesTheCountOnce() {
+        assertEquals("1 producto bajo mínimo", AlmacenRules.tituloLista(AlmacenRules.Vista.BAJO_MINIMO, 1))
+        assertEquals("12 productos", AlmacenRules.tituloLista(AlmacenRules.Vista.TODO, 12))
+        assertEquals("1 movimiento", AlmacenRules.tituloLista(AlmacenRules.Vista.MOVIMIENTOS, 1))
+        assertEquals("2 sin existencia", AlmacenRules.subtituloLista(AlmacenRules.Vista.BAJO_MINIMO, 2))
+        assertNull(AlmacenRules.subtituloLista(AlmacenRules.Vista.BAJO_MINIMO, 0))
     }
 }

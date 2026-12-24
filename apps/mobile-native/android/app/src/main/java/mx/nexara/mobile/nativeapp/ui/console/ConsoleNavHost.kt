@@ -206,6 +206,7 @@ internal object ConsoleRoutes {
     const val Operativo = "console/operativo"
     const val Ventas = "console/ventas"
     const val Documentos = "console/documentos"
+    const val Supervision = "console/supervision"
     const val ReunionDetalle = "console/reuniones/{id}"
 
     /**
@@ -317,6 +318,7 @@ internal object ConsoleRoutes {
         CoreExtraModule.OPERATIVO -> Operativo
         CoreExtraModule.VENTAS -> Ventas
         CoreExtraModule.DOCUMENTOS -> Documentos
+        CoreExtraModule.SUPERVISION -> Supervision
     }
 
     /**
@@ -754,6 +756,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Operativo -> "Operativo"
         ConsoleRoutes.Ventas -> "Ventas"
         ConsoleRoutes.Documentos -> "Documentos"
+        ConsoleRoutes.Supervision -> "Supervisión"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
         ConsoleRoutes.NuevaReunion -> "Nueva reunión"
         ConsoleRoutes.Almacen -> "Almacén"
@@ -823,7 +826,6 @@ fun ConsoleNavHost(
                 ConsoleRoutes.Chat -> chatUnread
                 else -> null
             },
-            badgeNeutro = tab.route == ConsoleRoutes.Activities,
             dibujo = tab.dibujo,
         )
     }
@@ -1324,6 +1326,11 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.Documentos, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.DOCUMENTOS in extras) mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosScreen()
+            }
+            nxComposable(ConsoleRoutes.Supervision, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.SUPERVISION in extras) {
+                    mx.nexara.mobile.nativeapp.ui.console.supervision.SupervisionScreen(onAbrirActividad = { openActivity(it, null) })
+                }
             }
             nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()

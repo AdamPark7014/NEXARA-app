@@ -62,10 +62,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
 import mx.nexara.mobile.nativeapp.data.api.ProspectoDto
-import mx.nexara.mobile.nativeapp.data.api.PuedesMandarDto
 import mx.nexara.mobile.nativeapp.ui.console.ventas.HojaMandarProspecto
-import mx.nexara.mobile.nativeapp.ui.console.ventas.LineaSecundaria
-import mx.nexara.mobile.nativeapp.ui.console.ventas.TarjetaProspecto
+import mx.nexara.mobile.nativeapp.ui.console.ventas.HojaProspectoDeOperativo
 import mx.nexara.mobile.nativeapp.ui.console.ventas.VentasRules
 
 /** Hoy en México (`aaaa-mm-dd`): las fechas de entrega se cuentan contra el día de la oficina. */
@@ -90,6 +88,7 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
             snackbar.showSnackbar(it)
         }
     }
+    var ficha by remember { mutableStateOf<ProspectoDto?>(null) }
     var envio by remember { mutableStateOf<Pair<ProspectoDto, ClienteReconocidoDto>?>(null) }
     var buscar by rememberSaveable { mutableStateOf("") }
     var nueva by rememberSaveable { mutableStateOf(false) }
@@ -175,10 +174,16 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
                             )
                         }
                     } else {
-                        item(key = "cab-p") { MoreCabecera(titulo = "Esperando", trailing = "${l.size}") }
-                        items(l, key = { "p${it.id}" }) { p ->
-                            TarjetaProspecto(p, conEstado = false) {
-                                AccionesDeOperativo(p, state.prospectos?.puedes) { c -> envio = p to c }
+                        item(key = "prospectos") {
+                            NxGrupo {
+                                l.forEachIndexed { i, p ->
+                                    NxFila(
+                                        principal = VentasRules.quienEs(p),
+                                        secundario = VentasRules.detalle(p),
+                                        onClick = { ficha = p },
+                                        separador = i < l.lastIndex,
+                                    )
+                                }
                             }
                         }
                     }
@@ -224,11 +229,14 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
             onMandar = { titulo ->
                 vm.mandarProspecto(p, c, titulo) { r ->
                     envio = null
+                    ficha = null
                     if (r.destino == "proyecto") r.id?.let(onAbrirProyecto)
                 }
             },
-            onCerrar = { envio = null; vm.limpiarErrorMandar() },
+            onVolver = { envio = null; vm.limpiarErrorMandar() },
         )
+    } ?: ficha?.let { p ->
+        HojaProspectoDeOperativo(p, state.prospectos?.puedes, onMandar = { envio = p to it }, onCerrar = { ficha = null })
     }
 
     if (nueva) {
@@ -242,20 +250,6 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
     }
     if (state.clienteAbierto != null) {
         HojaCliente(cliente = state.cliente, error = state.errorCliente, onReintentar = vm::reintentarCliente, onCerrar = { vm.abrirCliente(null) })
-    }
-}
-
-/** Mandar a quien ya es cliente, si tu puesto puede; si no, a quién pedírselo. Lo que no reconocemos queda sin atajo. */
-@Composable
-private fun AccionesDeOperativo(p: ProspectoDto, puedes: PuedesMandarDto?, onMandar: (ClienteReconocidoDto) -> Unit) {
-    p.tomadoPor?.nombre?.trim()?.ifEmpty { null }?.let { LineaSecundaria("Lo lleva $it") }
-    p.yaEsCliente.orEmpty().forEach { c ->
-        if (VentasRules.puede(puedes, c)) {
-            NxPrimaryButton(text = VentasRules.textoMandar(c), onClick = { onMandar(c) })
-            LineaSecundaria("Lo reconocimos por: ${VentasRules.razonEnPalabras(c.por)}")
-        } else {
-            LineaSecundaria("Pide a tu jefe mandarlo a ${c.vertiente.orEmpty()} de ${c.nombre.orEmpty()}.")
-        }
     }
 }
 

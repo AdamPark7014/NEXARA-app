@@ -270,31 +270,6 @@ export function TarjetaHallazgo({
   );
 }
 
-/* ─── Estado de una herramienta ────────────────────────────────────────── */
-
-export type EstadoHerramienta = { etiqueta: string; tono: Tone };
-
-/**
- * Estado legible de una herramienta del inventario. `ASSIGNED` se separa en
- * «En kit» o «Prestada» cuando se sabe por qué está fuera.
- */
-export function estadoHerramienta(status: string, fuera?: "kit" | "prestamo" | null): EstadoHerramienta {
-  switch (status) {
-    case "AVAILABLE":
-      return { etiqueta: "Disponible", tono: "success" };
-    case "ASSIGNED":
-      if (fuera === "kit") return { etiqueta: "En kit", tono: "info" };
-      if (fuera === "prestamo") return { etiqueta: "Prestada", tono: "violet" };
-      return { etiqueta: "Asignada", tono: "info" };
-    case "IN_REPAIR":
-      return { etiqueta: "En reparación", tono: "warning" };
-    case "RETIRED":
-      return { etiqueta: "Retirada", tono: "neutral" };
-    default:
-      return { etiqueta: status || "Sin estado", tono: "neutral" };
-  }
-}
-
 /** Clase para texto monoespaciado (claves y códigos). */
 export const claseMono = s.mono;
 

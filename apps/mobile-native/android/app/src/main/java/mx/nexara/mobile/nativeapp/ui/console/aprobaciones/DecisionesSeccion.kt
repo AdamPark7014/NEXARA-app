@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -71,12 +72,6 @@ internal fun LazyListScope.seccionDecisiones(
 ) {
     if (grupos.isEmpty() && errorDeLectura == null) return
 
-    item(key = "decisiones-titulo") {
-        NxSectionTitle(
-            title = DecisionesRules.TITULO_SECCION,
-            subtitle = if (grupos.isEmpty()) null else DecisionesRules.resumenSeccion(DecisionesRules.total(grupos)),
-        )
-    }
     if (errorDeLectura != null) {
         item(key = "decisiones-error") { NxErrorBlock(errorDeLectura, onRetry = onReintentar) }
     }
@@ -121,13 +116,8 @@ private fun GrupoDeDecisiones(
     onRevisar: (DecisionesRules.Elemento) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "${grupo.titulo} · ${grupo.cantidad}",
-            style = MaterialTheme.typography.labelLarge,
-            color = NxColors.Fg2,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        NxGrupo(pie = DecisionesRules.resumen(grupo).plus(faltantes(grupo))) {
+        NxSectionTitle(title = grupo.titulo, subtitle = DecisionesRules.resumen(grupo))
+        NxGrupo {
             grupo.elementos.forEachIndexed { i, elemento ->
                 FilaDeDecision(
                     elemento = elemento,
@@ -140,14 +130,19 @@ private fun GrupoDeDecisiones(
                     onRevisar = { onRevisar(elemento) },
                 )
             }
+            // La API manda las 20 más viejas de cada grupo.
+            val faltan = grupo.cantidad - grupo.elementos.size
+            if (faltan > 0) {
+                HorizontalDivider(color = NxColors.BorderSubtle, thickness = 0.5.dp)
+                Text(
+                    "Y $faltan más. Salen aquí cuando decidas estas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
         }
     }
-}
-
-/** La API manda las 20 más viejas de cada grupo: si hay más, se dice y aparecen al decidir estas. */
-private fun faltantes(grupo: DecisionesRules.Grupo): String {
-    val faltan = grupo.cantidad - grupo.elementos.size
-    return if (faltan > 0) " Se muestran las más viejas; ${if (faltan == 1) "falta 1" else "faltan $faltan"}, y aparecen al decidir estas." else ""
 }
 
 /** Una solicitud con sus botones. La usan la bandeja y «Te toca decidir» del Inicio. */

@@ -144,7 +144,7 @@ enum DecisionesRules {
     }
 
     /// El resumen bajo el título del grupo (`gruposDeDecision` de la web): «2 esperan tu autorización · suman $1,670.50
-    /// MXN.», «Uno espera tu respuesta.», «Te pidieron revisar 2 cotizaciones antes de enviarla.»
+    /// MXN.», «Uno espera tu respuesta.», «Te pidieron revisar 2 cotizaciones antes de enviarlas.»
     static func resumenGrupo(_ grupo: GrupoDecision) -> String {
         let n = grupo.cantidad
         let quien = n == 1 ? "Uno espera" : "\(n) esperan"
@@ -152,7 +152,7 @@ enum DecisionesRules {
         case .cotizaciones:
             return n == 1
                 ? "Te pidieron revisar una cotización antes de enviarla."
-                : "Te pidieron revisar \(n) cotizaciones antes de enviarla."
+                : "Te pidieron revisar \(n) cotizaciones antes de enviarlas."
         case .gastos, .viaticos:
             if let centavos = grupo.importeCentavos, centavos > 0 {
                 return "\(quien) tu autorización · suman \(Dinero.resumen(centavos))."

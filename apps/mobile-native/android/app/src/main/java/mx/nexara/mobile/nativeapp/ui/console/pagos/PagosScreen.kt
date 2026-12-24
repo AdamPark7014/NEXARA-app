@@ -1,8 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,8 +18,6 @@ import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,28 +41,26 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxRelieve
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRelieve
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
@@ -122,7 +116,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
     val todos = state.datos.orEmpty()
     val visibles = remember(todos, filtro, consulta) { PagosRules.aplicar(todos, filtro, consulta) }
     val conteos = remember(todos) { PagosRules.conteos(todos) }
-    val metricas = remember(todos) { PagosRules.metricas(todos) }
+    val metricas = remember(todos) { PagosRules.metricas(todos).filter { it.clave == PagosRules.METRICA_PAGADO || it.clave == PagosRules.METRICA_BORRADOR } }
     val avisoImportes = remember(todos) { PagosRules.avisoImportesTexto(todos) }
 
     // `hayDatos` es «hay filas que enseñar», no «ya contestó el servidor». Con
@@ -202,7 +196,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                         }
                     } else {
                         item(key = "cabecera") {
-                            NxSectionTitle(title = nxTituloConRecuento(PagosRules.tituloLista(filtro), visibles.size))
+                            NxSectionTitle(title = PagosRules.tituloLista(filtro))
                         }
                         // Regla 2 y regla 9: UNA superficie con filas separadas por
                         // una línea de 1px, no una tarjeta por pago dentro de otra caja.

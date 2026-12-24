@@ -332,15 +332,19 @@ final class AprobacionesModelo: ObservableObject {
 // MARK: - Lo que se revisa en otra parte (al pie, después de las aprobaciones)
 
 /// Las evidencias que esperan revisión, en su propio grupo y DESPUÉS de las aprobaciones: el encabezado dice
-/// qué son y cuántas te tocan, y cada fila abre su actividad. «Aprobar en lote» ya no vive aquí: es la
-/// acción de la barra (la única acción primaria de la pantalla). Lista agrupada, sin borde, como el resto.
+/// qué son y cuántas te tocan, y cada fila abre su actividad. Al final del grupo, aprobar las tuyas de
+/// un jalón. Lista agrupada, sin borde, como el resto.
 private struct SeccionEvidencias: View {
     let evidencias: BandejaRules.Evidencias
+    let bloqueada: Bool
+    let enviando: Bool
+    let onLote: () -> Void
 
     var body: some View {
         let aLaVista = Array((BandejaRules.ordenPrevio(evidencias.teTocan) + evidencias.deOtros).prefix(BandejaRules.filasALaVista))
         let ahora = NxClock.now
         let faltan = evidencias.total - aLaVista.count
+        let cuantas = BandejaRules.loteDe(evidencias).count
 
         NxAgrupada(titulo: "Evidencias por revisar", subtitulo: Self.subtitulo(evidencias)) {
             ForEach(Array(aLaVista.enumerated()), id: \.element.id) { indice, r in
@@ -370,6 +374,17 @@ private struct SeccionEvidencias: View {
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.vertical, NxSpacing.s)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if cuantas > 0 {
+                NxAgrupadaDivisor()
+                NxSecondaryButton(
+                    BandejaRules.tituloHojaLote(cuantas, soloBien: BandejaRules.conPrevia(evidencias)),
+                    loading: enviando,
+                    enabled: !bloqueada,
+                    fullWidth: true,
+                    action: onLote
+                )
+                .padding(12)
             }
         }
         .padding(.top, NxSpacing.sectionGap - NxSpacing.listGap)
@@ -489,7 +504,7 @@ private struct HojaDeLote: View {
 /// su recuento y nada más). Después, el encabezado «Esperan tu aprobación» con UNA línea de suma en MXN y
 /// la lista AGRUPADA (sin borde, como Cotizaciones). Cada fila dice QUÉ es, de QUIÉN, CUÁNTO y su único chip de
 /// estado, y toda ella abre el DETALLE (`AprobacionDetalleView`): Aprobar y Rechazar viven ahí, donde se ve toda la
-/// cadena de aprobaciones. «Aprobar en lote» (evidencias) es la acción de la barra.
+/// cadena de aprobaciones. El lote de evidencias va al final de su grupo.
 ///
 /// Evidencias, viáticos y gastos que esperan aprobación se avisan al pie, después de las aprobaciones.
 ///
@@ -506,8 +521,6 @@ struct AprobacionesView: View {
     /// Lo que el servidor contestó a un «Autorizar»/«Aprobar» que no pasó (otro ya decidió, ya no te toca, sin señal). Va en
     /// una alerta y no en la cinta de arriba: la persona está leyendo más abajo y la cinta quedaría fuera de la pantalla.
     @State private var falloAlDecidir: String?
-
-    @MainActor private var hayLote: Bool { !BandejaRules.loteDe(modelo.evidencias).isEmpty }
 
     var body: some View {
         let estado = modelo.estadoPantalla
@@ -546,7 +559,6 @@ struct AprobacionesView: View {
         }
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
-        .nxBuscar($consulta, prompt: "Buscar por solicitud, persona o folio", aplica: !modelo.filas.isEmpty)
         .task { await modelo.arrancar() }
         // El aviso de «Gasto autorizado.» dura lo que el «Short» de Material (4 s) y se va solo; si llega otro, reinicia.
         .task(id: modelo.snackbar) {
@@ -564,21 +576,6 @@ struct AprobacionesView: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: modelo.snackbar)
-        }
-        // La acción de la barra: aprobar de un jalón las evidencias que te tocan.
-        .toolbar {
-            if hayLote {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if modelo.aprobandoLote {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button(BandejaRules.textoBoton(modelo.evidencias)) { pidiendoLote = true }
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(!modelo.ocupado ? NxColors.brandText : NxColors.muted)
-                            .disabled(modelo.ocupado)
-                    }
-                }
-            }
         }
         .sheet(isPresented: $pidiendoLote) {
             HojaDeLote(
@@ -643,7 +640,12 @@ struct AprobacionesView: View {
                 SeccionNoCumplidas(modelo: modelo)
             }
             if modelo.evidencias.total > 0 {
-                SeccionEvidencias(evidencias: modelo.evidencias)
+                SeccionEvidencias(
+                    evidencias: modelo.evidencias,
+                    bloqueada: modelo.ocupado,
+                    enviando: modelo.aprobandoLote,
+                    onLote: { pidiendoLote = true }
+                )
             }
             if modelo.viaticos > 0 || modelo.gastos > 0 {
                 SeccionViaticosYGastos(viaticos: modelo.viaticos, gastos: modelo.gastos)
@@ -671,6 +673,15 @@ struct AprobacionesView: View {
         }
         .nxSangradoHorizontal()
 
+        if !visibles.isEmpty || !texto.isEmpty {
+            NxTituloConLupa(
+                titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
+                subtitulo: AprobacionesRules.resumenImporte(visibles),
+                consulta: $consulta,
+                placeholder: "Buscar por solicitud, persona o folio"
+            )
+        }
+
         if visibles.isEmpty && !texto.isEmpty {
             NxEmptyState(
                 title: "Sin coincidencias",
@@ -683,10 +694,7 @@ struct AprobacionesView: View {
             vacioDelFiltro(filtro)
         } else {
             // Lista agrupada, sin borde: una fila por aprobación y toda la fila abre su detalle.
-            NxAgrupada(
-                titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
-                subtitulo: AprobacionesRules.resumenImporte(visibles)
-            ) {
+            NxAgrupada {
                 ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, fila in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaDeAprobacion(

@@ -214,7 +214,8 @@ class AsistenteIaRulesTest {
         assertTrue(propuesta().copy(creacion = Creacion.Creada(1)).yaCreada)
         assertTrue(propuesta().copy(creacion = Creacion.EnCola).yaCreada)
         assertFalse(propuesta().copy(creacion = Creacion.Fallo("x")).yaCreada)
-        assertNotNull(AsistenteIaRules.EJEMPLOS.firstOrNull())
+        assertEquals(3, AsistenteIaRules.ejemplos(paraMi = false).size)
+        assertEquals(2, AsistenteIaRules.ejemplos(paraMi = true).size)
     }
 
     @Test

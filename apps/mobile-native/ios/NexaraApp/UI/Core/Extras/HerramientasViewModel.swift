@@ -252,6 +252,16 @@ final class HerramientasViewModel: ObservableObject {
         ) { try await HerramientasRepository.shared.aprobar(prestamoId: id) }
     }
 
+    /// Volver a aprobar es lo que el servidor entiende por «dame otro código».
+    func generarOtroCodigo(_ prestamo: PrestamoHerramienta) async {
+        let id = prestamo.id
+        let listo = await ejecutar(
+            hecho: "Código nuevo generado: ya le llegó a quien la pidió.",
+            fallo: "No se pudo generar otro código"
+        ) { try await HerramientasRepository.shared.aprobar(prestamoId: id) }
+        if !listo { contarError() }
+    }
+
     func aprobarRenovacionDesdeHoja(_ renovacion: RenovacionHerramienta) async -> Bool {
         let id = renovacion.id
         return await ejecutar(

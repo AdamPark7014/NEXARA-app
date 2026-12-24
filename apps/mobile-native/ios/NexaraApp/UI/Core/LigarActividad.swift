@@ -164,18 +164,18 @@ enum LigarRules {
         var etiqueta: String {
             switch self {
             case .proyecto: return "Proyecto"
-            case .servicio: return "Servicio"
-            case .comercial: return "Comercial"
+            case .servicio: return "Cliente de servicio"
+            case .comercial: return "Cliente comercial"
             case .interno: return "Interna"
             }
         }
 
         var ayuda: String {
             switch self {
-            case .proyecto: return "Elige el proyecto. El cliente sale de él."
-            case .servicio: return "Elige el cliente del servicio."
-            case .comercial: return "Levantamientos, entregas y demás de un cliente comercial. Cuenta como administrativa."
-            case .interno: return "Oficina u operación interna: sin proyecto ni cliente. Cuenta como administrativa."
+            case .proyecto: return "Obra, levantamiento o cotización de un proyecto."
+            case .servicio: return "Póliza, ticket o mantenimiento de un cliente."
+            case .comercial: return "Venta, entrega de equipo o levantamiento para un cliente comercial."
+            case .interno: return "Oficina y pendientes internos: no es de ningún cliente."
             }
         }
 
@@ -205,6 +205,14 @@ enum LigarRules {
         !soloAdministrativa && (destino == .proyecto || destino == .servicio)
     }
 
+    /// Por qué «De campo» está apagado; nil si se puede.
+    static func notaDeCampo(_ destino: Destino, soloAdministrativa: Bool) -> String? {
+        if campoPermitido(destino, soloAdministrativa: soloAdministrativa) { return nil }
+        if soloAdministrativa { return "Es una cotización o un plano: es administrativa." }
+        if destino == .interno { return "El trabajo de campo es para un cliente." }
+        return "Lo de un cliente comercial cuenta como administrativo por ahora."
+    }
+
     /// La clase que se manda: la elegida si se puede; si no, administrativa.
     static func claseFinal(_ elegida: Clase, destino: Destino, soloAdministrativa: Bool) -> Clase {
         campoPermitido(destino, soloAdministrativa: soloAdministrativa) ? elegida : .administrativa
@@ -213,9 +221,9 @@ enum LigarRules {
     /// Lo que falta para poder guardar, o nil si ya se puede.
     static func falta(_ destino: Destino, proyecto: Int?, servicio: Int?, comercial: Int?) -> String? {
         switch destino {
-        case .proyecto: return proyecto == nil ? "Elige el proyecto" : nil
-        case .servicio: return servicio == nil ? "Elige el cliente del servicio" : nil
-        case .comercial: return comercial == nil ? "Elige el cliente comercial" : nil
+        case .proyecto: return proyecto == nil ? "Elige el proyecto." : nil
+        case .servicio: return servicio == nil ? "Elige el cliente de servicio." : nil
+        case .comercial: return comercial == nil ? "Elige el cliente comercial." : nil
         case .interno: return nil
         }
     }
@@ -370,13 +378,21 @@ struct LigarActividadSheet: View {
         _clase = State(initialValue: (a.clase ?? "").lowercased() == "campo" ? .campo : .administrativa)
     }
 
+    private var campoPosible: Bool {
+        LigarRules.campoPermitido(destino, soloAdministrativa: opciones.soloAdministrativa)
+    }
+
+    private var claseFinal: LigarRules.Clase {
+        LigarRules.claseFinal(clase, destino: destino, soloAdministrativa: opciones.soloAdministrativa)
+    }
+
     private var falta: String? {
         LigarRules.falta(destino, proyecto: proyecto, servicio: servicio, comercial: comercial)
     }
 
     var body: some View {
         NxSheet(
-            title: "¿De qué es?",
+            title: "¿De qué es esta actividad?",
             actionLabel: "Guardar",
             actionEnabled: falta == nil && !guardando,
             actionLoading: guardando,
@@ -386,32 +402,41 @@ struct LigarActividadSheet: View {
             onAction: guardar
         ) {
             VStack(alignment: .leading, spacing: 16) {
-                Picker("De qué es", selection: $destino) {
-                    ForEach(LigarRules.destinos(opciones)) { d in Text(d.etiqueta).tag(d) }
+                CoreFlowLayout(spacing: 8) {
+                    ForEach(LigarRules.destinos(opciones)) { d in
+                        NxFilterPill(label: d.etiqueta, selected: destino == d) {
+                            destino = d
+                            consulta = ""
+                        }
+                    }
                 }
-                .pickerStyle(.segmented)
                 .accessibilityIdentifier("ligar-destino")
-                .onChange(of: destino) { _, _ in consulta = "" }
 
                 Text(destino.ayuda)
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.fg2)
 
-                if LigarRules.campoPermitido(destino, soloAdministrativa: opciones.soloAdministrativa) {
-                    Picker("Tipo de trabajo", selection: $clase) {
-                        ForEach(LigarRules.Clase.allCases) { c in Text(c.etiqueta).tag(c) }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("ligar-clase")
-                } else if opciones.soloAdministrativa && destino != .interno && destino != .comercial {
-                    Text("Es una cotización o un plano: cuenta como administrativa.")
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.fg2)
-                }
-
                 if destino != .interno {
                     NxSearchField(text: $consulta, placeholder: destino == .proyecto ? "Buscar proyecto o cliente" : "Buscar cliente", enabled: true)
                     lista
+                }
+
+                Text("Tipo de trabajo")
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+                NxSegmented(
+                    options: LigarRules.Clase.allCases.map(\.etiqueta),
+                    selectedIndex: claseFinal == .campo ? 0 : 1
+                ) { i in
+                    if i == 0 && !campoPosible { return }
+                    clase = i == 0 ? .campo : .administrativa
+                }
+                .accessibilityIdentifier("ligar-clase")
+                if let nota = LigarRules.notaDeCampo(destino, soloAdministrativa: opciones.soloAdministrativa) {
+                    Text(nota)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
                 }
 
                 if let error {
@@ -428,13 +453,13 @@ struct LigarActividadSheet: View {
         switch destino {
         case .proyecto:
             let filas = opciones.proyectos.filter { LigarRules.coincide("\($0.nombre) \($0.cliente ?? "")", consulta) }
-            filasVista(filas.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: $0.cliente) }, elegido: $proyecto, vacio: "No hay proyectos activos.")
+            filasVista(filas.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: $0.cliente) }, elegido: $proyecto, vacio: "No hay proyectos vigentes.")
         case .servicio:
             let filas = opciones.clientesServicio.filter { LigarRules.coincide($0.nombre, consulta) }
-            filasVista(filas.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: nil) }, elegido: $servicio, vacio: "No hay clientes de servicio.")
+            filasVista(filas.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: nil) }, elegido: $servicio, vacio: "Aún no hay clientes de servicio.")
         case .comercial:
             let filas = LigarRules.filasComerciales(opciones).filter { LigarRules.coincide($0.titulo, consulta) }
-            filasVista(filas, elegido: $comercial, vacio: "No hay clientes comerciales.")
+            filasVista(filas, elegido: $comercial, vacio: "Aún no hay clientes comerciales. Se dan de alta en Operativo › Clientes.")
         case .interno:
             EmptyView()
         }
@@ -443,7 +468,7 @@ struct LigarActividadSheet: View {
     private func filasVista(_ filas: [FilaLigar], elegido: Binding<Int?>, vacio: String) -> some View {
         VStack(spacing: 0) {
             if filas.isEmpty {
-                Text(consulta.isEmpty ? vacio : "Nada coincide con «\(consulta)».")
+                Text(consulta.isEmpty ? vacio : "Nada coincide con la búsqueda.")
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.fg2)
                     .frame(maxWidth: .infinity, alignment: .leading)

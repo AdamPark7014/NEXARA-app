@@ -46,7 +46,7 @@ const CAMARA = { id: 7, name: "Cámara demo", sku: "SKU-0007", category: "CCTV",
 
 async function abrirMovimiento() {
   render(<VistaAlmacen />);
-  const [entrada] = await screen.findAllByRole("button", { name: /Entrada de stock/ });
+  const [entrada] = await screen.findAllByRole("button", { name: /Entrada o salida/ });
   await userEvent.click(entrada);
   return within(await screen.findByRole("dialog"));
 }

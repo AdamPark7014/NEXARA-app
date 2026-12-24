@@ -52,15 +52,15 @@ class EquipoEstadoTest {
     @Test
     fun atrasadoYSinActividadPidenLoMismo() {
         // Comparten ámbar a propósito: en los dos casos hay que ir a ver.
-        assertEquals(EquipoAro.RETRASO, EquipoEstado.aro("atrasado"))
-        assertEquals(EquipoAro.RETRASO, EquipoEstado.aro("sin_actividad"))
-        assertEquals(EquipoAro.RETRASO, EquipoEstado.aro("inactivo"))
+        assertEquals(EquipoAro.ATRASADO, EquipoEstado.aro("atrasado"))
+        assertEquals(EquipoAro.SIN_ACTIVIDAD, EquipoEstado.aro("sin_actividad"))
+        assertEquals(EquipoAro.SIN_ACTIVIDAD, EquipoEstado.aro("inactivo"))
     }
 
     @Test
     fun loDesconocidoTambienSeMira() {
-        assertEquals(EquipoAro.RETRASO, EquipoEstado.aro(null))
-        assertEquals(EquipoAro.RETRASO, EquipoEstado.aro("loquesea"))
+        assertEquals(EquipoAro.SIN_ACTIVIDAD, EquipoEstado.aro(null))
+        assertEquals(EquipoAro.SIN_ACTIVIDAD, EquipoEstado.aro("loquesea"))
     }
 
     // ── Qué hace y en qué situación ─────────────────────────────────────────
@@ -135,7 +135,7 @@ class EquipoEstadoTest {
     }
 
     @Test
-    fun laTiraCuentaLosTresGrupos() {
+    fun laTiraCuentaLosCuatroGrupos() {
         val equipo = listOf(
             persona(id = 1, status = "activo"),
             persona(id = 2, status = "activo"),
@@ -144,7 +144,7 @@ class EquipoEstadoTest {
             persona(id = 5, status = "sin_actividad"),
         )
         val metricas = EquipoEstado.metricas(equipo)
-        assertEquals(listOf("2", "2", "1"), metricas.map { it.valor })
+        assertEquals(listOf("2", "1", "1", "1"), metricas.map { it.valor })
         assertEquals("de 5 en el equipo", metricas.first().pista)
     }
 
@@ -154,8 +154,8 @@ class EquipoEstadoTest {
         assertTrue(EquipoEstado.metricas(sanos).all { it.color == null })
 
         val conRetraso = sanos + persona(id = 3, status = "atrasado")
-        val retraso = EquipoEstado.metricas(conRetraso).first { it.clave == EquipoAro.RETRASO.clave }
-        assertEquals(CoreActivityRules.NARANJA, retraso.color)
+        val retraso = EquipoEstado.metricas(conRetraso).first { it.clave == EquipoAro.ATRASADO.clave }
+        assertEquals(CoreActivityRules.ROJO, retraso.color)
     }
 
     @Test
@@ -166,19 +166,20 @@ class EquipoEstadoTest {
             persona(id = 3, status = "sin_actividad"),
         )
         assertEquals(3, EquipoEstado.filtrar(equipo, null).size)
-        assertEquals(listOf(2L, 3L), EquipoEstado.filtrar(equipo, EquipoAro.RETRASO).map { it.id })
+        assertEquals(listOf(2L), EquipoEstado.filtrar(equipo, EquipoAro.ATRASADO).map { it.id })
+        assertEquals(listOf(3L), EquipoEstado.filtrar(equipo, EquipoAro.SIN_ACTIVIDAD).map { it.id })
         assertTrue(EquipoEstado.filtrar(equipo, EquipoAro.LIBRE).isEmpty())
     }
 
     @Test
-    fun laBarraEmpiezaPorTodosYLosCuatroSonUnaSolaFila() {
+    fun laBarraEmpiezaPorTodosYLosCincoSonUnaSolaFila() {
         val equipo = listOf(persona(id = 1, status = "activo"), persona(id = 2, status = "libre"))
         val filtros = EquipoEstado.filtros(equipo)
-        assertEquals(4, filtros.size)
+        assertEquals(5, filtros.size)
         assertEquals("Todos", filtros.first().etiqueta)
         assertEquals(2, filtros.first().conteo)
-        // Vocabulario único: la barra y la tira dicen lo mismo, sin «Con retraso».
-        assertEquals(listOf("Todos", "Trabajando", "Por atender", "Libres"), filtros.map { it.etiqueta })
+        // Vocabulario único: la barra y las cifras dicen lo mismo, y lo mismo que en iOS.
+        assertEquals(listOf("Todos", "Trabajando", "Atrasados", "Sin actividad", "Libres"), filtros.map { it.etiqueta })
     }
 
     // ── Mi equipo con detalle (07-10) ───────────────────────────────────────
@@ -231,7 +232,7 @@ class EquipoEstadoTest {
     }
 
     @Test
-    fun elAmbarSeDesgloseSinCeros() {
+    fun sinActividadDiceCuantosEstanEnJornadaYCuantosFuera() {
         val equipo = listOf(
             hoy(1, "A", status = "atrasado"),
             hoy(2, "B", status = "atrasado"),
@@ -246,19 +247,20 @@ class EquipoEstadoTest {
         assertEquals(2, r.sinNada)
         assertEquals(1, r.sinEntrada)
         assertEquals(1, r.yaSalieron)
-        assertEquals("2 atrasadas · 2 sin actividad · 1 sin entrada · 1 ya salió", EquipoEstado.desgloseRetraso(r))
-        val celda = EquipoEstado.metricas(equipo).first { it.clave == EquipoAro.RETRASO.clave }
-        // En la tira cada concepto lleva su renglón: no se parte «1 sin nada / asignado» a media frase.
-        assertEquals("2 atrasadas\n2 sin actividad\n1 sin entrada\n1 ya salió", celda.pista)
-        assertTrue(celda.pistaLineas >= celda.pista.orEmpty().lines().size)
-        // Un concepto con dos cosas mezcladas no se llama «Con retraso»: pide ir a ver.
-        assertEquals("Por atender", celda.etiqueta)
+        assertEquals(r.total, r.trabajando + r.atrasados + r.sinActividad + r.libres)
+        val pistas = EquipoEstado.metricas(equipo).associate { it.clave to it.pista }
+        assertEquals("con actividad atrasada", pistas[EquipoAro.ATRASADO.clave])
+        assertEquals("2 en jornada · 2 fuera", pistas[EquipoAro.SIN_ACTIVIDAD.clave])
+        assertEquals("nadie por ahora", pistas[EquipoAro.LIBRE.clave])
     }
 
     @Test
-    fun sinNadieEnAmbarLoDiceEnPositivo() {
+    fun sinNadiePendienteLoDiceEnPositivo() {
         val equipo = listOf(persona(id = 1, status = "activo"), persona(id = 2, status = "libre"))
-        assertEquals("nadie pendiente", EquipoEstado.desgloseRetraso(EquipoEstado.resumen(equipo)))
+        val pistas = EquipoEstado.metricas(equipo).associate { it.clave to it.pista }
+        assertEquals("nadie va tarde", pistas[EquipoAro.ATRASADO.clave])
+        assertEquals("nadie sin actividad", pistas[EquipoAro.SIN_ACTIVIDAD.clave])
+        assertEquals("terminó hace poco", pistas[EquipoAro.LIBRE.clave])
     }
 
     /** API vieja: sin `entradaHoyAt` no se separa nada; todo «sin nada asignado», como antes. */
@@ -268,7 +270,8 @@ class EquipoEstadoTest {
             persona(id = 1, status = "atrasado"),
             persona(id = 2, status = "atrasado"),
         ) + (3L..14L).map { persona(id = it, status = "sin_actividad") }
-        assertEquals("2 atrasadas · 12 sin actividad", EquipoEstado.desgloseRetraso(EquipoEstado.resumen(equipo)))
+        assertEquals(12, EquipoEstado.resumen(equipo).sinActividad)
+        assertEquals("con jornada abierta", EquipoEstado.pistaSinActividad(EquipoEstado.resumen(equipo)))
         assertEquals(EquipoEstado.MotivoSinActividad.SIN_NADA, EquipoEstado.motivoSinActividad(persona(status = "inactivo")))
     }
 
@@ -359,7 +362,7 @@ class EquipoEstadoTest {
         )
         assertEquals(listOf("Sin actividad", "Sin entrada hoy"), grupos.map { it.titulo })
         val renglon = grupos.first().renglones.single()
-        assertEquals("Entró 10:00\nsin nada desde hace 25 min", renglon.principal)
+        assertEquals("Entró 10:00 · lleva 25 min sin actividad", renglon.principal)
         assertEquals(CoreActivityRules.NARANJA, renglon.colorPrincipal)
         assertEquals("Sin actividades terminadas", renglon.secundaria)
     }
@@ -367,7 +370,7 @@ class EquipoEstadoTest {
     @Test
     fun laTarjetaSinNadaAbiertoDiceSuJornadaDeHoy() {
         val entro = hoy(1, "Carla", entrada = "2026-10-07T16:05:00Z", idle = "2026-10-07T16:05:00Z")
-        assertEquals("Entró 10:05\nsin nada hace 2 h 15 min", EquipoEstado.contexto(entro, ahora))
+        assertEquals("Entró 10:05\nsin actividad hace 2 h 15 min", EquipoEstado.contexto(entro, ahora))
         val salio = hoy(2, "Gil", entrada = "2026-10-07T14:00:00Z", salida = "2026-10-08T00:02:00Z")
         assertEquals("Salió 18:02", EquipoEstado.contexto(salio, ahora))
         assertEquals("Sin entrada hoy", EquipoEstado.contexto(hoy(3, "Fer"), ahora))

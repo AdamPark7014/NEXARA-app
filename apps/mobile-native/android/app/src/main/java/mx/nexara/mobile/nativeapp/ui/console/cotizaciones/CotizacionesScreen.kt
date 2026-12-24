@@ -1,36 +1,19 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.unit.Dp
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import androidx.compose.foundation.layout.Arrangement
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
-import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ScheduleSend
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,15 +23,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -56,24 +36,27 @@ import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeBarra
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonArchivo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCifrasCompactas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /** El estado de la cotización con el tono del design system. */
 internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
@@ -118,8 +101,9 @@ fun CotizacionesScreen(
     }
     // «Nueva» como pastilla en la barra (la maqueta): la acción principal de la pantalla, siempre a la vista.
     if (onNueva != null || onArchivo != null) NxCabeceraAcciones {
-        if (onArchivo != null) NxTextButton(text = "Archivo", onClick = onArchivo)
+        // Íconos, como en iOS: con dos palabras el título «Cotizaciones» no cabía.
         if (onNueva != null) BotonNueva(onNueva)
+        if (onArchivo != null) NxBotonArchivo(onArchivo)
     }
 
     val todas = state.datos.orEmpty()
@@ -193,10 +177,10 @@ fun CotizacionesScreen(
     }
 }
 
-/** «+ Nueva» de la barra: el botón principal compacto del sistema ([NxBotonDeBarra]) con el acento del módulo. */
+/** «+» de la barra, con el acento del módulo. */
 @Composable
 internal fun BotonNueva(onClick: () -> Unit) {
-    NxBotonDeBarra(text = "Nueva", onClick = onClick, icon = Icons.Filled.Add, descripcion = "Crear una cotización nueva")
+    IconButton(onClick = onClick) { Icon(Icons.Filled.Add, contentDescription = "Nueva cotización", tint = NxTheme.acentoTexto) }
 }
 
 @Composable
@@ -293,21 +277,21 @@ internal fun FilaDeCotizacion(
         CotizacionesRules.vigenciaUrgente(cotizacion, hoy) -> NxTone.Warning
         else -> NxTone.Neutral
     }
-    val contexto = CotizacionesRules.contextoTexto(cotizacion)
+    val cliente = CotizacionesRules.clientePrincipal(cotizacion)
     val etiquetaEstado = CotizacionesRules.etiquetaEstado(cotizacion)
     val monto = CotizacionesRules.montoDeFila(cotizacion)
     val descripcion = buildString {
-        append(CotizacionesRules.clienteTexto(cotizacion))
+        append(cliente)
         append(", $monto, $etiquetaEstado")
         vigencia?.let { append(", $it") }
     }
     NxFila(
-        principal = CotizacionesRules.clienteTexto(cotizacion),
-        secundario = listOfNotNull(contexto, vigencia?.let { null }).joinToString(" · ").ifBlank { null },
+        principal = cliente,
+        secundario = CotizacionesRules.conceptoTexto(cotizacion),
         modifier = Modifier.semantics { contentDescription = descripcion },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NxDineroText(monto, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                NxDineroText(monto, style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp), color = NxColors.Slate, fontWeight = FontWeight.Bold)
                 NxStatusChip(etiquetaEstado, estado.tono())
             }
         },

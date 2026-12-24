@@ -144,6 +144,8 @@ struct HojaRevisarSolicitud: View {
     var motivo: String? = nil
     /// `false` = el rechazo se manda sin escribir nada.
     var motivoDeRechazoObligatorio: Bool = true
+    /// La hoja se abre ya pidiendo el motivo: quien la abrió tocó «Rechazar» y «Aprobar» está en la fila.
+    var empiezaRechazando: Bool = false
     let enviando: Bool
     let error: String?
     let onCerrar: () -> Void
@@ -158,7 +160,7 @@ struct HojaRevisarSolicitud: View {
     var body: some View {
         NxSheet(
             title: rechazando ? "Rechazar" : titulo,
-            cancelLabel: rechazando ? "Atrás" : "Cerrar",
+            cancelLabel: rechazando && !empiezaRechazando ? "Atrás" : "Cerrar",
             actionLabel: enviando ? "Enviando…" : (rechazando ? "Rechazar" : "Aprobar"),
             actionEnabled: !enviando && (!rechazando || rechazoListo),
             actionLoading: enviando,
@@ -166,7 +168,7 @@ struct HojaRevisarSolicitud: View {
             dismissDisabled: enviando,
             onCancel: {
                 if enviando { return }
-                if rechazando { rechazando = false } else { onCerrar() }
+                if rechazando && !empiezaRechazando { rechazando = false } else { onCerrar() }
             },
             onAction: {
                 if rechazando { onRechazar(textoRechazo) } else { onAprobar() }

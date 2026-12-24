@@ -79,7 +79,7 @@ async function leer<T>(res: Response, fallo: string): Promise<T> {
     } catch {
       /* sin cuerpo */
     }
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: res.status });
   }
   return (await parseResponseJson<T>(res)) as T;
 }
@@ -162,25 +162,34 @@ export const ETIQUETA_ESTADO: Record<EstadoVehiculo, string> = {
   INACTIVO: "Desactivado",
 };
 
+export type PersonaVehiculo = { id: number; nombre: string; avatarUrl?: string | null; telefono?: string | null };
+
+/** Los campos con `?` llegaron el 24-12-2026: una API más vieja no los manda. */
 export type FilaVehiculo = {
   id: number;
   nombre: string;
   placas: string | null;
+  /** Marca, modelo y año de su ficha. */
+  modelo?: string | null;
   estado: EstadoVehiculo;
-  conQuien: { id: number; nombre: string } | null;
+  conQuien: PersonaVehiculo | null;
   destino: DestinoGasto | null;
   destinoNombre: string | null;
   prestamoId: number | null;
   desde: string | null;
   hasta: string | null;
   atrasado: boolean;
+  /** En el taller; puede estar además prestado. */
+  revision?: { motivo: string; incidenciaId: number | null } | null;
+  /** Quien lo trae pidió más tiempo y nadie le ha contestado. */
+  extension?: { hasta: string; motivo: string | null } | null;
   kmActual: number | null;
   porKm: number | null;
 };
 
 export type SolicitudVehiculo = {
   id: number;
-  persona: { id: number; nombre: string };
+  persona: { id: number; nombre: string; avatarUrl?: string | null };
   vehiculo: string | null;
   vehicleId: number | null;
   destino: DestinoGasto | null;
@@ -188,9 +197,22 @@ export type SolicitudVehiculo = {
   desde: string | null;
   hasta: string | null;
   motivo: string | null;
+  /** ¿Le toca firmar a quien mira? Lo dice la API: quien ya firmó la ve sin botones. */
+  puedeDecidir?: boolean;
+  faltaDe?: string | null;
+  despues?: string | null;
+  lectura?: { tono: "ok" | "aviso"; texto: string };
 };
 
-export type EstatusVehiculos = { vehiculos: FilaVehiculo[]; solicitudes: SolicitudVehiculo[] };
+/** Lo que de verdad puede hacer quien mira, según las guardas de la API: los botones salen de aquí. */
+export type AccesoVehiculos = { gestiona: boolean; inventario: boolean };
+
+export type EstatusVehiculos = {
+  vehiculos: FilaVehiculo[];
+  solicitudes: SolicitudVehiculo[];
+  porRevisar?: { danos: number; incidencias: number; cobros: number } | null;
+  acceso?: AccesoVehiculos;
+};
 
 export async function fetchEstatusVehiculos(): Promise<EstatusVehiculos> {
   return leer(await apiRequest("vehicles/estatus"), "No se pudo cargar el estatus de los vehículos");
@@ -218,6 +240,46 @@ export async function decidirSolicitudVehiculo(id: number, accion: "approve" | "
     await apiRequest(`vehicles/${id}/approve`, { method: "PATCH", body: JSON.stringify({ action: accion, note: nota }) }),
     "No se pudo guardar la decisión",
   );
+}
+
+/** Mueve el regreso. Con 409 otra persona ya lo apartó en ese tiempo; `aunqueChoque` lo extiende de todos modos. */
+export async function extenderPrestamo(id: number, d: { hasta: string; nota?: string; aunqueChoque?: boolean }) {
+  return leer<{ hasta: string | null }>(
+    await apiRequest(`vehicles/prestamos/${id}/extension`, { method: "POST", body: JSON.stringify(d) }),
+    "No se pudo extender el préstamo",
+  );
+}
+
+export async function negarExtension(id: number, nota?: string) {
+  return leer(
+    await apiRequest(`vehicles/prestamos/${id}/extension`, { method: "POST", body: JSON.stringify({ accion: "rechazar", nota }) }),
+    "No se pudo guardar la respuesta",
+  );
+}
+
+export async function pedirExtension(id: number, d: { hasta: string; motivo?: string }) {
+  return leer(
+    await apiRequest(`vehicles/prestamos/${id}/pedir-extension`, { method: "POST", body: JSON.stringify(d) }),
+    "No se pudo pedir más tiempo",
+  );
+}
+
+/** Suelta un préstamo aprobado que nadie ha recogido. */
+export async function cancelarPrestamo(id: number, nota?: string) {
+  return leer(
+    await apiRequest(`vehicles/prestamos/${id}/liberar`, { method: "POST", body: JSON.stringify({ nota }) }),
+    "No se pudo cancelar el préstamo",
+  );
+}
+
+export type TipoReporte = "DANO" | "FALLA" | "MULTA" | "OTRO";
+
+export async function reportarVehiculo(vehicleId: number, d: { tipo: TipoReporte; descripcion: string; fotos: File[] }) {
+  const form = new FormData();
+  form.append("tipo", d.tipo);
+  form.append("descripcion", d.descripcion);
+  for (const f of d.fotos) form.append("fotos", f);
+  return leer(await apiRequest(`vehicles/unidades/${vehicleId}/reportar`, { method: "POST", body: form }), "No se pudo mandar el reporte");
 }
 
 export async function activarVehiculo(id: number, activo: boolean) {

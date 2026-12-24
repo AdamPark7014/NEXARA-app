@@ -32,7 +32,17 @@ struct RevisionVehiculosAcceso: View {
                     titulo: "Revisión",
                     subtitulo: subtitulo,
                     chevron: true,
-                    leading: { NxIconBadge(systemName: "checkmark.seal", size: 40) },
+                    leading: {
+                        Image(systemName: "checkmark.circle")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(Color.white)
+                            .frame(width: 40, height: 40)
+                            .background(
+                                ModulosRules.tintaDe(CoreExtraModule.vehiculos.rawValue).relleno,
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            )
+                            .accessibilityHidden(true)
+                    },
                     trailing: { EmptyView() }
                 )
             }

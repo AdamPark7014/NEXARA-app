@@ -49,6 +49,9 @@ object ActividadesPremiumRules {
         return partes.joinToString(" · ")
     }
 
+    /** «En cola · 3»: lo que sigue después de la protagonista. */
+    fun tituloCola(cantidad: Int): String = "En cola · $cantidad"
+
     /** «Evidencia: 1 de 5 pasos»; null si todavía no hay pasos. */
     fun evidenciaLinea(a: MyActivityItemDto): String? =
         mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.avance(a)

@@ -2002,6 +2002,7 @@ const SLUG_FRASES: Record<string, string> = {
   "cuentas-por-pagar": "Por pagar",
   "cuando-no-este": "Cuando no esté",
   "recibos-nomina": "Mis recibos de nómina",
+  "mis-vehiculos": "Mis vehículos",
   ausencias: "Vacaciones y permisos",
 };
 

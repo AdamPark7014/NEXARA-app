@@ -1,15 +1,15 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
-import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
-import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
-import mx.nexara.mobile.nativeapp.data.api.attendanceCoord
-import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
+import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
+import mx.nexara.mobile.nativeapp.data.api.attendanceCoord
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
+import mx.nexara.mobile.nativeapp.ui.console.inicio.pinDePersona
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 
 /**
  * Reglas de Asistencia A1 «Obra» (Adam, 20-12-2026: «los módulos a la altura del Inicio nuevo»), sin pantalla ni mapa: se prueban en
@@ -169,41 +169,32 @@ object AsistenciaPremiumRules {
         return if (deben == 0) 0f else (r.conEntrada.toFloat() / deben).coerceIn(0f, 1f)
     }
 
-    /** «2 sin entrada» o «Todos presentes» (lo que pide atención va primero y con su cifra). */
-    fun atencionEquipo(r: ResumenEquipo): String = when {
-        r.total == 0 -> "Sin equipo"
-        r.sinEntrada == 0 -> "Todos con entrada"
-        r.sinEntrada == 1 -> "1 sin entrada"
-        else -> "${r.sinEntrada} sin entrada"
+    /** «Nadie», «1 persona» o «3 personas». */
+    fun personasTexto(cantidad: Int): String = when (cantidad) {
+        0 -> "Nadie"
+        1 -> "1 persona"
+        else -> "$cantidad personas"
     }
 
-    /** «5 de 7 con entrada» (y, si las hay, «· 1 justificada»): la línea que acompaña al anillo; el desglose por estado está en la tira. */
-    fun detalleEquipo(r: ResumenEquipo): String = buildString {
-        append("${r.conEntrada} de ${r.total} con entrada")
-        if (r.justificadas == 1) append(" · 1 justificada") else if (r.justificadas > 1) append(" · ${r.justificadas} justificadas")
+    /** «Ricardo Hernández», «Ana y Luis» o «Ana, Luis y 2 más»; `null` sin nombres. */
+    fun nombresTexto(nombres: List<String>): String? {
+        val limpios = nombres.map { it.trim() }.filter { it.isNotEmpty() }
+        return when (limpios.size) {
+            0 -> null
+            1 -> limpios[0]
+            2 -> "${limpios[0]} y ${limpios[1]}"
+            else -> "${limpios[0]}, ${limpios[1]} y ${limpios.size - 2} más"
+        }
     }
 
     // ── Mapa del equipo y recorrido ─────────────────────────────────────────
 
-    /** Un pin por persona con ubicación válida: círculo de marca con sus iniciales. Los puntos sin coordenadas válidas se omiten. */
-    fun pinesEquipo(gps: List<GpsLocationDto>): List<NxPinMapa> = gps.mapNotNull { g ->
-        val p = InicioMapaRules.punto(attendanceCoord(g.latitud), attendanceCoord(g.longitud)) ?: return@mapNotNull null
-        val nombre = g.usuario?.nombre
-        NxPinMapa(p, NxPinTipo.PERSONA, titulo = nombre, iniciales = inicialesDe(nombre))
-    }
+    /** Un pin por persona con ubicación válida, con su foto (o sus iniciales): el mismo de Inicio. */
+    fun pinesEquipo(gps: List<GpsLocationDto>, oscuro: Boolean): List<NxPinMapa> =
+        InicioMapaRules.equipoEnCampo(gps, excluyendo = null).map { pinDePersona(it, atencion = null, oscuro = oscuro) }
 
     /** El recorrido: los puntos válidos del día, en orden. */
     fun recorrido(puntos: List<GpsLocationDto>): List<mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa> = puntos.mapNotNull { g ->
         InicioMapaRules.punto(attendanceCoord(g.latitud), attendanceCoord(g.longitud))
-    }
-
-    /** «DR» para «Diego Ramírez Soto»; «D» con una sola palabra; «?» sin nombre. */
-    fun inicialesDe(nombre: String?): String {
-        val palabras = nombre?.trim()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
-        return when (palabras.size) {
-            0 -> "?"
-            1 -> palabras[0].take(1).uppercase()
-            else -> (palabras[0].take(1) + palabras[1].take(1)).uppercase()
-        }
     }
 }

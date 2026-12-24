@@ -246,9 +246,9 @@ interface HerramientasApi {
     @POST("tool-requests")
     suspend fun pedirPrestamo(@Body body: PedirPrestamoBody): PrestamoHerramientaDto
 
-    /** `GET tool-requests/status/:status` (`tools.manage`): de toda la empresa, con quién la pidió. */
-    @GET("tool-requests/status/{status}")
-    suspend fun prestamosPorEstado(@Path("status") status: String): List<PrestamoHerramientaDto>
+    /** `GET tool-requests` (`tools.manage`): de toda la empresa, con quién la pidió. Trae también lo cerrado, para «Historial» (como iOS). */
+    @GET("tool-requests")
+    suspend fun prestamosDeLaEmpresa(): List<PrestamoHerramientaDto>
 
     @GET("tool-requests/renewals/pending")
     suspend fun renovacionesPendientes(): List<RenovacionPendienteDto>

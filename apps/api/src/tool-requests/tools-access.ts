@@ -1,8 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
 import {
-  DIRECCION_GENERAL_EMAIL,
   ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL,
   PLATFORM_OWNER_EMAIL,
+  isCeoEquivalentEmail,
 } from '../common/platform-accounts.js';
 
 /**
@@ -27,9 +27,13 @@ export function normalizeEmail(email: string | null | undefined): string {
     .toLowerCase();
 }
 
+/**
+ * Quien administra: los de la lista (que además reciben los avisos) y las cuentas que hacen lo del CEO.
+ * Dirección General veía «Aprobar», «Entregar» y «Rechazar», y el servidor le contestaba que no podía.
+ */
 export function canManageTools(email: string | null | undefined): boolean {
   const e = normalizeEmail(email);
-  return (TOOLS_MANAGE_EMAILS as readonly string[]).includes(e);
+  return (TOOLS_MANAGE_EMAILS as readonly string[]).includes(e) || isCeoEquivalentEmail(e);
 }
 
 export function canCreateToolLoan(solicitante: Solicitante | null | undefined): boolean {

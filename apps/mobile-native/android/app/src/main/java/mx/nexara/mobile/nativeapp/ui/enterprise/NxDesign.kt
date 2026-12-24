@@ -407,12 +407,13 @@ fun NxFilterChip(
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val c = NxTheme.colors
-    // Sin marco gris: el chip apagado es un relleno hundido y el elegido, verde suave con su filo de marca. Con el marco de 1 px los chips
+    // Sin marco gris: el chip apagado es un relleno hundido. Con el marco de 1 px los chips
     // pesaban como campos de formulario y la fila de filtros se leía como una botonera.
     // El elegido lleva el acento del módulo (la tinta de Cotizaciones, de Gastos…; verde de marca fuera de un módulo).
-    val fondo = if (selected) NxTheme.acentoSuave else nxRelleno()
-    val borde = if (selected) NxTheme.acento else Color.Transparent
-    val texto = if (selected) NxTheme.acentoTexto else c.fg2
+    // Igual que en iOS (24-12-2026): el elegido va lleno en el acento con letra blanca, para que se distinga de un vistazo.
+    val fondo = if (selected) NxTheme.acento else nxRelleno()
+    val borde = Color.Transparent
+    val texto = if (selected) Color.White else c.fg
     val fuente = remember { MutableInteractionSource() }
     Box(
         modifier = modifier

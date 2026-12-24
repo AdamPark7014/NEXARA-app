@@ -37,6 +37,11 @@ object DesempenoRules {
     /** «Esta semana», «Este mes», «7 – 13 dic», «28 dic – 3 ene» o «diciembre 2026». */
     fun etiquetaPeriodo(p: Periodo, r: Rango, hoy: LocalDate): String {
         if (r == periodoDe(p, hoy)) return if (p == Periodo.SEMANA) "Esta semana" else "Este mes"
+        return fechasPeriodo(p, r)
+    }
+
+    /** Las fechas del periodo, sin «Esta semana»: van en gris junto a ese rótulo, como en iPhone. */
+    fun fechasPeriodo(p: Periodo, r: Rango): String {
         val a = r.desde
         val b = r.hasta
         if (p == Periodo.MES) return "${MESES_LARGOS[a.monthValue - 1]} ${a.year}"
@@ -100,7 +105,10 @@ object DesempenoRules {
     }
 
     fun tuLugarTitulo(lugar: Int?, total: Int, minimo: Int, medidas: Int): String =
-        if (lugar != null) "Vas en el lugar $lugar de $total" else "Te faltan ${(minimo - medidas).coerceAtLeast(0)} actividades para entrar"
+        if (lugar != null) "Vas en el lugar $lugar de $total" else {
+            val faltan = (minimo - medidas).coerceAtLeast(0)
+            "Te faltan $faltan ${if (faltan == 1) "actividad" else "actividades"} para entrar"
+        }
 
     fun tuLugarDetalle(r: DesempenoResumenDto): String {
         val indice = r.indice?.let { "Índice ${it.roundToInt()}: " }.orEmpty()

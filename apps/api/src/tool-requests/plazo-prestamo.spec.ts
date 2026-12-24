@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { diaDePrestamo, fechaDePrestamo, nuevaDevolucion, plazoDePrestamo } from './plazo-prestamo.js';
+import { diaDePrestamo, diasTarde, fechaDePrestamo, nuevaDevolucion, plazoDePrestamo } from './plazo-prestamo.js';
 
 describe('Plazo de un préstamo de herramienta', () => {
   it('lee el día que la persona quiso decir, lo mande quien lo mande', () => {
@@ -67,4 +67,10 @@ describe('Plazo de un préstamo de herramienta', () => {
     expect(nuevaDevolucion('2026-11-26T05:59:00.000Z').toISOString()).toBe('2026-11-25T18:00:00.000Z');
     expect(() => nuevaDevolucion(undefined)).toThrow('Indica hasta qué día necesitas la herramienta');
   });
+});
+
+it('el día pactado completo todavía es a tiempo', () => {
+  expect(diasTarde('2026-12-14T18:00:00.000Z', '2026-12-16')).toBe(2);
+  expect(diasTarde('2026-12-16T18:00:00.000Z', '2026-12-16')).toBe(0);
+  expect(diasTarde(null, '2026-12-16')).toBe(0);
 });

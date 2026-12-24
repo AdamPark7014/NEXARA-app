@@ -55,6 +55,49 @@ struct EquipoContactoMenu: ViewModifier {
     }
 }
 
+/// «Escribir» como ícono de 44 pt en la fila de una persona del equipo (Android `NxEscribirIcono`). Sin Chat en la cuenta o
+/// siendo uno mismo, no se pinta.
+struct EquipoEscribirIcono: View {
+    let userId: Int?
+    let nombre: String
+
+    @ObservedObject private var sesion = SessionStore.shared
+    @State private var abriendo = false
+    @State private var error: String?
+
+    private var miId: Int? { sesion.currentUser.flatMap { Int($0.id) } }
+
+    var body: some View {
+        if let userId, ChatAtajos.puedeEscribir(a: userId, miId: miId, tieneChat: ChatAtajos.sesionTieneChat(sesion.currentUser)) {
+            Button {
+                NxHaptics.tick()
+                abriendo = true
+                Task { @MainActor in
+                    error = await ChatAtajos.escribir(a: userId)
+                    abriendo = false
+                }
+            } label: {
+                Image(systemName: "text.bubble")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(abriendo)
+            .accessibilityLabel("Escribir a \(nombre.isEmpty ? "esta persona" : nombre)")
+            .alert(
+                "No se pudo abrir el chat",
+                isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+            ) {
+                Button("Aceptar", role: .cancel) { error = nil }
+            } message: {
+                Text(error ?? "")
+            }
+        }
+    }
+}
+
 extension View {
     /// Agrega «Escribir» y «Llamar» al menú de pulsación larga de una fila de persona del equipo.
     func equipoContactoMenu(userId: Int?, telefono: String?) -> some View {

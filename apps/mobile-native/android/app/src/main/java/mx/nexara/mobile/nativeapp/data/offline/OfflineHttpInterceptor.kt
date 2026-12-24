@@ -187,6 +187,11 @@ class OfflineHttpInterceptor(
             "/servicios/portal/",
             // Lo mismo para lo que el cliente escribe en la sala de su proyecto.
             "/client-portal/projects/",
+            // Ventas: tomar un prospecto o moverlo de etapa lo gana quien llega primero al servidor.
+            "/crm/",
+            "/operativo/prospectos/",
+            // El plan de mañana y el cierre del día: se mandan ya revisados o se dice que no hay señal.
+            "/supervision",
         )
 
         /**

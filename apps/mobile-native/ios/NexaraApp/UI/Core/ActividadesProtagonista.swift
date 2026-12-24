@@ -66,42 +66,6 @@ struct ActividadesOrdenMenu: View {
     }
 }
 
-/// Un dato junto al anillo: la etiqueta pequeña en mayúsculas, el valor en negrita y, si hay, una línea de apoyo. Lleva una
-/// barra vertical del color del trazo que le corresponde.
-struct ActividadesDatoDelAnillo: View {
-    let etiqueta: String
-    let valor: String
-    let color: Color
-    let apoyo: String?
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Capsule()
-                .fill(color)
-                .frame(width: 3)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(etiqueta)
-                    .font(NxV2Type.nota)
-                    .fontWeight(.semibold)
-                    .tracking(0.8)
-                    .foregroundStyle(NxColors.fg2)
-                Text(valor)
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let apoyo {
-                    Text(apoyo)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 // MARK: - La tarjeta
 
 struct ActividadesProtagonista: View {
@@ -382,15 +346,11 @@ private struct ActividadesProtagonistaContenido: View {
                 } label: {
                     Label(pausando ? "Pausando…" : "Pausar", systemImage: "pause.fill")
                         .font(NxV2Type.secundarioFuerte)
-                        .foregroundStyle(NxColors.fg)
+                        .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 54)
-                        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(NxColors.border, lineWidth: 1)
-                        )
+                        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(NxPressableStyle())
                 .disabled(pausando)

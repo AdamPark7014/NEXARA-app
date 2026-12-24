@@ -835,7 +835,7 @@ enum ActividadesEquipo {
         if (user.enCorreccion ?? 0) > 0 { out.append(Marca(texto: "Corrigiendo", color: NxColors.warningText)) }
         let enEspera = user.enEsperaAprobacion ?? 0
         if enEspera > 0 {
-            out.append(Marca(texto: enEspera == 1 ? "1 en espera" : "\(enEspera) en espera", color: NxColors.infoText))
+            out.append(Marca(texto: enEspera == 1 ? "1 en espera de aprobación" : "\(enEspera) en espera de aprobación", color: NxColors.infoText))
         }
         return out
     }
