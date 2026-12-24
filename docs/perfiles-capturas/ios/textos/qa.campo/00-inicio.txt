@@ -4,6 +4,8 @@ Actividades
 Chat
 Asistencia
 Módulos
+Save Password?
+Securely store your password so it’s filled automatically the next time you need it.
 Jueves 24 de diciembre
 Hola, Pablo
 Tu día
@@ -15,9 +17,9 @@ Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 13:00
+En jornada desde 14:53
 GPS activo
-9 min
+3 min
 hoy
 Comida
 Siguen hoy
@@ -30,16 +32,8 @@ Pedir herramienta
 Registrar viático
 Cargar gasolina
 Sacar vehículo
-En revisión · 13:00 · en tiempo
+En revisión · 14:53 · en tiempo
 Instalar 4 cámaras en el acceso
-AN-0001
-Tu lugar esta semana
-Sin lugar aún
-Servicios
-Pólizas y tickets
-Operativo
-2
-tareas
 Inicio
 Actividades, 2 pendientes
 Chat
@@ -50,10 +44,12 @@ Inicio
 Chat
 Asistencia
 Módulos
+Not Now
+Save
 Notificaciones, 2 sin leer
 Tu perfil
 Comida
-Cerrar mi jornada
+Terminar jornada
 Anotar
 Ahora · Sigue, Instalar 4 cámaras en el acceso, Evidencia 4 de 4, En tiempo
 Más acciones de la actividad
@@ -69,8 +65,3 @@ Registrar viático
 Cargar gasolina
 Sacar vehículo
 Servicios, Pólizas y tickets
-Operativo, 2 tareas
-En revisión · 13:00 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
-Tu lugar esta semana, Sin lugar aún
-Servicios, Pólizas y tickets
-Operativo, 2, tareas

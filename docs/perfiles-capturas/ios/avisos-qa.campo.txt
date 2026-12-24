@@ -1,6 +1,3 @@
-direccion.operaciones: no llegó a Módulos
-operaciones: no llegó a Módulos
-qa.campo: no llegó a Módulos
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -57,11 +54,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-   3 404 GET /uploads/attendance/1798138814429-dky7t26yq.jpg · usuario - · Cannot GET /uploads/attendance/1798138814429-dky7t26yq.jpg
-   2 404 GET /uploads/attendance/1798138814632-3dl5vymqw.jpg · usuario - · Cannot GET /uploads/attendance/1798138814632-3dl5vymqw.jpg
-   2 404 GET /uploads/attendance/1798138814527-wb90gdhfy.jpg · usuario - · Cannot GET /uploads/attendance/1798138814527-wb90gdhfy.jpg
-   2 404 GET /uploads/attendance/1798138814202-dj6cj1fci.jpg · usuario - · Cannot GET /uploads/attendance/1798138814202-dj6cj1fci.jpg
-   1 404 GET /uploads/attendance/1798138814992-yl4ecsu6a.jpg · usuario - · Cannot GET /uploads/attendance/1798138814992-yl4ecsu6a.jpg
-   1 404 GET /uploads/attendance/1798138814815-8bhk095zw.jpg · usuario - · Cannot GET /uploads/attendance/1798138814815-8bhk095zw.jpg
-   1 404 GET /uploads/attendance/1798138814335-c2737mn5q.jpg · usuario - · Cannot GET /uploads/attendance/1798138814335-c2737mn5q.jpg
+   1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team

@@ -1,0 +1,14 @@
+Iniciar sesión
+Entra con tu correo de empresa
+Correo de empresa
+Contraseña
+¿Olvidaste tu contraseña? Pídele a tu administrador.
+Recordarme
+Entrarás directo sin volver a escribir tu contraseña
+Al entrar, aceptas la Política de privacidad
+Sin cuenta ni conexión. Los datos son ficticios.
+v1.0.0
+Explorar con datos de muestra
+Mostrar contraseña
+Entrar
+Explorar con datos de muestra

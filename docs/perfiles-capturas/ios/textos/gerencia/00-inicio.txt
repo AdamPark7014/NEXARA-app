@@ -3,23 +3,56 @@ Actividades
 Chat
 Asistencia
 Módulos
+Save Password?
+Securely store your password so it’s filled automatically the next time you need it.
 Jueves 24 de diciembre
 Hola, Andrés
 Te toca decidir
-Estás al día, Cuando alguien pida tu aprobación, aparece aquí.
 Asignar con IA, Dilo o escríbelo y se arma la actividad
 20
 AV
 Tu equipo en el mapa
-Estás al día
-Cuando alguien pida tu aprobación, aparece aquí.
 Asignar con IA
 Dilo o escríbelo y se arma la actividad
+Cómo va cada puesto
+Aún nadie junta 3 actividades medidas esta semana.
 Hoy en el equipo
-2 necesitan atención
+1 necesita atención
+Índice del equipo, de 100 · pocos datos, 80
+Actividades a tiempo, 1 de 1 a tiempo, 100 %
+Papelería
+Carmen Ibarra · $850.00 · Gastos por autorizar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos por autorizar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · Préstamos de vehículo
+Índice del equipo
+de 100 · pocos datos
+80
+Actividades a tiempo
+1 de 1 a tiempo
+100 %
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios
+Pólizas y tickets
+Operativo
+9
+tareas
+9 en campo · todos
+8
+en sitio
+1
+sin actividad
+DS
+EC
+FL
+HP
+JL
+MR
++2
+Los 8 que van bien
 Inicio
 Actividades
 Chat
@@ -30,12 +63,32 @@ Actividades
 Chat
 Asistencia
 Módulos
+Not Now
+Save
 Notificaciones, 20 sin leer
 Tu perfil
-Ver todas
-Proyectos, Obra y cotizaciones
+Ver las 5
+Papelería. Carmen Ibarra · $850.00 · Otro
+Autorizar Papelería
+Comida del equipo. Marco Ruiz · $480.00 · Comidas · Cámaras Plantel Norte
+Autorizar Comida del equipo
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
+Aprobar Chevrolet Tornado · TSK-77-20
+Proyectos, 1 en obra
 Servicios, Pólizas y tickets
-Operativo, Actividades y traslados
+Operativo, 9 tareas
 Ver a todos
 Mapa del equipo: 9 en campo
+Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
+Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
+Ranking completo
 Ver a todos
+Los 8 que van bien
+Proyectos, 1, en obra
+Servicios, Pólizas y tickets
+Operativo, 9, tareas
+9 en campo · todos, 8, en sitio, 1, sin actividad
+Ana Solís, Sin actividad · 2 min
+Escribirle a Ana Solís
+Los 8 que van bien
