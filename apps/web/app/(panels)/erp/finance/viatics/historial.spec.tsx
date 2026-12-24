@@ -122,13 +122,16 @@ function abrirConEnlace(query: string) {
   window.history.replaceState({}, "", `/erp/finance/viatics${query}`);
 }
 
-/** Los folios de la tabla, de arriba abajo. */
-function folios(): string[] {
-  const tabla = screen.getByRole("region", { name: "Solicitudes de viáticos" });
-  return within(tabla)
-    .getAllByRole("row")
-    .map((fila) => /V-\d{4}/.exec(fila.textContent ?? "")?.[0])
-    .filter((f): f is string => Boolean(f));
+/** Los viáticos de la lista, de arriba abajo. */
+function conceptos(): string[] {
+  const lista = screen.queryByRole("list", { name: "Solicitudes de viáticos" });
+  return lista ? within(lista).getAllByRole("button").map((b) => ["Casetas Puebla", "Gasolina Tehuacán", "Hospedaje Veracruz"].find((c) => b.textContent?.includes(c)) ?? "?") : [];
+}
+
+/** Toca un viático de la lista y, en su ventana, «Autorizar». */
+async function abrirRevision(user: ReturnType<typeof userEvent.setup>, concepto: RegExp) {
+  await user.click(await screen.findByRole("button", { name: concepto }));
+  await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Autorizar" }));
 }
 
 const PREGUNTA = "/api/expediente/Viatico/7?limite=1";
@@ -151,7 +154,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     const panel = await screen.findByRole("dialog", { name: "Revisar viático" });
 
     // Primero se hace la pregunta de una entrada; la lista completa se pide cuando el bloque ya se está pintando.
@@ -169,7 +172,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     const resolver = within(panel).getByRole("group", { name: "Resolución" });
     expect(resolver.compareDocumentPosition(historial) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Las acciones de autorizar siguen enteras.
-    expect(within(panel).getByRole("button", { name: "Aprobar" })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: "Autorizar" })).toBeEnabled();
     expect(within(panel).getByRole("button", { name: "Cancelar" })).toBeEnabled();
     expect(within(panel).getByRole("button", { name: /Rechazar/ })).toBeInTheDocument();
   });
@@ -184,7 +187,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     const panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     await waitFor(() => expect(api.expediente.some((u) => u.includes(PREGUNTA))).toBe(true));
     expect(within(panel).queryByRole("heading", { name: "Historial" })).not.toBeInTheDocument();
@@ -203,7 +206,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     const panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     await waitFor(() => expect(api.expediente.some((u) => u.includes(PREGUNTA))).toBe(true));
     await act(async () => {
@@ -216,7 +219,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     // Solo se hizo la pregunta: la lista completa no se pidió.
     expect(api.expediente).toHaveLength(1);
     // Y el panel sigue siendo el de siempre.
-    expect(within(panel).getByRole("button", { name: "Aprobar" })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: "Autorizar" })).toBeEnabled();
   });
 
   it("si no se puede saber (el servidor falla), el bloque sale y deja reintentar", async () => {
@@ -225,7 +228,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     const panel = await screen.findByRole("dialog", { name: "Revisar viático" });
 
     expect(await within(panel).findByText("No se pudo traer el historial")).toBeInTheDocument();
@@ -241,13 +244,13 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     let panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     await within(panel).findByRole("heading", { level: 2, name: "Historial" });
     await user.click(within(panel).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0010/ }));
+    await abrirRevision(user, /Casetas Atlixco/);
     panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     await waitFor(() => expect(api.expediente.some((u) => u.includes("/Viatico/10?limite=1"))).toBe(true));
     await act(async () => {
@@ -271,13 +274,13 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     let panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     await within(panel).findByRole("heading", { level: 2, name: "Historial" });
     await user.click(within(panel).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    await user.click(await screen.findByRole("button", { name: /^Autorizar V-0007/ }));
+    await abrirRevision(user, /Casetas Puebla/);
     panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     await waitFor(() => expect(api.expediente.filter((u) => u.endsWith("limite=1"))).toHaveLength(2));
     expect(within(panel).queryByRole("heading", { name: "Historial" })).not.toBeInTheDocument();
@@ -291,7 +294,7 @@ describe("viáticos · Historial en el panel de revisión", () => {
     abrirConEnlace("?tab=todos");
     render(<ViaticosPage />);
 
-    await screen.findByRole("button", { name: /^Autorizar V-0007/ });
+    await screen.findByRole("button", { name: /Casetas Puebla/ });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 30));
     });
@@ -308,8 +311,8 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
     const panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     expect(within(panel).getByText("Casetas Puebla")).toBeInTheDocument();
     expect(within(panel).getByText(/V-0007/)).toBeInTheDocument();
-    // Es el mismo panel de «Autorizar»: con la resolución en «Aprobar» y sin nada escrito.
-    expect(within(panel).getByRole("button", { name: "✓ Aprobar" })).toHaveAttribute("aria-pressed", "true");
+    // Es el mismo panel de «Autorizar»: con la resolución en «Autorizar» y sin nada escrito.
+    expect(within(panel).getByRole("button", { name: "✓ Autorizar" })).toHaveAttribute("aria-pressed", "true");
     expect(await within(panel).findByRole("heading", { level: 2, name: "Historial" })).toBeInTheDocument();
     expect(api.expediente[0]).toContain(PREGUNTA);
   });
@@ -319,43 +322,30 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
     abrirConEnlace("?id=9&tab=todos");
     render(<ViaticosPage />);
 
-    await screen.findByRole("region", { name: "Solicitudes de viáticos" });
-    await waitFor(() => expect(folios()).toEqual(["V-0009", "V-0007", "V-0008"]));
+    await screen.findByRole("list", { name: "Solicitudes de viáticos" });
+    await waitFor(() => expect(conceptos()).toEqual(["Hospedaje Veracruz", "Casetas Puebla", "Gasolina Tehuacán"]));
   });
 
-  it("?id= de un viático ya autorizado no abre panel (no hay qué resolver): solo sube al principio", async () => {
+  it.each([["?id=8", "Gasolina Tehuacán"], ["?highlight=9", "Hospedaje Veracruz"]])("%s de uno que ya no se firma abre la solicitud, no «Revisar»", async (enlace, concepto) => {
     const api = servidor();
-    abrirConEnlace("?id=8&tab=todos");
+    abrirConEnlace(`${enlace}&tab=todos`);
     render(<ViaticosPage />);
 
-    await waitFor(() => expect(folios()).toEqual(["V-0008", "V-0007", "V-0009"]));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const ventana = await screen.findByRole("dialog");
+    expect(within(ventana).getByRole("region", { name: concepto })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Revisar viático" })).not.toBeInTheDocument();
+    await waitFor(() => expect(conceptos()[0]).toBe(concepto));
     expect(api.expediente).toHaveLength(0);
   });
 
-  it("?highlight= sigue igual: sube el viático y no abre ningún panel", async () => {
-    servidor();
-    abrirConEnlace("?highlight=9&tab=todos");
-    render(<ViaticosPage />);
-
-    await waitFor(() => expect(folios()).toEqual(["V-0009", "V-0007", "V-0008"]));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 30));
-    });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("con los dos en el enlace, ?id= va primero, ?highlight= después, y se abre el de ?id=", async () => {
+  it("con los dos en el enlace, manda ?id=: va primero y se abre", async () => {
     servidor();
     abrirConEnlace("?id=7&highlight=9&tab=todos");
     render(<ViaticosPage />);
 
     const panel = await screen.findByRole("dialog", { name: "Revisar viático" });
     expect(within(panel).getByText("Casetas Puebla")).toBeInTheDocument();
-    await waitFor(() => expect(folios()).toEqual(["V-0007", "V-0009", "V-0008"]));
+    await waitFor(() => expect(conceptos()).toEqual(["Casetas Puebla", "Gasolina Tehuacán", "Hospedaje Veracruz"]));
   });
 
   it("se abre una sola vez: cerrar el panel y recargar la lista no lo vuelve a abrir", async () => {
@@ -382,7 +372,7 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
     abrirConEnlace(`?id=${valor}&tab=todos`);
     render(<ViaticosPage />);
 
-    await waitFor(() => expect(folios()).toEqual(["V-0007", "V-0008", "V-0009"]));
+    await waitFor(() => expect(conceptos()).toEqual(["Casetas Puebla", "Gasolina Tehuacán", "Hospedaje Veracruz"]));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 30));
     });
@@ -394,7 +384,7 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
     abrirConEnlace("?id=999&tab=todos");
     render(<ViaticosPage />);
 
-    await waitFor(() => expect(folios()).toEqual(["V-0007", "V-0008", "V-0009"]));
+    await waitFor(() => expect(conceptos()).toEqual(["Casetas Puebla", "Gasolina Tehuacán", "Hospedaje Veracruz"]));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 30));
     });
@@ -411,12 +401,12 @@ describe("viáticos · el enlace ?id= de la bandeja de aprobaciones", () => {
     abrirConEnlace("?id=7&tab=todos");
     render(<ViaticosPage />);
 
-    await waitFor(() => expect(folios()).toEqual(["V-0007"]));
+    await waitFor(() => expect(conceptos()).toEqual(["Casetas Puebla"]));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 30));
     });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Autorizar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Revisar viático" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Autorizar" })).not.toBeInTheDocument();
     expect(api.expediente).toHaveLength(0);
   });
 });

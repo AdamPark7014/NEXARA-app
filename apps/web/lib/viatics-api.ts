@@ -47,7 +47,22 @@ export type ViaticoLiquidacion = {
   desglose?: string;
 };
 
-export type ViaticoCreateFields = {
+/** A qué se carga: proyecto, cliente de servicio u operativo (de oficina). La API lo valida y guarda el resto en nulo. */
+export type CargoViatico = {
+  destino?: "PROYECTO" | "SERVICIO" | "OPERATIVO";
+  proyectoId?: number | null;
+  servicioClienteId?: number | null;
+  foraneo?: boolean;
+};
+
+const cargoJson = (f: CargoViatico) =>
+  f.destino ? { destino: f.destino, proyectoId: f.proyectoId ?? undefined, servicioClienteId: f.servicioClienteId ?? undefined, foraneo: Boolean(f.foraneo) } : {};
+
+function appendCargo(form: FormData, f: CargoViatico) {
+  for (const [k, v] of Object.entries(cargoJson(f))) if (v !== undefined) form.append(k, String(v));
+}
+
+export type ViaticoCreateFields = CargoViatico & {
   usuarioId?: number;
   actividadId?: number | null;
   projectId?: number | null;
@@ -82,6 +97,7 @@ function appendCreateFields(form: FormData, fields: ViaticoCreateFields) {
   if (fields.vehicleId) form.append("vehicleId", String(fields.vehicleId));
   if (fields.categoria) form.append("categoria", fields.categoria);
   form.append("motivo", fields.motivo);
+  appendCargo(form, fields);
   form.append("montoSolicitado", String(fields.montoSolicitado));
   if (fields.comprobanteUrl) form.append("comprobante", fields.comprobanteUrl);
 }
@@ -110,6 +126,7 @@ export async function postViatico(
       montoSolicitado: fields.montoSolicitado,
       ticketEvidenciaUrl: fields.comprobanteUrl,
       partes: fields.partes,
+      ...cargoJson(fields),
     });
   }
   const res = await fetch(buildApiUrl("viatics"), { method: "POST", headers, body });
@@ -158,7 +175,7 @@ export async function assignViatico(token: string, fields: ViaticoCreateFields) 
  * es la confusión que más caro sale, porque capturar el total creyendo que es
  * por cabeza multiplica el gasto por cuantos sean.
  */
-export type AsignacionLoteFields = {
+export type AsignacionLoteFields = CargoViatico & {
   /** 1..50 beneficiarios. Un viático por cabeza. */
   usuarioIds: number[];
   /** Con varias, el servidor reparte el costo entre ellas en partes iguales. */
@@ -214,6 +231,7 @@ export async function assignViaticoLote(
       motivo: fields.motivo,
       desde: fields.desde,
       hasta: fields.hasta,
+      ...cargoJson(fields),
     }),
   });
   if (!res.ok) throw new Error(await parseError(res));
@@ -270,6 +288,7 @@ export async function patchViatico(
     if (fields.actividadId != null) form.append("actividadId", String(fields.actividadId));
     if (fields.projectId != null) form.append("projectId", String(fields.projectId));
     if (fields.vehicleId != null) form.append("vehicleId", String(fields.vehicleId));
+    appendCargo(form, fields);
     form.append("ticketEvidencia", file);
     body = form;
   } else {
@@ -283,6 +302,7 @@ export async function patchViatico(
       projectId: fields.projectId,
       vehicleId: fields.vehicleId,
       partes: fields.partes,
+      ...cargoJson(fields),
     });
   }
   const res = await fetch(buildApiUrl(`viatics/${id}`), { method: "PATCH", headers, body });
@@ -307,6 +327,16 @@ export async function approveViatico(
   if (!res.ok) throw new Error(await parseError(res));
   const t = await res.text();
   return t ? JSON.parse(t) : null;
+}
+
+/** Quien lo pidió lo retira mientras nadie lo haya firmado. */
+export async function cancelarViatico(token: string, id: number, motivo?: string) {
+  const res = await fetch(buildApiUrl(`viatics/${id}/cancelar`), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ motivo }),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
 }
 
 export async function markViaticoPagado(token: string, id: number) {

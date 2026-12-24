@@ -94,7 +94,9 @@ function servidor(respuestaLote?: unknown) {
       }
       if (l.url.includes("users/assignable")) return json(PERSONAS);
       if (l.url.includes("activities")) return json(ACTIVIDADES);
-      if (l.url.includes("ventas/proyectos")) return json([{ id: 5, name: "Plaza Norte" }]);
+      if (l.url.includes("viatics/panel/destinos")) return json({ destinos: [], personas: [], proyectos: [{ id: 5, title: "Plaza Norte" }] });
+      if (l.url.includes("viatics/panel/rubros")) return json({ rubros: [{ clave: "ALIMENTACION", etiqueta: "Comidas", soloForaneo: false }, { clave: "CASETA", etiqueta: "Casetas", soloForaneo: true }] });
+      if (l.url.includes("servicios/opciones")) return json([]);
       if (l.url.includes("vehicles/inventory")) return json([]);
       if (l.url.includes("viatics")) return json([VIATICO_EXISTENTE]);
       return json({ message: `no esperado: ${l.url}` }, 500);
@@ -173,7 +175,7 @@ describe("asignación de viáticos en lote", () => {
     // Recién abierto no falta una cosa: faltan las tres, y se dicen todas.
     expect(confirmar).toBeDisabled();
     expect(within(modal).getByText(/Para poder asignar/)).toHaveTextContent(
-      "elige al menos un beneficiario; captura el monto por persona; liga el viático a una actividad o a un proyecto",
+      "elige al menos un beneficiario; captura el monto por persona; di si es de un proyecto, de un servicio u operativo",
     );
 
     // Con beneficiarios pero sin monto, sigue sin poder mandarse.
@@ -187,11 +189,16 @@ describe("asignación de viáticos en lote", () => {
     await user.type(within(modal).getByLabelText(/Monto por persona/), "800");
     expect(confirmar).toBeDisabled();
     expect(within(modal).getByText(/Para poder asignar/)).toHaveTextContent(
-      "liga el viático a una actividad o a un proyecto",
+      "di si es de un proyecto, de un servicio u operativo",
     );
 
-    // Un proyecto basta como vínculo: no hace falta elegir actividades.
-    await user.selectOptions(within(modal).getByLabelText(/Proyecto/), "5");
+    // De un proyecto: falta decir cuál. No hace falta elegir actividades.
+    await user.click(within(modal).getByRole("button", { name: "Proyecto" }));
+    expect(confirmar).toBeDisabled();
+    await user.selectOptions(await within(modal).findByRole("combobox", { name: /Proyecto/ }), "5");
+    expect(confirmar).toBeEnabled();
+    // Operativo no pide nada más.
+    await user.click(within(modal).getByRole("button", { name: "Operativo" }));
     expect(confirmar).toBeEnabled();
 
     // Y si se quita el único beneficiario, vuelve a bloquearse.
@@ -251,47 +258,105 @@ describe("asignación de viáticos en lote", () => {
   });
 });
 
-describe("bandeja de viáticos como la maqueta (pestaña Todos)", () => {
-  it("las cifras dicen lo que espera tu visto bueno y lo que falta comprobar, y los chips filtran por eso", async () => {
-    servidor();
+/** Adam, 24-12-2026: «tiene mil módulos y no deja claro el esquema y la secuencia». */
+describe("los cinco pasos, en orden", () => {
+  const fila = (id: number, motivo: string, estatus: string, mas: object = {}) => ({ ...VIATICO_EXISTENTE, id, motivo, estatus, ...mas });
+  const conLista = (lista: unknown[]) => {
+    const llamadas: Llamada[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const l: Llamada = { url: String(input), method: (init?.method ?? "GET").toUpperCase(), body: typeof init?.body === "string" ? JSON.parse(init.body) : null };
+        llamadas.push(l);
+        if (/\/viatics$/.test(l.url)) return json(lista);
+        if (l.url.includes("/comprobacion")) return json({ message: "Solo quien gastó" }, 403);
+        return json([]);
+      }),
+    );
+    return llamadas;
+  };
+  const LISTA = [
+    fila(1, "Comidas obra", "Pagado", { cargo: { destino: "SERVICIO", nombre: "Tekserve" } }),
+    fila(2, "Casetas Puebla", "Aprobado"),
+    fila(3, "Gasolina Cholula", "Pagado", { liquidacion: { comprobacion: "COMPLETA" } }),
+    fila(4, "Hotel Oaxaca", "Rechazado"),
+  ];
+  const visibles = () => within(screen.getByRole("list", { name: "Solicitudes de viáticos" })).getAllByRole("button").map((b) => /Comidas obra|Casetas Puebla|Gasolina Cholula|Hotel Oaxaca/.exec(b.textContent ?? "")?.[0]);
+
+  it("dice cuántos hay en cada paso y abre en el primero que te toca", async () => {
+    conLista(LISTA);
+    render(<ViaticosPage />);
+    const pasos = await screen.findByRole("list", { name: "Pasos de un viático" });
+    expect(within(pasos).getAllByRole("button").map((b) => b.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+      "1Por autorizar0 Project manager y luego Dirección",
+      "2Por depositar1$400Te toca 1",
+      "3Por comprobar1$400Quien gastó sube sus tickets",
+      "4Tickets por revisar0 Administración",
+      "5Cerrados2$400Comprobados o rechazados",
+    ]);
+    await waitFor(() => expect(visibles()).toEqual(["Casetas Puebla"]));
+  });
+
+  it("tocar un paso filtra; volver a tocarlo enseña todos, y se separa por destino", async () => {
+    conLista(LISTA);
     const user = userEvent.setup();
     render(<ViaticosPage />);
-    const todos = await screen.findByRole("tab", { name: "Todos" });
-    await user.click(todos);
-    const cifras = await screen.findByLabelText("Resumen de viáticos");
-    expect(within(cifras).getByText("Esperan tu visto bueno")).toBeTruthy();
-    expect(within(cifras).getByText("Por comprobar")).toBeTruthy();
-    expect(within(cifras).getByText(/^Comprobado en /)).toBeTruthy();
-    expect(within(cifras).getByText("Pasajes de traslados hoy")).toBeTruthy();
-    const chips = screen.getByRole("group", { name: "Estatus" });
-    // El único viático está aprobado y sin ticket: falta comprobarlo y a nadie le toca aprobarlo.
-    // Un chip que no encontraría nada no se pinta.
-    expect(within(chips).queryByRole("button", { name: /Te tocan/ })).toBeNull();
-    expect(within(chips).queryByRole("button", { name: /Comprobadas/ })).toBeNull();
-    expect(within(cifras).getByText("$400")).toBeTruthy();
-    await user.click(within(chips).getByRole("button", { name: /Falta comprobar/ }));
-    expect(await screen.findAllByText("Casetas Puebla")).not.toHaveLength(0);
+    const cerrados = await screen.findByRole("button", { name: /Cerrados/ });
+    await user.click(cerrados);
+    expect(visibles()).toEqual(["Gasolina Cholula", "Hotel Oaxaca"]);
+    await user.click(cerrados);
+    expect(visibles()).toHaveLength(4);
+    await user.click(screen.getByRole("button", { name: "Servicios" }));
+    expect(visibles()).toEqual(["Comidas obra"]);
+  });
+
+  it("deposita ahí mismo, con la transferencia; si la nómina ya devolvió una parte, solo lo que falta", async () => {
+    conLista([fila(2, "Casetas Puebla", "Aprobado", { pagadoPorNomina: 300, porDepositar: 100 })]);
+    const user = userEvent.setup();
+    render(<ViaticosPage />);
+    await user.click(await screen.findByRole("button", { name: /Casetas Puebla/ }));
+    const ventana = await screen.findByRole("dialog");
+    expect(within(ventana).getByText("La nómina ya le devolvió $300; faltan $100.")).toBeTruthy();
+    const boton = within(ventana).getByRole("button", { name: "Marcar depositado $100" });
+    expect(boton).toBeDisabled();
+    await user.upload(ventana.querySelector('input[type="file"]') as HTMLInputElement, new File(["x"], "spei.pdf", { type: "application/pdf" }));
+    await user.click(boton);
+    const pago = await waitFor(() => {
+      const c = vi.mocked(fetch).mock.calls.find(([u]) => String(u).includes("viatics/panel/2/pagar"));
+      expect(c).toBeTruthy();
+      return c!;
+    });
+    const cuerpo = pago[1]?.body as FormData;
+    expect(cuerpo.get("monto")).toBe("100");
+    expect((cuerpo.get("comprobante") as File).name).toBe("spei.pdf");
+  });
+
+  it("si la nómina ya devolvió todo se cierra sin comprobante", async () => {
+    conLista([fila(2, "Casetas Puebla", "Aprobado", { pagadoPorNomina: 400, porDepositar: 0 })]);
+    const user = userEvent.setup();
+    render(<ViaticosPage />);
+    await user.click(await screen.findByRole("button", { name: /Casetas Puebla/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cerrar, ya se pagó por nómina" }));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("viatics/panel/2/pagar"))).toBe(true));
   });
 });
 
-describe("panel de detalle en la pestaña Todos (maqueta)", () => {
-  it("con pantalla ancha, la solicitud elegida se ve a la derecha con su cadena", async () => {
+describe("la solicitud elegida a la derecha", () => {
+  it("desde 900 px la lista y la solicitud se ven juntas", async () => {
     const original = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ ...original(q), matches: q === "(min-width: 1280px)" })) as typeof window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...original(q), matches: q === "(min-width: 900px)" })) as typeof window.matchMedia;
     onTestFinished(() => {
       window.matchMedia = original;
     });
     servidor();
-    const user = userEvent.setup();
     render(<ViaticosPage />);
-    await user.click(await screen.findByRole("tab", { name: "Todos" }));
     const panel = await screen.findByRole("region", { name: "Casetas Puebla" });
     expect(within(panel).getByRole("list", { name: "Cadena de aprobación" })).toBeTruthy();
-    expect(within(panel).getByText("Autorizado: falta el depósito.")).toBeTruthy();
-    // La lista de la izquierda es compacta, como la maqueta: un renglón por solicitud que se elige.
-    const lista = screen.getByRole("list", { name: "Solicitudes de viáticos" });
-    const fila = within(lista).getByRole("button", { name: /Casetas Puebla/ });
+    expect(within(panel).getByText("Paso 2 de 5 · Por depositar")).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Marcar depositado $400" })).toBeTruthy();
+    const fila = within(screen.getByRole("list", { name: "Solicitudes de viáticos" })).getByRole("button", { name: /Casetas Puebla/ });
     expect(fila.getAttribute("aria-current")).toBe("true");
-    expect(within(fila).getByText("Falta comprobar")).toBeTruthy();
+    expect(within(fila).getByText("Falta depositar")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

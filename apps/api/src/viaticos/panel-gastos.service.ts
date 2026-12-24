@@ -75,11 +75,12 @@ export function destinoDeFila(v: {
   destino?: string | null;
   proyecto?: { title: string } | null;
   project?: { name: string } | null;
+  servicioCliente?: { nombre: string } | null;
   Activity?: { project?: { title: string } | null } | null;
 }): { destino: DestinoGasto; nombre: string } {
   if (esDestino(v.destino)) {
     if (v.destino === 'PROYECTO') return { destino: 'PROYECTO', nombre: v.proyecto?.title ?? 'Proyecto' };
-    if (v.destino === 'SERVICIO') return { destino: 'SERVICIO', nombre: 'Servicio' };
+    if (v.destino === 'SERVICIO') return { destino: 'SERVICIO', nombre: v.servicioCliente?.nombre ?? 'Servicio' };
     return { destino: 'OPERATIVO', nombre: 'Operativo' };
   }
   const titulo = v.proyecto?.title ?? v.Activity?.project?.title ?? v.project?.name ?? null;
@@ -147,6 +148,7 @@ export class PanelGastosService {
       User: { select: { id: true, nombre: true } },
       proyecto: { select: { title: true } },
       project: { select: { name: true } },
+      servicioCliente: { select: { nombre: true } },
       Activity: { select: { project: { select: { title: true } } } },
       tickets: { where: { estado: { not: 'RETIRADO' } }, select: { ...CAMPOS_PAPEL, fotoUrl: true } },
     } as const;

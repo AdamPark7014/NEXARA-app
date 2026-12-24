@@ -1,0 +1,139 @@
+/* Los cinco pasos de un viático, en orden. Solo tokens --ui-*. En teléfono son una lista; desde 760 px, una fila. */
+.pasos {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  overflow: hidden;
+}
+
+.pasos li {
+  min-width: 0;
+}
+
+.pasos li + li {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.paso {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-areas: "numero titulo cuantos" "numero quien monto";
+  align-items: center;
+  column-gap: var(--ui-s3);
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.paso:hover {
+  background: var(--ui-hover);
+}
+
+.paso:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: -2px;
+}
+
+.paso[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ui-brand) 9%, var(--ui-surface));
+  box-shadow: inset 3px 0 0 var(--ui-brand);
+}
+
+.numero {
+  grid-area: numero;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ui-surface-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-fg-2);
+}
+
+.paso[data-toca="true"] .numero,
+.paso[aria-pressed="true"] .numero {
+  background: var(--ui-brand);
+  color: #fff;
+}
+
+.titulo {
+  grid-area: titulo;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.cuantos {
+  grid-area: cuantos;
+  justify-self: end;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.quien {
+  grid-area: quien;
+  font-size: var(--ui-text-xs);
+  line-height: 1.3;
+  color: var(--ui-fg-3);
+}
+
+.toca {
+  font-weight: 600;
+  color: var(--ui-brand-text);
+}
+
+.monto {
+  grid-area: monto;
+  justify-self: end;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 760px) {
+  .pasos {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .pasos li + li {
+    border-top: 0;
+    border-left: 1px solid var(--ui-border-subtle);
+  }
+
+  .paso {
+    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-areas: "numero titulo" "cuantos cuantos" "monto monto" "quien quien";
+    align-content: start;
+    row-gap: 4px;
+    padding: 12px 14px;
+  }
+
+  .paso[aria-pressed="true"] {
+    box-shadow: inset 0 -3px 0 var(--ui-brand);
+  }
+
+  .cuantos,
+  .monto {
+    justify-self: start;
+  }
+
+  .cuantos {
+    margin-top: 4px;
+    font-size: 22px;
+  }
+}

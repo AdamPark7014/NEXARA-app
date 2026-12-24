@@ -197,12 +197,16 @@
   gap: var(--ui-s2);
 }
 
+/* Lista limpia: un renglón por solicitud, sin tarjetas sueltas (línea v4 de las apps). */
 .lista {
   display: grid;
-  gap: var(--ui-s2);
   margin: 0;
-  padding: var(--ui-s3);
+  padding: 0;
   list-style: none;
+}
+
+.lista li + li {
+  border-top: 1px solid var(--ui-border-subtle);
 }
 
 .fila {
@@ -210,16 +214,15 @@
   align-items: center;
   gap: var(--ui-s3);
   width: 100%;
-  min-height: 64px;
-  padding: var(--ui-s3) var(--ui-s4);
-  border: 1px solid var(--ui-border-subtle);
-  border-radius: 14px;
-  background: var(--ui-bg-2);
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .fila:hover {
@@ -228,12 +231,12 @@
 
 .fila:focus-visible {
   outline: 2px solid var(--ui-brand);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .fila[aria-current="true"] {
-  border-color: var(--ui-brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-brand) 18%, transparent);
+  background: color-mix(in srgb, var(--ui-brand) 9%, var(--ui-surface));
+  box-shadow: inset 3px 0 0 var(--ui-brand);
 }
 
 .filaTexto {
@@ -251,6 +254,12 @@
 }
 
 .filaTexto strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--ui-text-sm);
+  line-height: 1.3;
+  white-space: normal;
   color: var(--ui-fg);
 }
 

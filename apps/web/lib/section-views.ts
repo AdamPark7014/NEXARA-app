@@ -341,11 +341,8 @@ export function shouldShowModuleInSidebar(
     case 'viatics-admin':
       return resolveViaticsSidebarHome(user) === 'erp-finance';
     case 'gestion-viaticos':
-      return (
-        FINANCE_ROLES.has(v2) ||
-        v2 === ROLES.ADMINISTRATIVO ||
-        v2 === ROLES.COORD_ADMIN
-      );
+      // Se unió a Viáticos (24-12-2026): la dirección sigue abriendo y lleva allá, pero no sale dos veces en el menú.
+      return false;
     case 'expenses-admin':
       return FINANCE_ROLES.has(v2) || v2 === ROLES.ADMINISTRATIVO;
     // ERP — tablero ejecutivo y resumen corporativo solo dirección
@@ -582,11 +579,11 @@ export function adaptModulePresentation(
       : { label: 'Mantenimiento', description: 'Visitas preventivas, correctivas y OT de activos.' },
     'viatics-admin': {
       label: 'Viáticos',
-      description: 'Solicitudes, aprobación y pago de viáticos de campo.',
+      description: 'Pedir, firmar, depositar y comprobar, en orden.',
     },
     'gestion-viaticos': {
-      label: 'Mesa de viáticos',
-      description: 'Bandeja de la gestora: solicitudes, tickets y facturación.',
+      label: 'Viáticos',
+      description: 'Pedir, firmar, depositar y comprobar, en orden.',
     },
     warehouse: {
       label: 'Almacén',
@@ -1439,8 +1436,8 @@ export function getErpViaticsAdminSectionConfig(user: UserAccessInput | null | u
       canApprove: true,
       title: 'Viáticos',
       subtitle: canCreate
-        ? 'Asigna viáticos al equipo, preaprueba solicitudes y, si lo necesitas, solicita los tuyos.'
-        : 'Asigna y autoriza los viáticos del equipo. Cada solicitud pasa por administración, coordinación y dirección.',
+        ? 'Asigna y revisa los viáticos del equipo, y pide los tuyos si los necesitas.'
+        : 'Cada solicitud la firman el project manager y Dirección; administración deposita y revisa los tickets.',
     };
   }
   return {
@@ -1452,7 +1449,7 @@ export function getErpViaticsAdminSectionConfig(user: UserAccessInput | null | u
     canAssign: false,
     canApprove: false,
     title: 'Mis viáticos',
-    subtitle: 'Solicita viáticos ligados a actividad o proyecto y adjunta comprobante.',
+    subtitle: 'Pide antes de gastar, recibe el depósito y comprueba con tus tickets.',
   };
 }
 

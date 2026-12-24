@@ -73,4 +73,24 @@ export class UpdateViaticoDto {
   @ValidateNested({ each: true })
   @Type(() => ViaticoParteDto)
   partes?: ViaticoParteDto[];
+
+  /** A qué se carga: PROYECTO | SERVICIO | OPERATIVO. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(12)
+  destino?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  proyectoId?: number | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  servicioClienteId?: number | null;
+
+  /** Fuera de la ciudad: habilita hospedaje y casetas. Viene como texto en multipart. */
+  @IsOptional()
+  foraneo?: boolean | string;
 }

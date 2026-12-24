@@ -823,6 +823,10 @@ export class AccountingService {
           companyId: cid,
         },
         update: {},
+      }).catch((err: unknown) => {
+        // Un asiento pide varias cuentas a la vez: si otra petición la acaba de crear, ya está.
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return;
+        throw err;
       });
     }
   }

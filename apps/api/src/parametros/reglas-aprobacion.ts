@@ -63,6 +63,17 @@ function vigenteEn(f: FilaRegla, fecha: Date): boolean {
 }
 
 /**
+ * Las reglas de viáticos guardadas antes del 21-12-2026 (se reconocen porque traen a administración, que ya no se puede
+ * guardar) mandaban con dirección solo desde cierto monto. Desde esa fecha la orden es project manager y luego
+ * dirección, sea del monto que sea. Se conservan los pasos y solo se ignora el monto, porque el número de paso de los
+ * viáticos que van a medio camino apunta a la cadena completa.
+ */
+export function sinMontosAnteriores<T extends Pick<FilaRegla, 'rolKey' | 'montoDesde'>>(filas: readonly T[], flujo: FlujoConRegla): T[] {
+  const anterior = flujo === 'viaticos' && filas.some((f) => f.rolKey === ROLES.COORD_ADMIN);
+  return anterior ? filas.map((f) => ({ ...f, montoDesde: null })) : [...filas];
+}
+
+/**
  * La cadena de un documento: las filas del flujo vigentes en `fecha`, ordenadas por paso, con los
  * pasos cuyo `montoDesde` cumple el monto. Solo entiende aprobadores por ROL (el motor de hoy
  * compara roles); una fila de otro tipo o con un rol que ya no existe se ignora. Si no queda ningún
@@ -74,8 +85,7 @@ export function cadenaDesdeReglas(
   montoMxn: number,
   fecha: Date,
 ): CadenaResuelta {
-  const vigentes = filas
-    .filter((f) => f.flujo === flujo && vigenteEn(f, fecha))
+  const vigentes = sinMontosAnteriores(filas.filter((f) => f.flujo === flujo && vigenteEn(f, fecha)), flujo)
     .filter((f) => f.tipoAprobador === 'ROL' && f.rolKey && (ROLES_APROBADORES as string[]).includes(f.rolKey))
     .sort((a, b) => a.paso - b.paso || a.id - b.id);
   const monto = Number.isFinite(montoMxn) ? montoMxn : 0;

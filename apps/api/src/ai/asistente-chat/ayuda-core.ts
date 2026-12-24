@@ -155,7 +155,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     id: 'viaticos',
     titulo: 'Viáticos',
     respuesta:
-      'En Viáticos, quien puede toca «Solicitar viático»; la comprobación (monto con tickets) la captura quien lo revisa. Solicitan administrativo y coordinación/dirección administrativa; los autoriza primero el project manager y después dirección, desde «Te toca decidir» en Inicio; administración los paga.',
+      'Viáticos va en cinco pasos: se pide el dinero antes de gastar con «Solicitar viático» (sin ticket), lo firman el project manager y después Dirección, administración lo deposita, quien gastó sube sus tickets y administración los revisa. Arriba ves en qué paso está cada uno y cuáles te tocan.',
     ruta: '/erp/finance/viatics',
     claves: ['viatico', 'viaticos', 'gastos de viaje', 'solicitar viatico', 'comprobar', 'comprobacion', 'tickets', 'gasolina', 'casetas'],
   },

@@ -54,6 +54,20 @@ describe('ReglasAprobacionService', () => {
     expect((await s.cadena('multas', 0, 1, new Date(Date.now() + 1000))).origen).toBe('fabrica');
   });
 
+  it('una regla de viáticos anterior al 21-12 no deja a dirección fuera por el monto', async () => {
+    const fila = (id: number, rolKey: string, montoDesde: number | null, flujo = 'viaticos') => ({ id, companyId: 1, flujo, paso: id, etiqueta: rolKey, tipoAprobador: 'ROL', rolKey, montoDesde, vigenteDesde: new Date(0), vigenteHasta: null });
+    const vieja = [fila(1, 'coord_admin', null), fila(2, 'coord_operaciones', null), fila(3, 'ceo', 5000)];
+    const { s } = armar(vieja);
+    // Los pasos no se recorren: el número guardado en lo que va a medio camino sigue apuntando al mismo.
+    expect((await s.cadena('viaticos', 300, 1, new Date())).chain.map((x) => x.role)).toEqual(['coord_admin', 'coord_operaciones', 'ceo']);
+    expect((await s.vigentes(1)).find((v) => v.flujo === 'viaticos')?.pasos.map((p) => p.montoDesde)).toEqual([null, null, null]);
+    // Un monto puesto a propósito en una regla de hoy, o en otro flujo, se respeta.
+    const { s: hoy } = armar([fila(2, 'coord_operaciones', null), fila(3, 'ceo', 5000)]);
+    expect((await hoy.cadena('viaticos', 300, 1, new Date())).chain).toHaveLength(1);
+    const { s: multas } = armar(vieja.map((f) => ({ ...f, flujo: 'multas' })));
+    expect((await multas.cadena('multas', 300, 1, new Date())).chain).toHaveLength(2);
+  });
+
   it('administración no puede quedar como quien aprueba viáticos; en otros flujos sí (21-12-2026)', async () => {
     const { s } = armar();
     const pasos = [{ rolKey: 'coord_admin', etiqueta: 'Gestora' }, { rolKey: 'ceo', etiqueta: 'Dueño' }];

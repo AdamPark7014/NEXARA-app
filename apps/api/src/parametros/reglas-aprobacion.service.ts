@@ -7,6 +7,7 @@ import {
   cadenaDeFabrica,
   cadenaDesdeReglas,
   esFlujoConRegla,
+  sinMontosAnteriores,
   validarPasos,
   type CadenaResuelta,
   type FilaRegla,
@@ -64,8 +65,10 @@ export class ReglasAprobacionService {
     const filas = await this.filas(companyId);
     const ahora = Date.now();
     return FLUJOS_CON_REGLA.map((flujo) => {
-      const propias = filas
-        .filter((f) => f.flujo === flujo && f.vigenteDesde.getTime() <= ahora && (f.vigenteHasta == null || ahora < f.vigenteHasta.getTime()))
+      const propias = sinMontosAnteriores(
+        filas.filter((f) => f.flujo === flujo && f.vigenteDesde.getTime() <= ahora && (f.vigenteHasta == null || ahora < f.vigenteHasta.getTime())),
+        flujo,
+      )
         .sort((a, b) => a.paso - b.paso || a.id - b.id);
       const esPorOmision = propias.length === 0;
       const pasos = esPorOmision

@@ -446,15 +446,14 @@
   color: var(--ui-fg-3);
 }
 
-/* Bandeja de la pestaña «Todos» (maqueta tanda 4): lista a la izquierda, solicitud elegida a la derecha.
-   Solo se arma desde 1280 px (BANDEJA_QUERY en page.tsx); abajo de eso queda la tabla de siempre. */
+/* Lista a la izquierda y la solicitud elegida a la derecha desde 900 px (Adam ve a unos 960). */
 .contenido {
   display: contents;
 }
 
 .bandeja {
   display: grid;
-  gap: var(--ui-s5);
+  gap: var(--ui-s4);
   align-items: start;
   min-width: 0;
 }
@@ -463,14 +462,66 @@
   min-width: 0;
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 900px) {
   .bandeja {
-    grid-template-columns: minmax(0, 1.1fr) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   }
   .bandejaPanel {
     position: sticky;
     top: calc(var(--nx-topbar-alto, 64px) + var(--ui-s4));
+    max-height: calc(100dvh - var(--nx-topbar-alto, 64px) - var(--ui-s5));
+    overflow-y: auto;
   }
+}
+
+/* «Más datos» de los formularios: cerrado, un renglón. */
+.mas {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: var(--ui-s3) 0;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.mas > summary {
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-brand-text);
+  cursor: pointer;
+}
+
+.mas[open] > summary {
+  margin-bottom: var(--ui-s3);
+}
+
+.depositar,
+.reportes {
+  display: grid;
+  gap: var(--ui-s3);
+  min-width: 0;
+}
+
+.reportes {
+  gap: var(--ui-s4);
+}
+
+.accionesDetalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+  width: 100%;
+}
+
+.accionesDetalle > .depositar {
+  flex: 1 1 100%;
+}
+
+.pieDeLista {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--ui-border-subtle);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
 }
 
 /* Cuánto va aprobado de lo entregado: baja de renglón, nunca se corta. */

@@ -73,24 +73,25 @@ describe("Mis viáticos · saldo del personal", () => {
     expect(within(tira).getByText("1 viático por comprobar con ticket")).toBeInTheDocument();
     expect(within(tira).getByText("$300.00")).toBeInTheDocument();
     expect(within(tira).getByText("Sin solicitudes en espera")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Resumen de viáticos")).not.toBeInTheDocument();
+    // Y los mismos cinco pasos que ve quien administra.
+    expect(screen.getByLabelText("Pasos de un viático")).toBeInTheDocument();
   });
 
-  it("si el saldo no se pudo leer, deja las cifras de siempre en vez de inventar ceros", async () => {
+  it("si el saldo no se pudo leer, quedan los pasos, sin inventar ceros", async () => {
     const urls = servidor({ saldoFalla: true });
     render(<ViaticosPage />);
 
-    expect(await screen.findByLabelText("Resumen de viáticos")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Pasos de un viático")).toBeInTheDocument();
     await waitFor(() => expect(urls.some((u) => u.includes("viatics/panel/mio"))).toBe(true));
     expect(screen.queryByLabelText("Tu saldo de viáticos")).not.toBeInTheDocument();
   });
 
-  it("quien administra los viáticos del equipo no pide saldo propio y conserva su resumen", async () => {
+  it("quien administra los viáticos del equipo no pide saldo propio y ve los pasos", async () => {
     sesion.actual.user = sesion.admin;
     const urls = servidor();
     render(<ViaticosPage />);
 
-    expect(await screen.findByLabelText("Resumen de viáticos")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Pasos de un viático")).toBeInTheDocument();
     expect(urls.some((u) => u.includes("viatics/panel/mio"))).toBe(false);
   });
 });

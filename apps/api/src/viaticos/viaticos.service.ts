@@ -37,7 +37,8 @@ import {
 } from './viatico-reparto.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { avisarSiNoSeDeshizo } from '../deshacer/aviso-diferido.js';
-import { limpiarDestino, type DestinoLimpio } from './destino-gasto.js';
+import { limpiarDestino, pagadosSinCubrir, type DestinoLimpio } from './destino-gasto.js';
+import { destinoDeFila } from './panel-gastos.service.js';
 import { faltaDepositar, pagadoPorNomina, porDepositar, sumaPorNomina } from './pagado-por-nomina.js';
 import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
 
@@ -240,12 +241,10 @@ export class ViaticosService implements OnModuleInit {
       currentUser.permissions?.includes('viatics.manage')
     ) {
       const role = this.resolveActorRole(currentUser);
-      if (!currentUser.departmentId || role === ROLES.CEO || role === ROLES.DIR_ADMIN || role === ROLES.CONTABILIDAD) {
+      if (!currentUser.departmentId || role === ROLES.CEO || role === ROLES.DIR_ADMIN || role === ROLES.CONTABILIDAD || role === ROLES.COORD_ADMIN) {
         return { deletedAt: null, ...tenant };
       }
-      return {
-        deletedAt: null,
-        ...tenant,
+      const suArea = {
         User: {
           AND: [
             { departmentId: currentUser.departmentId },
@@ -253,6 +252,10 @@ export class ViaticosService implements OnModuleInit {
           ],
         },
       };
+      // El project manager firma primero los de cualquier área: si solo veía la suya, los demás se quedaban sin firma.
+      return role === ROLES.COORD_OPERACIONES
+        ? { deletedAt: null, ...tenant, OR: [suArea, { estatus: 'Pendiente' }, { usuarioId: currentUser.id }] }
+        : { deletedAt: null, ...tenant, ...suArea };
     }
     return { deletedAt: null, usuarioId: currentUser.id, ...tenant };
   }
@@ -396,9 +399,7 @@ export class ViaticosService implements OnModuleInit {
 
   async create(dto: any, actor?: any, companyId?: number | null) {
     if (actor) this.assertCanRequest(actor);
-    if (!dto.ticketEvidenciaUrl) {
-      throw new BadRequestException('Debes adjuntar el ticket o comprobante de gasto');
-    }
+    // Sin ticket (24-12-2026): se pide antes de gastar, y se comprueba cuando ya se depositó. Quien ya gastó puede adjuntarlo.
     const actividadId = dto.actividadId ? Number(dto.actividadId) : null;
     let projectId = dto.projectId ? Number(dto.projectId) : null;
     projectId = await this.resolveSalesProjectId(actividadId, projectId);
@@ -430,7 +431,7 @@ export class ViaticosService implements OnModuleInit {
         ...columnasDestino(destino),
         montoSolicitado: dto.montoSolicitado,
         motivo: dto.motivo ?? null,
-        ticketEvidenciaUrl: dto.ticketEvidenciaUrl,
+        ticketEvidenciaUrl: dto.ticketEvidenciaUrl ?? null,
         approvalStep: 0,
         approvalTrail: [],
         estatus: 'Pendiente',
@@ -634,9 +635,10 @@ export class ViaticosService implements OnModuleInit {
 
     const actividadIds = soloIdsValidos(dto?.actividadIds);
     const projectId = dto?.projectId ? Number(dto.projectId) : null;
-    if (actividadIds.length === 0 && !projectId) {
+    const destino = limpiarDestino(dto ?? {});
+    if (actividadIds.length === 0 && !projectId && !destino) {
       throw new BadRequestException(
-        'La asignación debe ligarse a al menos una actividad o a un proyecto.',
+        'Di si el viático es de un proyecto, de un servicio u operativo.',
       );
     }
 
@@ -712,6 +714,7 @@ export class ViaticosService implements OnModuleInit {
             montoSolicitado: montoPorPersona,
             motivo,
             partes,
+            ...(destino ?? {}),
           },
           actor,
           tenantId,
@@ -921,9 +924,11 @@ export class ViaticosService implements OnModuleInit {
 
   async findAll(currentUser?: any, query?: PaginationQueryDto, companyId?: number | null) {
     const include = {
-      Activity: true,
+      Activity: { include: { project: { select: { title: true } } } },
       User: true,
       project: { select: { id: true, name: true } },
+      proyecto: { select: { id: true, title: true } },
+      servicioCliente: { select: { id: true, nombre: true } },
       vehicle: { select: { id: true, nombre: true, placas: true } },
       repartos: {
         select: { id: true, actividadId: true, monto: true, nota: true },
@@ -939,6 +944,8 @@ export class ViaticosService implements OnModuleInit {
       actividad: row.Activity,
       usuario: row.User,
       ...comprobacionParaApps(row, tickets),
+      /** A qué se carga, ya resuelto: la misma separación (proyecto, servicio u operativo) en la web y en las apps. */
+      cargo: destinoDeFila(row),
       /** Tope por día (comida) o por noche (hotel), para que quien autoriza recorte sin hacer cuentas. */
       topePorUnidad: topeDeViatico(row.categoria),
     });
@@ -977,6 +984,19 @@ export class ViaticosService implements OnModuleInit {
       orderBy: { fechaSolicitud: 'desc' },
       take: DEFAULT_LIST_TAKE,
     });
+    // Los 200 más recientes y, además, todo lo que sigue abierto: uno viejo sin comprobar no se puede perder de vista.
+    if (data.length === DEFAULT_LIST_TAKE && currentUser) {
+      const sinCubrir = await pagadosSinCubrir(this.prisma, requireCompanyId(companyId));
+      const abiertos = await this.prisma['viatico'].findMany({
+        where: {
+          AND: [where, { id: { notIn: data.map((v: { id: number }) => v.id) } }, { OR: [{ estatus: { in: ['Pendiente', 'Aprobado'] } }, { id: { in: sinCubrir } }] }],
+        },
+        include,
+        orderBy: { fechaSolicitud: 'desc' },
+        take: DEFAULT_LIST_TAKE,
+      });
+      data.push(...abiertos);
+    }
     return conDecision(data);
   }
 
@@ -1037,9 +1057,11 @@ export class ViaticosService implements OnModuleInit {
     const row = await this.prisma['viatico'].findFirst({
       where,
       include: {
-        Activity: true,
+        Activity: { include: { project: { select: { title: true } } } },
         User: true,
         project: { select: { id: true, name: true } },
+        proyecto: { select: { id: true, title: true } },
+        servicioCliente: { select: { id: true, nombre: true } },
         vehicle: { select: { id: true, nombre: true, placas: true } },
         repartos: {
           select: {
@@ -1070,6 +1092,7 @@ export class ViaticosService implements OnModuleInit {
     return {
       ...montosEnNumero(resto),
       ...comprobacionParaApps(resto, tickets),
+      cargo: destinoDeFila(resto),
       ...faltaDepositar(resto, yaPagado),
       // Solo con sesión (la vista del detalle): si te toca regresar la decisión, con la regla de `revertirDecision`.
       ...(currentUser ? { puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
@@ -1579,6 +1602,8 @@ export class ViaticosService implements OnModuleInit {
     for (const key of allowed) {
       if (dto[key] !== undefined) data[key] = dto[key];
     }
+    const destino = limpiarDestino({ ...dto, categoria: dto.categoria ?? currentViatico.categoria });
+    if (destino) Object.assign(data, columnasDestino(destino), { servicioClienteId: destino.servicioClienteId });
     if (data.categoria !== undefined) {
       data.categoria = this.normalizeCategory(data.categoria as string | null | undefined);
     }
@@ -1600,9 +1625,9 @@ export class ViaticosService implements OnModuleInit {
       data.projectId !== undefined
         ? (data.projectId as number | null)
         : currentViatico.projectId;
-    if (!nextActividadId && !nextProjectId) {
+    if (!nextActividadId && !nextProjectId && !destino && !currentViatico.destino) {
       throw new BadRequestException(
-        'La solicitud debe ligarse a una actividad o a un proyecto.',
+        'Di si el viático es de un proyecto, de un servicio u operativo.',
       );
     }
 

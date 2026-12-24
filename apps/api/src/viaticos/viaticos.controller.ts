@@ -112,9 +112,6 @@ export class ViaticosController {
     const ticketEvidenciaUrl = file
       ? `/uploads/viatics/${file.filename}`
       : body.ticketEvidenciaUrl ?? body.comprobante ?? null;
-    if (!ticketEvidenciaUrl) {
-      throw new BadRequestException('Debes adjuntar el ticket o comprobante');
-    }
     return this.viaticosService.create(
       {
         usuarioId: (() => {
@@ -167,6 +164,10 @@ export class ViaticosController {
         motivo: body.motivo,
         desde: body.desde,
         hasta: body.hasta,
+        destino: body.destino,
+        proyectoId: body.proyectoId,
+        servicioClienteId: body.servicioClienteId,
+        foraneo: body.foraneo,
       },
       user,
       companyId,
@@ -402,6 +403,7 @@ export class ViaticosController {
       data.vehicleId = body.vehicleId ? Number(body.vehicleId) : null;
     }
     if (body.partes !== undefined) data.partes = body.partes;
+    for (const k of ['destino', 'proyectoId', 'servicioClienteId', 'foraneo'] as const) if (body[k] !== undefined) data[k] = body[k];
     const gestor = Boolean(user?.isSuperAdmin || user?.permissions?.includes(PERMISSIONS.VIATICS_MANAGE));
     return gestor
       ? this.viaticosService.update(+id, data, companyId, user?.id ?? null)

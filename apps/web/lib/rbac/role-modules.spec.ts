@@ -117,7 +117,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'exports',
     'facilities-access',
     'fines',
-    'gestion-viaticos',
     'hr',
     'integra-access',
     'integra-alarms',
@@ -231,7 +230,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'exports',
     'facilities-access',
     'fines',
-    'gestion-viaticos',
     'hr',
     'integra-access',
     'integra-alarms',
@@ -489,7 +487,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'exports',
     'facilities-access',
     'fines',
-    'gestion-viaticos',
     'hr',
     'invoicing',
     'kb',
@@ -546,7 +543,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'expenses-admin',
     'exports',
     'fines',
-    'gestion-viaticos',
     'hr',
     'kb',
     'kpis-equipo',
@@ -590,7 +586,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-servicios',
     'erp-videovigilancia',
     'expenses-admin',
-    'gestion-viaticos',
     'kpis-equipo',
     'lunch-breaks',
     'my-profile',
@@ -955,7 +950,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-proyectos',
     'expenses-admin',
     'exports',
-    'gestion-viaticos',
     'invoicing',
     'kb',
     'lunch-breaks',
@@ -1017,6 +1011,7 @@ describe('modulos visibles por rol', () => {
     // dentro de Actividades y Mantenimiento; el ejecutivo sustituye al dashboard.
     // Tareas/Proyectos/Servicios y «Mis actividades» se consolidaron en la Pizarra;
     // Clientes salió del menú de todos (Adam, 13-12-2026, punto 2.1): cada cliente vive en su vertiente.
+    // `gestion-viaticos` se unió a Viáticos (24-12-2026).
     // `accounting` (pólizas) ya no es entrada de menú: vive en /erp/contabilidad/polizas.
     const shown = new Set(EXPECTED_MODULES.super_admin);
     expect(ALL_MODULES.filter((m) => !shown.has(m.id)).map((m) => m.id).sort()).toEqual([
@@ -1026,6 +1021,7 @@ describe('modulos visibles por rol', () => {
       'activities-services',
       'dashboard',
       'erp-clients',
+      'gestion-viaticos',
       'mis-actividades',
       'ops-evidences',
       'ops-maintenance-contracts',

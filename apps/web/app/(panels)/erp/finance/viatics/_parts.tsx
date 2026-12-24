@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, DataTable, FilterChip, Input, SearchInput, type Column } from "@/components/base";
+import { Alert, Badge, Button, DataTable, FilterChip, Input, SearchInput, Select, type Column } from "@/components/base";
 import { Money } from "@/components/ui/DataTable";
 import type { ViaticoLiquidacion } from "@/lib/viatics-api";
 import {
@@ -32,6 +32,7 @@ const CATEGORIA_LABEL: Record<string, string> = {
   HOSPEDAJE: "Hospedaje",
   ALIMENTACION: "Alimentación",
   TRANSPORTE: "Transporte",
+  HERRAMIENTA: "Herramienta y material",
   OTROS: "Otros",
 };
 
@@ -142,7 +143,10 @@ export function RepartoEditor({
   onChange,
   total,
   disabled,
+  actividades = [],
 }: {
+  /** Catálogo para elegir por folio y nombre; sin él se escribe el número. */
+  actividades?: ReadonlyArray<{ id: number; anNumber?: string; titulo?: string }>;
   partes: ParteForm[];
   onChange: (partes: ParteForm[]) => void;
   total: number;
@@ -168,17 +172,31 @@ export function RepartoEditor({
     <div className={s.repartoEditor}>
       {partes.map((parte, i) => (
         <div key={i} className={s.repartoFila}>
-          <Input
-            type="number"
-            inputMode="numeric"
-            min="1"
-            step="1"
-            value={parte.actividadId}
-            onChange={(e) => set(i, "actividadId", e.target.value)}
-            placeholder="ID actividad"
-            aria-label={`Actividad de la parte ${i + 1}`}
-            disabled={disabled}
-          />
+          {actividades.length > 0 ? (
+            <Select value={parte.actividadId} onChange={(e) => set(i, "actividadId", e.target.value)} aria-label={`Actividad de la parte ${i + 1}`} disabled={disabled}>
+              <option value="">Elige la actividad</option>
+              {parte.actividadId && !actividades.some((a) => String(a.id) === parte.actividadId) ? (
+                <option value={parte.actividadId}>Actividad {parte.actividadId}</option>
+              ) : null}
+              {actividades.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {[a.anNumber, a.titulo].filter(Boolean).join(" · ") || `Actividad ${a.id}`}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="1"
+              value={parte.actividadId}
+              onChange={(e) => set(i, "actividadId", e.target.value)}
+              placeholder="Número de actividad"
+              aria-label={`Actividad de la parte ${i + 1}`}
+              disabled={disabled}
+            />
+          )}
           <Input
             type="number"
             inputMode="decimal"

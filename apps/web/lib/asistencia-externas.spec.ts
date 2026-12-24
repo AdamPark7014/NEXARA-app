@@ -29,6 +29,8 @@ describe("Liz no entra a Asistencias ni a Comidas (Adam, 18-12-2026: «tampoco t
 
   it("sí a lo suyo: viáticos y vehículos", async () => {
     const { canUserAccessPath } = await import("./user-access");
+    expect(canUserAccessPath(liz, "/erp/finance/viatics")).toBe(true);
+    // La dirección anterior lleva a la misma pantalla.
     expect(canUserAccessPath(liz, "/erp/gestion-viaticos")).toBe(true);
     expect(canUserAccessPath(liz, "/erp/vehiculos")).toBe(true);
     // Un viático o un vehículo enlaza a su actividad: el detalle sigue abriendo.

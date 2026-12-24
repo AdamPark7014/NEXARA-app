@@ -58,11 +58,11 @@ describe('cadenaDesdeReglas', () => {
 
   it('los pasos con monto mínimo solo aplican desde ese monto (acepta Decimal como texto)', () => {
     const filas = [
-      fila({ id: 1, paso: 1, rolKey: 'coord_admin' }),
+      fila({ id: 1, paso: 1, rolKey: 'rh' }),
       fila({ id: 2, paso: 2, rolKey: 'ceo', montoDesde: '5000.00' }),
     ];
-    expect(cadenaDesdeReglas(filas, 'viaticos', 4999.99, d('2026-12-06T00:00:00Z')).chain.map((s) => s.role)).toEqual(['coord_admin']);
-    expect(cadenaDesdeReglas(filas, 'viaticos', 5000, d('2026-12-06T00:00:00Z')).chain.map((s) => s.role)).toEqual(['coord_admin', 'ceo']);
+    expect(cadenaDesdeReglas(filas, 'viaticos', 4999.99, d('2026-12-06T00:00:00Z')).chain.map((s) => s.role)).toEqual(['rh']);
+    expect(cadenaDesdeReglas(filas, 'viaticos', 5000, d('2026-12-06T00:00:00Z')).chain.map((s) => s.role)).toEqual(['rh', 'ceo']);
   });
 
   it('ignora otros flujos, tipos que el motor aún no entiende y roles que no existen', () => {
