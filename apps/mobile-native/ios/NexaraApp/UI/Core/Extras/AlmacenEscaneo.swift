@@ -160,10 +160,13 @@ struct ProductoEscaneadoVista: View {
 struct MovimientoPorCodigoVista: View {
     let r: ProductoPorCodigo
     let almacenes: [StockAlmacenRef]?
+    /// Mientras se registra: la hoja que lo contiene no se cierra a la mitad.
+    var onOcupado: (Bool) -> Void = { _ in }
     let onHecho: (String) -> Void
 
     @State private var movimiento: EscaneoReglas.Movimiento = .entrada
     @State private var almacenId: Int?
+    @State private var destinoId: Int?
     @State private var cantidadTexto = ""
     @State private var notas = ""
     @State private var guardando = false
@@ -191,6 +194,19 @@ struct MovimientoPorCodigoVista: View {
         return lista.count == 1 ? lista.first?.id : nil
     }
 
+    private var esOtro: Bool { EscaneoReglas.otrosMovimientos.contains(movimiento) }
+
+    private var destinos: [EscaneoReglas.OpcionAlmacen] {
+        guard movimiento == .traspaso else { return [] }
+        return EscaneoReglas.destinosDeTraspaso(origenId: elegido, existencias: r.existencias, almacenes: almacenes)
+    }
+
+    private var destino: Int? {
+        let lista = destinos
+        if let destinoId, lista.contains(where: { $0.id == destinoId }) { return destinoId }
+        return lista.count == 1 ? lista.first?.id : nil
+    }
+
     private var unidad: String { EscaneoReglas.unidad(r) }
 
     var body: some View {
@@ -203,23 +219,32 @@ struct MovimientoPorCodigoVista: View {
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
 
-            // Entrada o salida: el segmentado único de la app (igual ancho, uno elegido).
-            let tipos = Array(EscaneoReglas.Movimiento.allCases)
+            // Entrada, salida u otro: el segmentado único de la app (igual ancho, uno elegido).
             NxSegmented(
-                options: tipos.map { $0.etiqueta },
-                selectedIndex: tipos.firstIndex(of: movimiento) ?? 0,
+                options: ["Entrada", "Salida", "Otro"],
+                selectedIndex: esOtro ? 2 : (esSalida ? 1 : 0),
                 onSelect: { indice in
-                    guard tipos.indices.contains(indice) else { return }
-                    movimiento = tipos[indice]
+                    if indice == 2 && esOtro { return }
+                    movimiento = indice == 0 ? .entrada : (indice == 1 ? .salida : .traspaso)
                     error = nil
                 }
             )
+            .disabled(guardando)
+            if esOtro {
+                ForEach(EscaneoReglas.otrosMovimientos) { opcion in
+                    renglonDeRadio(opcion.etiqueta, detalle: opcion.explicacion, elegida: movimiento == opcion) {
+                        movimiento = opcion
+                        error = nil
+                    }
+                }
+                .disabled(guardando)
+            }
 
-            Text(movimiento == .salida ? "¿De qué almacén sale?" : "¿A qué almacén entra?")
+            Text(movimiento.sale ? "¿De qué almacén sale?" : "¿A qué almacén entra?")
                 .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
             if lista.isEmpty {
-                Text(movimiento == .salida
+                Text(movimiento.sale
                      ? "No hay existencia de este producto en ningún almacén."
                      : "No se pudieron leer los almacenes de la empresa.")
                     .font(NxType.bodyMedium)
@@ -227,22 +252,9 @@ struct MovimientoPorCodigoVista: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(lista) { opcion in
-                Button {
-                    almacenId = opcion.id
-                } label: {
-                    HStack(alignment: .center, spacing: 0) {
-                        RadioMaterial(seleccionado: seleccion == opcion.id)
-                        Text(opcion.nombre)
-                            .font(NxType.bodyMedium)
-                            .foregroundStyle(NxColors.fg)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(seleccion == opcion.id ? AccessibilityTraits.isSelected : [])
+                renglonDeRadio(opcion.nombre, elegida: seleccion == opcion.id) { almacenId = opcion.id }
             }
+            if movimiento == .traspaso && !lista.isEmpty { aDondeLlega }
 
             CampoDelineadoDeEscaneo(
                 etiqueta: "Cantidad (\(unidad))",
@@ -252,7 +264,7 @@ struct MovimientoPorCodigoVista: View {
             )
             camposDeEvidencia
             CampoDelineadoDeEscaneo(
-                etiqueta: esSalida && actividad == nil ? "¿Para qué es?" : "Nota (opcional)",
+                etiqueta: EscaneoReglas.etiquetaNota(movimiento, conActividad: actividad != nil),
                 texto: $notas,
                 maxLargo: 300,
                 mayusculas: .sentences,
@@ -286,6 +298,49 @@ struct MovimientoPorCodigoVista: View {
                 onCancel: { camara = false }
             )
         }
+    }
+
+    /// El otro lado del traspaso: cualquier almacén menos el de origen.
+    @ViewBuilder
+    private var aDondeLlega: some View {
+        let lista = destinos
+        Text("¿A qué almacén llega?")
+            .font(NxType.labelMedium)
+            .foregroundStyle(NxColors.muted)
+        if lista.isEmpty {
+            Text("No hay otro almacén a dónde pasarlo.")
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        ForEach(lista) { opcion in
+            renglonDeRadio(opcion.nombre, elegida: destino == opcion.id) { destinoId = opcion.id }
+        }
+    }
+
+    private func renglonDeRadio(
+        _ titulo: String, detalle: String? = nil, elegida: Bool, alElegir: @escaping () -> Void
+    ) -> some View {
+        Button(action: alElegir) {
+            HStack(alignment: .center, spacing: 0) {
+                RadioMaterial(seleccionado: elegida)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(titulo)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg)
+                    if let detalle {
+                        Text(detalle)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(elegida ? AccessibilityTraits.isSelected : [])
     }
 
     /// Lo que pide la evidencia: en salida, quién se lo lleva y la foto; siempre, las series.
@@ -406,7 +461,8 @@ struct MovimientoPorCodigoVista: View {
             almacenId: almacenElegido,
             // En cajas no se compara: la existencia está en piezas.
             disponibleEnOrigen: r.esCaja ? nil : disponible,
-            movimiento: movimiento
+            movimiento: movimiento,
+            destinoId: destino
         ) {
             error = invalido
             return
@@ -427,16 +483,20 @@ struct MovimientoPorCodigoVista: View {
             return
         }
         guardando = true
+        onOcupado(true)
         error = nil
-        defer { guardando = false }
+        defer {
+            guardando = false
+            onOcupado(false)
+        }
         let nota = notas.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             let movimientoId = try await EscaneoRepository.shared.movimientoPorCodigo(MovimientoPorCodigoBody(
                 codigo: r.codigoBarras ?? r.product?.sku ?? "",
                 type: movimiento.api,
                 quantity: cantidad,
-                fromWarehouseId: movimiento == .salida ? almacen : nil,
-                toWarehouseId: movimiento == .entrada ? almacen : nil,
+                fromWarehouseId: movimiento.sale ? almacen : nil,
+                toWarehouseId: movimiento == .traspaso ? destino : (movimiento.entra ? almacen : nil),
                 notes: nota.isEmpty ? nil : nota,
                 activityId: esSalida ? actividad?.id : nil,
                 series: series.isEmpty ? nil : series,

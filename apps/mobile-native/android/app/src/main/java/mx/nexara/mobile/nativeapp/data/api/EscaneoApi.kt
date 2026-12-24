@@ -189,7 +189,7 @@ data class AltaPorCodigoRequest(
 
 data class MovimientoPorCodigoRequest(
     val codigo: String,
-    /** RECEIPT (entrada) | DISPATCH (salida). */
+    /** RECEIPT (entrada) | DISPATCH (salida) | TRANSFER (los dos almacenes) | RETURN | ADJUSTMENT. */
     val type: String,
     val quantity: Double,
     val fromWarehouseId: Long? = null,

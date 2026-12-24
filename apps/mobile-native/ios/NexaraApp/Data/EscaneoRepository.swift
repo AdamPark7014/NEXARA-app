@@ -122,7 +122,7 @@ struct AltaPorCodigoBody: Encodable {
 
 struct MovimientoPorCodigoBody: Encodable {
     let codigo: String
-    /// RECEIPT (entrada) | DISPATCH (salida).
+    /// RECEIPT (entrada) | DISPATCH (salida) | TRANSFER (los dos almacenes) | RETURN | ADJUSTMENT.
     let type: String
     let quantity: Double
     var fromWarehouseId: Int?
@@ -411,12 +411,58 @@ enum EscaneoReglas {
     enum Movimiento: String, CaseIterable, Identifiable {
         case entrada
         case salida
+        case traspaso
+        case devolucion
+        case ajusteAlta
+        case ajusteBaja
 
         var id: String { rawValue }
-        var api: String { self == .entrada ? "RECEIPT" : "DISPATCH" }
-        var etiqueta: String { self == .entrada ? "Entrada" : "Salida" }
-        var verbo: String { self == .entrada ? "Entrada registrada" : "Salida registrada" }
+        /// El ajuste viaja siempre como `ADJUSTMENT`: lo que cambia es de qué lado va el almacén.
+        var api: String {
+            switch self {
+            case .entrada: return "RECEIPT"
+            case .salida: return "DISPATCH"
+            case .traspaso: return "TRANSFER"
+            case .devolucion: return "RETURN"
+            case .ajusteAlta, .ajusteBaja: return "ADJUSTMENT"
+            }
+        }
+        var etiqueta: String {
+            switch self {
+            case .entrada: return "Entrada"
+            case .salida: return "Salida"
+            case .traspaso: return "Traspaso"
+            case .devolucion: return "Devolución"
+            case .ajusteAlta: return "Ajuste (alta)"
+            case .ajusteBaja: return "Ajuste (baja)"
+            }
+        }
+        var verbo: String {
+            switch self {
+            case .entrada: return "Entrada registrada"
+            case .salida: return "Salida registrada"
+            case .traspaso: return "Traspaso registrado"
+            case .devolucion: return "Devolución registrada"
+            case .ajusteAlta, .ajusteBaja: return "Ajuste registrado"
+            }
+        }
+        var explicacion: String {
+            switch self {
+            case .entrada, .salida: return ""
+            case .traspaso: return "Pasa de un almacén a otro."
+            case .devolucion: return "Material que salió y regresa."
+            case .ajusteAlta: return "Hay más de lo que dice el sistema."
+            case .ajusteBaja: return "Hay menos de lo que dice el sistema."
+            }
+        }
+        /// `sale` y `entra` dicen qué almacén se pide: el traspaso lleva los dos.
+        var sale: Bool { self == .salida || self == .traspaso || self == .ajusteBaja }
+        var entra: Bool { self != .salida && self != .ajusteBaja }
+        var esAjuste: Bool { api == "ADJUSTMENT" }
     }
+
+    /// Entrada y salida van a la vista; lo demás, detrás de «Otro», para no estorbar lo de diario.
+    static let otrosMovimientos: [Movimiento] = [.traspaso, .devolucion, .ajusteAlta, .ajusteBaja]
 
     struct OpcionAlmacen: Identifiable, Hashable {
         let id: Int
@@ -428,7 +474,7 @@ enum EscaneoReglas {
         (existencias ?? []).reduce(0) { $0 + ($1.cantidad ?? 0) }
     }
 
-    /// Salida: solo donde hay existencia (sacar de donde no hay da 400). Entrada: todos
+    /// Si sale material: solo donde hay existencia (sacar de donde no hay da 400). Si entra: todos
     /// los de la empresa; si no se pudieron leer, al menos los que ya tienen el producto.
     static func almacenesPara(
         _ movimiento: Movimiento,
@@ -441,10 +487,9 @@ enum EscaneoReglas {
             return (id: id, nombre: e.almacen?.nilSiVacio ?? "Almacén \(id)", cantidad: e.cantidad ?? 0)
         }
         let opciones: [OpcionAlmacen]
-        switch movimiento {
-        case .salida:
+        if movimiento.sale {
             opciones = conProducto.filter { $0.cantidad > 0 }.map { OpcionAlmacen(id: $0.id, nombre: $0.nombre) }
-        case .entrada:
+        } else {
             let todos = (almacenes ?? []).compactMap { a -> OpcionAlmacen? in
                 guard a.id > 0 else { return nil }
                 return OpcionAlmacen(id: a.id, nombre: a.name.nilSiVacio ?? a.code.nilSiVacio ?? "Almacén \(a.id)")
@@ -453,6 +498,20 @@ enum EscaneoReglas {
         }
         var vistos = Set<Int>()
         return opciones.filter { vistos.insert($0.id).inserted }
+    }
+
+    /// A dónde puede llegar un traspaso: cualquier almacén menos el de origen.
+    static func destinosDeTraspaso(
+        origenId: Int?,
+        existencias: [ExistenciaCodigo]?,
+        almacenes: [StockAlmacenRef]?
+    ) -> [OpcionAlmacen] {
+        almacenesPara(.entrada, existencias: existencias, almacenes: almacenes).filter { $0.id != origenId }
+    }
+
+    static func etiquetaNota(_ movimiento: Movimiento, conActividad: Bool) -> String {
+        if movimiento == .salida && !conActividad { return "¿Para qué es?" }
+        return movimiento.esAjuste ? "Motivo del ajuste (opcional)" : "Nota (opcional)"
     }
 
     /// En qué se cuenta la cantidad: cajas si se escaneó una caja, si no la unidad del producto.
@@ -477,13 +536,18 @@ enum EscaneoReglas {
         cantidad: Double?,
         almacenId: Int?,
         disponibleEnOrigen: Double?,
-        movimiento: Movimiento
+        movimiento: Movimiento,
+        destinoId: Int? = nil
     ) -> String? {
         guard let cantidad else { return "Escribe una cantidad mayor a cero." }
         guard almacenId != nil else {
-            return movimiento == .salida ? "Elige de qué almacén sale." : "Elige a qué almacén entra."
+            return movimiento.sale ? "Elige de qué almacén sale." : "Elige a qué almacén entra."
         }
-        if movimiento == .salida, let disponible = disponibleEnOrigen, cantidad > disponible {
+        if movimiento == .traspaso {
+            guard let destinoId else { return "Elige a qué almacén llega." }
+            if destinoId == almacenId { return "El almacén de origen y el de destino deben ser distintos." }
+        }
+        if movimiento.sale, let disponible = disponibleEnOrigen, cantidad > disponible {
             return "No alcanza: en ese almacén hay \(CoreExtrasFormato.numero(disponible))."
         }
         return nil

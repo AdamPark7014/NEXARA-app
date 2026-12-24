@@ -85,6 +85,7 @@ fun AlmacenScreen(
     var porBorrar by remember { mutableStateOf<StockLevelDto?>(null) }
     var porMinimo by remember { mutableStateOf<StockLevelDto?>(null) }
     var articulo by remember { mutableStateOf<ArticuloAbierto?>(null) }
+    var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
     porMinimo?.let { nivel ->
         HojaMinimo(
             nivel,
@@ -98,7 +99,24 @@ fun AlmacenScreen(
                     articulo = ArticuloAbierto(id)
                 }
             },
+            onMovimiento = nivel.product?.sku?.trim()?.takeIf { it.isNotEmpty() }?.let { clave ->
+                {
+                    porMinimo = null
+                    claveDeMovimiento = clave
+                }
+            },
             onCerrar = { porMinimo = null },
+        )
+    }
+    claveDeMovimiento?.let { clave ->
+        HojaMovimiento(
+            clave = clave,
+            onHecho = { aviso ->
+                claveDeMovimiento = null
+                vm.articuloGuardado(aviso)
+                conteoVm.cargar()
+            },
+            onCerrar = { claveDeMovimiento = null },
         )
     }
     articulo?.let { abierto ->
@@ -324,7 +342,7 @@ fun AlmacenScreen(
                         MoreCabecera(
                             titulo = AlmacenRules.tituloLista(vista, visibles.size),
                             subtitulo = if (conMinimo && vista == AlmacenRules.Vista.TODO) {
-                                "Toca un producto para cambiar su mínimo${if (vm.corrigeArticulos) " o corregirlo" else ""}."
+                                "Toca un producto para registrar un movimiento${if (vm.corrigeArticulos) ", cambiar su mínimo o corregirlo" else " o cambiar su mínimo"}."
                             } else {
                                 AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) })
                             },

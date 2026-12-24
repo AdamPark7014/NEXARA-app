@@ -226,7 +226,7 @@ object AlmacenRules {
     }
 
     fun vacioMovimientos(perfil: Perfil): String = when (perfil) {
-        Perfil.OPERA -> "Cada entrada y salida que registres con el escáner queda aquí, con quién la hizo."
+        Perfil.OPERA -> "Cada movimiento que registres queda aquí, con quién la hizo."
         else -> "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 
@@ -265,7 +265,7 @@ object AlmacenRules {
     /** Qué no hace esta pantalla. */
     fun limite(perfil: Perfil): String = when (perfil) {
         Perfil.DIRECCION -> "Aquí solo consultas. Las altas y los movimientos los hace quien opera el almacén."
-        Perfil.OPERA -> "Traspasos, ajustes y costos se hacen desde la computadora."
+        Perfil.OPERA -> "Los costos se ven en la computadora."
         Perfil.CONSULTA -> "Aquí solo consultas. Las altas y los movimientos los hace quien opera el almacén."
     }
 }

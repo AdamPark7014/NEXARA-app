@@ -148,11 +148,14 @@ internal fun MovimientoPorCodigo(
     r: ProductoPorCodigoDto,
     almacenes: List<StockAlmacenDto>?,
     repo: EscaneoRepository,
+    /** Mientras se registra: la hoja que lo contiene no se cierra a la mitad. */
+    onOcupado: (Boolean) -> Unit = {},
     onHecho: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var movimiento by remember(r.codigoBarras) { mutableStateOf(EscaneoRules.Movimiento.ENTRADA) }
     var almacenId by remember(r.codigoBarras) { mutableStateOf<Long?>(null) }
+    var destinoId by remember(r.codigoBarras) { mutableStateOf<Long?>(null) }
     var cantidadTexto by remember(r.codigoBarras) { mutableStateOf("") }
     var notas by remember(r.codigoBarras) { mutableStateOf("") }
     var guardando by remember { mutableStateOf(false) }
@@ -203,33 +206,57 @@ internal fun MovimientoPorCodigo(
     // Lo elegido deja de valer si cambia el tipo de movimiento; con una sola opción no hay que elegir.
     val elegido = almacenId?.takeIf { id -> opciones.any { it.id == id } } ?: opciones.singleOrNull()?.id
     val unidad = EscaneoRules.unidad(r)
+    val esTraspaso = movimiento == EscaneoRules.Movimiento.TRASPASO
+    val destinos = if (esTraspaso) EscaneoRules.destinosDeTraspaso(elegido, r.existencias, almacenes) else emptyList()
+    val destino = destinoId?.takeIf { id -> destinos.any { it.id == id } } ?: destinos.singleOrNull()?.id
+    val esOtro = movimiento in EscaneoRules.OTROS_MOVIMIENTOS
 
     HorizontalDivider()
     Text("Registrar movimiento", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        EscaneoRules.Movimiento.entries.forEach { opcion ->
-            val elegida = opcion == movimiento
+        listOf(
+            Triple("Entrada", movimiento == EscaneoRules.Movimiento.ENTRADA, EscaneoRules.Movimiento.ENTRADA),
+            Triple("Salida", esSalida, EscaneoRules.Movimiento.SALIDA),
+            Triple("Otro", esOtro, EscaneoRules.Movimiento.TRASPASO),
+        ).forEach { (texto, elegida, alTocar) ->
             if (elegida) {
                 MoreBoton(
                     onClick = {},
+                    enabled = !guardando,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) { Text(opcion.etiqueta, fontWeight = FontWeight.SemiBold) }
+                ) { Text(texto, fontWeight = FontWeight.SemiBold) }
             } else {
                 MoreBotonContorno(
-                    onClick = { movimiento = opcion; error = null },
+                    onClick = { movimiento = alTocar; error = null },
+                    enabled = !guardando,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) { Text(opcion.etiqueta) }
+                ) { Text(texto) }
+            }
+        }
+    }
+    if (esOtro) {
+        EscaneoRules.OTROS_MOVIMIENTOS.forEach { opcion ->
+            val elegir = { movimiento = opcion; error = null }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = !guardando) { elegir() },
+            ) {
+                RadioButton(selected = movimiento == opcion, onClick = elegir, enabled = !guardando)
+                Column {
+                    Text(opcion.etiqueta, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                    Text(opcion.explicacion, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                }
             }
         }
     }
     Text(
-        if (movimiento == EscaneoRules.Movimiento.SALIDA) "¿De qué almacén sale?" else "¿A qué almacén entra?",
+        if (movimiento.sale) "¿De qué almacén sale?" else "¿A qué almacén entra?",
         style = MaterialTheme.typography.labelMedium,
         color = NxColors.Muted,
     )
     if (opciones.isEmpty()) {
         Text(
-            if (movimiento == EscaneoRules.Movimiento.SALIDA) {
+            if (movimiento.sale) {
                 "No hay existencia de este producto en ningún almacén."
             } else {
                 "No se pudieron leer los almacenes de la empresa."
@@ -245,6 +272,25 @@ internal fun MovimientoPorCodigo(
         ) {
             RadioButton(selected = elegido == opcion.id, onClick = { almacenId = opcion.id })
             Text(opcion.nombre, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+        }
+    }
+    if (esTraspaso && opciones.isNotEmpty()) {
+        Text("¿A qué almacén llega?", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+        if (destinos.isEmpty()) {
+            Text(
+                "No hay otro almacén a dónde pasarlo.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Muted,
+            )
+        }
+        destinos.forEach { opcion ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable { destinoId = opcion.id },
+            ) {
+                RadioButton(selected = destino == opcion.id, onClick = { destinoId = opcion.id })
+                Text(opcion.nombre, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+            }
         }
     }
     OutlinedTextField(
@@ -342,7 +388,7 @@ internal fun MovimientoPorCodigo(
     OutlinedTextField(
         value = notas,
         onValueChange = { notas = it.take(300) },
-        label = { Text(if (esSalida && actividad == null) "¿Para qué es?" else "Nota (opcional)") },
+        label = { Text(EscaneoRules.etiquetaNota(movimiento, conActividad = actividad != null)) },
         modifier = Modifier.fillMaxWidth(),
     )
     error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
@@ -356,6 +402,7 @@ internal fun MovimientoPorCodigo(
                 // En cajas no se compara: la existencia está en piezas.
                 disponibleEnOrigen = disponible.takeIf { r.match != "empaque" },
                 movimiento = movimiento,
+                destinoId = destino,
             )
             if (invalido != null || cantidad == null) {
                 error = invalido
@@ -371,6 +418,7 @@ internal fun MovimientoPorCodigo(
             }
             scope.launch {
                 guardando = true
+                onOcupado(true)
                 error = null
                 try {
                     val codigo = r.codigoBarras ?: r.product?.sku.orEmpty()
@@ -379,8 +427,8 @@ internal fun MovimientoPorCodigo(
                             codigo = codigo,
                             type = movimiento.api,
                             quantity = cantidad,
-                            fromWarehouseId = elegido.takeIf { movimiento == EscaneoRules.Movimiento.SALIDA },
-                            toWarehouseId = elegido.takeIf { movimiento == EscaneoRules.Movimiento.ENTRADA },
+                            fromWarehouseId = elegido.takeIf { movimiento.sale },
+                            toWarehouseId = if (esTraspaso) destino else elegido.takeIf { movimiento.entra },
                             notes = notas.trim().takeIf { it.isNotEmpty() },
                             activityId = actividad?.id.takeIf { esSalida },
                             series = series.takeIf { it.isNotEmpty() },
@@ -409,6 +457,7 @@ internal fun MovimientoPorCodigo(
                 } catch (e: Exception) {
                     error = e.mensajeAlmacen("registrar movimientos de almacén", "No se pudo registrar el movimiento")
                 } finally {
+                    onOcupado(false)
                     guardando = false
                 }
             }

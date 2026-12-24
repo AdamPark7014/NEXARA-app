@@ -31,6 +31,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import retrofit2.HttpException
@@ -42,6 +43,8 @@ internal fun HojaMinimo(
     guardar: suspend (Double) -> Unit,
     /** Null: esa persona no corrige artículos. */
     onCorregir: (() -> Unit)? = null,
+    /** Null: el artículo no tiene clave con qué registrar. */
+    onMovimiento: (() -> Unit)? = null,
     onCerrar: () -> Unit,
 ) {
     val alcance = rememberCoroutineScope()
@@ -93,6 +96,9 @@ internal fun HojaMinimo(
                 color = NxColors.Muted,
             )
             error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+            onMovimiento?.let {
+                NxSecondaryButton("Registrar movimiento", onClick = it, modifier = Modifier.fillMaxWidth(), enabled = !guardando)
+            }
             onCorregir?.let { NxTextButton("Corregir nombre, tipo o empaque", onClick = it, enabled = !guardando) }
         }
     }

@@ -259,7 +259,7 @@ struct AlmacenView: View {
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: conMinimo && vista == .todo
-                    ? "Toca un producto para cambiar su mínimo\(corrigeArticulos ? " o corregirlo" : "")."
+                    ? "Toca un producto para registrar un movimiento\(corrigeArticulos ? ", cambiar su mínimo o corregirlo" : " o cambiar su mínimo")."
                     : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.

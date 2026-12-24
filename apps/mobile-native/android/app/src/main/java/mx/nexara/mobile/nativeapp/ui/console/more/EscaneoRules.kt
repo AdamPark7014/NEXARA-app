@@ -111,15 +111,37 @@ object EscaneoRules {
     fun subtituloEscaner(enAlmacen: Boolean, puedeAlmacen: Boolean): String =
         if (enAlmacen || puedeAlmacen) {
             "Lee el código de barras o la etiqueta (o escríbelo): de un artículo ves existencias y " +
-                "registras entradas o salidas; de una herramienta, quién la tiene."
+                "registras entradas, salidas y traspasos; de una herramienta, quién la tiene."
         } else {
             "Lee la etiqueta NEXARA de la herramienta (o escribe su código) para ver quién la tiene."
         }
 
-    enum class Movimiento(val api: String, val etiqueta: String, val verbo: String) {
-        ENTRADA("RECEIPT", "Entrada", "Entrada registrada"),
-        SALIDA("DISPATCH", "Salida", "Salida registrada"),
+    /**
+     * Los movimientos de la web. [sale] y [entra] dicen qué almacén se pide: el traspaso lleva los
+     * dos. El ajuste viaja siempre como `ADJUSTMENT`: lo que cambia es de qué lado va el almacén.
+     */
+    enum class Movimiento(
+        val api: String,
+        val etiqueta: String,
+        val verbo: String,
+        val sale: Boolean,
+        val entra: Boolean,
+        val explicacion: String = "",
+    ) {
+        ENTRADA("RECEIPT", "Entrada", "Entrada registrada", sale = false, entra = true),
+        SALIDA("DISPATCH", "Salida", "Salida registrada", sale = true, entra = false),
+        TRASPASO("TRANSFER", "Traspaso", "Traspaso registrado", sale = true, entra = true, explicacion = "Pasa de un almacén a otro."),
+        DEVOLUCION("RETURN", "Devolución", "Devolución registrada", sale = false, entra = true, explicacion = "Material que salió y regresa."),
+        AJUSTE_ALTA("ADJUSTMENT", "Ajuste (alta)", "Ajuste registrado", sale = false, entra = true, explicacion = "Hay más de lo que dice el sistema."),
+        AJUSTE_BAJA("ADJUSTMENT", "Ajuste (baja)", "Ajuste registrado", sale = true, entra = false, explicacion = "Hay menos de lo que dice el sistema."),
+        ;
+
+        val esAjuste: Boolean get() = api == "ADJUSTMENT"
     }
+
+    /** Entrada y salida van a la vista; lo demás, detrás de «Otro», para no estorbar lo de diario. */
+    val OTROS_MOVIMIENTOS: List<Movimiento> =
+        listOf(Movimiento.TRASPASO, Movimiento.DEVOLUCION, Movimiento.AJUSTE_ALTA, Movimiento.AJUSTE_BAJA)
 
     data class OpcionAlmacen(val id: Long, val nombre: String)
 
@@ -132,8 +154,8 @@ object EscaneoRules {
         ((e.cantidad ?: 0.0) - (e.reservado ?: 0.0)).coerceAtLeast(0.0)
 
     /**
-     * Almacenes que se ofrecen para el movimiento. Salida: solo donde hay existencia
-     * (sacar de donde no hay da 400). Entrada: todos los de la empresa; si no se
+     * Almacenes que se ofrecen para el movimiento. Si sale material: solo donde hay existencia
+     * (sacar de donde no hay da 400). Si entra: todos los de la empresa; si no se
      * pudieron leer, al menos los que ya tienen este producto.
      */
     fun almacenesPara(
@@ -145,16 +167,29 @@ object EscaneoRules {
             val id = e.warehouseId ?: return@mapNotNull null
             Triple(id, e.almacen?.trim().orEmpty().ifEmpty { "Almacén $id" }, e.cantidad ?: 0.0)
         }
-        return when (movimiento) {
-            Movimiento.SALIDA -> conProducto.filter { it.third > 0 }.map { OpcionAlmacen(it.first, it.second) }
-            Movimiento.ENTRADA -> {
-                val todos = almacenes.orEmpty().mapNotNull { a ->
-                    val id = a.id ?: return@mapNotNull null
-                    OpcionAlmacen(id, a.name?.trim().orEmpty().ifEmpty { a.code?.trim().orEmpty().ifEmpty { "Almacén $id" } })
-                }
-                todos.ifEmpty { conProducto.map { OpcionAlmacen(it.first, it.second) } }
+        return if (movimiento.sale) {
+            conProducto.filter { it.third > 0 }.map { OpcionAlmacen(it.first, it.second) }
+        } else {
+            val todos = almacenes.orEmpty().mapNotNull { a ->
+                val id = a.id ?: return@mapNotNull null
+                OpcionAlmacen(id, a.name?.trim().orEmpty().ifEmpty { a.code?.trim().orEmpty().ifEmpty { "Almacén $id" } })
             }
+            todos.ifEmpty { conProducto.map { OpcionAlmacen(it.first, it.second) } }
         }.distinctBy { it.id }
+    }
+
+    /** A dónde puede llegar un traspaso: cualquier almacén menos el de origen. */
+    fun destinosDeTraspaso(
+        origenId: Long?,
+        existencias: List<ExistenciaCodigoDto>?,
+        almacenes: List<StockAlmacenDto>?,
+    ): List<OpcionAlmacen> =
+        almacenesPara(Movimiento.ENTRADA, existencias, almacenes).filter { it.id != origenId }
+
+    fun etiquetaNota(movimiento: Movimiento, conActividad: Boolean): String = when {
+        movimiento == Movimiento.SALIDA && !conActividad -> "¿Para qué es?"
+        movimiento.esAjuste -> "Motivo del ajuste (opcional)"
+        else -> "Nota (opcional)"
     }
 
     /** En qué se cuenta la cantidad: cajas si se escaneó una caja, si no la unidad del producto. */
@@ -174,15 +209,24 @@ object EscaneoRules {
     }
 
     /** Validación antes de mandar el movimiento; null si se puede. */
-    fun errorMovimiento(cantidad: Double?, almacenId: Long?, disponibleEnOrigen: Double?, movimiento: Movimiento): String? =
+    fun errorMovimiento(
+        cantidad: Double?,
+        almacenId: Long?,
+        disponibleEnOrigen: Double?,
+        movimiento: Movimiento,
+        destinoId: Long? = null,
+    ): String? =
         when {
             cantidad == null -> "Escribe una cantidad mayor a cero."
-            almacenId == null -> if (movimiento == Movimiento.SALIDA) {
+            almacenId == null -> if (movimiento.sale) {
                 "Elige de qué almacén sale."
             } else {
                 "Elige a qué almacén entra."
             }
-            movimiento == Movimiento.SALIDA && disponibleEnOrigen != null && cantidad > disponibleEnOrigen ->
+            movimiento == Movimiento.TRASPASO && destinoId == null -> "Elige a qué almacén llega."
+            movimiento == Movimiento.TRASPASO && destinoId == almacenId ->
+                "El almacén de origen y el de destino deben ser distintos."
+            movimiento.sale && disponibleEnOrigen != null && cantidad > disponibleEnOrigen ->
                 "No alcanza: en ese almacén hay ${AlmacenRules.formato(disponibleEnOrigen)}."
             else -> null
         }

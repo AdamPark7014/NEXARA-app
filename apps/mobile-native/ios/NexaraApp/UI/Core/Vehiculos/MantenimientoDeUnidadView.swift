@@ -190,7 +190,7 @@ private struct HojaServicio: View {
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var envio = EnvioPersonal()
-    @State private var fecha = ProyectoFichaRules.hoyISO()
+    @State private var fecha = ProyectoDetalleRules.hoyISO()
     @State private var odometro: String
     @State private var marcados: Set<Int> = []
     @State private var escrito = ""

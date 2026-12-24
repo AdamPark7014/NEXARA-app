@@ -712,7 +712,7 @@ private struct HojaEvaluacion: View {
     init(evaluacion: EvaluacionPersonal?, onHecho: @escaping (String) -> Void) {
         self.evaluacion = evaluacion
         self.onHecho = onHecho
-        let inicial = evaluacion.map(EvaluacionReglas.desde) ?? EvaluacionReglas.Formulario(fecha: ProyectoFichaRules.hoyISO())
+        let inicial = evaluacion.map(EvaluacionReglas.desde) ?? EvaluacionReglas.Formulario(fecha: ProyectoDetalleRules.hoyISO())
         antes = inicial
         _f = State(initialValue: inicial)
         _persona = State(initialValue: evaluacion?.user)

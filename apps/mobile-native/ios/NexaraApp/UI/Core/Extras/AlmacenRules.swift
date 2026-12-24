@@ -72,8 +72,8 @@ enum AlmacenReglas {
         case .direccion:
             return "Aquí solo consultas: toda la empresa. Registrar entradas, salidas y altas lo hace quien opera el almacén."
         case .opera:
-            return "Con el escáner se consultan productos, se dan de alta y se registran entradas y salidas. "
-                + "Traspasos, ajustes y costos se hacen desde la computadora."
+            return "Los movimientos se registran con el escáner o tocando un producto en «Inventario». "
+                + "Los costos se ven en la computadora."
         case .consulta:
             return "Solo consulta. Registrar entradas, salidas y altas lo hace quien opera el almacén."
         }
@@ -93,7 +93,7 @@ enum AlmacenReglas {
 
     static func vacioMovimientos(_ perfil: Perfil) -> String {
         perfil == .opera
-            ? "Cada entrada y salida que registres con el escáner queda aquí, con quién la hizo."
+            ? "Cada movimiento que registres queda aquí, con quién la hizo."
             : "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 

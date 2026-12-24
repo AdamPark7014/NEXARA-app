@@ -312,21 +312,32 @@ extension DemoStore {
         let cantidad = (json["quantity"] as? Double) ?? Double(json["quantity"] as? Int ?? 0)
         guard cantidad.isFinite, cantidad > 0 else { return error(400, "Indica una cantidad mayor a cero") }
         let tipo = (json["type"] as? String ?? "").uppercased()
-        let salida = tipo == "DISPATCH" || tipo == "OUT"
-        guard salida || tipo == "RECEIPT" || tipo == "IN" else { return error(400, "Indica el tipo de movimiento") }
+        guard ["RECEIPT", "DISPATCH", "TRANSFER", "ADJUSTMENT", "RETURN"].contains(tipo) else {
+            return error(400, "Indica el tipo de movimiento")
+        }
+        // Como el servidor: lo que decide si resta o suma es de qué lado viene el almacén.
+        let salida = json["fromWarehouseId"] is Int
+        let destinoId = salida ? json["toWarehouseId"] as? Int : nil
+        if tipo == "TRANSFER" && destinoId == nil {
+            return error(400, "Transferencias requieren almacén origen y destino")
+        }
         guard let almacenId = (salida ? json["fromWarehouseId"] : json["toWarehouseId"]) as? Int else {
             return error(400, "El movimiento requiere almacén de origen y/o destino")
         }
         guard let almacen = DemoData.warehouses.first(where: { $0.id == almacenId }) else {
             return error(400, salida ? "Almacén de origen inválido" : "Almacén de destino inválido")
         }
-        var movimiento = dj(["type": salida ? "DISPATCH" : "RECEIPT", "quantity": cantidad])
+        var movimiento = dj(["type": tipo, "quantity": cantidad])
 
         if let seed = seedPorCodigo(codigo) {
             let disponible = disponibleDemo(seed, almacen: almacen.id)
             if salida && cantidad > disponible { return stockInsuficiente(disponible, cantidad) }
             let llave = almacen.id == seed.warehouseId ? seed.id : Self.llaveOtroAlmacen(seed.id, almacen.id)
             stockAjustes[llave, default: 0] += salida ? -cantidad : cantidad
+            if let destinoId {
+                let llegada = destinoId == seed.warehouseId ? seed.id : Self.llaveOtroAlmacen(seed.id, destinoId)
+                stockAjustes[llegada, default: 0] += cantidad
+            }
             movimiento["id"] = 7000 + seed.id
             return (201, dj([
                 "match": "producto", "codigoBarras": codigo,
@@ -338,6 +349,7 @@ extension DemoStore {
         guard let llave = llaveDeAlta(codigo), var alta = stockAltas[llave] else {
             return error(404, "No hay producto con código «\(codigo)»")
         }
+        if destinoId != nil { return error(400, "En la demostración, traspasa un artículo que ya estaba en el almacén") }
         var existencias = alta["existencias"] as? [DemoJSON] ?? []
         let indice = existencias.firstIndex { ($0["warehouseId"] as? Int) == almacen.id }
         let actual = indice.flatMap { existencias[$0]["cantidad"] as? Double } ?? 0
