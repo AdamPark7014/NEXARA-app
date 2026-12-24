@@ -48,6 +48,13 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- La voz del asistente que contesta al cliente es la del propio teléfono: desde Android 11 hay que declararlo para encontrarla. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".NexaraApplication"
         android:label="@string/app_name"
@@ -110,6 +117,15 @@
             android:launchMode="singleTask"
             android:taskAffinity="mx.nexara.llamada"
             android:excludeFromRecents="true"
+            android:theme="@style/Theme.Nexara" />
+        <!-- El cliente llama a NEXARA desde su portal, o entra a la videollamada a la que lo invitaron. -->
+        <activity
+            android:name=".llamadas.LlamadaClienteActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="mx.nexara.llamada"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Nexara" />
         <service
             android:name=".llamadas.LlamadaServicio"

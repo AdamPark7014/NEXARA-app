@@ -68,6 +68,12 @@ enum DemoMode {
         return valor.flatMap { RolDemo(rawValue: $0) }
     }
 
+    /// Demo como la cuenta de un cliente en su portal de servicio (`NEXARA_DEMO_ROL=cliente`): solo para ver y capturar esas
+    /// pantallas. No es un `RolDemo`: su sesión no lleva permisos de personal ni pasa por Core.
+    static var comoCliente: Bool {
+        ProcessInfo.processInfo.environment["NEXARA_DEMO_ROL"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "cliente"
+    }
+
     /// Festivo de hoy en el demo (`NEXARA_DEMO_FESTIVO=descansa|labora`): solo para las capturas de
     /// paridad de los festivos de «Mi día». Sin la variable (o con otro valor), `festivos/mio`
     /// contesta `null` y «Mi día» se ve normal.
@@ -172,6 +178,7 @@ enum DemoMode {
     /// La persona en sesión: directora de una constructora ficticia, con permisos plenos; o,
     /// con `NEXARA_DEMO_ROL`, alguien de campo con los permisos de ese rol.
     static func sessionUser() -> SessionUser {
+        if comoCliente { return DemoData.sesionPortalServicio }
         let rol = DemoMode.rol
         return SessionUser(
             id: String(meId),

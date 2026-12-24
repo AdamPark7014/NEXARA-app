@@ -1,16 +1,6 @@
 import Foundation
 import SwiftUI
 import UserNotifications
-import LiveKit
-
-/// Un cuadro del mosaico: una persona, con su video si lo tiene prendido.
-struct CuadroLlamada: Identifiable {
-    let id: String
-    let nombre: String
-    let video: VideoTrack?
-    let local: Bool
-    let hablando: Bool
-}
 
 /// Lo que se muestra encima de todo: la llamada que entra o la que está en curso.
 enum PantallaLlamada: Identifiable, Equatable {
@@ -35,17 +25,28 @@ final class LlamadasCentro: ObservableObject {
     @Published var pantalla: PantallaLlamada?
     @Published private(set) var llamada: LlamadaDto?
     @Published private(set) var conectando = false
-    @Published private(set) var conectado = false
+    @Published private(set) var estadoSala = EstadoSala()
     @Published private(set) var aviso: String?
-    @Published private(set) var microfono = true
-    @Published private(set) var camara = false
-    @Published private(set) var cuadros: [CuadroLlamada] = []
     @Published private(set) var contestada: Date?
+    /// La llamada lleva minuta (Parámetros › Llamadas). `grabando`: es este teléfono el que la graba.
+    @Published private(set) var minuta = false
+    @Published private(set) var grabando = false
+    /// Lo que la IA va anotando mientras hablan.
+    @Published private(set) var notas: [String] = []
+
+    var conectado: Bool { estadoSala.conectado }
+    var reconectando: Bool { estadoSala.reconectando }
+    var microfono: Bool { estadoSala.microfono }
+    var camara: Bool { estadoSala.camara }
+    var cuadros: [CuadroLlamada] { estadoSala.cuadros }
 
     private let repo = LlamadasRepository.shared
-    private var room: Room?
+    private var sala: LlamadaSala?
+    private var grabadora: GrabadoraLlamada?
     private var seguimiento: Task<Void, Never>?
-    private var refresco: Task<Void, Never>?
+    private var tareaMinuta: Task<Void, Never>?
+    /// Cambia en cada llamada nueva y al colgar: lo que conteste un intento viejo ya no abre nada.
+    private var intento = 0
 
     var llamadaId: Int64? { llamada?.id }
     var activa: Bool { llamada != nil && pantalla == .enCurso }
@@ -112,18 +113,26 @@ final class LlamadasCentro: ObservableObject {
 
     private func ejecutar(video: Bool, _ paso: @escaping () async throws -> LlamadaDto) async {
         if activa { await cerrarLocal() }
+        intento += 1
+        let este = intento
         aviso = nil
         conectando = true
-        camara = video
-        microfono = true
+        estadoSala = EstadoSala(camara: video)
         pantalla = .enCurso
         do {
             let l = try await paso()
+            // Colgó mientras el servidor contestaba: no se queda sonando ni abierta en el fondo.
+            guard este == intento else {
+                if let id = l.id { _ = try? await repo.colgar(id) }
+                return
+            }
             llamada = l
             contestada = LlamadaTextos.fecha(l.contestadaAt)
-            await conectar(l, video: video)
             seguir()
+            llevarMinuta()
+            await conectar(l, video: video)
         } catch {
+            guard este == intento else { return }
             conectando = false
             aviso = LlamadaTextos.error(error)
         }
@@ -131,49 +140,26 @@ final class LlamadasCentro: ObservableObject {
 
     private func conectar(_ l: LlamadaDto, video: Bool) async {
         guard let id = l.id else { return }
+        let nueva = LlamadaSala(foto: { [weak self] in self?.fotoDe($0) }) { [weak self] in self?.estadoSala = $0 }
+        sala = nueva
         do {
             var pase = l.pase
             if (pase?.url ?? "").isEmpty || (pase?.token ?? "").isEmpty { pase = try await repo.pase(id) }
-            let r = Room()
-            room = r
-            try await r.connect(url: pase?.url ?? "", token: pase?.token ?? "")
-            try await r.localParticipant.setMicrophone(enabled: true)
-            if video { _ = try? await r.localParticipant.setCamera(enabled: true) }
+            guard let listo = pase, sala === nueva else { return }
+            try await nueva.conectar(listo, microfono: true, camara: video)
+            // Colgó mientras conectaba: la sala que apenas abrió se cierra.
+            guard sala === nueva else { return await nueva.cerrar() }
             conectando = false
-            conectado = true
-            refrescarSeguido()
+            revisarGrabacion()
         } catch {
+            guard sala === nueva else { return }
             conectando = false
             aviso = (error as? ApiError) != nil ? LlamadaTextos.error(error) : "No se pudo conectar el audio. Revisa tu señal."
         }
     }
 
-    /// El mosaico se arma del estado de la sala cada segundo (quién está, quién habla, quién prendió cámara).
-    private func refrescarSeguido() {
-        refresco?.cancel()
-        refresco = Task { [weak self] in
-            while !Task.isCancelled {
-                self?.armarMosaico()
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-            }
-        }
-    }
-
-    private func armarMosaico() {
-        guard let r = room else { cuadros = []; return }
-        var lista: [CuadroLlamada] = [
-            CuadroLlamada(id: "yo", nombre: "Tú", video: camara ? r.localParticipant.firstCameraVideoTrack : nil, local: true, hablando: r.localParticipant.isSpeaking),
-        ]
-        for p in r.remoteParticipants.values {
-            lista.append(CuadroLlamada(
-                id: p.identity?.stringValue ?? UUID().uuidString,
-                nombre: p.name ?? "Invitado",
-                video: p.firstCameraVideoTrack,
-                local: false,
-                hablando: p.isSpeaking
-            ))
-        }
-        cuadros = lista
+    private func fotoDe(_ identidad: String) -> String? {
+        llamada?.participantes?.first { p in p.userId.map { "u:\($0)" } == identidad }?.foto
     }
 
     /// El servidor manda: quién está, si ya contestaron, si terminó.
@@ -184,48 +170,74 @@ final class LlamadasCentro: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 guard let self, !Task.isCancelled else { return }
-                guard let lista = try? await self.repo.activas() else { continue }
+                guard let lista = try? await self.repo.activas(), !Task.isCancelled else { continue }
                 let l = lista.first { $0.id == id }
                 if l == nil || l?.estado == "TERMINADA" || l?.estado == "PERDIDA" || l?.yo?.estado == "SALIO" {
-                    await self.cerrarLocal()
                     self.pantalla = nil
+                    await self.cerrarLocal()
                     return
                 }
                 self.llamada = l
                 if self.contestada == nil { self.contestada = LlamadaTextos.fecha(l?.contestadaAt) }
+                self.revisarGrabacion()
             }
         }
     }
 
-    func alternarMicrofono() {
-        guard let r = room else { return }
-        microfono.toggle()
-        let nuevo = microfono
-        Task { _ = try? await r.localParticipant.setMicrophone(enabled: nuevo) }
+    /// Lo que contestó el servidor a algo que se pidió desde la pantalla (dejar pasar a alguien).
+    func actualizar(_ l: LlamadaDto) {
+        if l.id == llamadaId { llamada = l }
     }
 
-    /// Desde el botón de silencio de CallKit (pantalla bloqueada, audífonos).
-    func ponerMicrofono(_ prendido: Bool) {
-        guard let r = room, microfono != prendido else { return }
-        microfono = prendido
-        Task { _ = try? await r.localParticipant.setMicrophone(enabled: prendido) }
-    }
+    // MARK: Minuta
 
-    func alternarCamara() {
-        guard let r = room else { return }
-        camara.toggle()
-        let nuevo = camara
-        Task {
-            _ = try? await r.localParticipant.setCamera(enabled: nuevo)
-            armarMosaico()
+    /// ¿Lleva minuta? Si sí, trae las notas de la IA cada 30 s mientras hablan (igual que la web).
+    private func llevarMinuta() {
+        tareaMinuta?.cancel()
+        guard let id = llamadaId else { return }
+        tareaMinuta = Task { [weak self] in
+            guard await LlamadasRepository.shared.minuta(), !Task.isCancelled else { return }
+            self?.minuta = true
+            self?.revisarGrabacion()
+            while !Task.isCancelled {
+                if self?.llamada?.estado == "EN_CURSO", let nuevas = try? await LlamadasRepository.shared.notas(id),
+                   !nuevas.isEmpty, !Task.isCancelled { self?.notas = nuevas }
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
+            }
         }
     }
 
-    func voltearCamara() {
-        guard let track = room?.localParticipant.firstCameraVideoTrack as? LocalVideoTrack,
-              let camara = track.capturer as? CameraCapturer else { return }
-        Task { _ = try? await camara.switchCameraPosition() }
+    /// Graba solo un aparato: se revisa cada vez que alguien entra o sale. Si se va quien grababa, sigue el siguiente.
+    private func revisarGrabacion() {
+        if conectado, let contestada, let id = llamadaId, LlamadaMinuta.meTocaGrabar(llamada, yoId: yoId, minuta: minuta) {
+            guard grabadora == nil else { return }
+            let nueva = GrabadoraLlamada(contestada: contestada, microfono: microfono) { try await LlamadasRepository.shared.subirParte(id, $0) }
+            nueva.iniciar()
+            grabadora = nueva
+        } else {
+            soltarGrabadora()
+        }
+        grabando = grabadora != nil
     }
+
+    private func soltarGrabadora() {
+        grabadora?.terminar()
+        grabadora = nil
+    }
+
+    // MARK: Botones de la llamada
+
+    func alternarMicrofono() { ponerMicrofono(!microfono) }
+
+    /// También desde el botón de silencio de CallKit (pantalla bloqueada, audífonos).
+    func ponerMicrofono(_ prendido: Bool) {
+        sala?.ponerMicrofono(prendido)
+        grabadora?.microfono(microfono)
+    }
+
+    func alternarCamara() { sala?.alternarCamara() }
+
+    func voltearCamara() { sala?.voltearCamara() }
 
     func colgar() {
         let id = llamadaId
@@ -241,27 +253,34 @@ final class LlamadasCentro: ObservableObject {
     }
 
     private func cerrarLocal() async {
+        intento += 1
         // Si la contestó CallKit, que el iPhone también la dé por terminada (sin efecto si ya lo sabe).
         if let id = llamada?.id { LlamadaCallKit.shared.termino(id) }
+        // Antes de cerrar la sala: el último tramo se corta aquí y sube aunque ya se haya colgado.
+        soltarGrabadora()
         seguimiento?.cancel()
-        refresco?.cancel()
+        tareaMinuta?.cancel()
         seguimiento = nil
-        refresco = nil
-        if let r = room { await r.disconnect() }
-        room = nil
+        tareaMinuta = nil
+        let vieja = sala
+        sala = nil
         llamada = nil
-        conectado = false
         conectando = false
-        cuadros = []
         contestada = nil
+        minuta = false
+        grabando = false
+        notas = []
+        await vieja?.cerrar()
+        // Al final: mientras se cierra, la sala todavía avisa cómo quedó. Si ya empezó otra llamada, no se toca.
+        if sala == nil { estadoSala = EstadoSala() }
     }
 
     // MARK: Modo demo (capturas)
 
-    /// Solo en el modo demo (`NEXARA_DEMO_LLAMADA=entrante|curso|video|agregar`): pinta la pantalla de llamada con datos
-    /// de muestra, sin servidor ni LiveKit, para las capturas de paridad. Fuera del demo no hace nada.
+    /// Solo en el modo demo (`NEXARA_DEMO_LLAMADA`, ver `modosDemo`): pinta la pantalla de llamada con datos de muestra,
+    /// sin servidor ni LiveKit, para las capturas de paridad. Fuera del demo no hace nada.
     func arrancarDemoSiToca() {
-        guard DemoMode.isActive, let modo = Self.modoDemo, pantalla == nil else { return }
+        guard DemoMode.isActive, let modo = Self.modoDemo, !modo.hasPrefix("cliente"), pantalla == nil else { return }
         let gente: [(Int64, String, String)] = [
             (1, "Ana López", "Soporte"),
             (12, "Carla Jiménez", "Soporte"),
@@ -277,25 +296,64 @@ final class LlamadasCentro: ObservableObject {
             pantalla = .entrante(id: 9100, de: "Ing. Marta Salas", nota: "Constructora Torre A · Cámaras del estacionamiento sin imagen", video: false)
             return
         }
+        if modo == "sala" {
+            arrancarDemoDeReunion()
+            return
+        }
         llamada = LlamadaDto(
             id: 9100, origen: "CLIENTE", carril: "SOPORTE", estado: "EN_CURSO", video: video,
             motivo: "Cámaras del estacionamiento sin imagen", ticketFolio: "TK-2412", cliente: "Constructora Torre A",
             meetingId: nil, contestadaAt: nil, yo: LlamadaYoDto(estado: "DENTRO", rol: "ATIENDE", nota: nil),
-            participantes: participantes, pase: nil
+            participantes: participantes, pase: nil,
+            recepcion: modo == "detalles" ? [
+                LlamadaTurnoDto(rol: "asistente", texto: "Hola, soy el asistente de NEXARA. ¿En qué le ayudo?"),
+                LlamadaTurnoDto(rol: "cliente", texto: "Las cámaras del estacionamiento se ven en negro"),
+                LlamadaTurnoDto(rol: "asistente", texto: "Lo comunico con Soporte."),
+            ] : nil
         )
-        contestada = Date().addingTimeInterval(-252)
-        conectado = true
-        camara = video
-        cuadros = participantes.enumerated().map { i, p in
-            CuadroLlamada(id: "\(p.userId ?? 0)", nombre: i == 0 ? "Tú" : (p.nombre ?? ""), video: nil, local: i == 0, hablando: i == 2)
+        if modo == "detalles" {
+            minuta = true
+            grabando = true
+            notas = ["Acuerdo: revisar el grabador hoy a las 4 (Carla)", "Cámaras: fallan la 3 y la 4 desde ayer"]
         }
+        ponerSalaDeMuestra(participantes, video: video)
+    }
+
+    /// La videollamada de una reunión, con minuta y un invitado del enlace pidiendo entrar.
+    private func arrancarDemoDeReunion() {
+        let dentro = [
+            LlamadaParticipanteDto(id: 1, userId: 1, nombre: "Ana López", puesto: "Dirección", foto: nil, rol: "ORGANIZA", estado: "DENTRO"),
+            LlamadaParticipanteDto(id: 2, userId: 7, nombre: "Carlos Ruiz", puesto: "Técnico", foto: nil, rol: nil, estado: "DENTRO"),
+        ]
+        llamada = LlamadaDto(
+            id: 9101, origen: "REUNION", carril: nil, estado: "EN_CURSO", video: true,
+            motivo: "Avance de obra Torre A", ticketFolio: nil, cliente: nil,
+            meetingId: 12, contestadaAt: nil, yo: LlamadaYoDto(estado: "DENTRO", rol: "ORGANIZA", nota: nil),
+            participantes: dentro + [
+                LlamadaParticipanteDto(id: 3, userId: nil, nombre: "Óscar Ibarra", puesto: nil, foto: nil, rol: "INVITADO", estado: "ESPERANDO", empresa: "Constructora del Valle"),
+            ],
+            pase: nil
+        )
+        minuta = true
+        grabando = true
+        ponerSalaDeMuestra(dentro, video: false)
+    }
+
+    private func ponerSalaDeMuestra(_ gente: [LlamadaParticipanteDto], video: Bool) {
+        contestada = Date().addingTimeInterval(-252)
+        estadoSala = EstadoSala(conectado: true, camara: video, cuadros: gente.enumerated().map { i, p in
+            CuadroLlamada(id: "\(p.userId ?? 0)", nombre: i == 0 ? "Tú" : (p.nombre ?? ""), video: nil, local: i == 0, hablando: i == gente.count - 1)
+        })
         pantalla = .enCurso
     }
+
+    /// `sala`: reunión con minuta y alguien esperando. `detalles`: la hoja de detalles. `cliente*`: el portal.
+    private static let modosDemo = ["entrante", "curso", "video", "agregar", "sala", "detalles", "cliente", "cliente-comunicando", "cliente-hablando"]
 
     static var modoDemo: String? {
         guard DemoMode.isActive else { return nil }
         let v = ProcessInfo.processInfo.environment["NEXARA_DEMO_LLAMADA"] ?? ""
-        return ["entrante", "curso", "video", "agregar"].contains(v) ? v : nil
+        return modosDemo.contains(v) ? v : nil
     }
 
     // MARK: Ayudas

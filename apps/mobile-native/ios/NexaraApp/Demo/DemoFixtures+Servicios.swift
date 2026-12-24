@@ -80,6 +80,7 @@ extension DemoStore {
     /// `servicios/panel`, `servicios/tickets[/:id[/entrada|salida|resolver|evidencias]]`.
     func routeServicios(method: String, parts: [String], json: DemoJSON) -> (payload: Any, status: Int) {
         let sub = parts.count > 1 ? parts[1] : ""
+        if sub == "portal" { return routePortalServicio(method: method, parts: parts, json: json) }
         if sub == "panel" {
             let abiertos = DemoServicios.shared.tickets.filter { ["ABIERTO", "ASIGNADO", "EN_SITIO"].contains($0.estado) }
             return (dj(["nivel": "tecnico", "misTickets": abiertos.map(filaServicio)]), 200)

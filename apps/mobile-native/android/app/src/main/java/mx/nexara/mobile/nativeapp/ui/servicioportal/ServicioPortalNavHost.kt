@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.servicioportal
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,13 +26,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import mx.nexara.mobile.nativeapp.llamadas.LlamadaClienteActivity
 import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBrandTopAppBarColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -71,6 +76,12 @@ fun ServicioPortalNavHost(onLogout: () -> Unit) {
     val vm: ServicioPortalViewModel = viewModel()
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
+    val ctx = LocalContext.current
+    // Videollamadas de hoy y si se ofrece «Llamar»: se pregunta solo mientras el portal está a la vista.
+    LifecycleStartEffect(vm) {
+        vm.empezarLlamadas()
+        onStopOrDispose { vm.pararLlamadas() }
+    }
 
     // Un enlace de Core no aplica aquí: se consume para que no quede pendiente y se queda en el portal.
     val deepLinkSignal by PendingDeepLink.signal.collectAsState()
@@ -141,35 +152,46 @@ fun ServicioPortalNavHost(onLogout: () -> Unit) {
             }
         },
     ) { inner ->
-        NavHost(
-            navController = nav,
-            startDestination = PortalRutas.Tickets,
-            modifier = Modifier.padding(inner).fillMaxSize().nxTopeLegible(),
-        ) {
-            nxComposable(PortalRutas.Tickets) {
-                PortalTicketsScreen(
-                    state = state,
-                    vm = vm,
-                    abrir = { id -> nav.navigate(PortalRutas.ticket(id)) { launchSingleTop = true } },
-                    nuevo = { nav.navigate(PortalRutas.Nuevo) { launchSingleTop = true } },
-                )
+        Column(Modifier.padding(inner).fillMaxSize().nxTopeLegible()) {
+            // Arriba de las tres pestañas, como en la web; la ve la cuenta del cliente, no sus sucursales.
+            if (enPestana && !state.esSucursal) {
+                InvitacionesPortal(state.invitaciones) { i -> ctx.startActivity(LlamadaClienteActivity.entrar(ctx, i.codigo.orEmpty(), i.titulo.orEmpty())) }
             }
-            nxComposable(PortalRutas.Mensajes) { PortalMensajesScreen(state = state, vm = vm) }
-            nxComposable(PortalRutas.Caja) { PortalCajaScreen(state = state, vm = vm) }
-            nxComposable(PortalRutas.Nuevo, style = NxNavAnimStyle.Modal) {
-                PortalNuevoScreen(
-                    state = state,
-                    vm = vm,
-                    alCrear = { id ->
-                        nav.popBackStack()
-                        nav.navigate(PortalRutas.ticket(id)) { launchSingleTop = true }
-                    },
-                )
-            }
-            nxComposable(PortalRutas.Ticket, style = NxNavAnimStyle.Push) { e ->
-                val id = e.arguments?.getString("id")?.toLongOrNull()
-                if (id != null) PortalTicketScreen(id = id, state = state, vm = vm)
-            }
+            Rutas(nav, state, vm, Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun Rutas(nav: NavHostController, state: ServicioPortalUiState, vm: ServicioPortalViewModel, modifier: Modifier) {
+    NavHost(
+        navController = nav,
+        startDestination = PortalRutas.Tickets,
+        modifier = modifier,
+    ) {
+        nxComposable(PortalRutas.Tickets) {
+            PortalTicketsScreen(
+                state = state,
+                vm = vm,
+                abrir = { id -> nav.navigate(PortalRutas.ticket(id)) { launchSingleTop = true } },
+                nuevo = { nav.navigate(PortalRutas.Nuevo) { launchSingleTop = true } },
+            )
+        }
+        nxComposable(PortalRutas.Mensajes) { PortalMensajesScreen(state = state, vm = vm) }
+        nxComposable(PortalRutas.Caja) { PortalCajaScreen(state = state, vm = vm) }
+        nxComposable(PortalRutas.Nuevo, style = NxNavAnimStyle.Modal) {
+            PortalNuevoScreen(
+                state = state,
+                vm = vm,
+                alCrear = { id ->
+                    nav.popBackStack()
+                    nav.navigate(PortalRutas.ticket(id)) { launchSingleTop = true }
+                },
+            )
+        }
+        nxComposable(PortalRutas.Ticket, style = NxNavAnimStyle.Push) { e ->
+            val id = e.arguments?.getString("id")?.toLongOrNull()
+            if (id != null) PortalTicketScreen(id = id, state = state, vm = vm)
         }
     }
 }

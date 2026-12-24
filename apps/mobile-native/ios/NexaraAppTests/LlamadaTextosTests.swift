@@ -135,4 +135,14 @@ final class LlamadaTextosTests: XCTestCase {
         XCTAssertEqual(LlamadaTextos.cuantosEnLlamada(1), "Solo tú por ahora")
         XCTAssertEqual(LlamadaTextos.cuantosEnLlamada(3), "3 en la llamada")
     }
+
+    /// Una llamada vale en el momento: encolada sin señal, le sonaría a la gente horas después.
+    func testNadaDeLlamadasEsperaEnLaColaSinConexion() {
+        for ruta in [
+            "llamadas", "llamadas/9/contestar", "llamadas/9/colgar", "/llamadas/9/clientes/", "llamadas/9/grabacion/partes",
+            "llamadas/reuniones/9/clientes", "sala/ABC-123/salir", "servicios/portal/llamadas", "servicios/portal/llamadas/9/turno",
+        ] {
+            XCTAssertFalse(ApiClient.puedeEncolarse(method: "POST", soloEnLinea: false, path: ruta), ruta)
+        }
+    }
 }

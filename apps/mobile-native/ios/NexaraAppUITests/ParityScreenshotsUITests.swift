@@ -1574,6 +1574,8 @@ final class ParityScreenshotsUITests: XCTestCase {
     // MARK: - Llamadas y videollamadas (16-12-2026)
     //   150 entrante · 151 en curso (voz) · 152 videollamada en mosaico · 153-154 «Agregar o pasar» y «Presentar primero / Pasar directo»
     //   155 menú «Opciones» del chat con «Llamar» / «Videollamada» (claro) · 156 lo mismo en oscuro · 157 reunión con «Entrar a la videollamada»
+    //   167 reunión con minuta y alguien esperando afuera · 168 «Detalles» · 169-171 la llamada del cliente desde su portal
+    //   172-173 invitar a un cliente a la reunión · 174-175 su resumen · 176-177 el portal con la invitación y «Llamar»
     // La llamada de muestra la pinta `LlamadasCentro.arrancarDemoSiToca()` con `NEXARA_DEMO_LLAMADA`; sin red ni LiveKit.
 
     private func abrirLlamadaDemo(_ modo: String) -> Bool {
@@ -1620,6 +1622,110 @@ final class ParityScreenshotsUITests: XCTestCase {
             capturar("llamada-presentar-o-directo")
         } else {
             omitir("llamada-presentar: «Presentar primero» no se activó")
+        }
+        cerrarRecorrido()
+    }
+
+    func testLlamadaConMinutaYSalaDeEspera() throws {
+        numero = 166
+        guard abrirLlamadaDemo("sala") else { cerrarRecorrido(); return }
+        capturar("llamada-sala-de-espera")
+        let detalles = app.descendants(matching: .any).matching(identifier: "llamada-detalles").firstMatch
+        if tocarSiExiste([detalles], timeout: 5, pausa: 1.2) {
+            capturar("llamada-detalles")
+        } else {
+            omitir("llamada-detalles: no está el botón «Detalles»")
+        }
+        cerrarRecorrido()
+    }
+
+    /// «Llamar a NEXARA» vista por el cliente: contesta el asistente, lo comunica y habla con una persona.
+    func testLlamadaDelCliente() throws {
+        app.launchEnvironment["NEXARA_DEMO_ROL"] = "cliente"
+        numero = 168
+        if abrirLlamadaDemo("cliente") { capturar("cliente-asistente") } else { numero += 1 }
+        if abrirLlamadaDemo("cliente-comunicando") { capturar("cliente-comunicando") } else { numero += 1 }
+        if abrirLlamadaDemo("cliente-hablando") { capturar("cliente-hablando") } else { numero += 1 }
+        cerrarRecorrido()
+    }
+
+    private func abrirReunionDemo(_ titulo: String) -> Bool {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos"),
+              tocarRenglonDelHub("modulos-reuniones", "Reuniones") else {
+            omitir("\(titulo): no se abrió «Reuniones»")
+            return false
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+        let tarjeta = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", titulo)).firstMatch
+        for _ in 0..<4 where !(tarjeta.exists && tarjeta.isHittable) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        guard tocarSiExiste([tarjeta], timeout: 6, pausa: 1.5) else {
+            omitir("\(titulo): no hay tarjeta")
+            return false
+        }
+        return true
+    }
+
+    func testReunionInvitarCliente() throws {
+        numero = 171
+        guard abrirReunionDemo("Planeación de la semana") else { cerrarRecorrido(); return }
+        let invitar = app.descendants(matching: .any).matching(identifier: "reunion-invitar-cliente").firstMatch
+        guard tocarSiExiste([invitar], timeout: 8, pausa: 1.2) else {
+            omitir("reunion-invitar-cliente: no está el botón")
+            cerrarRecorrido()
+            return
+        }
+        tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grupo Alameda")).firstMatch])
+        capturar("reunion-invitar-cliente")
+        let mandar = app.buttons.matching(NSPredicate(format: "label == %@", "Invitar a Grupo Alameda")).firstMatch
+        if tocarSiExiste([mandar], timeout: 5, pausa: 1.5) {
+            capturar("reunion-cliente-invitado")
+        } else {
+            omitir("reunion-cliente-invitado: no se activó «Invitar a…»")
+        }
+        cerrarRecorrido()
+    }
+
+    func testReunionResumenParaElCliente() throws {
+        numero = 173
+        guard abrirReunionDemo("Llamada con Grupo Alameda") else { cerrarRecorrido(); return }
+        let revisar = app.descendants(matching: .any).matching(identifier: "reunion-resumen-cliente").firstMatch
+        guard buscar([revisar], timeout: 8) != nil else {
+            omitir("reunion-resumen-cliente: no salió el resumen")
+            cerrarRecorrido()
+            return
+        }
+        capturar("reunion-resumen-cliente")
+        if tocarSiExiste([revisar], timeout: 5, pausa: 1.2) { capturar("reunion-resumen-revisar") }
+        cerrarRecorrido()
+    }
+
+    /// El portal de servicio como lo ve la cuenta de un cliente: la videollamada de hoy arriba y «Llamar» en Mensajes.
+    func testPortalServicioLlamadas() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_ROL"] = "cliente"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        numero = 175
+        let invitacion = app.descendants(matching: .any).matching(identifier: "portal-invitaciones").firstMatch
+        guard buscar([invitacion], timeout: 30) != nil else {
+            omitir("portal-servicio: no se abrió el portal o no salió la invitación")
+            cerrarRecorrido()
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+        capturar("portal-servicio-invitacion")
+        let mensajes = app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mensajes")).firstMatch
+        let llamar = app.descendants(matching: .any).matching(identifier: "portal-llamar").firstMatch
+        if tocarSiExiste([mensajes], timeout: 6, pausa: 1.5), buscar([llamar], timeout: 8) != nil {
+            capturar("portal-servicio-mensajes-llamar")
+        } else {
+            omitir("portal-servicio-mensajes: no está «Llamar»")
         }
         cerrarRecorrido()
     }

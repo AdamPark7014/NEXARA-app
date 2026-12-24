@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,6 +15,7 @@ import mx.nexara.mobile.nativeapp.data.api.CajaClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CajaPortalVistaDto
 import mx.nexara.mobile.nativeapp.data.api.CajaSecretoDto
 import mx.nexara.mobile.nativeapp.data.api.CajaSucursalDto
+import mx.nexara.mobile.nativeapp.data.api.InvitacionPortalDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalCarrilDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalEventoDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioPortalMensajeDto
@@ -95,6 +97,26 @@ class CapturasPortalServicioTest {
 
     @Test fun mensajesOscuro() = capturar("portal-mensajes-oscuro.png", true) {
         PortalMensajesScreen(base.copy(aviso = null, carriles = carriles, carrilId = 10, mensajes = mensajes, cargandoSala = false), nada)
+    }
+
+    /** Con las llamadas encendidas: «Llamar» en el encabezado y las videollamadas de hoy arriba (24-12-2026). */
+    @Test fun mensajesConLlamadas() = capturar("portal-mensajes-llamar.png", false) { conLlamadas() }
+
+    @Test fun mensajesConLlamadasOscuro() = capturar("portal-mensajes-llamar-oscuro.png", true) { conLlamadas() }
+
+    @Composable
+    private fun conLlamadas() {
+        Column(Modifier.fillMaxSize()) {
+            InvitacionesPortal(
+                listOf(
+                    InvitacionPortalDto("K7P42Q", "Avance de obra Clínica Norte", "09:30", empezo = true, termino = false),
+                    InvitacionPortalDto("M3X88B", "Revisión de pólizas", "16:00", empezo = false, termino = false),
+                ),
+            ) {}
+            Box(Modifier.weight(1f)) {
+                PortalMensajesScreen(base.copy(aviso = null, carriles = carriles.take(1), carrilId = 10, mensajes = mensajes, cargandoSala = false, llamadasActivas = true), nada)
+            }
+        }
     }
 
     @Test fun mensajesProyecto() = capturar("portal-mensajes-proyecto.png", false) {

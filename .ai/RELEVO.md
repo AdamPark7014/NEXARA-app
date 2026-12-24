@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 03:44 México (24-12 09:44 UTC) · claude-code (nube y laptop, hilo «Crear llamadas y videoconferencias con minutas») · Llamadas: Android e iPhone iguales a la web.**
+  Adam (24-12 08:08 UTC): «lo de llamadas de prueba… no lo hagas ahorita porque muchos no han actualizado su app… pero asegúrate que ya homologues al 100% las apps móviles».
+  - Faltaba en las dos apps y ya está: grabar la llamada para su minuta (antes solo grababa la web), notas en vivo y detalles de la llamada, sala de espera de invitados, invitar a un cliente a la reunión y mandarle su resumen corto, y en el portal del cliente «Llamar a NEXARA» con las invitaciones a la vista.
+  - Quién graba: de los que están dentro con cuenta, el que tiene el número de participante más bajo. Si esa persona trae una app vieja, esa llamada se queda sin minuta hasta que la actualice.
+  - API (`llamadas/audio-minuta.ts`): acepta la última parte de audio hasta 20 s después de colgar; antes se perdía el último minuto y las llamadas cortas no tenían minuta. Sin migración.
+  - Nada de `llamadas/*` se encola sin señal: una llamada no se contesta tres horas después.
+  - Plataformas: Web: no cambia, ya lo tenía. API: hecho, falta el próximo despliegue. Android: hecho (compiló en la laptop, 120 pruebas y 42 capturas de llamadas en verde). iOS: hecho, tipos y 22 pruebas revisados en la nube; la compilación, las pruebas completas y las capturas las da GitHub.
+  - No aplica en las apps: Parámetros › Llamadas (configuración, cuentas clave, historial) vive en la web; los invitados de fuera entran por su liga `/sala`, sin app.
+  - NO probado: audio y video reales entre personas, en espera por orden de Adam. Las apps no se publicaron.
+  - Subido antes de que Adam contestara la tarjeta del visto bueno (estaba dormido): sigue su orden de homologar y el diseño de llamadas que ya aprobó en la web. Si pide cambios, se corrige encima.
 - **24-12-2026 03:20 México (24-12 09:20 UTC) · claude-code (nube, hilo «Profesionalizar contabilidad de Core») · Facturación completa con Facturama en web, API, Android e iPhone. En main, SIN desplegar. Lleva migración: `20261224081140_facturas_envio_y_cancelacion` (solo agrega columnas vacías y amplía una).**
   Adam: «genera toda la integración y luego vemos el tema de la API», y que las apps queden homologadas. No se timbró nada real.
   - Ciclo completo: crear y editar borrador, timbrar, retomar un timbrado a medias sin duplicar, cobrar, complemento de pago (timbrar, mandar, cancelar), nota de crédito, cancelar con los cuatro motivos, enviar PDF y XML por correo, series y estado en el SAT.

@@ -386,8 +386,9 @@ final class ApiClient {
         // La grabación con IA: las partes de audio tienen su propia cola con archivos en disco (`MotorGrabacionReunion`),
         // y concluir, regenerar o enviar la minuta necesitan la respuesta.
         if path.hasPrefix("grabaciones-reuniones/") { return true }
-        // Prender o apagar la videollamada de una reunión y entrar a ella: valen en el momento.
-        if path.hasPrefix("llamadas/reuniones/"), path.hasSuffix("/videollamada") || path.hasSuffix("/entrar") { return true }
+        // Llamadas: llamar, contestar, colgar, invitar o subir su audio valen en el momento. Encolado, le sonaría a la gente
+        // horas después (Android tampoco las encola: `withOffline = false`).
+        if path == "llamadas" || path.hasPrefix("llamadas/") || path.hasPrefix("sala/") { return true }
         return false
     }
 

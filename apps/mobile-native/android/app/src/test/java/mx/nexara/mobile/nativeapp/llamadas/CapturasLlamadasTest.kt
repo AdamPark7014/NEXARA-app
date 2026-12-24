@@ -34,14 +34,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import java.io.File
+import mx.nexara.mobile.nativeapp.data.api.AtiendeDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatPeerDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
+import mx.nexara.mobile.nativeapp.data.api.LlamadaClienteDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
+import mx.nexara.mobile.nativeapp.data.api.PaseDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenClienteDto
+import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
+import mx.nexara.mobile.nativeapp.data.api.TurnoDto
 import mx.nexara.mobile.nativeapp.ui.chat.ChatCabeceraTitulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.HojaInvitarCliente
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.HojaResumenCliente
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.ResumenClienteBloque
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleUiState
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.VideollamadaBloque
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCoreTopAppBarColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
@@ -270,6 +282,190 @@ class CapturasLlamadasTest {
                 clienteInicial = cliente,
             ) {}
         }
+    }
+
+    // ── 24-12-2026: minuta, sala de espera y detalles, como en la web ──
+
+    private val llamadaConEspera = LlamadaDto(
+        id = 43,
+        origen = "REUNION",
+        estado = "EN_CURSO",
+        video = true,
+        motivo = "Avance de obra Clínica Norte",
+        meetingId = 8,
+        participantes = listOf(
+            ParticipanteDto(id = 1, userId = 1, nombre = "Miguel Ángel Torres", puesto = "Director", rol = "PERSONAL", estado = "DENTRO"),
+            ParticipanteDto(id = 2, userId = 900, nombre = "Luis Hernández", puesto = "Supervisor de obra", rol = "PERSONAL", estado = "DENTRO"),
+            ParticipanteDto(id = 3, userId = 902, nombre = "Teresa Ruiz", puesto = "Soporte técnico", rol = "PERSONAL", estado = "SONANDO"),
+            ParticipanteDto(id = 4, nombre = "Óscar Ibarra", empresa = "Constructora del Valle", rol = "INVITADO", estado = "ESPERANDO"),
+        ),
+    )
+
+    private val notas = listOf(
+        "Decisión: el rack se queda en el cuarto de sistemas",
+        "Acuerdo: mandar el plano corregido (Luis)",
+        "Cámaras: faltan dos en el acceso de urgencias",
+    )
+
+    private fun sesionConMinuta(l: LlamadaDto, vararg cuadros: Cuadro) = SesionLlamada(
+        llamadaId = l.id ?: 0,
+        llamada = l,
+        conectado = true,
+        contestadaMs = ahora - 754_000,
+        minuta = true,
+        grabando = true,
+        notas = notas,
+        mosaico = cuadros.toList(),
+    )
+
+    @Composable
+    private fun pantallaMinuta(l: LlamadaDto) {
+        Fondo {
+            EnCurso(
+                sesionConMinuta(
+                    l,
+                    Cuadro("yo", "Tú", null, local = true, hablando = false),
+                    Cuadro("900", "Luis Hernández", null, local = false, hablando = true),
+                ),
+                ocupado = false,
+                aviso = null,
+                repo = LlamadasRepository(compose.activity),
+                onCerrar = {},
+            )
+        }
+    }
+
+    @Test
+    fun minutaYEspera() = capturar("10-minuta-y-sala-de-espera.png") { pantallaMinuta(llamadaConEspera) }
+
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi", application = android.app.Application::class)
+    fun minutaYEspera360() = capturar("10b-minuta-y-sala-de-espera-360.png") { pantallaMinuta(llamadaConEspera) }
+
+    @Test @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
+    fun minutaHorizontal() = capturar("10c-minuta-horizontal.png") { pantallaMinuta(llamadaConEspera.copy(participantes = llamadaConEspera.participantes?.take(3))) }
+
+    @Test
+    fun detallesReunion() = capturar("11-detalles-reunion.png") { hojaDetalles(sesionConMinuta(llamadaConEspera)) }
+
+    @Test
+    fun detallesCliente() = capturar("11b-detalles-cliente.png") {
+        hojaDetalles(
+            sesionConMinuta(
+                llamadaCliente.copy(
+                    ticketFolio = "TK-0102",
+                    recepcion = listOf(
+                        TurnoDto("ia", "Hola, soy el asistente de NEXARA. ¿En qué le ayudo?"),
+                        TurnoDto("cliente", "La cámara 4 no graba desde ayer"),
+                        TurnoDto("ia", "Lo comunico con Soporte."),
+                    ),
+                ),
+            ).copy(notas = emptyList()),
+        )
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun hojaDetalles(sesion: SesionLlamada) {
+        Fondo { Box(Modifier.fillMaxSize()) }
+        ModalBottomSheet(onDismissRequest = {}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Superficie, sheetMaxWidth = 640.dp) {
+            DetallesLlamada(sesion, yoId = 1L, admitiendo = null, alAdmitir = { _, _ -> }) {}
+        }
+    }
+
+    // ── El cliente llama desde su portal ──
+
+    private val recepcion = SesionCliente(
+        abierta = true,
+        llamada = LlamadaClienteDto(id = 50, estado = "RECEPCION"),
+        dice = "Hola, soy el asistente de NEXARA. ¿En qué le ayudo?",
+        botones = true,
+        hablando = true,
+    )
+
+    @Composable
+    private fun pantallaCliente(s: SesionCliente) { Fondo { LlamadaClientePantalla(s, sala = null, acciones = AccionesCliente()) } }
+
+    @Test
+    fun clienteAsistente() = capturar("12-cliente-asistente.png") { pantallaCliente(recepcion) }
+
+    @Test @Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi", application = android.app.Application::class)
+    fun clienteAsistente360() = capturar("12b-cliente-asistente-360.png") { pantallaCliente(recepcion) }
+
+    @Test @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
+    fun clienteAsistenteHorizontal() = capturar("12c-cliente-asistente-horizontal.png") { pantallaCliente(recepcion) }
+
+    @Test
+    fun clienteHablando() = capturar("12d-cliente-hablando.png") { pantallaCliente(recepcion.copy(botones = false, hablando = false, escuchando = true)) }
+
+    @Test
+    fun clienteComunicando() = capturar("13-cliente-comunicando.png") {
+        pantallaCliente(SesionCliente(abierta = true, llamada = LlamadaClienteDto(id = 50, estado = "SONANDO", carril = "SOPORTE", area = "Soporte", pase = PaseDto("wss://ejemplo", "x")), sala = EstadoSala(conectado = true)))
+    }
+
+    @Test
+    fun clienteEnLlamada() = capturar("14-cliente-en-llamada.png") {
+        pantallaCliente(
+            SesionCliente(
+                abierta = true,
+                llamada = LlamadaClienteDto(id = 50, estado = "EN_CURSO", carril = "SOPORTE", area = "Soporte", atiende = listOf(AtiendeDto("Teresa", "Soporte técnico")), pase = PaseDto("wss://ejemplo", "x")),
+                desdeMs = ahora - 92_000,
+                sala = EstadoSala(
+                    conectado = true,
+                    mosaico = listOf(Cuadro("u:902", "Teresa Ruiz", null, local = false, hablando = true), Cuadro("c:30", "Tú", null, local = true, hablando = false)),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun clienteNadieContesto() = capturar("15-cliente-nadie-contesto.png") { pantallaCliente(SesionCliente(abierta = true, llamada = LlamadaClienteDto(id = 50, estado = "PERDIDA", carril = "SOPORTE"))) }
+
+    // ── Reuniones: invitar cliente y resumen para el cliente ──
+
+    @Test
+    fun reunionInvitarClaro() = capturar("16-reunion-videollamada-claro.png", tema = false) { bloqueReunion() }
+
+    @Test
+    fun reunionInvitarOscuro() = capturar("16-reunion-videollamada-oscuro.png", tema = true) { bloqueReunion() }
+
+    @Composable
+    private fun bloqueReunion() {
+        Column(Modifier.fillMaxSize().background(NxTheme.colors.surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            VideollamadaBloque(
+                ReunionDetalleDto(id = 8, titulo = "Avance de obra Clínica Norte", estado = "PROGRAMADA", videollamada = true, salaCodigo = "K7P-42Q"),
+                conduce = true,
+                s = ReunionDetalleUiState(
+                    clientesInvitables = clientes,
+                    videollamadasActivas = true,
+                    invitacion = ClienteInvitadoDto(cliente = "Clínica Norte", enSala = true, porCorreo = true),
+                ),
+                onEntrar = {}, onAlternar = {}, onCopiar = {}, onCompartir = {}, onInvitarCliente = {},
+            )
+            ResumenClienteBloque(resumen, carril = null) {}
+        }
+    }
+
+    private val resumen = ResumenClienteDto(
+        llamadaId = 41,
+        meetingId = 9,
+        terminada = true,
+        minuta = "LISTA",
+        borrador = "Gracias por su llamada. Revisamos la cámara 4: el disco del grabador estaba lleno.\n\nQuedamos en:\n· Cambiar el disco el viernes por la mañana.\n· Avisarle a Laura Méndez cuando quede grabando.",
+    )
+
+    @Test
+    fun invitarCliente() = capturar("17-invitar-cliente.png", tema = false) {
+        HojaInvitarCliente(clientes, enviando = false, error = null, onDismiss = {}, onInvitar = {}, elegidoInicial = clientes[0].clienteId)
+    }
+
+    @Test
+    fun resumenCliente() = capturar("18-resumen-cliente.png", tema = false) {
+        HojaResumenCliente(resumen, guardia = null, enviando = false, error = null, onDismiss = {}, onCorregir = {}, onMandar = { _, _ -> })
+    }
+
+    @Test
+    fun resumenGuardia() = capturar("18b-resumen-cliente-guardia.png", tema = true) {
+        HojaResumenCliente(resumen, guardia = "El texto menciona un precio. Al cliente solo se le mandan precios en su cotización.", enviando = false, error = null, onDismiss = {}, onCorregir = {}, onMandar = { _, _ -> })
     }
 
     @Test

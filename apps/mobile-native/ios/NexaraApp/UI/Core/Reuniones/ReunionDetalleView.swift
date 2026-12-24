@@ -13,7 +13,7 @@ struct ReunionDetalleView: View {
     var onCambio: (() -> Void)? = nil
 
     private enum Hoja: String, Identifiable {
-        case editar, lista, acuerdo, cerrar
+        case editar, lista, acuerdo, cerrar, cliente, resumen
         var id: String { rawValue }
     }
 
@@ -31,6 +31,14 @@ struct ReunionDetalleView: View {
     @State private var guardandoAcuerdo: Int?
     @State private var aviso: String?
     @State private var enlace: String?
+    /// Con las llamadas apagadas (Parámetros › Llamadas) no se ofrece prender la videollamada.
+    @State private var videollamadasActivas = false
+    /// Los clientes que quien mira puede invitar (vacío: no se le ofrece) y lo que contestó el servidor al invitar.
+    @State private var clientes: [ClienteInvitableDto] = []
+    @State private var invitacion: ClienteInvitadoDto?
+    /// Resumen corto para el cliente, solo en la reunión de una llamada de cliente que se atendió.
+    @State private var resumen: ResumenClienteDto?
+    @State private var resumenCarril: String?
     @ObservedObject private var red = NetworkMonitor.shared
 
     private var puedeConducir: Bool { ReunionesAccionesRules.puedeConducir(SessionStore.shared.currentUser) }
@@ -92,6 +100,10 @@ struct ReunionDetalleView: View {
         }
 
         videollamada(r, acciones: acciones, abierta: abierta)
+
+        if let resumen {
+            ResumenClienteBloque(resumen: resumen, carril: resumenCarril) { hoja = .resumen }
+        }
 
         if r.estado == "REALIZADA" {
             Button { Task { await verActa() } } label: {
@@ -173,22 +185,8 @@ struct ReunionDetalleView: View {
             }
             .buttonStyle(NxPrimaryButtonStyle())
             .accessibilityIdentifier("reunion-videollamada")
-            if acciones.videollamada {
-                HStack(spacing: 10) {
-                    if let sala, let url = URL(string: sala) {
-                        ShareLink(item: url) {
-                            Label("Compartir enlace", systemImage: "square.and.arrow.up")
-                                .font(NxType.labelLarge)
-                                .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
-                        }
-                        .buttonStyle(NxSecondaryButtonStyle())
-                    }
-                    NxSecondaryButton("Terminar videollamada", systemImage: "video.slash", enabled: !ocupado && enLinea, fullWidth: true, tint: NxColors.dangerText) {
-                        Task { await cambiarVideollamada(r, activa: false) }
-                    }
-                }
-            }
-        } else if acciones.videollamada, abierta {
+            if let sala, let url = URL(string: sala) { enlaceParaInvitados(sala, url: url) }
+        } else if videollamadasActivas, acciones.videollamada, abierta {
             NxSecondaryButton("Iniciar videollamada", systemImage: "video.fill", loading: ocupado, enabled: !ocupado && enLinea, fullWidth: true) {
                 Task { await cambiarVideollamada(r, activa: true) }
             }
@@ -199,6 +197,50 @@ struct ReunionDetalleView: View {
                     .foregroundStyle(NxColors.warningText)
             }
         }
+        if abierta, !clientes.isEmpty {
+            NxSecondaryButton("Invitar cliente", systemImage: "person.badge.plus", enabled: !ocupado && enLinea, fullWidth: true) { hoja = .cliente }
+                .accessibilityIdentifier("reunion-invitar-cliente")
+        }
+        if abierta, let invitacion {
+            Text(LlamadaTextos.avisoDeInvitacion(invitacion))
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+        }
+        if r.videollamada == true, abierta, acciones.videollamada {
+            NxTextButton("Quitar la videollamada", tint: NxColors.dangerText) {
+                Task { await cambiarVideollamada(r, activa: false) }
+            }
+            .disabled(ocupado || !enLinea)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// Lo ve cualquiera de la reunión: quien convoca no siempre es quien le pasa el enlace al de fuera.
+    private func enlaceParaInvitados(_ sala: String, url: URL) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Enlace para invitados de fuera").font(NxType.labelMedium).foregroundStyle(NxColors.muted)
+            Text(sala)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .textSelection(.enabled)
+            Text("El link vale solo el día de la reunión; los de fuera esperan a que alguien de dentro los deje pasar.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                NxSecondaryButton("Copiar", systemImage: "doc.on.doc", fullWidth: true) {
+                    UIPasteboard.general.string = sala
+                    NxHaptics.tick()
+                    aviso = "Se copió el enlace."
+                }
+                ShareLink(item: url) { Label("Compartir", systemImage: "square.and.arrow.up") }
+                    .buttonStyle(NxSecondaryButtonStyle(fullWidth: true))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nxCard(padding: NxSpacing.screenH)
     }
 
     private func cambiarVideollamada(_ r: ReunionDetalle, activa: Bool) async {
@@ -214,10 +256,10 @@ struct ReunionDetalleView: View {
             if activa {
                 await MainActor.run { LlamadasCentro.shared.entrarReunion(Int64(r.id)) }
             } else {
-                aviso = "Se terminó la videollamada."
+                aviso = "Se quitó la videollamada."
             }
         } catch {
-            aviso = error.toUserMessage(fallback: activa ? "No se pudo iniciar la videollamada." : "No se pudo terminar la videollamada.")
+            aviso = error.toUserMessage(fallback: activa ? "No se pudo iniciar la videollamada." : "No se pudo quitar la videollamada.")
             NxHaptics.rechazo()
         }
     }
@@ -384,6 +426,24 @@ struct ReunionDetalleView: View {
                 onCambio?()
                 Task { await cargar() }
             }
+        case .cliente:
+            HojaInvitarCliente(reunionId: reunionId, clientes: clientes, onCancelar: { hoja = nil }) { invitado in
+                hoja = nil
+                invitacion = invitado
+                enlace = invitado.link ?? enlace
+                onCambio?()
+                // El servidor la volvió videollamada: sin sala no hay enlace que mandar.
+                Task { await cargar() }
+            }
+        case .resumen:
+            if let resumen {
+                HojaResumenCliente(resumen: resumen, onCancelar: { hoja = nil }) { enviado in
+                    hoja = nil
+                    resumenCarril = enviado.carril
+                    self.resumen?.enviadoAt = enviado.enviadoAt
+                    aviso = "Resumen mandado al cliente"
+                }
+            }
         }
     }
 
@@ -466,6 +526,22 @@ struct ReunionDetalleView: View {
         }
         cargando = false
         await cargarMinuta()
+        await cargarLlamadas()
+    }
+
+    /// Videollamada y cliente: no depende de conducir la junta, sino de a quién atiende quien mira. Decide el servidor.
+    private func cargarLlamadas() async {
+        guard let estado = reunion?.estado, await LlamadasRepository.shared.activo() else { return }
+        videollamadasActivas = true
+        switch estado {
+        case "CANCELADA":
+            clientes = []
+        case "REALIZADA":
+            clientes = []
+            if let nuevo = await LlamadasRepository.shared.resumenDeReunion(Int64(reunionId)), nuevo.terminada == true { resumen = nuevo }
+        default:
+            clientes = await LlamadasRepository.shared.clientesInvitables()
+        }
     }
 
     private func verActa() async {

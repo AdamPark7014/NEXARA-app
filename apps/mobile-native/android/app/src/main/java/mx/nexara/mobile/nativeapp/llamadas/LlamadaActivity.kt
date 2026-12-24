@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
+import mx.nexara.mobile.nativeapp.ui.common.AvatarFoto
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberReducirMovimiento
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -69,10 +70,12 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -110,6 +113,7 @@ import livekit.org.webrtc.RendererCommon
 import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
+import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
 
 /**
  * Pantalla de llamada (16-12-2026): la que entra (también con el teléfono bloqueado) y la que está en curso, con el
@@ -350,26 +354,26 @@ class LlamadaActivity : ComponentActivity() {
 // borde blanco al 10 %, iniciales sobre gris, un aro verde solo en quien habla, contestar en verde de acción,
 // rechazar y colgar en coral, botón encendido claro con ícono oscuro. Nada de degradados ni luz de marca.
 
-private val Tinta = Color(0xFF07090C)
+internal val Tinta = Color(0xFF07090C)
 internal val Superficie = Color(0xFF10141A)
-private val CuadroFondo = Color(0xFF121923)
+internal val CuadroFondo = Color(0xFF121923)
 private val AvatarFondo = Color(0xFF1D2734)
 private val AvatarTexto = Color(0xFFE8EDF3)
-private val Vidrio = Color(0x1AFFFFFF)
-private val Linea = Color(0x1AFFFFFF)
-private val Linea2 = Color(0x26FFFFFF)
-private val Texto = Color(0xFFEEF2F7)
-private val Tenue = Color(0xFFA3ACBA)
-private val Tenue2 = Color(0xFF8D97A8)
-private val Habla = Color(0xFF2FAE92)
+internal val Vidrio = Color(0x1AFFFFFF)
+internal val Linea = Color(0x1AFFFFFF)
+internal val Linea2 = Color(0x26FFFFFF)
+internal val Texto = Color(0xFFEEF2F7)
+internal val Tenue = Color(0xFFA3ACBA)
+internal val Tenue2 = Color(0xFF8D97A8)
+internal val Habla = Color(0xFF2FAE92)
 /** Punto de «en otra llamada» en Agregar/Pasar (el verde es «libre»). */
-private val Ocupado = Color(0xFFF2C14E)
-private val Accion = Color(0xFF17806A)
-private val Coral = Color(0xFFE0694A)
-private val CoralTexto = Color(0xFFF29478)
-private val Claro = Color(0xFFEEF2F7)
+internal val Ocupado = Color(0xFFF2C14E)
+internal val Accion = Color(0xFF17806A)
+internal val Coral = Color(0xFFE0694A)
+internal val CoralTexto = Color(0xFFF29478)
+internal val Claro = Color(0xFFEEF2F7)
 private val ChipNombre = Color(0xB804070B)
-private val Cifras = TextStyle(fontFeatureSettings = "tnum")
+internal val Cifras = TextStyle(fontFeatureSettings = "tnum")
 private val Mono = FontFamily.Monospace
 
 @Composable
@@ -398,7 +402,7 @@ internal fun Fondo(contenido: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Avatar(nombre: String, tam: Int, hablando: Boolean = false) {
+internal fun Avatar(nombre: String, tam: Int, hablando: Boolean = false, foto: String? = null) {
     Box(
         Modifier
             .size(tam.dp)
@@ -408,12 +412,14 @@ private fun Avatar(nombre: String, tam: Int, hablando: Boolean = false) {
         contentAlignment = Alignment.Center,
     ) {
         Text(LlamadaTextos.iniciales(nombre), color = AvatarTexto, fontSize = (tam / 3.0).sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
+        // Encima de las iniciales: si la foto tarda o no llega, se sigue viendo quién es.
+        if (!foto.isNullOrBlank()) AvatarFoto(foto, Modifier.fillMaxSize().clip(CircleShape))
     }
 }
 
 /** Dos anillos finos y neutros alrededor de quien llama; mientras suena se abren despacio (quietos con movimiento reducido). */
 @Composable
-private fun Halo(tam: Int, contenido: @Composable () -> Unit) {
+internal fun Halo(tam: Int, contenido: @Composable () -> Unit) {
     val reducir = rememberReducirMovimiento()
     val fase = if (reducir) {
         0.35f
@@ -439,12 +445,12 @@ private fun Halo(tam: Int, contenido: @Composable () -> Unit) {
 
 /** Etiqueta de arriba: mayúsculas monoespaciadas con tracking, como las etiquetas de la plataforma. */
 @Composable
-private fun Etiqueta(texto: String) {
+internal fun Etiqueta(texto: String) {
     Text(texto.uppercase(), color = Tenue2, fontSize = 11.sp, letterSpacing = 1.6.sp, fontFamily = Mono, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
-private fun BotonRedondo(
+internal fun BotonRedondo(
     icono: ImageVector,
     etiqueta: String,
     fondo: Color,
@@ -471,7 +477,7 @@ private fun BotonRedondo(
 
 /** Acostada (teléfono horizontal, tableta o pantalla de sala): la llamada se reparte a lo ancho en vez de apilarse. */
 @Composable
-private fun acostada(): Boolean {
+internal fun acostada(): Boolean {
     val c = LocalConfiguration.current
     return c.screenWidthDp > c.screenHeightDp
 }
@@ -581,11 +587,30 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
     }
     // "sumar" o "pasar": abre la hoja para elegir a quién (null = cerrada).
     var elegir by remember { mutableStateOf<String?>(null) }
+    var detalles by remember { mutableStateOf(false) }
+    val alcance = rememberCoroutineScope()
+    // Un invitado del enlace espera afuera: quien esté dentro lo deja pasar o no, desde aquí o desde los detalles.
+    var admitiendo by remember { mutableStateOf<Long?>(null) }
+    var avisoEspera by remember { mutableStateOf<String?>(null) }
+    val esperando = LlamadaMinuta.esperando(l)
+    fun admitir(p: ParticipanteDto, pasa: Boolean) {
+        val llamadaId = l?.id ?: return
+        val pid = p.id ?: return
+        if (admitiendo != null) return
+        admitiendo = pid
+        avisoEspera = null
+        alcance.launch {
+            runCatching { repo.admitir(llamadaId, pid, pasa) }
+                .onSuccess { LlamadaEnCurso.actualizar(it) }
+                .onFailure { avisoEspera = LlamadaTextos.error(it.message) }
+            admitiendo = null
+        }
+    }
     val yoId = remember { repo.yoId() }
     val titulo = l?.let { LlamadaTextos.titulo(it, yoId) } ?: "Llamada"
     val cuadros = sesion.mosaico.ifEmpty {
         l?.participantes.orEmpty().filter { it.estado == "DENTRO" || it.estado == "SONANDO" }
-            .map { Cuadro((it.id ?: 0).toString(), if (it.userId == yoId) "Tú" else it.nombre ?: "", null, it.userId == yoId, false) }
+            .map { Cuadro((it.id ?: 0).toString(), if (it.userId == yoId) "Tú" else it.nombre ?: "", null, it.userId == yoId, false, it.foto) }
     }
     val enCurso = sesion.error == null && aviso == null && !ocupado && !sesion.conectando && !sesion.reconectando && !sesion.terminada && l?.estado != "SONANDO"
     val subtitulo = when {
@@ -603,106 +628,87 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
     val acostada = acostada()
     val baja = LocalConfiguration.current.screenHeightDp < 600
 
+    val conMinuta = sesion.minuta && l?.estado == "EN_CURSO" && !sesion.terminada
     val cabecera = @Composable {
-        Column(Modifier.fillMaxWidth().padding(top = if (baja && acostada) 0.dp else 8.dp, bottom = if (baja && acostada) 8.dp else 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (!(baja && acostada)) {
-                Etiqueta(LlamadaTextos.tipo(l?.origen, l?.carril, l?.video == true))
-                Spacer(Modifier.height(10.dp))
-            }
-            Text(titulo, color = Texto, fontSize = if (baja && acostada) 20.sp else 24.sp, letterSpacing = (-0.6).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                linea,
-                color = if (sesion.error != null || aviso != null) CoralTexto else Tenue,
-                fontSize = 13.sp,
-                fontFamily = Mono,
-                style = Cifras,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            l?.yo?.nota?.takeIf { it.isNotBlank() }?.let {
-                Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 48.dp).padding(top = if (baja && acostada) 0.dp else 8.dp, bottom = if (baja && acostada) 8.dp else 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!(baja && acostada)) {
+                    Etiqueta(LlamadaTextos.tipo(l?.origen, l?.carril, l?.video == true))
+                    Spacer(Modifier.height(10.dp))
+                }
+                Text(titulo, color = Texto, fontSize = if (baja && acostada) 20.sp else 24.sp, letterSpacing = (-0.6).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = if (acostada) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    "Te la presentan: $it",
-                    color = Texto,
+                    linea,
+                    color = if (sesion.error != null || aviso != null) CoralTexto else Tenue,
                     fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Superficie).border(1.dp, Linea2, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    fontFamily = Mono,
+                    style = Cifras,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                l?.let { LlamadaTextos.asunto(it) }?.takeIf { !(baja && acostada) }?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = Tenue, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (conMinuta && !acostada) {
+                    Spacer(Modifier.height(10.dp))
+                    ChipMinuta(sesion.grabando)
+                }
+                l?.yo?.nota?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Te la presentan: $it",
+                        color = Texto,
+                        fontSize = 13.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Superficie).border(1.dp, Linea2, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
             }
-        }
-    }
-
-    // El mosaico llena todo el alto libre: cada fila toma su parte y la última incompleta se centra con el mismo ancho.
-    val mosaico = @Composable { modifier: Modifier ->
-        BoxWithConstraints(modifier) {
-            val sala = LlamadaEnCurso.salaActual()
-            val columnas = columnasMosaico(cuadros.size, acostada, baja)
-            val filas = filasMosaico(cuadros.size, columnas)
-            val hueco = 10.dp
-            val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
-            val alto = (maxHeight - hueco * (filas.size - 1).coerceAtLeast(0)) / filas.size.coerceAtLeast(1)
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(hueco)) {
-                var inicio = 0
-                filas.forEach { n ->
-                    val fila = cuadros.subList(inicio, inicio + n)
-                    inicio += n
-                    Row(Modifier.fillMaxWidth().height(alto), horizontalArrangement = Arrangement.spacedBy(hueco, Alignment.CenterHorizontally)) {
-                        fila.forEach { c -> key(c.clave) { CuadroVista(c, sala, Modifier.width(ancho).fillMaxHeight()) } }
-                    }
+            // Acostada sobra ancho y falta alto: el aviso de la minuta va a la izquierda, no en otro renglón.
+            if (conMinuta && acostada) ChipMinuta(sesion.grabando, Modifier.align(Alignment.CenterStart))
+            if (l != null) {
+                IconButton(onClick = { detalles = true }, modifier = Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape).background(Vidrio)) {
+                    Icon(Icons.Outlined.Info, contentDescription = "Detalles de la llamada", tint = Texto, modifier = Modifier.size(20.dp))
                 }
             }
         }
     }
 
-    // Controles en una tarjeta; encendido = relleno claro con ícono oscuro. Acostada la barra va de pie a la derecha.
+    val espera = @Composable {
+        esperando.firstOrNull()?.let { p ->
+            TarjetaEspera(p, ocupado = admitiendo != null, modifier = Modifier.padding(bottom = 12.dp).widthIn(max = 720.dp)) { admitir(p, it) }
+        }
+        avisoEspera?.let { Text(it, color = CoralTexto, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 10.dp)) }
+    }
+
+    // Con cámara son seis botones: en un teléfono de 360 dp bajan un poco para no apretarse.
+    val muchos = sesion.camara && l?.origen != "REUNION"
+    val alternarCamara = camaraConPermiso(sesion.camara, LlamadaEnCurso::alternarCamara)
     val controles = @Composable { vertical: Boolean ->
-        val forma = RoundedCornerShape(28.dp)
-        val botones = @Composable {
-            val silenciado = !sesion.microfono
-            // Con cámara son seis botones: en un teléfono de 360 dp bajan un poco para no apretarse.
-            val muchos = sesion.camara && l?.origen != "REUNION"
+        TarjetaControles(vertical) {
             val tam = if (vertical && baja) 46 else if (muchos && !vertical) 48 else 54
-            BotonRedondo(
-                if (sesion.microfono) Icons.Filled.Mic else Icons.Filled.MicOff,
-                if (sesion.microfono) "Silenciar" else "Activar",
-                if (silenciado) Claro else Vidrio,
-                tam,
+            val conEtiqueta = !(vertical && baja)
+            BotonesMicrofonoYCamara(
+                sesion.microfono,
+                sesion.camara,
                 sesion.conectado,
-                tinta = if (silenciado) Tinta else Texto,
-                conEtiqueta = !(vertical && baja),
-            ) { LlamadaEnCurso.alternarMicrofono() }
-            BotonRedondo(
-                if (sesion.camara) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
-                "Cámara",
-                if (sesion.camara) Claro else Vidrio,
                 tam,
-                sesion.conectado,
-                tinta = if (sesion.camara) Tinta else Texto,
-                conEtiqueta = !(vertical && baja),
-            ) { LlamadaEnCurso.alternarCamara() }
-            if (sesion.camara) BotonRedondo(Icons.Filled.Cameraswitch, "Voltear", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { LlamadaEnCurso.voltearCamara() }
+                conEtiqueta,
+                alMicrofono = LlamadaEnCurso::alternarMicrofono,
+                alCamara = alternarCamara,
+                alVoltear = LlamadaEnCurso::voltearCamara,
+            )
+            // «Agregar» también en una reunión, como en la web; «Pasar» no: una reunión no se pasa.
+            BotonRedondo(Icons.Filled.PersonAdd, "Agregar", Vidrio, tam, sesion.conectado, conEtiqueta = conEtiqueta) { elegir = "sumar" }
             if (l?.origen != "REUNION") {
-                BotonRedondo(Icons.Filled.PersonAdd, "Agregar", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { elegir = "sumar" }
-                BotonRedondo(Icons.AutoMirrored.Filled.PhoneForwarded, "Pasar", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { elegir = "pasar" }
+                BotonRedondo(Icons.AutoMirrored.Filled.PhoneForwarded, "Pasar", Vidrio, tam, sesion.conectado, conEtiqueta = conEtiqueta) { elegir = "pasar" }
             }
-            BotonRedondo(Icons.Filled.CallEnd, "Colgar", Coral, tam, tinta = Color.White, conEtiqueta = !(vertical && baja)) {
+            BotonRedondo(Icons.Filled.CallEnd, "Colgar", Coral, tam, tinta = Color.White, conEtiqueta = conEtiqueta) {
                 LlamadaEnCurso.colgar(ctx)
                 onCerrar()
             }
-        }
-        if (vertical) {
-            Column(
-                Modifier.fillMaxHeight().clip(forma).background(Superficie).border(1.dp, Linea, forma).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) { botones() }
-        } else {
-            Row(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(top = 14.dp, bottom = 6.dp).clip(forma).background(Superficie).border(1.dp, Linea, forma).padding(vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.Top,
-            ) { botones() }
         }
     }
 
@@ -710,7 +716,8 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
         Row(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 cabecera()
-                mosaico(Modifier.weight(1f).fillMaxWidth())
+                espera()
+                Mosaico(cuadros, LlamadaEnCurso.salaActual(), Modifier.weight(1f).fillMaxWidth())
             }
             Spacer(Modifier.width(16.dp))
             controles(true)
@@ -718,9 +725,16 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
     } else {
         Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             cabecera()
+            espera()
             // En una tableta de pie el mosaico no se estira más allá de lo que se lee bien.
-            mosaico(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth())
+            Mosaico(cuadros, LlamadaEnCurso.salaActual(), Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth())
             controles(false)
+        }
+    }
+
+    if (detalles && l != null) {
+        ModalBottomSheet(onDismissRequest = { detalles = false }, containerColor = Superficie, scrimColor = Color(0x99000000), sheetMaxWidth = 640.dp) {
+            DetallesLlamada(sesion, yoId, admitiendo, alAdmitir = { p, pasa -> admitir(p, pasa) }) { detalles = false }
         }
     }
 
@@ -735,8 +749,97 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
     }
 }
 
+/** El mosaico llena todo el alto libre: cada fila toma su parte y la última incompleta se centra con el mismo ancho. */
 @Composable
-private fun CuadroVista(c: Cuadro, sala: Room?, modifier: Modifier) {
+internal fun Mosaico(cuadros: List<Cuadro>, sala: Room?, modifier: Modifier) {
+    val acostada = acostada()
+    val baja = LocalConfiguration.current.screenHeightDp < 600
+    BoxWithConstraints(modifier) {
+        val columnas = columnasMosaico(cuadros.size, acostada, baja)
+        val filas = filasMosaico(cuadros.size, columnas)
+        val hueco = 10.dp
+        val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
+        val alto = (maxHeight - hueco * (filas.size - 1).coerceAtLeast(0)) / filas.size.coerceAtLeast(1)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(hueco)) {
+            var inicio = 0
+            filas.forEach { n ->
+                val fila = cuadros.subList(inicio, inicio + n)
+                inicio += n
+                Row(Modifier.fillMaxWidth().height(alto), horizontalArrangement = Arrangement.spacedBy(hueco, Alignment.CenterHorizontally)) {
+                    fila.forEach { c -> key(c.clave) { CuadroVista(c, sala, Modifier.width(ancho).fillMaxHeight()) } }
+                }
+            }
+        }
+    }
+}
+
+/** Prender la cámara a media llamada pide su permiso la primera vez; si dice que no, la llamada sigue solo con voz. */
+@Composable
+internal fun camaraConPermiso(prendida: Boolean, alternar: () -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) alternar() }
+    return {
+        val puede = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (prendida || puede) alternar() else pedir.launch(Manifest.permission.CAMERA)
+    }
+}
+
+/** Los controles en una tarjeta. Acostada la barra va de pie a la derecha. */
+@Composable
+internal fun TarjetaControles(vertical: Boolean, botones: @Composable () -> Unit) {
+    val forma = RoundedCornerShape(28.dp)
+    if (vertical) {
+        Column(
+            Modifier.fillMaxHeight().clip(forma).background(Superficie).border(1.dp, Linea, forma).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) { botones() }
+    } else {
+        Row(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(top = 14.dp, bottom = 6.dp).clip(forma).background(Superficie).border(1.dp, Linea, forma).padding(vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Top,
+        ) { botones() }
+    }
+}
+
+/** Micrófono, cámara y voltear: encendido = relleno claro con ícono oscuro. */
+@Composable
+internal fun BotonesMicrofonoYCamara(
+    microfono: Boolean,
+    camara: Boolean,
+    conectado: Boolean,
+    tam: Int,
+    conEtiqueta: Boolean,
+    alMicrofono: () -> Unit,
+    alCamara: () -> Unit,
+    alVoltear: () -> Unit,
+) {
+    BotonRedondo(
+        if (microfono) Icons.Filled.Mic else Icons.Filled.MicOff,
+        if (microfono) "Silenciar" else "Activar",
+        if (microfono) Vidrio else Claro,
+        tam,
+        conectado,
+        tinta = if (microfono) Texto else Tinta,
+        conEtiqueta = conEtiqueta,
+        onClick = alMicrofono,
+    )
+    BotonRedondo(
+        if (camara) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
+        "Cámara",
+        if (camara) Claro else Vidrio,
+        tam,
+        conectado,
+        tinta = if (camara) Tinta else Texto,
+        conEtiqueta = conEtiqueta,
+        onClick = alCamara,
+    )
+    if (camara) BotonRedondo(Icons.Filled.Cameraswitch, "Voltear", Vidrio, tam, conectado, conEtiqueta = conEtiqueta, onClick = alVoltear)
+}
+
+@Composable
+internal fun CuadroVista(c: Cuadro, sala: Room?, modifier: Modifier) {
     val forma = RoundedCornerShape(16.dp)
     BoxWithConstraints(
         modifier
@@ -750,7 +853,7 @@ private fun CuadroVista(c: Cuadro, sala: Room?, modifier: Modifier) {
         } else {
             // Como la web: el avatar mide un tercio del lado corto del cuadro, entre 44 y 112.
             val lado = if (maxWidth < maxHeight) maxWidth else maxHeight
-            Avatar(c.nombre, (lado.value * 0.34f).toInt().coerceIn(44, 112))
+            Avatar(c.nombre, (lado.value * 0.34f).toInt().coerceIn(44, 112), foto = c.foto)
         }
         Row(
             Modifier
@@ -793,7 +896,7 @@ private fun Video(track: VideoTrack, sala: Room, espejo: Boolean, modifier: Modi
 
 /** Botón en pastilla de la llamada: claro (principal), vidrio o solo borde. Sin verde de marca. */
 @Composable
-private fun Pastilla(
+internal fun Pastilla(
     texto: String,
     relleno: Color,
     tinta: Color,
@@ -816,7 +919,7 @@ private fun Pastilla(
 }
 
 @Composable
-private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
+internal fun coloresCampo() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Texto,
     unfocusedTextColor = Texto,
     focusedBorderColor = Tenue2,
@@ -923,7 +1026,7 @@ internal fun AgregarPersona(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box {
-                            Avatar(c.nombre.orEmpty(), 40)
+                            Avatar(c.nombre.orEmpty(), 40, foto = c.avatarUrl)
                             Box(
                                 Modifier
                                     .align(Alignment.BottomEnd)

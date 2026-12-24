@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** «Rechazar» desde la notificación y «Colgar» desde la llamada en curso, sin abrir la app. */
 class LlamadaAccionReceiver : BroadcastReceiver() {
@@ -23,9 +24,10 @@ class LlamadaAccionReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     RECHAZAR -> repo.rechazar(id)
                     COLGAR -> {
-                        LlamadaEnCurso.terminar(app)
+                        withContext(Dispatchers.Main) { LlamadaEnCurso.terminar(app) }
                         repo.colgar(id)
                     }
+                    COLGAR_CLIENTE -> withContext(Dispatchers.Main) { LlamadaClienteEnCurso.colgar(app) }
                 }
             } catch (e: Exception) {
                 Log.w("LlamadaAccion", "${intent.action} $id: ${e.message}")
@@ -38,5 +40,6 @@ class LlamadaAccionReceiver : BroadcastReceiver() {
     companion object {
         const val RECHAZAR = "mx.nexara.llamada.RECHAZAR"
         const val COLGAR = "mx.nexara.llamada.COLGAR"
+        const val COLGAR_CLIENTE = "mx.nexara.llamada.COLGAR_CLIENTE"
     }
 }

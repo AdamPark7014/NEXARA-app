@@ -625,6 +625,5 @@ final class ReunionesAccionesRulesTests: XCTestCase {
         }
         // Avanzar un acuerdo propio con un toque sí puede esperar la señal.
         XCTAssertFalse(ApiClient.isNeverQueued(path: "reuniones/mis-acuerdos/5"))
-        XCTAssertFalse(ApiClient.isNeverQueued(path: "llamadas/estado"))
     }
 }

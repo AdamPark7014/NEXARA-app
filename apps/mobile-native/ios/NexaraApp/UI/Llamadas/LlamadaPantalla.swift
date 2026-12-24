@@ -7,47 +7,26 @@ import LiveKit
 // vivo, el orbe del asistente cuando la llamada lleva minuta. De pie: encabezado, escenario y botones abajo. Acostado
 // (teléfono horizontal): el escenario a todo lo ancho y los botones en una columna a la derecha.
 
-private enum Tono {
-    static let tinta = Color(rgb: 0x07090C)
-    static let escena = Color(rgb: 0x06090D)
-    static let tarjeta = Color(rgb: 0x10141A)
-    static let cuadro = Color(rgb: 0x121923)
-    static let avatar = Color(rgb: 0x1D2734)
-    static let linea = Color.white.opacity(0.08)
-    static let linea2 = Color.white.opacity(0.15)
-    static let vidrio = Color.white.opacity(0.10)
-    static let texto = Color(rgb: 0xEEF2F7)
-    static let tenue = Color(rgb: 0xA3ACBA)
-    static let tenue2 = Color(rgb: 0x8D97A8)
-    static let habla = Color(rgb: 0x2FAE92)
-    static let hablaTexto = Color(rgb: 0x5FD3B6)
-    static let ocupado = Color(rgb: 0xF2C14E)
-    static let coral = Color(rgb: 0xE0694A)
-    static let accion = Color(rgb: 0x17806A)
-    static let claro = Color(rgb: 0xEEF2F7)
-    static let claroTexto = Color(rgb: 0x07090C)
-}
-
-private extension Color {
-    init(rgb: UInt32) {
-        self.init(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
-    }
-}
-
 /// Se pone una vez en la raíz: muestra la llamada encima de todo.
 struct LlamadasCapa: ViewModifier {
     @ObservedObject private var centro = LlamadasCentro.shared
+    /// La del cliente en su portal. Nunca están las dos: una sesión es del equipo o de un cliente.
+    @ObservedObject private var cliente = LlamadaClienteCentro.shared
 
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $centro.pantalla) { p in
                 LlamadaPantalla(pantalla: p)
             }
+            .fullScreenCover(isPresented: Binding(get: { cliente.sesion != nil }, set: { if !$0 { cliente.colgar() } })) {
+                LlamadaClientePantalla()
+            }
             .task {
                 // Solo capturas del modo demo: deja que la raíz se pinte antes de abrir la llamada de muestra.
                 guard LlamadasCentro.modoDemo != nil else { return }
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 centro.arrancarDemoSiToca()
+                cliente.arrancarDemoSiToca()
             }
     }
 }
@@ -61,7 +40,7 @@ struct LlamadaPantalla: View {
 
     var body: some View {
         ZStack {
-            Fondo()
+            LlamadaFondo()
             switch pantalla {
             case .entrante(let id, let de, let nota, let video):
                 Entrante(id: id, de: de, nota: nota, video: video)
@@ -71,124 +50,6 @@ struct LlamadaPantalla: View {
         }
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled()
-    }
-}
-
-// MARK: - Piezas
-
-/// Tinta con la retícula tenue de la plataforma.
-private struct Fondo: View {
-    var body: some View {
-        Tono.tinta
-            .overlay(
-                Canvas { ctx, size in
-                    var p = Path()
-                    for x in stride(from: 0, through: size.width, by: 64) {
-                        p.move(to: CGPoint(x: x, y: 0))
-                        p.addLine(to: CGPoint(x: x, y: size.height))
-                    }
-                    for y in stride(from: 0, through: size.height, by: 64) {
-                        p.move(to: CGPoint(x: 0, y: y))
-                        p.addLine(to: CGPoint(x: size.width, y: y))
-                    }
-                    ctx.stroke(p, with: .color(.white.opacity(0.022)), lineWidth: 1)
-                }
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-    }
-}
-
-/// Etiqueta en mayúsculas monoespaciadas, como en la web.
-private struct Etiqueta: View {
-    let texto: String
-    var color: Color = Tono.tenue2
-
-    var body: some View {
-        Text(texto.uppercased())
-            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
-            .tracking(1.5)
-            .foregroundStyle(color)
-            .lineLimit(1)
-    }
-}
-
-private struct Avatar: View {
-    let nombre: String
-    let tam: CGFloat
-
-    var body: some View {
-        Text(LlamadaTextos.iniciales(nombre))
-            .font(.system(size: tam * 0.33, weight: .semibold))
-            .foregroundStyle(Color(rgb: 0xE8EDF3))
-            .frame(width: tam, height: tam)
-            .background(Tono.avatar, in: Circle())
-            .overlay(Circle().stroke(Color.white.opacity(0.10), lineWidth: 1))
-            .accessibilityHidden(true)
-    }
-}
-
-/// Tres barritas junto al nombre: verdes y altas cuando esa persona habla.
-private struct Barras: View {
-    let habla: Bool
-    private let alturas: [CGFloat] = [6, 11, 8]
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            ForEach(0..<3, id: \.self) { i in
-                Capsule()
-                    .fill(habla ? Tono.habla : Tono.tenue2)
-                    .frame(width: 3, height: habla ? alturas[i] : 4)
-            }
-        }
-        .frame(height: 12, alignment: .bottom)
-        .animation(.easeOut(duration: 0.15), value: habla)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct Presion: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
-}
-
-/// Un botón de la barra. Encendido = claro con el ícono oscuro (como la web); colgar y contestar llevan su color.
-private struct BotonRedondo: View {
-    let icono: String
-    let etiqueta: String
-    var activo = false
-    var tinte: Color?
-    var tam: CGFloat = 52
-    var ancho: CGFloat?
-    var conEtiqueta = true
-    var habilitado = true
-    let accion: () -> Void
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Button(action: accion) {
-                Image(systemName: icono)
-                    .font(.system(size: tam * 0.36, weight: .semibold))
-                    .foregroundStyle(tinte != nil ? Color.white : (activo ? Tono.claroTexto : Tono.texto))
-                    .frame(width: ancho ?? tam, height: tam)
-                    .background(tinte ?? (activo ? Tono.claro : Tono.vidrio), in: Capsule())
-                    .opacity(habilitado ? 1 : 0.4)
-            }
-            .buttonStyle(Presion())
-            .disabled(!habilitado)
-            .accessibilityLabel(etiqueta)
-            if conEtiqueta {
-                Text(etiqueta)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Tono.tenue)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityHidden(true)
-            }
-        }
     }
 }
 
@@ -239,18 +100,18 @@ private struct Entrante: View {
 
     private var etiqueta: some View {
         HStack(spacing: 8) {
-            Circle().fill(Tono.habla).frame(width: 6, height: 6)
-            Etiqueta(texto: video ? "Videollamada · NEXARA" : "Llamada · NEXARA", color: Tono.tenue)
+            Circle().fill(LlamadaTono.habla).frame(width: 6, height: 6)
+            LlamadaEtiqueta(texto: video ? "Videollamada · NEXARA" : "Llamada · NEXARA", color: LlamadaTono.tenue)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(Tono.tarjeta, in: Capsule())
-        .overlay(Capsule().stroke(Tono.linea))
+        .background(LlamadaTono.tarjeta, in: Capsule())
+        .overlay(Capsule().stroke(LlamadaTono.linea))
     }
 
     private func quien(tam: CGFloat) -> some View {
         VStack(spacing: 0) {
-            Avatar(nombre: de, tam: tam)
+            LlamadaAvatar(nombre: de, tam: tam)
                 .padding(tam * 0.12)
                 .overlay(Circle().stroke(Color.white.opacity(0.10), lineWidth: 1))
                 .padding(tam * 0.1)
@@ -258,7 +119,7 @@ private struct Entrante: View {
             Text(de)
                 .font(.system(size: tam > 90 ? 30 : 24, weight: .semibold))
                 .tracking(-0.6)
-                .foregroundStyle(Tono.texto)
+                .foregroundStyle(LlamadaTono.texto)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
@@ -266,24 +127,24 @@ private struct Entrante: View {
             if let nota, !nota.isEmpty {
                 Text(nota)
                     .font(.subheadline)
-                    .foregroundStyle(Tono.tenue)
+                    .foregroundStyle(LlamadaTono.tenue)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Tono.tarjeta, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Tono.linea))
+                    .background(LlamadaTono.tarjeta, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(LlamadaTono.linea))
                     .padding(.top, 14)
             }
         }
     }
 
     private var rechazar: some View {
-        BotonRedondo(icono: "phone.down.fill", etiqueta: "Rechazar", tinte: Tono.coral, tam: 72) { centro.rechazar(id) }
+        LlamadaBoton(icono: "phone.down.fill", etiqueta: "Rechazar", tinte: LlamadaTono.coral, tam: 72) { centro.rechazar(id) }
     }
 
     private var contestar: some View {
-        BotonRedondo(icono: video ? "video.fill" : "phone.fill", etiqueta: "Contestar", tinte: Tono.accion, tam: 72) {
+        LlamadaBoton(icono: video ? "video.fill" : "phone.fill", etiqueta: "Contestar", tinte: LlamadaTono.accion, tam: 72) {
             centro.contestar(id, video: video)
         }
     }
@@ -301,7 +162,10 @@ private struct EnCurso: View {
     @Environment(\.verticalSizeClass) private var altoClase
     @State private var ahora = Date()
     @State private var elegir: ModoElegir?
-    @State private var minuta = false
+    @State private var detalles = false
+    /// Participante cuya entrada se está contestando.
+    @State private var admitiendo: Int64?
+    @State private var avisoEspera: String?
     private let reloj = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var yoId: Int64 { Int64(SessionStore.shared.currentUser?.id ?? "") ?? 0 }
@@ -317,8 +181,8 @@ private struct EnCurso: View {
                     }
                     .padding(.vertical, 10)
                     .padding(.horizontal, 7)
-                    .background(Tono.tarjeta, in: Capsule())
-                    .overlay(Capsule().stroke(Tono.linea))
+                    .background(LlamadaTono.tarjeta, in: Capsule())
+                    .overlay(Capsule().stroke(LlamadaTono.linea))
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
@@ -333,11 +197,13 @@ private struct EnCurso: View {
         }
         .onReceive(reloj) { ahora = $0 }
         .task {
-            minuta = await LlamadasRepository.shared.minuta()
-            if LlamadasCentro.modoDemo == "agregar" {
-                try? await Task.sleep(nanoseconds: 700_000_000)
-                elegir = .pasar
-            }
+            guard let modo = LlamadasCentro.modoDemo, ["agregar", "detalles"].contains(modo) else { return }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            if modo == "agregar" { elegir = .pasar } else { detalles = true }
+        }
+        .sheet(isPresented: $detalles) {
+            LlamadaDetalles(yoId: yoId, admitiendo: admitiendo, alAdmitir: admitir) { detalles = false }
+                .presentationDetents([.medium, .large])
         }
         .sheet(item: $elegir) { modo in
             if let id = l?.id {
@@ -359,60 +225,76 @@ private struct EnCurso: View {
 
     private var relojTexto: String {
         if centro.conectando { return "Conectando…" }
+        if centro.reconectando { return "Reconectando…" }
         if centro.llamada?.estado == "SONANDO" { return "Sonando…" }
         if let c = centro.contestada { return LlamadaTextos.cronometro(Int(ahora.timeIntervalSince(c))) }
         return "00:00"
     }
 
     private func cabecera(_ l: LlamadaDto?) -> some View {
-        let sub = [l?.ticketFolio, l?.origen == "CLIENTE" ? l?.motivo : nil].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        return VStack(spacing: 4) {
-            Etiqueta(texto: LlamadaTextos.tipo(origen: l?.origen, carril: l?.carril, video: l?.video == true))
+        VStack(spacing: 4) {
+            LlamadaEtiqueta(texto: LlamadaTextos.tipo(origen: l?.origen, carril: l?.carril, video: l?.video == true))
             Text(l.map { LlamadaTextos.titulo($0, yoId: yoId) } ?? "Llamada")
                 .font(.system(size: 22, weight: .semibold))
                 .tracking(-0.5)
-                .foregroundStyle(Tono.texto)
-                .lineLimit(1)
-            if !sub.isEmpty {
-                Text(sub).font(.footnote).foregroundStyle(Tono.tenue).lineLimit(1)
+                .foregroundStyle(LlamadaTono.texto)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+            if let asunto = l.flatMap(LlamadaTextos.asunto) {
+                Text(asunto).font(.footnote).foregroundStyle(LlamadaTono.tenue).multilineTextAlignment(.center).lineLimit(2)
             }
+            if conMinuta { LlamadaChipMinuta(grabando: centro.grabando).padding(.top, 6) }
         }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 48)
+        .overlay(alignment: .topTrailing) { if l != nil { botonDetalles } }
         .padding(.top, 6)
-        .padding(.horizontal, 8)
     }
 
-    /// La barra del escenario: reloj, cuántos están y si NEXARA toma la minuta.
+    private var conMinuta: Bool { centro.minuta && centro.llamada?.estado == "EN_CURSO" }
+
+    private var botonDetalles: some View {
+        LlamadaBoton(icono: "info", etiqueta: "Detalles de la llamada", tam: 44, conEtiqueta: false) { detalles = true }
+            .accessibilityIdentifier("llamada-detalles")
+    }
+
+    /// Quien llegó con el enlace de invitados espera aquí a que alguien de dentro lo deje pasar.
+    private func admitir(_ p: LlamadaParticipanteDto, _ pasa: Bool) {
+        guard let id = centro.llamadaId, let quien = p.id, admitiendo == nil else { return }
+        admitiendo = quien
+        avisoEspera = nil
+        Task {
+            do { centro.actualizar(try await LlamadasRepository.shared.admitir(id, participanteId: quien, pasa: pasa)) } catch {
+                avisoEspera = LlamadaTextos.error(error)
+            }
+            admitiendo = nil
+        }
+    }
+
+    /// La barra del escenario: reloj y cuántos están. Acostado, sin encabezado, también la minuta y los detalles.
     private func barra(_ l: LlamadaDto?, acostado: Bool) -> some View {
         HStack(spacing: 8) {
             if l?.estado == "EN_CURSO" {
-                Circle().fill(Tono.coral).frame(width: 6, height: 6)
+                Circle().fill(LlamadaTono.coral).frame(width: 6, height: 6)
             }
             Text(relojTexto)
                 .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                .foregroundStyle(Tono.tenue)
+                .foregroundStyle(LlamadaTono.tenue)
                 .monospacedDigit()
             if acostado, let l {
                 Text(LlamadaTextos.titulo(l, yoId: yoId))
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Tono.texto)
+                    .foregroundStyle(LlamadaTono.texto)
                     .lineLimit(1)
             }
             Text(centro.aviso ?? LlamadaTextos.cuantosEnLlamada(dentro))
                 .font(.system(size: 13))
-                .foregroundStyle(centro.aviso != nil ? Tono.coral : Tono.tenue)
+                .foregroundStyle(centro.aviso != nil ? LlamadaTono.coral : LlamadaTono.tenue)
                 .lineLimit(1)
             Spacer(minLength: 6)
-            if minuta, l?.estado == "EN_CURSO" {
-                HStack(spacing: 6) {
-                    PresenciaAsistente(estado: .reposo, talla: 20)
-                    Text("Con minuta").font(.system(size: 12.5)).foregroundStyle(Tono.texto)
-                }
-                .padding(.leading, 3)
-                .padding(.trailing, 10)
-                .padding(.vertical, 3)
-                .background(Tono.vidrio, in: Capsule())
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Esta llamada se graba para su minuta")
+            if acostado {
+                if conMinuta { LlamadaChipMinuta(grabando: centro.grabando) }
+                if l != nil { botonDetalles }
             }
         }
         .padding(.horizontal, 4)
@@ -424,13 +306,19 @@ private struct EnCurso: View {
             if let nota = l?.yo?.nota, !nota.isEmpty {
                 Text("Te la presentan: \(nota)")
                     .font(.footnote)
-                    .foregroundStyle(Tono.texto)
+                    .foregroundStyle(LlamadaTono.texto)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(Tono.vidrio.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(LlamadaTono.vidrio.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            Mosaico(cuadros: centro.cuadros, acostado: acostado)
+            if let p = LlamadaMinuta.esperando(l).first {
+                LlamadaEspera(p: p, ocupado: admitiendo != nil) { admitir(p, $0) }.frame(maxWidth: 560)
+            }
+            if let avisoEspera {
+                Text(avisoEspera).font(.footnote).foregroundStyle(LlamadaTono.coral)
+            }
+            LlamadaMosaico(cuadros: centro.cuadros, acostado: acostado)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !acostado {
                 // Con seis botones (cámara prendida) se achican para caber en un iPhone chico sin encimarse.
@@ -445,8 +333,8 @@ private struct EnCurso: View {
             }
         }
         .padding(10)
-        .background(Tono.escena, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Tono.linea2))
+        .background(LlamadaTono.escena, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(LlamadaTono.linea2))
     }
 
     private struct Boton: Identifiable {
@@ -473,80 +361,15 @@ private struct EnCurso: View {
         if l?.origen != "REUNION" {
             b.append(Boton(id: "pasar", icono: "arrow.right.to.line", etiqueta: "Pasar", habilitado: centro.conectado) { elegir = .pasar })
         }
-        b.append(Boton(id: "colgar", icono: "phone.down.fill", etiqueta: "Colgar", tinte: Tono.coral) { centro.colgar() })
+        b.append(Boton(id: "colgar", icono: "phone.down.fill", etiqueta: "Colgar", tinte: LlamadaTono.coral) { centro.colgar() })
         return b
     }
 
     private func boton(_ b: Boton, conEtiqueta: Bool, tam: CGFloat, colgarAncho: CGFloat?) -> some View {
-        BotonRedondo(
+        LlamadaBoton(
             icono: b.icono, etiqueta: b.etiqueta, activo: b.activo, tinte: b.tinte, tam: tam,
             ancho: b.id == "colgar" ? colgarAncho : nil, conEtiqueta: conEtiqueta, habilitado: b.habilitado, accion: b.accion
         )
-    }
-}
-
-/// Los cuadros llenan el escenario: de pie, dos personas una sobre otra y luego de dos en dos; acostado, en una fila.
-/// Una fila con menos cuadros queda centrada con el mismo ancho (`LlamadaTextos.filasMosaico`).
-private struct Mosaico: View {
-    let cuadros: [CuadroLlamada]
-    let acostado: Bool
-
-    var body: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width, alto = geo.size.height
-            let filas = LlamadaTextos.filasMosaico(cuadros.count, acostado: acostado || ancho > alto * 1.25)
-            let columnas = CGFloat(filas.max() ?? 1)
-            let hueco: CGFloat = 8
-            let w = max(0, (ancho - hueco * (columnas - 1)) / columnas)
-            let h = max(0, (alto - hueco * CGFloat(max(filas.count - 1, 0))) / CGFloat(max(filas.count, 1)))
-            VStack(spacing: hueco) {
-                ForEach(Array(filas.enumerated()), id: \.offset) { i, enFila in
-                    let inicio = filas.prefix(i).reduce(0, +)
-                    HStack(spacing: hueco) {
-                        ForEach(cuadros[inicio..<min(inicio + enFila, cuadros.count)]) { c in
-                            Cuadro(c: c).frame(width: w, height: h)
-                        }
-                    }
-                }
-            }
-            .frame(width: ancho, height: alto)
-        }
-    }
-}
-
-private struct Cuadro: View {
-    let c: CuadroLlamada
-
-    var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .bottomLeading) {
-                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tono.cuadro)
-                if let track = c.video {
-                    SwiftUIVideoView(track, layoutMode: .fill, mirrorMode: c.local ? .mirror : .off)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                } else {
-                    Avatar(nombre: c.nombre, tam: min(112, max(44, min(g.size.width, g.size.height) * 0.34)))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                HStack(spacing: 7) {
-                    Barras(habla: c.hablando)
-                    Text(c.local ? "Tú" : c.nombre)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Tono.texto)
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(Color(rgb: 0x04070B).opacity(0.72), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .padding(8)
-            }
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(c.hablando ? Tono.habla : Color.white.opacity(0.10), lineWidth: c.hablando ? 2 : 1)
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(c.hablando ? "\(c.local ? "Tú" : c.nombre), hablando" : (c.local ? "Tú" : c.nombre))
     }
 }
 
@@ -579,29 +402,29 @@ private struct ElegirPersona: View {
             let clientesVisibles = conClientes ? LlamadaTextos.filtrarClientes(clientes, buscar: buscar) : []
             List {
                 if colegas == nil {
-                    Text("Cargando…").foregroundStyle(Tono.tenue).listRowBackground(Tono.tarjeta)
+                    Text("Cargando…").foregroundStyle(LlamadaTono.tenue).listRowBackground(LlamadaTono.tarjeta)
                 } else if grupos.isEmpty && clientesVisibles.isEmpty {
                     Text(buscar.isEmpty ? "Todo el equipo ya está en la llamada." : "Nadie con ese nombre.")
-                        .foregroundStyle(Tono.tenue)
-                        .listRowBackground(Tono.tarjeta)
+                        .foregroundStyle(LlamadaTono.tenue)
+                        .listRowBackground(LlamadaTono.tarjeta)
                 }
                 ForEach(grupos) { g in
                     Section {
                         ForEach(g.gente) { c in fila(c) }
                     } header: {
-                        Etiqueta(texto: g.titulo)
+                        LlamadaEtiqueta(texto: g.titulo)
                     }
                 }
                 if !clientesVisibles.isEmpty {
                     Section {
                         ForEach(clientesVisibles) { c in filaCliente(c) }
                     } header: {
-                        Etiqueta(texto: "Clientes · cuenta principal")
+                        LlamadaEtiqueta(texto: "Clientes · cuenta principal")
                     }
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Tono.tinta)
+            .background(LlamadaTono.tinta)
             .searchable(text: $buscar, placement: .navigationBarDrawer(displayMode: .always), prompt: conClientes ? "Buscar persona, área o cliente" : "Buscar persona o área")
             .navigationTitle(modo == .sumar ? "Agregar a la llamada" : "Pasar llamada a…")
             .navigationBarTitleDisplayMode(.inline)
@@ -616,7 +439,7 @@ private struct ElegirPersona: View {
             }
         }
         .preferredColorScheme(.dark)
-        .tint(Tono.texto)
+        .tint(LlamadaTono.texto)
     }
 
     private func fila(_ c: LlamadaColegaDto) -> some View {
@@ -626,36 +449,36 @@ private struct ElegirPersona: View {
             cliente = nil
         } label: {
             HStack(spacing: 12) {
-                Avatar(nombre: c.nombre ?? "", tam: 40)
+                LlamadaAvatar(nombre: c.nombre ?? "", tam: 40, foto: c.avatarUrl)
                     .overlay(alignment: .bottomTrailing) {
                         if let ocupado = c.enLlamada {
                             Circle()
-                                .fill(ocupado ? Tono.ocupado : Tono.habla)
+                                .fill(ocupado ? LlamadaTono.ocupado : LlamadaTono.habla)
                                 .frame(width: 11, height: 11)
-                                .overlay(Circle().stroke(Tono.tarjeta, lineWidth: 2))
+                                .overlay(Circle().stroke(LlamadaTono.tarjeta, lineWidth: 2))
                         }
                     }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(Tono.texto).lineLimit(1)
+                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
                     let detalle = LlamadaTextos.detalleColega(c)
                     if !detalle.isEmpty {
-                        Text(detalle).font(.system(size: 12.5)).foregroundStyle(Tono.tenue).lineLimit(1)
+                        Text(detalle).font(.system(size: 12.5)).foregroundStyle(LlamadaTono.tenue).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)
                 if esEl {
                     Text("Elegido")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Tono.hablaTexto)
+                        .foregroundStyle(LlamadaTono.hablaTexto)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
-                        .background(Tono.habla.opacity(0.16), in: Capsule())
+                        .background(LlamadaTono.habla.opacity(0.16), in: Capsule())
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowBackground(esEl ? Tono.habla.opacity(0.10) : Tono.tarjeta)
+        .listRowBackground(esEl ? LlamadaTono.habla.opacity(0.10) : LlamadaTono.tarjeta)
         .accessibilityIdentifier("colega-fila")
         .accessibilityAddTraits(esEl ? .isSelected : [])
     }
@@ -668,26 +491,26 @@ private struct ElegirPersona: View {
             invitado = nil
         } label: {
             HStack(spacing: 12) {
-                Avatar(nombre: c.nombre ?? "", tam: 40)
+                LlamadaAvatar(nombre: c.nombre ?? "", tam: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(Tono.texto).lineLimit(1)
+                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(LlamadaTono.texto).lineLimit(1)
                     Text([c.contacto, LlamadaTextos.comoLlegaInvitacion(c)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.system(size: 12.5)).foregroundStyle(Tono.tenue).lineLimit(2)
+                        .font(.system(size: 12.5)).foregroundStyle(LlamadaTono.tenue).lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 if esEl {
                     Text("Elegido")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Tono.hablaTexto)
+                        .foregroundStyle(LlamadaTono.hablaTexto)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
-                        .background(Tono.habla.opacity(0.16), in: Capsule())
+                        .background(LlamadaTono.habla.opacity(0.16), in: Capsule())
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowBackground(esEl ? Tono.habla.opacity(0.10) : Tono.tarjeta)
+        .listRowBackground(esEl ? LlamadaTono.habla.opacity(0.10) : LlamadaTono.tarjeta)
         .accessibilityIdentifier("cliente-fila")
         .accessibilityAddTraits(esEl ? .isSelected : [])
     }
@@ -695,13 +518,13 @@ private struct ElegirPersona: View {
     private var panel: some View {
         VStack(spacing: 10) {
             if let aviso {
-                Text(aviso).font(.footnote).foregroundStyle(Tono.coral).frame(maxWidth: .infinity, alignment: .leading)
+                Text(aviso).font(.footnote).foregroundStyle(LlamadaTono.coral).frame(maxWidth: .infinity, alignment: .leading)
             }
             if let cliente {
                 if let invitado {
                     Text("\(invitado) Entra en cuanto lo abra, sin sala de espera desde su portal.")
                         .font(.footnote)
-                        .foregroundStyle(Tono.tenue)
+                        .foregroundStyle(LlamadaTono.tenue)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     principal("Listo", habilitado: true) { cerrar() }
                 } else {
@@ -709,22 +532,22 @@ private struct ElegirPersona: View {
                 }
             } else if modo == .pasar {
                 TextField("Nota para quien recibe (opcional)", text: $nota)
-                    .foregroundStyle(Tono.texto)
+                    .foregroundStyle(LlamadaTono.texto)
                     .padding(.horizontal, 14)
                     .frame(height: 46)
-                    .background(Tono.tarjeta, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Tono.linea2))
+                    .background(LlamadaTono.tarjeta, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(LlamadaTono.linea2))
                 HStack(spacing: 8) {
                     principal("Presentar primero") { pasar(directo: false) }
                     Button { pasar(directo: true) } label: {
                         Text("Pasar directo")
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Tono.texto)
+                            .foregroundStyle(LlamadaTono.texto)
                             .frame(maxWidth: .infinity, minHeight: 48)
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Tono.linea2))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(LlamadaTono.linea2))
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(Presion())
+                    .buttonStyle(LlamadaPresion())
                     .disabled(elegido == nil || enviando)
                     .opacity(elegido == nil ? 0.5 : 1)
                 }
@@ -732,15 +555,15 @@ private struct ElegirPersona: View {
                      ? "Elige a quién. «Presentar primero» te deja hablar con esa persona antes de soltar la llamada; «Pasar directo» la manda de una vez."
                      : "«Presentar primero»: a \(pila) le suena con el resumen y tú sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.")
                     .font(.footnote)
-                    .foregroundStyle(Tono.tenue)
+                    .foregroundStyle(LlamadaTono.tenue)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 principal(elegido == nil ? "Elige a quién agregar" : "Llamar a \(pila) ahora") { sumar() }
             }
         }
         .padding(16)
-        .background(Tono.tinta.opacity(0.97))
-        .overlay(alignment: .top) { Rectangle().fill(Tono.linea).frame(height: 1) }
+        .background(LlamadaTono.tinta.opacity(0.97))
+        .overlay(alignment: .top) { Rectangle().fill(LlamadaTono.linea).frame(height: 1) }
     }
 
     private func principal(_ texto: String, habilitado: Bool? = nil, accion: @escaping () -> Void) -> some View {
@@ -748,11 +571,11 @@ private struct ElegirPersona: View {
         return Button(action: accion) {
             Text(texto)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Tono.claroTexto)
+                .foregroundStyle(LlamadaTono.claroTexto)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Tono.claro.opacity(activo ? 1 : 0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(LlamadaTono.claro.opacity(activo ? 1 : 0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(Presion())
+        .buttonStyle(LlamadaPresion())
         .disabled(!activo)
     }
 
