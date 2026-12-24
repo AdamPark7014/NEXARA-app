@@ -286,9 +286,29 @@ struct VehiculosView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        // Dar de alta una unidad es de quien lleva el inventario y no la acción de la pantalla: un «+» en la barra (con la
-        // lista vacía, el aviso ya lo ofrece) y no un botón de contorno al pie.
-        .nxAddButton("Dar de alta unidad", visible: daDeAltaUnidades && !vacio) { dandoDeAlta = true }
+        // El «+» de la barra: pedir vehículo y, para quien lleva el inventario, dar de alta una unidad (con la lista vacía,
+        // el aviso ya lo ofrece).
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                let puedePedir = !datos.flotilla.isEmpty
+                let puedeAlta = daDeAltaUnidades && !vacio
+                if puedePedir && puedeAlta {
+                    Menu {
+                        Button("Pedir vehículo") { pidiendo = PedirVehiculo(vehiculoId: nil) }
+                        Button("Dar de alta unidad") { dandoDeAlta = true }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Agregar")
+                } else if puedePedir {
+                    Button { pidiendo = PedirVehiculo(vehiculoId: nil) } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Pedir vehículo")
+                } else if puedeAlta {
+                    Button { dandoDeAlta = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Dar de alta unidad")
+                }
+            }
+        }
         .refreshable {
             await cargar()
             await cargarInterruptor(forzar: true)
@@ -341,18 +361,15 @@ struct VehiculosView: View {
 
     @ViewBuilder
     private var pedir: some View {
-        if !datos.flotilla.isEmpty {
-            if datos.activa == nil && disponibles.isEmpty {
-                NxEmptyState(
-                    title: "No traes vehículo",
-                    subtitle: "Hoy no hay ninguno libre. Aparta uno con fecha y te avisamos cuando lo autoricen.",
-                    systemImage: "car",
-                    actionLabel: "Pedir vehículo",
-                    onAction: { pidiendo = PedirVehiculo(vehiculoId: nil) }
-                )
-            } else {
-                NxSecondaryButton("Pedir vehículo", fullWidth: true) { pidiendo = PedirVehiculo(vehiculoId: nil) }
-            }
+        // Con algo que ver, «Pedir vehículo» es el «+» de la barra, como en Android.
+        if !datos.flotilla.isEmpty, datos.activa == nil, disponibles.isEmpty {
+            NxEmptyState(
+                title: "No traes vehículo",
+                subtitle: "Hoy no hay ninguno libre. Aparta uno con fecha y te avisamos cuando lo autoricen.",
+                systemImage: "car",
+                actionLabel: "Pedir vehículo",
+                onAction: { pidiendo = PedirVehiculo(vehiculoId: nil) }
+            )
         }
     }
 
@@ -854,29 +871,35 @@ private struct SolicitudVehiculoRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FilaDeVehiculo(
-                titulo: titulo,
-                // Por qué se rechazó o se canceló, con sus palabras.
-                detalles: [periodo, solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 },
-                chipTexto: estado.texto,
-                chipTono: estado.tono
-            )
-            .accessibilityElement(children: .combine)
-            if let onCancelar {
-                HStack(spacing: 8) {
-                    Button("Cancelar solicitud", action: onCancelar)
-                        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
-                        .accessibilityIdentifier("vehiculo-cancelar-\(solicitud.id)")
-                    Spacer(minLength: 0)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(titulo)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                    Text(periodo)
+                        .font(.system(size: 13))
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                    // El estado con su color y, si se rechazó o se canceló, por qué con sus palabras.
+                    Text([estado.texto, solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 }.joined(separator: " · "))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(estado.tono.fg)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                if let onCancelar {
+                    NxBotonDeFila(titulo: "Cancelar", accion: onCancelar)
+                        .accessibilityLabel("Cancelar solicitud")
+                        .accessibilityIdentifier("vehiculo-cancelar-\(solicitud.id)")
+                } else if let onSoltar {
+                    NxBotonDeFila(titulo: "Ya no lo ocupo", accion: onSoltar)
+                }
             }
-            if let onSoltar {
-                NxTextButton("Ya no lo ocupo", action: onSoltar)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.horizontal, 4)
-            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: 56)
             if let onCorregido, solicitud.id > 0, !solicitud.cancelada {
                 CorregirBoton(
                     modulo: .vehiculo,

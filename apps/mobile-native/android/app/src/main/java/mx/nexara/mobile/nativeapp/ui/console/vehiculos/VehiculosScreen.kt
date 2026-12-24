@@ -1,5 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.IconButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.texto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DirectionsCar
@@ -56,7 +63,6 @@ import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
@@ -71,7 +77,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
@@ -306,6 +311,31 @@ fun VehiculosScreen(
     val disponiblesVistos = remember(state.disponibles, consulta) { VehiculosBuscarRules.buscar(state.disponibles, consulta) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
+        // El «+» de la barra: pedir vehículo y, para quien lleva el inventario, dar de alta una unidad.
+        val puedePedir = state.flotilla.isNotEmpty()
+        val puedeAlta = daDeAlta && !state.vacio
+        if (puedePedir || puedeAlta) NxCabeceraAcciones {
+            var menu by remember { mutableStateOf(false) }
+            IconButton(
+                onClick = {
+                    when {
+                        puedePedir && puedeAlta -> menu = true
+                        puedePedir -> pidiendo = PedirVehiculo(null)
+                        else -> dandoDeAlta = true
+                    }
+                },
+            ) {
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = if (puedePedir && puedeAlta) "Agregar" else if (puedePedir) "Pedir vehículo" else "Dar de alta unidad",
+                    tint = NxTheme.colors.brandText,
+                )
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text("Pedir vehículo") }, onClick = { menu = false; pidiendo = PedirVehiculo(null) })
+                DropdownMenuItem(text = { Text("Dar de alta unidad") }, onClick = { menu = false; dandoDeAlta = true })
+            }
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -328,32 +358,33 @@ fun VehiculosScreen(
                 item(key = "activa") { tarjeta(activa) }
             }
             prestamos?.let { item(key = "prestamos") { it() } }
-            if (state.flotilla.isNotEmpty()) {
+            // Con algo que ver, «Pedir vehículo» es el «+» de la barra.
+            if (state.flotilla.isNotEmpty() && state.activa == null && state.disponibles.isEmpty()) {
                 item(key = "pedir") {
-                    val pedir = { pidiendo = PedirVehiculo(null) }
-                    if (state.activa == null && state.disponibles.isEmpty()) {
-                        NxEmptyState(
+                    NxEmptyState(
                             title = "No traes vehículo",
                             subtitle = "Hoy no hay ninguno libre. Aparta uno con fecha y te avisamos cuando lo autoricen.",
                             actionLabel = "Pedir vehículo",
-                            onAction = pedir,
+                            onAction = { pidiendo = PedirVehiculo(null) },
                             icon = IconosModulo.Vehiculos,
                         )
-                    } else {
-                        MoreBotonContorno(onClick = pedir, modifier = Modifier.fillMaxWidth()) { Text("Pedir vehículo") }
-                    }
                 }
             }
             if (pendientes.isNotEmpty()) {
                 item(key = "lo-que-pediste") { NxSectionHeader(title = "Lo que pediste") }
-                items(pendientes, key = { "p-${it.id}" }) { s ->
-                    SolicitudRow(
-                        s,
-                        onCancelar = { aCancelar = it },
-                        onSoltar = { soltando = (it.id ?: 0L) to SolicitudVehiculoRules.resumen(it) },
-                        // La que está en uso ya trae su botón arriba.
-                        onCorregido = if (state.activa?.esInventario == false && state.activa?.id == s.id) null else ({ vm.load(refresh = true) }),
-                    )
+                item(key = "pendientes") {
+                    NxGrupo {
+                        pendientes.forEachIndexed { i, s ->
+                            SolicitudRow(
+                                s,
+                                onCancelar = { aCancelar = it },
+                                onSoltar = { soltando = (it.id ?: 0L) to SolicitudVehiculoRules.resumen(it) },
+                                // La que está en uso ya trae su botón arriba.
+                                onCorregido = if (state.activa?.esInventario == false && state.activa?.id == s.id) null else ({ vm.load(refresh = true) }),
+                                separador = i < pendientes.lastIndex,
+                            )
+                        }
+                    }
                 }
             }
             if (state.disponibles.isNotEmpty()) {
@@ -424,7 +455,10 @@ fun VehiculosScreen(
                         },
                     )
                 }
-                items(if (todas) anteriores else anteriores.take(ANTERIORES_A_LA_VISTA), key = { "a-${it.id}" }) { s -> SolicitudRow(s) }
+                item(key = "anteriores-lista") {
+                    val vistas = if (todas) anteriores else anteriores.take(ANTERIORES_A_LA_VISTA)
+                    NxGrupo { vistas.forEachIndexed { i, s -> SolicitudRow(s, separador = i < vistas.lastIndex) } }
+                }
             }
             if (!state.loading && state.error == null && state.vacio) {
                 item {
@@ -435,15 +469,6 @@ fun VehiculosScreen(
                         onAction = { dandoDeAlta = true }.takeIf { daDeAlta },
                         icon = IconosModulo.Vehiculos,
                     )
-                }
-            }
-            // Con la lista vacía el botón ya viene en el mensaje de arriba.
-            if (daDeAlta && !state.vacio) {
-                item(key = "dar-de-alta") {
-                    MoreBotonContorno(
-                        onClick = { dandoDeAlta = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Dar de alta unidad") }
                 }
             }
             item { Spacer(Modifier.height(16.dp)) }
@@ -777,35 +802,48 @@ internal fun SolicitudRow(
     onCancelar: ((SolicitudResumenDto) -> Unit)? = null,
     onSoltar: ((SolicitudResumenDto) -> Unit)? = null,
     onCorregido: (() -> Unit)? = null,
+    separador: Boolean = true,
 ) {
     val estado = PrestamosRules.estadoDeSolicitud(solicitud)
     val estatus = solicitud.estatusAprobacion.orEmpty()
     val cancelada = SolicitudVehiculoRules.estaCancelada(solicitud)
+    val cancela = onCancelar?.takeIf { PrestamosRules.puedeCancelar(solicitud) }
+    val suelta = onSoltar?.takeIf { PrestamosRules.seSuelta(solicitud) }
     Column {
-        NxListRow(
-            title = listOfNotNull(
+        NxFila(
+            principal = listOfNotNull(
                 solicitud.nombreVehiculo?.takeIf { it.isNotBlank() },
                 solicitud.placasVehiculo?.takeIf { it.isNotBlank() },
             ).joinToString(" · ").ifBlank { "Solicitud" },
-            subtitle = PrestamosRules.periodo(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora())
+            secundario = PrestamosRules.periodo(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora())
                 .replaceFirstChar { it.uppercase() },
-            // Por qué se rechazó o se canceló, con sus palabras.
-            meta = solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" },
-            chipText = estado.texto,
-            chipTone = estado.tono,
+            maxLineasPrincipal = 1,
+            separador = separador,
+            extra = {
+                Text(
+                    // Por qué se rechazó o se canceló, con sus palabras.
+                    listOfNotNull(estado.texto, solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = estado.tono.texto(),
+                )
+            },
+            // Lo mío sin revisar se retira desde aquí, sin pasar por la computadora ni por quien la iba a autorizar.
+            fin = when {
+                cancela != null -> {
+                    {
+                        NxBotonDeFila(
+                            titulo = "Cancelar",
+                            onClick = { cancela(solicitud) },
+                            modifier = Modifier.semantics { contentDescription = SolicitudPropiaRules.ETIQUETA_CANCELAR },
+                        )
+                    }
+                }
+                suelta != null -> {
+                    { NxBotonDeFila(titulo = "Ya no lo ocupo", onClick = { suelta(solicitud) }) }
+                }
+                else -> null
+            },
         )
-        // Lo mío sin revisar se retira desde aquí, sin pasar por la computadora ni por quien la iba a autorizar.
-        if (onCancelar != null && PrestamosRules.puedeCancelar(solicitud)) {
-            NxTextButton(
-                text = SolicitudPropiaRules.ETIQUETA_CANCELAR,
-                onClick = { onCancelar(solicitud) },
-                modifier = Modifier.align(Alignment.End),
-                contentColor = NxColors.DangerText,
-            )
-        }
-        if (onSoltar != null && PrestamosRules.seSuelta(solicitud)) {
-            NxTextButton(text = "Ya no lo ocupo", onClick = { onSoltar(solicitud) }, modifier = Modifier.align(Alignment.End))
-        }
         val id = solicitud.id?.takeIf { it > 0 }
         if (onCorregido != null && id != null && !cancelada) {
             CorregirBoton(

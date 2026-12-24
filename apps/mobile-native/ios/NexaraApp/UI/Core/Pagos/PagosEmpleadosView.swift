@@ -344,10 +344,9 @@ private struct FilaDePago: View {
             .accessibilityAction { if seCorrige { onCorregir() } }
 
             if PagosRules.puedeMarcarPagado(pago) {
-                // Acción de fila con forma de botón (contorno, radio 12, 44 de alto), nunca texto suelto.
-                Button(marcando ? "Marcando…" : "Marcar pagado", action: onMarcarPagado)
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
-                    .disabled(marcando || bloqueado)
+                // Acción de fila: la píldora suave de la derecha, como en Android.
+                NxBotonDeFila(titulo: marcando ? "Marcando…" : "Marcar pagado", habilitado: !(marcando || bloqueado), accion: onMarcarPagado)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                     .accessibilityLabel("Marcar pagado: \(empleado), \(monto)")
             }
         }
