@@ -1,5 +1,5 @@
-no encontré «Toca para abrir el mapa»
-    155 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+mapa-equipo-recorrido: ['Reintentar']
+    157 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
      25 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
       9 direccion	VACIO	GET	/api/chat/asistente/estado
       5 direccion	VACIO	GET	/api/attendance/estado-jornada
