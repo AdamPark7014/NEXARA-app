@@ -78,6 +78,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
@@ -299,6 +301,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
     val detalle by vm.detalle.collectAsState()
     val recibos by vm.recibos.collectAsState()
     val avisoRecibo by vm.avisoRecibo.collectAsState()
+    var prenomina by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.cargar() }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
@@ -382,12 +385,31 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                             }
                         }
                     }
+                    // Una vez por semana y de golpe: va al final, después de lo que se paga a diario.
+                    item(key = "prenomina") {
+                        NxGrupo {
+                            NxFila(
+                                principal = "Prenómina",
+                                secundario = "Crea los pagos en borrador de todo el equipo",
+                                onClick = { prenomina = true },
+                                separador = false,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 
     detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) }
+    if (prenomina) {
+        PrenominaHoja(
+            desdeInicial = lunes.toString(),
+            hastaInicial = minOf(lunes.plusDays(6), HorariosRules.hoy()).toString(),
+            onCreados = vm::cargar,
+            onCerrar = { prenomina = false },
+        )
+    }
 }
 
 @Composable

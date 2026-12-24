@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.data.api
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -29,7 +30,35 @@ interface PagoSemanalApi {
         @Part("fecha") fecha: RequestBody,
         @Part comprobante: MultipartBody.Part?,
     ): PagoRegistradoDto
+
+    /** Horas, extras aprobadas y monto sugerido de cada quien. No guarda nada. */
+    @GET("employee-payments/preview-period")
+    suspend fun prenomina(@Query("from") desde: String, @Query("to") hasta: String): PrenominaDto
+
+    /** Un pago en borrador por persona; a quien ya tiene uno en esas fechas lo salta y dice por qué. */
+    @POST("employee-payments/prenomina/batch")
+    suspend fun crearBorradores(@Body cuerpo: CrearBorradoresRequest): BorradoresCreadosDto
 }
+
+/** [suggestedAmount]: `null` = no tiene sueldo semanal registrado. [openDays]: días con entrada y sin salida. */
+data class PrenominaFilaDto(
+    val userId: Long? = null,
+    val nombre: String? = null,
+    val totalMinutes: Int? = null,
+    val daysWithAttendance: Int? = null,
+    val approvedOvertimeMinutes: Int? = null,
+    val openDays: List<String>? = null,
+    val sueldoSemanal: Double? = null,
+    val suggestedAmount: Double? = null,
+)
+
+data class PrenominaDto(val from: String? = null, val to: String? = null, val rows: List<PrenominaFilaDto>? = null)
+
+data class CrearBorradoresRequest(val from: String, val to: String, val userIds: List<Long>)
+
+data class BorradorSaltadoDto(val userId: Long? = null, val reason: String? = null)
+
+data class BorradoresCreadosDto(val created: Int? = null, val skipped: List<BorradorSaltadoDto>? = null)
 
 data class SaldoPagoDto(
     val sugerido: Double? = null,

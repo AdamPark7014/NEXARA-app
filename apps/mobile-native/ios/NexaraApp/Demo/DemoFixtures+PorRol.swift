@@ -694,6 +694,8 @@ extension DemoStore {
         if parts.count >= 3, parts[1] == "control-semanal" {
             return porRolPagoSemanal(method: method, subruta: parts[2], query: query, body: body)
         }
+        if parts.count >= 2, parts[1] == "preview-period" { return (200, porRolPrenomina(query)) }
+        if method == "POST", parts.count >= 3, parts[1] == "prenomina" { return (201, porRolCrearBorradores(body)) }
         if method == "GET", parts.count == 1 { return (200, estado.pagos) }
         if method == "POST", parts.count == 1 { return porRolRegistrarPago(porRolCampos(body)) }
         if method == "PATCH", parts.count >= 3, parts[2] == "pagado", let id = Int(parts[1]) {
@@ -725,6 +727,30 @@ extension DemoStore {
             return (200, estado.pagos[indice])
         }
         return (200, method == "GET" ? [DemoJSON]() as Any : DemoJSON() as Any)
+    }
+
+    /// Lo sugerido sale de la misma semana de muestra que el control semanal.
+    private func porRolPrenomina(_ query: [String: String]) -> DemoJSON {
+        let filas = porRolFilasSemana(lunes: porRolLunesTexto(porRolSemanaBase())).enumerated().map { entrada -> DemoJSON in
+            let fila = entrada.element
+            return dj([
+                "userId": fila.userId,
+                "nombre": DemoData.person(fila.userId).nombre,
+                "totalMinutes": 2400,
+                "daysWithAttendance": 5,
+                "approvedOvertimeMinutes": fila.ajuste > 0 ? 120 : 0,
+                "openDays": entrada.offset == 1 ? [query["from"] ?? ""] : [String](),
+                "sueldoSemanal": Double(fila.sugerido) / 100,
+                "suggestedAmount": Double(fila.final) / 100,
+            ])
+        }
+        return dj(["from": query["from"] ?? "", "to": query["to"] ?? "", "count": filas.count, "rows": filas])
+    }
+
+    private func porRolCrearBorradores(_ body: Data?) -> DemoJSON {
+        let json = body.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? DemoJSON } ?? [:]
+        let personas = (json["userIds"] as? [Int]) ?? []
+        return dj(["created": personas.count, "skipped": [DemoJSON]()])
     }
 
     private func porRolRegistrarPago(_ campos: [String: String]) -> DemoRespuesta {

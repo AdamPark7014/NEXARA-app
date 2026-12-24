@@ -5,6 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.BorradoresCreadosDto
+import mx.nexara.mobile.nativeapp.data.api.CrearBorradoresRequest
+import mx.nexara.mobile.nativeapp.data.api.PrenominaFilaDto
 import mx.nexara.mobile.nativeapp.data.api.PagoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.PagoSemanaDto
 import mx.nexara.mobile.nativeapp.data.api.PagoSemanalApi
@@ -38,4 +41,10 @@ class PagoSemanalRepository(context: Context) {
                 comprobante = comprobante?.parte("comprobante"),
             )
         }
+
+    suspend fun prenomina(desde: String, hasta: String): List<PrenominaFilaDto> =
+        withContext(Dispatchers.IO) { api.prenomina(desde, hasta).rows.orEmpty() }
+
+    suspend fun crearBorradores(desde: String, hasta: String, personas: List<Long>): BorradoresCreadosDto =
+        withContext(Dispatchers.IO) { api.crearBorradores(CrearBorradoresRequest(desde, hasta, personas)) }
 }

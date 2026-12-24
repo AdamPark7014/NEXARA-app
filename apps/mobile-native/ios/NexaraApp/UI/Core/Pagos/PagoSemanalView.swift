@@ -68,6 +68,7 @@ struct PagoSemanalView: View {
     @State private var datos: PagoSemana?
     @State private var error: String?
     @State private var abierta: PagoFila?
+    @State private var prenomina = false
     @State private var consulta = ""
     /// Los recibos de nómina de la semana (dirección y contabilidad). `nil` = sin permiso, sin señal o aún no llegan: la
     /// lista se pinta igual, sin la marca de recibo.
@@ -99,6 +100,9 @@ struct PagoSemanalView: View {
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task(id: lunes) { await cargar() }
+        .sheet(isPresented: $prenomina) {
+            PrenominaView(desde: lunes, hasta: min(HorariosReglas.sumar(lunes, 6), hoy), onCreados: { Task { await cargar() } })
+        }
         .sheet(item: $abierta) { fila in
             DetallePagoView(
                 lunes: lunes,
@@ -155,6 +159,15 @@ struct PagoSemanalView: View {
             } else {
                 grupo(titulo: "Faltan por pagar", repite: "Por pagar", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) > 0 })
                 grupo(titulo: "Ya pagados", repite: "Pagado", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) <= 0 })
+            }
+            // Una vez por semana y de golpe: va al final, después de lo que se paga a diario.
+            NxFormGroup {
+                NxFila(
+                    titulo: "Prenómina",
+                    subtitulo: "Crea los pagos en borrador de todo el equipo",
+                    chevron: true,
+                    onClick: { prenomina = true }
+                )
             }
         }
     }
