@@ -348,14 +348,34 @@ internal fun EntradaCampo(state: AsistenteUiState, vm: AsistenteControl, microfo
     val grabando = state.fase == FaseAsistente.GRABANDO
     val ocupado = state.fase == FaseAsistente.TRANSCRIBIENDO || state.fase == FaseAsistente.PENSANDO
     var enfocado by remember { mutableStateOf(false) }
+    // Lo escrito vive aquí y el ViewModel lo sigue: leído directo del estado, al teclear rápido se perdían letras.
+    // Solo se vuelve a tomar de allá cuando lo cambió otro (dictado, ejemplo elegido, borrador, enviar).
+    var escrito by remember { mutableStateOf(state.texto) }
+    val avisados = remember { mutableListOf(state.texto) }
+    LaunchedEffect(state.texto) {
+        val eco = avisados.lastIndexOf(state.texto)
+        if (eco >= 0) {
+            // Es lo que se acaba de teclear, que va llegando: lo de la pantalla es igual o más nuevo.
+            repeat(eco) { avisados.removeAt(0) }
+        } else {
+            escrito = state.texto
+            avisados.clear()
+            avisados.add(state.texto)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
         if (!respondiendo) Presentacion(state.paraMi, atento = grabando || ocupado)
         if (microfono.explicando) ExplicacionMicrofono(onPermitir = microfono.permitir, onAhoraNo = microfono.ahoraNo)
         // Escribir: siempre disponible, también sin micrófono.
         OutlinedTextField(
-            value = state.texto,
-            onValueChange = { vm.escribir(it) },
+            value = escrito,
+            onValueChange = {
+                val nuevo = it.take(2000)
+                escrito = nuevo
+                if (avisados.last() != nuevo) avisados.add(nuevo)
+                vm.escribir(nuevo)
+            },
             enabled = !grabando && !ocupado,
             modifier = Modifier
                 .fillMaxWidth()

@@ -279,7 +279,7 @@ private struct PersonaRow: View {
                 // Fila compacta (capataz 13-12: medía ~240 px): nombre y estado en un renglón, horas debajo.
                 // El puesto y el departamento pasan al detalle.
                 HStack(alignment: .center, spacing: 12) {
-                    NxAvatar(nombre: row.member.displayName, size: 36)
+                    NxAvatar(nombre: row.member.displayName, url: row.member.avatarUrl, size: 36)
                     estadoYHoras
                     Image(systemName: expandida ? "chevron.up" : "chevron.down")
                         .font(.system(size: 13, weight: .medium))
