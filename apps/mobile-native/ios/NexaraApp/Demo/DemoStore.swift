@@ -88,6 +88,9 @@ final class DemoStore: @unchecked Sendable {
     /// Actividades cuyo reloj se detuvo al registrar la salida (se reabren si se deshace).
     var pausadasPorSalida: [Int] = []
 
+    /// Días festivos que se marcaron en la sesión, por fecha.
+    var festivosMarcados: [String: DemoJSON] = [:]
+
     // Escáner de almacén y herramientas
     var stockAjustes: [Int: Double] = [:]
     var stockAltas: [String: DemoJSON] = [:]
@@ -168,6 +171,7 @@ final class DemoStore: @unchecked Sendable {
         trayectos = []
         nextTrayectoId = 7700
         pausadasPorSalida = []
+        festivosMarcados = [:]
         stockAjustes = [:]
         stockAltas = [:]
         stockMinimos = [:]

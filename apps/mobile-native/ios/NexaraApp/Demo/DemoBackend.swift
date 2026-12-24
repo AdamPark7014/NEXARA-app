@@ -304,7 +304,7 @@ extension DemoStore {
                 if let festivos = fxFestivosMio() { return reply(festivos) }
                 return DemoReply(status: 200, data: Data("null".utf8))
             }
-            return empty()
+            return reply(routeCalendarioFestivos(method: method, fecha: parts.count > 1 ? parts[1] : nil, json: json))
         case "crm":
             let r = routeVentas(method: method, parts: parts, query: query, json: json)
             return reply(r.payload, status: r.status)

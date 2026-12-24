@@ -663,6 +663,7 @@ private const val TAB_COMIDAS = "comidas"
 private const val TAB_TRAYECTORIA = "trayectoria"
 private const val TAB_HORARIOS = "horarios"
 private const val TAB_GUARDIAS = "guardias"
+private const val TAB_FESTIVOS = "festivos"
 
 /** Las cifras de una hora o de una duración van de ancho fijo: no bailan al cambiar. */
 private fun TextStyle.cifras(): TextStyle = copy(fontFeatureSettings = "tnum")
@@ -697,6 +698,7 @@ fun ConsoleAttendanceScreen(
         add(TAB_HORARIOS to if (vm.viewMode.canManageTeam) "Horarios" else "Mi horario")
         // Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
         if (vm.viewMode.canManageTeam) add(TAB_GUARDIAS to "Guardias")
+        if (vm.viewMode.canManageTeam) add(TAB_FESTIVOS to "Festivos")
         if (conTrayectoria) add(TAB_TRAYECTORIA to "Trayectoria")
     }
     val indice = pestanas.indexOfFirst { it.first == tab }.coerceAtLeast(0)
@@ -734,7 +736,7 @@ fun ConsoleAttendanceScreen(
         // El día vale para las pestañas de equipo, comidas y trayectoria, así que vive una sola vez y
         // fuera de la lista: si viviera dentro, al desplazarse se llevaría por delante el calendario abierto.
         // Horarios enseña hoy y lo que sigue: no depende del día elegido.
-        if (tab != TAB_HORARIOS && tab != TAB_GUARDIAS) {
+        if (tab != TAB_HORARIOS && tab != TAB_GUARDIAS && tab != TAB_FESTIVOS) {
             SelectorFecha(
                 fecha = state.fecha,
                 onFecha = vm::setFecha,
@@ -756,6 +758,10 @@ fun ConsoleAttendanceScreen(
             )
 
             TAB_GUARDIAS -> mx.nexara.mobile.nativeapp.ui.console.guardias.GuardiasPanel(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+
+            TAB_FESTIVOS -> mx.nexara.mobile.nativeapp.ui.console.festivos.CalendarioFestivosPanel(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
 

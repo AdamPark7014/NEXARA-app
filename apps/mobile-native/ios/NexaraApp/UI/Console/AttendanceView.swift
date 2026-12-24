@@ -12,6 +12,8 @@ enum AsistenciasTab: String, CaseIterable, Identifiable {
     case horarios
     /// Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
     case guardias
+    /// Qué días no se laboran; dirección los cambia. Solo quien tiene equipo.
+    case festivos
     case trayectoria
 
     var id: String { rawValue }
@@ -132,7 +134,7 @@ final class AttendanceVM: ObservableObject {
 
     var tabs: [AsistenciasTab] {
         var lista: [AsistenciasTab] = [.equipo, .comidas, .horarios]
-        if canManageTeam { lista.append(.guardias) }
+        if canManageTeam { lista.append(contentsOf: [.guardias, .festivos]) }
         if canSeeTrajectory { lista.append(.trayectoria) }
         return lista
     }
@@ -145,6 +147,7 @@ final class AttendanceVM: ObservableObject {
         case .comidas: return "Comidas"
         case .horarios: return canManageTeam ? "Horarios" : "Mi horario"
         case .guardias: return "Guardias"
+        case .festivos: return "Festivos"
         case .trayectoria: return "Trayectoria"
         }
     }
@@ -660,7 +663,7 @@ struct AttendanceView: View {
                 }
             case .trayectoria:
                 await vm.loadTrajectory()
-            case .comidas, .horarios, .guardias:
+            case .comidas, .horarios, .guardias, .festivos:
                 break
             }
         }
@@ -776,6 +779,8 @@ struct AttendanceView: View {
             HorariosView(checa: vm.canRegisterSelf, gestiona: vm.canManageTeam)
         case .guardias:
             GuardiasView()
+        case .festivos:
+            CalendarioFestivosView()
         case .trayectoria:
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {

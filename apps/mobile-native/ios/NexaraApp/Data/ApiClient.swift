@@ -63,8 +63,8 @@ final class ApiClient {
         try await sendJSON(path, method: "POST", body: body, idempotencyKey: idempotencyKey, soloEnLinea: soloEnLinea)
     }
 
-    func putJSON<T: Encodable>(_ path: String, body: T) async throws -> Data {
-        try await sendJSON(path, method: "PUT", body: body)
+    func putJSON<T: Encodable>(_ path: String, body: T, soloEnLinea: Bool = false) async throws -> Data {
+        try await sendJSON(path, method: "PUT", body: body, soloEnLinea: soloEnLinea)
     }
 
     func patchJSON<T: Encodable>(_ path: String, body: T, soloEnLinea: Bool = false) async throws -> Data {
