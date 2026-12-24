@@ -276,7 +276,7 @@ describe('material consumido', () => {
 
 describe('ligar la actividad a un proyecto, servicio o ninguno (Adam, 17-12-2026)', () => {
   const conLugar = (over: Record<string, any> = {}) => {
-    const actividad = { ...ACTIVITY, coreKind: 'tarea', cotizacionId: null, cctvDisenoId: null, projectId: null, clientId: null };
+    const actividad = { ...ACTIVITY, titulo: 'Cotización de 50 cámaras', coreKind: 'tarea', cotizacionId: null, cctvDisenoId: null, projectId: null, clientId: null };
     return build({
       prisma: {
         activity: {
@@ -333,7 +333,7 @@ describe('ligar la actividad a un proyecto, servicio o ninguno (Adam, 17-12-2026
 });
 
 describe('ligar a un cliente comercial del padrón y el project manager (Adam, 17-12-2026)', () => {
-  const actividad = { ...ACTIVITY, coreKind: 'tarea', cotizacionId: null, cctvDisenoId: null, projectId: null, clientId: null };
+  const actividad = { ...ACTIVITY, titulo: 'Cotización de 50 cámaras', coreKind: 'tarea', cotizacionId: null, cctvDisenoId: null, projectId: null, clientId: null };
   const armar = (over: Record<string, any> = {}, enActividad: Record<string, any> = {}) =>
     build({
       prisma: {
@@ -363,6 +363,13 @@ describe('ligar a un cliente comercial del padrón y el project manager (Adam, 1
       select: { id: true },
     });
     expect((prisma.activity.update as jest.Mock).mock.calls[0][0].data).toMatchObject({ clienteFinalId: 81, coreKind: 'comercial' });
+  });
+
+  it('un mantenimiento no se pasa a Comercial, que es solo suministro (Adam, 24-12-2026)', async () => {
+    const { service, prisma } = armar({}, { titulo: 'Mantenimiento de CCTV' });
+    await expect(service.ligar(10, { destino: 'COMERCIAL', salesClientId: 70 } as any, { id: 3 }, 7)).rejects.toThrow('Comercial es solo suministro');
+    expect(prisma.activity.update).not.toHaveBeenCalled();
+    expect(prisma.clienteFinal.create).not.toHaveBeenCalled();
   });
 
   it('si ya tiene su cliente final, se reutiliza', async () => {

@@ -1020,8 +1020,8 @@ data class GpsUserDto(
 )
 
 data class GpsLocationDto(
-    val id: Long,
-    val usuarioId: Long,
+    val id: Long = 0,
+    val usuarioId: Long = 0,
     val latitud: Any,
     val longitud: Any,
     val velocidadKmh: Any? = null,

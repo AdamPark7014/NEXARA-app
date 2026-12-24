@@ -47,7 +47,7 @@ const enModulo = (p: Pregunta): Pregunta => {
   // «¿De qué proyecto de X es: «A» o «B»?» → «¿De qué proyecto de X es?»
   const antes = p.opciones.length > 1 ? /^(¿.+?): (.+)\?$/.exec(p.texto) : null;
   const corta = antes && p.opciones.every((o) => antes[2]!.includes(o)) ? { corta: `${antes[1]}?` } : {};
-  return { ...p, ...corta, titulo, ejemplo, entrada: entrada === 'opciones' && !p.opciones.length ? 'texto' : entrada };
+  return { ...p, ...corta, titulo: p.titulo ?? titulo, ejemplo, entrada: entrada === 'opciones' && !p.opciones.length ? 'texto' : entrada === 'texto' && p.opciones.length ? 'opciones' : entrada };
 };
 /** Más preguntas que estas cansan: sobran primero las que se pueden saltar. */
 const MAX_PREGUNTAS = 6;
@@ -180,14 +180,32 @@ export const preguntaFalla = (titulo: string): Omit<Pregunta, 'indices'> => ({
   frase: `Falla en «${titulo}»: {r}`,
 });
 
+/** Comercial es solo suministro (Adam, 24-12-2026): con la duda se pregunta antes de crear. Usa la clave «que», que las apps ya conocen. */
+export const LLEVA_INSTALACION = 'Lleva instalación';
+export const preguntaAlcance = (titulo: string): Omit<Pregunta, 'indices'> => ({
+  clave: 'que',
+  titulo: 'Alcance',
+  texto: `¿«${titulo}» es solo suministro o lleva instalación?`,
+  opciones: ['Solo suministro', LLEVA_INSTALACION],
+  obligatoria: true,
+  frase: `Alcance de «${titulo}»: {r}`,
+});
+
+export const preguntaProyectoDeInstalacion = (titulo: string, proyectos: readonly string[]): Omit<Pregunta, 'indices'> => ({
+  clave: 'proyecto',
+  texto: `Comercial es solo suministro y «${titulo}» lleva trabajo en sitio. ¿De qué proyecto es? Si no existe, ábrelo primero en Proyectos.`,
+  opciones: proyectos.slice(0, 6),
+  obligatoria: true,
+});
+
 const igual = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /**
  * Lo que ya contestaron en un módulo de esa clave: el de esta actividad o, si la IA le cambió el título al releer, el único
  * que haya. `undefined`: no se ha contestado.
  */
-export function contestado(clave: 'sistema' | 'cantidad' | 'falla', titulo: string, mensajes: readonly string[]): string | undefined {
-  const re = clave === 'sistema' ? /^Sistema de «(.+)»: (.+)$/ : clave === 'falla' ? /^Falla en «(.+)»: (.+)$/ : /^En «(.+)» son (.+)$/;
+export function contestado(clave: 'sistema' | 'cantidad' | 'falla' | 'alcance', titulo: string, mensajes: readonly string[]): string | undefined {
+  const re = clave === 'sistema' ? /^Sistema de «(.+)»: (.+)$/ : clave === 'alcance' ? /^Alcance de «(.+)»: (.+)$/ : clave === 'falla' ? /^Falla en «(.+)»: (.+)$/ : /^En «(.+)» son (.+)$/;
   const dichas = mensajes.flatMap((m) => m.split('\n')).flatMap((l) => {
     const m = re.exec(l.trim());
     return m ? [{ de: m[1]!, r: m[2]!.trim() }] : [];

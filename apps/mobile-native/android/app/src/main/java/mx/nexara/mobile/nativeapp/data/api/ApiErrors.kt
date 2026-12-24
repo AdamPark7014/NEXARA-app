@@ -37,6 +37,8 @@ fun Throwable.toUserMessage(fallback: String = "No se pudo completar la operaci�
             if (code() == 409) return "El registro cambió mientras lo editabas, vuelve a intentarlo."
             return fallback
         }
+        // La respuesta no trae lo esperado: el detalle técnico («Required value…») no le sirve a nadie en pantalla.
+        is com.squareup.moshi.JsonDataException -> return fallback
         is IOException -> return "Sin conexión, revisa tu red e intenta de nuevo."
     }
     return message?.takeIf { it.isNotBlank() } ?: fallback

@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
@@ -55,7 +54,7 @@ fun MoreBotonContorno(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    contentColor: Color = NxColors.Slate,
+    contentColor: Color = NxColors.BrandDark,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -64,8 +63,11 @@ fun MoreBotonContorno(
         enabled = enabled,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Boton,
-        border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
+        // Tintado sin contorno, como en iOS.
+        border = null,
         colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = contentColor.copy(alpha = 0.11f),
+            disabledContainerColor = NxColors.Sunken,
             contentColor = contentColor,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
             disabledContentColor = if (NxTheme.colors.isDark) NxColors.Fg2 else NxColors.Muted,

@@ -10,15 +10,14 @@ import androidx.compose.material3.ButtonElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 
 /**
  * Los botones de Material con el idioma del sistema (Ola 1 de UI/UX de teléfono, 19-12-2026, punto 5).
  *
  * Material 3 pinta `Button`, `OutlinedButton` y `TextButton` como una píldora entera y en el color primario; el resto de la app
  * usaba `NxPrimaryButton` (radio de botón, tinta). Resultado: cinco idiomas de botón. Estas tres funciones tienen la MISMA firma
- * que las de Material pero con las omisiones del sistema —radio único [NxShapes.Boton]; principal en tinta, secundario con
- * contorno, texto en el acento del módulo—, de modo que las pantallas solo cambian la línea del `import`
+ * que las de Material pero con las omisiones del sistema —radio único [NxShapes.Boton]; principal en tinta, secundario
+ * tintado sin contorno, texto en el acento del módulo—, de modo que las pantallas solo cambian la línea del `import`
  * (`androidx.compose.material3.Button` → `mx.nexara.mobile.nativeapp.ui.enterprise.Button`) y quien pasa `shape` o `colors`
  * propios los conserva.
  *
@@ -58,11 +57,11 @@ fun OutlinedButton(
     enabled: Boolean = true,
     shape: Shape = NxShapes.Boton,
     colors: ButtonColors = ButtonDefaults.outlinedButtonColors(
-        contentColor = NxColors.Slate,
+        contentColor = NxColors.BrandDark,
         disabledContentColor = NxColors.Fg2,
     ),
     elevation: ButtonElevation? = null,
-    border: BorderStroke? = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
+    border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
@@ -72,7 +71,12 @@ fun OutlinedButton(
         modifier = modifier,
         enabled = enabled,
         shape = shape,
-        colors = colors,
+        // Relleno suave del color de su letra, como [NxSecondaryButton] y iOS. Quien pasa su propio relleno lo conserva.
+        colors = if (colors.containerColor.alpha > 0f) {
+            colors
+        } else {
+            colors.copy(containerColor = colors.contentColor.copy(alpha = 0.11f), disabledContainerColor = NxColors.Sunken)
+        },
         elevation = elevation,
         border = border,
         contentPadding = contentPadding,

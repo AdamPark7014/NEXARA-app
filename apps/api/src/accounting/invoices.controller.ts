@@ -52,16 +52,17 @@ export class InvoicesController {
     return this.service.getInvoiceDashboard(companyId);
   }
 
+  // Dinero de toda la empresa: pide contabilidad, no basta con facturar ni con ver gastos (`contabilidad.view`).
   @Get('financial-dashboard')
   @UseGuards(RbacGuard)
-  @RBAC({ anyPermissions: [PERMISSIONS.INVOICING_VIEW, PERMISSIONS.CONTABILIDAD_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ACCOUNTING_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
   financialDashboard(@CurrentCompanyId() companyId: number | null) {
     return this.service.getFinancialDashboard(companyId);
   }
 
   @Get('insights')
   @UseGuards(RbacGuard)
-  @RBAC({ anyPermissions: [PERMISSIONS.INVOICING_VIEW, PERMISSIONS.CONTABILIDAD_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
+  @RBAC({ anyPermissions: [PERMISSIONS.ACCOUNTING_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
   financeInsights(@CurrentCompanyId() companyId: number | null) {
     return this.service.getFinanceInsights(companyId);
   }
@@ -99,9 +100,10 @@ export class InvoicesController {
     return this.service.createInvoiceFromSalesProject(+projectId, user.id, body, companyId);
   }
 
+  // Trae todos los CFDI de la empresa: pide las dos cosas, facturar y contabilidad.
   @Get('sat/descarga-masiva')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW] })
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_VIEW, PERMISSIONS.ACCOUNTING_VIEW] })
   descargaMasivaStatus() {
     return this.service.descargaMasivaStatus();
   }
@@ -109,7 +111,7 @@ export class InvoicesController {
   /** Pide al SAT los CFDI de un periodo (emitidos o recibidos, XML o metadatos). Necesita la e.firma. */
   @Post('sat/descarga-masiva/solicitudes')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE, PERMISSIONS.ACCOUNTING_MANAGE] })
   solicitarDescargaMasiva(@Body() body: { desde: string; hasta: string; tipo: 'emitidos' | 'recibidos'; formato: 'xml' | 'metadata' }) {
     return this.descargaMasiva.solicitar({
       desde: String(body?.desde ?? ''),
@@ -121,14 +123,14 @@ export class InvoicesController {
 
   @Get('sat/descarga-masiva/solicitudes/:id')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE, PERMISSIONS.ACCOUNTING_MANAGE] })
   verificarDescargaMasiva(@Param('id') id: string) {
     return this.descargaMasiva.verificar(id);
   }
 
   @Post('sat/descarga-masiva/paquetes/:id/descargar')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE] })
+  @RBAC({ permissions: [PERMISSIONS.INVOICING_MANAGE, PERMISSIONS.ACCOUNTING_MANAGE] })
   descargarPaqueteSat(@Param('id') id: string) {
     return this.descargaMasiva.descargar(id);
   }

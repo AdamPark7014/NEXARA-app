@@ -797,6 +797,28 @@ describe('asignar con IA entiende y pregunta (Adam, 18-12-2026)', () => {
     expect(p.clienteComercial).toEqual({ id: 40, nombre: 'Catastro Municipal de Cholula' });
     expect(p.clienteNuevo).toBeNull();
     expect(p.destino).toBe('COMERCIAL');
+    // Comercial es solo suministro (Adam, 24-12-2026): no se crea ahí, se pide su proyecto.
+    expect(p.faltantes).toContain('proyecto');
+    expect(p.preguntas).toContainEqual(expect.objectContaining({ clave: 'proyecto', obligatoria: true }));
+  });
+
+  describe('Comercial es solo suministro (Adam, 24-12-2026)', () => {
+    const cotizar = (titulo: string, mensajes?: string[]) =>
+      construirPropuesta(accion({ titulo, cliente: 'Catastro Municipal de Cholula' }), conIpade, { ...ctx, instruccion: titulo, ...(mensajes ? { mensajes: [titulo, ...mensajes] } : {}) });
+    const claves = (p: ReturnType<typeof cotizar>) => p.preguntas.filter((q) => q.obligatoria).map((q) => q.clave);
+
+    it('una venta de equipo pasa sin preguntas', () => {
+      expect(claves(cotizar('Cotización de 50 cámaras'))).toEqual([]);
+    });
+    it('un sistema completo sin aclarar: pregunta si lleva instalación', () => {
+      const p = cotizar('Cotización de CCTV');
+      expect(claves(p)).toEqual(['que']);
+      expect(p.preguntas[0]!.opciones).toEqual(['Solo suministro', 'Lleva instalación']);
+    });
+    it('contestado «Solo suministro» ya no pregunta; «Lleva instalación» pide el proyecto', () => {
+      expect(claves(cotizar('Cotización de CCTV', ['Alcance de «Cotización de CCTV»: Solo suministro']))).toEqual([]);
+      expect(claves(cotizar('Cotización de CCTV', ['Alcance de «Cotización de CCTV»: Lleva instalación']))).toEqual(['proyecto']);
+    });
   });
 
   it('un levantamiento para alguien que no existe pregunta cómo lo tienen o propone el alta', () => {

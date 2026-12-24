@@ -1,6 +1,6 @@
-no encontré «Toca para abrir el mapa»
-    155 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-     25 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+
+    159 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+     22 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
       9 direccion	VACIO	GET	/api/chat/asistente/estado
       5 direccion	VACIO	GET	/api/attendance/estado-jornada
       2 tecnico	VACIO	GET	/api/attendance/motivos-aviso/mios

@@ -1,3 +1,4 @@
+import { porQueNoEsSuministro } from './suministro.js';
 import { tipoTrasMover } from './tipos-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { porQueNoVa, seccionesDelCliente } from './seccion-del-cliente.js';
@@ -509,6 +510,9 @@ export class ActivityTeamService {
     const cliente = secciones ? { id: secciones.id } : null;
     const clienteFinalId = Number(pedido?.clienteFinalId) || 0;
     const salesClientId = Number(pedido?.salesClientId) || 0;
+    // Lo comercial es solo suministro (Adam, 24-12-2026). Va antes: el cliente final se crea al elegirlo.
+    const noEsSuministro = pedido?.destino === 'COMERCIAL' ? porQueNoEsSuministro(antes) : null;
+    if (noEsSuministro) throw new BadRequestException(noEsSuministro);
     let comercial: { id: number } | null = null;
     if (pedido?.destino === 'COMERCIAL' && clienteFinalId) {
       comercial = await this.prisma.clienteFinal.findFirst({

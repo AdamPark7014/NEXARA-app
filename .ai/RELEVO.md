@@ -8,12 +8,26 @@
   - **Pedir compra:** `GET/POST me/pedidos-compra` y `POST :id/cancelar`. Solo lo propio, sin costos ni proveedores. Quién puede: `procurement/pedir-compra-access.ts`. En la web y las apps vive en Almacén (`/erp/almacen?tab=pedidos`).
   - **Huecos cerrados:** botones que el servidor negaba (adjuntos, guardias, festivos, actividad reciente, revisión de comida, estatus de vehículos). `PERSONAL_URL_RULES` es para el personal y nunca para clientes. La lista de `operational-projects` ya no manda el presupuesto.
   - Plataformas: Web hecho. API hecho. Android hecho e iOS hecho, compilan solo en CI (sin SDK en la nube). Falta probar en un teléfono real.
+- **24-12 00:51 México / 24-12 06:51 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). CI: «Tipos y tests» se quedaba sin memoria.**
+  - En `5845d6f` Jest de la API salió con 134 (heap de 2 GB lleno), sin ninguna prueba fallida. El paso ahora corre con 4 GB, como los de tipos. Solo toca `.github/workflows/ci.yml`; web, API, Android e iOS no aplican.
 - **24-12 00:30 México / 06:30 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara») — la web pública enseña la sucursal de la CDMX. Solo `lib/brand.ts`, `app/layout.tsx` y `app/(sitio)/contacto/page.tsx`. En main, SIN desplegar.**
   - Adam (24-12 06:16 UTC): «añádelo en la web pública la sucursal de CDMX de nexara». Datos de Mónica (18-12): Plaza Polanco, Av. Jaime Balmes 11, Torre B, Piso 4, Los Morales, 11510, Miguel Hidalgo. Sin teléfono, horario ni ficha de Google propios: no se inventaron (campos `null`).
   - `NEXARA_SUCURSAL_CDMX` + `sucursalLista()` (solo existe con dirección completa), `sucursalSchema()`: va como `department` del negocio en los datos estructurados del layout; en Contacto, dato «Sucursal CDMX» con liga a Maps y la bajada menciona Miguel Hidalgo.
   - Verificado: `lib` + `app/layout` 2,348 pruebas en verde (nueva `lib/brand-sucursal.spec.ts`), sitio 342, `tsc` en verde. Cuando haya teléfono o ficha de Maps, se llenan en `lib/brand.ts`.
   - **Plataformas:** Web: hecho en main, sin desplegar. API, Android, iOS: no aplica (web pública).
+- **24-12 00:28 México / 24-12 06:28 UTC (claude-code, nube, hilo «Mejorar la creación de actividades»). Comercial es solo suministro (Adam, 24-12: «cuida que no sea proyecto o algo así»). En main, SIN DESPLEGAR. Sin migración.**
+  - Regla en `activities/suministro.ts`: si el título o el tipo dicen instalación, levantamiento, tendido, mantenimiento o reparación, no se guarda en Comercial ni al crear, ni al ligar, ni al cambiarle el título. El mensaje manda a Proyectos (o Servicios). «Sin instalación», «solo suministro» y los traslados sí pasan.
+  - «Asignar con IA»: «Cotización de CCTV» para un cliente comercial pregunta «¿es solo suministro o lleva instalación?»; si lleva, pide el proyecto y no deja crear. «50 cámaras» no pregunta.
+  - Los textos de Comercial en el catálogo dicen «Solo suministro».
+  - Web, Android: sin código propio (el catálogo, la pregunta y el mensaje llegan del servidor; la pregunta usa claves que ya conocen). iOS: igual, y se cambió su copia de demostración. API: hecho.
+  - Actividades viejas mal ligadas: nada aplicado; espera el sí escrito de Adam a la lista de 32.
 
+- **24-12 00:44 México / 24-12 06:44 UTC (claude-code, nube, hilo «Profesionalizar contabilidad de Core»). Todo el rol administrativo factura (Adam, 24-12). En main, SIN DESPLEGAR. Sin migración.**
+  - Reemplaza la regla del 13-12 (solo la contadora). El rol `administrativo` ve «Facturar» en el menú, crea, edita, timbra y registra cobros; no borra. `dir_admin` también (hoy no lo tiene nadie conocido). `coord_admin` y `rh` siguen sin facturar: lo confirmó Adam.
+  - Facturar no abre el dinero de la empresa: `invoices/insights` y `financial-dashboard` piden `accounting.view` (antes le bastaba `contabilidad.view`, que administrativo ya tenía); la descarga masiva del SAT pide facturación y contabilidad. El riel de Finanzas solo enseña lo que la persona puede abrir.
+  - Pendiente para timbrar de verdad: `docs/CFDI-GO-LIVE.md` (anualidad de la API de Facturama y series A y P en producción). No se timbró nada.
+  - Pruebas: completas en la laptop (API 12,771 en verde; web 4,612 en verde y una del menú, ya corregida) y las de permisos, contabilidad y menú otra vez al subir. NO visto en navegador.
+  - Plataformas: API y web hecho; Android e iOS PENDIENTE: no tienen pantalla de facturas (nunca la han tenido); se propone después de la publicación.
 - **23-12 23:56 México / 24-12 05:56 UTC (claude-code, nube, hilo «Igualar la app con la web»). Técnicos y Recursos Humanos ya no ven «Documentos», que el servidor les negaba al tocarlo. En main, SIN DESPLEGAR. Sin migración.**
   - Causa: `navigation-module-map.ts` ofrecía «Documentos» a quien solo tenía permiso de `/erp/documents` (otra cosa). Se quitó esa regla y una prueba revisa, rol por rol, que siete módulos del menú se puedan leer.
   - Android y iOS compilan en GitHub con lo de cotizaciones (corrida 51519830860, commit 96a34ba).
