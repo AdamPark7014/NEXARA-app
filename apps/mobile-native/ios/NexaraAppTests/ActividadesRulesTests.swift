@@ -284,13 +284,25 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(CelebracionesTexto.sinEmoji("Sin adornos"), "Sin adornos")
     }
 
-    func testElAvisoEsUnaSolaFraseConElResto() {
-        let uno = ["Hoy es cumpleaños de Ana 🎂"]
-        let dos = uno + ["Luis cumple 3 años en NEXARA 🎉"]
-        let tres = dos + ["Hoy es cumpleaños de Eva 🎂"]
-        XCTAssertEqual(CelebracionesTexto.resumen(titulos: uno), "Hoy es cumpleaños de Ana")
-        XCTAssertEqual(CelebracionesTexto.resumen(titulos: dos), "Hoy es cumpleaños de Ana · y 1 más")
-        XCTAssertEqual(CelebracionesTexto.resumen(titulos: tres), "Hoy es cumpleaños de Ana · y 2 más")
-        XCTAssertEqual(CelebracionesTexto.resumen(titulos: []), "")
+    private func celebracion(_ id: Int, _ nombre: String, tipo: String = "cumpleanos", anios: Int? = nil, yo: Bool = false) throws -> CelebracionHoy {
+        var json: [String: Any] = ["userId": id, "nombre": nombre, "tipo": tipo, "soyYo": yo]
+        if let anios { json["anios"] = anios }
+        return try JSONDecoder().decode(CelebracionHoy.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+
+    func testElAvisoDiceUnaOCuantasSonComoAndroid() throws {
+        let ana = try celebracion(1, "Ana López")
+        let luis = try celebracion(2, "Luis Pérez", tipo: "aniversario", anios: 3)
+        let yo = try celebracion(3, "Valeria Ruiz", yo: true)
+        XCTAssertTrue(CelebracionesTexto.titulo([ana]).hasPrefix("Hoy es cumpleaños de Ana"))
+        XCTAssertTrue(CelebracionesTexto.enFila([ana]).isEmpty)
+        XCTAssertEqual(CelebracionesTexto.titulo([ana, luis]), "2 celebraciones hoy")
+        XCTAssertEqual(CelebracionesTexto.enFila([ana, luis]).map(\.userId), [1, 2])
+        // La mía manda: el título me felicita y la fila deja a los demás.
+        XCTAssertTrue(CelebracionesTexto.titulo([yo, ana]).contains("Valeria"))
+        XCTAssertEqual(CelebracionesTexto.enFila([yo, ana]).map(\.userId), [1])
+        XCTAssertEqual(CelebracionesTexto.titulo([]), "")
+        XCTAssertTrue(CelebracionesTexto.etiqueta(luis).hasSuffix("· 3 años"))
+        XCTAssertEqual(CelebracionesTexto.etiqueta(yo), "Tú")
     }
 }

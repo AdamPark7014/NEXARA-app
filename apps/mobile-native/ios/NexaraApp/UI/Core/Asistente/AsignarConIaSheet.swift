@@ -18,7 +18,7 @@ import UIKit
 /// quedó creada, para que la lista de atrás se recargue.
 struct AsignarConIaBoton: View {
     let onCreada: () -> Void
-    /// En la barra superior (Actividades) va sin cápsula: un botón de texto con su icono, como los de una barra de iOS.
+    /// En la barra superior (Actividades) va solo la chispa, junto a la campana y la foto, igual que en Android.
     /// En el cuerpo de la pantalla (Inicio de dirección, escritorio) sigue siendo la cápsula suave de siempre.
     var enBarra: Bool = false
 
@@ -57,17 +57,25 @@ struct AsignarConIaBoton: View {
             NxHaptics.tick()
             abierta = true
         } label: {
-            HStack(spacing: 6) {
-                lapizConChispa
-                Text(paraMi ? "Asignarme" : "Asignar")
-                    .font(NxType.labelLarge)
+            if enBarra {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+            } else {
+                HStack(spacing: 6) {
+                    lapizConChispa
+                    Text(paraMi ? "Asignarme" : "Asignar")
+                        .font(NxType.labelLarge)
+                }
+                .foregroundStyle(NxColors.brandText)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(NxColors.brandSoft, in: Capsule())
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(NxColors.brandText)
-            .padding(.horizontal, enBarra ? 4 : 12)
-            .frame(height: 36)
-            .background(enBarra ? Color.clear : NxColors.brandSoft, in: Capsule())
-            .frame(minHeight: NxMetrics.minTap)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(paraMi ? "Asignarme con IA" : "Asignar con IA")

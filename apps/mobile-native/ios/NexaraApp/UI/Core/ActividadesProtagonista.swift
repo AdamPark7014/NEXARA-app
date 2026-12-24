@@ -382,15 +382,11 @@ private struct ActividadesProtagonistaContenido: View {
                 } label: {
                     Label(pausando ? "Pausando…" : "Pausar", systemImage: "pause.fill")
                         .font(NxV2Type.secundarioFuerte)
-                        .foregroundStyle(NxColors.fg)
+                        .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 54)
-                        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(NxColors.border, lineWidth: 1)
-                        )
+                        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(NxPressableStyle())
                 .disabled(pausando)

@@ -16,28 +16,37 @@ enum CelebracionesTexto {
         return limpio.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Una sola frase: la primera celebración y, si hay más, «· y 1 más» / «· y N más».
-    static func resumen(titulos: [String]) -> String {
-        guard let primero = titulos.first else { return "" }
-        let base = sinEmoji(primero)
-        let resto = titulos.count - 1
-        if resto <= 0 { return base }
-        return resto == 1 ? "\(base) · y 1 más" : "\(base) · y \(resto) más"
+    /// Con varias, la mía manda; si no, un título de grupo (Android `Celebraciones.titulo`). `lista` ya trae la mía primero.
+    static func titulo(_ lista: [CelebracionHoy]) -> String {
+        guard let primera = lista.first else { return "" }
+        if lista.count == 1 || primera.soyYo { return sinEmoji(primera.titulo) }
+        return "\(lista.count) celebraciones hoy"
+    }
+
+    /// Las que se ven al abrir el aviso: todas menos la que ya dice el título.
+    static func enFila(_ lista: [CelebracionHoy]) -> [CelebracionHoy] {
+        if lista.count <= 1 { return [] }
+        return lista[0].soyYo ? Array(lista.dropFirst()) : lista
+    }
+
+    /// «Ana López», «Pedro Ruiz · 3 años».
+    static func etiqueta(_ c: CelebracionHoy) -> String {
+        let quien = c.soyYo ? "Tú" : CoreFormat.shortName(c.nombre)
+        guard !c.esCumpleanos, let anios = c.anios, anios > 0 else { return quien }
+        return "\(quien) · \(anios == 1 ? "1 año" : "\(anios) años")"
     }
 }
 
 /// Aviso de cumpleaños y aniversarios arriba de Actividades (`GET me/celebraciones/hoy`).
 /// Quien celebra se ve primero; «Cerrar» lo oculta hasta el día siguiente.
 ///
-/// Una tira de una línea (dos como máximo) en tinte suave de marca, con un ícono de línea:
-/// sin degradado, sin emojis y con la X en 44 pt de toque. Ola 2 (19-12-2026): ya NO va arriba dentro del
-/// desplazamiento (al cargar empujaba toda la lista hacia abajo); `ActividadesHomeView` la pone como
-/// `safeAreaInset(edge: .bottom)`, sobre la barra de pestañas, y trae sus propios márgenes cuando se ve.
-/// Sin celebración (o ya cerrada) mide 0.
+/// Una tira de una línea en tinte suave de marca, con un ícono de línea y la X en 44 pt de toque; con varias celebraciones se
+/// abre y dice quiénes son. Igual que Android (`CelebracionesBanner`). Sin celebración (o ya cerrada) mide 0.
 struct CelebracionesBanner: View {
     @ObservedObject private var session = SessionStore.shared
     @State private var hoy: CelebracionesHoy?
     @State private var cerrado = false
+    @State private var abierta = false
 
     private var lista: [CelebracionHoy] {
         (hoy?.celebraciones ?? []).sorted { $0.soyYo && !$1.soyYo }
@@ -48,11 +57,9 @@ struct CelebracionesBanner: View {
             if let hoy, !cerrado, !lista.isEmpty {
                 card(fecha: hoy.fecha)
                     .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.vertical, 8)
-                    // Ronda 3: fondo opaco de lado a lado; sin él la lista se veía entre la tarjeta y los bordes.
-                    .frame(maxWidth: .infinity)
-                    .background(NxColors.surface)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .padding(.top, 8)
+                    .padding(.bottom, 4)
+                    .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity)
@@ -60,45 +67,77 @@ struct CelebracionesBanner: View {
     }
 
     private func card(fecha: String) -> some View {
-        let cumple = lista.first?.esCumpleanos ?? true
+        let fila = CelebracionesTexto.enFila(lista)
+        let pastel = (lista.first?.soyYo == true ? Array(lista.prefix(1)) : lista).allSatisfy(\.esCumpleanos)
         let forma = RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-        return HStack(alignment: .center, spacing: 10) {
-            Image(systemName: cumple ? "birthday.cake" : "party.popper")
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(NxColors.brandText)
-                .frame(width: 32, height: 32)
-                .background(NxColors.brandSoft2, in: Circle())
-                .accessibilityHidden(true)
-
-            // Sin palabra suelta al final: «Hernández Vega · y 1 más» se parte junto.
-            Text(CelebracionesTexto.resumen(titulos: lista.map(\.titulo)).nxSinHuerfano(palabras: 3))
-                .font(NxType.bodySmall.weight(.semibold))
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                withAnimation { cerrado = true }
-                CelebracionesAviso.cerrar(fecha: fecha, userId: session.currentUser?.id)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.fg2)
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    guard !fila.isEmpty else { return }
+                    withAnimation(.snappy) { abierta.toggle() }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: pastel ? "birthday.cake" : "party.popper")
+                            .font(.system(size: 17))
+                            .foregroundStyle(NxColors.brandText)
+                            .accessibilityHidden(true)
+                        Text(CelebracionesTexto.titulo(lista))
+                            .font(NxType.labelMedium.weight(.semibold))
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if !fila.isEmpty {
+                            Image(systemName: abierta ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(NxColors.brandText)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(fila.isEmpty ? "" : (abierta ? "Oculta quiénes" : "Dice quiénes"))
+                Button {
+                    withAnimation { cerrado = true }
+                    CelebracionesAviso.cerrar(fecha: fecha, userId: session.currentUser?.id)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.fg2)
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cerrar aviso de celebraciones")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Cerrar aviso de celebraciones")
+            if abierta && !fila.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(fila) { c in
+                            HStack(spacing: 8) {
+                                NxAvatar(nombre: c.nombre, url: c.avatarUrl, size: 24)
+                                Text(CelebracionesTexto.etiqueta(c))
+                                    .font(NxType.labelMedium)
+                                    .foregroundStyle(NxColors.fg)
+                                    .lineLimit(1)
+                            }
+                            .padding(.leading, 4)
+                            .padding(.trailing, 12)
+                            .padding(.vertical, 4)
+                            .background(NxColors.card, in: Capsule())
+                            .overlay(Capsule().strokeBorder(NxColors.border, lineWidth: 1))
+                        }
+                    }
+                    .padding(.trailing, 16)
+                }
+                .padding(.bottom, 12)
+            }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 0)
-        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+        .padding(.leading, 16)
         .background(NxColors.brandSoft, in: forma)
-        // Opaco por debajo: la lista pasa por detrás del aviso al desplazarse y el tinte suave solo no la tapa.
-        .background(NxColors.surface, in: forma)
-        .overlay(forma.strokeBorder(NxColors.brandSoft2, lineWidth: 1))
+        .overlay(forma.strokeBorder(NxColors.brand.opacity(0.25), lineWidth: 1))
         .accessibilityElement(children: .contain)
     }
 

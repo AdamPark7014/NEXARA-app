@@ -224,8 +224,6 @@ struct TrasladosEquipoView: View {
         }
         .refreshable { await cargar() }
         .background(NxColors.surface)
-        .navigationTitle("Traslados de hoy")
-        .navigationBarTitleDisplayMode(.inline)
         .task {
             await cargar()
             while !Task.isCancelled {

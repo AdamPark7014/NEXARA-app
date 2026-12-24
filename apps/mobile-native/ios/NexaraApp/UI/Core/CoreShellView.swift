@@ -406,8 +406,8 @@ struct CoreShellView: View {
             .id(chatNonce)
         case .actividades:
             NavigationStack {
+                // La cabecera la pone ella misma: lleva «Asignar con IA» junto a la campana.
                 ActividadesHomeView()
-                    .nxRaizGrande(CoreShellTab.actividades.barTitle)
             }
         case .asistencias:
             NavigationStack {
@@ -652,7 +652,7 @@ struct CoreShellView: View {
         switch link.module {
         case .actividades:
             selected = .actividades
-            if let vista = link.vista, vista == "mias" || vista == "equipo" {
+            if let vista = link.vista, ["mias", "equipo", "traslados"].contains(vista) {
                 UserDefaults.standard.set(vista, forKey: coreActividadesVistaKey)
             }
             if let activityId = link.activityId {

@@ -35,10 +35,11 @@ object ActividadesUx {
      */
     fun tonoDeEstatus(estatus: CoreActivityRules.Tone): NxTone = if (estatus.label == "En curso") NxTone.Brand else tonoDe(estatus.color)
 
-    /** El chip de una persona en la pizarra: «Trabajando» verde, «Por atender» ámbar, «Libre» azul. */
+    /** El chip de una persona en la pizarra: «Trabajando» verde, «Atrasado» rojo, «Sin actividad» ámbar, «Libre» azul. */
     fun tonoDeAro(aro: EquipoAro): NxTone = when (aro) {
         EquipoAro.TRABAJANDO -> NxTone.Success
-        EquipoAro.RETRASO -> NxTone.Warning
+        EquipoAro.ATRASADO -> NxTone.Danger
+        EquipoAro.SIN_ACTIVIDAD -> NxTone.Warning
         EquipoAro.LIBRE -> NxTone.Info
     }
 
@@ -309,6 +310,9 @@ object ActividadesUx {
         val tocada = EquipoAro.entries.firstOrNull { it.clave == clave } ?: return actual
         return if (actual == tocada) null else tocada
     }
+
+    /** Con menos personas que estas, buscar estorba más de lo que ayuda (iOS `ActividadesFiltro.minimoParaBuscador`). */
+    const val MINIMO_PARA_BUSCADOR = 4
 
     const val TAB_EVIDENCIAS = "evidencias"
 }

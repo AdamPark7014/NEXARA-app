@@ -47,13 +47,14 @@ enum ActividadesRuta: Hashable {
 }
 
 /// «Actividades» (Android `ActividadesScreen`):
-/// - CEO: solo la pizarra del equipo (asigna, no ejecuta).
-/// - Con gente a su cargo: pestañas «Mis actividades» / «Mi equipo» (se recuerda la última).
+/// - CEO: la pizarra del equipo y los traslados (asigna, no ejecuta).
+/// - Con gente a su cargo: pestañas «Mis actividades» / «Mi equipo» / «Traslados» (se recuerda la última).
 /// - Los demás: su lista directo, sin esperar a la pizarra.
 /// Arriba, los cumpleaños y aniversarios del día.
 struct ActividadesHomeView: View {
     static let vistaMias = "mias"
     static let vistaEquipo = "equipo"
+    static let vistaTraslados = "traslados"
 
     @ObservedObject private var session = SessionStore.shared
     @AppStorage(coreActividadesVistaKey) private var vista: String = ActividadesHomeView.vistaMias
@@ -87,17 +88,31 @@ struct ActividadesHomeView: View {
     private var equipoElegido: Bool { vista == Self.vistaEquipo }
     private var conPestanas: Bool { !isCeo && users.contains { $0.id != myId } }
     private var cargandoEquipo: Bool { !isCeo && board == nil && boardError == nil }
-    private var viendoEquipo: Bool { isCeo || (conPestanas && equipoElegido) }
-    private var verMias: Bool { !isCeo && (!conPestanas || !equipoElegido) }
+    /// Operativo › Traslados (10.8): solo quien ve la pizarra de su equipo.
+    private var viendoTraslados: Bool { vista == Self.vistaTraslados && (isCeo || conPestanas) }
+    private var viendoEquipo: Bool { (isCeo && !viendoTraslados) || (conPestanas && equipoElegido) }
+    private var verMias: Bool { !isCeo && !viendoTraslados && (!conPestanas || !equipoElegido) }
+    private var asigna: Bool { FormatosRules.visible(session.currentUser) }
+
+    /// Las vistas de esta persona, en el orden de Android.
+    private var vistas: [(clave: String, nombre: String)] {
+        var out: [(clave: String, nombre: String)] = isCeo ? [] : [(Self.vistaMias, "Mis actividades")]
+        out.append((Self.vistaEquipo, "Mi equipo"))
+        out.append((Self.vistaTraslados, "Traslados"))
+        return out
+    }
+
+    private var vistaIndice: Int { vistas.firstIndex { $0.clave == vista } ?? 0 }
 
     var body: some View {
         VStack(spacing: 0) {
-            if conPestanas {
-                // Dos vistas = el segmentado nativo bajo el título (no pestañas subrayadas a todo el ancho).
+            // Cumpleaños y aniversarios de hoy: una línea; sin nada que celebrar no ocupa lugar (igual que Android).
+            CelebracionesBanner()
+            if conPestanas || isCeo {
                 NxSegmented(
-                    options: ["Mis actividades", "Mi equipo"],
-                    selectedIndex: equipoElegido ? 1 : 0,
-                    onSelect: { vista = $0 == 1 ? Self.vistaEquipo : Self.vistaMias }
+                    options: vistas.map(\.nombre),
+                    selectedIndex: vistaIndice,
+                    onSelect: { vista = vistas[$0].clave }
                 )
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 4)
@@ -105,31 +120,19 @@ struct ActividadesHomeView: View {
             }
             contenido
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Deja sitio al botón flotante: nunca tapa la última fila.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if asigna { Color.clear.frame(height: 72).allowsHitTesting(false) }
+                }
         }
         .background(NxColors.surface)
-        // Cumpleaños y aniversarios: un aviso de una línea ABAJO, sobre la barra de pestañas. Antes iba arriba, dentro del
-        // desplazamiento, y al cargar empujaba toda la lista unos 60 pt hacia abajo. Aquí la lista no se mueve.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            CelebracionesBanner()
+        // La acción principal de quien reparte, abajo a la derecha y al alcance del pulgar, igual que en Android.
+        .overlay(alignment: .bottomTrailing) {
+            if asigna { botonAsignar }
         }
-        // «Asignar» y «+» juntos, a la derecha de la barra superior (ya sin cápsula: en una barra de iOS los botones van
-        // sin relleno). «+» crea con formato; «Asignar» arma la actividad con IA (voz o texto).
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                AsignarConIaBoton(enBarra: true, onCreada: { Task { await cargarPizarra() } })
-                if FormatosRules.visible(session.currentUser) {
-                    Button {
-                        ruta = .formatos
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Asignar actividad")
-                    .accessibilityIdentifier("add-button")
-                }
-            }
+        // La cabecera de la pestaña: «Asignar con IA» (solo su chispa), la campana y la foto.
+        .nxRaizGrande("Actividades") {
+            AsignarConIaBoton(enBarra: true, onCreada: { Task { await cargarPizarra() } })
         }
         .task(id: rango) { await cargarPizarra() }
         // Se deshizo una asignación desde el aviso de abajo: la pizarra se vuelve a leer.
@@ -150,6 +153,25 @@ struct ActividadesHomeView: View {
         }
     }
 
+    private var botonAsignar: some View {
+        Button {
+            NxHaptics.tick()
+            ruta = .formatos
+        } label: {
+            Label("Asignar actividad", systemImage: "plus")
+                .font(NxType.labelLarge)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .frame(height: 56)
+                .background(NxColors.brand, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
+        }
+        .buttonStyle(NxPressableStyle())
+        .padding(.trailing, NxSpacing.screenH)
+        .padding(.bottom, NxSpacing.screenH)
+        .accessibilityIdentifier("add-button")
+    }
+
     @ViewBuilder
     private var contenido: some View {
         if cargandoEquipo && equipoElegido {
@@ -158,6 +180,8 @@ struct ActividadesHomeView: View {
                 NxSkeletonList(itemCount: 4, itemHeight: 96)
                     .padding(16)
             }
+        } else if viendoTraslados {
+            TrasladosEquipoDestino()
         } else if verMias {
             MisActividadesView(
                 onOpenActivity: { id, tab in ruta = .actividad(id: id, tab: tab) },
@@ -179,7 +203,6 @@ struct ActividadesHomeView: View {
                 onOpenActivity: { id in ruta = .actividad(id: id, tab: nil) },
                 // «Revisar» abre Evidencias, donde se aprueba o devuelve.
                 onReview: { id in ruta = .actividad(id: id, tab: ActividadesUx.tabEvidencias) },
-                onTraslados: { ruta = .traslados },
                 onEnCurso: veEnCurso ? { ruta = .enCurso } : nil
             )
         }
@@ -240,8 +263,6 @@ struct TeamBoardView: View {
     let onOpenPerson: (TeamBoardUser) -> Void
     let onOpenActivity: (Int) -> Void
     var onReview: (Int) -> Void = { _ in }
-    /// Abre los traslados de hoy del equipo (solo con «Hoy»).
-    var onTraslados: (() -> Void)? = nil
     /// Abre «Qué hace cada quien» (solo con «Hoy» y para quien la API le contesta).
     var onEnCurso: (() -> Void)? = nil
 
@@ -329,17 +350,6 @@ struct TeamBoardView: View {
             // «Desde hace cuánto» es de hoy: con otros rangos el panel no aplica (web).
             if rango == .hoy {
                 AtencionEquipoPanel(users: users, onOpenPerson: onOpenPerson)
-                if let onTraslados {
-                    NxAgrupada {
-                        NxFila(
-                            titulo: "Traslados de hoy",
-                            subtitulo: "Quién va en camino, quién se salió de la ruta y sus pasajes",
-                            chevron: true,
-                            onClick: onTraslados
-                        )
-                    }
-                    .accessibilityIdentifier("equipo-traslados")
-                }
                 if let onEnCurso {
                     NxAgrupada {
                         NxFila(
@@ -398,10 +408,16 @@ struct TeamBoardView: View {
                     }
                 }
                 NxAgrupadaLista(visibles) { user in
-                    Button { onOpenPerson(user) } label: {
-                        PersonBoardCard(user: user, meId: meId)
+                    HStack(alignment: .top, spacing: 0) {
+                        Button { onOpenPerson(user) } label: {
+                            PersonBoardCard(user: user, meId: meId)
+                        }
+                        .buttonStyle(NxPressableStyle())
+                        // «Escribir» a un toque, igual que en Android.
+                        EquipoEscribirIcono(userId: user.id, nombre: user.nombre)
+                            .padding(.top, 12)
+                            .padding(.trailing, 4)
                     }
-                    .buttonStyle(NxPressableStyle())
                     // Pulsación larga: escribirle o llamarle sin abrir su día.
                     .equipoContactoMenu(userId: user.id, telefono: user.telefono)
                 }
@@ -902,13 +918,9 @@ private struct PersonBoardCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
-                .padding(.top, 14)
-                .accessibilityHidden(true)
         }
-        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.leading, NxSpacing.screenH)
+        .padding(.trailing, 8)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
         .contentShape(Rectangle())

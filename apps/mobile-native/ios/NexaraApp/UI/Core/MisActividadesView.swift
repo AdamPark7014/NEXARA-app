@@ -140,7 +140,7 @@ struct MisActividadesView: View {
                 // Cola vacía pero hay hechas hoy o seguimiento: la pantalla no está
                 // «vacía», así que el botón del estado vacío no sale. Este sí.
                 if ActividadesUx.autoasignarProminente(canSelfAssign, porHacer: open.count) && estado == .contenido {
-                    NxPrimaryButton("Tomar una actividad") { showSelfAssign = true }
+                    NxPrimaryButton("Asignarme una actividad") { showSelfAssign = true }
                 }
                 cuerpo
                 // Con una cifra o una búsqueda puestas, la pantalla ya está filtrando: el acceso espera a que se suelten.
@@ -198,7 +198,7 @@ struct MisActividadesView: View {
         if ActividadesUx.muestraAutoasignar(canSelfAssign) {
             HStack {
                 Spacer(minLength: 0)
-                Button("Tomar actividad") { showSelfAssign = true }
+                Button("Asignarme una actividad") { showSelfAssign = true }
                     .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
         }
@@ -218,7 +218,7 @@ struct MisActividadesView: View {
                 title: "Todo al día",
                 subtitle: "Cuando te asignen algo aparecerá aquí.",
                 systemImage: "checklist",
-                actionLabel: canSelfAssign ? "Tomar una actividad" : nil,
+                actionLabel: canSelfAssign ? "Asignarme una actividad" : nil,
                 onAction: accionVacia
             )
         case .contenido:

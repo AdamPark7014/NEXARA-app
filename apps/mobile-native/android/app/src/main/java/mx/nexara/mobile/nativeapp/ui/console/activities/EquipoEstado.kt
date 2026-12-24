@@ -17,21 +17,17 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
  *
  * Sin Compose: se prueba en la JVM (`EquipoEstadoTest`).
  *
- * El cambio de fondo respecto a la versión anterior de la app es que los cinco
- * estados que manda el API colapsan a **tres aros de color**. Cinco colores
- * distintos obligan a memorizar una leyenda; tres responden a la única pregunta
- * que se hace quien mira la pizarra desde el teléfono: ¿trabaja, hay que ir a
- * ver, o ya terminó? «Atrasado» y «Sin actividad» comparten ámbar porque piden
- * lo mismo del encargado.
+ * Los cinco estados que manda el API se leen en **cuatro aros**, uno por concepto y los mismos que en iOS: trabaja, va
+ * tarde, no tiene nada abierto o ya terminó («sin_actividad» e «inactivo» son lo mismo para quien mira).
  *
  * Aquí vive también lo que pidió Adam el 07-10: separar el ámbar en atrasados,
  * sin nada asignado (y desde cuándo), sin entrada y ya salieron, y el bloque
  * «Para atender hoy» con lo último que terminó cada quien.
  */
 enum class EquipoAro(val clave: String, val etiqueta: String, val color: Long, val estado: String) {
-    // «Por atender» junta a quien va atrasado y a quien no tiene nada asignado: ambos piden que el encargado vaya a ver.
     TRABAJANDO("trabajando", "Trabajando", CoreActivityRules.VERDE, "Trabajando"),
-    RETRASO("retraso", "Por atender", CoreActivityRules.NARANJA, "Por atender"),
+    ATRASADO("atrasado", "Atrasados", CoreActivityRules.ROJO, "Atrasado"),
+    SIN_ACTIVIDAD("sinActividad", "Sin actividad", CoreActivityRules.NARANJA, "Sin actividad"),
     LIBRE("libre", "Libres", CoreActivityRules.CIAN, "Libre"),
 }
 
@@ -54,14 +50,15 @@ object EquipoEstado {
     data class Filtro(val aro: EquipoAro?, val etiqueta: String, val conteo: Int, val color: Long?)
 
     /**
-     * Los cinco estados del API en los tres aros. Lo desconocido y lo ausente
-     * caen en RETRASO a propósito: si no se sabe qué hace alguien, es justo lo
+     * Los cinco estados del API en los cuatro aros. Lo desconocido y lo ausente
+     * caen en SIN_ACTIVIDAD a propósito: si no se sabe qué hace alguien, es justo lo
      * que hay que ir a mirar.
      */
     fun aro(status: String?): EquipoAro = when (status?.trim()?.lowercase()) {
         "activo" -> EquipoAro.TRABAJANDO
+        "atrasado" -> EquipoAro.ATRASADO
         "libre" -> EquipoAro.LIBRE
-        else -> EquipoAro.RETRASO
+        else -> EquipoAro.SIN_ACTIVIDAD
     }
 
     private fun sinNadaAbierto(status: String?): Boolean =
@@ -88,8 +85,8 @@ object EquipoEstado {
     /**
      * Contexto bajo lo que está haciendo: folio, encargo y atraso, cada uno en
      * su renglón («AN-1042», «Despacho», «Atrasado 1 h 20 min»). Sin nada
-     * abierto, la entrada va aparte del «sin nada hace» («Entró 10:05» y
-     * «sin nada hace 2 h 15 min»), o «Salió 18:02», o «Sin entrada hoy» (con
+     * abierto, la entrada va aparte del «sin actividad hace» («Entró 10:05» y
+     * «sin actividad hace 2 h 15 min»), o «Salió 18:02», o «Sin entrada hoy» (con
      * la API vieja, el rótulo del estado, como antes).
      */
     fun contexto(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String {
@@ -114,7 +111,7 @@ object EquipoEstado {
     }
 
     /**
-     * «Entró 10:05» y, en el renglón de abajo, «sin nada hace 2 h 15 min».
+     * «Entró 10:05» y, en el renglón de abajo, «sin actividad hace 2 h 15 min».
      * «Salió 18:02». «Sin entrada hoy».
      */
     fun jornadaSinNada(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String {
@@ -123,7 +120,7 @@ object EquipoEstado {
         val min = minutosDesde(user.idleSinceAt, ahora)
         val entro = "Entró ${hora(entrada)}"
         return if (min != null && min >= 1) {
-            renglones(listOf(entro, "sin nada hace ${CoreActivityRules.formatBoardMinutes(min.toDouble())}"))
+            renglones(listOf(entro, "sin actividad hace ${CoreActivityRules.formatBoardMinutes(min.toDouble())}"))
         } else {
             entro
         }
@@ -182,10 +179,11 @@ object EquipoEstado {
 
     data class Resumen(
         val trabajando: Int,
-        val retraso: Int,
+        /** Sin nada abierto, por el motivo que sea ([sinNada] + [sinEntrada] + [yaSalieron]). */
+        val sinActividad: Int,
         val libres: Int,
         val total: Int,
-        /** Desglose del ámbar. */
+        /** Va tarde en lo que está haciendo. */
         val atrasados: Int = 0,
         /** Checó hoy, sigue en jornada y no tiene nada abierto. */
         val sinNada: Int = 0,
@@ -200,73 +198,61 @@ object EquipoEstado {
         val motivos = users.mapNotNull { motivoSinActividad(it) }.groupingBy { it }.eachCount()
         return Resumen(
             trabajando = porAro[EquipoAro.TRABAJANDO] ?: 0,
-            retraso = porAro[EquipoAro.RETRASO] ?: 0,
+            sinActividad = porAro[EquipoAro.SIN_ACTIVIDAD] ?: 0,
             libres = porAro[EquipoAro.LIBRE] ?: 0,
             total = users.size,
-            atrasados = users.count { it.status?.trim()?.lowercase() == "atrasado" },
+            atrasados = porAro[EquipoAro.ATRASADO] ?: 0,
             sinNada = motivos[MotivoSinActividad.SIN_NADA] ?: 0,
             sinEntrada = motivos[MotivoSinActividad.SIN_ENTRADA] ?: 0,
             yaSalieron = motivos[MotivoSinActividad.YA_SALIO] ?: 0,
         )
     }
 
+    /** «nadie va tarde» · «con actividad atrasada». */
+    fun pistaAtrasados(n: Int): String = if (n == 0) "nadie va tarde" else "con actividad atrasada"
+
     /**
-     * El ámbar en una línea: «2 atrasadas · 4 sin actividad · 4 sin entrada»
-     * (+ «· 1 ya salió»). Los ceros no se dicen; si no hay nadie, «nadie pendiente».
+     * Si todos están en jornada sin nada abierto, eso; si no, cuántos están en jornada y cuántos fuera (sin entrada o ya
+     * salieron). Así la cifra cuadra con «Por atender hoy».
      */
-    fun desgloseRetraso(r: Resumen, separador: String = " · "): String {
-        val partes = buildList {
-            if (r.atrasados > 0) add("${r.atrasados} ${if (r.atrasados == 1) "atrasada" else "atrasadas"}")
-            if (r.sinNada > 0) add("${r.sinNada} sin actividad")
-            if (r.sinEntrada > 0) add("${r.sinEntrada} sin entrada")
-            if (r.yaSalieron > 0) add("${r.yaSalieron} ${if (r.yaSalieron == 1) "ya salió" else "ya salieron"}")
-        }
-        return when {
-            partes.isNotEmpty() -> partes.joinToString(separador)
-            r.retraso == 0 -> "nadie pendiente"
-            // Un estado que la app no conoce también es ámbar: hay que ir a ver.
-            else -> "hay que ir a ver"
-        }
+    fun pistaSinActividad(r: Resumen): String {
+        if (r.sinActividad == 0) return "nadie sin actividad"
+        val fuera = r.sinActividad - r.sinNada
+        return if (fuera <= 0) "con jornada abierta" else "${r.sinNada} en jornada · $fuera fuera"
+    }
+
+    /** Con concordancia: «terminó hace poco» / «terminaron hace poco». */
+    fun pistaLibres(n: Int): String = when (n) {
+        0 -> "nadie por ahora"
+        1 -> "terminó hace poco"
+        else -> "terminaron hace poco"
     }
 
     /**
-     * La tira de cifras del equipo.
+     * Las cifras del equipo, una por aro y con el mismo nombre que su filtro (igual que iOS `ActividadesEquipo.metricas`).
      *
      * Regla 7 del contrato de diseño: con la pizarra vacía **no se pinta nada**.
-     * Tres celdas en cero encima de un «Nadie en tu equipo» ocupan el sitio de lo
-     * único que sirve ahí, que es el texto que explica por qué está vacía.
      */
     fun metricas(users: List<TeamBoardUserDto>): List<NxMetric> {
         if (users.isEmpty()) return emptyList()
         val r = resumen(users)
+        fun cifra(aro: EquipoAro, n: Int, pista: String, color: Long? = null) =
+            NxMetric(clave = aro.clave, etiqueta = aro.etiqueta, valor = n.toString(), pista = pista, color = color, pistaLineas = 2)
+        // Color solo cuando el número pide acción (regla 6).
         return listOf(
-            NxMetric(
-                clave = EquipoAro.TRABAJANDO.clave,
-                etiqueta = "Trabajando",
-                valor = r.trabajando.toString(),
-                pista = "de ${r.total} en el equipo",
+            cifra(EquipoAro.TRABAJANDO, r.trabajando, "de ${r.total} en el equipo"),
+            cifra(EquipoAro.ATRASADO, r.atrasados, pistaAtrasados(r.atrasados), CoreActivityRules.ROJO.takeIf { r.atrasados > 0 }),
+            cifra(
+                EquipoAro.SIN_ACTIVIDAD,
+                r.sinActividad,
+                pistaSinActividad(r),
+                CoreActivityRules.NARANJA.takeIf { r.sinNada + r.sinEntrada > 0 },
             ),
-            NxMetric(
-                clave = EquipoAro.RETRASO.clave,
-                etiqueta = EquipoAro.RETRASO.etiqueta,
-                valor = r.retraso.toString(),
-                // Un concepto por renglón: «1 atrasado» y «1 sin nada asignado» no se parten a media frase.
-                pista = desgloseRetraso(r, separador = "\n"),
-                // Color solo cuando el número pide acción (regla 6).
-                color = CoreActivityRules.NARANJA.takeIf { r.retraso > 0 },
-                // El desglose no se corta: cada concepto lleva su renglón y se lee completo.
-                pistaLineas = 8,
-            ),
-            NxMetric(
-                clave = EquipoAro.LIBRE.clave,
-                etiqueta = "Libres",
-                valor = r.libres.toString(),
-                pista = "terminaron lo suyo",
-            ),
+            cifra(EquipoAro.LIBRE, r.libres, pistaLibres(r.libres)),
         )
     }
 
-    /** «Todos 8 · Trabajando 3 · Por atender 2 · Libres 3» — la única barra de filtros. */
+    /** «Todos 8 · Trabajando 3 · Atrasados 1 · Sin actividad 1 · Libres 3». */
     fun filtros(users: List<TeamBoardUserDto>): List<Filtro> {
         if (users.isEmpty()) return emptyList()
         val porAro = users.groupingBy { aro(it.status) }.eachCount()
@@ -585,6 +571,18 @@ object EquipoEstado {
         )
     }
 
+    /** Un renglón por dato → una sola línea con « · » (para filas compactas). */
+    fun enUnaLinea(texto: String): String =
+        texto.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
+
+    /** «Entró 08:46 · lleva 40 min sin actividad»; `null` con la API vieja, que no dice desde cuándo. */
+    fun lineaSinNada(x: SinNada): String? {
+        val lleva = x.minutosSinNada?.let {
+            if (it < 1) "acaba de quedar sin actividad" else "lleva ${CoreActivityRules.formatBoardMinutes(it.toDouble())} sin actividad"
+        }
+        return listOfNotNull(x.entrada, lleva).joinToString(" · ").ifEmpty { null }
+    }
+
     /** Un renglón de «Para atender hoy», ya dicho en palabras. */
     data class RenglonAtencion(
         val persona: TeamBoardUserDto,
@@ -617,12 +615,12 @@ object EquipoEstado {
         return listOf(
             GrupoAtencion(
                 clave = "atrasados",
-                titulo = "Atrasadas",
+                titulo = "Atrasados",
                 color = CoreActivityRules.ROJO,
                 renglones = a.atrasados.map {
                     RenglonAtencion(
                         persona = it.persona,
-                        principal = it.actividad,
+                        principal = enUnaLinea(it.actividad),
                         secundaria = it.detalle,
                         colorSecundaria = CoreActivityRules.ROJO,
                     )
@@ -633,17 +631,17 @@ object EquipoEstado {
                 titulo = "Sin actividad",
                 color = CoreActivityRules.NARANJA,
                 renglones = a.sinNada.map {
-                    val jornada = it.jornada
-                    if (jornada.isNotEmpty()) {
+                    val jornada = lineaSinNada(it)
+                    if (jornada != null) {
                         RenglonAtencion(
                             persona = it.persona,
                             principal = jornada,
                             colorPrincipal = CoreActivityRules.NARANJA,
-                            secundaria = it.ultima,
+                            secundaria = enUnaLinea(it.ultima),
                         )
                     } else {
                         // API vieja: no se sabe desde cuándo; queda lo último que terminó.
-                        RenglonAtencion(persona = it.persona, principal = it.ultima)
+                        RenglonAtencion(persona = it.persona, principal = enUnaLinea(it.ultima))
                     }
                 },
             ),
@@ -652,7 +650,12 @@ object EquipoEstado {
                 titulo = "Sin entrada hoy",
                 color = null,
                 renglones = a.sinEntrada.map {
-                    RenglonAtencion(persona = it.persona, principal = it.ultima, meta = it.haceCuanto)
+                    RenglonAtencion(
+                        persona = it.persona,
+                        principal = enUnaLinea(it.ultima),
+                        // «hoy» ya lo dice el renglón («hoy 21:01»): no se repite a la derecha.
+                        meta = it.haceCuanto.takeIf { h -> h != "hoy" },
+                    )
                 },
             ),
         ).filter { it.renglones.isNotEmpty() }

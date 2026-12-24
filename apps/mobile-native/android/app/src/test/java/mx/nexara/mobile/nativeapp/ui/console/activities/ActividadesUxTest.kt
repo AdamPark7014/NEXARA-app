@@ -240,10 +240,12 @@ class ActividadesUxTest {
     @Test
     fun cadaPersonaDeLaPizarraLlevaUnaSolaSenalConPalabra() {
         assertEquals("Trabajando", EquipoAro.TRABAJANDO.estado)
-        assertEquals("Por atender", EquipoAro.RETRASO.estado)
+        assertEquals("Atrasado", EquipoAro.ATRASADO.estado)
+        assertEquals("Sin actividad", EquipoAro.SIN_ACTIVIDAD.estado)
         assertEquals("Libre", EquipoAro.LIBRE.estado)
         assertEquals(NxTone.Success, ActividadesUx.tonoDeAro(EquipoAro.TRABAJANDO))
-        assertEquals(NxTone.Warning, ActividadesUx.tonoDeAro(EquipoAro.RETRASO))
+        assertEquals(NxTone.Danger, ActividadesUx.tonoDeAro(EquipoAro.ATRASADO))
+        assertEquals(NxTone.Warning, ActividadesUx.tonoDeAro(EquipoAro.SIN_ACTIVIDAD))
         assertEquals(NxTone.Info, ActividadesUx.tonoDeAro(EquipoAro.LIBRE))
     }
 }
