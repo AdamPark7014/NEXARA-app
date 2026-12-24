@@ -381,6 +381,9 @@ extension DemoStore {
             return reply(fxPendientes())
         case "pedidos-compra":
             return reply(routePedidosCompra(method: method))
+        case "activity-requests":
+            let r = routeSolicitudesCompaneros(method: method, parts: parts, json: json)
+            return reply(r.payload, status: r.status)
         case "kpis":
             if method == "POST" { return empty() }
             let range = ConsoleHelpersFallback.range(query)

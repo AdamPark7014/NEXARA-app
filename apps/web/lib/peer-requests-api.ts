@@ -70,6 +70,15 @@ export function acceptPeerRequest(token: string, id: number) {
   });
 }
 
+/** Quitar una propia que nadie ha contestado. */
+export function cancelPeerRequest(token: string, id: number) {
+  return erpFetch<{ ok: boolean }>(`me/activity-requests/${id}/cancelar`, token, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+}
+
 export function rejectPeerRequest(token: string, id: number, reason: string) {
   return erpFetch<PeerRequestItem>(`me/activity-requests/${id}/reject`, token, {
     method: "PATCH",

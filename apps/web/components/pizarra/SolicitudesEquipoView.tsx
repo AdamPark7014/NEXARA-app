@@ -9,6 +9,7 @@ import PersonaPhotoCard from "@/components/pizarra/PersonaPhotoCard";
 import { formatApiError } from "@/lib/erp-api";
 import {
   acceptPeerRequest,
+  cancelPeerRequest,
   createPeerRequest,
   fetchPeerCandidates,
   fetchPeerRequests,
@@ -141,6 +142,19 @@ export default function SolicitudesEquipoView({ token }: { token: string | null 
       await load();
     } catch (e) {
       setError(formatApiError(e, "No se pudo aceptar"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const onCancel = async (id: number) => {
+    if (!token) return;
+    setBusyId(id);
+    try {
+      await cancelPeerRequest(token, id);
+      await load();
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo cancelar"));
     } finally {
       setBusyId(null);
     }
@@ -440,6 +454,13 @@ export default function SolicitudesEquipoView({ token }: { token: string | null 
                     subtitle={r.description}
                     meta={meta(r, "enviada")}
                     href={r.activity ? `/erp/actividades/${r.activity.id}` : undefined}
+                    actions={
+                      r.status === "PENDING" ? (
+                        <Button variant="ghost" onClick={() => void onCancel(r.id)} disabled={busyId === r.id}>
+                          Cancelar solicitud
+                        </Button>
+                      ) : null
+                    }
                   />
                 ))}
               </div>

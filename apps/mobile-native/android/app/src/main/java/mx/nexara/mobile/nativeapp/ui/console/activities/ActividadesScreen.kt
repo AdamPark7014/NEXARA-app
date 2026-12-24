@@ -1353,6 +1353,9 @@ private fun MisActividadesContent(
             // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con una cifra de «Por atender» o
             // «En seguimiento» elegida, o con una búsqueda, no estorba.
             if ((estado == NxEstadoPantalla.CONTENIDO || estado == NxEstadoPantalla.VACIO) && secciones.hechasHoy && consulta.isBlank()) {
+                item(key = "solicitudes-companeros") {
+                    SolicitudesCompanerosBloque(refreshKey = reload, onOpenActivity = { id -> onOpenActivity(id, null) }, onCambio = { reload++ })
+                }
                 seccionAnteriores(anteriores, onOpen = { id -> onOpenActivity(id, null) })
             }
         }

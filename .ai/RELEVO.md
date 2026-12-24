@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 06:33 México (12:33 UTC) · Pedirle una actividad a un compañero, también en Android e iPhone** (hilo «Igualar la app con la web»).
+  - En «Mis actividades» de las dos apps: «Pedirle algo a un compañero» (persona con buscador, qué se pide y detalle) y «Solicitudes entre compañeros» (las que me piden, con aceptar o rechazar con motivo; las que pedí, en qué van y cancelar). Dirección y RH siguen asignando directo.
+  - Nuevo en las tres: cancelar una solicitud propia que nadie ha contestado (`POST me/activity-requests/:id/cancelar`). Sin migración.
+  - Falla corregida: dos toques seguidos en «Aceptar» creaban dos actividades. Ahora gana una sola respuesta, y si la actividad no se pudo crear la solicitud vuelve a pendiente.
+  - Probado: 13 pruebas de la API, 7 de la web, 4 reglas gemelas por plataforma y recorrido local con ocho perfiles. Sin probar en teléfono real.
+  - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho (compila en CI).
 - **2026-12-24 06:25 México (12:25 UTC) · Incidencias y recomendaciones en el detalle de la actividad, también en Android e iPhone** (hilo «Igualar la app con la web»).
   - Las dos apps las enseñan al final del Detalle, como la web: registrar (tipo, severidad o prioridad, qué pasó, horas o costo), resolver con «¿Cómo se resolvió?», reabrir, descartar y deshacer lo descartado (esto último faltaba también en la web). Sin señal no se encolan: avisa y no se pierde lo escrito.
   - Falla corregida: a Recursos Humanos la web le ponía «Registrar incidencia» y el servidor contestaba 403. Ahora registra y cierra quien reparte el trabajo (`puedeGestionarActividades`) y RH.

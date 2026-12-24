@@ -159,18 +159,27 @@ export class PeerRequestsService {
     });
     if (!request) throw new NotFoundException('Solicitud no encontrada o ya resuelta');
 
-    const activity = await this.activities.create(
-      {
-        titulo: request.title,
-        descripcion: request.description ?? undefined,
-        responsableId: viewer.id,
-        creadoPorId: request.fromUserId,
-        assignmentCharge: 'ejecucion',
-        coreKind: 'tarea',
-        prioridad: 'MEDIA',
-      },
-      cid,
-    );
+    // Primero se aparta y luego se crea: con dos toques seguidos, o si la cancelan en ese momento, no salen dos actividades.
+    const apartada = await this.prisma.activityPeerRequest.updateMany({ where: { id: request.id, status: 'PENDING' }, data: { status: 'ACCEPTED' } });
+    if (apartada.count === 0) throw new NotFoundException('Solicitud no encontrada o ya resuelta');
+    const activity = await this.activities
+      .create(
+        {
+          titulo: request.title,
+          descripcion: request.description ?? undefined,
+          responsableId: viewer.id,
+          creadoPorId: request.fromUserId,
+          assignmentCharge: 'ejecucion',
+          coreKind: 'tarea',
+          prioridad: 'MEDIA',
+        },
+        cid,
+      )
+      .catch(async (error) => {
+        // No se pudo crear: la solicitud vuelve a esperar respuesta.
+        await this.prisma.activityPeerRequest.updateMany({ where: { id: request.id, activityId: null }, data: { status: 'PENDING' } });
+        throw error;
+      });
 
     const updated = await this.prisma.activityPeerRequest.update({
       where: { id: request.id },
@@ -179,6 +188,15 @@ export class PeerRequestsService {
     });
     void this.avisos?.decisionTomada('ActivityPeerRequest', request.id, cid);
     return sinActividadBorrada(updated);
+  }
+
+  /** Quien la mandó se equivocó de persona o ya no la necesita: se quita mientras nadie la conteste. */
+  async cancelar(viewer: PeerViewer, companyId: number | null, id: number) {
+    const cid = this.requireCompany(companyId);
+    const quitada = await this.prisma.activityPeerRequest.deleteMany({ where: { id, companyId: cid, fromUserId: viewer.id, status: 'PENDING' } });
+    if (quitada.count === 0) throw new NotFoundException('Ya la contestaron o ya no existe');
+    void this.avisos?.decisionTomada('ActivityPeerRequest', id, cid);
+    return { ok: true };
   }
 
   async reject(viewer: PeerViewer, companyId: number | null, id: number, reason?: string) {
@@ -193,11 +211,9 @@ export class PeerRequestsService {
     });
     if (!request) throw new NotFoundException('Solicitud no encontrada o ya resuelta');
 
-    const updated = await this.prisma.activityPeerRequest.update({
-      where: { id: request.id },
-      data: { status: 'REJECTED', rejectReason },
-      include: DETAIL_INCLUDE,
-    });
+    const rechazada = await this.prisma.activityPeerRequest.updateMany({ where: { id: request.id, status: 'PENDING' }, data: { status: 'REJECTED', rejectReason: rejectReason.slice(0, 500) } });
+    if (rechazada.count === 0) throw new NotFoundException('Solicitud no encontrada o ya resuelta');
+    const updated = await this.prisma.activityPeerRequest.findUniqueOrThrow({ where: { id: request.id }, include: DETAIL_INCLUDE });
     void this.avisos?.decisionTomada('ActivityPeerRequest', request.id, cid);
     return sinActividadBorrada(updated);
   }

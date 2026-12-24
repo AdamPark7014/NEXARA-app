@@ -151,6 +151,19 @@ export class MeController {
     return this.peerRequests.accept({ id: Number(user.id), email: user.email }, companyId, id);
   }
 
+  /** Quitar una solicitud propia que nadie ha contestado. */
+  @Post('activity-requests/:id/cancelar')
+  cancelarPeerRequest(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    if (!user?.id || user?.isClient || user?.isBranchUser) {
+      throw new UnauthorizedException('Token de usuario inválido');
+    }
+    return this.peerRequests.cancelar({ id: Number(user.id), email: user.email }, companyId, id);
+  }
+
   @Patch('activity-requests/:id/reject')
   rejectPeerRequest(
     @CurrentUser() user: any,

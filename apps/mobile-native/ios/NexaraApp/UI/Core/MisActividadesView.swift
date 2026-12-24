@@ -34,6 +34,8 @@ struct MisActividadesView: View {
     @State private var pendingMove: PendingMove?
     @State private var highlightId: Int?
     @State private var showDone = false
+    /// Sube al jalar para refrescar: las solicitudes entre compañeros también se vuelven a leer.
+    @State private var vueltas = 0
     @State private var showSelfAssign = false
     /// Cifra tocada de la tira («Por atender», «Hechas hoy», «En seguimiento»): deja solo esa lista.
     @State private var seleccion: String?
@@ -145,6 +147,11 @@ struct MisActividadesView: View {
                 cuerpo
                 // Con una cifra o una búsqueda puestas, la pantalla ya está filtrando: el acceso espera a que se suelten.
                 if (estado == .contenido || estado == .vacio) && viendoTodo {
+                    SolicitudesCompanerosBloque(
+                        refreshToken: vueltas,
+                        onOpenActivity: { id in onOpenActivity(id, nil) },
+                        onCambio: { Task { await load() } }
+                    )
                     anterioresAcceso
                 }
                 Color.clear.frame(height: NxSpacing.sectionGap)
@@ -152,7 +159,10 @@ struct MisActividadesView: View {
             .padding(NxSpacing.screenH)
         }
         .background(NxColors.surface)
-        .refreshable { await load() }
+        .refreshable {
+            vueltas += 1
+            await load()
+        }
         .task { await load() }
         // Dónde es la protagonista: una sola consulta del detalle (con caché y reintento acotado); sin lugar, va sin mapa.
         .task(id: protagonista?.id) {
