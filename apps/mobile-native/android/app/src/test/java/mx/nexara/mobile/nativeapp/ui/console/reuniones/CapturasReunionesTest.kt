@@ -467,11 +467,11 @@ class CapturasReunionesTest {
             Column(Modifier.weight(1f).fillMaxWidth()) { contenido() }
             NxBottomTabBar(
                 tabs = listOf(
-                    NxBottomTab("inicio", Icons.Outlined.Home, "Inicio"),
-                    NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades"),
-                    NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat"),
-                    NxBottomTab("asis", Icons.Outlined.Schedule, "Asistencia"),
-                    NxBottomTab("mas", Icons.Outlined.GridView, "Módulos", selectedIcon = Icons.Filled.GridView),
+                    NxBottomTab("inicio", Icons.Outlined.Home, "Inicio", dibujo = "tab-inicio"),
+                    NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", dibujo = "tab-actividades"),
+                    NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", dibujo = "tab-chat"),
+                    NxBottomTab("asis", Icons.Outlined.Schedule, "Asistencia", dibujo = "tab-asistencia"),
+                    NxBottomTab("mas", Icons.Outlined.GridView, "Módulos", selectedIcon = Icons.Filled.GridView, dibujo = "tab-modulos"),
                 ),
                 isSelected = { it == "mas" },
                 onTabSelected = {},
