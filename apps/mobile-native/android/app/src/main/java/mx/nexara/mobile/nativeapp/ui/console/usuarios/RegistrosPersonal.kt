@@ -105,7 +105,7 @@ private fun <T> Registro(
 }
 
 @Composable
-private fun ElegirPersona(repo: PersonalRepository, elegida: EmpleadoRefDto?, onElegir: (EmpleadoRefDto?) -> Unit) {
+internal fun ElegirPersona(repo: PersonalRepository, elegida: EmpleadoRefDto?, onElegir: (EmpleadoRefDto?) -> Unit) {
     var personas by remember { mutableStateOf<List<EmpleadoRefDto>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var intento by remember { mutableIntStateOf(0) }
@@ -139,7 +139,7 @@ private fun ElegirTipo(lista: List<Pair<String, String>>, elegido: String, onEle
 }
 
 @Composable
-private fun Confirmar(titulo: String, texto: String, accion: String, onSi: () -> Unit, onNo: () -> Unit) {
+internal fun Confirmar(titulo: String, texto: String, accion: String, onSi: () -> Unit, onNo: () -> Unit) {
     AlertDialog(
         onDismissRequest = onNo,
         title = { Text(titulo) },

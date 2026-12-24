@@ -5,9 +5,15 @@ import ExpedienteEmpleado from "./ExpedienteEmpleado";
 vi.mock("@/lib/hr-expediente-api", () => ({
   obtenerExpediente: vi.fn(),
   solicitarCambioRh: vi.fn(),
+  cancelarCambioRh: vi.fn(),
+  quitarDocumentoRh: vi.fn(),
+  guardarSensibles: vi.fn(),
+  guardarPerfilLaboral: vi.fn(),
+  agregarDocumentoRh: vi.fn(),
+  listarPersonalRh: vi.fn(),
 }));
 
-import { obtenerExpediente } from "@/lib/hr-expediente-api";
+import { cancelarCambioRh, guardarSensibles, obtenerExpediente, solicitarCambioRh } from "@/lib/hr-expediente-api";
 
 describe("ExpedienteEmpleado", () => {
   beforeEach(() => {
@@ -78,7 +84,7 @@ describe("ExpedienteEmpleado", () => {
     });
     render(<ExpedienteEmpleado token="t" userId={50} />);
     await waitFor(() => expect(screen.getByText(/Vacaciones · Pendiente/)).toBeInTheDocument());
-    expect(screen.getByText(/Cambio de jefe/)).toBeInTheDocument();
+    expect(screen.getByText(/Jefe directo: cambió/)).toBeInTheDocument();
   });
 
   it("las fechas de calendario salen con el día que se capturó, no el anterior", async () => {
@@ -96,5 +102,37 @@ describe("ExpedienteEmpleado", () => {
     expect(screen.getByText(/^2\/12\/2026 · Retardo/)).toBeInTheDocument();
     expect(screen.getByText(/1\/12\/2026 → 5\/12\/2026/)).toBeInTheDocument();
     expect(screen.queryByText(/30\/11\/2026/)).not.toBeInTheDocument();
+  });
+
+  const deRh = {
+    laborales: { puesto: "Técnico" }, sensibles: { rfc: "XAXX010101000", sueldoSemanal: "1000" },
+    documentos: [], incidencias: [], permisos: [], timeline: [],
+    solicitudesPendientes: [{ id: 7, tipo: "AJUSTE_SUELDO", payload: { sueldoAnterior: 1000, sueldoNuevo: 40000 } }],
+    permisosVista: { sensibles: true, puedeEditar: true, puedeSubirDocs: true },
+  };
+
+  it("RH corrige un dato y manda solo ese", async () => {
+    vi.mocked(obtenerExpediente).mockResolvedValue(deRh);
+    vi.mocked(guardarSensibles).mockResolvedValue({});
+    render(<ExpedienteEmpleado token="t" userId={50} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Editar datos" }));
+    fireEvent.change(screen.getByLabelText("CURP"), { target: { value: "AAAA900101HPLXXX01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(guardarSensibles).toHaveBeenCalledWith("t", 50, { curp: "AAAA900101HPLXXX01" }));
+  });
+
+  it("RH pide un ajuste de sueldo y puede cancelar uno mal capturado", async () => {
+    vi.mocked(obtenerExpediente).mockResolvedValue(deRh);
+    vi.mocked(solicitarCambioRh).mockResolvedValue({ estado: "PENDIENTE" });
+    vi.mocked(cancelarCambioRh).mockResolvedValue({ ok: true });
+    render(<ExpedienteEmpleado token="t" userId={50} />);
+    expect(await screen.findByText("Sueldo semanal: de $1,000.00 a $40,000.00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar el cambio" }));
+    await waitFor(() => expect(cancelarCambioRh).toHaveBeenCalledWith("t", 7));
+    fireEvent.click(await screen.findByRole("button", { name: "Cambiar sueldo, puesto o jefe" }));
+    fireEvent.change(screen.getByLabelText("Sueldo semanal nuevo"), { target: { value: "$4,000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(solicitarCambioRh).toHaveBeenCalledWith("t", { userId: 50, tipo: "AJUSTE_SUELDO", valor: "4000", comentario: undefined }));
   });
 });

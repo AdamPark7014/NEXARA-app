@@ -188,6 +188,7 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                     baja = esRh && editable != null,
                     bajaPendiente = u.id in state.bajasPendientes,
                     seguridad = !esRh && u.id != sesion?.id,
+                    expediente = direccion || esRh,
                 ),
                 onCambio = { texto ->
                     vm.abrir(null)

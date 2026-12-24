@@ -326,6 +326,8 @@ internal data class PermisosDeCuenta(
     val bajaPendiente: Boolean = false,
     /** Desbloquear, cerrar sesiones y quitar dos pasos: dirección. */
     val seguridad: Boolean = false,
+    /** Abrir el expediente laboral: RH y dirección. */
+    val expediente: Boolean = false,
 )
 
 private enum class Pregunta { DESACTIVAR, SESIONES, DOS_PASOS }
@@ -348,6 +350,7 @@ internal fun AccionesDeCuenta(
     var pregunta by remember { mutableStateOf<Pregunta?>(null) }
     var editando by remember { mutableStateOf(false) }
     var baja by remember { mutableStateOf(false) }
+    var expediente by rememberSaveable { mutableStateOf(false) }
     // Cotizaciones abiertas de quien se va: se elige a quién pasan antes de cerrar la cuenta.
     var abiertas by remember { mutableStateOf(0) }
     var heredero by remember { mutableStateOf<EmpleadoRefDto?>(null) }
@@ -363,6 +366,7 @@ internal fun AccionesDeCuenta(
                 }
             })
         }
+        if (permisos.expediente) NxSecondaryButton(text = "Expediente laboral", enabled = !envio.ocupado, modifier = ancho, onClick = { expediente = true })
         if (permisos.editar != null) NxSecondaryButton(text = "Editar", enabled = !envio.ocupado, modifier = ancho, onClick = { editando = true })
         if (permisos.seguridad && sesiones > 0) {
             NxSecondaryButton(text = "Cerrar sus sesiones", enabled = !envio.ocupado, modifier = ancho, onClick = { pregunta = Pregunta.SESIONES })
@@ -466,6 +470,7 @@ internal fun AccionesDeCuenta(
             onCambio("Cambios guardados.")
         }
     }
+    if (expediente) HojaExpediente(repo, userId, nombre, onCerrar = { expediente = false })
     if (baja) {
         HojaBaja(repo, userId, nombre, onCerrar = { baja = false }) {
             baja = false

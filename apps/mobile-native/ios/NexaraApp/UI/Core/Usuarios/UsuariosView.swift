@@ -69,7 +69,8 @@ struct UsuariosView: View {
             activar: contexto?.completo == true && editable != nil,
             baja: esRh && editable != nil,
             bajaPendiente: bajasPendientes.contains(u.id),
-            seguridad: !esRh && sesion.currentUser.flatMap { Int($0.id) } != u.id
+            seguridad: !esRh && sesion.currentUser.flatMap { Int($0.id) } != u.id,
+            expediente: direccion || esRh
         )
     }
 

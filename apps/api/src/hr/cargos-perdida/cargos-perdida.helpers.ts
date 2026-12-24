@@ -25,7 +25,7 @@ export type CuotaCargo = { semanaIso: string; monto: number };
 
 export function sueldoMensualDeSemanal(sueldoSemanal: number): number {
   if (!Number.isFinite(sueldoSemanal) || sueldoSemanal <= 0) {
-    throw new BadRequestException('Falta el sueldo semanal de la persona para calcular el tope del art. 110.');
+    throw new BadRequestException('Falta el sueldo semanal de la persona para calcular cuánto se le puede cobrar. Captúralo en su expediente.');
   }
   return Math.floor((sueldoSemanal / 7) * 30 * 100 + 1e-8) / 100;
 }

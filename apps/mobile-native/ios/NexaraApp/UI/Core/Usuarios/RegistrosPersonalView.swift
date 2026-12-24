@@ -83,7 +83,7 @@ private struct Registro<T, Contenido: View>: View {
     }
 }
 
-private struct ElegirPersona: View {
+struct ElegirEmpleado: View {
     @Binding var persona: EmpleadoRef?
 
     @State private var personas: [EmpleadoRef]?
@@ -174,7 +174,7 @@ private struct ArchivoGuardado: View {
 }
 
 /// La foto o el PDF de una evidencia, o la hoja con la firma, con la cámara de la app.
-private struct CampoDeArchivo: View {
+struct CampoDeArchivo: View {
     let titulo: String
     let pista: String
     @Binding var archivo: ComprobanteAdjunto?
@@ -342,7 +342,7 @@ private struct HojaIncidencia: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 ErrorEnHoja(texto: envio.error)
-                ElegirPersona(persona: $persona)
+                ElegirEmpleado(persona: $persona)
                 ElegirTipo(lista: PersonalRules.incidencias, elegido: $tipo)
                 NxFechaCampo(label: "Fecha", value: $fecha, permitirLimpiar: false)
                 CampoDelineado(etiqueta: "Concepto", texto: $concepto, maxLargo: 200)
@@ -529,7 +529,7 @@ private struct HojaMedida: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 ErrorEnHoja(texto: envio.error)
-                ElegirPersona(persona: $persona)
+                ElegirEmpleado(persona: $persona)
                 ElegirTipo(lista: PersonalRules.medidas, elegido: $tipo)
                 if tipo == "SUSPENSION" {
                     ElegirEnMenu(etiqueta: "Días de suspensión", valor: dias(suspension), vacio: "Elige") {
@@ -713,7 +713,7 @@ private struct HojaCargo: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 ErrorEnHoja(texto: envio.error)
-                ElegirPersona(persona: $persona)
+                ElegirEmpleado(persona: $persona)
                 CampoImporte(titulo: "Monto de la pérdida", crudo: $monto)
                 CampoDelineado(etiqueta: "Qué se perdió o dañó y cómo", texto: $hechos, multilinea: true, minLineas: 3)
                 NxFormGroup {

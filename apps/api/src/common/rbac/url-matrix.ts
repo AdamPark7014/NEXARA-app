@@ -598,6 +598,7 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   // Expediente propio/equipo y decisiones: el servicio valida empresa, jerarquía y aprobador.
   { path: '/api/hr/expediente/*', methods: ['GET'], scope: 'read' },
   { path: '/api/hr/expediente/documentos', methods: ['POST'], scope: 'write' },
+  { path: '/api/hr/expediente/documentos/*', methods: ['DELETE'], scope: 'write' },
   { path: '/api/hr/expediente/solicitudes/*/decidir', methods: ['POST'], scope: 'approve' },
   { path: '/api/hr/solicitudes-aprobacion/mis-pendientes', methods: ['GET'], scope: 'read' },
   // Regresar un permiso ya decidido: el servicio exige RH, dirección o quien lo decidió en 24 h.
@@ -680,6 +681,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     ...ACTIVIDADES_GESTION_URL_RULES,
     // Dirección también opera el expediente y la importación de RH.
     { path: '/api/hr/expediente/cambios', methods: ['POST'], scope: 'write' },
+    { path: '/api/hr/expediente/solicitudes/*/cancelar', methods: ['POST'], scope: 'write' },
     { path: '/api/hr/expediente/*/perfil', methods: ['PATCH'], scope: 'write' },
     { path: '/api/hr/expediente/*/sensibles', methods: ['PATCH'], scope: 'write' },
     { path: '/api/hr/personal-import/**', methods: ['POST'], scope: 'write' },

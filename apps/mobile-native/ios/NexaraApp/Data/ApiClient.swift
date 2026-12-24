@@ -413,7 +413,9 @@ final class ApiClient {
         if path.hasPrefix("users/"), ["/unlock", "/sessions/revoke-all", "/mfa/quitar", "/cotizaciones-abiertas/pasar"].contains(where: { path.hasSuffix($0) }) {
             return true
         }
-        if ["hr/archivos", "hr/incidencias", "hr/medidas-disciplinarias", "hr/cargos-perdida"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) {
+        // El expediente laboral también: lleva sueldo, CLABE y documentos.
+        if path.hasPrefix("users/") && path.hasSuffix("/hr") { return true }
+        if ["hr/archivos", "hr/expediente", "hr/incidencias", "hr/medidas-disciplinarias", "hr/cargos-perdida"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) {
             return true
         }
         return false

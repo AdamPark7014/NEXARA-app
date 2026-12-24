@@ -141,4 +141,33 @@ enum PersonalRepository {
         cuerpo["motivo"] = motivo
         _ = try await api.postJSON("hr/cargos-perdida/\(id)/decidir", body: cuerpo)
     }
+
+    // MARK: Expediente laboral
+
+    static func ficha(_ userId: Int) async throws -> FichaLaboral {
+        try ApiClient.decodeOne(try await api.get("hr/expediente/\(userId)"))
+    }
+
+    /// Solo lo que cambió; vacío borra el dato.
+    static func guardarDatos(_ userId: Int, _ datos: [String: String]) async throws {
+        _ = try await api.patchJSON("hr/expediente/\(userId)/sensibles", body: datos)
+    }
+
+    static func guardarContrato(_ userId: Int, _ cuerpo: ContratoBody) async throws {
+        _ = try await api.patchJSON("users/\(userId)/hr", body: cuerpo)
+    }
+
+    static func guardarFinDeContrato(_ userId: Int, _ dia: String) async throws {
+        _ = try await api.patchJSON("hr/expediente/\(userId)/perfil", body: ["contratoVenceAt": dia])
+    }
+
+    static func pedirCambio(_ cuerpo: CambioLaboralBody) async throws -> CambioLaboral {
+        try ApiClient.decodeOne(try await api.postJSON("hr/expediente/cambios", body: cuerpo))
+    }
+
+    static func cancelarCambio(_ id: Int) async throws { _ = try await api.postJSON("hr/expediente/solicitudes/\(id)/cancelar", body: Vacio()) }
+
+    static func agregarDocumento(_ cuerpo: DocumentoLaboralBody) async throws { _ = try await api.postJSON("hr/expediente/documentos", body: cuerpo) }
+
+    static func quitarDocumento(_ id: Int) async throws { try await api.delete("hr/expediente/documentos/\(id)") }
 }

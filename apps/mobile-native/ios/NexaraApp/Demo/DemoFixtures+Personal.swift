@@ -38,6 +38,16 @@ extension DemoStore {
         }
         let hoy = DemoClock.iso(now)
         switch parts[1] {
+        case "expediente":
+            return dj([
+                "laborales": dj(["puesto": "Técnico de CCTV", "area": "Operaciones", "tipoContrato": "Planta", "estadoRRHH": "Activo",
+                                 "fechaIngreso": "2025-03-03T12:00:00.000Z", "manager": quien(0)]),
+                "sensibles": dj(["telefono": "222 000 0000", "rfc": "XAXX010101000", "sueldoSemanal": "2800", "ciudad": "Puebla"]),
+                "documentos": [dj(["id": 9731, "tipo": "INE", "archivoUrl": "/uploads/user-docs/rh-demo.pdf", "expiresAt": "2030-12-31T12:00:00.000Z"])],
+                "timeline": [dj(["id": 9741, "tipo": "ALTA", "createdAt": hoy, "actor": quien(0)])],
+                "solicitudesPendientes": [dj(["id": 9751, "tipo": "AJUSTE_SUELDO", "payload": dj(["sueldoAnterior": 2800, "sueldoNuevo": 3200])])],
+                "permisosVista": dj(["sensibles": true, "puedeEditar": true]),
+            ])
         case "incidencias":
             return [
                 dj(["id": 9701, "userId": gente[1].id, "fecha": hoy, "tipo": "RETARDO", "concepto": "Llegó 25 minutos tarde", "estado": "REGISTRADA", "user": quien(1)]),

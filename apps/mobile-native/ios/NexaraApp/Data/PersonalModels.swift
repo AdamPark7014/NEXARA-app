@@ -146,3 +146,73 @@ struct CargoPerdidaBody: Encodable {
     var descargo: String
     var evidenciaUrl: String
 }
+
+// MARK: - Expediente laboral (`/erp/hr/:id`)
+
+struct DatosLaborales: Decodable, Equatable {
+    var puesto: String?
+    var area: String?
+    var tipoContrato: String?
+    var estadoRRHH: String?
+    var fechaIngreso: String?
+    var contratoVenceAt: String?
+    var manager: EmpleadoRef?
+}
+
+struct DocumentoLaboral: Decodable, Equatable, Identifiable {
+    var id: Int
+    var tipo: String?
+    var archivoUrl: String?
+    var expiresAt: String?
+}
+
+/// Un cambio de sueldo, puesto o jefe que espera a dirección.
+struct CambioLaboral: Decodable, Equatable, Identifiable {
+    var id: Int
+    var tipo: String?
+    var estado: String?
+    var payload: JSONValue?
+}
+
+struct EventoLaboral: Decodable, Equatable, Identifiable {
+    var id: Int
+    var tipo: String?
+    var detalle: JSONValue?
+    var createdAt: String?
+    var actor: EmpleadoRef?
+}
+
+struct PermisosDeFicha: Decodable, Equatable {
+    var sensibles: Bool?
+    var puedeEditar: Bool?
+}
+
+/// `sensibles` llega vacío a quien no es de RH ni de dirección.
+struct FichaLaboral: Decodable, Equatable {
+    var laborales: DatosLaborales?
+    var sensibles: [String: JSONValue]?
+    var documentos: [DocumentoLaboral]?
+    var timeline: [EventoLaboral]?
+    var solicitudesPendientes: [CambioLaboral]?
+    var permisosVista: PermisosDeFicha?
+}
+
+struct ContratoBody: Encodable {
+    var tipoContrato: String
+    var estadoRRHH: String
+    var fechaIngreso: String?
+}
+
+struct CambioLaboralBody: Encodable {
+    var userId: Int
+    var tipo: String
+    var valor: String
+    var comentario: String?
+}
+
+struct DocumentoLaboralBody: Encodable {
+    var userId: Int
+    var tipo: String
+    var archivoUrl: String
+    var expiresAt: String?
+}

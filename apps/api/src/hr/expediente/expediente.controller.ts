@@ -2,6 +2,7 @@ import {
   Body,
   BadRequestException,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -59,6 +60,16 @@ export class ExpedienteController {
     return this.svc.decidirYAplicar(user, id, Number(companyId), body.aprobar, body?.motivo);
   }
 
+  @Post('solicitudes/:id/cancelar')
+  @RBAC({ anyPermissions: [PERMISSIONS.HR_MANAGE, PERMISSIONS.HR_VIEW] })
+  cancelar(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.svc.cancelarCambio(user, Number(companyId), id);
+  }
+
   @Patch(':userId/perfil')
   @RBAC({ anyPermissions: [PERMISSIONS.HR_MANAGE, PERMISSIONS.HR_VIEW] })
   actualizarPerfil(
@@ -89,5 +100,15 @@ export class ExpedienteController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.svc.subirDocumento(user, Number(companyId), body);
+  }
+
+  @Delete('documentos/:id')
+  @RBAC({})
+  quitarDocumento(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.svc.quitarDocumento(user, Number(companyId), id);
   }
 }

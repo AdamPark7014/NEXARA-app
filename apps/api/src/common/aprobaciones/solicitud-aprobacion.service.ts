@@ -394,6 +394,32 @@ export class SolicitudAprobacionService {
     return this.prisma.solicitudAprobacionRh.findFirst({ where: { id, companyId } });
   }
 
+  /** Cancelar un cambio de puesto, jefe o sueldo que nadie ha decidido (se capturó mal). Quién puede lo revisa quien llama. */
+  async cancelarCambioRh(id: number, companyId: number, actorId: number) {
+    const actual = await this.prisma.solicitudAprobacionRh.findFirst({
+      where: { id, companyId, tipo: { in: ['CAMBIO_PUESTO', 'CAMBIO_JEFE', 'AJUSTE_SUELDO'] } },
+      include: { user: { select: { nombre: true } } },
+    });
+    if (!actual) throw new NotFoundException('No encontramos esa solicitud.');
+    await this.prisma.$transaction(async (tx) => {
+      const cambio = await tx.solicitudAprobacionRh.updateMany({
+        where: { id, companyId, estado: 'PENDIENTE' },
+        data: { estado: 'CANCELADA', decididoPorId: actorId, decididoAt: new Date() },
+      });
+      if (cambio.count !== 1) throw new BadRequestException('La solicitud ya cambió de estado. Actualiza la lista.');
+      await tx.empleadoEvento.create({
+        data: { companyId, userId: actual.userId, actorId, tipo: 'OTRO', detalle: { solicitudId: id, tipo: actual.tipo, estado: 'CANCELADA' } },
+      });
+    });
+    await this.audit
+      .log(
+        { entityType: 'SolicitudAprobacionRh', entityId: id, action: 'RH_SOLICITUD_CANCELADA', changes: { anterior: 'PENDIENTE', estado: 'CANCELADA' }, companyId },
+        actorId,
+      )
+      .catch(() => this.logger.warn('No se pudo registrar la cancelación de la solicitud RH.'));
+    return { ok: true };
+  }
+
   async listarPendientesPara(actorId: number, companyId: number) {
     const actor = await this.prisma.user.findUnique({
       where: { id: actorId, isActive: true, companyMemberships: { some: { companyId } } },

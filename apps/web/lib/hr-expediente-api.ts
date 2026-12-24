@@ -63,3 +63,25 @@ export function decidirSolicitudRh(token: string, id: number, aprobar: boolean, 
 export function listarMisSolicitudesRh(token: string) {
   return apiFetch("hr/solicitudes-aprobacion/mis-pendientes", token);
 }
+
+/** Un cambio mal capturado, antes de que dirección lo decida. */
+export function cancelarCambioRh(token: string, id: number) {
+  return apiFetch(`hr/expediente/solicitudes/${id}/cancelar`, token, { method: "POST" });
+}
+
+/** Área y fin de contrato. Vacío borra. */
+export function guardarPerfilLaboral(token: string, userId: number, datos: { area?: string; contratoVenceAt?: string }) {
+  return apiFetch(`hr/expediente/${userId}/perfil`, token, { method: "PATCH", body: JSON.stringify(datos) });
+}
+
+export function agregarDocumentoRh(token: string, datos: { userId: number; tipo: string; archivoUrl: string; expiresAt?: string }) {
+  return apiFetch("hr/expediente/documentos", token, { method: "POST", body: JSON.stringify(datos) });
+}
+
+export function quitarDocumentoRh(token: string, id: number) {
+  return apiFetch(`hr/expediente/documentos/${id}`, token, { method: "DELETE" });
+}
+
+export function listarPersonalRh(token: string): Promise<{ id: number; nombre?: string; isActive?: boolean }[]> {
+  return apiFetch("users/hr-staff", token);
+}

@@ -281,7 +281,7 @@ extension DemoStore {
             return reply(respuesta.payload, status: respuesta.status)
         case "users":
             return routeUsers(method: method, parts: parts, json: json, now: now)
-        case "hr" where parts.count > 1 && ["archivos", "incidencias", "medidas-disciplinarias", "cargos-perdida"].contains(parts[1]):
+        case "hr" where parts.count > 1 && ["archivos", "expediente", "incidencias", "medidas-disciplinarias", "cargos-perdida"].contains(parts[1]):
             return reply(fxRegistrosPersonal(method: method, parts: parts, now: now))
         case "servicios":
             // Tickets de servicio (`DemoFixtures+Servicios`); las fotos llegan en multipart con su `momento`.

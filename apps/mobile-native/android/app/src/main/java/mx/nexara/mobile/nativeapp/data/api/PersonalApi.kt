@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -99,6 +100,32 @@ interface PersonalApi {
 
     @POST("hr/cargos-perdida/{id}/decidir")
     suspend fun decidirCargo(@Path("id") id: Long, @Body cuerpo: DecidirCargoBody): ResponseBody
+
+    // Expediente laboral (`/erp/hr/:id`)
+    @GET("hr/expediente/{userId}")
+    suspend fun ficha(@Path("userId") userId: Long): FichaLaboralDto
+
+    /** Solo lo que cambió; vacío borra el dato. */
+    @PATCH("hr/expediente/{userId}/sensibles")
+    suspend fun guardarDatos(@Path("userId") userId: Long, @Body datos: Map<String, String>): ResponseBody
+
+    @PATCH("hr/expediente/{userId}/perfil")
+    suspend fun guardarFinDeContrato(@Path("userId") userId: Long, @Body cuerpo: FinDeContratoBody): ResponseBody
+
+    @PATCH("users/{id}/hr")
+    suspend fun guardarContrato(@Path("id") id: Long, @Body cuerpo: ContratoBody): ResponseBody
+
+    @POST("hr/expediente/cambios")
+    suspend fun pedirCambio(@Body cuerpo: CambioLaboralBody): CambioLaboralDto
+
+    @POST("hr/expediente/solicitudes/{id}/cancelar")
+    suspend fun cancelarCambio(@Path("id") id: Long): ResponseBody
+
+    @POST("hr/expediente/documentos")
+    suspend fun agregarDocumento(@Body cuerpo: DocumentoLaboralBody): ResponseBody
+
+    @DELETE("hr/expediente/documentos/{id}")
+    suspend fun quitarDocumento(@Path("id") id: Long): ResponseBody
 }
 
 data class TipoPersonaDto(val roleKey: String = "", val etiqueta: String = "")
@@ -236,3 +263,47 @@ data class CargoPerdidaBody(
 data class ConformidadBody(val pdfUrl: String)
 
 data class DecidirCargoBody(val accion: String, val motivo: String? = null)
+
+data class DatosLaboralesDto(
+    val puesto: String? = null,
+    val area: String? = null,
+    val tipoContrato: String? = null,
+    val estadoRRHH: String? = null,
+    val employeeNumber: String? = null,
+    val fechaIngreso: String? = null,
+    val contratoVenceAt: String? = null,
+    val manager: EmpleadoRefDto? = null,
+)
+
+data class DocumentoLaboralDto(val id: Long = 0, val tipo: String? = null, val archivoUrl: String? = null, val expiresAt: String? = null)
+
+/** Un cambio de sueldo, puesto o jefe que espera a dirección. */
+data class CambioLaboralDto(val id: Long = 0, val tipo: String? = null, val estado: String? = null, val payload: Map<String, Any?>? = null)
+
+data class EventoLaboralDto(
+    val id: Long = 0,
+    val tipo: String? = null,
+    val detalle: Map<String, Any?>? = null,
+    val createdAt: String? = null,
+    val actor: EmpleadoRefDto? = null,
+)
+
+data class PermisosDeFichaDto(val sensibles: Boolean? = null, val puedeEditar: Boolean? = null)
+
+/** `sensibles` llega vacío a quien no es de RH ni de dirección. */
+data class FichaLaboralDto(
+    val laborales: DatosLaboralesDto? = null,
+    val sensibles: Map<String, String?>? = null,
+    val documentos: List<DocumentoLaboralDto>? = null,
+    val timeline: List<EventoLaboralDto>? = null,
+    val solicitudesPendientes: List<CambioLaboralDto>? = null,
+    val permisosVista: PermisosDeFichaDto? = null,
+)
+
+data class FinDeContratoBody(val contratoVenceAt: String)
+
+data class ContratoBody(val tipoContrato: String, val estadoRRHH: String, val fechaIngreso: String? = null)
+
+data class CambioLaboralBody(val userId: Long, val tipo: String, val valor: String, val comentario: String? = null)
+
+data class DocumentoLaboralBody(val userId: Long, val tipo: String, val archivoUrl: String, val expiresAt: String? = null)

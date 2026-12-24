@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 05:35 México (11:35 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Expediente laboral editable en web, Android e iPhone.**
+  - Recursos Humanos y dirección ya corrigen los datos personales, el contrato, el ingreso y el jefe; agregan y quitan documentos (se suma «Reglamento», que las suspensiones pedían y nadie podía subir); y piden cambios de sueldo, puesto o jefe. Dirección los aprueba; si los captura dirección, se aplican al momento. Un cambio pedido por error se cancela.
+  - API: `POST hr/expediente/solicitudes/:id/cancelar` y `DELETE hr/expediente/documentos/:id` nuevos; mensajes claros cuando un dato se pasa de largo. Sin migración. Las apps necesitan el servidor nuevo.
+  - Verificado: jest de RH, aprobaciones y permisos (669), vitest de RH, reglas de Kotlin y Swift, y recorrido contra la API y base locales con dirección, RH, David y campo. No verificado: web en navegador, compilación de las apps (la da GitHub), producción ni teléfono real.
+  - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho.
 - **24-12-2026 05:35 México (24-12 11:35 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Clientes finales nuevo (Comercial › Clientes finales).**
   - Lista con su ficha al lado: contacto, ventas (primero lo abierto, luego lo más nuevo por fecha), cotizaciones y documentos; se busca sin acentos y por contacto, teléfono, correo o RFC; vigentes y archivados. En el teléfono la ficha es su propia pantalla (`/erp/operativo/clientes/[id]`).
   - Antes de dar de alta avisa si ya existe uno parecido, también archivado, y deja usar el que está. El mismo nombre (sin contar acentos ni mayúsculas) ya no se puede repetir. «Nueva venta» desde la ficha ya trae al cliente; si quien la captura no lleva actividades propias, tiene que elegir quién la lleva (antes se la asignaba sola).

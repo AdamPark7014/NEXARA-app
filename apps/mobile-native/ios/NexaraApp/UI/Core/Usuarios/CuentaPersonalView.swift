@@ -300,6 +300,8 @@ struct PermisosDeCuenta {
     var bajaPendiente = false
     /// Desbloquear, cerrar sesiones y quitar dos pasos: dirección.
     var seguridad = false
+    /// Abrir el expediente laboral: RH y dirección.
+    var expediente = false
 }
 
 /// Los botones de la ficha. Cada cambio delicado pregunta antes y dice qué pasa después.
@@ -312,6 +314,7 @@ struct AccionesDeCuenta: View {
     @StateObject private var envio = EnvioPersonal()
     @State private var editando = false
     @State private var baja = false
+    @State private var expediente = false
     @State private var sesiones = false
     @State private var dosPasos = false
     @State private var desactivar = false
@@ -337,6 +340,7 @@ struct AccionesDeCuenta: View {
                     }
                 }
             }
+            if permisos.expediente { boton("Expediente laboral") { expediente = true } }
             if permisos.editar != nil { boton("Editar") { editando = true } }
             if permisos.seguridad && (usuario.activeSessions ?? 0) > 0 { boton("Cerrar sus sesiones") { sesiones = true } }
             if permisos.seguridad && usuario.mfaEnabled == true { boton("Quitar la verificación en dos pasos") { dosPasos = true } }
@@ -402,6 +406,7 @@ struct AccionesDeCuenta: View {
                 }
             }
         }
+        .sheet(isPresented: $expediente) { HojaExpediente(userId: usuario.id, nombre: nombre) }
         .sheet(isPresented: $baja) {
             HojaBaja(userId: usuario.id, nombre: nombre) {
                 baja = false

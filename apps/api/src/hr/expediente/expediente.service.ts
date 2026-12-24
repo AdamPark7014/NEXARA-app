@@ -32,7 +32,20 @@ const TIPOS_DOC = new Set([
   'ACTA',
   'CURP',
   'NSS',
+  // El reglamento interior de trabajo: sin él cargado no se puede aplicar una suspensión (medidas disciplinarias).
+  'REGLAMENTO',
 ]);
+
+/** Lo que cabe en cada dato; más largo, la base lo rechaza con un error que no se entiende. */
+const LIMITES: Partial<Record<string, [string, number]>> = {
+  telefono: ['El teléfono', 30],
+  codigoPostal: ['El código postal', 10],
+  curp: ['La CURP', 30],
+  rfc: ['El RFC', 20],
+  nss: ['El NSS', 30],
+  correoContacto: ['El correo', 150],
+  contactoEmergenciaTelefono: ['El teléfono de emergencia', 30],
+};
 
 function fechaRh(valor: string): Date {
   const date = new Date(valor + 'T12:00:00.000Z');
@@ -297,7 +310,7 @@ export class ExpedienteService {
 
     // Ajuste de sueldo y cambios de puesto/jefe: solo dirección aprueba.
     const dirs = await this.aprobaciones.idsDireccion(companyId, actor.id);
-    return this.aprobaciones.crear({
+    const solicitud = await this.aprobaciones.crear({
       companyId,
       tipo: dto.tipo,
       userId,
@@ -306,6 +319,18 @@ export class ExpedienteService {
       payload,
       aviso: { title, message, type: AVISO_RH_PENDIENTE[dto.tipo as keyof typeof AVISO_RH_PENDIENTE] },
     });
+    // Si lo captura dirección, ya está autorizado: se aplica en ese momento y queda igual en el historial.
+    if (actor.roleKey === ROLES.CEO || actor.roleKey === ROLES.SUPER_ADMIN) {
+      return this.aprobaciones.decidir(solicitud.id, companyId, actor.id, 'APROBADA');
+    }
+    return solicitud;
+  }
+
+  /** Un cambio mal capturado se cancela antes de que dirección lo decida: lo hace quien lo pidió, RH o dirección. */
+  async cancelarCambio(sesion: Sesion, companyId: number, id: number) {
+    const actor = await this.actor(sesion, companyId);
+    if (!this.veSensibles(actor)) throw new ForbiddenException('Solo RH o dirección cancelan cambios de expediente.');
+    return this.aprobaciones.cancelarCambioRh(id, companyId, actor.id);
   }
 
   async decidirYAplicar(sesion: Sesion, id: number, companyId: number, aprobar: boolean, motivo?: string) {
@@ -378,7 +403,11 @@ export class ExpedienteService {
     ] as const) {
       if (data[key] !== undefined) {
         const v = data[key];
-        patch[key] = v == null || v === '' ? null : String(v).trim();
+        patch[key] = v == null || String(v).trim() === '' ? null : String(v).trim();
+        const limite = LIMITES[key];
+        if (limite && String(patch[key] ?? '').length > limite[1]) {
+          throw new BadRequestException(`${limite[0]} admite hasta ${limite[1]} caracteres.`);
+        }
       }
     }
     // CLABE para pagar la nómina por dispersión (FIN-10): se valida el dígito de control y el banco sale
@@ -455,6 +484,39 @@ export class ExpedienteService {
       });
       return doc;
     });
+  }
+
+  /** Quitar un documento equivocado: RH o dirección, o la propia persona mientras nadie lo haya revisado. */
+  async quitarDocumento(sesion: Sesion, companyId: number, id: number) {
+    const actor = await this.actor(sesion, companyId);
+    const doc = await this.prisma.userDocument.findFirst({
+      where: { id, user: { companyMemberships: { some: { companyId } } } },
+      select: { id: true, userId: true, tipo: true, estatus: true, archivoUrl: true },
+    });
+    if (!doc) throw new NotFoundException('No encontramos ese documento. Actualiza la lista.');
+    const propioSinRevisar = doc.userId === actor.id && doc.estatus === 'Pendiente';
+    if (!this.veSensibles(actor) && !propioSinRevisar) {
+      throw new ForbiddenException(
+        doc.userId === actor.id
+          ? 'Ese documento ya fue revisado. Pide a Recursos Humanos que lo quite.'
+          : 'Solo Recursos Humanos o dirección quitan documentos de otra persona.',
+      );
+    }
+    await this.prisma.$transaction(async (tx) => {
+      const borrado = await tx.userDocument.deleteMany({ where: { id } });
+      if (borrado.count !== 1) throw new NotFoundException('No encontramos ese documento. Actualiza la lista.');
+      // El archivo se conserva y su dirección queda en la línea de tiempo, por si se quitó por error.
+      await tx.empleadoEvento.create({
+        data: {
+          companyId,
+          userId: doc.userId,
+          tipo: 'DOCUMENTO',
+          detalle: { tipo: doc.tipo, documentoId: doc.id, archivoUrl: doc.archivoUrl, quitado: true },
+          actorId: actor.id,
+        },
+      });
+    });
+    return { ok: true };
   }
 
   async registrarEvento(

@@ -68,7 +68,7 @@ describe("Solicitudes de personal", () => {
     render(<SolicitudesRhPendientes token="sesion" />);
     fireEvent.click(await screen.findByRole("button", { name: "Aprobar" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument());
-    expect(screen.getByText(/Puesto propuesto: Coordinación/)).toBeInTheDocument();
+    expect(screen.getByText(/Puesto: .*Coordinación/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Aprobar" })).toBeEnabled();
   });
 });

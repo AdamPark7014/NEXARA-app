@@ -8,6 +8,7 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import { SkeletonList } from "@/components/PageState";
 import { decidirSolicitudRh, listarMisSolicitudesRh } from "@/lib/hr-expediente-api";
 import { formatApiError } from "@/lib/erp-api";
+import { CAMBIOS_RH, resumenDeCambio } from "@/lib/expediente-rh";
 import s from "../approvals/BandejaUnica.module.css";
 
 type Solicitud = { id: number; tipo: string; user?: { nombre?: string }; payload?: Record<string, unknown> };
@@ -75,9 +76,7 @@ export default function SolicitudesRhPendientes({ token }: { token: string }) {
       <div className={s.rejilla}>
         {data?.map((solicitud) => <article key={solicitud.id} className={s.tarjeta}>
           <h3 className={s.titulo}>{etiquetas[solicitud.tipo] ?? "Solicitud de personal"} · {solicitud.user?.nombre ?? "Persona"}</h3>
-          {solicitud.tipo === "CAMBIO_PUESTO" ? <p className={s.resumen}>Puesto propuesto: {String(solicitud.payload?.puestoNuevo ?? "Sin registrar")}</p> : null}
-          {solicitud.tipo === "CAMBIO_JEFE" ? <p className={s.resumen}>Jefe propuesto: {String(solicitud.payload?.jefeNombre ?? "Sin registrar")}</p> : null}
-          {solicitud.tipo === "AJUSTE_SUELDO" ? <p className={s.resumen}>Sueldo semanal propuesto: {new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(solicitud.payload?.sueldoNuevo ?? 0))}</p> : null}
+          {CAMBIOS_RH.some((c) => c.clave === solicitud.tipo) ? <p className={s.resumen}>{resumenDeCambio(solicitud.tipo, solicitud.payload)}</p> : null}
           {solicitud.tipo === "VACACIONES" || solicitud.tipo === "PERMISO" ? <p className={s.resumen}>Del {String(solicitud.payload?.startDate ?? "sin fecha")} al {String(solicitud.payload?.endDate ?? "sin fecha")}</p> : null}
           <Button variant="primary" disabled={busy} onClick={() => void decidir(solicitud.id, true)}>Aprobar</Button>
           <Button variant="secondary" disabled={busy} onClick={() => { setRechazo(solicitud.id); setMotivo(""); }}>Rechazar</Button>
