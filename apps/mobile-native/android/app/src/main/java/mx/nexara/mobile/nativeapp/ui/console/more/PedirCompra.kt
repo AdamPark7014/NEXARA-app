@@ -135,7 +135,7 @@ fun PedirCompraBloque(estado: PedirCompraEstado, vm: PedirCompraViewModel) {
     var viendo by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        estado.aviso?.let { MoreAviso(it, onCerrar = vm::descartarAviso) }
+        estado.aviso?.let { MoreAvisoHecho(it, onCerrar = vm::descartarAviso) }
         NxGrupo {
             NxFila(
                 principal = "Pedir compra",

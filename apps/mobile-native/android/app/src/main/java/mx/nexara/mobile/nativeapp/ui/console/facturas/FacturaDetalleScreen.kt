@@ -46,7 +46,7 @@ import mx.nexara.mobile.nativeapp.data.api.FacturaDto
 import mx.nexara.mobile.nativeapp.data.api.FacturaPagoDto
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreAviso
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoHecho
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
@@ -132,7 +132,7 @@ fun FacturaDetalleScreen(
         ) {
             state.avisoRefresco?.let { item(key = "aviso") { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) } }
             // Lo que falló sin hoja abierta (un PDF, consultar al SAT) se dice aquí.
-            state.errorAccion?.takeIf { hoja == null }?.let { item(key = "error-accion") { MoreAviso(it, onCerrar = vm::limpiarError) } }
+            state.errorAccion?.takeIf { hoja == null }?.let { item(key = "error-accion") { MoreAvisoHecho(it, fallo = true, onCerrar = vm::limpiarError) } }
             if (state.cargando && f == null) item(key = "esqueleto") { NxSkeletonList(itemCount = 3, itemHeight = 140.dp) }
             state.error?.takeIf { f == null }?.let { item(key = "error") { NxErrorBlock(it, onRetry = { vm.cargar(facturaId) }) } }
 

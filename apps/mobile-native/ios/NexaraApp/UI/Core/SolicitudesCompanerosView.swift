@@ -90,7 +90,7 @@ struct SolicitudesCompanerosBloque: View {
         let hay = !modelo.recibidas.isEmpty || !modelo.enviadas.isEmpty
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             if hoja == nil, let aviso = modelo.aviso {
-                MoreAviso(mensaje: aviso) { modelo.aviso = nil }
+                MoreAvisoHecho(mensaje: aviso) { modelo.aviso = nil }
             }
             NxFormGroup {
                 NxFila(titulo: "Pedirle algo a un compañero", subtitulo: "Si acepta, la actividad queda a su nombre", chevron: true, onClick: {

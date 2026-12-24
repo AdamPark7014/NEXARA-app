@@ -52,7 +52,7 @@ struct PorRecibirBloque: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             if let aviso = modelo.aviso {
-                MoreAvisoDesactualizado(mensaje: aviso) { modelo.aviso = nil }
+                MoreAvisoHecho(mensaje: aviso) { modelo.aviso = nil }
             }
             if !modelo.ordenes.isEmpty || !modelo.recibidas.isEmpty {
                 NxFormGroup {

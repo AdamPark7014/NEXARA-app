@@ -67,7 +67,7 @@ internal fun TiemposDeObra(proyectos: List<ProyectoResumenDto>, refrescando: Boo
             if (fallo != null) NxErrorState(message = fallo, onRetry = { vuelta++ }) else NxSkeletonList(itemCount = 4, itemHeight = 56.dp)
             return@Column
         }
-        fallo?.let { MoreAviso(it, onCerrar = { error = null }) }
+        fallo?.let { MoreAvisoHecho(it, fallo = true, onCerrar = { error = null }) }
         aviso?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxTheme.colors.fg) }
         if ((d.actividades ?: 0) == 0) {
             NxEmptyState(title = "Sin obra terminada", subtitle = "Al terminar actividades de obra, aquí ves cuánto tomó cada trabajo.")

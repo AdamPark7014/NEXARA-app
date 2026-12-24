@@ -1602,6 +1602,39 @@ struct MoreBarra: View {
     }
 }
 
+/// Lo que acaba de quedar hecho («REQ-000002 enviado»): en verde, no con la cinta de «sin conexión» (Android `MoreAvisoHecho`).
+struct MoreAvisoHecho: View {
+    let mensaje: String
+    var fallo = false
+    let onCerrar: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: fallo ? "exclamationmark.circle" : "checkmark.circle.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(fallo ? NxColors.dangerText : NxColors.brand)
+                .accessibilityHidden(true)
+            Text(mensaje)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 12)
+            Button(action: onCerrar) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .nxTapTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ocultar el aviso")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 4)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+    }
+}
+
 /// Cinta de «esto que ves es de hace un momento» (Android `MoreAvisoDesactualizado`).
 struct MoreAvisoDesactualizado: View {
     let mensaje: String
@@ -1639,38 +1672,6 @@ struct MoreAvisoDesactualizado: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// Lo que contestó el servidor a lo que se acaba de hacer (Android `MoreAviso`). No dice que los datos sean viejos: no lo son.
-struct MoreAviso: View {
-    let mensaje: String
-    var onCerrar: (() -> Void)? = nil
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(mensaje)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let onCerrar {
-                Button(action: onCerrar) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .nxTapTarget()
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Ocultar el aviso")
-            }
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 4)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }

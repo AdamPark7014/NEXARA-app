@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.WarningAmber
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
@@ -104,9 +106,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
@@ -937,34 +939,15 @@ fun EvidenceCaptureFlow(
         DisposableEffect(dockHost) { onDispose { dockHost(null) } }
     }
 
-    NxPanelShell {
-        NxIconText(
-            text = "Captura de evidencias",
-            icon = NxGlyph.PHOTO.icon,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = NxColors.Slate,
-        )
-        Text(
-            if (comercial) {
-                "Inicio de actividad, fotos de evidencia, formulario y conclusión de actividad."
-            } else if (needsPdf) {
-                "Foto de entrada, fotos en sitio, hoja de servicio, formulario y foto de salida."
-            } else {
-                "Foto de entrada, fotos en sitio, formulario y foto de salida."
-            },
-            fontSize = 13.sp,
-            color = NxColors.Muted,
-        )
-        Spacer(Modifier.heightIn(min = 10.dp))
-
+    Column(Modifier.fillMaxWidth()) {
         if (loading && flow == null) {
             NxSkeletonList(itemCount = 2, itemHeight = 96.dp)
-            return@NxPanelShell
+            return@Column
         }
         if (loadError != null && flow == null) {
             Text(loadError!!, color = NxColors.DangerText, fontSize = 13.sp)
             NxSecondaryButton(text = "Reintentar", onClick = { reloadKey++ })
-            return@NxPanelShell
+            return@Column
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -985,11 +968,6 @@ fun EvidenceCaptureFlow(
             if (isCorrection && (rejected.isNotEmpty() || !flow?.reviewNotes.isNullOrBlank())) {
                 CorrectionBanner(rejected = rejected, steps = steps, notes = flow?.reviewNotes, coreKind = coreKind)
             }
-
-            StepProgress(steps = steps, flow = flow, current = step)
-
-            // El avance lo calcula el API; aquí solo se pinta.
-            flow?.progressPct?.let { pct -> ProgressWithPct(pct) }
 
             if (porCampos) {
                 CamposEvidenciaCard(
@@ -1031,16 +1009,31 @@ fun EvidenceCaptureFlow(
                 NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText)
             }
 
-            val stepNumber = steps.indexOf(step) + 1
-            val stepPrefix = if (stepNumber > 0) "Paso $stepNumber de ${steps.size}" else "Paso"
+            val terminada = step == STEP_COMPLETED || locked
+            if (terminada) CompletedCard(locked = locked, reviewStatus = reviewStatus)
+            // El dock ya dice qué hacer: con él, la ayuda del paso no se repite aquí.
+            fun ayuda(texto: String): String? = texto.takeIf { dockHost == null }
 
+            // Los pasos en una sola lista, igual que en iPhone: hecho, el de ahora (con lo que pide) y los que siguen.
+            ListaDePasos(
+                steps = steps,
+                actual = step.takeUnless { terminada },
+                hecho = { pasoHecho(it, flow) },
+                porCorregir = { isCorrection && it in rejected },
+                titulo = { s ->
+                    when {
+                        sinFotoDeEscritorio && s == STEP_ENTRY -> "Empezar"
+                        sinFotoDeEscritorio && s == STEP_EXIT -> "Terminar"
+                        s == STEP_PHOTOS && porCampos -> "Fotos por campo"
+                        s == STEP_PHOTOS && deEscritorio -> "Evidencia de lo que hiciste"
+                        s == STEP_PHOTOS && s == step && !terminada -> "Fotos en sitio · ${drafts.size} de $photoRequired"
+                        else -> CoreActivityRules.stepLabel(s, coreKind)
+                    }
+                },
+            ) {
             when {
-                step == STEP_COMPLETED || locked -> CompletedCard(locked = locked, reviewStatus = reviewStatus)
-
                 sinFotoDeEscritorio && step == STEP_ENTRY -> StepCard(
-                    title = "$stepPrefix: Empezar",
-                    description = "Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto.",
-                    icon = NxGlyph.ENTRY.icon,
+                    description = ayuda("Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto."),
                 ) {
                     if (dockHost == null) {
                         PrimaryAction(if (busy) "Empezando…" else "Empezar", enabled = !busy) {
@@ -1050,9 +1043,7 @@ fun EvidenceCaptureFlow(
                 }
 
                 sinFotoDeEscritorio && step == STEP_EXIT -> StepCard(
-                    title = "$stepPrefix: Terminar",
-                    description = "Toca «Terminar» cuando acabes. No hace falta foto.",
-                    icon = NxGlyph.EXIT.icon,
+                    description = ayuda("Toca «Terminar» cuando acabes. No hace falta foto."),
                 ) {
                     val bloqueoCampos = CoreActivityRules.camposBloqueoSalida(campos)
                     if (dockHost == null) {
@@ -1066,13 +1057,13 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_ENTRY -> StepCard(
-                    title = "$stepPrefix: ${CoreActivityRules.stepLabel(STEP_ENTRY, coreKind)}",
-                    description = if (comercial) {
+                    description = ayuda(
+                        if (comercial) {
                         "Tómala al iniciar la actividad, con tu ubicación GPS obligatoria."
                     } else {
                         "Tómala al llegar al sitio, con tu ubicación GPS obligatoria."
                     },
-                    icon = NxGlyph.ENTRY.icon,
+                    ),
                 ) {
                     if (dockHost == null) {
                         PrimaryAction(
@@ -1089,10 +1080,8 @@ fun EvidenceCaptureFlow(
 
                 // Con campos las fotos en sitio ya no son libres: van arriba, por campo.
                 step == STEP_PHOTOS && porCampos -> StepCard(
-                    title = "$stepPrefix: Fotos por campo",
                     description = "Toma o adjunta las fotos de cada campo en la lista de arriba " +
                         "(${CoreActivityRules.camposResumen(campos)}), y las de «Después» puedes dejarlas para cuando termines.",
-                    icon = NxGlyph.PHOTO.icon,
                 ) {
                     if (dockHost == null) {
                         PrimaryAction(if (busy) "Guardando…" else "Siguiente paso", enabled = !busy) {
@@ -1102,13 +1091,11 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_PHOTOS -> StepCard(
-                    title = if (deEscritorio) "$stepPrefix: Evidencia de lo que hiciste" else "$stepPrefix: Fotos en sitio (${drafts.size}/$photoRequired)",
                     description = if (deEscritorio) {
                         "Adjunta el archivo (PDF, Excel, Word, PowerPoint) o toma una foto."
                     } else {
                         "Toma o adjunta al menos $photoRequired fotos del trabajo, con o sin GPS."
                     },
-                    icon = NxGlyph.PHOTO.icon,
                 ) {
                     if (deEscritorio) {
                         ActividadAdjuntosSection(activityId = activity.id, onCuantos = { archivos = it })
@@ -1157,9 +1144,7 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_PDF -> StepCard(
-                    title = "$stepPrefix: Hoja de servicio (PDF)",
-                    description = "Carga solo el PDF de la hoja de servicio firmada.",
-                    icon = NxGlyph.PROCEDURE.icon,
+                    description = ayuda("Carga solo el PDF de la hoja de servicio firmada."),
                 ) {
                     if (dockHost == null) {
                         PrimaryAction(
@@ -1178,9 +1163,7 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_DATA -> StepCard(
-                    title = "$stepPrefix: Formulario",
-                    description = "Completa los datos de esta actividad.",
-                    icon = NxGlyph.DOCUMENTATION.icon,
+                    description = ayuda("Completa los datos de esta actividad."),
                 ) {
                     val porTipo = !flow?.formulario.isNullOrEmpty()
                     CoreActivityRules.camposFormulario(coreKind, flow?.formulario).forEach { field ->
@@ -1211,13 +1194,13 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_EXIT -> StepCard(
-                    title = "$stepPrefix: ${CoreActivityRules.stepLabel(STEP_EXIT, coreKind)}",
-                    description = if (comercial) {
+                    description = ayuda(
+                        if (comercial) {
                         "Tómala al concluir la actividad, con tu ubicación GPS obligatoria y sin tener que ser donde iniciaste."
                     } else {
                         "Tómala en el sitio al terminar, con tu ubicación GPS obligatoria para cerrar."
                     },
-                    icon = NxGlyph.EXIT.icon,
+                    ),
                 ) {
                     // Con campos no se cierra hasta que no falte ninguna foto obligatoria.
                     val bloqueoCampos = CoreActivityRules.camposBloqueoSalida(campos)
@@ -1240,6 +1223,7 @@ fun EvidenceCaptureFlow(
                         )
                     }
                 }
+            }
             }
 
             if (dockHost == null && !locked && CoreActivityRules.puedeRegresarAFotos(step, isCorrection)) {
@@ -1492,18 +1476,54 @@ private fun readPdfAsDataUrl(context: Context, uri: Uri): String {
 }
 
 @Composable
-private fun StepCard(
-    title: String,
-    description: String,
-    icon: ImageVector? = null,
-    content: @Composable () -> Unit,
+private fun StepCard(description: String?, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        description?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
+        content()
+    }
+}
+
+/** Los pasos en una sola tarjeta: su indicador, su nombre y, bajo el de ahora, lo que pide ([contenido]). */
+@Composable
+private fun ListaDePasos(
+    steps: List<String>,
+    actual: String?,
+    hecho: (String) -> Boolean,
+    porCorregir: (String) -> Boolean,
+    titulo: (String) -> String,
+    contenido: @Composable () -> Unit,
 ) {
-    // La tarjeta única del sistema: borde de 1 px, sin sombra difusa.
-    NxCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            NxIconText(text = title, icon = icon, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            Text(description, fontSize = 13.sp, color = NxColors.Muted)
-            content()
+    val c = NxTheme.colors
+    NxCard(contentPadding = PaddingValues(0.dp)) {
+        steps.forEachIndexed { i, s ->
+            val esActual = s == actual
+            val listo = !esActual && hecho(s)
+            val devuelto = porCorregir(s)
+            if (i > 0) HorizontalDivider(color = c.borderSubtle)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (esActual) 4.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(if (listo) c.successSoft else if (esActual) c.brand else c.sunken),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (listo) {
+                        Icon(Icons.Outlined.Check, contentDescription = "Hecho", tint = c.successText, modifier = Modifier.size(16.dp))
+                    } else {
+                        Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = if (esActual) Color.White else c.fg2)
+                    }
+                }
+                Text(
+                    titulo(s),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (esActual || listo || devuelto) c.fg else c.fg2,
+                    modifier = Modifier.weight(1f),
+                )
+                if (devuelto) Text("Por corregir", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = c.warningText)
+            }
+            if (esActual) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { contenido() }
         }
     }
 }
@@ -1513,57 +1533,14 @@ private fun PrimaryAction(label: String, enabled: Boolean, icon: ImageVector? = 
     NxPrimaryButton(text = label, onClick = onClick, enabled = enabled, icon = icon)
 }
 
-/**
- * «Paso 2 de 4 · Fotos en sitio» con la barra de avance del canvas: lo que ya quedó listo
- * contra el total de pasos. El paso de ahora va en negritas.
- */
-@Composable
-private fun StepProgress(steps: List<String>, flow: EvidenceFlowDto?, current: String) {
-    val hechos = steps.count { s ->
-        when (s) {
-            STEP_ENTRY -> CoreActivityRules.pasoDeFotoHecho(flow?.entryPhotoUrl, flow?.entryPhotoUploadedAt)
-            STEP_PHOTOS -> !flow?.evidencePhotos.isNullOrEmpty()
-            STEP_PDF -> !flow?.serviceSheetPdfUrl.isNullOrBlank()
-            STEP_DATA -> flow?.serviceSheetData != null
-            else -> CoreActivityRules.pasoDeFotoHecho(flow?.exitPhotoUrl, flow?.exitPhotoUploadedAt)
-        }
+private fun pasoHecho(s: String, flow: EvidenceFlowDto?): Boolean =
+    when (s) {
+        STEP_ENTRY -> CoreActivityRules.pasoDeFotoHecho(flow?.entryPhotoUrl, flow?.entryPhotoUploadedAt)
+        STEP_PHOTOS -> !flow?.evidencePhotos.isNullOrEmpty()
+        STEP_PDF -> !flow?.serviceSheetPdfUrl.isNullOrBlank()
+        STEP_DATA -> flow?.serviceSheetData != null
+        else -> CoreActivityRules.pasoDeFotoHecho(flow?.exitPhotoUrl, flow?.exitPhotoUploadedAt)
     }
-    val indice = steps.indexOf(current).coerceAtLeast(0)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Paso ${indice + 1} de ${steps.size} · ${CoreActivityRules.stepLabel(current, flow?.activity?.coreKind)}",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = NxColors.Slate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                "$hechos de ${steps.size} listos",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (hechos == steps.size) NxColors.BrandDark else NxColors.Muted,
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(NxColors.BorderSubtle),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(if (steps.isEmpty()) 0f else hechos.toFloat() / steps.size)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(NxColors.Brand),
-            )
-        }
-    }
-}
 
 /** Fotos ya tomadas en rejilla de dos (canvas): miniatura 4:3, «Lista» y su nombre debajo. */
 @Composable

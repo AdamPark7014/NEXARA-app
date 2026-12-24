@@ -36,7 +36,7 @@ import mx.nexara.mobile.nativeapp.data.api.RechazarSolicitudRequest
 import mx.nexara.mobile.nativeapp.data.api.SolicitudCompaneroDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudesCompanerosApi
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreAviso
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoHecho
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -160,7 +160,7 @@ internal fun SolicitudesCompanerosBloque(
     val hay = estado.recibidas.isNotEmpty() || estado.enviadas.isNotEmpty()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        estado.aviso?.takeIf { !viendo }?.let { MoreAviso(it, onCerrar = vm::descartarAviso) }
+        estado.aviso?.takeIf { !viendo }?.let { MoreAvisoHecho(it, onCerrar = vm::descartarAviso) }
         NxGrupo {
             NxFila(
                 principal = "Pedirle algo a un compañero",

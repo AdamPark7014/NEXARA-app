@@ -125,7 +125,7 @@ fun PorRecibirBloque(estado: PorRecibirEstado, vm: PorRecibirViewModel, onRecibi
     var recibida by remember { mutableStateOf<RecepcionRecienteDto?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        estado.aviso?.let { MoreAvisoDesactualizado(it, onCerrar = vm::descartarAviso) }
+        estado.aviso?.let { MoreAvisoHecho(it, onCerrar = vm::descartarAviso) }
         if (estado.ordenes.isNotEmpty() || estado.recibidas.isNotEmpty()) {
             NxGrupo {
                 NxFila(

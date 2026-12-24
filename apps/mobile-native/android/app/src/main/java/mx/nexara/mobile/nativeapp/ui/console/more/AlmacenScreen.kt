@@ -279,7 +279,7 @@ fun AlmacenScreen(
             }
 
             conteo.aviso?.let { aviso ->
-                item(key = "aviso-conteo") { MoreAviso(aviso, onCerrar = conteoVm::descartarAviso) }
+                item(key = "aviso-conteo") { MoreAvisoHecho(aviso, onCerrar = conteoVm::descartarAviso) }
             }
             conteo.resumen?.let { resumen ->
                 ResumenAlmacenRules.avisoDeConteo(resumen)?.let { aviso ->
@@ -290,7 +290,7 @@ fun AlmacenScreen(
             }
 
             avisoBorrado?.let { aviso ->
-                item(key = "aviso-borrado") { MoreAviso(aviso, onCerrar = vm::descartarAvisoBorrado) }
+                item(key = "aviso-borrado") { MoreAvisoHecho(aviso, onCerrar = vm::descartarAvisoBorrado, fallo = vm.falloAlBorrar) }
             }
 
             state.avisoRefresco?.let { aviso ->

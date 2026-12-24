@@ -14,7 +14,7 @@ struct TiemposDeObraView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             if let datos {
-                if let error { MoreAviso(mensaje: error) { self.error = nil } }
+                if let error { MoreAvisoHecho(mensaje: error, fallo: true) { self.error = nil } }
                 if let aviso {
                     Text(aviso)
                         .font(NxType.bodyMedium)
