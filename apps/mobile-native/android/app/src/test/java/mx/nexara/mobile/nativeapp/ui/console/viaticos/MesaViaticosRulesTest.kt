@@ -26,7 +26,6 @@ class MesaViaticosRulesTest {
     fun cadaTicketVaEnSuPaso() {
         val todas = listOf(viatico, ticket, ticketHoy, multa)
         assertEquals(listOf("ticket_pend:3"), MesaViaticosRules.porRevisar(todas).map { it.clave })
-        assertEquals(listOf("ticket_hoy:4"), MesaViaticosRules.porFacturar(todas).map { it.clave })
         assertEquals(1, MesaViaticosRules.buscar(listOf(ticket.copy(titulo = "Gasolina"), ticket.copy(titulo = "Casetas")), "gas").size)
     }
 

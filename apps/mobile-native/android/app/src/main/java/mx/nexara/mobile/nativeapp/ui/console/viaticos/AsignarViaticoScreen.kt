@@ -2,14 +2,23 @@ package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import android.app.Application
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
@@ -22,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,12 +51,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 
 data class AsignarViaticoUiState(
     val personas: List<Pair<Long, String>> = emptyList(),
     /** Nulo mientras carga: proyectos activos y clientes de servicio. */
     val opciones: OpcionesDestino? = null,
+    val vehiculos: List<Pair<Long, String>> = emptyList(),
+    val actividades: List<Pair<Long, String>> = emptyList(),
     val enviando: Boolean = false,
     val error: String? = null,
 )
@@ -73,19 +82,33 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
             val opciones = withContext(Dispatchers.IO) { viaticos.opcionesDestino() }
             _state.update { it.copy(opciones = opciones) }
         }
+        // «Más datos» es opcional: si no cargan, se asigna sin ellos.
+        viewModelScope.launch {
+            val autos = withContext(Dispatchers.IO) { runCatching { viaticos.vehiculos() }.getOrDefault(emptyList()) }
+            _state.update { it.copy(vehiculos = autos) }
+        }
+        viewModelScope.launch {
+            val actividades = withContext(Dispatchers.IO) { runCatching { viaticos.actividades() }.getOrDefault(emptyList()) }
+            _state.update { it.copy(actividades = actividades) }
+        }
     }
 
     suspend fun rubros(foraneo: Boolean): List<Pair<String, String>> = viaticos.rubros(foraneo)
 
-    fun asignar(personaId: Long, destino: DestinoElegido, centavos: Long, categoria: String, motivo: String, onListo: () -> Unit) {
+    fun asignar(asignacion: AsignacionDeViatico, onListo: () -> Unit) {
         if (_state.value.enviando) return
         _state.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             try {
-                val creado = withContext(Dispatchers.IO) { viaticos.asignar(personaId, destino, centavos, categoria, motivo) }
+                val r = withContext(Dispatchers.IO) { viaticos.asignar(asignacion) }
                 _state.update { it.copy(enviando = false) }
-                creado.id?.let {
-                    Deshacer.ofrecer("Viático asignado", Deshacer.TIPO_VIATICO, listOf(it), detalle = "Le avisamos en unos segundos")
+                val ids = r.viaticos.orEmpty().mapNotNull { it.id }
+                if (ids.isNotEmpty()) {
+                    val total = r.montoTotal?.let(Dinero::deApi) ?: (asignacion.centavos * asignacion.personas.size)
+                    Deshacer.ofrecer(
+                        AsignarViaticoRules.avisoAsignado(r.creados ?: ids.size, total), Deshacer.TIPO_VIATICO, ids,
+                        detalle = if (ids.size == 1) "Le avisamos en unos segundos" else "Les avisamos en unos segundos",
+                    )
                 }
                 onListo()
             } catch (e: Throwable) {
@@ -95,18 +118,26 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** Dirección le asigna un viático a alguien, cargado a un proyecto, a un servicio u operativo. */
+/** Asignar el mismo viático a una persona o a toda la cuadrilla, cargado a un proyecto, a un servicio u operativo. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     var consulta by remember { mutableStateOf("") }
-    var personaId by remember { mutableStateOf<Long?>(null) }
+    var personas by remember { mutableStateOf<List<Long>>(emptyList()) }
+    /** Ya se eligió a la gente: la lista se recoge y sigue el resto. */
+    var genteLista by remember { mutableStateOf(false) }
     var destino by remember { mutableStateOf<DestinoGasto?>(null) }
     var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var foraneo by remember { mutableStateOf(false) }
     var importe by remember { mutableStateOf("") }
     var categoriaElegida by remember { mutableStateOf("ALIMENTACION") }
     var motivo by remember { mutableStateOf("") }
+    var masDatos by remember { mutableStateOf(false) }
+    var actividades by remember { mutableStateOf<List<Long>>(emptyList()) }
+    var vehiculo by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var desde by remember { mutableStateOf("") }
+    var hasta by remember { mutableStateOf("") }
 
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = vm.rubros(foraneo) }
     val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
@@ -114,8 +145,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
     val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
     val elegido = DestinoGastoRules.elegido(destino, proyectoId, clienteId, foraneo)
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
-    val persona = state.personas.firstOrNull { it.first == personaId }
-    val completo = AsignarViaticoRules.completo(personaId, elegido, centavos, motivo)
+    val falta = AsignarViaticoRules.falta(personas, elegido, centavos, desde, hasta)
 
     NxScreenScaffold {
         LazyColumn(
@@ -123,17 +153,24 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "quien") { NxSectionHeader(title = "¿A quién?") }
-            if (persona != null) {
-                item(key = "persona") {
-                    NxFilterChip(
-                        selected = true,
-                        onClick = { personaId = null },
-                        label = { Text(persona.second) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            item(key = "quien") { NxSectionHeader(title = if (personas.size > 1) "¿A quién? · ${personas.size} personas" else "¿A quién?") }
+            if (personas.isNotEmpty()) {
+                item(key = "elegidas") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        personas.forEach { id ->
+                            NxFilterChip(
+                                selected = true,
+                                onClick = {
+                                    personas = personas - id
+                                    if (personas.isEmpty()) genteLista = false
+                                },
+                                label = { Text((state.personas.firstOrNull { it.first == id }?.second ?: "Persona $id") + "  ✕") },
+                            )
+                        }
+                    }
                 }
-            } else {
+            }
+            if (!genteLista) {
                 item(key = "buscar") {
                     NxFormTextField(
                         value = consulta,
@@ -143,20 +180,22 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                         imeAction = ImeAction.Search,
                     )
                 }
+                if (personas.isNotEmpty()) {
+                    item(key = "seguir") {
+                        NxPrimaryButton(text = "Seguir", onClick = { genteLista = true; consulta = "" })
+                    }
+                }
                 items(AsignarViaticoRules.filtrarPersonas(state.personas, consulta), key = { "p-${it.first}" }) { (id, nombre) ->
-                    Text(
-                        nombre,
-                        fontSize = 14.sp,
-                        color = NxColors.Slate,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { personaId = id }
-                            .padding(vertical = 10.dp),
+                    NxFila(
+                        principal = nombre,
+                        negrita = false,
+                        flecha = false,
+                        fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.acentoTexto) }) else null,
+                        onClick = { personas = AsignarViaticoRules.alternar(personas, id) },
                     )
                 }
-            }
-
-            if (persona != null) {
+            } else {
+                item(key = "agregar") { NxTextButton(text = "Agregar a alguien más", onClick = { genteLista = false }) }
                 item(key = "destino") {
                     SeccionDestinoGasto(
                         destino = destino,
@@ -174,7 +213,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                     CampoImporte(
                         valor = importe,
                         onValorChange = { importe = it },
-                        label = "¿Cuánto?",
+                        label = if (personas.size > 1) "¿Cuánto recibe cada quien?" else "¿Cuánto?",
                         enabled = !state.enviando,
                     )
                 }
@@ -195,26 +234,85 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                     NxFormTextField(
                         value = motivo,
                         onValueChange = { motivo = it },
-                        label = "Concepto",
+                        label = "Para qué (opcional)",
                         singleLine = false,
                         minLines = 2,
                         imeAction = ImeAction.Done,
                     )
                 }
+                item(key = "mas") {
+                    NxTextButton(
+                        text = if (masDatos) "Ocultar más datos" else "Más datos: periodo, actividades y vehículo",
+                        onClick = { masDatos = !masDatos },
+                    )
+                }
+                if (masDatos) {
+                    item(key = "periodo") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DatePickerField(label = "Desde", value = desde, onValueChange = { desde = it })
+                            DatePickerField(label = "Hasta", value = hasta, onValueChange = { hasta = it })
+                            NxTextButton(
+                                text = "Esta semana",
+                                onClick = { AsignarViaticoRules.semana(NxFormat.hoyMexico()).let { (d, h) -> desde = d; hasta = h } },
+                            )
+                        }
+                    }
+                    item(key = "actividades") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PickerField(
+                                label = "Actividades que cubre",
+                                value = "",
+                                placeholder = if (state.actividades.isEmpty()) "No hay actividades a la vista" else "Agregar actividad",
+                                options = state.actividades.filter { it.first !in actividades },
+                                optionText = { it.second },
+                                onPick = { a -> a?.let { actividades = actividades + it.first } },
+                                allowClear = false,
+                            )
+                            actividades.forEach { id ->
+                                NxFila(
+                                    principal = state.actividades.firstOrNull { it.first == id }?.second ?: "Actividad $id",
+                                    negrita = false,
+                                    fin = { NxTextButton(text = "Quitar", onClick = { actividades = actividades - id }) },
+                                )
+                            }
+                        }
+                    }
+                    item(key = "vehiculo") {
+                        PickerField(
+                            label = "Vehículo",
+                            value = vehiculo?.second.orEmpty(),
+                            placeholder = "Sin vehículo",
+                            options = state.vehiculos,
+                            optionText = { it.second },
+                            onPick = { vehiculo = it },
+                            allowClear = true,
+                        )
+                    }
+                }
             }
             state.error?.let { e -> item(key = "error") { Text(e, fontSize = 13.sp, color = NxColors.DangerText) } }
-            if (persona != null) {
+            if (genteLista) {
                 item(key = "enviar") {
-                    NxPrimaryButton(
-                        text = "Asignar viático",
-                        enabled = completo && !state.enviando,
-                        loading = state.enviando,
-                        onClick = {
-                            val p = personaId
-                            val d = elegido
-                            if (p != null && d != null) vm.asignar(p, d, centavos, categoria, motivo, onCreado)
-                        },
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            falta ?: AsignarViaticoRules.cuenta(personas.size, centavos, actividades.size),
+                            fontSize = 14.sp,
+                            color = if (falta == null) NxColors.Slate else NxColors.Muted,
+                        )
+                        NxPrimaryButton(
+                            text = if (personas.size > 1) "Asignar ${Dinero.pesos(centavos * personas.size)}" else "Asignar viático",
+                            enabled = falta == null && !state.enviando,
+                            loading = state.enviando,
+                            onClick = {
+                                elegido?.let {
+                                    vm.asignar(
+                                        AsignacionDeViatico(personas, it, centavos, categoria, motivo, actividades, vehiculo?.first, desde, hasta),
+                                        onCreado,
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

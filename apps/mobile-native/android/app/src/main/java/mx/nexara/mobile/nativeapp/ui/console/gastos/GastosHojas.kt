@@ -114,6 +114,10 @@ internal fun HojaDeGasto(
     onCancelarSolicitud: () -> Unit = {},
     /** Corrección de contabilidad o dirección (20-12-2026): solo si la API dice `puedeRegresar.regresar`. */
     onRegresar: () -> Unit = {},
+    /** Contabilidad quita uno mal capturado y sin pagar. */
+    onBorrar: (Long) -> Unit = {},
+    /** El «no» del servidor a borrar. */
+    errorPropio: String? = null,
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val id = gasto.id
@@ -226,6 +230,17 @@ internal fun HojaDeGasto(
                     enabled = !enviando,
                     modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
                 ) { Text(RegresarDecisionRules.boton(RegresarDecisionRules.esReabrirPago(gasto.puedeRegresar))) }
+            }
+
+            if (id != null && !puedeCancelarOEditar && GastosRules.puedeBorrar(gasto, puedeDecidir)) {
+                var confirmar by remember(id) { mutableStateOf(false) }
+                TextButton(
+                    onClick = { if (confirmar) onBorrar(id) else confirmar = true },
+                    enabled = !enviando,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+                ) { Text(if (confirmar) "Confirmar: eliminar gasto" else "Eliminar gasto", color = NxColors.DangerText) }
+                if (confirmar) Text("Sale de la lista y no se puede deshacer.", fontSize = 13.sp, color = NxColors.Muted)
+                errorPropio?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
             }
 
             // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).

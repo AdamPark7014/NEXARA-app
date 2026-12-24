@@ -2,6 +2,38 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 04:47 México (24-12 10:47 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Documentos en las dos apps como la pantalla nueva de la web.**
+  - Al tocar un documento se lee su hoja y de ahí salen Editar, PDF, Emitir, «Otro igual», borrar y «Corregir». Los botones vienen de `acceso` (`GET documentos/:id`); con un servidor anterior se usa la regla de antes.
+  - Lista: «Míos» y cada destino con cuántos hay (`GET documentos/resumen`), y «Ver más antiguos» en vez de cortarse a 100 sin decirlo.
+  - iPhone: ya se edita un borrador y se ve la vista previa antes de guardar; antes mandaba a la web. Salir con cambios pregunta primero.
+  - Android: emitir desde el editor guarda antes lo escrito.
+  - Verificado: reglas de Android 7/7 y de iPhone 7/7, tipos de Android sin errores nuevos. Los tipos de SwiftUI los revisa la CI. No se probó contra producción ni en un teléfono real.
+  - Plataformas: Web no aplica (la hizo «Construir las maquetas aprobadas») · API no aplica · Android hecho · iOS hecho, falta su compilación en CI.
+- **24-12-2026 04:42 México (24-12 10:42 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Viáticos y gastos: asignar a varias personas, facturar tickets y quitar un gasto desde el teléfono.**
+  - Asignar viático: el mismo importe a una o varias personas (hasta 50) en una sola captura, con periodo, actividades y vehículo en «Más datos», y la cuenta total escrita antes de mandar. Usa `POST viatics/assign/lote`, como la web, y se puede deshacer.
+  - «Por facturar» lee la lista completa (`GET gestion-viaticos/por-facturar`) y ya no solo los que vencen hoy. La contadora sube el XML, el PDF o los dos, o lo marca como no facturable (con confirmación); la gestora la ve sin botones.
+  - Gastos: contabilidad puede eliminar uno mal capturado que no se ha pagado, con confirmación. La API ya lo permitía.
+  - Todo esto pide señal: no espera en la cola sin conexión.
+  - Verificado: reglas de Android 8/8 y de iPhone 6/6, tipos de Android sin errores nuevos. Los tipos de SwiftUI y las pruebas de cada app los revisa la CI. No se probó contra producción ni en un teléfono real.
+  - Plataformas: Web no aplica (ya lo tenía) · API no aplica · Android hecho · iOS hecho, falta su compilación en CI.
+- **24-12-2026 04:24 México (24-12 10:24 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Servicios: quien gestiona ya hace en el teléfono lo mismo que en la web.**
+  - Dirección, Luis y quien gestiona Servicios: panel con cifras, abiertos, terminados y clientes; levantar, asignar, cerrar, reabrir y cancelar tickets; alta y corrección de clientes y sucursales, acceso al portal, viáticos, estancias, sala del cliente y caja fuerte; archivar, reactivar y borrar un alta equivocada (solo quien administra accesos). El técnico sigue viendo solo lo suyo.
+  - Estas acciones piden señal: no se guardan en la cola sin conexión, para no asignar ni archivar tarde.
+  - Web: una sucursal ya se puede corregir o dejar sin servicio desde la ficha del cliente («Corregir»); la API lo permitía y ninguna pantalla lo ofrecía.
+  - La prueba de iPhone de Módulos esperaba tres módulos en «dinero» y ya son cuatro con Facturas; corregida.
+  - Plataformas: Web hecho (corregir sucursal, con prueba) · API no aplica (ya existía) · Android hecho · iOS hecho. Los tipos de las pantallas de iPhone los confirma la CI. No se probó contra producción ni en un teléfono real.
+- **24-12-2026 04:06 México (24-12 10:06 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Desempeño en las dos apps dice lo mismo que la web.**
+  - Lista: cifras del grupo (en tiempo y forma, estrellas, evidencia, no cumplidas), «Solo tu gente» para los encargados, y en cada persona cuánto hizo, cuánto en tiempo y forma y cómo va contra el periodo anterior.
+  - Persona: con quién reporta, día por día (o semana por semana), «Qué te/le bajó la semana» con las actividades de cada motivo, herramientas devueltas tarde y la frase de lectura. Las actividades se abren desde ahí a quien puede ver el detalle (`veDetalle` de la API). Con un servidor anterior la pantalla se ve como antes.
+  - Web: prueba intermitente de Cotizaciones que tiró la CI 51558856091: esperaba el nombre del cliente, que sale también en la vista de carga y se reemplaza. Ahora espera el detalle. Solo cambió la prueba.
+  - Verificado: reglas de Android 9/9 y de iPhone 10/10 con los mismos casos, tipos de Android sin errores nuevos, Cotizaciones 30/30. Los tipos de SwiftUI los revisa la CI. Falta verlo con datos reales y capturas.
+  - Web y API: no aplica (ya lo tenían). Android: hecho. iOS: hecho, falta su compilación en CI. Sin desplegar ni publicar.
+- **24-12-2026 03:58 México (24-12 09:58 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Almacén en las dos apps: pedir lo que falta y conteo físico.**
+  - «Bajo mínimo» ya dice en Android e iPhone lo mismo que la web (`GET stock/resumen`): cuánto queda, si ya se pidió, si la compra está aprobada o en camino. A quien puede pedir compras le sale «Pedir» por artículo y «Pedir los N a Compras»; abre «Pedir compra» ya llena.
+  - Conteo físico completo desde el teléfono: programar, capturar, guardar por partes, cerrar y ajustar, o cancelar. Nada de esto espera en la cola sin señal; si falla el envío, lo escrito sigue en la hoja. Con un servidor anterior sin `stock/resumen` la pantalla se ve como antes.
+  - API, tres fallos del conteo: (1) la diferencia se sacaba contra la foto del día en que se programó, y lo que salió entre medio se restaba dos veces; ahora es contra lo que hay al contar. (2) La web prometía cerrar con artículos sin contar («se quedan como están») y la API lo rechazaba. (3) Si un cierre se cortaba a la mitad, el reintento ajustaba dos veces lo ya ajustado.
+  - Verificado: `jest src/warehouse` 219/219, tsc de la API limpio, reglas de Android 7/7 y de iPhone 8/8, tipos de Android sin errores nuevos. Los tipos de SwiftUI los revisa la CI.
+  - Web: no aplica (ya lo tenía). API: hecho. Android: hecho. iOS: hecho, falta su compilación en CI. Sin desplegar ni publicar.
 - **24-12-2026 04:25 México (24-12 10:25 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Reuniones y Documentos nuevos, y la ficha de al lado que ya no brinca.**
   **Reuniones** (web y API; una migración que solo agrega: `20261224084704_minuta_aprobar_y_repartir`)
   - Pantalla nueva según la maqueta: Agenda, Minutas y Llamadas, tarjeta «Ahora» (timbrar a quien falta, admitir al invitado, copiar el enlace, entrar), minuta por aprobar con sus acuerdos corregibles y «Aprobar y repartir» con 10 segundos para deshacer, «Escuchar» con la voz del aparato, acuerdos abiertos y lecciones en ventana.

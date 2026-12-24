@@ -9,8 +9,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
  * que se pinta (etiquetas, qué botón toca); quién puede y qué falta lo sigue diciendo la API con su mensaje.
  */
 object ServiciosRules {
-    /** Pestañas: el técnico solo ve las suyas; gestión además todos los abiertos. */
-    enum class Vista(val etiqueta: String) { MIOS("Míos"), ABIERTOS("Todos los abiertos") }
+    /** Pestañas de quien gestiona; el técnico solo ve los suyos. */
+    enum class Vista(val etiqueta: String) { MIOS("Míos"), ABIERTOS("Abiertos"), TERMINADOS("Terminados"), CLIENTES("Clientes") }
 
     fun etiquetaEstado(estado: String?): String = when (estado) {
         "ABIERTO" -> "Sin asignar"

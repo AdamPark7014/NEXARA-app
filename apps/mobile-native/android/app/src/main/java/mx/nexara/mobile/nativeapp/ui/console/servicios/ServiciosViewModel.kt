@@ -9,9 +9,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.CajaVistaDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioArchivadoDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioClienteBody
+import mx.nexara.mobile.nativeapp.data.api.ServicioClienteDePanelDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioPersonaDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketFilaDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioTicketNuevoBody
+import mx.nexara.mobile.nativeapp.data.api.ServicioViaticoBody
+import mx.nexara.mobile.nativeapp.data.api.ServiciosResumenDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.ServiciosGestionRepository
 import mx.nexara.mobile.nativeapp.data.console.ServiciosRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 
@@ -21,6 +29,18 @@ data class ServiciosUiState(
     val gestion: Boolean = false,
     val mios: List<ServicioTicketFilaDto>? = null,
     val abiertos: List<ServicioTicketFilaDto>? = null,
+    // ── Solo para quien gestiona ─────────────────────────────────────────────
+    val terminados: List<ServicioTicketFilaDto>? = null,
+    val clientes: List<ServicioClienteDePanelDto> = emptyList(),
+    val archivadosConteo: Int = 0,
+    val archivados: List<ServicioArchivadoDto>? = null,
+    val resumen: ServiciosResumenDto? = null,
+    val personas: List<ServicioPersonaDto> = emptyList(),
+    val cifra: ServiciosGestionRules.Cifra? = null,
+    val consulta: String = "",
+    /** Alta de ticket o de cliente en curso y por qué no se pudo. */
+    val guardando: Boolean = false,
+    val errorAlta: String? = null,
     val vista: ServiciosRules.Vista = ServiciosRules.Vista.MIOS,
     val error: String? = null,
     val aviso: String? = null,
@@ -48,6 +68,7 @@ data class ServiciosUiState(
 
 class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ServiciosRepository(app.applicationContext)
+    private val gestion = ServiciosGestionRepository(app.applicationContext)
     private val _state = MutableStateFlow(ServiciosUiState())
     val state: StateFlow<ServiciosUiState> = _state
     val miId: Long? get() = repo.miId()
@@ -63,31 +84,109 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun descartarAviso() = _state.update { it.copy(aviso = null) }
 
-    fun cambiarVista(v: ServiciosRules.Vista) = _state.update { it.copy(vista = v) }
+    fun cambiarVista(v: ServiciosRules.Vista) {
+        _state.update { it.copy(vista = v, cifra = null) }
+        if (v == ServiciosRules.Vista.TERMINADOS && _state.value.terminados == null) cargarTerminados()
+    }
+
+    fun buscar(texto: String) = _state.update { it.copy(consulta = texto) }
+
+    /** Tocar una cifra lleva a la lista que cuenta; tocarla otra vez quita el filtro. */
+    fun elegirCifra(c: ServiciosGestionRules.Cifra) {
+        if (_state.value.cifra == c) return _state.update { it.copy(cifra = null) }
+        cambiarVista(if (c == ServiciosGestionRules.Cifra.POR_CERRAR) ServiciosRules.Vista.TERMINADOS else ServiciosRules.Vista.ABIERTOS)
+        _state.update { it.copy(cifra = c) }
+    }
+
+    private fun cargarTerminados() {
+        viewModelScope.launch {
+            val r = runCatching { gestion.terminados() }
+            _state.update {
+                it.copy(
+                    terminados = r.getOrNull() ?: it.terminados,
+                    aviso = r.exceptionOrNull()?.toUserMessage("No se pudieron cargar los tickets terminados") ?: it.aviso,
+                )
+            }
+        }
+    }
+
+    fun cargarArchivados() {
+        viewModelScope.launch {
+            val r = runCatching { gestion.archivados() }
+            _state.update {
+                it.copy(
+                    archivados = r.getOrNull() ?: it.archivados,
+                    aviso = r.exceptionOrNull()?.toUserMessage("No se pudieron cargar los clientes archivados") ?: it.aviso,
+                )
+            }
+        }
+    }
+
+    fun cerrarArchivados() = _state.update { it.copy(archivados = null) }
+
+    fun limpiarAlta() = _state.update { it.copy(errorAlta = null) }
+
+    private fun alta(porDefecto: String, onHecho: (Long) -> Unit, accion: suspend () -> Long) {
+        if (_state.value.guardando) return
+        _state.update { it.copy(guardando = true, errorAlta = null) }
+        viewModelScope.launch {
+            try {
+                val id = accion()
+                _state.update { it.copy(guardando = false) }
+                onHecho(id)
+                cargar(refresco = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(guardando = false, errorAlta = e.toUserMessage(porDefecto)) }
+            }
+        }
+    }
+
+    fun crearTicket(body: ServicioTicketNuevoBody, onHecho: (Long) -> Unit) =
+        alta("No se pudo levantar el ticket", onHecho) { gestion.crearTicket(body).id }
+
+    fun crearCliente(body: ServicioClienteBody, onHecho: (Long) -> Unit) =
+        alta("No se pudo dar de alta el cliente", onHecho) { gestion.crearCliente(body).id }
+
+    /** Sucursales del cliente elegido en el ticket nuevo. */
+    suspend fun sucursalesDe(clienteId: Long) = gestion.cliente(clienteId).sucursales.orEmpty().filter { it.activa }
 
     private fun cargar(refresco: Boolean) {
         _state.update { if (refresco) it.copy(refrescando = true, aviso = null) else it.copy(cargando = true, error = null) }
         viewModelScope.launch {
             val r = runCatching {
                 val panel = repo.panel()
-                val gestion = panel.nivel == "gestion"
-                Triple(gestion, panel.misTickets.orEmpty(), if (gestion) repo.abiertos() else null)
+                panel to (if (panel.nivel == "gestion") repo.abiertos() else null)
             }
+            if (r.getOrNull()?.first?.nivel == "gestion") cargarExtras()
             _state.update { s ->
                 val falla = r.exceptionOrNull()?.toUserMessage("No se pudieron cargar los tickets")
                 val v = r.getOrNull()
-                val mios = v?.second ?: s.mios
+                val mios = v?.let { it.first.misTickets.orEmpty() } ?: s.mios
                 s.copy(
                     cargando = false,
                     refrescando = false,
-                    gestion = v?.first ?: s.gestion,
+                    gestion = v?.let { it.first.nivel == "gestion" } ?: s.gestion,
+                    clientes = v?.let { it.first.clientes.orEmpty() } ?: s.clientes,
+                    archivadosConteo = v?.let { it.first.archivados ?: 0 } ?: s.archivadosConteo,
                     mios = mios,
-                    abiertos = v?.third ?: s.abiertos,
+                    abiertos = v?.second ?: s.abiertos,
                     error = if (mios == null) falla else null,
                     aviso = if (mios != null) falla else null,
                 )
             }
         }
+    }
+
+    /** Cifras y personas: si fallan, la lista de tickets se sigue viendo. */
+    private fun cargarExtras() {
+        viewModelScope.launch {
+            val r = runCatching { gestion.resumen() }.getOrNull()
+            val p = runCatching { gestion.personas() }.getOrNull()
+            _state.update { it.copy(resumen = r ?: it.resumen, personas = p ?: it.personas) }
+        }
+        if (_state.value.terminados != null || _state.value.vista == ServiciosRules.Vista.TERMINADOS) cargarTerminados()
     }
 
     fun abrir(id: Long?) {
@@ -123,6 +222,18 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { s -> if (s.abiertoId != ticketId) s else s.copy(caja = v) }
         }
     }
+
+    /** La misma caja, desde la ficha del cliente y sin ticket abierto (solo sus contraseñas generales, como en iPhone). */
+    fun cajaDeCliente(clienteId: Long) {
+        clienteDeCaja = clienteId
+        _state.update { if (it.abiertoId != null) it else it.copy(caja = null) }
+        viewModelScope.launch {
+            val v = runCatching { repo.caja(clienteId) }.getOrNull()
+            _state.update { s -> if (s.abiertoId != null || clienteDeCaja != clienteId) s else s.copy(caja = v) }
+        }
+    }
+
+    private var clienteDeCaja: Long? = null
 
     fun pedirContrasenaCaja() = _state.update { it.copy(cajaPaso = PasoCaja.CONTRASENA, cajaError = null) }
 
@@ -180,13 +291,14 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reintentarTicket() = _state.value.abiertoId?.let(::cargarTicket)
 
-    private fun correr(clave: String, porDefecto: String, accion: suspend (Long) -> Unit) {
+    private fun correr(clave: String, porDefecto: String, onHecho: () -> Unit = {}, accion: suspend (Long) -> Unit) {
         val id = _state.value.abiertoId ?: return
         if (_state.value.ocupado != null) return
         _state.update { it.copy(ocupado = clave, errorAccion = null) }
         viewModelScope.launch {
             try {
                 accion(id)
+                onHecho()
                 val t = runCatching { repo.ticket(id) }.getOrNull()
                 _state.update { it.copy(ocupado = null, ticket = t ?: it.ticket) }
                 cargar(refresco = true)
@@ -207,4 +319,22 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun foto(momento: String, foto: GeoPhoto) =
         correr("foto-$momento", "No se pudo subir la foto") { repo.foto(it, momento, foto) }
+
+    // ── Pasos de quien gestiona ──────────────────────────────────────────────
+
+    fun asignar(atiendeId: Long, onHecho: () -> Unit) =
+        correr("asignar", "No se pudo asignar el ticket", onHecho) { gestion.asignar(it, atiendeId) }
+
+    fun cerrarTicket() = correr("cerrar", "No se pudo dar el visto bueno") { gestion.cerrar(it) }
+
+    fun reabrir(motivo: String, onHecho: () -> Unit) =
+        correr("reabrir", "No se pudo reabrir el ticket", onHecho) { gestion.reabrir(it, motivo) }
+
+    fun cancelarTicket(motivo: String, onHecho: () -> Unit) =
+        correr("cancelar", "No se pudo cancelar el ticket", onHecho) { gestion.cancelar(it, motivo) }
+
+    fun pedirViatico(usuarioId: Long?, categoria: String, monto: Double, motivo: String, onHecho: () -> Unit) =
+        correr("viatico", "No se pudo pedir el viático", onHecho) {
+            gestion.crearViatico(ServicioViaticoBody(ticketId = it, usuarioId = usuarioId, categoria = categoria, monto = monto, motivo = motivo.trim()))
+        }
 }

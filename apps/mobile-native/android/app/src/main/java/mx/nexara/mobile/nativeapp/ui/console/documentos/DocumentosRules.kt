@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.DocumentoDatosBody
 import mx.nexara.mobile.nativeapp.data.api.DocumentoFilaDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenDocumentosDto
 
 /**
  * Documentos (`/erp/documentos`), sin Android: `DocumentosRulesTest`. Mismos nombres, textos y validación que
@@ -39,10 +40,25 @@ object DocumentosRules {
         }
     }
 
-    /** Pestañas de la lista: «Todos» y luego cada destino. */
-    val PESTANAS: List<Destino?> = listOf(null) + Destino.entries
+    /** Pestañas de la lista. «Míos» también trae lo que Nexi le dejó ahí a esta persona. */
+    enum class Cuales(val etiqueta: String, val destino: Destino? = null) {
+        TODOS("Todos"),
+        MIOS("Míos"),
+        PROYECTO(Destino.PROYECTO.pestana, Destino.PROYECTO),
+        SERVICIO(Destino.SERVICIO.pestana, Destino.SERVICIO),
+        OPERATIVO(Destino.OPERATIVO.pestana, Destino.OPERATIVO),
+        INTERNO(Destino.INTERNO.pestana, Destino.INTERNO),
+    }
 
-    fun etiquetaPestana(d: Destino?): String = d?.pestana ?: "Todos"
+    fun conteo(c: Cuales, r: ResumenDocumentosDto?): Int? = when (c) {
+        Cuales.TODOS -> r?.todos
+        Cuales.MIOS -> r?.mios
+        else -> r?.destinos?.get(c.destino?.clave)
+    }
+
+    /** Cuántos se piden de entrada; «Ver más antiguos» agrega [OTROS]. */
+    const val DE_UN_JALON = 100
+    const val OTROS = 200
 
     enum class Estado(val clave: String?, val etiqueta: String) {
         TODOS(null, "Todos"),
@@ -127,6 +143,8 @@ object DocumentosRules {
         Destino.INTERNO -> "Interno"
     }
 
+    const val AL_EMITIR = "Lleva la fecha de hoy y ya no se edita. Si después hay que cambiar algo, haces otro a partir de este."
+
     fun emitido(f: DocumentoFilaDto?): Boolean = f?.estado == "EMITIDO"
 
     fun estadoTexto(f: DocumentoFilaDto): String = if (emitido(f)) "Emitido" else "Borrador"
@@ -138,9 +156,48 @@ object DocumentosRules {
         f.destinatario?.trim()?.ifEmpty { null }?.let { add("Para $it") }
     }.joinToString(" · ")
 
-    /** Solo su autor (o la plataforma) cambia un borrador; emitido ya no. La API lo vuelve a revisar. */
+    enum class TipoBloque { TITULO, PARRAFO, VINETA }
+
+    data class Bloque(val tipo: TipoBloque, val texto: String)
+
+    private val TITULO = Regex("^#{1,3}\\s+(.+)$")
+    private val VINETA = Regex("^[-•*]\\s+(.+)$")
+
+    /** Cómo se lee lo escrito, igual que el PDF: «## » es apartado, «- » viñeta y lo demás, párrafos. */
+    fun bloques(cuerpo: String?): List<Bloque> = buildList {
+        val parrafo = mutableListOf<String>()
+        fun cerrar() {
+            if (parrafo.isNotEmpty()) add(Bloque(TipoBloque.PARRAFO, parrafo.joinToString(" ").replace(Regex("\\s+"), " ").trim()))
+            parrafo.clear()
+        }
+        cuerpo.orEmpty().lines().forEach { crudo ->
+            val linea = crudo.trim()
+            val titulo = TITULO.find(linea)
+            val vineta = VINETA.find(linea)
+            if (linea.isEmpty() || titulo != null || vineta != null) cerrar()
+            when {
+                titulo != null -> add(Bloque(TipoBloque.TITULO, titulo.groupValues[1].trim()))
+                vineta != null -> add(Bloque(TipoBloque.VINETA, vineta.groupValues[1].trim()))
+                linea.isNotEmpty() -> parrafo.add(linea)
+            }
+        }
+        cerrar()
+    }
+
+    /** Lo que se puede hacer con él y por qué, en una frase. */
+    fun pista(f: DocumentoFilaDto, editable: Boolean): String {
+        val autor = f.autor?.nombre?.trim()?.ifEmpty { null }
+        return when {
+            emitido(f) -> "Lo emitió ${autor ?: "su autor"} el ${fechaDe(f)}. Ya no se edita."
+            editable -> "Mientras es borrador se puede editar. Emitir le pone la fecha y lo cierra."
+            else -> "Es un borrador de ${autor ?: "otra persona"}: solo quien lo hizo o Dirección lo cambia."
+        }
+    }
+
+    /** Lo dice la API en `acceso`; con un servidor anterior, solo su autor (o la plataforma) cambia un borrador. */
     fun puedeEditar(f: DocumentoFilaDto?, miId: Long?, superAdmin: Boolean): Boolean {
         if (f == null) return true
+        f.acceso?.editar?.let { return it }
         if (emitido(f)) return false
         return superAdmin || f.createdById == null || f.createdById == miId
     }

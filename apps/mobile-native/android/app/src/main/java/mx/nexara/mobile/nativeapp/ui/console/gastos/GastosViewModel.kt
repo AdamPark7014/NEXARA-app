@@ -193,6 +193,9 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
         hecho = RegresarDecisionRules.aviso(reabrirPago),
     ) { repo.revertir(id, motivo) }
 
+    /** Quita un gasto mal capturado y sin pagar. */
+    fun borrar(id: Long) = ejecutarPropio(accion = SolicitudPropiaRules.Accion.CANCELAR, hecho = "Gasto eliminado") { repo.borrar(id) }
+
     /** Marca el pago; el servidor levanta el asiento contable y sella el folio. */
     fun marcarPagado(id: Long, comprobante: ComprobanteAdjunto? = null) = ejecutar(
         hecho = "Gasto marcado como pagado",

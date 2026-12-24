@@ -750,7 +750,13 @@ fun ConsoleNavHost(
      */
     val abrirChat = remember(tieneChat) {
         if (tieneChat) {
-            AbrirChat { userId, borrador ->
+            AbrirChat(
+                abrirCanal = { canalId ->
+                    chatChannelId = canalId
+                    chatMessageId = null
+                    selectTab(ConsoleRoutes.Chat)
+                },
+            ) { userId, borrador ->
                 chatDmUserId = userId
                 chatBorrador = borrador
                 selectTab(ConsoleRoutes.Chat)
@@ -1283,7 +1289,9 @@ fun ConsoleNavHost(
             // Los tres de solo consulta. Cada uno comprueba su permiso igual que
             // el resto de «Más»: sin el módulo en el rol, de vuelta a la casa.
             nxComposable(ConsoleRoutes.KpisEquipo, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.KPIS_EQUIPO in extras) mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen()
+                if (CoreExtraModule.KPIS_EQUIPO in extras) {
+                    mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen(onOpenActivity = { id -> openActivity(id, null) })
+                }
             }
             nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.PROYECTOS in extras) {

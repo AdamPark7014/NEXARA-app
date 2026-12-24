@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -35,9 +36,8 @@ import retrofit2.http.Path
  * empresa y el resto ve únicamente su departamento (`findByDepartment`). La app
  * no decide quién ve qué; pinta lo que llega.
  *
- * No se declaran aquí `GET expenses/analytics`, `GET expenses/report.pdf`
- * ni `DELETE expenses/:id`: son trabajo de escritorio (rangos de fechas,
- * reportes y borrado de contabilidad) y un método que ninguna pantalla llama
+ * No se declaran aquí `GET expenses/analytics` ni `GET expenses/report.pdf`:
+ * son trabajo de escritorio (reportes por fechas) y un método que ninguna pantalla llama
  * es código que se pudre sin que nadie lo note.
  *
  * **Todo importe se declara `String?`.** `montoSolicitado` es un `Decimal` de
@@ -116,6 +116,10 @@ interface GastosApi {
     /** `POST expenses/:id/revertir` — regresa la decisión (o reabre el pago, solo el dueño). Solo en línea. */
     @POST("expenses/{id}/revertir")
     suspend fun revertir(@Path("id") id: Long, @Body body: RevertirViaticoBody): ResponseBody
+
+    /** `DELETE expenses/:id` — contabilidad quita uno mal capturado que no se ha pagado (lo pagado ya tiene póliza). Solo en línea. */
+    @DELETE("expenses/{id}")
+    suspend fun borrar(@Path("id") id: Long): ResponseBody
 
     @POST("expenses/{id}/cancelar")
     suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody

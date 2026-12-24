@@ -57,6 +57,8 @@ data class PedirCompraEstado(
     val enviando: Boolean = false,
     val error: String? = null,
     val aviso: String? = null,
+    /** Cuántos salieron desde que se abrió la pantalla: al subir, «Bajo mínimo» vuelve a leer qué ya se pidió. */
+    val mandados: Int = 0,
 )
 
 class PedirCompraViewModel(app: Application) : AndroidViewModel(app) {
@@ -93,6 +95,7 @@ class PedirCompraViewModel(app: Application) : AndroidViewModel(app) {
         }
         enviar("No se pudo mandar el pedido. Lo que escribiste sigue aquí.") {
             val p = api.pedir(PedirCompraRules.cuerpo(f))
+            _estado.update { it.copy(mandados = it.mandados + 1) }
             withContext(Dispatchers.Main) { onListo() }
             "${p.folio ?: "Pedido"} enviado. Te avisamos cuando lo decidan."
         }
@@ -157,13 +160,19 @@ fun PedirCompraBloque(estado: PedirCompraEstado, vm: PedirCompraViewModel) {
         }
     }
 
-    if (pidiendo) HojaPedirCompra(estado, vm) { pidiendo = false }
+    if (pidiendo) HojaPedirCompra(estado, vm, onCerrar = { pidiendo = false })
     if (viendo) HojaMisPedidos(estado, vm) { viendo = false }
 }
 
 @Composable
-private fun HojaPedirCompra(estado: PedirCompraEstado, vm: PedirCompraViewModel, onCerrar: () -> Unit) {
-    var f by remember { mutableStateOf(PedirCompraRules.Formulario()) }
+internal fun HojaPedirCompra(
+    estado: PedirCompraEstado,
+    vm: PedirCompraViewModel,
+    /** Ya lleno cuando se abre desde lo que está bajo el mínimo. */
+    inicial: PedirCompraRules.Formulario = PedirCompraRules.Formulario(),
+    onCerrar: () -> Unit,
+) {
+    var f by remember { mutableStateOf(inicial) }
     var preguntaSalir by remember { mutableStateOf(false) }
     val poner = { nuevo: PedirCompraRules.Formulario ->
         f = nuevo
@@ -187,7 +196,7 @@ private fun HojaPedirCompra(estado: PedirCompraEstado, vm: PedirCompraViewModel,
     }
 
     NxSheet(
-        onDismiss = { if (!estado.enviando) { if (f.sucio) preguntaSalir = true else onCerrar() } },
+        onDismiss = { if (!estado.enviando) { if (f.sucio && f != inicial) preguntaSalir = true else onCerrar() } },
         titulo = "Pedir compra",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Mandar pedido",

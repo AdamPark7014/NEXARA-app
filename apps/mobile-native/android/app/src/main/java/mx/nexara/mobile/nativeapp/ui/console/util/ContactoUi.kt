@@ -202,7 +202,11 @@ fun copiarAlPortapapeles(contexto: Context, etiqueta: String, valor: String) {
  * «Escribir»: abre el mensaje directo con una persona en Chat, con un borrador opcional (el folio de una aprobación). Lo provee el
  * shell de Core (`ConsoleNavHost`) y vale `null` cuando la cuenta no tiene el módulo Chat: sin él no se muestra el botón.
  */
-class AbrirChat(val abrirDm: (userId: Long, borrador: String?) -> Unit)
+class AbrirChat(
+    /** Abre un canal concreto (la sala de un cliente). */
+    val abrirCanal: (canalId: Long) -> Unit = {},
+    val abrirDm: (userId: Long, borrador: String?) -> Unit,
+)
 
 val LocalAbrirChat = staticCompositionLocalOf<AbrirChat?> { null }
 

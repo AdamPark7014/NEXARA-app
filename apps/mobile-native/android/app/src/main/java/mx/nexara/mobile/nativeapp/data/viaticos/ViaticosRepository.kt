@@ -1,5 +1,12 @@
 package mx.nexara.mobile.nativeapp.data.viaticos
 
+import mx.nexara.mobile.nativeapp.data.api.AsignacionLoteDto
+import mx.nexara.mobile.nativeapp.data.api.AsignarViaticoLoteBody
+import mx.nexara.mobile.nativeapp.data.api.PorFacturarDto
+import mx.nexara.mobile.nativeapp.data.console.ArchivoPorSubir
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignacionDeViatico
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.FacturarTicketRules
+import okhttp3.RequestBody.Companion.asRequestBody
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
@@ -11,7 +18,6 @@ import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
-import mx.nexara.mobile.nativeapp.data.api.AsignarViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.BandejaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.RevertirViaticoBody
@@ -134,24 +140,45 @@ class ViaticosRepository(context: Context) {
         ).close()
     }
 
-    suspend fun asignar(
-        usuarioId: Long,
-        destino: DestinoElegido,
-        centavos: Long,
-        categoria: String,
-        motivo: String,
-    ): ViaticoDto = api.asignar(
-        AsignarViaticoBody(
-            usuarioId = usuarioId,
-            montoSolicitado = importe(centavos),
-            categoria = categoria,
-            motivo = motivo.trim(),
-            destino = destino.destino.clave,
-            proyectoId = destino.proyectoId,
-            servicioClienteId = destino.servicioClienteId,
-            foraneo = destino.foraneo,
+    /** A una o varias personas. Solo con señal: encolado, alguien podría asignarlo otra vez creyendo que no quedó. */
+    suspend fun asignar(a: AsignacionDeViatico): AsignacionLoteDto = apiSinCola.asignarLote(
+        AsignarViaticoLoteBody(
+            usuarioIds = a.personas,
+            actividadIds = a.actividades.ifEmpty { null },
+            vehicleId = a.vehiculoId,
+            categoria = a.categoria,
+            montoPorPersona = Dinero.aApi(a.centavos),
+            motivo = a.motivo.trim().ifEmpty { null },
+            desde = a.desde.ifEmpty { null },
+            hasta = a.hasta.ifEmpty { null },
+            destino = a.destino.destino.clave,
+            proyectoId = a.destino.proyectoId,
+            servicioClienteId = a.destino.servicioClienteId,
+            foraneo = a.destino.foraneo,
         ),
     )
+
+    suspend fun vehiculos(): List<Pair<Long, String>> = api.vehiculos().map { v ->
+        v.id to listOfNotNull(v.nombre?.ifBlank { null } ?: "Vehículo ${v.id}", v.placas?.ifBlank { null }).joinToString(" · ")
+    }
+
+    suspend fun actividades(): List<Pair<Long, String>> = api.actividades().mapNotNull { a ->
+        a.id?.let { id -> id to listOfNotNull(a.anNumber?.ifBlank { null }, a.titulo?.ifBlank { null }).joinToString(" · ").ifEmpty { "Actividad $id" } }
+    }
+
+    suspend fun porFacturar(): PorFacturarDto = api.porFacturar()
+
+    suspend fun noFacturable(id: Long) = apiSinCola.facturarTicket(id, texto("no_facturable"), emptyList()).close()
+
+    /** El XML, el PDF o los dos; con uno basta. */
+    suspend fun facturar(id: Long, archivos: List<ArchivoPorSubir>) {
+        val partes = archivos.map { a ->
+            val campo = if (FacturarTicketRules.extension(a.nombre) == FacturarTicketRules.XML) "facturaXml" else "facturaPdf"
+            MultipartBody.Part.createFormData(campo, a.nombre, a.archivo.asRequestBody(FacturarTicketRules.mime(a.nombre).toMediaType()))
+        }
+        apiSinCola.facturarTicket(id, texto("facturado"), partes).close()
+        archivos.mapNotNull { it.archivo.parentFile }.toSet().forEach { it.deleteRecursively() }
+    }
 
     /** Proyectos activos y clientes de servicio para elegir a qué se carga. Lo que falle llega vacío. */
     suspend fun opcionesDestino(): OpcionesDestino = coroutineScope {

@@ -140,6 +140,8 @@ class OfflineHttpInterceptor(
         private val SOLO_EN_LINEA = listOf(
             // Pedir una compra: encolada, saldría horas después o dos veces.
             "/me/pedidos-compra",
+            // Un conteo físico compara contra lo que hay al momento de contar: horas después ajustaría de más.
+            "/stock/cycle-counts",
             // El plan de un proyecto lo cambian varios: encolado, caería encima de lo que otro ya corrigió.
             "/api/proyectos/",
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
@@ -202,7 +204,16 @@ class OfflineHttpInterceptor(
          * Subir un ticket sí se encola: la API reconoce la misma foto y no la suma dos veces.
          */
         private val CAMBIO_DE_TICKET =
-            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar)/?$|/gestion-viaticos/viaticos/\d+/(registrar|leer)-foto/?$""")
+            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar|facturar)/?$|/gestion-viaticos/viaticos/\d+/(registrar|leer)-foto/?$""")
+
+        /**
+         * Servicios para quien gestiona (24-12-2026): el acceso al portal lleva una contraseña, que no debe quedar guardada en el teléfono,
+         * y asignar, dar el visto bueno, reabrir o cancelar los decide el servidor según cómo esté el ticket en ese momento. Altas y
+         * cambios de clientes y sucursales también, para no crear dos veces lo mismo. La entrada, la salida, las fotos y el «resuelto» del
+         * técnico en sitio sí se encolan.
+         */
+        private val GESTION_DE_SERVICIOS =
+            Regex("""/servicios/(clientes|sucursales|viaticos)(/|$)|/servicios/tickets(/\d+/(asignar|cerrar|reabrir|cancelar))?/?$""")
 
         /** La caja fuerte del cliente no se guarda en el teléfono (ni etiquetas ni usuarios). */
         fun guardableEnCache(url: String): Boolean = !url.substringBefore('?').contains("/caja")
@@ -282,6 +293,7 @@ class OfflineHttpInterceptor(
             if (NOT_QUEUEABLE.any { ruta.contains(it) }) return false
             if (SOLO_EN_LINEA.any { ruta.contains(it) }) return false
             if (CAMBIO_DE_TICKET.containsMatchIn(ruta)) return false
+            if (GESTION_DE_SERVICIOS.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
             if (esDecisionDeBandeja(ruta)) return false
             if (esIniciarActividad(ruta)) return false

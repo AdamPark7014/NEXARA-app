@@ -1,0 +1,379 @@
+package mx.nexara.mobile.nativeapp.ui.console.servicios
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.data.api.ServicioClienteBody
+import mx.nexara.mobile.nativeapp.data.api.ServicioClienteDePanelDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioEstanciaBody
+import mx.nexara.mobile.nativeapp.data.api.ServicioPersonaDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioSucursalBody
+import mx.nexara.mobile.nativeapp.data.api.ServicioSucursalFichaDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioTicketNuevoBody
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+
+/** Un formulario: el error arriba, los campos y la acción fija abajo con el porqué cuando todavía no se puede. */
+@Composable
+private fun HojaDeForma(
+    titulo: String,
+    accion: String,
+    falta: String?,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: () -> Unit,
+    contenido: @Composable () -> Unit,
+) {
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = titulo,
+        abrirCompleta = true,
+        etiquetaAccion = accion,
+        onAccion = onEnviar,
+        accionHabilitada = falta == null && !ocupado,
+        accionCargando = ocupado,
+        motivoDeshabilitada = falta,
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (error != null) Text(error, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
+            contenido()
+        }
+    }
+}
+
+@Composable
+private fun Nota(texto: String) = Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+
+@Composable
+internal fun CampoPersona(etiqueta: String, vacio: String, personas: List<ServicioPersonaDto>, elegida: Long?, conNadie: Boolean = true, onElegir: (Long?) -> Unit) {
+    PickerField(
+        label = etiqueta,
+        value = personas.firstOrNull { it.id == elegida }?.nombre,
+        placeholder = vacio,
+        options = personas,
+        optionText = { it.nombre.orEmpty() },
+        onPick = { onElegir(it?.id) },
+        allowClear = conNadie,
+    )
+}
+
+@Composable
+internal fun CampoDeLista(etiqueta: String, vacio: String, opciones: List<Pair<String, String>>, elegida: String?, conNada: Boolean, onElegir: (String?) -> Unit) {
+    PickerField(
+        label = etiqueta,
+        value = opciones.firstOrNull { it.first == elegida }?.second,
+        placeholder = vacio,
+        options = opciones,
+        optionText = { it.second },
+        onPick = { onElegir(it?.first) },
+        allowClear = conNada,
+    )
+}
+
+/** Campos del viático: los usan el ticket y la ficha del cliente. */
+@Composable
+internal fun CamposDeViatico(
+    personas: List<ServicioPersonaDto>,
+    usuarioId: Long?,
+    onUsuario: (Long?) -> Unit,
+    categoria: String,
+    onCategoria: (String) -> Unit,
+    monto: String,
+    onMonto: (String) -> Unit,
+    motivo: String,
+    onMotivo: (String) -> Unit,
+) {
+    CampoPersona("Para quién", "Para mí", personas, usuarioId, onElegir = onUsuario)
+    CampoDeLista("Concepto", "", ServiciosGestionRules.CATEGORIAS_VIATICO, categoria, conNada = false) { c -> c?.let(onCategoria) }
+    NxFormTextField(monto, { onMonto(it.take(12)) }, label = "Monto en pesos", keyboardType = KeyboardType.Decimal)
+    NxFormTextField(motivo, { onMotivo(it.take(300)) }, label = "Para qué (opcional)", singleLine = false, minLines = 2)
+}
+
+/** Ticket nuevo. Con [clienteFijo] se levanta desde la ficha de ese cliente. */
+@Composable
+internal fun HojaTicketNuevo(
+    clientes: List<ServicioClienteDePanelDto>,
+    clienteFijo: Long?,
+    personas: List<ServicioPersonaDto>,
+    sucursalesDe: suspend (Long) -> List<ServicioSucursalFichaDto>,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: (ServicioTicketNuevoBody) -> Unit,
+) {
+    var clienteId by rememberSaveable { mutableStateOf(clienteFijo) }
+    var sucursalId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var titulo by rememberSaveable { mutableStateOf("") }
+    var descripcion by rememberSaveable { mutableStateOf("") }
+    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
+    var prioridad by rememberSaveable { mutableStateOf<String?>(null) }
+    var atiendeId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var sucursales by remember { mutableStateOf<List<ServicioSucursalFichaDto>>(emptyList()) }
+    var errorSucursales by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(clienteId) {
+        sucursales = emptyList()
+        errorSucursales = null
+        val id = clienteId ?: return@LaunchedEffect
+        runCatching { sucursalesDe(id) }
+            .onSuccess { sucursales = it }
+            .onFailure { errorSucursales = it.toUserMessage("No se pudieron cargar las sucursales") }
+    }
+    HojaDeForma(
+        titulo = "Nuevo ticket",
+        accion = "Levantar ticket",
+        falta = when {
+            clienteId == null -> "Elige el cliente."
+            titulo.isBlank() -> "Escribe qué pasa."
+            else -> null
+        },
+        ocupado = ocupado,
+        error = error,
+        onCerrar = onCerrar,
+        onEnviar = {
+            clienteId?.let {
+                onEnviar(ServicioTicketNuevoBody(it, sucursalId, titulo.trim(), descripcion.trim(), categoria, prioridad, atiendeId))
+            }
+        },
+    ) {
+        if (clienteFijo == null) {
+            PickerField(
+                label = "Cliente",
+                value = clientes.firstOrNull { it.id == clienteId }?.nombre,
+                placeholder = "Elige el cliente",
+                options = clientes,
+                optionText = { it.nombre.orEmpty() },
+                onPick = { clienteId = it?.id; sucursalId = null },
+                allowClear = false,
+            )
+        }
+        if (sucursales.isNotEmpty()) {
+            PickerField(
+                label = "Sucursal",
+                value = sucursales.firstOrNull { it.id == sucursalId }?.nombre,
+                placeholder = "Sin sucursal",
+                options = sucursales,
+                optionText = { listOfNotNull(it.nombre, it.clave?.ifBlank { null }?.let { c -> "($c)" }).joinToString(" ") },
+                onPick = { sucursalId = it?.id },
+            )
+        }
+        errorSucursales?.let { Nota(it) }
+        NxFormTextField(titulo, { titulo = it.take(200) }, label = "Qué pasa")
+        NxFormTextField(descripcion, { descripcion = it.take(4000) }, label = "Detalles (opcional)", singleLine = false, minLines = 3)
+        CampoDeLista("Tipo", "Que lo decida el sistema", ServiciosGestionRules.CATEGORIAS, categoria, conNada = true) { categoria = it }
+        CampoDeLista("Prioridad", "Que la decida el sistema", ServiciosGestionRules.PRIORIDADES, prioridad, conNada = true) { prioridad = it }
+        CampoPersona("Quién lo atiende", "Sin asignar", personas.filter { it.atiende != false }, atiendeId) { atiendeId = it }
+    }
+}
+
+/** Alta y corrección de un cliente: los mismos campos. */
+@Composable
+internal fun HojaCliente(
+    inicial: ServiciosGestionRules.ClienteForm?,
+    personas: List<ServicioPersonaDto>,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: (ServicioClienteBody) -> Unit,
+) {
+    var f by remember { mutableStateOf(inicial ?: ServiciosGestionRules.ClienteForm()) }
+    HojaDeForma(
+        titulo = if (inicial == null) "Nuevo cliente" else "Datos del cliente",
+        accion = if (inicial == null) "Dar de alta" else "Guardar",
+        falta = ServiciosGestionRules.falta(f),
+        ocupado = ocupado,
+        error = error,
+        onCerrar = onCerrar,
+        onEnviar = { onEnviar(ServiciosGestionRules.cuerpo(f)) },
+    ) {
+        NxFormTextField(f.nombre, { f = f.copy(nombre = it.take(160)) }, label = "Nombre del cliente")
+        NxFormTextField(
+            f.prefijoFinal,
+            { f = f.copy(prefijo = ServiciosGestionRules.limpiarPrefijo(it), prefijoTocado = true) },
+            label = "Prefijo de los folios",
+        )
+        Nota("Sus tickets se numeran con él: ${f.prefijoFinal.ifEmpty { "ABC" }}-0001.")
+        CampoPersona("Encargado", "Sin encargado", personas, f.encargadoId) { f = f.copy(encargadoId = it) }
+        NxFormTextField(f.contactoNombre, { f = f.copy(contactoNombre = it.take(160)) }, label = "Contacto (opcional)")
+        NxFormTextField(f.contactoTelefono, { f = f.copy(contactoTelefono = it.take(40)) }, label = "Teléfono (opcional)", keyboardType = KeyboardType.Phone)
+        NxFormTextField(f.contactoCorreo, { f = f.copy(contactoCorreo = it.take(160)) }, label = "Correo (opcional)", keyboardType = KeyboardType.Email)
+        NxFormTextField(f.razonSocial, { f = f.copy(razonSocial = it.take(200)) }, label = "Razón social (opcional)")
+        NxFormTextField(f.rfc, { f = f.copy(rfc = it.uppercase().take(13)) }, label = "RFC (opcional)")
+    }
+}
+
+/** Sucursal nueva, o corregir una y marcarla sin servicio. */
+@Composable
+internal fun HojaSucursal(
+    sucursal: ServicioSucursalFichaDto?,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: (ServicioSucursalBody) -> Unit,
+) {
+    var f by remember { mutableStateOf(sucursal?.let(ServiciosGestionRules::sucursal) ?: ServicioSucursalBody("", "", "", "", "", "", "")) }
+    HojaDeForma(
+        titulo = if (sucursal == null) "Nueva sucursal" else "Corregir sucursal",
+        accion = if (sucursal == null) "Agregar sucursal" else "Guardar",
+        falta = if (f.nombre.isBlank()) "Escribe el nombre de la sucursal." else null,
+        ocupado = ocupado,
+        error = error,
+        onCerrar = onCerrar,
+        onEnviar = { onEnviar(f.copy(nombre = f.nombre.trim())) },
+    ) {
+        NxFormTextField(f.nombre, { f = f.copy(nombre = it.take(160)) }, label = "Nombre")
+        NxFormTextField(f.clave, { f = f.copy(clave = it.take(40)) }, label = "Clave, como la llama el cliente (opcional)")
+        NxFormTextField(f.direccion, { f = f.copy(direccion = it.take(260)) }, label = "Dirección (opcional)", singleLine = false)
+        NxFormTextField(f.ciudad, { f = f.copy(ciudad = it.take(120)) }, label = "Ciudad (opcional)")
+        NxFormTextField(f.estado, { f = f.copy(estado = it.take(80)) }, label = "Estado (opcional)")
+        NxFormTextField(f.contactoNombre, { f = f.copy(contactoNombre = it.take(160)) }, label = "Contacto (opcional)")
+        NxFormTextField(f.contactoTelefono, { f = f.copy(contactoTelefono = it.take(40)) }, label = "Teléfono (opcional)", keyboardType = KeyboardType.Phone)
+        if (sucursal != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Con servicio", style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
+                    Nota("Apagada ya no se puede elegir al levantar un ticket y su acceso al portal se cierra. Lo anterior se conserva.")
+                }
+                Switch(checked = f.activa != false, onCheckedChange = { f = f.copy(activa = it) })
+            }
+        }
+    }
+}
+
+/** Correo y contraseña del portal, de todo el cliente o de una sucursal. */
+@Composable
+internal fun HojaAcceso(
+    deQuien: String,
+    correoActual: String?,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onQuitar: (() -> Unit)?,
+    onEnviar: (correo: String, contrasena: String) -> Unit,
+) {
+    // La contraseña no se guarda al girar ni en «recientes»: vive solo mientras la hoja está abierta.
+    var correo by remember { mutableStateOf(correoActual.orEmpty()) }
+    var contrasena by remember { mutableStateOf("") }
+    var confirmar by remember { mutableStateOf(false) }
+    HojaDeForma(
+        titulo = "Acceso al portal",
+        accion = if (correoActual == null) "Dar acceso" else "Guardar acceso",
+        falta = ServiciosGestionRules.faltaAcceso(correo, contrasena),
+        ocupado = ocupado,
+        error = error,
+        onCerrar = onCerrar,
+        onEnviar = { onEnviar(correo, contrasena) },
+    ) {
+        Nota("$deQuien entra al portal con este correo y esta contraseña. Pásaselos tú: la contraseña no se vuelve a mostrar.")
+        NxFormTextField(correo, { correo = it.trim().take(160) }, label = "Correo", keyboardType = KeyboardType.Email)
+        NxFormTextField(contrasena, { contrasena = it.take(120) }, label = "Contraseña nueva", keyboardType = KeyboardType.Password)
+        if (onQuitar != null) {
+            NxTextButton(
+                text = if (confirmar) "Confirmar: ya no podrá entrar" else "Quitar acceso",
+                enabled = !ocupado,
+                contentColor = NxColors.DangerText,
+                onClick = { if (confirmar) onQuitar() else confirmar = true },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun HojaViatico(
+    personas: List<ServicioPersonaDto>,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: (usuarioId: Long?, categoria: String, monto: Double, motivo: String) -> Unit,
+) {
+    var usuarioId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var categoria by rememberSaveable { mutableStateOf("COMBUSTIBLE") }
+    var monto by rememberSaveable { mutableStateOf("") }
+    var motivo by rememberSaveable { mutableStateOf("") }
+    HojaDeForma(
+        titulo = "Pedir viático",
+        accion = "Pedir viático",
+        falta = ServiciosGestionRules.faltaViatico(monto),
+        ocupado = ocupado,
+        error = error,
+        onCerrar = onCerrar,
+        onEnviar = { ServiciosGestionRules.monto(monto)?.let { onEnviar(usuarioId, categoria, it, motivo) } },
+    ) {
+        CamposDeViatico(personas, usuarioId, { usuarioId = it }, categoria, { categoria = it }, monto, { monto = it }, motivo, { motivo = it })
+        Nota("Queda pendiente de aprobar, como cualquier viático.")
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun HojaEstancia(
+    personas: List<ServicioPersonaDto>,
+    ocupado: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: (ServicioEstanciaBody) -> Unit,
+) {
+    var f by remember { mutableStateOf(ServiciosGestionRules.EstanciaForm()) }
+    HojaDeForma(
+        titulo = "Nueva estancia",
+        accion = "Guardar estancia",
+        falta = ServiciosGestionRules.falta(f),
+        ocupado = ocupado,
+        error = error,
+        onCerrar = onCerrar,
+        onEnviar = {
+            onEnviar(
+                ServicioEstanciaBody(
+                    nombre = f.nombre.trim(), ciudad = f.ciudad.trim(), desde = f.desde, hasta = f.hasta,
+                    periodicidad = if (f.semanal) "SEMANAL" else "DIARIO",
+                    montoPorPeriodo = ServiciosGestionRules.monto(f.monto) ?: 0.0, personas = f.personas.toList(),
+                ),
+            )
+        },
+    ) {
+        NxFormTextField(f.nombre, { f = f.copy(nombre = it.take(160)) }, label = "Nombre (opcional)")
+        NxFormTextField(f.ciudad, { f = f.copy(ciudad = it.take(120)) }, label = "Ciudad (opcional)")
+        DatePickerField("Desde", f.desde, { f = f.copy(desde = it) })
+        DatePickerField("Hasta", f.hasta, { f = f.copy(hasta = it) })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxFilterChip(selected = !f.semanal, onClick = { f = f.copy(semanal = false) }, label = { Text("Por día") })
+            NxFilterChip(selected = f.semanal, onClick = { f = f.copy(semanal = true) }, label = { Text("Por semana") })
+        }
+        NxFormTextField(
+            f.monto, { f = f.copy(monto = it.take(12)) },
+            label = if (f.semanal) "Monto por semana y persona" else "Monto por día y persona", keyboardType = KeyboardType.Decimal,
+        )
+        Text("Quién va", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            personas.forEach { p ->
+                val va = p.id in f.personas
+                NxFilterChip(selected = va, onClick = { f = f.copy(personas = if (va) f.personas - p.id else f.personas + p.id) }, label = { Text(p.nombre.orEmpty()) })
+            }
+        }
+        ServiciosGestionRules.cuenta(f)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate) }
+        Nota("Se crea un viático por persona, pendiente de aprobar.")
+    }
+}

@@ -48,6 +48,13 @@ struct DesempenoView: View {
         .sheet(isPresented: $verComo) {
             NxSheet(title: "Cómo se calcula", onCancel: { verComo = false }) {
                 VStack(alignment: .leading, spacing: 10) {
+                    if estado.datos?.equipoForma != nil {
+                        Text("La misma regla para todos").font(NxV2Type.cuerpoFuerte).foregroundStyle(NxColors.fg)
+                        Text(DesempenoForma.laMismaRegla)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ForEach(estado.datos?.comoSeCalcula ?? [], id: \.self) { linea in
                         Label(linea, systemImage: "circle.fill")
                             .labelStyle(VinetaLabelStyle())
@@ -141,6 +148,12 @@ struct DesempenoView: View {
                     .foregroundStyle(NxColors.brandText)
             }
         }
+        if d.soloMiGente {
+            Text("Solo tu gente; el lugar es entre todos los de su rango.")
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.fg2)
+        }
+        if let e = d.equipoForma, e.total > 0 { NxCifrasCompactas(cifras: Self.cifras(e)) }
         if let yo = d.yo {
             TuLugarCard(fila: yo, total: d.conLugar.count, minimo: d.minimoMedidas)
         }
@@ -186,6 +199,17 @@ struct DesempenoView: View {
                 .padding(.top, 6)
             FlowChips(filas: d.sinLugar)
         }
+    }
+
+    /// Las cifras del grupo: lo mismo que encabeza la web. Sin estrellas para quien no debe verlas.
+    private static func cifras(_ e: ResumenForma) -> [NxCifraCompacta] {
+        var lista = [NxCifraCompacta(id: "forma", valor: DesempenoForma.pct(e.enFormaPct), etiqueta: "en tiempo y forma")]
+        if let estrellas = DesempenoForma.estrellas(e.estrellas) {
+            lista.append(NxCifraCompacta(id: "estrellas", valor: estrellas, etiqueta: "estrellas promedio"))
+        }
+        lista.append(NxCifraCompacta(id: "evidencia", valor: DesempenoForma.pct(e.evidenciaPct), etiqueta: "con evidencia"))
+        lista.append(NxCifraCompacta(id: "no", valor: "\(e.noCumplidas)", etiqueta: e.noCumplidas == 1 ? "no cumplida" : "no cumplidas"))
+        return lista
     }
 
     private func cargar() async {
@@ -254,9 +278,10 @@ private struct FilaRankingView: View {
                     .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
-                Text(DesempenoRules.lectura(r))
+                Text(DesempenoForma.hechas(fila.forma) ?? DesempenoRules.lectura(r))
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(NxColors.border)
@@ -268,6 +293,12 @@ private struct FilaRankingView: View {
                 }
                 .frame(height: 6)
                 .accessibilityHidden(true)
+                if let apoyo = DesempenoForma.apoyo(fila) {
+                    Text(apoyo)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             VStack(alignment: .trailing, spacing: 4) {
                 Text(r.indice.map(String.init) ?? "—")
@@ -282,7 +313,15 @@ private struct FilaRankingView: View {
         .background(fila.soyYo ? NxColors.seleccion : Color.clear)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Lugar \(fila.lugar ?? 0): \(fila.persona.nombre), índice \(r.indice.map(String.init) ?? "sin dato")\(nivel.map { ", \($0.texto)" } ?? "")")
+        .accessibilityLabel(lectura)
+    }
+
+    private var lectura: String {
+        let indice = fila.resumen.indice.map(String.init) ?? "sin dato"
+        return [
+            "Lugar \(fila.lugar ?? 0): \(fila.persona.nombre)", "índice \(indice)", DesempenoRules.nivel(fila.resumen.nivel)?.texto,
+            DesempenoForma.hechas(fila.forma), DesempenoForma.apoyo(fila),
+        ].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -397,7 +436,7 @@ struct DesempenoPersonaView: View {
                     NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 48, estilo: .persona)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(persona.nombre).font(NxV2Type.titulo).foregroundStyle(NxColors.fg)
-                        Text([persona.puesto, DesempenoRules.etiqueta(periodo, rango)].compactMap { $0 }.joined(separator: " · "))
+                        Text([persona.puesto, estado.datos?.jefe?.nilSiVacio.map { "con \($0)" }, DesempenoRules.etiqueta(periodo, rango)].compactMap { $0 }.joined(separator: " · "))
                             .font(NxV2Type.nota)
                             .foregroundStyle(NxColors.fg2)
                         if puedeEscribir || telefonoParaLlamar != nil {
@@ -424,9 +463,24 @@ struct DesempenoPersonaView: View {
                     let r = d.resumen
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         cifra("Índice", r.indice.map(String.init) ?? "—")
-                        cifra("Horas planeadas", horas(r.horasPlan))
-                        cifra("Horas reales", horas(r.horasReales))
-                        cifra("No cumplidas", "\(r.noCumplidas)")
+                        if let f = d.forma {
+                            cifra("En tiempo y forma", DesempenoForma.pct(f.enFormaPct))
+                            if let estrellas = DesempenoForma.estrellas(f.estrellas) {
+                                cifra("Estrellas", estrellas)
+                            } else {
+                                cifra("Con evidencia", DesempenoForma.pct(f.evidenciaPct))
+                            }
+                        } else {
+                            cifra("Horas planeadas", horas(r.horasPlan))
+                            cifra("Horas reales", horas(r.horasReales))
+                        }
+                        cifra("No cumplidas", "\(d.forma?.noCumplidas ?? r.noCumplidas)")
+                    }
+                    if d.forma != nil {
+                        Text("\(horas(r.horasPlan)) h planeadas, \(horas(r.horasReales)) h reales")
+                            .font(NxV2Type.nota)
+                            .foregroundStyle(NxColors.fg2)
+                        if !d.actividades.isEmpty { comoLeFue(d) }
                     }
                     if d.actividades.isEmpty {
                         NxEmptyState(title: "Sin actividades terminadas en este periodo", subtitle: "Cuando termine actividades con horas planeadas, salen aquí.", systemImage: "checklist")
@@ -434,7 +488,17 @@ struct DesempenoPersonaView: View {
                         VStack(spacing: 0) {
                             ForEach(Array(d.actividades.enumerated()), id: \.element.id) { i, a in
                                 if i > 0 { NxAgrupadaDivisor() }
-                                actividad(a)
+                                if d.veDetalle {
+                                    NavigationLink {
+                                        ActivityCoreDetailView(activityId: a.id, initialTab: nil)
+                                            .nxBrandNavBar(title: "Actividad")
+                                    } label: {
+                                        actividad(a)
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    actividad(a)
+                                }
                             }
                         }
                         .nxCard(padding: 0)
@@ -449,6 +513,30 @@ struct DesempenoPersonaView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await cargar() }
         .refreshable { await cargar() }
+    }
+
+    /// Día por día, qué bajó el periodo (solo quien puede ver el detalle) y la frase que lo resume.
+    @ViewBuilder
+    private func comoLeFue(_ d: DesempenoDetalle) -> some View {
+        let motivos = DesempenoForma.motivos(d.actividades)
+        let soyYo = sesion.currentUser.flatMap { Int($0.id) } == persona.id
+        DesempenoDiaPorDia(
+            titulo: periodo == .semana ? "Día por día" : "Semana por semana",
+            columnas: DesempenoForma.columnas(periodo, rango, d.actividades)
+        )
+        if d.veDetalle, !motivos.isEmpty || !d.herramientasTarde.isEmpty {
+            DesempenoQueBajo(
+                titulo: DesempenoForma.tituloDeMotivos(periodo, soyYo: soyYo),
+                motivos: motivos,
+                herramientas: d.herramientasTarde
+            )
+        }
+        if let frase = d.lectura?.nilSiVacio {
+            Text(frase)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func horas(_ h: Double) -> String {
@@ -481,8 +569,13 @@ struct DesempenoPersonaView: View {
                 NxStatusChip(text: res.texto, tone: res.tono)
             }
             Text(tiempos).font(NxV2Type.nota).foregroundStyle(NxColors.fg2)
+            if let faltas = DesempenoForma.faltas(a) {
+                Text(faltas).font(NxV2Type.nota).foregroundStyle(NxColors.warningText)
+            }
         }
+        .multilineTextAlignment(.leading)
         .padding(14)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 

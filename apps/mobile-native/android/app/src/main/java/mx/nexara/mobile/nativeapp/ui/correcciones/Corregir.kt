@@ -76,6 +76,7 @@ object ModuloCorreccion {
     const val REUNION = "reunion"
     const val PERMISO = "permiso"
     const val EXTRA = "extra"
+    const val DOCUMENTO = "documento"
 }
 
 /**

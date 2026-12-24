@@ -138,6 +138,14 @@ final class GastosModelo: ObservableObject {
         await lanzar(refresco: true)
     }
 
+    /// Quita un gasto mal capturado y sin pagar.
+    func borrar(_ id: Int) {
+        ejecutar(hecho: "Gasto eliminado", enCola: "Gasto eliminado", fallo: "No se pudo eliminar el gasto") { [repo] in
+            try await repo.borrar(id: id)
+            return false
+        }
+    }
+
     /// `POST expenses/:id/cancelar`. Lo lanza la hoja de confirmación, que cuenta el fallo con las palabras del servidor;
     /// al salir bien se avisa (la pantalla cierra la ficha) y se relee la lista.
     func cancelarPropio(_ id: Int, motivo: String?) async throws {

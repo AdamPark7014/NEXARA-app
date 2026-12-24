@@ -1652,6 +1652,9 @@ export class WarehouseService {
   /**
    * Captura el conteo físico de uno o más productos del conteo. Se puede
    * llamar varias veces (captura incremental) mientras el conteo siga abierto.
+   *
+   * La diferencia se saca contra lo que el sistema dice AL CONTAR, no contra la foto del día en que se
+   * programó: si entre medio salió material, esa salida ya está descontada y ajustarla otra vez la restaba doble.
    */
   async recordCycleCountItems(
     cycleCountId: number,
@@ -1677,11 +1680,19 @@ export class WarehouseService {
           where: { cycleCountId, productId: item.productId },
         });
         if (!row) throw new BadRequestException(`Producto #${item.productId} no forma parte de este conteo`);
+        // Volver a mandar la misma captura no la recalcula: entre una y otra pudo haber un movimiento.
+        if (row.countedQty != null && Number(row.countedQty) === countedQty) continue;
+        const nivel = await tx.stockLevel.findFirst({
+          where: { productId: item.productId, warehouseId: cc.warehouseId, locationId: null },
+          select: { quantity: true },
+        });
+        const enSistema = Number(nivel?.quantity ?? 0);
         await tx.cycleCountItem.update({
           where: { id: row.id },
           data: {
+            expectedQty: new Prisma.Decimal(enSistema),
             countedQty: new Prisma.Decimal(countedQty),
-            varianceQty: new Prisma.Decimal(countedQty - Number(row.expectedQty)),
+            varianceQty: new Prisma.Decimal(countedQty).minus(enSistema),
             countedAt: new Date(),
           },
         });
@@ -1710,16 +1721,25 @@ export class WarehouseService {
     if (cc.status === 'CLOSED') throw new BadRequestException('El conteo ya está cerrado');
     if (cc.status === 'CANCELLED') throw new BadRequestException('El conteo está cancelado');
 
-    const pending = cc.items.filter((i) => i.countedQty === null);
-    if (pending.length) {
-      throw new BadRequestException(
-        `${pending.length === 1 ? 'Falta' : 'Faltan'} ${contarEs(pending.length, 'producto')} por contar antes de cerrar (o repórtalos con la misma cantidad esperada)`,
-      );
+    // Lo que no se contó se queda como está (así lo dice la pantalla); sin nada contado no hay qué cerrar.
+    if (!cc.items.some((i) => i.countedQty !== null)) {
+      throw new BadRequestException('Cuenta al menos un artículo antes de cerrar');
     }
+
+    // Si un cierre se cortó a la mitad, el reintento no vuelve a ajustar lo que ya se ajustó.
+    const reference = `Conteo cíclico ${cc.countNumber}`;
+    const yaAjustados = new Set(
+      (
+        await this.prisma.stockMovement.findMany({
+          where: { reference, type: 'ADJUSTMENT', productId: { in: cc.items.map((i) => i.productId) }, ...companyWhere(tenantId) },
+          select: { productId: true },
+        })
+      ).map((m) => m.productId),
+    );
 
     for (const item of cc.items) {
       const variance = Number(item.varianceQty ?? 0);
-      if (variance === 0) continue;
+      if (variance === 0 || yaAjustados.has(item.productId)) continue;
 
       const level = await this.prisma.stockLevel.findFirst({
         where: {
@@ -1741,7 +1761,7 @@ export class WarehouseService {
             : { fromWarehouseId: cc.warehouseId }),
           quantity: Math.abs(variance),
           unitCost,
-          reference: `Conteo cíclico ${cc.countNumber}`,
+          reference,
           notes: `Ajuste por conteo cíclico: esperado ${item.expectedQty}, contado ${item.countedQty}`,
         },
         userId,

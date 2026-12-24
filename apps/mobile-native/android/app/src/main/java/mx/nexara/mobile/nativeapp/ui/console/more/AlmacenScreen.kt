@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.nexara.mobile.nativeapp.data.api.FaltanteDto
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -68,8 +69,14 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.punto
  * Las cuentas viven en [AlmacenRules], que se prueba sin Android.
  */
 @Composable
-fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraViewModel = viewModel()) {
+fun AlmacenScreen(
+    vm: AlmacenViewModel = viewModel(),
+    comprasVm: PedirCompraViewModel = viewModel(),
+    conteoVm: ConteoAlmacenViewModel = viewModel(),
+) {
     val compras by comprasVm.estado.collectAsState()
+    val conteo by conteoVm.estado.collectAsState()
+    var porPedir by remember { mutableStateOf<PedirCompraRules.Formulario?>(null) }
     val state by vm.state.collectAsState()
     val vista by vm.vista.collectAsState()
     val consulta by vm.consulta.collectAsState()
@@ -80,6 +87,14 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraView
     LaunchedEffect(Unit) {
         vm.arrancar()
         comprasVm.cargar()
+    }
+    // Al abrir, y cada vez que sale un pedido: lo pedido pasa a «Ya pedido».
+    LaunchedEffect(compras.mandados) { conteoVm.cargar() }
+
+    porPedir?.let { inicial -> HojaPedirCompra(compras, comprasVm, inicial, onCerrar = { porPedir = null }) }
+    val pedir = { faltantes: List<FaltanteDto> ->
+        comprasVm.limpiarError()
+        porPedir = ResumenAlmacenRules.formulario(faltantes)
     }
 
     porBorrar?.let { nivel ->
@@ -124,6 +139,7 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraView
         onRefresh = {
             vm.refrescar()
             comprasVm.cargar()
+            conteoVm.cargar()
         },
         // Las vistas del módulo son pestañas (no chips): lo único fijo además de la barra.
         cabeceraFija = {
@@ -146,11 +162,25 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraView
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             if (AlmacenRules.muestraEscaner(perfil)) {
-                item(key = "escaner") { EscanerDeAlmacen(onMovimiento = vm::refrescar) }
+                item(key = "escaner") { EscanerDeAlmacen(onMovimiento = {
+                    vm.refrescar()
+                    conteoVm.cargar()
+                }) }
             }
 
             if (compras.puedePedir) {
                 item(key = "pedir-compra") { PedirCompraBloque(compras, comprasVm) }
+            }
+
+            conteo.aviso?.let { aviso ->
+                item(key = "aviso-conteo") { MoreAvisoDesactualizado(aviso, onCerrar = conteoVm::descartarAviso) }
+            }
+            conteo.resumen?.let { resumen ->
+                ResumenAlmacenRules.avisoDeConteo(resumen)?.let { aviso ->
+                    item(key = "conteo") {
+                        ConteoBloque(aviso, resumen, datos?.niveles.orEmpty(), conteo, conteoVm, onAjustado = vm::refrescar)
+                    }
+                }
             }
 
             avisoBorrado?.let { aviso ->
@@ -221,7 +251,8 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraView
                     }
                 }
             } else if (datos != null) {
-                if (vista == AlmacenRules.Vista.TODO || datos.bajoMinimo.size > 6) {
+                val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
+                if (vista == AlmacenRules.Vista.TODO || (faltantes ?: datos.bajoMinimo).size > 6) {
                     item(key = "buscar") {
                         NxSearchField(
                             value = consulta,
@@ -231,7 +262,10 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel(), comprasVm: PedirCompraView
                     }
                 }
 
-                if (visibles.isEmpty()) {
+                val faltantesVisibles = faltantes?.let { ResumenAlmacenRules.filtrar(it, consulta) }
+                if (!faltantesVisibles.isNullOrEmpty()) {
+                    item(key = "faltantes") { FaltantesDeAlmacen(faltantesVisibles, compras.puedePedir, pedir) }
+                } else if (faltantesVisibles != null || visibles.isEmpty()) {
                     item(key = "vacio") { VacioDeAlmacen(vista, consulta, datos.niveles.size, perfil, vm) }
                 } else {
                     item(key = "cabecera") {
@@ -290,7 +324,7 @@ private fun VacioDeAlmacen(
 
 /** Las filas en una sola tarjeta, con separador fino entre ellas (iOS `NxAgrupadaLista`). */
 @Composable
-private fun <T> ListaDeAlmacen(elementos: List<T>, fila: @Composable (T) -> Unit) {
+internal fun <T> ListaDeAlmacen(elementos: List<T>, fila: @Composable (T) -> Unit) {
     NxGrupo {
         elementos.forEachIndexed { i, elemento ->
             if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle, modifier = Modifier.padding(start = 14.dp))
@@ -301,7 +335,7 @@ private fun <T> ListaDeAlmacen(elementos: List<T>, fila: @Composable (T) -> Unit
 
 /** El nombre a la izquierda y su chip a la derecha: así abren las dos clases de fila. */
 @Composable
-private fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
+internal fun TituloConChip(titulo: String, chip: String, tono: NxTone) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

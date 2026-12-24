@@ -261,6 +261,18 @@ final class ApiClient {
         // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría en el
         // teléfono. El guardia de la sala revisa el texto en el momento de mandarlo.
         if path.hasPrefix("servicios/caja/") || path == "chat/guardia-cliente" { return true }
+        // Servicios para quien gestiona (24-12-2026): el acceso al portal lleva una contraseña, que no debe quedar en el teléfono, y
+        // asignar, cerrar, reabrir o cancelar los decide el servidor según cómo esté el ticket. La entrada, la salida, las fotos y el
+        // «resuelto» del técnico en sitio sí se encolan (Android `GESTION_DE_SERVICIOS`).
+        if path.hasPrefix("servicios/clientes") || path.hasPrefix("servicios/sucursales/") || path == "servicios/viaticos" || path == "servicios/tickets" {
+            return true
+        }
+        if path.hasPrefix("servicios/tickets/"), ["/asignar", "/cerrar", "/reabrir", "/cancelar"].contains(where: { path.hasSuffix($0) }) {
+            return true
+        }
+        // Asignar viáticos a varias personas y facturar un ticket (24-12-2026): se avisa a la gente y se factura una sola vez; encolados,
+        // alguien los repetiría creyendo que no quedaron.
+        if path == "viatics/assign/lote" || (path.hasPrefix("gestion-viaticos/tickets/") && path.hasSuffix("/facturar")) { return true }
         // Portal de servicio del cliente (18-12-2026): levantar un ticket, el visto bueno, un mensaje y la caja fuerte salen
         // en el momento o se avisa que no hay señal. Con un token de 12 h que no se renueva, encolados podrían caer ya
         // sin sesión; y la contraseña de la caja jamás se queda en el teléfono (Android `NOT_QUEUEABLE`).

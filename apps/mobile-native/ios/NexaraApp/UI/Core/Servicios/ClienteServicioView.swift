@@ -1,0 +1,358 @@
+import SwiftUI
+
+/// Ficha de un cliente de servicio — Android `ClienteServicioScreen`: lo mismo que `/erp/servicios/:id` en la web, en cuatro secciones y
+/// con el «+» de cada una. Cada guardado vuelve a leer la ficha: lo que se ve es lo que quedó en el servidor.
+struct ClienteServicioView: View {
+    let clienteId: Int
+    let personas: [ServicioPersona]
+    var alCambiar: () -> Void = {}
+
+    private enum Seccion: String, CaseIterable { case tickets = "Tickets", sucursales = "Sucursales", viaticos = "Viáticos", datos = "Datos" }
+
+    private enum Hoja: Identifiable {
+        case ticket, viatico, estancia, datos
+        case sucursal(ServicioSucursalFicha?)
+        case acceso(ServicioSucursalFicha?)
+
+        var id: String {
+            switch self {
+            case .ticket: return "ticket"
+            case .viatico: return "viatico"
+            case .estancia: return "estancia"
+            case .datos: return "datos"
+            case .sucursal(let s): return "sucursal-\(s?.id ?? 0)"
+            case .acceso(let s): return "acceso-\(s?.id ?? 0)"
+            }
+        }
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var cliente: ServicioClienteFicha?
+    @State private var tickets: [ServicioTicketFila]?
+    @State private var viaticos: ServicioViaticos?
+    @State private var seccion: Seccion = .tickets
+    @State private var hoja: Hoja?
+    @State private var error: String?
+    @State private var aviso: String?
+    @State private var hecho: String?
+    @State private var errorAccion: String?
+    @State private var ocupado = false
+    @State private var confirmar = false
+    @State private var ticketNuevo: Int?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let cliente {
+                    contenido(cliente)
+                } else if let error {
+                    NxErrorState(message: error, retry: { Task { await cargar() } })
+                } else {
+                    NxSkeletonList(itemCount: 5, itemHeight: 72)
+                }
+            }
+            .padding(NxSpacing.screenH)
+        }
+        .nxScreenBackground()
+        .refreshable { await cargar() }
+        .task { if cliente == nil { await cargar() } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if let cliente, cliente.archivadoEn == nil, seccion != .datos {
+                    Button { hoja = nueva } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(etiquetaDeNuevo)
+                        .accessibilityIdentifier("servicio-cliente-nuevo")
+                }
+            }
+        }
+        .navigationDestination(item: $ticketNuevo) { id in
+            ServicioTicketView(ticketId: id, alCambiar: recargar).nxBrandNavBar(title: "Ticket", modulo: CoreExtraModule.servicios.rawValue)
+        }
+        .sheet(item: $hoja) { h in hojaAbierta(h) }
+    }
+
+    private var nueva: Hoja {
+        switch seccion {
+        case .tickets: return .ticket
+        case .sucursales: return .sucursal(nil)
+        case .viaticos, .datos: return .viatico
+        }
+    }
+
+    private var etiquetaDeNuevo: String {
+        switch seccion {
+        case .tickets: return "Nuevo ticket"
+        case .sucursales: return "Nueva sucursal"
+        case .viaticos, .datos: return "Pedir viático"
+        }
+    }
+
+    @ViewBuilder
+    private func hojaAbierta(_ h: Hoja) -> some View {
+        switch h {
+        case .ticket:
+            NuevoTicketDeServicioView(clienteFijo: clienteId, personas: personas) { id in
+                ticketNuevo = id
+                recargar()
+            }
+        case .viatico: ViaticoDeServicioView(clienteId: clienteId, personas: personas, onHecho: guardado)
+        case .estancia: EstanciaDeServicioView(clienteId: clienteId, personas: personas, onHecho: guardado)
+        case .datos: ClienteDeServicioForm(existente: cliente, personas: personas) { _ in guardado("Datos guardados.") }
+        case .sucursal(let s): SucursalDeServicioForm(clienteId: clienteId, existente: s, onHecho: guardado)
+        case .acceso(let s):
+            let acceso = s == nil ? cliente?.acceso : s?.acceso
+            AccesoAlPortalView(
+                clienteId: clienteId, sucursalId: s?.id, deQuien: s?.nombre ?? cliente?.nombre ?? "El cliente",
+                correoActual: acceso?.activo == true ? acceso?.correo : nil, onHecho: guardado
+            )
+        }
+    }
+
+    private func guardado(_ texto: String) {
+        hecho = texto
+        recargar()
+    }
+
+    private func recargar() {
+        Task { await cargar() }
+        alCambiar()
+    }
+
+    private func cargar() async {
+        let repo = ServiciosRepository.shared
+        async let ficha = repo.cliente(clienteId)
+        async let lista = repo.ticketsDe(cliente: clienteId)
+        async let dinero = repo.viaticos(cliente: clienteId)
+        var falla: String?
+        do { cliente = try await ficha } catch { falla = error.toUserMessage(fallback: "No se pudo cargar el cliente") }
+        do { tickets = try await lista } catch { falla = falla ?? error.toUserMessage(fallback: "No se pudieron cargar los tickets") }
+        do { viaticos = try await dinero } catch { falla = falla ?? error.toUserMessage(fallback: "No se pudieron cargar los viáticos") }
+        error = cliente == nil ? falla : nil
+        aviso = cliente == nil ? nil : falla
+    }
+
+    /// Lo que no lleva hoja: archivar, reactivar, borrar y abrir la sala.
+    private func hacer(_ porDefecto: String, _ accion: @escaping () async throws -> Void) {
+        guard !ocupado else { return }
+        ocupado = true
+        errorAccion = nil
+        hecho = nil
+        Task { @MainActor in
+            do { try await accion() } catch { errorAccion = error.toUserMessage(fallback: porDefecto) }
+            ocupado = false
+        }
+    }
+
+    @ViewBuilder
+    private func contenido(_ c: ServicioClienteFicha) -> some View {
+        HStack(alignment: .top, spacing: NxSpacing.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(c.nombre ?? "Cliente").font(NxType.titleLarge).foregroundStyle(NxColors.fg)
+                Text([c.prefijo, c.encargado?.nombre?.nilSiVacio.map { "lo lleva \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if c.archivadoEn != nil { NxStatusChip(text: "Archivado", tone: .neutral).fixedSize() }
+        }
+        if let hecho { Text(hecho).font(NxType.bodyMedium).foregroundStyle(NxColors.successText) }
+        if let aviso { MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil } }
+        NxEncabezadoDeModulo(
+            pastillas: Seccion.allCases.map { s in
+                let n = s == .tickets ? tickets?.count : s == .sucursales ? c.sucursales?.count : nil
+                return PastillaDeConsulta(etiqueta: s.rawValue, conteo: (n ?? 0) > 0 ? n : nil, seleccionada: s == seccion, onClick: { seccion = s })
+            }
+        )
+        switch seccion {
+        case .tickets: seccionTickets
+        case .sucursales: seccionSucursales(c)
+        case .viaticos: seccionViaticos(c)
+        case .datos: seccionDatos(c)
+        }
+    }
+
+    @ViewBuilder
+    private var seccionTickets: some View {
+        let lista = ServiciosGestionRules.ordenarTerminados(ServiciosRules.ordenar(tickets ?? []))
+        if tickets != nil, lista.isEmpty {
+            NxEmptyState(title: "Sin tickets", subtitle: "Levanta el primero con el «+» de arriba.", systemImage: CoreExtraModule.servicios.systemImage)
+        }
+        ForEach(lista) { t in
+            NavigationLink {
+                ServicioTicketView(ticketId: t.id, alCambiar: recargar)
+                    .nxBrandNavBar(title: t.folio ?? "Ticket", modulo: CoreExtraModule.servicios.rawValue)
+            } label: {
+                TarjetaDeTicket(ticket: t)
+            }
+            .buttonStyle(NxPressableStyle())
+        }
+    }
+
+    @ViewBuilder
+    private func seccionSucursales(_ c: ServicioClienteFicha) -> some View {
+        let lista = c.sucursales ?? []
+        if lista.isEmpty {
+            NxEmptyState(title: "Sin sucursales", subtitle: "Agrega la primera con el «+» de arriba.", systemImage: CoreExtraModule.servicios.systemImage)
+        } else {
+            NxAgrupada(pie: "Toca una sucursal para corregirla.") {
+                ForEach(Array(lista.enumerated()), id: \.element.id) { i, s in
+                    if i > 0 { NxAgrupadaDivisor() }
+                    NxFila(
+                        titulo: [s.nombre, s.clave?.nilSiVacio.map { "(\($0))" }].compactMap { $0 }.joined(separator: " "),
+                        subtitulo: ServiciosGestionRules.datos(s), chevron: true, onClick: { hoja = .sucursal(s) },
+                        trailing: { chipDeSucursal(s) }
+                    )
+                    if c.administraAccesos == true {
+                        NxTextButton(
+                            s.acceso?.activo == true ? ServiciosGestionRules.estadoDeAcceso(s.acceso, ahora: NxClock.now) : "Dar acceso al portal"
+                        ) { hoja = .acceso(s) }
+                        .padding(.leading, 4)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func chipDeSucursal(_ s: ServicioSucursalFicha) -> some View {
+        let n = s.abiertos ?? 0
+        if s.activa == false {
+            NxStatusChip(text: "Sin servicio", tone: .neutral).fixedSize()
+        } else if n > 0 {
+            NxStatusChip(text: n == 1 ? "1 abierto" : "\(n) abiertos", tone: .info).fixedSize()
+        }
+    }
+
+    @ViewBuilder
+    private func seccionViaticos(_ c: ServicioClienteFicha) -> some View {
+        if let viaticos {
+            let pedidos = viaticos.viaticos ?? [], estancias = viaticos.estancias ?? []
+            if pedidos.isEmpty, estancias.isEmpty {
+                NxEmptyState(title: "Sin viáticos", subtitle: "Pide el primero con el «+» de arriba.", systemImage: CoreExtraModule.servicios.systemImage)
+            }
+            if !pedidos.isEmpty {
+                NxAgrupada(titulo: "Viáticos", pie: "\(ServiciosGestionRules.pesos(pedidos.reduce(0) { $0 + ($1.monto ?? 0) })) pedidos") {
+                    ForEach(Array(pedidos.enumerated()), id: \.element.id) { i, v in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        NxFila(
+                            titulo: ServiciosGestionRules.conceptoDeViatico(v.categoria),
+                            subtitulo: [v.persona?.nilSiVacio, v.ticket?.folio, v.estatus?.nilSiVacio, v.motivo?.nilSiVacio].compactMap { $0 }.joined(separator: " · "),
+                            trailing: {
+                                Text(ServiciosGestionRules.pesos(v.aprobado ?? v.monto ?? 0)).font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
+                            }
+                        )
+                    }
+                }
+            }
+            if !estancias.isEmpty {
+                NxAgrupada(titulo: "Estancias") {
+                    ForEach(Array(estancias.enumerated()), id: \.element.id) { i, e in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        NxFila(titulo: e.nombre?.nilSiVacio ?? e.ciudad?.nilSiVacio ?? "Estancia", subtitulo: lineaDeEstancia(e))
+                    }
+                }
+            }
+            if c.archivadoEn == nil { NxSecondaryButton("Nueva estancia", fullWidth: true) { hoja = .estancia } }
+        } else {
+            NxSkeletonList(itemCount: 3, itemHeight: 64)
+        }
+    }
+
+    private func lineaDeEstancia(_ e: ServicioEstancia) -> String {
+        [
+            ServiciosGestionRules.rango(e.desde, e.hasta),
+            (e.personas ?? []).compactMap(\.nombre).joined(separator: ", ").nilSiVacio,
+            "\(ServiciosGestionRules.pesos(e.porPersona ?? 0)) por persona",
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private func seccionDatos(_ c: ServicioClienteFicha) -> some View {
+        let datos = datosConValor(c)
+        NxAgrupada(titulo: "Datos", pie: "Folios \(c.prefijo ?? ""), van \(c.ultimoFolio ?? 0).") {
+            if datos.isEmpty { NxFila(titulo: "Sin datos de contacto todavía.", tituloColor: NxColors.muted) }
+            ForEach(Array(datos.enumerated()), id: \.offset) { i, d in
+                if i > 0 { NxAgrupadaDivisor() }
+                NxFila(titulo: d.valor, subtitulo: d.etiqueta)
+            }
+        }
+        NxSecondaryButton("Corregir datos", enabled: !ocupado, fullWidth: true) { hoja = .datos }
+        let puede = c.administraAccesos == true
+        NxAgrupada(titulo: "Portal del cliente") {
+            NxFila(
+                titulo: ServiciosGestionRules.estadoDeAcceso(c.acceso, ahora: NxClock.now),
+                subtitulo: puede ? "Toca para dar, cambiar o quitar el acceso." : "Lo dan dirección y sistemas.",
+                chevron: puede, onClick: puede ? { hoja = .acceso(nil) } : nil
+            )
+        }
+        CajaDelTicketView(clienteId: clienteId, sucursalId: nil)
+        NxSecondaryButton("Sala del cliente", enabled: !ocupado, fullWidth: true) { abrirSala() }
+        if let errorAccion { Text(errorAccion).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText) }
+        if puede { archivarOBorrar(c) }
+    }
+
+    private func datosConValor(_ c: ServicioClienteFicha) -> [(etiqueta: String, valor: String)] {
+        let todos: [(String, String?)] = [
+            ("Encargado", c.encargado?.nombre), ("Contacto", c.contactoNombre), ("Teléfono", c.contactoTelefono), ("Correo", c.contactoCorreo),
+            ("Razón social", c.razonSocial), ("RFC", c.rfc),
+        ]
+        var out: [(etiqueta: String, valor: String)] = []
+        for (etiqueta, valor) in todos {
+            if let valor = valor?.nilSiVacio { out.append((etiqueta: etiqueta, valor: valor)) }
+        }
+        return out
+    }
+
+    /// Sin movimientos es un alta equivocada y se borra; con historia se archiva. Solo quien administra accesos.
+    @ViewBuilder
+    private func archivarOBorrar(_ c: ServicioClienteFicha) -> some View {
+        if c.archivadoEn != nil {
+            NxSecondaryButton("Reactivar cliente", enabled: !ocupado, fullWidth: true) {
+                hacer("No se pudo reactivar") {
+                    try await ServiciosRepository.shared.reactivar(clienteId)
+                    guardado("Cliente activo otra vez. Si usaba el portal, dale acceso de nuevo.")
+                }
+            }
+        } else {
+            let vacio = ServiciosGestionRules.sePuedeBorrar(c, viaticos)
+            let verbo = vacio ? "Borrar cliente" : "Archivar cliente"
+            NxTextButton(confirmar ? "Confirmar: \(verbo.lowercased())" : verbo, tint: NxColors.dangerText) {
+                guard confirmar else {
+                    confirmar = true
+                    return
+                }
+                confirmar = false
+                if vacio { borrar() } else { archivar() }
+            }
+            .disabled(ocupado)
+            if confirmar {
+                NotaDeVentas(texto: vacio ? "Se borra con sus sucursales y no se puede deshacer." : "Sale de la lista y su portal se cierra. Se puede reactivar.")
+            }
+        }
+    }
+
+    private func archivar() {
+        hacer("No se pudo archivar") {
+            try await ServiciosRepository.shared.archivar(clienteId)
+            guardado("Cliente archivado. Lo encuentras en «Archivados».")
+        }
+    }
+
+    private func borrar() {
+        hacer("No se pudo borrar") {
+            try await ServiciosRepository.shared.borrarCliente(clienteId)
+            alCambiar()
+            dismiss()
+        }
+    }
+
+    private func abrirSala() {
+        hacer("No se pudo abrir la sala") {
+            guard let canal = try await ServiciosRepository.shared.sala(cliente: clienteId), canal > 0 else {
+                errorAccion = "No se pudo abrir la sala."
+                return
+            }
+            DeepLinkCoordinator.shared.ingest(destination: .core(CoreLink(module: .chat, chatChannelId: canal)))
+        }
+    }
+}

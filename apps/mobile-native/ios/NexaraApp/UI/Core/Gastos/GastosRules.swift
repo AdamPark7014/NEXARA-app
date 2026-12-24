@@ -82,6 +82,11 @@ enum GastosRules {
     /// Solo un aprobado se marca pagado (`markPagado` lo exige).
     static func puedePagar(_ gasto: Gasto) -> Bool { estadoDe(gasto) == .aprobado }
 
+    /// Contabilidad borra lo que no se ha pagado (`expenses.service.ts` → `remove`); lo pagado tiene póliza y se cancela allá.
+    static func puedeBorrar(_ gasto: Gasto, puedeDecidir: Bool) -> Bool {
+        puedeDecidir && gasto.idServidor != nil && estadoDe(gasto) != .pagado
+    }
+
     /// Tope de lo que aprueba a mano quien no es dirección, en centavos: $5,000. Espejo de
     /// `TOPE_GASTO_SIN_DIRECCION` de `apps/api/src/expenses/autorizacion-gasto.ts` (el mismo tope del flujo
     /// «Aprobación de gasto operativo»).

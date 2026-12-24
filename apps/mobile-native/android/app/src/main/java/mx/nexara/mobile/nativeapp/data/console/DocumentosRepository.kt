@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.DocumentoGuardadoDto
 import mx.nexara.mobile.nativeapp.data.api.DocumentosApi
 import mx.nexara.mobile.nativeapp.data.api.OpcionesDocumentoDto
 import mx.nexara.mobile.nativeapp.data.api.OpcionesServicioCotizacionDto
+import mx.nexara.mobile.nativeapp.data.api.ResumenDocumentosDto
 
 /** Documentos: la API filtra y valida; aquí solo se llama. Sin cola: guardar y emitir piden señal. */
 class DocumentosRepository(context: Context) {
@@ -22,8 +23,12 @@ class DocumentosRepository(context: Context) {
         companyIdProvider = { authRepo.companyId() },
     ).create(DocumentosApi::class.java)
 
-    suspend fun listar(destino: String?, estado: String?, buscar: String?): List<DocumentoFilaDto> =
-        withContext(Dispatchers.IO) { api.listar(destino, estado, buscar?.trim()?.ifEmpty { null }) }
+    suspend fun listar(destino: String?, estado: String?, buscar: String?, mios: Boolean, limite: Int): List<DocumentoFilaDto> =
+        withContext(Dispatchers.IO) { api.listar(destino, estado, buscar?.trim()?.ifEmpty { null }, if (mios) "1" else null, limite) }
+
+    /** Los contadores son un extra: si fallan, la lista se ve igual. */
+    suspend fun resumen(estado: String?, buscar: String?): ResumenDocumentosDto? =
+        withContext(Dispatchers.IO) { runCatching { api.resumen(estado, buscar?.trim()?.ifEmpty { null }) }.getOrNull() }
 
     suspend fun uno(id: Long): DocumentoFilaDto = withContext(Dispatchers.IO) { api.uno(id) }
 
@@ -43,7 +48,7 @@ class DocumentosRepository(context: Context) {
 
     suspend fun eliminar(id: Long) = withContext(Dispatchers.IO) { api.eliminar(id).close() }
 
-    /** El PDF emitido, en caché (se reemplaza en cada apertura). */
+    /** El PDF como lo recibe el cliente, en caché (se reemplaza en cada apertura). */
     suspend fun pdf(id: Long, folio: String?): File = withContext(Dispatchers.IO) {
         val destino = File(carpeta(), "${folio?.replace(Regex("[^A-Za-z0-9_-]"), "-") ?: "documento-$id"}.pdf")
         api.pdf(id).use { cuerpo -> destino.outputStream().use { salida -> cuerpo.byteStream().copyTo(salida) } }

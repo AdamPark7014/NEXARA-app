@@ -12,8 +12,8 @@ import retrofit2.http.Query
 
 /**
  * Servicios (vertiente 2 de la reestructura, `apps/api/src/servicios`): los tickets de los clientes de servicio.
- * En el teléfono va lo del técnico en sitio: sus tickets, entrada y salida con ubicación, fotos de antes y después
- * y resolver. Altas de clientes, sucursales, accesos y estancias siguen en la computadora.
+ * Aquí va lo del técnico en sitio: sus tickets, entrada y salida con ubicación, fotos de antes y después y resolver.
+ * Clientes, sucursales, accesos, viáticos y estancias, y los pasos de quien gestiona, en [ServiciosGestionApi].
  *
  * Quién ve qué lo decide la API (`nivelServicio`): el técnico solo recibe los tickets que atiende.
  * Todo anulable: un campo que el servidor deje de mandar no tumba la pantalla.
@@ -104,11 +104,16 @@ data class ServiciosPanelDto(
     val clientes: List<ServicioClienteDePanelDto>? = null,
 )
 
-/** Un cliente de `servicios/panel`; aquí solo se cuentan sus tickets abiertos. */
+/** Un cliente de `servicios/panel` con sus cifras. */
 data class ServicioClienteDePanelDto(
     val id: Long? = null,
     val nombre: String? = null,
     val abiertos: Int? = null,
+    val prefijo: String? = null,
+    val encargado: ServicioRefDto? = null,
+    val sucursales: Int? = null,
+    val urgentes: Int? = null,
+    val conAcceso: Boolean? = null,
 )
 
 data class ServicioVisitaDto(
@@ -148,8 +153,26 @@ data class ServicioTicketDto(
     val visitas: List<ServicioVisitaDto>? = null,
     val evidencias: List<ServicioEvidenciaDto>? = null,
     val puedeGestionar: Boolean? = null,
+    /** Falso para quien lo atendió: el visto bueno lo da otra persona o el cliente. */
+    val puedeCerrar: Boolean? = null,
+    val resueltoEn: String? = null,
+    val calificacion: Int? = null,
+    val comentarioCliente: String? = null,
+    val canceladoMotivo: String? = null,
+    val eventos: List<ServicioEventoDto>? = null,
+    val viaticos: List<ServicioTicketViaticoDto>? = null,
     /** Id de la visita que tú tienes abierta en este ticket (entraste y no has salido). */
     val miVisitaAbierta: Long? = null,
+)
+
+data class ServicioEventoDto(val tipo: String? = null, val detalle: String? = null, val autor: String? = null, val fecha: String? = null)
+
+data class ServicioTicketViaticoDto(
+    val id: Long? = null,
+    val monto: Double? = null,
+    val estatus: String? = null,
+    val categoria: String? = null,
+    val persona: String? = null,
 )
 
 data class ServicioUbicacionBody(val lat: Double? = null, val lng: Double? = null)
