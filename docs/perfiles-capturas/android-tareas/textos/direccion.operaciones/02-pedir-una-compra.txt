@@ -1,0 +1,33 @@
+Bajo mínimo
+Inventario
+Movimientos
+REQ-000003 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+Pedir compra
+Dirección la aprueba y te avisamos
+Mis pedidos
+1 por aprobar
+Nueva orden de compra
+Con proveedor y precios
+Comparar proveedores
+Pide precio a varios y elige
+Proveedores
+0 registrados
+Sin existencias
+Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Volver
+Almacén
+En curso: Plan de trabajo de mañana, llevas 0 minutos. Toca para abrir.
+Plan de trabajo de mañana
+Pausar
+Inicio
+Inicio
+Actividades, 1 pendientes
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

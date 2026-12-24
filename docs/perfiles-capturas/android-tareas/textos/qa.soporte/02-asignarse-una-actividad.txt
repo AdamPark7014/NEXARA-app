@@ -1,0 +1,15 @@
+Volver a Mis actividades
+Asignarme una actividad
+Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; después la acomodas en tu cola.
+1 · ¿De qué área es?
+Proyectos
+Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
+Servicios
+Clientes de servicio: preventivos, correctivos y emergencias.
+Comercial
+Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
+Operativo
+Interno, sin cliente: oficina, compras, trámites y traslados.
+Elige un tipo para continuar.
+Volver
+Nueva actividad

@@ -1,0 +1,12 @@
+Cerrar hoja
+Controlador de arrastre
+Dar de alta
+Cancelar
+Tomar foto
+Elegir foto
+Nombre completo
+Correo
+Teléfono
+Número de empleado (opcional)
+Escribe el nombre completo
+Crear cuenta
