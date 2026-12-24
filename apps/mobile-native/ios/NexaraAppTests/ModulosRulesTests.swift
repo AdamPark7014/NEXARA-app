@@ -321,7 +321,7 @@ final class ModulosRulesTests: XCTestCase {
         XCTAssertEqual(porNombre.first?.detalle, "Clientes y obra")
 
         let porFamilia = ModulosRules.resultadosDeModulos(todos, consulta: "dinero", rol: .direccion)
-        XCTAssertEqual(porFamilia.map { $0.clave }, ["erp-gastos", "erp-pagos-empleados", "viatics"])
+        XCTAssertEqual(porFamilia.map { $0.clave }, ["erp-gastos", "erp-pagos-empleados", "viatics", "invoicing"])
 
         XCTAssertTrue(ModulosRules.resultadosDeModulos(todos, consulta: "zzzz", rol: .direccion).isEmpty)
     }
