@@ -2044,7 +2044,11 @@ export class AttendanceService {
 
   /**
    * Jornadas de noche que nadie cerró: pasadas `JORNADA_NOCHE_TOPE_H` desde la entrada reciben su salida
-   * automática (entrada + jornada máxima, a revisión). Corre cada hora; no toca las de día.
+   * automática (entrada + jornada máxima, a revisión). Corre cada hora.
+   *
+   * Las de día de hoy no se tocan: quien entró a las 6:00 y sigue en carretera a las 20:00 cierra con su salida
+   * o con la tarea de las 23:30 (21-12-2026: se le cerraba a las 20:05 con salida inventada a las 15:00). Una de
+   * día que quedó abierta de un día anterior sí se cierra aquí.
    */
   async cerrarJornadasDeNocheOlvidadas(ahora: Date = new Date()): Promise<{ cerradas: number }> {
     const limite = new Date(ahora.getTime() - JORNADA_NOCHE_TOPE_H * 60 * 60 * 1000);
@@ -2052,9 +2056,14 @@ export class AttendanceService {
       where: { isOpen: true, lastEntryAt: { lte: limite } },
       select: { id: true, userId: true, lastEntryAt: true, companyId: true, date: true },
     });
+    const hoy = workDateColumn(ahora).getTime();
     let cerradas = 0;
     for (const dia of dias) {
       try {
+        if (dia.lastEntryAt && dia.date instanceof Date && dia.date.getTime() === hoy) {
+          const horario = await this.horarioCitadoDe(dia.userId, dia.date, dia.companyId);
+          if (!esEntradaDeNoche(dia.lastEntryAt, undefined, horario)) continue;
+        }
         await this.cerrarJornadaAutomatica(dia, dia.companyId);
         cerradas += 1;
       } catch (err) {

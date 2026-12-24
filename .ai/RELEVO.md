@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 23:22 México / 24-12 05:22 UTC (claude-code, nube, hilo «Resolver quejas del grupo de WhatsApp»). La jornada de día ya no se cierra sola a las 14 h de haber entrado. En main, SIN DESPLEGAR. Sin migración.**
+  - Queja del 21-12: «ya se cerró nuestra jornada desde las 3pm» mientras seguían en carretera. Era cierta: `cerrarJornadasDeNocheOlvidadas` (cada hora) cerraba cualquier jornada con 14 h desde la entrada, aunque fuera de día. Quien entraba a las 6:00 quedaba cerrado a las 20:05 con salida inventada a las 15:00, y ya no podía escribir nada.
+  - Ahora la de día de hoy se queda abierta hasta su salida o hasta las 23:30. La de noche y la que quedó abierta de otro día se siguen cerrando igual.
+  - Sin tocar: el cierre de las 23:30 sigue poniendo como salida entrada + 9 h, a revisión. Las jornadas que ya se cerraron mal en producción no se corrigieron: RH las puede corregir desde Asistencias.
+  - Pruebas: tipos en verde; API completa en verde (71 archivos se repitieron tras `prisma generate`). Web no se corrió: no cambió.
+  - Plataformas: API hecho; web, Android e iOS no aplican (leen la jornada de la API).
 - **23-12 23:08 México / 24-12 05:08 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos es un solo módulo con cinco pasos en orden, y lo abre todo el personal. En main, SIN DESPLEGAR. Sin migración.**
   - Pedido de Adam (04:21 UTC del 24-12): «tiene 1000 módulos y no deja claro el esquema y la secuencia». Publicar va aparte.
   - Web: `/erp/finance/viatics` es la única pantalla: Por autorizar → Por depositar → Por comprobar → Tickets por revisar → Cerrados (`lib/viaticos-pasos.ts`), más «Por facturar» y «Reportes». `/erp/gestion-viaticos` redirige y sus ligas viejas siguen sirviendo.

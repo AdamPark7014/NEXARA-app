@@ -117,6 +117,38 @@ describe('cierre automático de las 23:30', () => {
     expect(prisma.attendance.create.mock.calls[0][0].data.timestamp.toISOString()).toBe('2026-09-18T13:00:00.000Z');
   });
 
+  it('jornada de día larga: quien entró a las 6:00 sigue abierto a las 20:05 (la cierra su salida o la de las 23:30)', async () => {
+    const entrada = new Date('2026-12-21T12:00:00Z'); // 6:00 mx
+    const { service, prisma } = build({
+      attendanceDay: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 3, userId: 7, lastEntryAt: entrada, companyId: 1, date: new Date('2026-12-21T00:00:00Z') },
+        ]),
+        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        upsert: jest.fn().mockResolvedValue({}),
+      },
+    });
+    await expect(service.cerrarJornadasDeNocheOlvidadas(new Date('2026-12-22T02:05:00Z'))).resolves.toEqual({ cerradas: 0 });
+    expect(prisma.attendance.create).not.toHaveBeenCalled();
+  });
+
+  it('jornada de día que quedó abierta de ayer: la cierra la tarea de cada hora', async () => {
+    const entrada = new Date('2026-12-21T12:00:00Z'); // 6:00 mx del 21
+    const { service, prisma } = build({
+      attendanceDay: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 3, userId: 7, lastEntryAt: entrada, companyId: 1, date: new Date('2026-12-21T00:00:00Z') },
+        ]),
+        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        upsert: jest.fn().mockResolvedValue({}),
+      },
+    });
+    await expect(service.cerrarJornadasDeNocheOlvidadas(new Date('2026-12-22T06:05:00Z'))).resolves.toEqual({ cerradas: 1 });
+    expect(prisma.attendance.create).toHaveBeenCalledTimes(1);
+  });
+
   it('sin jornadas abiertas no inventa nada', async () => {
     const { service, prisma } = build();
     await expect(service.cerrarJornadasOlvidadas()).resolves.toEqual({ cerradas: 0 });
