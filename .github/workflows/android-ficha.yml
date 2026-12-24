@@ -2,7 +2,7 @@ name: Android · ficha de Google Play
 
 # Capturas de teléfono de la ficha de Google Play (`apps/mobile-native/play-assets/screenshots/phone`).
 #   accion=ver     canales, estado de la revisión de Google, idiomas y cuántas capturas hay (no cambia nada)
-#   accion=subir   guarda las actuales como artefacto y las cambia por las del repo; Google las revisa
+#   accion=subir   guarda capturas y textos actuales como artefacto y los cambia por los del repo (textos: docs/store/ficha); Google las revisa
 # No compila ni sube la app: eso es `android-play.yml`. Publicar pide el OK de Adam (AGENTS.md, «Paridad móvil»).
 
 on:
@@ -42,7 +42,7 @@ jobs:
           pip install --quiet google-auth requests
           cd apps/mobile-native
           if [ "$ACCION" = subir ]; then
-            python android/scripts/subir-ficha-play.py --paquete "$PAQUETE" --capturas play-assets/screenshots/phone --respaldo "$RUNNER_TEMP/anteriores"
+            python android/scripts/subir-ficha-play.py --paquete "$PAQUETE" --capturas play-assets/screenshots/phone --textos ../../docs/store/ficha --respaldo "$RUNNER_TEMP/anteriores"
           fi
           python android/scripts/subir-ficha-play.py --paquete "$PAQUETE" --ver
 

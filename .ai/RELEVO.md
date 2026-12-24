@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 07:10 México (13:10 UTC) · Material de tienda de la 1.5.8, en preparación** (hilo «Retomar donde quedó la otra sesión»). Adam 13:04 UTC: «revisa porque Android y así que tomes capturas nuevas y todo para las tiendas de la nueva versión». NADA se envía a las tiendas sin su OK.
+  - Las mismas ocho pantallas, en el mismo orden y con el mismo titular, en Google Play y App Store (teléfono y iPad): `scripts/store-demo/enmarcar-capturas.py --aparato …`; las de Apple con marco quedan en `docs/store/app-store`.
+  - Textos en `docs/store/ficha` (corta, completa, promocional, palabras clave, novedades). `android-ficha.yml` accion=subir y `ios-revision.yml` accion=textos ya los saben subir; las dos consultas enseñan los que hay hoy.
+  - iPad: el inicio usa los mismos íconos de color que el iPhone, y el demo ya no cuenta «0 en obra».
+  - Plataformas: Web y API no aplica · Android e iOS falta compilar y capturar.
 - **2026-12-24 07:02 México (13:02 UTC) · Las dos apps vuelven a compilar** (hilo «Igualar la app con la web»). Android: faltaba importar el ícono `Schedule` en `CotizacionesScreen.kt` (777d725). iPhone: `ReunionesTableroRepository.swift` leía `isOnline` dentro de un `&&`, donde no se puede esperar al hilo principal (5be5431). Solo apps; API y web sin cambios.
 - **2026-12-24 06:58 México (12:58 UTC) · «Por recibir» en Almacén, en web, Android e iPhone; y el iPhone vuelve a compilar** (hilo «Igualar la app con la web»).
   - Quien mueve existencias registra lo que llegó de una orden de compra aprobada: empieza en lo que falta, se corrige lo que no llegó, se elige almacén si hay varios y se deja nota. Sin precios. Hueco de perfil cerrado: Iván maneja el almacén y recibir le contestaba 403. Quien solo consulta no lo ve.

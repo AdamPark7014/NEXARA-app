@@ -722,6 +722,8 @@ extension DemoStore {
         var json = dj([
             "id": id,
             "title": title,
+            // Como la API: sin estado, «en obra» contaba cero en el inicio del iPad.
+            "status": ["TERMINADO": "COMPLETED", "PLANEADO": "PLANNED"][health] ?? "ACTIVE",
             "client": dj(["id": clientId, "name": client?.name ?? "Cliente"]),
             "responsable": dj(["id": person.id, "nombre": person.nombre]),
             "equipoCount": team,

@@ -247,26 +247,28 @@ struct InicioEscritorioView<Resumen: View>: View {
         let etiqueta: String
         let simbolo: String
         let tinta: NxTinta
+        /// Clave de su dibujo de color: los mismos íconos que en el iPhone y en la web.
+        let clave: String
         let abrir: () -> Void
     }
 
     private var mosaicos: [Mosaico] {
         var lista: [Mosaico] = [
             Mosaico(id: "resumen", etiqueta: "Resumen", simbolo: "square.grid.2x2",
-                    tinta: NxTintas.deModulo(.plataforma, variacion: 40)) { camino.append(.resumen) },
+                    tinta: NxTintas.deModulo(.plataforma, variacion: 40), clave: "inicio") { camino.append(.resumen) },
         ]
         let actividadesArriba = vertientes.contains { $0.modulo == nil }
         if tieneActividades && !actividadesArriba {
             lista.append(Mosaico(id: "actividades", etiqueta: "Actividades", simbolo: "checkmark.square",
-                                 tinta: NxTintas.deModulo(.equipo, variacion: -50), abrir: onActividades))
+                                 tinta: NxTintas.deModulo(.equipo, variacion: -50), clave: "actividades", abrir: onActividades))
         }
         if tieneAsistencia {
             lista.append(Mosaico(id: "asistencia", etiqueta: "Asistencia", simbolo: "clock",
-                                 tinta: NxTintas.deModulo(.equipo, variacion: 40), abrir: onAsistencia))
+                                 tinta: NxTintas.deModulo(.equipo, variacion: 40), clave: "asistencia", abrir: onAsistencia))
         }
         for modulo in ModulosRules.sinVertientes(visibles: visibles, vertientes: vertientes) {
             lista.append(Mosaico(id: modulo.clave, etiqueta: modulo.etiquetaCorta, simbolo: modulo.icono,
-                                 tinta: ModulosRules.tinta(de: modulo)) { camino.append(destino(de: modulo)) })
+                                 tinta: ModulosRules.tinta(de: modulo), clave: modulo.extra?.rawValue ?? modulo.clave) { camino.append(destino(de: modulo)) })
         }
         return lista
     }
@@ -381,7 +383,7 @@ struct InicioEscritorioView<Resumen: View>: View {
             m.abrir()
         } label: {
             VStack(spacing: 10) {
-                ModulosMosaico(tinta: m.tinta, simbolo: m.simbolo, lado: 58)
+                ModulosMosaico(tinta: m.tinta, simbolo: m.simbolo, lado: 64, clave: m.clave)
                     .frame(width: 96, height: 96)
                     .background(NxColors.card, in: forma)
                     .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
@@ -424,7 +426,7 @@ private struct CuadroGrandeEscritorio: View {
         Button(action: abrir) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 16) {
-                    ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 64)
+                    ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 64, clave: cuadro.vertiente.rawValue)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(cuadro.vertiente.titulo)
                             .font(NxFont.titulo(22, relativeTo: .title2))

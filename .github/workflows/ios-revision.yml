@@ -5,7 +5,8 @@ name: iOS revisión de App Store
 #   accion=estado     versiones y su estado
 #   accion=builds     últimos builds subidos (esperar a que el de la versión diga VALID)
 #   accion=preparar   crea la versión (o usa la existente), liga el build y pone las novedades
-#   accion=capturas   cambia las capturas de la versión por las de docs/store/ios-screenshots (tras preparar, antes de enviar)
+#   accion=capturas   cambia las capturas de la versión por las de docs/store/app-store (tras preparar, antes de enviar)
+#   accion=textos     cambia descripción, promocional y palabras clave por los de docs/store/ficha (tras preparar, antes de enviar)
 #   accion=enviar     la manda a revisión (sale sola al aprobarse: AFTER_APPROVAL)
 #   accion=publicar   preparar + enviar en una sola corrida
 #   accion=reemplazar retira `anterior` de la revisión, la renombra a `version`, liga el build y la reenvía
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       accion:
-        description: "estado | builds | preparar | capturas | enviar | publicar | reemplazar"
+        description: "estado | builds | preparar | capturas | textos | enviar | publicar | reemplazar"
         required: true
         default: "estado"
       version:
@@ -69,7 +70,7 @@ jobs:
           echo "ASC_SECRETS=$DIR" >> "$GITHUB_ENV"
 
       - name: Estado antes
-        run: python3 scripts/asc_publicar.py estado && python3 scripts/asc_publicar.py builds
+        run: python3 scripts/asc_publicar.py estado && python3 scripts/asc_publicar.py builds && python3 scripts/asc_publicar.py ficha
 
       - name: Acción
         run: |
@@ -78,6 +79,7 @@ jobs:
             estado|builds) echo "Solo consulta." ;;
             preparar) python3 scripts/asc_publicar.py preparar "${VERSION}" "${BUILD}" "${NOVEDADES}" ;;
             capturas) python3 scripts/asc_publicar.py capturas "${VERSION}" ;;
+            textos) python3 scripts/asc_publicar.py textos "${VERSION}" ;;
             enviar) python3 scripts/asc_publicar.py enviar "${VERSION}" ;;
             publicar)
               python3 scripts/asc_publicar.py preparar "${VERSION}" "${BUILD}" "${NOVEDADES}"

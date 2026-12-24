@@ -5,7 +5,9 @@ Uso (py -3.12):
   scripts/asc_publicar.py estado                       versiones y su estado
   scripts/asc_publicar.py builds                       últimos builds subidos
   scripts/asc_publicar.py preparar 1.4.1 17 "Novedades"  crea la versión, liga el build, pone novedades
-  scripts/asc_publicar.py capturas 1.4.1 [carpeta]     cambia sus capturas por las de docs/store/ios-screenshots
+  scripts/asc_publicar.py capturas 1.4.1 [carpeta]     cambia sus capturas por las de docs/store/app-store (con marco)
+  scripts/asc_publicar.py textos 1.4.1                 descripción, promocional y palabras clave de docs/store/ficha
+  scripts/asc_publicar.py ficha                        enseña los textos que hay en la tienda
   scripts/asc_publicar.py enviar 1.4.1                 la manda a revisión (sale sola al aprobarse)
 
 Las capturas solo se pueden cambiar entre `preparar` y `enviar`; las de la versión publicada no se tocan.
@@ -99,7 +101,7 @@ def preparar(version: str, build: str, novedades: str) -> None:
     print("versión", version, "lista con build", build, "y novedades en", [l["attributes"]["locale"] for l in locs])
 
 
-# Carpeta de `ios-screenshots.yml` -> tipo de captura de App Store Connect y medidas que acepta.
+# Carpeta con marco (`scripts/store-demo/enmarcar-capturas.py`) -> tipo de captura de App Store Connect y medidas que acepta.
 CAPTURAS = {
     "iphone-69": ("APP_IPHONE_67", {(1320, 2868), (1290, 2796), (1260, 2736)}),
     "iphone-65": ("APP_IPHONE_65", {(1284, 2778), (1242, 2688)}),
@@ -107,7 +109,8 @@ CAPTURAS = {
     "ipad-13": ("APP_IPAD_PRO_3GEN_129", {(2064, 2752), (2048, 2732)}),
 }
 OPCIONALES = {"ipad-13"}
-RAIZ_CAPTURAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "store", "ios-screenshots")
+RAIZ_CAPTURAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "store", "app-store")
+RAIZ_FICHA = os.path.join(os.path.dirname(RAIZ_CAPTURAS), "ficha")
 
 
 def leer_capturas(raiz: str) -> dict[str, list[tuple[str, bytes]]]:
@@ -128,6 +131,33 @@ def leer_capturas(raiz: str) -> dict[str, list[tuple[str, bytes]]]:
                 raise SystemExit(f"{ruta}: no es un PNG sin alfa de {sorted(medidas)} (mide {medida})")
             out[tipo].append((os.path.basename(ruta), png))
     return out
+
+
+def ficha() -> None:
+    """Solo lee: los textos de la versión más nueva."""
+    vid, vs, st = versiones()[0]
+    for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]:
+        a = loc["attributes"]
+        print(f"--- {vs} {st} {a['locale']}")
+        for campo in ("promotionalText", "keywords", "description", "whatsNew"):
+            print(f"[{campo}] {a.get(campo)}")
+
+
+def textos(version: str) -> None:
+    """Cambia los textos de una versión en preparación. No toca nombre ni subtítulo."""
+    nuevos = {}
+    for campo, archivo, tope in (("description", "descripcion", 4000), ("promotionalText", "promocional", 170), ("keywords", "palabras-clave", 100)):
+        with open(os.path.join(RAIZ_FICHA, archivo + ".txt"), encoding="utf-8") as fh:
+            nuevos[campo] = fh.read().strip()
+        if not 0 < len(nuevos[campo]) <= tope:
+            raise SystemExit(f"{archivo}: tiene {len(nuevos[campo])} caracteres y Apple acepta hasta {tope}")
+    vid, st = {vs: (v, s) for v, vs, s in versiones()}[version]
+    if st != "PREPARE_FOR_SUBMISSION":
+        raise SystemExit(f"{version} está {st}: los textos solo se cambian en PREPARE_FOR_SUBMISSION")
+    for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]:
+        call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {
+            "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": nuevos}})
+        print(loc["attributes"]["locale"], "textos nuevos")
 
 
 def subir_captura(set_id: str, nombre: str, png: bytes) -> str:
@@ -239,6 +269,10 @@ if __name__ == "__main__":
         preparar(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "capturas":
         capturas(*sys.argv[2:4])
+    elif cmd == "textos":
+        textos(sys.argv[2])
+    elif cmd == "ficha":
+        ficha()
     elif cmd == "enviar":
         enviar(sys.argv[2])
     elif cmd == "reemplazar":

@@ -4,7 +4,7 @@
     python subir-ficha-play.py --paquete mx.nexara.mobile.nativeapp --ver
     python subir-ficha-play.py --paquete mx.nexara.mobile.nativeapp --capturas <carpeta con nexara-01.png…> --respaldo <carpeta>
 
-Solo toca `phoneScreenshots`: ni textos, ni ícono, ni gráfico destacado, ni la versión en revisión. Guarda antes las que
+Toca `phoneScreenshots` y, con `--textos docs/store/ficha`, la descripción corta y la completa: ni nombre, ni ícono, ni gráfico destacado, ni la versión en revisión. Guarda antes las que
 había. Usa la misma llave que `subir-play.py` (PLAY_JSON), que nunca va al repo.
 """
 from __future__ import annotations
@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -37,15 +38,29 @@ def leer(carpeta: Path) -> list[tuple[str, bytes]]:
     return out
 
 
+def leer_textos(carpeta: Path) -> dict[str, str]:
+    """Descripción corta (80) y completa (4000). Falla antes de tocar la ficha."""
+    out = {}
+    for campo, archivo, tope in (("shortDescription", "play-corta.txt", 80), ("fullDescription", "descripcion.txt", 4000)):
+        t = (carpeta / archivo).read_text(encoding="utf-8").strip()
+        if not 0 < len(t) <= tope:
+            sys.exit(f"{archivo}: tiene {len(t)} caracteres y Google acepta hasta {tope}")
+        out[campo] = t
+    return out
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--paquete", required=True)
     p.add_argument("--capturas", type=Path)
     p.add_argument("--respaldo", type=Path, help="Carpeta donde se guardan las capturas que se quitan")
+    p.add_argument("--textos", type=Path, help="Carpeta con play-corta.txt y descripcion.txt: también cambia los textos")
     p.add_argument("--ver", action="store_true", help="Solo muestra canales, idiomas y capturas")
     p.add_argument("--llave", type=Path, default=play.llave_por_omision())
     a = p.parse_args()
     nuevas = [] if a.ver else leer(a.capturas or sys.exit("Falta --capturas"))
+
+    textos = {} if a.ver or not a.textos else leer_textos(a.textos)
 
     cred = play.service_account.Credentials.from_service_account_file(str(a.llave), scopes=[play.SCOPE])
     s = play.AuthorizedSession(cred)
@@ -76,6 +91,8 @@ def main() -> None:
     for idioma in tocar:
         print(f"{idioma}: {len(imagenes(idioma))} capturas de teléfono")
     if a.ver:
+        for f in play.revisar(s.get(f"{base}/{edit}/listings"), "leer los textos").get("listings", []):
+            print(f"--- {f['language']} · {f.get('title', '')}\n{f.get('shortDescription', '')}\n{f.get('fullDescription', '')}")
         s.delete(f"{base}/{edit}")
         return
 
@@ -97,6 +114,12 @@ def main() -> None:
         if len(imagenes(idioma)) != len(nuevas):
             sys.exit(f"{idioma}: quedaron {len(imagenes(idioma))} capturas y se subieron {len(nuevas)}. No se confirmó nada.")
         print(f"{idioma}: {len(nuevas)} capturas nuevas")
+        if textos:
+            anterior = play.revisar(s.get(f"{base}/{edit}/listings/{idioma}"), "leer los textos")
+            if a.respaldo:
+                (a.respaldo / idioma / "textos.json").write_text(json.dumps(anterior, ensure_ascii=False, indent=2), encoding="utf-8")
+            play.revisar(s.patch(f"{base}/{edit}/listings/{idioma}", json=textos), "cambiar los textos")
+            print(f"{idioma}: textos nuevos")
 
     r = s.post(f"{base}/{edit}:commit")
     if r.status_code >= 300 and "changesNotSentForReview" in r.text:
