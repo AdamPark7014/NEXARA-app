@@ -1,5 +1,8 @@
+lizeth.antonio/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 lizeth.antonio: no pudo entrar
+tere.garcia/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 tere.garcia: no pudo entrar
+administracion.ventas/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 administracion.ventas: no pudo entrar
 
 Un día de trabajo por la API:

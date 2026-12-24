@@ -1,11 +1,14 @@
 Iniciar sesión
 Entra con tu correo de empresa
+qa.campo@nexara.com.mx
 Correo de empresa
+••••••••••••••••••••••••
 Contraseña
 Mostrar contraseña
 ¿Olvidaste tu contraseña? Pídele a tu administrador.
 Recordarme
 Entrar
+No se pudo iniciar sesión, intenta de nuevo.
 Al entrar, aceptas la
 Política de privacidad
 Versión 1.5.4

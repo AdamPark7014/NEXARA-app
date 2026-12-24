@@ -1,5 +1,8 @@
+qa.campo/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 qa.campo: no pudo entrar
+qa.soporte/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 qa.soporte: no pudo entrar
+qa.diseno/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
 qa.diseno: no pudo entrar
 
 Un día de trabajo por la API:
