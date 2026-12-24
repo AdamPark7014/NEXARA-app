@@ -23,6 +23,8 @@ data class DestinoElegido(
 data class OpcionesDestino(
     val proyectos: List<Pair<Long, String>> = emptyList(),
     val clientes: List<Pair<Long, String>> = emptyList(),
+    /** A quién se le puede prestar o asignar (solo lo usan los préstamos de vehículo). */
+    val personas: List<Pair<Long, String>> = emptyList(),
 )
 
 object DestinoGastoRules {

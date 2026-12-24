@@ -9,11 +9,16 @@ import mx.nexara.mobile.nativeapp.data.api.AltaUnidadBody
 import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.DecidirSolicitudBody
+import mx.nexara.mobile.nativeapp.data.api.EstatusVehiculosDto
 import mx.nexara.mobile.nativeapp.data.api.FichaDireccionDto
 import mx.nexara.mobile.nativeapp.data.api.FichaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.FlotillaListaDto
 import mx.nexara.mobile.nativeapp.data.api.FlotillaMesDto
 import mx.nexara.mobile.nativeapp.data.api.MisVehiculosDto
+import mx.nexara.mobile.nativeapp.data.api.NotaBody
+import mx.nexara.mobile.nativeapp.data.api.PedirExtensionBody
+import mx.nexara.mobile.nativeapp.data.api.PrestarVehiculoBody
+import mx.nexara.mobile.nativeapp.data.api.ResolverExtensionBody
 import mx.nexara.mobile.nativeapp.data.api.SolicitarVehiculoBody
 import mx.nexara.mobile.nativeapp.data.api.SolicitudVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.TableroLeidoDto
@@ -91,17 +96,20 @@ class VehiclesRepository(context: Context) {
     suspend fun solicitar(
         destino: DestinoElegido,
         vehicleId: Long,
-        motivoUso: String,
+        motivoUso: String?,
         fechaInicioSolicitada: String,
         fechaFinSolicitada: String,
+        actividadId: Long? = null,
     ) {
-        api.solicitar(
+        // Sin cola: lo que se pide depende de quién la tenga apartada en ese momento.
+        apiSinCola.solicitar(
             SolicitarVehiculoBody(
                 destino = destino.destino.clave,
                 proyectoId = destino.proyectoId,
                 servicioClienteId = destino.servicioClienteId,
                 vehicleId = vehicleId,
-                motivoUso = motivoUso.trim(),
+                actividadId = actividadId,
+                motivoUso = motivoUso.limpio(),
                 fechaInicioSolicitada = fechaInicioSolicitada.trim(),
                 fechaFinSolicitada = fechaFinSolicitada.trim(),
             ),
@@ -151,6 +159,56 @@ class VehiclesRepository(context: Context) {
             fotos = checklist.partes(),
         ).close()
     }
+
+    // ── Préstamos: lo que se mueve entre pedir y devolver. Todo en línea ──
+
+    suspend fun estatus(): EstatusVehiculosDto = apiSinCola.estatus()
+
+    suspend fun prestar(vehicleId: Long, usuarioId: Long, destino: DestinoElegido, hasta: String, nota: String?) {
+        apiSinCola.prestar(
+            PrestarVehiculoBody(
+                vehicleId = vehicleId,
+                usuarioId = usuarioId,
+                destino = destino.destino.clave,
+                proyectoId = destino.proyectoId,
+                servicioClienteId = destino.servicioClienteId,
+                hasta = hasta,
+                motivo = nota.limpio(),
+            ),
+        ).close()
+    }
+
+    suspend fun pedirExtension(prestamoId: Long, hasta: String, motivo: String?) {
+        apiSinCola.pedirExtension(prestamoId, PedirExtensionBody(hasta, motivo.limpio())).close()
+    }
+
+    suspend fun extender(prestamoId: Long, hasta: String, nota: String?, aunqueChoque: Boolean) {
+        apiSinCola.resolverExtension(
+            prestamoId,
+            ResolverExtensionBody(hasta = hasta, nota = nota.limpio(), aunqueChoque = true.takeIf { aunqueChoque }),
+        ).close()
+    }
+
+    suspend fun negarExtension(prestamoId: Long, nota: String?) {
+        apiSinCola.resolverExtension(prestamoId, ResolverExtensionBody(accion = "rechazar", nota = nota.limpio())).close()
+    }
+
+    suspend fun liberar(prestamoId: Long, nota: String?) {
+        apiSinCola.liberar(prestamoId, NotaBody(nota.limpio())).close()
+    }
+
+    suspend fun reportar(vehicleId: Long, tipo: String, descripcion: String, fotos: List<ByteArray>) {
+        apiSinCola.reportar(
+            id = vehicleId,
+            tipo = tipo.toRequestBody(textMedia),
+            descripcion = descripcion.trim().toRequestBody(textMedia),
+            fotos = fotos.mapIndexed { i, bytes ->
+                MultipartBody.Part.createFormData("fotos", "reporte-${i + 1}.jpg", bytes.toRequestBody(jpegMedia))
+            },
+        ).close()
+    }
+
+    private fun String?.limpio(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 
     suspend fun ficha(vehicleId: Long): FichaVehiculoDto = fichaApi.ficha(vehicleId)
 

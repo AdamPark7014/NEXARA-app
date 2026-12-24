@@ -155,11 +155,12 @@ class ViaticosRepository(context: Context) {
 
     /** Proyectos activos y clientes de servicio para elegir a qué se carga. Lo que falle llega vacío. */
     suspend fun opcionesDestino(): OpcionesDestino = coroutineScope {
-        val proyectos = async { runCatching { api.destinos().proyectos.orEmpty() }.getOrDefault(emptyList()) }
+        val destinos = async { runCatching { api.destinos() }.getOrNull() }
         val clientes = async { runCatching { api.opcionesServicio().clientes.orEmpty() }.getOrDefault(emptyList()) }
         OpcionesDestino(
-            proyectos = proyectos.await().map { it.id to (it.title?.trim()?.ifEmpty { null } ?: "Proyecto ${it.id}") },
+            proyectos = destinos.await()?.proyectos.orEmpty().map { it.id to (it.title?.trim()?.ifEmpty { null } ?: "Proyecto ${it.id}") },
             clientes = clientes.await().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Cliente ${it.id}") },
+            personas = destinos.await()?.personas.orEmpty().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Persona ${it.id}") },
         )
     }
 

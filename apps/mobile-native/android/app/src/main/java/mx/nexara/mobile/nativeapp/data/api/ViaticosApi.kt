@@ -258,9 +258,12 @@ data class AsignarViaticoBody(
 /** `GET viatics/panel/destinos`: los proyectos activos para cargar el gasto. */
 data class DestinosGastoDto(
     val proyectos: List<ProyectoDestinoDto>? = null,
+    val personas: List<PersonaDestinoDto>? = null,
 )
 
 data class ProyectoDestinoDto(val id: Long, val title: String? = null)
+
+data class PersonaDestinoDto(val id: Long, val nombre: String? = null)
 
 /** `GET viatics/panel/rubros?foraneo=`: sin hospedaje ni casetas si no es foráneo. */
 data class RubrosGastoDto(val rubros: List<RubroGastoDto>? = null)

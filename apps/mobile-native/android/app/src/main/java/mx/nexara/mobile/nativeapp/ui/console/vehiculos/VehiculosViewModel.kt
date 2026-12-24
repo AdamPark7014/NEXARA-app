@@ -1,7 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +18,7 @@ import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
 import mx.nexara.mobile.nativeapp.data.api.TableroLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.TicketLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
+import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository
@@ -90,6 +89,10 @@ data class VehiculosUiState(
     val activa: AsignacionActivaDto? = null,
     val solicitudes: List<SolicitudResumenDto> = emptyList(),
     val disponibles: List<VehiculoFlotaDto> = emptyList(),
+    /** Todas las activas, para pedir con fecha aunque hoy anden afuera. */
+    val flotilla: List<VehiculoPedibleDto> = emptyList(),
+    /** Cuántas veces se ha cargado: lo que cuelga de esta pantalla se refresca con ella. */
+    val vueltas: Int = 0,
     /** Para «Solicitar»: la actividad a la que se carga el uso del vehículo. */
     val actividades: List<MyActivityItemDto> = emptyList(),
     val flujo: FlujoChecklist? = null,
@@ -108,7 +111,7 @@ data class VehiculosUiState(
     val mensaje: String? = null,
 ) {
     val vacio: Boolean
-        get() = activa == null && solicitudes.isEmpty() && disponibles.isEmpty()
+        get() = activa == null && solicitudes.isEmpty() && disponibles.isEmpty() && flotilla.isEmpty()
 }
 
 class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
@@ -150,6 +153,11 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
                         activa = data.activa,
                         solicitudes = data.solicitudes.orEmpty(),
                         disponibles = data.disponibles.orEmpty(),
+                        // Una API vieja no manda la flotilla: se pide solo entre las libres.
+                        flotilla = data.flotilla ?: data.disponibles.orEmpty().mapNotNull { v ->
+                            v.id?.let { id -> VehiculoPedibleDto(id = id, nombre = v.nombre, placas = v.placas, disponible = true) }
+                        },
+                        vueltas = it.vueltas + 1,
                     )
                 }
             } catch (e: Throwable) {
@@ -323,30 +331,8 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun solicitar(
-        destino: DestinoElegido,
-        vehicleId: Long,
-        motivoUso: String,
-        fechaInicio: String,
-        fechaFin: String,
-        onListo: () -> Unit,
-    ) {
-        if (_state.value.enviando) return
-        _state.update { it.copy(enviando = true, accionError = null) }
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    repo.solicitar(destino, vehicleId, motivoUso, fechaInicio, fechaFin)
-                }
-                _state.update { it.copy(enviando = false, mensaje = "Solicitud enviada") }
-                onListo()
-                load(refresh = true)
-            } catch (e: Throwable) {
-                // 400 del servidor: lista en español de lo que falta. Se enseña igual.
-                _state.update { it.copy(enviando = false, accionError = e.toUserMessage("No se pudo solicitar")) }
-            }
-        }
-    }
+    /** «Ya no lo ocupo»: suelta lo aprobado que no ha salido. El error se enseña en su hoja. */
+    suspend fun soltar(prestamoId: Long, nota: String) = repo.liberar(prestamoId, nota)
 
     /**
      * Retira mi solicitud pendiente. Solo en línea. Mientras falle (ya avanzó, no es mía, sin señal) la hoja se queda abierta con el

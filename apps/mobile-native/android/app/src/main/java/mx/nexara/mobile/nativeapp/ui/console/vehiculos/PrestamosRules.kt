@@ -1,0 +1,253 @@
+package mx.nexara.mobile.nativeapp.ui.console.vehiculos
+
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
+import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
+import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
+import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+
+/**
+ * Lo que las pantallas de vehículos dicen y ofrecen de un préstamo: en qué va, hasta cuándo, qué falta para pedirlo o extenderlo. Quién
+ * puede y si la unidad está libre lo decide la API. Web: `lib/vehiculos-prestamos.ts`; espejo iOS: `PrestamosReglas.swift`.
+ */
+object PrestamosRules {
+    private val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
+    private val CAMPO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+    private val HORA = DateTimeFormatter.ofPattern("HH:mm")
+    private val DIAS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+    private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+    const val MAX_FOTOS = 6
+    const val MIN_DESCRIPCION = 5
+
+    // ── Fechas ──────────────────────────────────────────────────────────────
+
+    fun instante(iso: String?): Instant? = iso?.trim()?.takeIf { it.isNotEmpty() }?.let { t ->
+        runCatching { Instant.parse(t) }.getOrNull() ?: runCatching { OffsetDateTime.parse(t).toInstant() }.getOrNull()
+    }
+
+    /** Valor de un campo de fecha y hora, con la hora de México. */
+    fun aCampo(i: Instant): String = CAMPO.format(i.atZone(ZONA))
+
+    fun deCampo(campo: String): Instant? =
+        runCatching { LocalDateTime.parse(campo.trim().take(16), CAMPO).atZone(ZONA).toInstant() }.getOrNull()
+
+    /** Lo que espera la API; `null` si el campo está vacío o no se entiende. */
+    fun aIso(campo: String): String? = deCampo(campo)?.toString()
+
+    private fun dia(d: LocalDate, hoy: LocalDate): String = when (ChronoUnit.DAYS.between(hoy, d)) {
+        0L -> "hoy"
+        1L -> "mañana"
+        -1L -> "ayer"
+        else -> "${DIAS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
+    }
+
+    /** «hoy, 19:00» · «vie 18 dic, 09:00». */
+    fun momento(i: Instant, ahora: Instant): String {
+        val z = i.atZone(ZONA)
+        return "${dia(z.toLocalDate(), ahora.atZone(ZONA).toLocalDate())}, ${HORA.format(z)}"
+    }
+
+    /** «mañana, de 07:00 a 18:00» · «de mié 16 dic, 07:00 a vie 18 dic, 18:00». */
+    fun periodo(desde: String?, hasta: String?, ahora: Instant): String {
+        val a = instante(desde)
+        val b = instante(hasta)
+        return when {
+            a == null && b == null -> "sin fecha"
+            a == null -> "hasta ${momento(b!!, ahora)}"
+            b == null -> "desde ${momento(a, ahora)}"
+            a.atZone(ZONA).toLocalDate() == b.atZone(ZONA).toLocalDate() ->
+                "${dia(a.atZone(ZONA).toLocalDate(), ahora.atZone(ZONA).toLocalDate())}, de ${HORA.format(a.atZone(ZONA))} a ${HORA.format(b.atZone(ZONA))}"
+            else -> "de ${momento(a, ahora)} a ${momento(b, ahora)}"
+        }
+    }
+
+    /** La siguiente media hora en punto, para no empezar la salida en el pasado. */
+    fun salidaSugerida(ahora: Instant): String {
+        val z = ahora.atZone(ZONA)
+        return CAMPO.format(z.truncatedTo(ChronoUnit.HOURS).plusMinutes(if (z.minute < 30) 30 else 60))
+    }
+
+    /** Hoy a las seis de la tarde; si ya casi es hora, mañana. */
+    fun regresoSugerido(ahora: Instant): String {
+        val hoy = ahora.atZone(ZONA).truncatedTo(ChronoUnit.DAYS).plusHours(18)
+        val falta = Duration.between(ahora, hoy.toInstant())
+        return CAMPO.format(if (falta < Duration.ofHours(1)) hoy.plusDays(1) else hoy)
+    }
+
+    /** Desde el regreso que tiene, o desde ahora si ya se pasó. */
+    fun atajos(hasta: String?, ahora: Instant): List<Pair<String, String>> {
+        val base = instante(hasta)?.takeIf { it > ahora } ?: ahora
+        return listOf("3 horas más" to 3L, "Un día más" to 24L, "Una semana más" to 168L)
+            .map { (texto, horas) -> texto to aCampo(base.plus(Duration.ofHours(horas))) }
+    }
+
+    // ── Lo mío ──────────────────────────────────────────────────────────────
+
+    /** [viva]: todavía falta algo; las demás se guardan abajo, en «Anteriores». */
+    data class Estado(val texto: String, val tono: NxTone, val viva: Boolean)
+
+    private fun llano(x: String?) = x?.trim()?.lowercase(Locale.ROOT).orEmpty()
+
+    fun aprobada(s: SolicitudResumenDto): Boolean = llano(s.estatusAprobacion).startsWith("aprobad")
+
+    fun estadoDeSolicitud(s: SolicitudResumenDto): Estado {
+        val estatus = llano(s.estatusAprobacion)
+        val entrega = llano(s.entregaEstatus)
+        return when {
+            estatus.startsWith("rechazad") -> Estado("Rechazada", NxTone.Danger, false)
+            estatus.startsWith("cancelad") -> Estado("Cancelada", NxTone.Neutral, false)
+            !aprobada(s) -> Estado(s.espera?.trim()?.takeIf { it.isNotEmpty() }?.let { "Espera a $it" } ?: "Por aprobar", NxTone.Warning, true)
+            entrega == "devuelto" -> Estado("Devuelto", NxTone.Neutral, false)
+            entrega == "en uso" -> Estado("Lo traes", NxTone.Info, true)
+            else -> Estado("Aprobada", NxTone.Success, true)
+        }
+    }
+
+    /** Aprobada y sin salir: «Ya no lo ocupo» la deja libre para alguien más. */
+    fun seSuelta(s: SolicitudResumenDto): Boolean = (s.id ?: 0L) > 0L && aprobada(s) && llano(s.entregaEstatus) == "pendiente"
+
+    /** Lo dice la API; con una vieja, la regla de siempre. */
+    fun puedeCancelar(s: SolicitudResumenDto): Boolean =
+        (s.id ?: 0L) > 0L && (s.puedeCancelar ?: SolicitudVehiculoRules.puedeCancelar(s))
+
+    /** Lo pedido sin lo que ya sale en la tarjeta de arriba. */
+    fun pendientes(filas: List<SolicitudResumenDto>, activa: AsignacionActivaDto?): List<SolicitudResumenDto> =
+        filas.filter { estadoDeSolicitud(it).viva && !(activa != null && !activa.esInventario && it.id == activa.id) }
+
+    fun anteriores(filas: List<SolicitudResumenDto>): List<SolicitudResumenDto> = filas.filterNot { estadoDeSolicitud(it).viva }
+
+    fun vaTarde(a: AsignacionActivaDto, ahora: Instant): Boolean = !a.pideSalida && (instante(a.fin)?.let { it < ahora } ?: false)
+
+    // ── Pedir ───────────────────────────────────────────────────────────────
+
+    /** Primero lo libre, luego por nombre. */
+    fun ordenar(filas: List<VehiculoPedibleDto>): List<VehiculoPedibleDto> =
+        filas.sortedWith(compareByDescending<VehiculoPedibleDto> { it.disponible == true }.thenBy { llano(it.nombre) })
+
+    fun nombreDe(v: VehiculoPedibleDto): String = v.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Vehículo ${v.id}"
+
+    /** «Frontier · TXA-12-34 · afuera hasta mañana, 18:00». */
+    fun opcion(v: VehiculoPedibleDto, ahora: Instant): String {
+        val anda = when {
+            v.enRevision == true -> "en revisión"
+            v.disponible == true -> null
+            else -> instante(v.ocupadoHasta)?.let { "afuera hasta ${momento(it, ahora)}" }
+                ?: instante(v.apartadoDesde)?.let { "apartado desde ${momento(it, ahora)}" }
+                ?: "afuera"
+        }
+        return listOfNotNull(nombreDe(v), v.placas?.trim()?.takeIf { it.isNotEmpty() }, anda).joinToString(" · ")
+    }
+
+    /** No impide pedir: avisa que quizá no se pueda. */
+    fun avisoDeUnidad(v: VehiculoPedibleDto?, sale: String, ahora: Instant): String? {
+        if (v == null) return null
+        if (v.enRevision == true) return "${nombreDe(v)} está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo."
+        val libre = instante(v.ocupadoHasta) ?: return null
+        val salida = deCampo(sale) ?: return null
+        return if (libre > salida) "${nombreDe(v)} anda afuera hasta ${momento(libre, ahora)}. Mueve tu salida o elige otro." else null
+    }
+
+    fun fallaDePeriodo(sale: String, regresa: String, ahora: Instant): String? {
+        val a = deCampo(sale) ?: return "Di cuándo sale."
+        val b = deCampo(regresa) ?: return "Di cuándo regresa."
+        return when {
+            b <= a -> "El regreso tiene que ser después de la salida."
+            b <= ahora -> "La hora de regreso ya pasó."
+            else -> null
+        }
+    }
+
+    /** Mover el regreso: [hasta] es el acordado hoy. */
+    fun fallaDeExtension(nueva: String, hasta: String?, ahora: Instant): String? {
+        val n = deCampo(nueva) ?: return "Elige el nuevo regreso."
+        val actual = instante(hasta)
+        return when {
+            n <= ahora -> "Esa hora ya pasó."
+            actual != null && n <= actual -> "Tiene que ser después del regreso de hoy."
+            else -> null
+        }
+    }
+
+    // ── Reportar ────────────────────────────────────────────────────────────
+
+    data class TipoReporte(val clave: String, val etiqueta: String, val ejemplo: String)
+
+    val TIPOS_DE_REPORTE = listOf(
+        TipoReporte("DANO", "Golpe", "Ej. raspón en la puerta derecha, lo vi al regresar"),
+        TipoReporte("FALLA", "Falla", "Ej. se prende el testigo de frenos"),
+        TipoReporte("MULTA", "Multa", "Ej. multa por velocidad en la autopista a Puebla"),
+        TipoReporte("OTRO", "Otra cosa", "Cuenta qué pasó"),
+    )
+
+    fun reporteListo(descripcion: String): Boolean = descripcion.trim().length >= MIN_DESCRIPCION
+
+    // ── Quien gestiona ──────────────────────────────────────────────────────
+
+    fun nombreDe(v: FilaVehiculoDto): String = v.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "Vehículo ${v.id}"
+
+    fun afuera(v: FilaVehiculoDto): Boolean = v.estado == "PRESTADO"
+
+    fun prestado(v: FilaVehiculoDto): Boolean = afuera(v) || v.estado == "APARTADO"
+
+    /** Arriba lo que pide atención: va tarde, pide más tiempo; después lo que anda afuera y lo que está por salir. */
+    fun prestados(filas: List<FilaVehiculoDto>): List<FilaVehiculoDto> {
+        fun peso(v: FilaVehiculoDto) = when {
+            v.atrasado == true -> 0
+            v.extension != null -> 1
+            afuera(v) -> 2
+            else -> 3
+        }
+        return filas.filter(::prestado).sortedWith(compareBy(::peso).thenBy { llano(it.nombre) })
+    }
+
+    /** Lo que se puede prestar ahora; lo que está en el taller va al final. */
+    fun prestables(filas: List<FilaVehiculoDto>): List<FilaVehiculoDto> =
+        filas.filter { it.estado == "DISPONIBLE" }.sortedWith(compareBy<FilaVehiculoDto> { it.revision != null }.thenBy { llano(it.nombre) })
+
+    fun estadoDeFila(v: FilaVehiculoDto): Pair<String, NxTone> = when {
+        v.atrasado == true -> "Va tarde" to NxTone.Danger
+        v.extension != null -> "Pide más tiempo" to NxTone.Warning
+        afuera(v) -> "Prestado" to NxTone.Info
+        v.estado == "APARTADO" -> "Por salir" to NxTone.Info
+        v.revision != null -> "En revisión" to NxTone.Warning
+        else -> "Disponible" to NxTone.Success
+    }
+
+    /** «Oscar Muñoz · regresa hoy, 18:00». */
+    fun resumenDeFila(v: FilaVehiculoDto, ahora: Instant): String {
+        val fin = instante(v.hasta)
+        val cuando = when {
+            fin == null -> "sin fecha de regreso"
+            v.atrasado == true -> "debía regresar ${momento(fin, ahora)}"
+            else -> "regresa ${momento(fin, ahora)}"
+        }
+        return listOfNotNull(v.conQuien?.nombre?.trim()?.takeIf { it.isNotEmpty() }, cuando).joinToString(" · ")
+    }
+
+    /** La persona elegida ya trae otra unidad: se avisa, no se impide. */
+    fun yaTrae(filas: List<FilaVehiculoDto>, vehiculoId: Long?, personaId: Long?): String? =
+        personaId?.let { p -> filas.firstOrNull { it.id != vehiculoId && it.conQuien?.id == p }?.let(::nombreDe) }
+
+    /**
+     * Registrar por quien lo trae la salida o el regreso. Sin préstamo (salida directa del inventario) el regreso va contra la unidad.
+     */
+    fun flujoDeQuienGestiona(v: FilaVehiculoDto, devolucion: Boolean): FlujoChecklist? {
+        val nombre = listOfNotNull(nombreDe(v), v.placas?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" · ")
+        val prestamo = v.prestamoId?.takeIf { it > 0L }
+        return when {
+            devolucion && !afuera(v) -> null
+            !devolucion && (v.estado != "APARTADO" || prestamo == null) -> null
+            else -> FlujoChecklist(id = prestamo ?: v.id, vehiculo = nombre, devolucion = devolucion, inventario = prestamo == null)
+        }
+    }
+}

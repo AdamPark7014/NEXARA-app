@@ -1,13 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
-import androidx.compose.runtime.produceState
-import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.SeccionDestinoGasto
-
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
@@ -80,7 +72,6 @@ import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
-import mx.nexara.mobile.nativeapp.ui.console.activities.DateTimePickerField
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -91,12 +82,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
@@ -121,7 +112,12 @@ fun VehiculosScreen(
     val vm: VehiculosViewModel = viewModel()
     val state by vm.state.collectAsState()
     val snackbar = rememberNxSnackbarHostState()
-    var solicitando by remember { mutableStateOf<VehiculoFlotaDto?>(null) }
+    /** «Pedir vehículo» abierta; trae la unidad si se eligió en la lista. */
+    var pidiendo by remember { mutableStateOf<PedirVehiculo?>(null) }
+    var masTiempo by remember { mutableStateOf<AsignacionActivaDto?>(null) }
+    var reportando by remember { mutableStateOf<AsignacionActivaDto?>(null) }
+    /** Lo aprobado que ya no se ocupa: el id del préstamo y cómo se llama la unidad. */
+    var soltando by remember { mutableStateOf<Pair<Long, String>?>(null) }
     val context = LocalContext.current
     val esDireccion = remember(context) {
         AuthRepository(context).loadSession()?.let { u ->
@@ -236,16 +232,52 @@ fun VehiculosScreen(
         return
     }
 
+    HojasDeLoMio(
+        state = state,
+        vm = vm,
+        pidiendo = pidiendo,
+        masTiempo = masTiempo,
+        reportando = reportando,
+        soltando = soltando,
+        onCerrar = {
+            pidiendo = null
+            masTiempo = null
+            reportando = null
+            soltando = null
+        },
+    )
+    val tarjeta: @Composable (AsignacionActivaDto) -> Unit = { activa ->
+        AsignacionActivaCard(
+            activa = activa,
+            onAccion = vm::abrirChecklist,
+            onGasolina = vm::abrirGasolina,
+            onMasTiempo = { masTiempo = activa },
+            onReportar = { reportando = activa },
+            onSoltar = { soltando = (activa.id ?: 0L) to activa.rotulo() },
+        )
+    }
+    val prestamos: (@Composable () -> Unit)? = if (puedeRevisar) {
+        {
+            PrestamosDeQuienGestiona(
+                vuelta = state.vueltas,
+                onAviso = vm::avisar,
+                onChecklist = vm::abrirChecklist,
+                onCambio = { vm.load(refresh = true) },
+            )
+        }
+    } else {
+        null
+    }
+
     if (esDireccion) {
         NxScreenScaffold {
             FlotillaDireccionScreen(
-                encabezado = if (state.activa != null || accesoRevision != null) {
+                encabezado = if (state.activa != null || accesoRevision != null || prestamos != null) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             accesoRevision?.invoke()
-                            state.activa?.let { activa ->
-                                AsignacionActivaCard(activa = activa, onAccion = vm::abrirChecklist, onGasolina = vm::abrirGasolina)
-                            }
+                            state.activa?.let { tarjeta(it) }
+                            prestamos?.invoke()
                         }
                     }
                 } else {
@@ -261,6 +293,10 @@ fun VehiculosScreen(
 
     // «Cancelar solicitud» de lo mío pendiente: la solicitud elegida, con la confirmación abierta.
     var aCancelar by remember { mutableStateOf<SolicitudResumenDto?>(null) }
+
+    val pendientes = remember(state.solicitudes, state.activa) { PrestamosRules.pendientes(state.solicitudes, state.activa) }
+    val anteriores = remember(state.solicitudes) { PrestamosRules.anteriores(state.solicitudes) }
+    var todas by rememberSaveable { mutableStateOf(false) }
 
     // Buscar entre las unidades disponibles (con pocas unidades no se ofrece).
     var consulta by rememberSaveable { mutableStateOf("") }
@@ -289,17 +325,34 @@ fun VehiculosScreen(
                 }
             }
             state.activa?.let { activa ->
-                item {
-                    AsignacionActivaCard(
-                        activa = activa,
-                        onAccion = vm::abrirChecklist,
-                        onGasolina = vm::abrirGasolina,
-                    )
+                item(key = "activa") { tarjeta(activa) }
+            }
+            prestamos?.let { item(key = "prestamos") { it() } }
+            if (state.flotilla.isNotEmpty()) {
+                item(key = "pedir") {
+                    val pedir = { pidiendo = PedirVehiculo(null) }
+                    if (state.activa == null && state.disponibles.isEmpty()) {
+                        NxEmptyState(
+                            title = "No traes vehículo",
+                            subtitle = "Hoy no hay ninguno libre. Aparta uno con fecha y te avisamos cuando lo autoricen.",
+                            actionLabel = "Pedir vehículo",
+                            onAction = pedir,
+                            icon = IconosModulo.Vehiculos,
+                        )
+                    } else {
+                        MoreBotonContorno(onClick = pedir, modifier = Modifier.fillMaxWidth()) { Text("Pedir vehículo") }
+                    }
                 }
             }
-            if (state.solicitudes.isNotEmpty()) {
-                item { NxSectionHeader(title = "Mis solicitudes") }
-                items(state.solicitudes, key = { it.id ?: 0L }) { s -> SolicitudRow(s, onCancelar = { aCancelar = it }) }
+            if (pendientes.isNotEmpty()) {
+                item(key = "lo-que-pediste") { NxSectionHeader(title = "Lo que pediste") }
+                items(pendientes, key = { "p-${it.id}" }) { s ->
+                    SolicitudRow(
+                        s,
+                        onCancelar = { aCancelar = it },
+                        onSoltar = { soltando = (it.id ?: 0L) to SolicitudVehiculoRules.resumen(it) },
+                    )
+                }
             }
             if (state.disponibles.isNotEmpty()) {
                 item {
@@ -342,7 +395,7 @@ fun VehiculosScreen(
                             DisponibleRow(
                                 vehiculo = v,
                                 separador = i < disponiblesVistos.lastIndex,
-                                onSolicitar = { solicitando = v },
+                                onSolicitar = { pidiendo = PedirVehiculo(v.id) },
                                 onSalida = {
                                     vm.abrirChecklist(
                                         FlujoChecklist(
@@ -357,6 +410,19 @@ fun VehiculosScreen(
                         }
                     }
                 }
+            }
+            if (anteriores.isNotEmpty()) {
+                item(key = "anteriores") {
+                    NxSectionHeader(
+                        title = "Anteriores",
+                        trailing = if (anteriores.size > ANTERIORES_A_LA_VISTA) {
+                            { NxTextButton(if (todas) "Ver menos" else "Ver ${anteriores.size - ANTERIORES_A_LA_VISTA} más", onClick = { todas = !todas }) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                items(if (todas) anteriores else anteriores.take(ANTERIORES_A_LA_VISTA), key = { "a-${it.id}" }) { s -> SolicitudRow(s) }
             }
             if (!state.loading && state.error == null && state.vacio) {
                 item {
@@ -381,29 +447,6 @@ fun VehiculosScreen(
             item { Spacer(Modifier.height(16.dp)) }
         }
         NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
-    }
-
-    solicitando?.let { vehiculo ->
-        SolicitarDialog(
-            vehiculo = vehiculo,
-            state = state,
-            enviando = state.enviando,
-            error = state.accionError,
-            onCerrar = {
-                solicitando = null
-                vm.limpiarAccionError()
-            },
-            onSolicitar = { destino, motivo, inicio, fin ->
-                vm.solicitar(
-                    destino = destino,
-                    vehicleId = vehiculo.id ?: 0L,
-                    motivoUso = motivo,
-                    fechaInicio = inicio,
-                    fechaFin = fin,
-                    onListo = { solicitando = null },
-                )
-            },
-        )
     }
 
     aCancelar?.let { solicitud ->
@@ -431,6 +474,68 @@ fun VehiculosScreen(
                 vm.limpiarAccionError()
             },
             onGuardar = { nombre, placas, notas -> vm.altaUnidad(nombre, placas, notas) { dandoDeAlta = false } },
+        )
+    }
+}
+
+/** Las ya cerradas que se ven de entrada. */
+private const val ANTERIORES_A_LA_VISTA = 4
+
+private data class PedirVehiculo(val vehiculoId: Long?)
+
+/** Pedir, más tiempo, reportar y «ya no lo ocupo»: las cuatro cosas de quien usa el vehículo. */
+@Composable
+private fun HojasDeLoMio(
+    state: VehiculosUiState,
+    vm: VehiculosViewModel,
+    pidiendo: PedirVehiculo?,
+    masTiempo: AsignacionActivaDto?,
+    reportando: AsignacionActivaDto?,
+    soltando: Pair<Long, String>?,
+    onCerrar: () -> Unit,
+) {
+    fun listo(aviso: String) {
+        onCerrar()
+        vm.avisar(aviso)
+        vm.load(refresh = true)
+    }
+    pidiendo?.let {
+        HojaPedirVehiculo(
+            flotilla = state.flotilla,
+            actividades = state.actividades,
+            inicial = it.vehiculoId,
+            onListo = { listo("Solicitud enviada. Te avisamos cuando contesten.") },
+            onCerrar = onCerrar,
+        )
+    }
+    masTiempo?.let {
+        HojaMasTiempo(
+            prestamoId = it.id ?: 0L,
+            nombre = it.rotulo(),
+            hasta = it.fin,
+            pedido = it.extension?.hasta,
+            gestiona = false,
+            onListo = ::listo,
+            onCerrar = onCerrar,
+        )
+    }
+    reportando?.let {
+        HojaReportarVehiculo(
+            vehiculoId = it.vehiculo?.id ?: 0L,
+            nombre = it.rotulo(),
+            onListo = { listo("Reporte enviado. Quedó en Revisión.") },
+            onCerrar = onCerrar,
+        )
+    }
+    soltando?.let { (id, nombre) ->
+        HojaConMotivo(
+            titulo = "Ya no lo ocupo",
+            texto = "$nombre queda libre para alguien más.",
+            accion = "Soltar vehículo",
+            fallo = "No se pudo soltar el vehículo",
+            onAccion = { vm.soltar(id, it) },
+            onListo = { listo("$nombre quedó libre.") },
+            onCerrar = onCerrar,
         )
     }
 }
@@ -484,7 +589,12 @@ internal fun AsignacionActivaCard(
     activa: AsignacionActivaDto,
     onAccion: (FlujoChecklist) -> Unit,
     onGasolina: (vehicleId: Long, vehiculo: String, prestamoId: Long?) -> Unit,
+    onMasTiempo: (() -> Unit)? = null,
+    onReportar: (() -> Unit)? = null,
+    onSoltar: (() -> Unit)? = null,
 ) {
+    val ahora = NxReloj.ahora()
+    val tarde = PrestamosRules.vaTarde(activa, ahora)
     val nombre = listOfNotNull(
         activa.vehiculo?.nombre?.takeIf { it.isNotBlank() },
         activa.vehiculo?.placas?.takeIf { it.isNotBlank() },
@@ -504,7 +614,8 @@ internal fun AsignacionActivaCard(
                 modifier = Modifier.weight(1f),
             )
             // El chip dice en qué está el vehículo, no de dónde salió (antes decía «Solicitud» aun en uso).
-            NxStatusChip(FlotillaRules.estadoDeAsignacion(activa.pideSalida, activa.pideDevolucion), NxTone.Brand)
+            if (tarde) NxStatusChip("Va tarde", NxTone.Danger)
+            else NxStatusChip(FlotillaRules.estadoDeAsignacion(activa.pideSalida, activa.pideDevolucion), NxTone.Brand)
         }
         // La actividad a la que va la unidad (folio, título y cliente): sin ella el técnico no sabe para qué trabajo salió.
         activa.actividad?.let { act ->
@@ -529,6 +640,14 @@ internal fun AsignacionActivaCard(
         }
         // El combustible con el que salió, como medidor (rojo con ¼ o menos): se lee de un vistazo, no hay que leer «75 %».
         activa.combustibleInicioPct?.let { MedidorCombustible(it, SangriaMosaico) }
+        PrestamosRules.instante(activa.extension?.hasta)?.let {
+            Text(
+                "Pediste más tiempo, hasta ${PrestamosRules.momento(it, ahora)}. Te avisamos cuando contesten.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.WarningText,
+                modifier = SangriaMosaico,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         if (activa.pideSalida) {
             NxPrimaryButton(
@@ -553,6 +672,12 @@ internal fun AsignacionActivaCard(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             )
         }
+        val esPrestamo = !activa.esInventario && (activa.id ?: 0L) > 0L
+        if (activa.pideSalida && esPrestamo && onSoltar != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                NxTextButton(text = "Ya no lo ocupo", onClick = onSoltar)
+            }
+        }
         // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
         val vehicleId = activa.vehiculo?.id?.takeIf { it > 0 }
         if (activa.pideDevolucion && vehicleId != null) {
@@ -563,6 +688,12 @@ internal fun AsignacionActivaCard(
                     onClick = { onGasolina(vehicleId, nombre, activa.id?.takeIf { !activa.esInventario && it > 0 }) },
                     icon = Icons.Outlined.LocalGasStation,
                 )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (esPrestamo && onMasTiempo != null) {
+                    NxTextButton(text = if (activa.extension != null) "Cambiar lo que pedí" else "Pedir más tiempo", onClick = onMasTiempo)
+                }
+                if (onReportar != null) NxTextButton(text = "Reportar problema", onClick = onReportar)
             }
         }
     }
@@ -628,37 +759,36 @@ internal fun MedidorCombustible(pct: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun SolicitudRow(solicitud: SolicitudResumenDto, onCancelar: ((SolicitudResumenDto) -> Unit)? = null) {
-    val estatus = solicitud.estatusAprobacion.orEmpty()
-    val cancelada = SolicitudVehiculoRules.estaCancelada(solicitud)
+internal fun SolicitudRow(
+    solicitud: SolicitudResumenDto,
+    onCancelar: ((SolicitudResumenDto) -> Unit)? = null,
+    onSoltar: ((SolicitudResumenDto) -> Unit)? = null,
+) {
+    val estado = PrestamosRules.estadoDeSolicitud(solicitud)
     Column {
         NxListRow(
             title = listOfNotNull(
                 solicitud.nombreVehiculo?.takeIf { it.isNotBlank() },
                 solicitud.placasVehiculo?.takeIf { it.isNotBlank() },
             ).joinToString(" · ").ifBlank { "Solicitud" },
-            subtitle = listOfNotNull(
-                solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-                solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-            ).joinToString(" → ").ifBlank { null },
-            // Una cancelada ya no entrega nada: no se le pinta «Entrega: …».
-            meta = solicitud.entregaEstatus?.takeIf { it.isNotBlank() && !cancelada }
-                ?.let { "Entrega: ${NxStatusLabels.label(it).lowercase()}" },
-            chipText = when {
-                cancelada -> SolicitudVehiculoRules.ETIQUETA_CANCELADA
-                estatus.isBlank() -> "Pendiente"
-                else -> NxStatusLabels.labelFemenino(estatus)
-            },
-            chipTone = SolicitudVehiculoRules.tono(solicitud),
+            subtitle = PrestamosRules.periodo(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, NxReloj.ahora())
+                .replaceFirstChar { it.uppercase() },
+            // Por qué se rechazó o se canceló, con sus palabras.
+            meta = solicitud.respuesta?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" },
+            chipText = estado.texto,
+            chipTone = estado.tono,
         )
         // Lo mío sin revisar se retira desde aquí, sin pasar por la computadora ni por quien la iba a autorizar.
-        if (onCancelar != null && SolicitudVehiculoRules.puedeCancelar(solicitud)) {
+        if (onCancelar != null && PrestamosRules.puedeCancelar(solicitud)) {
             NxTextButton(
                 text = SolicitudPropiaRules.ETIQUETA_CANCELAR,
                 onClick = { onCancelar(solicitud) },
                 modifier = Modifier.align(Alignment.End),
                 contentColor = NxColors.DangerText,
             )
+        }
+        if (onSoltar != null && PrestamosRules.seSuelta(solicitud)) {
+            NxTextButton(text = "Ya no lo ocupo", onClick = { onSoltar(solicitud) }, modifier = Modifier.align(Alignment.End))
         }
     }
 }
@@ -755,70 +885,4 @@ internal fun CombustibleFino(pct: Int, modifier: Modifier = Modifier) {
             if (p > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(p / 100f).clip(RoundedCornerShape(2.dp)).background(relleno))
         }
     }
-}
-
-@Composable
-private fun SolicitarDialog(
-    vehiculo: VehiculoFlotaDto,
-    state: VehiculosUiState,
-    enviando: Boolean,
-    error: String?,
-    onCerrar: () -> Unit,
-    onSolicitar: (destino: DestinoElegido, motivo: String, inicio: String, fin: String) -> Unit,
-) {
-    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
-    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var motivo by remember { mutableStateOf("") }
-    var inicio by remember { mutableStateOf("") }
-    var fin by remember { mutableStateOf("") }
-
-    val contexto = LocalContext.current
-    val opciones by produceState<OpcionesDestino?>(initialValue = null) {
-        value = ViaticosRepository(contexto.applicationContext).opcionesDestino()
-    }
-    val elegido = DestinoGastoRules.elegido(
-        destino,
-        proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO },
-        clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO },
-        foraneo = false,
-    )
-    val listo = elegido != null && motivo.isNotBlank() && inicio.isNotBlank() && fin.isNotBlank()
-
-    AlertDialog(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        title = { Text("Solicitar ${vehiculo.etiqueta()}") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SeccionDestinoGasto(
-                    destino = destino,
-                    onDestino = { destino = it },
-                    eleccion = eleccion,
-                    onEleccion = { eleccion = it },
-                    foraneo = false,
-                    onForaneo = {},
-                    opciones = opciones,
-                    error = null,
-                    habilitado = !enviando,
-                    conForaneo = false,
-                )
-                NxFormTextField(
-                    value = motivo,
-                    onValueChange = { motivo = it.take(300) },
-                    label = "Motivo",
-                )
-                DateTimePickerField(label = "Desde", value = inicio, onValueChange = { inicio = it })
-                DateTimePickerField(label = "Hasta", value = fin, onValueChange = { fin = it })
-                error?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
-            }
-        },
-        confirmButton = {
-            MoreBoton(
-                onClick = { onSolicitar(elegido ?: return@MoreBoton, motivo, inicio, fin) },
-                enabled = listo && !enviando,
-            ) { Text(if (enviando) "Enviando…" else "Solicitar") }
-        },
-        dismissButton = {
-            TextButton(onClick = onCerrar, enabled = !enviando) { Text("Cancelar") }
-        },
-    )
 }

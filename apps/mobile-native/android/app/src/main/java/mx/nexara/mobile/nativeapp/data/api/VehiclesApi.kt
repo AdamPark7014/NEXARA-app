@@ -60,6 +60,8 @@ data class AsignacionActivaDto(
     val combustibleInicioPct: Int? = null,
     val requiereSalida: Boolean? = null,
     val requiereDevolucion: Boolean? = null,
+    /** Ya pidió más tiempo y espera respuesta. */
+    val extension: ExtensionPedidaDto? = null,
 ) {
     val esInventario: Boolean get() = origen?.trim()?.lowercase() == "inventario"
     val pideSalida: Boolean get() = requiereSalida == true
@@ -74,6 +76,26 @@ data class SolicitudResumenDto(
     val entregaEstatus: String? = null,
     val fechaInicioSolicitada: String? = null,
     val fechaFinSolicitada: String? = null,
+    /** De quién espera firma mientras siga pendiente. */
+    val espera: String? = null,
+    /** Lo que escribió quien la rechazó o la canceló. */
+    val respuesta: String? = null,
+    /** Lo dice la API (24-12-2026); una más vieja no lo manda. */
+    val puedeCancelar: Boolean? = null,
+)
+
+/** El regreso nuevo que pidió quien trae la unidad. [motivo] solo le llega a quien gestiona. */
+data class ExtensionPedidaDto(val hasta: String? = null, val motivo: String? = null)
+
+/** Una unidad para pedir con fecha: si anda afuera y hasta cuándo, sin decir con quién. */
+data class VehiculoPedibleDto(
+    val id: Long = 0L,
+    val nombre: String? = null,
+    val placas: String? = null,
+    val disponible: Boolean? = null,
+    val enRevision: Boolean? = null,
+    val ocupadoHasta: String? = null,
+    val apartadoDesde: String? = null,
 )
 
 data class VehiculoFlotaDto(
@@ -97,7 +119,63 @@ data class MisVehiculosDto(
     val activa: AsignacionActivaDto? = null,
     val solicitudes: List<SolicitudResumenDto>? = null,
     val disponibles: List<VehiculoFlotaDto>? = null,
+    /** Todas las activas, para pedir con fecha; una API vieja no la manda. */
+    val flotilla: List<VehiculoPedibleDto>? = null,
 )
+
+data class PersonaVehiculoDto(val id: Long = 0L, val nombre: String? = null, val telefono: String? = null)
+
+data class RevisionDeUnidadDto(val motivo: String? = null, val incidenciaId: Long? = null)
+
+/** Una fila de `GET vehicles/estatus`. [estado]: `DISPONIBLE` · `PRESTADO` · `APARTADO` · `INACTIVO`. */
+data class FilaVehiculoDto(
+    val id: Long = 0L,
+    val nombre: String? = null,
+    val placas: String? = null,
+    val modelo: String? = null,
+    val estado: String? = null,
+    val conQuien: PersonaVehiculoDto? = null,
+    val destinoNombre: String? = null,
+    /** `null` en una salida directa de inventario: esa se recibe contra la unidad. */
+    val prestamoId: Long? = null,
+    val desde: String? = null,
+    val hasta: String? = null,
+    val atrasado: Boolean? = null,
+    val revision: RevisionDeUnidadDto? = null,
+    val extension: ExtensionPedidaDto? = null,
+    val kmActual: Double? = null,
+)
+
+data class AccesoVehiculosDto(val gestiona: Boolean? = null, val inventario: Boolean? = null)
+
+/** `GET vehicles/estatus`: dónde está cada unidad, con quién y hasta cuándo. */
+data class EstatusVehiculosDto(
+    val vehiculos: List<FilaVehiculoDto>? = null,
+    val acceso: AccesoVehiculosDto? = null,
+)
+
+/** `POST vehicles/prestamos/asignar`: prestar sin que lo pidan. */
+data class PrestarVehiculoBody(
+    val vehicleId: Long,
+    val usuarioId: Long,
+    val destino: String,
+    val proyectoId: Long? = null,
+    val servicioClienteId: Long? = null,
+    val hasta: String,
+    val motivo: String? = null,
+)
+
+data class PedirExtensionBody(val hasta: String, val motivo: String? = null)
+
+/** `POST vehicles/prestamos/:id/extension`: sin [accion] mueve el regreso; `rechazar` contesta que no a lo pedido. */
+data class ResolverExtensionBody(
+    val accion: String? = null,
+    val hasta: String? = null,
+    val nota: String? = null,
+    val aunqueChoque: Boolean? = null,
+)
+
+data class NotaBody(val nota: String? = null)
 
 /** `POST vehicles` — solicitar un vehículo para un proyecto, un servicio u operativo (reestructura 14-12). */
 data class SolicitarVehiculoBody(
@@ -105,7 +183,9 @@ data class SolicitarVehiculoBody(
     val proyectoId: Long? = null,
     val servicioClienteId: Long? = null,
     val vehicleId: Long,
-    val motivoUso: String,
+    /** Opcional: con ella el kilometraje se carga solo a ese trabajo. */
+    val actividadId: Long? = null,
+    val motivoUso: String? = null,
     val fechaInicioSolicitada: String,
     val fechaFinSolicitada: String,
 )
@@ -373,6 +453,34 @@ interface VehiclesApi {
      */
     @POST("vehicles/{id}/cancelar")
     suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody
+
+    @GET("vehicles/estatus")
+    suspend fun estatus(): EstatusVehiculosDto
+
+    @POST("vehicles/prestamos/asignar")
+    suspend fun prestar(@Body body: PrestarVehiculoBody): ResponseBody
+
+    /** Quien trae la unidad pide regresarla más tarde. */
+    @POST("vehicles/prestamos/{id}/pedir-extension")
+    suspend fun pedirExtension(@Path("id") id: Long, @Body body: PedirExtensionBody): ResponseBody
+
+    /** Quien gestiona mueve el regreso o dice que no. 409: alguien más ya la tiene apartada en ese tiempo. */
+    @POST("vehicles/prestamos/{id}/extension")
+    suspend fun resolverExtension(@Path("id") id: Long, @Body body: ResolverExtensionBody): ResponseBody
+
+    /** Suelta un préstamo aprobado que nadie ha recogido. */
+    @POST("vehicles/prestamos/{id}/liberar")
+    suspend fun liberar(@Path("id") id: Long, @Body body: NotaBody): ResponseBody
+
+    /** Golpe, falla o multa, con hasta seis fotos. `{id}` es la unidad. */
+    @Multipart
+    @POST("vehicles/unidades/{id}/reportar")
+    suspend fun reportar(
+        @Path("id") id: Long,
+        @Part("tipo") tipo: RequestBody,
+        @Part("descripcion") descripcion: RequestBody,
+        @Part fotos: List<MultipartBody.Part>,
+    ): ResponseBody
 
     /** `vehicles.inventory`. */
     @POST("vehicles/inventory")

@@ -1,0 +1,132 @@
+package mx.nexara.mobile.nativeapp.ui.console.vehiculos
+
+import java.time.Instant
+import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
+import mx.nexara.mobile.nativeapp.data.api.ExtensionPedidaDto
+import mx.nexara.mobile.nativeapp.data.api.FilaVehiculoDto
+import mx.nexara.mobile.nativeapp.data.api.PersonaVehiculoDto
+import mx.nexara.mobile.nativeapp.data.api.RevisionDeUnidadDto
+import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
+import mx.nexara.mobile.nativeapp.data.api.VehiculoPedibleDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Los mismos casos que `PrestamosReglasTests.swift`. Jueves 24-dic-2026, 10:10 en México. */
+class PrestamosRulesTest {
+    private val ahora = Instant.parse("2026-12-24T16:10:00Z")
+
+    private fun s(estatus: String?, entrega: String? = "Pendiente", id: Long? = 5, espera: String? = null, puede: Boolean? = null) =
+        SolicitudResumenDto(id = id, estatusAprobacion = estatus, entregaEstatus = entrega, espera = espera, puedeCancelar = puede)
+
+    @Test
+    fun `cada solicitud dice en que va y de quien espera firma`() {
+        assertEquals("Espera a Lizeth", PrestamosRules.estadoDeSolicitud(s("Pendiente", espera = "Lizeth")).texto)
+        assertEquals("Por aprobar", PrestamosRules.estadoDeSolicitud(s("Pendiente")).texto)
+        assertEquals(PrestamosRules.Estado("Aprobada", NxTone.Success, true), PrestamosRules.estadoDeSolicitud(s("Aprobado")))
+        assertEquals("Lo traes", PrestamosRules.estadoDeSolicitud(s("Aprobado", "En uso")).texto)
+        assertFalse(PrestamosRules.estadoDeSolicitud(s("Aprobado", "Devuelto")).viva)
+        assertFalse(PrestamosRules.estadoDeSolicitud(s("Rechazado")).viva)
+        assertFalse(PrestamosRules.estadoDeSolicitud(s("Cancelado")).viva)
+    }
+
+    @Test
+    fun `se cancela lo pendiente y se suelta lo aprobado que no ha salido`() {
+        assertTrue(PrestamosRules.puedeCancelar(s("Pendiente")))
+        assertFalse(PrestamosRules.puedeCancelar(s("Pendiente", puede = false)))
+        assertFalse(PrestamosRules.puedeCancelar(s("Aprobado")))
+        assertTrue(PrestamosRules.seSuelta(s("Aprobado")))
+        assertFalse(PrestamosRules.seSuelta(s("Aprobado", "En uso")))
+        assertFalse(PrestamosRules.seSuelta(s("Aprobado", id = null)))
+    }
+
+    @Test
+    fun `lo que ya esta en la tarjeta no se repite en la lista`() {
+        val filas = listOf(s("Aprobado", id = 1), s("Pendiente", id = 2), s("Rechazado", id = 3))
+        assertEquals(listOf(2L), PrestamosRules.pendientes(filas, AsignacionActivaDto(id = 1, origen = "solicitud")).map { it.id })
+        // Con una unidad del inventario el id es de otra cosa: no esconde la solicitud que se llame igual.
+        assertEquals(listOf(1L, 2L), PrestamosRules.pendientes(filas, AsignacionActivaDto(id = 1, origen = "inventario")).map { it.id })
+        assertEquals(listOf(3L), PrestamosRules.anteriores(filas).map { it.id })
+    }
+
+    @Test
+    fun `las fechas se dicen como se hablan`() {
+        assertEquals("hoy, 18:00", PrestamosRules.momento(Instant.parse("2026-12-25T00:00:00Z"), ahora))
+        assertEquals("mañana, de 07:00 a 18:00", PrestamosRules.periodo("2026-12-25T13:00:00Z", "2026-12-26T00:00:00Z", ahora))
+        assertEquals("de hoy, 11:00 a lun 28 dic, 18:00", PrestamosRules.periodo("2026-12-24T17:00:00.000Z", "2026-12-29T00:00:00.000Z", ahora))
+        assertEquals("sin fecha", PrestamosRules.periodo(null, "", ahora))
+    }
+
+    @Test
+    fun `las sugerencias nunca caen en el pasado`() {
+        assertEquals("2026-12-24T10:30", PrestamosRules.salidaSugerida(ahora))
+        assertEquals("2026-12-24T11:00", PrestamosRules.salidaSugerida(Instant.parse("2026-12-24T16:30:00Z")))
+        assertEquals("2026-12-24T18:00", PrestamosRules.regresoSugerido(ahora))
+        assertEquals("2026-12-25T18:00", PrestamosRules.regresoSugerido(Instant.parse("2026-12-24T23:30:00Z")))
+        assertEquals("2026-12-24T16:30:00Z", PrestamosRules.aIso("2026-12-24T10:30"))
+        assertNull(PrestamosRules.aIso(""))
+    }
+
+    @Test
+    fun `los atajos parten del regreso acordado o de ahora si ya se paso`() {
+        assertEquals("2026-12-24T21:00", PrestamosRules.atajos("2026-12-25T00:00:00Z", ahora).first().second)
+        assertEquals("2026-12-24T13:10", PrestamosRules.atajos("2026-12-24T12:00:00Z", ahora).first().second)
+    }
+
+    @Test
+    fun `mover el regreso pide una hora futura y posterior a la de hoy`() {
+        val hasta = "2026-12-25T00:00:00Z"
+        assertEquals("Esa hora ya pasó.", PrestamosRules.fallaDeExtension("2026-12-24T09:00", hasta, ahora))
+        assertEquals("Tiene que ser después del regreso de hoy.", PrestamosRules.fallaDeExtension("2026-12-24T17:00", hasta, ahora))
+        assertNull(PrestamosRules.fallaDeExtension("2026-12-24T20:00", hasta, ahora))
+        assertEquals("Elige el nuevo regreso.", PrestamosRules.fallaDeExtension("", hasta, ahora))
+    }
+
+    @Test
+    fun `pedir avisa si la unidad no habra vuelto`() {
+        val v = VehiculoPedibleDto(id = 1, nombre = "Frontier", placas = "TXA", disponible = false, ocupadoHasta = "2026-12-25T00:00:00Z")
+        assertEquals("Frontier · TXA · afuera hasta hoy, 18:00", PrestamosRules.opcion(v, ahora))
+        assertEquals("Frontier anda afuera hasta hoy, 18:00. Mueve tu salida o elige otro.", PrestamosRules.avisoDeUnidad(v, "2026-12-24T12:00", ahora))
+        assertNull(PrestamosRules.avisoDeUnidad(v, "2026-12-25T08:00", ahora))
+        assertEquals("El regreso tiene que ser después de la salida.", PrestamosRules.fallaDePeriodo("2026-12-24T12:00", "2026-12-24T12:00", ahora))
+        assertNull(PrestamosRules.fallaDePeriodo("2026-12-24T12:00", "2026-12-24T18:00", ahora))
+    }
+
+    @Test
+    fun `quien gestiona ve primero lo que pide atencion`() {
+        val filas = listOf(
+            FilaVehiculoDto(id = 1, nombre = "A", estado = "DISPONIBLE", revision = RevisionDeUnidadDto("Frenos")),
+            FilaVehiculoDto(id = 2, nombre = "B", estado = "PRESTADO"),
+            FilaVehiculoDto(id = 3, nombre = "C", estado = "PRESTADO", extension = ExtensionPedidaDto("2026-12-26T00:00:00Z")),
+            FilaVehiculoDto(id = 4, nombre = "D", estado = "PRESTADO", atrasado = true),
+            FilaVehiculoDto(id = 5, nombre = "E", estado = "DISPONIBLE"),
+            FilaVehiculoDto(id = 6, nombre = "F", estado = "APARTADO"),
+            FilaVehiculoDto(id = 7, nombre = "G", estado = "INACTIVO"),
+        )
+        assertEquals(listOf(4L, 3L, 2L, 6L), PrestamosRules.prestados(filas).map { it.id })
+        assertEquals(listOf(5L, 1L), PrestamosRules.prestables(filas).map { it.id })
+        assertEquals("Pide más tiempo", PrestamosRules.estadoDeFila(filas[2]).first)
+    }
+
+    @Test
+    fun `el resumen dice quien la trae y cuando vuelve`() {
+        val v = FilaVehiculoDto(id = 2, estado = "PRESTADO", conQuien = PersonaVehiculoDto(9, "Oscar"), hasta = "2026-12-24T14:00:00Z", atrasado = true)
+        assertEquals("Oscar · debía regresar hoy, 08:00", PrestamosRules.resumenDeFila(v, ahora))
+        assertEquals("Oscar · sin fecha de regreso", PrestamosRules.resumenDeFila(v.copy(hasta = null, atrasado = false), ahora))
+        assertEquals("Vehículo 2", PrestamosRules.yaTrae(listOf(v), 8, 9))
+        assertNull(PrestamosRules.yaTrae(listOf(v), 2, 9))
+    }
+
+    @Test
+    fun `recibir una salida directa va contra la unidad`() {
+        val directa = FilaVehiculoDto(id = 2, nombre = "B", estado = "PRESTADO")
+        assertEquals(FlujoChecklist(2, "B", devolucion = true, inventario = true), PrestamosRules.flujoDeQuienGestiona(directa, true))
+        val prestamo = directa.copy(prestamoId = 40)
+        assertEquals(FlujoChecklist(40, "B", devolucion = true, inventario = false), PrestamosRules.flujoDeQuienGestiona(prestamo, true))
+        assertNull(PrestamosRules.flujoDeQuienGestiona(prestamo, false))
+        assertEquals(40L, PrestamosRules.flujoDeQuienGestiona(prestamo.copy(estado = "APARTADO"), false)?.id)
+    }
+}
