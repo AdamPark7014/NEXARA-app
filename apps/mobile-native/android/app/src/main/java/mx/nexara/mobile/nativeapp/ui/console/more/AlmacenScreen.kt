@@ -170,6 +170,15 @@ fun AlmacenScreen(
         porRecibirVm.cargar()
         ordenesVm.cargar()
     }
+    // «Pedir material» desde Inicio abre la hoja en cuanto el servidor confirma que puede pedir.
+    LaunchedEffect(compras.puedePedir) {
+        if (compras.puedePedir && PedirCompraRules.pedirAlAbrir) {
+            PedirCompraRules.pedirAlAbrir = false
+            comprasVm.limpiarError()
+            porPedir = PedirCompraRules.Formulario()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PedirCompraRules.pedirAlAbrir = false } }
     // Al abrir, y cada vez que sale un pedido: lo pedido pasa a «Ya pedido».
     LaunchedEffect(compras.mandados) { conteoVm.cargar() }
 

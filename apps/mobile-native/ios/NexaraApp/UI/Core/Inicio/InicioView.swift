@@ -350,6 +350,8 @@ struct InicioView: View {
 
     /// Un acceso rápido abre su módulo: por la cubierta del shell si la dio, o en la pila de Inicio.
     private func abrirAcceso(_ acceso: InicioTecnicoV2Rules.Acceso) {
+        PedirCompraReglas.pedirAlAbrir = acceso == .pedirMaterial
+        HerramientasReglas.pedirAlAbrir = acceso == .pedirHerramienta
         if let onOpenExtra {
             onOpenExtra(acceso.modulo)
         } else {

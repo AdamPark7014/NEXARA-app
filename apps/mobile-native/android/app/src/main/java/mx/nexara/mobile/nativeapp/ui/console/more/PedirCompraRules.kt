@@ -12,6 +12,9 @@ import mx.nexara.mobile.nativeapp.data.api.PedirCompraRequest
  * `lib/pedidos-compra-api.ts` en la web. Quién puede pedir lo dice el servidor (`puedePedir`).
  */
 object PedirCompraRules {
+    /** «Pedir material» desde Inicio: Almacén abre con la hoja puesta. Se apaga al usarse o al salir de Almacén. */
+    var pedirAlAbrir: Boolean = false
+
     data class Renglon(val clave: Int, val material: String = "", val cantidad: String = "1")
 
     data class Formulario(

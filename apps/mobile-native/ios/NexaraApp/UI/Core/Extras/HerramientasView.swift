@@ -128,6 +128,15 @@ struct HerramientasView: View {
             contenidoDeHoja(cual)
         }
         .task { await vm.arrancar() }
+        .task {
+            // «Pedir herramienta» desde Inicio. Dirección administra, no pide: el servidor se lo rechaza.
+            guard HerramientasReglas.pedirAlAbrir else { return }
+            HerramientasReglas.pedirAlAbrir = false
+            guard vm.perfil != .direccion else { return }
+            // Deja terminar la entrada del módulo antes de subir la hoja.
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            hoja = .pedir
+        }
         .alert(
             "¿Borrar para siempre?",
             isPresented: Binding(get: { piezaPorBorrar != nil }, set: { if !$0 { piezaPorBorrar = nil } }),

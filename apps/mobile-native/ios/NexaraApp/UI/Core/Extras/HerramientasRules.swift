@@ -12,6 +12,9 @@ import Foundation
 /// `ToolInventoryStatus` de `schema.prisma`), traducido a lo que una persona de
 /// campo diría: `IN_USE` no es «en uso», es «la traes tú».
 enum HerramientasReglas {
+    /// «Pedir herramienta» desde Inicio: el módulo abre con la hoja puesta. Se apaga al usarse.
+    static var pedirAlAbrir = false
+
 
     /// La zona en la que trabaja la gente; con ella se decide qué día es «hoy».
     static let zona: TimeZone = TimeZone(identifier: "America/Mexico_City") ?? .current

@@ -231,12 +231,16 @@ object InicioV2Rules {
 
     const val MAX_ACCESOS = 4
 
-    /** Los accesos que el rol puede abrir (su módulo está en «Módulos»). */
-    fun accesosDisponibles(extras: List<CoreExtraModule>): List<Acceso> = Acceso.entries.filter { it.modulo in extras }
+    /**
+     * Los accesos que el rol puede abrir (su módulo está en «Módulos»). «Pedir material» además pide que el servidor lo deje pedir
+     * ([puedePedirMaterial]): ver Almacén no es poder pedir compras.
+     */
+    fun accesosDisponibles(extras: List<CoreExtraModule>, puedePedirMaterial: Boolean = true): List<Acceso> =
+        Acceso.entries.filter { it.modulo in extras && (it != Acceso.PEDIR_MATERIAL || puedePedirMaterial) }
 
     /** Los elegidos (o los de omisión: los cuatro primeros) que siguen disponibles. */
-    fun accesosEfectivos(guardados: List<String>?, extras: List<CoreExtraModule>): List<Acceso> {
-        val disp = accesosDisponibles(extras)
+    fun accesosEfectivos(guardados: List<String>?, extras: List<CoreExtraModule>, puedePedirMaterial: Boolean = true): List<Acceso> {
+        val disp = accesosDisponibles(extras, puedePedirMaterial)
         val base = guardados?.mapNotNull { c -> disp.firstOrNull { it.clave == c } } ?: disp
         return base.distinct().take(MAX_ACCESOS)
     }

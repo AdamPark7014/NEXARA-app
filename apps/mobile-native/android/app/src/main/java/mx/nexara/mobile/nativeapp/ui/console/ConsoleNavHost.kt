@@ -925,6 +925,8 @@ fun ConsoleNavHost(
                 },
                 extras = extras,
                 onAbrirAcceso = { acceso ->
+                    mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_MATERIAL
+                    mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules.pedirAlAbrir = acceso == InicioV2Rules.Acceso.PEDIR_HERRAMIENTA
                     val ruta = if (acceso == InicioV2Rules.Acceso.REGISTRAR_VIATICO) {
                         ConsoleRoutes.NuevoViatico
                     } else {

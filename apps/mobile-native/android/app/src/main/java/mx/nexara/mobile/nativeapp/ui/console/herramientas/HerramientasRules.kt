@@ -28,6 +28,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
  * campo diría: `IN_USE` no es «en uso», es «la traes tú».
  */
 object HerramientasRules {
+    /** «Pedir herramienta» desde Inicio: el módulo abre con la hoja puesta. Se apaga al usarse. */
+    var pedirAlAbrir: Boolean = false
+
 
     /** La zona en la que trabaja la gente; con ella se decide qué día es «hoy». */
     val ZONA: ZoneId = ZoneId.of("America/Mexico_City")

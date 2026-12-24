@@ -199,6 +199,11 @@ fun InicioScreen(
     var pausandoId by remember { mutableStateOf<Long?>(null) }
     val hoy = remember { NxReloj.hoy() }
     val problemaAvisos = rememberProblemaDeAvisos()
+    // Ver Almacén no es poder pedir compras: «Pedir material» sale cuando el servidor dice que sí.
+    val comprasVm: mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraViewModel? =
+        if (mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.ALMACEN in extras) viewModel() else null
+    val puedePedirMaterial = comprasVm?.estado?.collectAsState()?.value?.puedePedir == true
+    LaunchedEffect(comprasVm) { comprasVm?.cargar() }
     val decidirVm: TeTocaDecidirViewModel = viewModel()
     val decidir by decidirVm.state.collectAsState()
 
@@ -473,7 +478,7 @@ fun InicioScreen(
                             }
                         }
                     }
-                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso, puedePedirMaterial = puedePedirMaterial) }
                 }
                 // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
                 if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {

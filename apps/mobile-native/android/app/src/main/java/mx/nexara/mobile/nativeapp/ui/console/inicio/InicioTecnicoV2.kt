@@ -543,6 +543,7 @@ fun AccesosRapidos(
     extras: List<CoreExtraModule>,
     onAbrir: (InicioV2Rules.Acceso) -> Unit,
     modifier: Modifier = Modifier,
+    puedePedirMaterial: Boolean = true,
 ) {
     val context = LocalContext.current
     val store = remember(context) { AccesosRapidosStore(context) }
@@ -550,8 +551,8 @@ fun AccesosRapidos(
     var editando by remember { mutableStateOf(false) }
     val oscuro = NxTheme.colors.isDark
     val haptics = rememberNxHaptics()
-    val accesos = remember(guardados, extras) { InicioV2Rules.accesosEfectivos(guardados, extras) }
-    val disponibles = remember(extras) { InicioV2Rules.accesosDisponibles(extras) }
+    val accesos = remember(guardados, extras, puedePedirMaterial) { InicioV2Rules.accesosEfectivos(guardados, extras, puedePedirMaterial) }
+    val disponibles = remember(extras, puedePedirMaterial) { InicioV2Rules.accesosDisponibles(extras, puedePedirMaterial) }
     if (disponibles.isEmpty()) return
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
