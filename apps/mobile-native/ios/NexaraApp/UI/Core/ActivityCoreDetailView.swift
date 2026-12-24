@@ -681,6 +681,8 @@ struct ActivityCoreDetailView: View {
                     } else {
                         NxAgrupada { ActivityFactsStrip(celdas: facts) }
                     }
+                    // «Pedirle apoyo solo en esta»: la cotización que se trabaja en esta actividad.
+                    CotizacionAbiertaSeccion(activityId: activityId, recarga: recarga, onAviso: { snack = $0 })
                     // «Iniciar actividad» vive en el dock y se explica solo (capataz 13-12: la nota era relleno).
                     // El checklist va antes del trabajo: sin palomearlo, `iniciar` da 400.
                     ActivityToolChecklistView(activityId: activityId, refreshToken: recarga)

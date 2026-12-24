@@ -40,12 +40,15 @@ enum OrdenCompraReglas {
     }
 
     /// «1,250.50» y «$1,250» son miles; «12,5» es doce y medio.
-    static func numeroDe(_ texto: String) -> Double? {
+    static func numeroDe(_ texto: String) -> Double? { montoDe(texto).flatMap { $0 > 0 ? $0 : nil } }
+
+    /// Igual, y acepta el cero.
+    static func montoDe(_ texto: String) -> Double? {
         var t = limpio(texto)
         if t.hasPrefix("$") { t = limpio(String(t.dropFirst())) }
         let conMiles = cumple(t, "[0-9]{1,3}(,[0-9]{3})+(\\.[0-9]*)?")
         t = t.replacingOccurrences(of: ",", with: conMiles ? "" : ".")
-        guard let valor = Double(t), valor.isFinite, valor > 0 else { return nil }
+        guard let valor = Double(t), valor.isFinite, valor >= 0 else { return nil }
         return valor
     }
 

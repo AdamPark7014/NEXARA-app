@@ -529,6 +529,12 @@ fun ActivityDetailScreen(
                                             ?.let { l -> "${l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }}/${l.size}" },
                                     )
                                     ActivityFactsStrip(detail = detail, sesion = sesion)
+                                    // «Pedirle apoyo solo en esta»: la cotización que se trabaja en esta actividad.
+                                    CotizacionAbiertaSection(
+                                        activityId = detail.id,
+                                        refreshKey = recarga,
+                                        onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
+                                    )
                                     // Trayecto (29-10): ida al sitio y regreso a la oficina, medidos aparte del reloj.
                                     if (captura && !despachador) {
                                         TrayectoCard(

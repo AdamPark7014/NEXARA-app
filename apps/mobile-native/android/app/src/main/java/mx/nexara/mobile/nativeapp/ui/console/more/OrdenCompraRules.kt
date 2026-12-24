@@ -33,10 +33,13 @@ object OrdenCompraRules {
     private val RFC = Regex("""[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}""")
 
     /** «1,250.50» y «$1,250» son miles; «12,5» es doce y medio. */
-    fun numeroDe(texto: String): Double? {
+    fun numeroDe(texto: String): Double? = montoDe(texto)?.takeIf { it > 0 }
+
+    /** Igual, y acepta el cero. */
+    fun montoDe(texto: String): Double? {
         val limpio = texto.trim().removePrefix("$").trim()
         val normal = if (CON_MILES.matches(limpio)) limpio.replace(",", "") else limpio.replace(',', '.')
-        return normal.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+        return normal.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
     }
 
     /** Lo que falta para crearla; `null` si ya está. Un renglón a medias se señala: en la web se perdía sin avisar. */
