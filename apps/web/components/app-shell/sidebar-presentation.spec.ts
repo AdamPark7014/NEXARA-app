@@ -114,7 +114,7 @@ describe("el menú de cada persona", () => {
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
       "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
       Recursos: ["Reuniones"],
-      Dinero: ["Viáticos y gastos"],
+      Dinero: ["Viáticos y gastos", "Facturar"],
       Personas: ["Organigrama"],
     });
   });

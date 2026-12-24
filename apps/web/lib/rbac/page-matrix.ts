@@ -411,7 +411,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/finance/viatics',
     '/erp/finance/expenses',
     // Facturación es su función #1 en el organigrama (`docs/AREAS-VS-SISTEMA.md`
-    // §2). El path desnudo dejaba abrir el listado pero ninguna factura.
+    // §2; Adam, 24-12-2026). El path desnudo dejaba abrir el listado pero ninguna factura.
+    '/erp/invoicing/**',
     // "Compras con Mayorista" y almacén, también función propia del área.
     '/erp/procurement/**',
     '/erp/warehouse/**',

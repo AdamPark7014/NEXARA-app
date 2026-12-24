@@ -983,6 +983,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/calendar', scope: 'read' },
     { path: '/erp/chat', scope: 'write' },
     { path: '/erp/documents/**', scope: 'write' },
+    // Facturar es parte del puesto (Adam, 24-12-2026).
+    { path: '/erp/invoicing/**', scope: 'write' },
     { path: '/erp/finance/viatics/**', scope: 'write' },
     { path: '/erp/finance/expenses/**', scope: 'write' },
     // Nómina: la web solo la muestra a finanzas@ (section-views); el controlador afina alcance.
@@ -1707,7 +1709,7 @@ export const MESA_CONTABLE_POR_CORREO_URL_RULES: UrlRule[] = [
   { path: '/erp/banking', scope: 'write' },
   { path: '/erp/banking/**', scope: 'write' },
   { path: '/api/accounting/**', scope: 'write' },
-  // Facturas: «que lo tenga la contadora y ya» (Adam, 13-12-2026; 10.7).
+  // Facturas (desde el 24-12-2026 también las abre el rol administrativo).
   { path: '/erp/invoicing', scope: 'write' },
   { path: '/erp/invoicing/**', scope: 'write' },
 ];

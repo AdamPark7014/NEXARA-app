@@ -14,6 +14,12 @@
   - Web, Android: sin código propio (el catálogo, la pregunta y el mensaje llegan del servidor; la pregunta usa claves que ya conocen). iOS: igual, y se cambió su copia de demostración. API: hecho.
   - Actividades viejas mal ligadas: nada aplicado; espera el sí escrito de Adam a la lista de 32.
 
+- **24-12 00:44 México / 24-12 06:44 UTC (claude-code, nube, hilo «Profesionalizar contabilidad de Core»). Todo el rol administrativo factura (Adam, 24-12). En main, SIN DESPLEGAR. Sin migración.**
+  - Reemplaza la regla del 13-12 (solo la contadora). El rol `administrativo` ve «Facturar» en el menú, crea, edita, timbra y registra cobros; no borra. `dir_admin` también (hoy no lo tiene nadie conocido). `coord_admin` y `rh` siguen sin facturar: lo confirmó Adam.
+  - Facturar no abre el dinero de la empresa: `invoices/insights` y `financial-dashboard` piden `accounting.view` (antes le bastaba `contabilidad.view`, que administrativo ya tenía); la descarga masiva del SAT pide facturación y contabilidad. El riel de Finanzas solo enseña lo que la persona puede abrir.
+  - Pendiente para timbrar de verdad: `docs/CFDI-GO-LIVE.md` (anualidad de la API de Facturama y series A y P en producción). No se timbró nada.
+  - Pruebas: completas en la laptop (API 12,771 en verde; web 4,612 en verde y una del menú, ya corregida) y las de permisos, contabilidad y menú otra vez al subir. NO visto en navegador.
+  - Plataformas: API y web hecho; Android e iOS PENDIENTE: no tienen pantalla de facturas (nunca la han tenido); se propone después de la publicación.
 - **23-12 23:56 México / 24-12 05:56 UTC (claude-code, nube, hilo «Igualar la app con la web»). Técnicos y Recursos Humanos ya no ven «Documentos», que el servidor les negaba al tocarlo. En main, SIN DESPLEGAR. Sin migración.**
   - Causa: `navigation-module-map.ts` ofrecía «Documentos» a quien solo tenía permiso de `/erp/documents` (otra cosa). Se quitó esa regla y una prueba revisa, rol por rol, que siete módulos del menú se puedan leer.
   - Android y iOS compilan en GitHub con lo de cotizaciones (corrida 51519830860, commit 96a34ba).

@@ -1873,7 +1873,9 @@ export function getErpFinanceSectionConfig(
   }
   // Mesa contable concedida por persona (Contadora General): como contabilidad, salvo Nómina.
   const mesaPorCorreo = module !== 'employee-payments' && canUsarMesaContable(user?.email);
-  if (!FINANCE_ROLES.has(v2) && !mesaPorCorreo) {
+  // Administrativo factura (Adam, 24-12-2026): crea, edita y timbra; no borra. Lo demás de Finanzas sigue cerrado.
+  const facturaPorPuesto = module === 'invoicing' && v2 === ROLES.ADMINISTRATIVO;
+  if (!FINANCE_ROLES.has(v2) && !mesaPorCorreo && !facturaPorPuesto) {
     return {
       viewMode: 'execute',
       defaultScope: 'self',
@@ -1886,7 +1888,7 @@ export function getErpFinanceSectionConfig(
       subtitle: copy.subtitle,
     };
   }
-  if (v2 === ROLES.CONTABILIDAD || mesaPorCorreo) {
+  if (v2 === ROLES.CONTABILIDAD || mesaPorCorreo || facturaPorPuesto) {
     return {
       viewMode: 'manage',
       defaultScope: 'team',

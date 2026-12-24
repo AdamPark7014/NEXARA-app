@@ -578,20 +578,22 @@ export class AuthService {
 
     // ── Contabilidad / Finanzas ─────────────────────────────────────
     const V2_ACCOUNTING_ROLES = new Set(['ceo', 'dir_admin', 'coord_admin', 'contabilidad']);
-    const FACTURAN_POR_ROL = new Set(['ceo', 'contabilidad']);
     if (V2_ACCOUNTING_ROLES.has(roleKey)) {
       set.add(PERMISSIONS.CONTABILIDAD_VIEW);
       set.add(PERMISSIONS.CONTABILIDAD_MANAGE);
       set.add(PERMISSIONS.ACCOUNTING_VIEW);
       set.add(PERMISSIONS.ACCOUNTING_MANAGE);
-      // Facturas: «que lo tenga la contadora y ya» (Adam, 13-12-2026; punto 10.7). La contadora las recibe por
-      // la Mesa contable (por correo); dirección por su rol. Administración (coord_admin, dir_admin) ya no.
-      if (FACTURAN_POR_ROL.has(roleKey)) {
-        set.add(PERMISSIONS.INVOICING_VIEW);
-        set.add(PERMISSIONS.INVOICING_MANAGE);
-      }
       set.add(PERMISSIONS.BANKING_VIEW);
       set.add(PERMISSIONS.BANKING_MANAGE);
+    }
+
+    // Facturas: «Mónica y todos administrativos deben poder facturar» (Adam, 24-12-2026; reemplaza la regla del
+    // 13-12, solo la contadora). Va aparte de Contabilidad: administrativo factura, pero no ve pólizas ni bancos.
+    // coord_admin y rh (externas) no facturan: lo confirmó Adam el 24-12-2026.
+    const FACTURAN_POR_ROL = new Set(['ceo', 'dir_admin', 'contabilidad', 'administrativo']);
+    if (FACTURAN_POR_ROL.has(roleKey)) {
+      set.add(PERMISSIONS.INVOICING_VIEW);
+      set.add(PERMISSIONS.INVOICING_MANAGE);
     }
 
     // ── Compras, almacen y documentos corporativos ─────────────────

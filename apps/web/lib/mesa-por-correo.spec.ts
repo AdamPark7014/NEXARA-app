@@ -74,6 +74,8 @@ describe("Mesa contable por persona", () => {
     expect(menu).not.toContain("erp-contabilidad");
     expect(menu).not.toContain("banking");
     expect(antes).not.toContain("employee-payments");
+    // Facturar lo tiene todo el rol administrativo desde el 24-12-2026.
+    expect(antes).toContain("invoicing");
     // La Mesa sigue abriendo por su liga.
     expect(canUserAccessPath(contadora, "/erp/contabilidad")).toBe(true);
   });
@@ -94,5 +96,16 @@ describe("Mesa contable por persona", () => {
       canCreate: false,
     });
     expect(getErpFinanceSectionConfig(otraPersona, "banking")).toMatchObject({ viewMode: "execute", canCreate: false });
+  });
+
+  it("cualquier administrativo crea y timbra facturas, sin borrarlas ni tocar pólizas (Adam, 24-12-2026)", () => {
+    expect(getErpFinanceSectionConfig(otraPersona, "invoicing")).toMatchObject({
+      viewMode: "manage",
+      canCreate: true,
+      canEdit: true,
+      canApprove: true,
+      canDelete: false,
+    });
+    expect(getErpFinanceSectionConfig(otraPersona, "accounting")).toMatchObject({ canCreate: false, canApprove: false });
   });
 });
