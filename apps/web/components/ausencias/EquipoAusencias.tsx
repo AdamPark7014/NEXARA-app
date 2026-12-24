@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import { Alert, Avatar, Button, Card, EmptyState, SearchInput, SkeletonRows } from "@/components/base";
+import { Alert, Avatar, Button, Card, EmptyState, SearchInput, SkeletonRows, StatusBadge } from "@/components/base";
+import Corregir from "@/components/correcciones/Corregir";
 import { toast } from "@/components/Toast";
 import Cajon from "@/components/ui/Cajon";
 import { formatApiError } from "@/lib/erp-api";
@@ -20,6 +21,7 @@ import {
   type Ausencia,
   type CalendarioAusencias,
   type PersonaAusencias,
+  ESTADO_AUSENCIA,
 } from "@/lib/ausencias-api";
 import { diaLargo, hoyMx } from "@/lib/horarios-api";
 import DarDias from "./DarDias";
@@ -165,6 +167,30 @@ export default function EquipoAusencias({
             <ul className={s.lista}>
               {porDecidir.map((a) => (
                 <Decision key={a.id} a={a} nombre={nombreDe(a.userId)} avatarUrl={datos.personas.find((p) => p.id === a.userId)?.avatarUrl ?? null} ocupado={ocupado} onDecidir={(ok, motivo) => void correr(() => decidirAusencia(token, a.id, ok, motivo), ok ? "Autorizado. Ya le avisamos." : "Rechazado. Ya le avisamos.")} />
+              ))}
+            </ul>
+          </Card>
+        </section>
+      ) : null}
+
+      {datos.decididas?.length ? (
+        <section className={s.pila} aria-label="Contestadas hace poco">
+          <h2 className={s.titulo}>Contestadas hace poco</h2>
+          <Card>
+            <ul className={s.lista}>
+              {datos.decididas.map((a) => (
+                <li key={a.id}>
+                  <button type="button" className={s.renglon} onClick={() => setFicha({ a, fecha: a.desde })}>
+                    <span className={s.texto}>
+                      <strong>{nombreDe(a.userId)}</strong>
+                      <span className={s.meta}>
+                        <i className={s.punto} data-tipo={claseDe(a)} />
+                        {a.etiqueta}: {cuandoEs(a)}
+                      </span>
+                    </span>
+                    <StatusBadge label={ESTADO_AUSENCIA[a.estado].texto} tone={ESTADO_AUSENCIA[a.estado].tono} size="sm" />
+                  </button>
+                </li>
               ))}
             </ul>
           </Card>
@@ -392,8 +418,20 @@ export default function EquipoAusencias({
           <p className={s.grande}>{cuandoEs(ficha.a)}</p>
           {ficha.a.motivo ? <p className={s.nota}>{ficha.a.motivo}</p> : null}
           <p className={s.nota}>
-            {ficha.a.estado === "PENDING" ? "Falta que lo autoricen." : ficha.a.decidio ? `Lo autorizó ${ficha.a.decidio}.` : "Autorizado."}
+            {ficha.a.estado === "PENDING" ? "Falta que lo autoricen." : ficha.a.estado === "REJECTED" ? (ficha.a.motivoRechazo ? `No se autorizó: ${ficha.a.motivoRechazo}` : "No se autorizó.") : ficha.a.decidio ? `Lo autorizó ${ficha.a.decidio}.` : "Autorizado."}
           </p>
+          {ficha.a.puedeDecidir ? null : (
+            <div>
+              <Corregir
+                modulo="permiso"
+                registro={ficha.a.id}
+                onHecho={async () => {
+                  setFicha(null);
+                  await cargar();
+                }}
+              />
+            </div>
+          )}
           {ficha.a.puedeDecidir ? (
             <ul className={s.lista}>
               <Decision a={ficha.a} nombre={nombreDe(ficha.a.userId)} avatarUrl={null} ocupado={ocupado} onDecidir={(ok, motivo) => void correr(() => decidirAusencia(token, ficha.a.id, ok, motivo), ok ? "Autorizado. Ya le avisamos." : "Rechazado. Ya le avisamos.")} />

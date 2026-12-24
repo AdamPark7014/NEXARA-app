@@ -13,7 +13,7 @@ import retrofit2.http.Path
  * (`lib/correcciones-api.ts`): qué se puede, quién y hasta cuándo lo decide la API; la app solo lo pinta.
  */
 data class CampoCorreccionDto(
-    /** `hora` o `fecha`: también es el nombre con el que viaja. */
+    /** `hora`, `fecha` o `regreso` (la segunda hora): también es el nombre con el que viaja. */
     val clave: String? = null,
     val tipo: String? = null,
     val etiqueta: String? = null,
@@ -55,6 +55,7 @@ data class CorregirRequest(
     val motivo: String? = null,
     val hora: String? = null,
     val fecha: String? = null,
+    val regreso: String? = null,
 )
 
 data class ResultadoCorreccionDto(val estado: String? = null, val mensaje: String? = null)

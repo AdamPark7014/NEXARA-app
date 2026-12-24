@@ -792,5 +792,5 @@ object KpisEquipoRules {
      * la computadora y punto.
      */
     const val LIMITE =
-        "Aquí solo consultas. Aprobar horas extra y descargar el Excel se hace desde la computadora."
+        "Aprobar horas extra y descargar el Excel se hace desde la computadora. Aquí puedes regresar a pendiente una que se decidió por error."
 }

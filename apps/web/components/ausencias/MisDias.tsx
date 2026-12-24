@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, EmptyState, SkeletonRows, StatusBadge } from "@/components/base";
+import Corregir from "@/components/correcciones/Corregir";
 import { toast } from "@/components/Toast";
 import { formatApiError } from "@/lib/erp-api";
 import { cancelarAusencia, cuandoEs, ESTADO_AUSENCIA, misAusencias, type Ausencia, type MisAusencias } from "@/lib/ausencias-api";
@@ -73,6 +74,9 @@ export default function MisDias({ token, version, onPedir }: { token: string; ve
           <Button variant="ghost" size="sm" loading={ocupado === a.id} onClick={() => void cancelar(a)}>
             Cancelar
           </Button>
+        ) : null}
+        {a.estado === "APPROVED" && a.hasta >= datos.hoy ? (
+          <Corregir modulo="permiso" registro={a.id} version={a.estado} ariaLabel={`Corregir ${a.etiqueta.toLocaleLowerCase("es")}, ${cuandoEs(a)}`} onHecho={cargar} />
         ) : null}
       </span>
     </li>

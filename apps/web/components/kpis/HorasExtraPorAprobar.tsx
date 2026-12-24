@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import TaskAltOutlinedIcon from "@mui/icons-material/TaskAltOutlined";
 import { Alert, Badge, Button, Card, CardHead, EmptyState, InfoPopover, SkeletonRows, fieldClass, tabla } from "@/components/base";
+import Corregir from "@/components/correcciones/Corregir";
 import { formatApiError } from "@/lib/erp-api";
 import {
   ESTADO_EXTRA_ETIQUETA,
@@ -111,7 +112,8 @@ export default function HorasExtraPorAprobar({
     }
   };
 
-  const pendientes = conExtra.filter((d) => !porFecha.has(d.fecha)).length;
+  const decidido = (fecha: string) => (porFecha.get(fecha)?.estado ?? "PENDIENTE") !== "PENDIENTE";
+  const pendientes = conExtra.filter((d) => !decidido(d.fecha)).length;
 
   return (
     <Card>
@@ -129,6 +131,7 @@ export default function HorasExtraPorAprobar({
                 <li>A la pre-nómina solo llegan los minutos aprobados.</li>
                 <li>Se puede autorizar menos de lo que salió: escribe los minutos antes de aprobar.</li>
                 <li>Lo aprobado se queda como se aprobó; corregir después una checada no lo cambia solo.</li>
+                <li>Si te equivocaste, «Corregir» lo regresa a pendiente mientras no se haya pagado.</li>
                 <li>Un día rechazado ya se miró: deja de contar como pendiente y no se paga.</li>
               </ul>
             </InfoPopover>
@@ -170,16 +173,18 @@ export default function HorasExtraPorAprobar({
                   {horasYMin(d.minutosExtra)}
                 </span>
                 <span role="cell">
-                  <input
-                    type="number"
-                    min={0}
-                    max={720}
-                    className={`${fieldClass} ${estilo.campo} ${estilo.campoCorto}`}
-                    placeholder={String(d.minutosExtra)}
-                    value={minutos[d.fecha] ?? ""}
-                    aria-label={`Minutos a autorizar del ${diaLegible(d.fecha)}`}
-                    onChange={(e) => setMinutos((p) => ({ ...p, [d.fecha]: e.target.value }))}
-                  />
+                  {decidido(d.fecha) ? null : (
+                    <input
+                      type="number"
+                      min={0}
+                      max={720}
+                      className={`${fieldClass} ${estilo.campo} ${estilo.campoCorto}`}
+                      placeholder={String(d.minutosExtra)}
+                      value={minutos[d.fecha] ?? ""}
+                      aria-label={`Minutos a autorizar del ${diaLegible(d.fecha)}`}
+                      onChange={(e) => setMinutos((p) => ({ ...p, [d.fecha]: e.target.value }))}
+                    />
+                  )}
                 </span>
                 <span className={tabla.celda} role="cell">
                   {decision ? (
@@ -199,20 +204,27 @@ export default function HorasExtraPorAprobar({
                   )}
                 </span>
                 <span className={estilo.acciones} role="cell">
-                  <Button
-                    variant="primary"
-                    disabled={trabajando || decision?.estado === "APROBADO"}
-                    onClick={() => void decidir(d, "APROBADO")}
-                  >
-                    Aprobar
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    disabled={trabajando || decision?.estado === "RECHAZADO"}
-                    onClick={() => void decidir(d, "RECHAZADO")}
-                  >
-                    Rechazar
-                  </Button>
+                  {decidido(d.fecha) ? (
+                    <Corregir
+                      modulo="extra"
+                      registro={`${userId}:${d.fecha}`}
+                      alAbrir
+                      ariaLabel={`Corregir la decisión del ${diaLegible(d.fecha)}`}
+                      onHecho={async () => {
+                        await cargar();
+                        onDecidido?.();
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <Button variant="primary" disabled={trabajando} onClick={() => void decidir(d, "APROBADO")}>
+                        Aprobar
+                      </Button>
+                      <Button variant="ghost" disabled={trabajando} onClick={() => void decidir(d, "RECHAZADO")}>
+                        Rechazar
+                      </Button>
+                    </>
+                  )}
                 </span>
               </div>
             );

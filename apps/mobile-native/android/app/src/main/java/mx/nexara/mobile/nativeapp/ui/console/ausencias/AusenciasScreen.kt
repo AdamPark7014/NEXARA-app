@@ -43,6 +43,8 @@ import mx.nexara.mobile.nativeapp.data.api.PersonaAusenciasDto
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.CampoHora
+import mx.nexara.mobile.nativeapp.ui.correcciones.CorregirBoton
+import mx.nexara.mobile.nativeapp.ui.correcciones.ModuloCorreccion
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -216,6 +218,22 @@ private fun Equipo(vm: AusenciasViewModel, conSeleccion: Set<Long>, onAbrir: (Ho
                             secundario = "${a.etiqueta.orEmpty()}: ${AusenciasRules.cuando(a)}",
                             onClick = { onAbrir(Hoja.Ficha(a, nombres[a.userId], false)) },
                             separador = i < porDecidir.lastIndex,
+                        )
+                    }
+                }
+            }
+        }
+        val decididas = datos.decididas.orEmpty()
+        if (decididas.isNotEmpty()) {
+            item(key = "decididas") {
+                NxGrupo(titulo = "Contestadas hace poco") {
+                    decididas.forEachIndexed { i, a ->
+                        NxFila(
+                            principal = nombres[a.userId].orEmpty(),
+                            secundario = "${a.etiqueta.orEmpty()}: ${AusenciasRules.cuando(a)}",
+                            fin = { Estado(a.estado) },
+                            onClick = { onAbrir(Hoja.Ficha(a, nombres[a.userId].orEmpty(), false)) },
+                            separador = i < decididas.lastIndex,
                         )
                     }
                 }
@@ -586,6 +604,14 @@ private fun HojaFicha(vm: AusenciasViewModel, envio: EnvioAusencias, ficha: Hoja
                     modifier = Modifier.fillMaxWidth(),
                     contentColor = NxColors.DangerText,
                 )
+        }
+        if (a.id != null && (a.estado == "APPROVED" || a.estado == "REJECTED")) {
+            CorregirBoton(
+                modulo = ModuloCorreccion.PERMISO,
+                registro = a.id.toString(),
+                version = a.estado,
+                onHecho = { if (propia) vm.cargarMio() else vm.cargarEquipo() },
+            )
         }
     }
 }

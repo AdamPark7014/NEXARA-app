@@ -24,7 +24,7 @@ export type ActorCorreccion = Alcanzador & {
 };
 
 export type CampoCorreccion = {
-  clave: 'hora' | 'fecha';
+  clave: 'hora' | 'fecha' | 'regreso';
   tipo: 'hora' | 'fecha';
   etiqueta: string;
   obligatorio: boolean;
@@ -56,7 +56,7 @@ export type OpcionInterna = OpcionCorreccion & {
   venceAt: Date | null;
 };
 
-export type DatosCorreccion = { hora: string | null; fecha: string | null; motivo: string };
+export type DatosCorreccion = { hora: string | null; fecha: string | null; /** La segunda hora, cuando son dos. */ regreso: string | null; motivo: string };
 
 export type RegistroCorregible = {
   titulo: string;

@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import type { LeaveType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
-import { SolicitudAprobacionService } from '../../common/aprobaciones/solicitud-aprobacion.service.js';
+import { motivoParaNoRegresarRh, SolicitudAprobacionService } from '../../common/aprobaciones/solicitud-aprobacion.service.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { isNonEmployeeEmail } from '../../common/platform-accounts.js';
 import { parseWorkDate, workDateColumn, workDateKey } from '../../common/time/workday.js';
@@ -127,7 +127,7 @@ export class AusenciasService {
     const visibles = todas.filter((p) => administra || esJefeOSuperior(actor.id, p.id, todas));
     if (!administra && !visibles.length) throw new ForbiddenException('Aquí solo entra quien tiene equipo a su cargo.');
     const ids = visibles.map((p) => p.id);
-    const [filas, festivos, solicitudes] = await Promise.all([
+    const [filas, festivos, solicitudes, decididas] = await Promise.all([
       this.prisma.leaveRequest.findMany({
         where: {
           companyId: tenantId,
@@ -145,7 +145,28 @@ export class AusenciasService {
         where: { companyId: tenantId, estado: 'PENDIENTE', aprobadorActualId: actor.id, leaveRequestId: { not: null } },
         select: { leaveRequestId: true },
       }),
+      // Lo contestado en la última semana que quien mira todavía puede regresar a pendiente.
+      this.prisma.solicitudAprobacionRh.findMany({
+        where: {
+          companyId: tenantId,
+          userId: { in: ids },
+          estado: { in: ['APROBADA', 'RECHAZADA'] },
+          leaveRequestId: { not: null },
+          decididoAt: { gte: new Date(Date.now() - 7 * 86_400_000) },
+        },
+        orderBy: { decididoAt: 'desc' },
+        take: 20,
+      }),
     ]);
+    const ahora = new Date();
+    const regresables = decididas.filter((s) => !motivoParaNoRegresarRh(s, actor, ahora)).map((s) => s.leaveRequestId!);
+    const filasDecididas = regresables.length
+      ? await this.prisma.leaveRequest.findMany({
+          where: { companyId: tenantId, id: { in: regresables }, status: { in: ['APPROVED', 'REJECTED'] } },
+          include: { approvedBy: { select: { nombre: true } } },
+        })
+      : [];
+    filasDecididas.sort((a, b) => regresables.indexOf(a.id) - regresables.indexOf(b.id));
     const mias = new Set(solicitudes.map((s) => s.leaveRequestId));
     const vistas = filas.map((f) => this.vista(f, puedeConAusenciaDe(actor, f.userId) || (f.userId !== actor.id && mias.has(f.id))));
     return {
@@ -163,6 +184,7 @@ export class AusenciasService {
         puedeAsignar: puedeConAusenciaDe(actor, p.id),
       })),
       ausencias: vistas,
+      decididas: filasDecididas.map((f) => this.vista(f, false)),
       pendientes: vistas.filter((v) => v.puedeDecidir).length,
     };
   }

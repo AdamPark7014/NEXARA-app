@@ -75,6 +75,8 @@ data class CalendarioAusenciasDto(
     val administra: Boolean? = null,
     val personas: List<PersonaAusenciasDto>? = null,
     val ausencias: List<AusenciaDto>? = null,
+    /** Lo contestado hace poco que quien mira todavía puede regresar a pendiente. */
+    val decididas: List<AusenciaDto>? = null,
     val pendientes: Int? = null,
 )
 
