@@ -2,6 +2,8 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12 00:51 México / 24-12 06:51 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). CI: «Tipos y tests» se quedaba sin memoria.**
+  - En `5845d6f` Jest de la API salió con 134 (heap de 2 GB lleno), sin ninguna prueba fallida. El paso ahora corre con 4 GB, como los de tipos. Solo toca `.github/workflows/ci.yml`; web, API, Android e iOS no aplican.
 - **24-12 00:30 México / 06:30 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara») — la web pública enseña la sucursal de la CDMX. Solo `lib/brand.ts`, `app/layout.tsx` y `app/(sitio)/contacto/page.tsx`. En main, SIN desplegar.**
   - Adam (24-12 06:16 UTC): «añádelo en la web pública la sucursal de CDMX de nexara». Datos de Mónica (18-12): Plaza Polanco, Av. Jaime Balmes 11, Torre B, Piso 4, Los Morales, 11510, Miguel Hidalgo. Sin teléfono, horario ni ficha de Google propios: no se inventaron (campos `null`).
   - `NEXARA_SUCURSAL_CDMX` + `sucursalLista()` (solo existe con dirección completa), `sucursalSchema()`: va como `department` del negocio en los datos estructurados del layout; en Contacto, dato «Sucursal CDMX» con liga a Maps y la bajada menciona Miguel Hidalgo.

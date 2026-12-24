@@ -61,6 +61,9 @@ jobs:
       - name: Tests · API
         env:
           TZ: America/Mexico_City
+        env:
+          # Más de 12,000 pruebas en un solo proceso ya no caben en los 2 GB de fábrica (salida 134 el 24-12-2026).
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npx jest --config apps/api/jest.config.js --runInBand --ci
 
       # La web pasó mucho tiempo con `tsc --noEmit` como única red: los tipos
