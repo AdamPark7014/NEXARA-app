@@ -595,6 +595,12 @@ export const PERSONAL_URL_RULES: UrlRule[] = [
   // subió o lleva la actividad) y definir los equipos de lo propio lo deciden sus servicios.
   { path: '/api/activities/*/adjuntos/*', methods: ['DELETE'], scope: 'write' },
   { path: '/api/activities/*/equipos', methods: ['PUT'], scope: 'write' },
+  // «Faltó material»: la registra quien ejecuta la actividad y la resuelve su encargado; lo decide `alcanceIncidencias`.
+  { path: '/api/activities/*/incidencias', methods: ['GET', 'POST'], scope: 'write' },
+  { path: '/api/activities/*/incidencias/**', methods: ['PATCH'], scope: 'write' },
+  // «¿No está el proyecto? Créalo aquí» del formulario de actividad: solo nombre y cliente; no abre editar ni cerrar proyectos.
+  // Quién puede lo decide `projects/alta-rapida-access.ts` (y lo dice con palabras); la respuesta pasa por `OcultarMontosInterceptor`.
+  { path: '/api/operational-projects/alta-rapida', methods: ['POST'], scope: 'write' },
   // Guardias de fin de semana: cada quien ve las suyas; un jefe, las de su gente, y solo a ella le programa o le quita.
   { path: '/api/guardias', methods: ['GET', 'POST'], scope: 'write' },
   { path: '/api/guardias/cobertura', methods: ['GET'], scope: 'read' },

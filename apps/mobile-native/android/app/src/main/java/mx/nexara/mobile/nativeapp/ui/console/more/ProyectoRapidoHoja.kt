@@ -26,7 +26,7 @@ import retrofit2.HttpException
 
 /**
  * «¿No está el proyecto? Créalo aquí», dentro de «Nueva actividad»: nombre y cliente, y queda elegido (`OpsActivityForm` de la web).
- * Quien no ve el padrón no lo puede crear: se le dice a quién pedírselo. Espejo: `ProyectoRapidoView.swift`.
+ * Quien no los crea (`puedeCrearProyecto`) o no ve el padrón no tiene el botón: se le dice a quién pedírselo. Espejo: `ProyectoRapidoView.swift`.
  */
 @Composable
 fun ProyectoRapido(onCreado: (OperationalProjectDto) -> Unit, modifier: Modifier = Modifier) {
@@ -46,6 +46,10 @@ fun ProyectoRapido(onCreado: (OperationalProjectDto) -> Unit, modifier: Modifier
 
     LaunchedEffect(intento) {
         errorClientes = null
+        if (!repo.puedeCrear()) {
+            sinPadron = true
+            return@LaunchedEffect
+        }
         runCatching { repo.clientes() }
             .onSuccess { clientes = it }
             .onFailure {

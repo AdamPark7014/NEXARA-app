@@ -28,6 +28,15 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     }
   });
 
+  it('quien crea una actividad da de alta el proyecto que le falta, sin llegar a editar ni cerrar proyectos', () => {
+    for (const rol of [ROLES.DIR_OPERACIONES, ROLES.ADMINISTRATIVO, ROLES.ENC_SOPORTE, ROLES.ING_SOPORTE, ROLES.LIDER_DISENO]) {
+      expect([rol, checkUrlAccess(rol, '/api/operational-projects/alta-rapida', 'POST').allowed]).toEqual([rol, true]);
+      expect([rol, checkUrlAccess(rol, '/api/operational-projects', 'POST').allowed]).toEqual([rol, false]);
+      expect([rol, checkUrlAccess(rol, '/api/operational-projects/5', 'PATCH').allowed]).toEqual([rol, false]);
+    }
+    expect(checkUrlAccess(ROLES.CLIENTE, '/api/operational-projects/alta-rapida', 'POST').allowed).toBe(false);
+  });
+
   it('Tere (RH) registra y cierra incidencias y recomendaciones de una actividad', () => {
     for (const [ruta, metodo] of [
       ['/api/activities/584/incidencias', 'POST'],
@@ -87,6 +96,7 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
       ['/api/ai/estandar/tabla', 'GET'],
       ['/api/activities/584/equipos', 'PUT'],
       ['/api/activities/584/adjuntos/9', 'DELETE'],
+      ['/api/activities/584/incidencias', 'POST'],
     ] as const) {
       expect([ruta, checkUrlAccess(ROLES.CLIENTE, ruta, metodo).allowed]).toEqual([ruta, false]);
     }
@@ -98,8 +108,9 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
 
   const PERSONAL: RoleKey[] = [...JEFES, ROLES.RH, ROLES.ADMINISTRATIVO, ROLES.ING_CAMPO, ROLES.ING_SOPORTE, ROLES.LIDER_DISENO];
 
-  it.each(PERSONAL)('%s ve sus guardias, quita su adjunto y define los equipos de lo propio', (rol) => {
+  it.each(PERSONAL)('%s ve sus guardias, quita su adjunto, define los equipos de lo propio y registra que faltó material', (rol) => {
     for (const [ruta, metodo] of [
+      ['/api/activities/584/incidencias', 'POST'],
       ['/api/guardias', 'GET'],
       ['/api/guardias/cobertura', 'GET'],
       ['/api/activities/584/adjuntos/9', 'DELETE'],

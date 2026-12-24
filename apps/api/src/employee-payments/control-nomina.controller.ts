@@ -28,6 +28,7 @@ import { NominaPagoService, type ArchivoComprobante } from './nomina-pago.servic
 import { RecibosNominaService } from './recibos/recibos-nomina.service.js';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { nombreArchivoControl } from './control-nomina-excel.js';
+import { respuestaSinMontos } from './control-nomina.js';
 import { esContadoraNomina, esRhNomina } from './nomina-alcance.js';
 import {
   AceptarSugeridosControlDto,
@@ -87,6 +88,11 @@ export class ControlNominaController {
       verMontos: modulo && (contable || contadora) && (superAdmin || !rh),
       puedeEditar: modulo && (superAdmin || permisos.includes(PERMISSIONS.CONTABILIDAD_MANAGE) || rh),
     };
+  }
+
+  /** Guardar un cambio contesta con la fila recalculada: quien no ve montos al consultar tampoco los recibe aquí. */
+  private async segunMontos<R extends object>(user: any, companyId: number | null, r: R): Promise<R> {
+    return (await this.acceso(user, companyId)).verMontos ? r : respuestaSinMontos(r);
   }
 
   /**
@@ -157,7 +163,7 @@ export class ControlNominaController {
     @Body() body: AjustarDiaControlDto,
   ) {
     await this.gate(user, companyId);
-    return this.service.ajustarDia(this.viewer(user), this.actor(user), companyId, body);
+    return this.segunMontos(user, companyId, await this.service.ajustarDia(this.viewer(user), this.actor(user), companyId, body));
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
@@ -169,7 +175,7 @@ export class ControlNominaController {
     @Body() body: ActualizarFilaControlDto,
   ) {
     await this.gate(user, companyId);
-    return this.service.actualizarFila(this.viewer(user), this.actor(user), companyId, body);
+    return this.segunMontos(user, companyId, await this.service.actualizarFila(this.viewer(user), this.actor(user), companyId, body));
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
@@ -181,7 +187,7 @@ export class ControlNominaController {
     @Body() body: AceptarSugeridosControlDto,
   ) {
     await this.gate(user, companyId);
-    return this.service.aceptarSugeridos(this.viewer(user), this.actor(user), companyId, body);
+    return this.segunMontos(user, companyId, await this.service.aceptarSugeridos(this.viewer(user), this.actor(user), companyId, body));
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
@@ -193,7 +199,7 @@ export class ControlNominaController {
     @Body() body: CrearDescuentoControlDto,
   ) {
     await this.gate(user, companyId);
-    return this.service.crearDescuento(this.viewer(user), this.actor(user), companyId, body);
+    return this.segunMontos(user, companyId, await this.service.crearDescuento(this.viewer(user), this.actor(user), companyId, body));
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
@@ -205,7 +211,7 @@ export class ControlNominaController {
     @Param('id', ParseIntPipe) id: number,
   ) {
     await this.gate(user, companyId);
-    return this.service.borrarDescuento(this.viewer(user), this.actor(user), companyId, id);
+    return this.segunMontos(user, companyId, await this.service.borrarDescuento(this.viewer(user), this.actor(user), companyId, id));
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)

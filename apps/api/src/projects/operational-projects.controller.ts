@@ -13,6 +13,7 @@ import {
   ForbiddenException,
   UseInterceptors,
 } from '@nestjs/common';
+import { ALTA_RAPIDA_PROHIBIDA, puedeAltaRapidaDeProyecto } from './alta-rapida-access.js';
 import { OperationalProjectsService } from './operational-projects.service.js';
 import { ProyectoNasService } from './proyecto-nas.service.js';
 import { CreateOperationalProjectDto, UpdateOperationalProjectDto, ProjectStatusChangeDto, AssignProjectEngineerDto, CreateProjectActivityDto, QuickCreateOperationalProjectDto } from './dto/create-operational-project.dto.js';
@@ -49,8 +50,8 @@ export class OperationalProjectsController {
 
   /**
    * Alta mínima desde el formulario de actividad (nombre + cliente de proyecto).
-   * Quien puede crear una actividad puede crear el proyecto; el alta completa
-   * (fechas, equipo, alcance) sigue en POST / y exige gestión de actividades.
+   * Quién puede, en `alta-rapida-access.ts`; el alta completa (fechas, equipo,
+   * alcance) sigue en POST / y exige gestión de actividades.
    */
   @Post('alta-rapida')
   @RBAC({
@@ -61,12 +62,15 @@ export class OperationalProjectsController {
       PERMISSIONS.PEOPLE_VIEW,
     ],
   })
-  quickCreate(
+  async quickCreate(
     @Body() dto: QuickCreateOperationalProjectDto,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.operationalProjectsService.quickCreate(dto, user, companyId);
+    if (!puedeAltaRapidaDeProyecto(user)) throw new ForbiddenException(ALTA_RAPIDA_PROHIBIDA);
+    // Quien lo da de alta no siempre ve montos: contesta el proyecto, sin presupuesto ni costos.
+    const { budgetAmount: _b, salesProject: _s, ...proyecto } = await this.operationalProjectsService.quickCreate(dto, user, companyId);
+    return proyecto;
   }
 
   @Get()

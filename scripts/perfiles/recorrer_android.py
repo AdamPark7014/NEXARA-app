@@ -96,12 +96,32 @@ def entrar(cuenta):
     adb("emu", "geo", "fix", "-98.2063", "19.0414")
     sh(f"am start -W -a android.intent.action.VIEW -d nexara://debug/screenshot-prep -n {ACTIVIDAD}")
     time.sleep(4)
-    # El correo y la contraseña van como extras: así no quedan en la liga ni en el registro.
-    sh(f"am start -W -a android.intent.action.VIEW -d nexara://debug/auto-login -n {ACTIVIDAD} "
-       f"--es nexara_screenshot_email {cuenta}@nexara.com.mx --es nexara_screenshot_password {CLAVE}")
-    time.sleep(12)
     abrir()
-    time.sleep(4)
+    # Como lo hace la persona: escribe su correo y su contraseña y toca «Entrar».
+    for campo, valor in ((r"^Correo de empresa$", f"{cuenta}@nexara.com.mx"), (r"^Contraseña$", CLAVE)):
+        nodo = buscar(arbol(), campo)
+        if nodo is None:
+            avisos.append(f"{cuenta}: la pantalla de entrada no trae {campo}")
+            return
+        tocar(nodo, 2)
+        sh(f"input text '{valor}'")
+        time.sleep(1.5)
+        sh("input keyevent 111")
+        time.sleep(1.5)
+    boton = buscar(arbol(), r"^Entrar$")
+    if boton is not None:
+        tocar(boton, 10)
+    # Lo que salga antes de la casa: huella, avisos, bienvenida.
+    for _ in range(6):
+        raiz = arbol()
+        if buscar(raiz, r"^M[oó]dulos$") is not None:
+            return
+        paso = buscar(raiz, r"^(Ahora no|Omitir|Saltar|M[aá]s tarde|No, gracias|Entendido|Permitir|Mientras se usa la app)$")
+        if paso is not None:
+            tocar(paso, 3)
+        else:
+            time.sleep(4)
+    print("logcat:", adb("logcat", "-d", "-t", "60", "ScreenshotAutomation:V", "AndroidRuntime:E", "OkHttp:W", "*:S")[-2500:].replace(CLAVE, "***"), flush=True)
 
 
 def modulos():

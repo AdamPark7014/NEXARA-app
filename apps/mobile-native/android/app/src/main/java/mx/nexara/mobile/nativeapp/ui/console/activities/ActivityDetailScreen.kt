@@ -622,6 +622,7 @@ fun ActivityDetailScreen(
                                     IncidenciasSection(
                                         activityId = detail.id,
                                         puedeGestionar = canManage,
+                                        puedeRegistrar = canManage || isAssigned || miFila != null,
                                         conCostos = !user?.roleKey.equals("rh", ignoreCase = true),
                                         refreshKey = recarga,
                                         onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// «¿No está el proyecto? Créalo aquí», dentro de «Nueva actividad»: nombre y cliente, y queda elegido (`OpsActivityForm` de la web).
-/// Quien no ve el padrón no lo puede crear: se le dice a quién pedírselo. Espejo de `ProyectoRapidoHoja.kt`.
+/// Quien no los crea (`puedeCrearProyecto`) o no ve el padrón no tiene el botón: se le dice a quién pedírselo. Espejo de `ProyectoRapidoHoja.kt`.
 struct ProyectoRapido: View {
     typealias Reglas = NuevoProyectoReglas
 
@@ -36,6 +36,10 @@ struct ProyectoRapido: View {
 
     private func cargar() async {
         errorClientes = nil
+        guard await NuevoProyectoRepository.puedeCrear() else {
+            sinPadron = true
+            return
+        }
         do {
             clientes = try await NuevoProyectoRepository.clientes()
         } catch let ApiError.http(code, _) where code == 403 {

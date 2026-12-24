@@ -286,6 +286,7 @@ describe('VentasService · eliminar y desactivar clientes', () => {
     const { service } = buildService({ reportees: 1 });
     await expect(service.getClientPermissions(LUIS)).resolves.toEqual({
       puedeAltaRapida: true,
+      puedeCrearProyecto: true,
       puedeAgregar: true,
       puedeEditar: true,
       puedeEditarContacto: true,
@@ -295,6 +296,7 @@ describe('VentasService · eliminar y desactivar clientes', () => {
     });
     await expect(service.getClientPermissions(DAVID_JEFE)).resolves.toEqual({
       puedeAltaRapida: false,
+      puedeCrearProyecto: false,
       puedeAgregar: false,
       puedeEditar: false,
       puedeEditarContacto: false,

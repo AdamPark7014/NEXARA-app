@@ -36,6 +36,13 @@ enum NuevoProyectoRepository {
             .sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
     }
 
+    /// ¿Puede crear un proyecto desde la actividad? Si no se pudo preguntar, o el servidor es anterior, se ofrece y él decide.
+    static func puedeCrear() async -> Bool {
+        struct Permisos: Decodable { var puedeCrearProyecto: Bool? }
+        guard let data = try? await ApiClient.shared.get("ventas/clientes/permisos") else { return true }
+        return (try? JSONDecoder().decode(Permisos.self, from: data))?.puedeCrearProyecto != false
+    }
+
     static func parecidos(_ nombre: String) async throws -> [Parecido] {
         struct Respuesta: Decodable { var parecidos: [Parecido]? }
         let data = try await ApiClient.shared.postJSON("ventas/clientes/parecidos", body: ["nombre": nombre], soloEnLinea: true)

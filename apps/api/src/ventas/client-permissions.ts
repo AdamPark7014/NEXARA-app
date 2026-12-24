@@ -96,6 +96,8 @@ export type ClientPermissions = {
   puedeAltaRapidaCorporativa: boolean;
   /** Dar de alta de último momento con solo el nombre, al asignar o al cotizar (`getClientPermissions`). */
   puedeAltaRapida?: boolean;
+  /** «¿No está el proyecto? Créalo aquí» (`projects/alta-rapida-access.ts`). */
+  puedeCrearProyecto?: boolean;
 };
 
 /** Christian, su equivalente de pruebas o la cuenta de desarrollo (acceso técnico total). */

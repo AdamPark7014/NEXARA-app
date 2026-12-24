@@ -340,6 +340,8 @@ data class ActivityIncidentDto(
     val resueltoPor: SimpleUserDto? = null,
     val resueltoAt: String? = null,
     val createdAt: String? = null,
+    /** Quien mira la puede resolver o reabrir: su encargado o quien reparte el trabajo. */
+    val puedeResolver: Boolean? = null,
 )
 
 data class ActivityRecommendationCotizacionDto(

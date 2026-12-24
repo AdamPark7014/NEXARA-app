@@ -772,6 +772,7 @@ struct ActivityCoreDetailView: View {
                     IncidenciasSeccion(
                         activityId: activityId,
                         puedeGestionar: canManage,
+                        puedeRegistrar: canManage || miFila != nil || soyResponsable,
                         conCostos: session.currentUser?.roleKey?.lowercased() != "rh",
                         refreshToken: recarga,
                         onAviso: { snack = $0 }

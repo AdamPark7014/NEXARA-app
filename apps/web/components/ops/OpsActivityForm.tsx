@@ -1895,7 +1895,7 @@ export default function OpsActivityForm({
                       />
                     </Field>
                   </FieldGrid>
-                  {sinPadron ? <p className={s.nota}>¿No está el proyecto? Pídele a tu encargado que lo dé de alta.</p> : <div className={s.grupo}>
+                  {sinPadron || permisosCliente.puedeCrearProyecto === false ? <p className={s.nota}>¿No está el proyecto? Pídele a tu encargado que lo dé de alta.</p> : <div className={s.grupo}>
                     <Button variant="link" className={s.linkInicio} onClick={() => setAltaProyectoAbierta((v) => !v)}>
                       {altaProyectoAbierta ? "Cerrar alta de proyecto" : "¿No está el proyecto? Créalo aquí"}
                     </Button>

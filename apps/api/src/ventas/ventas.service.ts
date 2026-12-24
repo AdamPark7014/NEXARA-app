@@ -1,3 +1,4 @@
+import { puedeAltaRapidaDeProyecto } from '../projects/alta-rapida-access.js';
 import { contarEs } from '../common/contar-es.js';
 import { ProyectosIncompletosService } from '../projects/proyectos-incompletos.service.js';
 import { Optional as ProyectoOptional } from '@nestjs/common';
@@ -523,7 +524,7 @@ export class VentasService {
     const actor = { id: user?.id, email: user?.email, roleKey: user?.roleKey };
     const owner = canDeleteOrDeactivateClient(actor);
     const reports = owner ? false : await this.hasDirectReports(user?.id);
-    return { ...clientPermissions(actor, reports), puedeAltaRapida: this.llegaAlAlta(user) };
+    return { ...clientPermissions(actor, reports), puedeAltaRapida: this.llegaAlAlta(user), puedeCrearProyecto: puedeAltaRapidaDeProyecto(user) };
   }
 
   /**

@@ -17,11 +17,13 @@ private enum HojaIncidencias: Identifiable, Hashable {
 }
 
 /// «Incidencias y recomendaciones» del detalle, como la web (`ActivityIssuesPanel.tsx`): lo que impidió o retrasó el trabajo
-/// y lo que conviene venderle al cliente. Las registra y cierra quien reparte el trabajo; los demás las leen. Sin nada que
-/// enseñar y sin poder registrar, no se pinta. Android `IncidenciasSection.kt`.
+/// y lo que conviene venderle al cliente. La incidencia («Faltó material») la registra también quien ejecuta y la resuelve su
+/// encargado; las recomendaciones son de quien reparte el trabajo. Los demás las leen. Sin nada que enseñar y sin poder
+/// registrar, no se pinta. Android `IncidenciasSection.kt`.
 struct IncidenciasSeccion: View {
     let activityId: Int
     let puedeGestionar: Bool
+    let puedeRegistrar: Bool
     /// RH no ve ni captura precios (Adam, 18-12-2026).
     let conCostos: Bool
     let refreshToken: Int
@@ -41,9 +43,9 @@ struct IncidenciasSeccion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             if let lista = incidencias {
-                if puedeGestionar || !lista.isEmpty { grupoIncidencias(lista) }
+                if puedeRegistrar || !lista.isEmpty { grupoIncidencias(lista) }
                 if puedeGestionar || !recomendaciones.isEmpty { grupoRecomendaciones }
-            } else if puedeGestionar, let error {
+            } else if puedeRegistrar, let error {
                 NxErrorBlock(message: error, onRetry: { recarga += 1 })
             }
         }
@@ -57,9 +59,9 @@ struct IncidenciasSeccion: View {
                 renglon(IncidenciasRules.nombre(IncidenciasRules.tiposIncidencia, i.tipo), i.descripcion, IncidenciasRules.marca(i)) {
                     abrir(.incidencia(i))
                 }
-                if puedeGestionar || i.id != lista.last?.id { NxInsetDivider() }
+                if puedeRegistrar || i.id != lista.last?.id { NxInsetDivider() }
             }
-            if puedeGestionar { NxFila(titulo: "Registrar incidencia", chevron: true, onClick: { abrir(.nuevaIncidencia) }) }
+            if puedeRegistrar { NxFila(titulo: "Registrar incidencia", chevron: true, onClick: { abrir(.nuevaIncidencia) }) }
         }
     }
 
@@ -112,7 +114,7 @@ struct IncidenciasSeccion: View {
             )
         case .incidencia(let i):
             IncidenciaHoja(
-                incidencia: i, puedeGestionar: puedeGestionar, guardando: guardando, error: errorHoja, onCerrar: { hoja = nil },
+                incidencia: i, puedeResolver: i.puedeResolver ?? puedeGestionar, guardando: guardando, error: errorHoja, onCerrar: { hoja = nil },
                 onResolver: { accion in mandar("Incidencia resuelta") { try await repo.resolver(activityId, incidencia: i.id, accion: accion) } },
                 onReabrir: { mandar("Incidencia reabierta") { try await repo.reabrir(activityId, incidencia: i.id) } }
             )
@@ -170,7 +172,7 @@ struct IncidenciasSeccion: View {
 
 private struct IncidenciaHoja: View {
     let incidencia: IncidenciaActividad
-    let puedeGestionar: Bool
+    let puedeResolver: Bool
     let guardando: Bool
     let error: String?
     let onCerrar: () -> Void
@@ -192,9 +194,9 @@ private struct IncidenciaHoja: View {
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if puedeGestionar && incidencia.resuelta {
+                if puedeResolver && incidencia.resuelta {
                     NxSecondaryButton("Reabrir", loading: guardando, enabled: !guardando, fullWidth: true) { onReabrir() }
-                } else if puedeGestionar {
+                } else if puedeResolver {
                     CampoDelineado(etiqueta: "¿Cómo se resolvió? (opcional)", texto: $accion, multilinea: true, minLineas: 2, maxLargo: 4000)
                     NxPrimaryButton("Resolver", loading: guardando, enabled: !guardando) { onResolver(accion.sinVacio) }
                 }

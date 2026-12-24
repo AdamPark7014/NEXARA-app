@@ -29,6 +29,39 @@ function build(over: Record<string, any> = {}) {
   return { service: new ActivityIssuesService(prisma as any), prisma };
 }
 
+describe('quién registra y quién resuelve una incidencia', () => {
+  // Campo (27) la ejecuta; David (8) es su jefe y Luis (7) el de David. 30 no tiene que ver.
+  const { service } = build({
+    activity: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 10, companyId: 7, titulo: 'x', estatus: 'En proceso', responsableId: 27, creadoPorId: 8, assignmentCharge: null,
+        assignees: [{ userId: 27, rol: 'TECNICO', asignadoAt: new Date() }, { userId: 28, rol: 'APOYO', asignadoAt: new Date() }],
+      }),
+    },
+    user: {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 27, managerId: 8, roleKey: 'ing_campo' }, { id: 28, managerId: 8, roleKey: 'ing_campo' },
+        { id: 8, managerId: 7, roleKey: 'soporte' }, { id: 7, managerId: 1, roleKey: 'dir_operaciones' }, { id: 30, managerId: 7, roleKey: 'ing_campo' },
+      ]),
+    },
+  });
+  const de = (id: number, roleKey: string) => service.alcanceIncidencias(10, { id, roleKey, permissions: ['activities.view'] } as any, 7);
+
+  it('quien la ejecuta y su apoyo registran, no resuelven', async () => {
+    expect(await de(27, 'ing_campo')).toEqual({ registra: true, resuelve: false });
+    expect(await de(28, 'ing_campo')).toEqual({ registra: true, resuelve: false });
+  });
+
+  it('su jefe resuelve aunque no reparta trabajo; un ajeno, nada', async () => {
+    expect(await de(8, 'soporte')).toEqual({ registra: true, resuelve: true });
+    expect(await de(30, 'ing_campo')).toEqual({ registra: false, resuelve: false });
+  });
+
+  it('quien reparte el trabajo hace las dos en cualquiera', async () => {
+    expect(await de(7, 'dir_operaciones')).toEqual({ registra: true, resuelve: true });
+  });
+});
+
 describe('incidencias', () => {
   it('tipifica en vez de guardar texto suelto', () => {
     // Antes esto iba en `ServiceSheet.observations` y no se podia contar.
