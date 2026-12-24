@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 22:39 México / 24-12 04:39 UTC (claude-code, nube, hilo «Llevar la app Android a 10»). Android: «Qué hace cada quien» en la pizarra del equipo. En main; no está en Play.**
+  - Fila en «Mi equipo» (solo con «Hoy») que abre `QueHaceCadaQuienPantalla`: `GET actividades-panel/en-curso`, filtros Todas, De campo y Administrativas, cifras y una fila por persona con su frase, cuánto lleva y «Pasada». Se relee cada minuto; sin señal deja lo último leído y lo dice. Al tocar abre la actividad.
+  - La ven los puestos a los que la API contesta (super_admin, ceo, dir_operaciones, dir_admin, rh), igual que `veQueHaceCadaQuien` de la web.
+  - Pruebas en la laptop sobre 334b3225: compila; 2,587 en debug y 2,574 en release, sin fallos. Después solo se subió de 3 a 6 el máximo de renglones de la frase (se cortaba el lugar); eso lo compila la CI. No visto en un teléfono ni con datos reales.
+  - Plataformas: web, API e iOS ya estaban; Android hecho.
 - **23-12 22:33 México / 24-12 04:33 UTC (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»). Viáticos: lo que la nómina ya devolvió no se vuelve a depositar, y los viejos a medio comprobar ya no desaparecen. En main, SIN DESPLEGAR. Sin migración.**
   - Pedido de Adam (04:21 UTC del 24-12): «corrígelo totalmente». No cubre publicar en el servidor ni en las tiendas.
   - `viaticos/pagado-por-nomina.ts`: lee los «Reembolso ·» de `nominaSemanaFila.snapshot.viaticosDetalle` (semana cerrada con pago vivo, o pago ya «Pagado») y dice cuánto falta depositar. Quien guarde pagos de nómina en otra tabla (periodos libres) tiene que sumarla ahí.
