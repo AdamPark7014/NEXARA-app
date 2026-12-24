@@ -428,12 +428,21 @@ struct HojaDeAltaDeGasto: View {
                     ) { categoria = $0 }
                 }
 
-                NxFormGroup(header: "¿Cuándo?", footer: "Un gasto de más atrás se captura en la computadora.") {
+                NxFormGroup(header: "¿Cuándo?") {
                     NxChoiceList(
                         opciones: dias.map { NxOpcion(id: $0.id, titulo: $0.etiqueta) },
                         seleccion: diaElegido,
                         habilitado: !enviando
                     ) { diaElegido = $0 }
+                    NxInsetDivider()
+                    NxFormRow("Otra fecha", trailing: {
+                        DatePicker("Otra fecha", selection: otraFecha, in: ...NxClock.now, displayedComponents: .date)
+                            .labelsHidden()
+                            .tint(NxColors.brand)
+                            .environment(\.timeZone, NxHoraMexico.zona)
+                            .environment(\.locale, Locale(identifier: "es_MX"))
+                            .disabled(enviando)
+                    })
                 }
 
                 NxFormGroup {
@@ -497,9 +506,14 @@ struct HojaDeAltaDeGasto: View {
         }
     }
 
+    /// Cualquier día de antes, sin ir a la computadora.
+    private var otraFecha: Binding<Date> {
+        Binding(get: { NxHoraMexico.fecha(diaElegido) ?? NxClock.now }, set: { diaElegido = NxHoraMexico.dia($0) })
+    }
+
     private func registrar() {
         guard falta == nil, let foto = ticket else { return }
-        let fecha = dias.first(where: { $0.id == diaElegido })?.valorApi ?? dias.first?.valorApi ?? ""
+        let fecha = diaElegido.isEmpty ? NxHoraMexico.hoy() : diaElegido
         modelo.registrar(
             concepto: concepto,
             importe: importe,

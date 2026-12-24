@@ -63,6 +63,7 @@ import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAccionesSolicitudPropia
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AlturaToque
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -446,7 +447,7 @@ internal fun HojaDeAltaDeGasto(
     // abierta a medianoche, «Hoy» no puede cambiar de significado a media
     // captura y mandar el gasto al día equivocado.
     val dias = remember { GastosRules.opcionesDeFecha(NxReloj.hoy()) }
-    var dia by remember { mutableStateOf(dias.first()) }
+    var dia by remember { mutableStateOf(dias.first().valorApi) }
 
     val falta = GastosRules.faltaParaRegistrar(
         concepto = concepto,
@@ -504,19 +505,23 @@ internal fun HojaDeAltaDeGasto(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NxDenseSectionHeader(
                     title = "¿Cuándo?",
-                    hint = "Un gasto de más atrás se captura en la computadora.",
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     dias.forEach { opcion ->
                         NxFilterChip(
-                            selected = dia.fecha == opcion.fecha,
-                            onClick = { dia = opcion },
+                            selected = dia == opcion.valorApi,
+                            onClick = { dia = opcion.valorApi },
                             enabled = !enviando,
                             label = { Text(opcion.etiqueta) },
                             modifier = Modifier.heightIn(min = AlturaToque),
                         )
                     }
                 }
+                DatePickerField(
+                    label = "Otra fecha",
+                    value = dia.takeIf { d -> dias.none { it.valorApi == d } }.orEmpty(),
+                    onValueChange = { if (!enviando) dia = GastosRules.diaPermitido(it) },
+                )
             }
 
             NxFilterChip(
@@ -561,7 +566,7 @@ internal fun HojaDeAltaDeGasto(
                 onClick = {
                     val foto = ticket
                     if (falta == null && foto != null) {
-                        onRegistrar(concepto, importe, categoria, recurrente, dia.valorApi, foto)
+                        onRegistrar(concepto, importe, categoria, recurrente, dia, foto)
                     }
                 },
             )

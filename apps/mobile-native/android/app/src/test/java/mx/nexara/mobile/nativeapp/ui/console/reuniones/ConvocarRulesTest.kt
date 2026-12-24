@@ -58,6 +58,24 @@ class ConvocarRulesTest {
     }
 
     @Test
+    fun `abre en una hora que todavia no pasa`() {
+        fun cuando(t: String) = ConvocarRules.cuandoPorOmision(java.time.LocalDateTime.parse(t)).let { "${it.first} ${it.second}" }
+        assertEquals("2026-12-18 10:00", cuando("2026-12-18T09:00:00"))
+        assertEquals("2026-12-18 10:00", cuando("2026-12-18T09:45:00"))
+        assertEquals("2026-12-18 11:00", cuando("2026-12-18T09:46:00"))
+        assertEquals("2026-12-18 14:00", cuando("2026-12-18T13:20:00"))
+        assertEquals("2026-12-18 18:00", cuando("2026-12-18T17:45:00"))
+        // Viernes por la noche: el lunes.
+        assertEquals("2026-12-21 10:00", cuando("2026-12-18T17:50:00"))
+        assertEquals("2026-12-21 10:00", cuando("2026-12-18T23:55:00"))
+        val ahora = java.time.LocalDateTime.parse("2026-12-18T13:20:30")
+        assertTrue(ConvocarRules.esDeHoraPasada("2026-12-18", "10:00", ahora))
+        assertFalse(ConvocarRules.esDeHoraPasada("2026-12-18", "13:20", ahora))
+        assertFalse(ConvocarRules.esDeHoraPasada("2026-12-19", "10:00", ahora))
+        assertFalse(ConvocarRules.esDeHoraPasada("2026-12-18", "", ahora))
+    }
+
+    @Test
     fun `la fecha debe existir y se avisa de un dia que ya paso`() {
         assertTrue(ConvocarRules.fechaValida("2026-12-20"))
         assertTrue(ConvocarRules.fechaValida(" 2026-02-28 "))

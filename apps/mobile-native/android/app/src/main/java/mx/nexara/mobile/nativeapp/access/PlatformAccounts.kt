@@ -72,6 +72,8 @@ object PlatformAccounts {
     fun esExterna(email: String?, roleKey: String?): Boolean =
         roleKey?.trim()?.lowercase() == "rh" || norm(email) == LIZ_EMAIL
 
+    fun esLiz(email: String?): Boolean = norm(email) == LIZ_EMAIL
+
     /**
      * Supervisa sin actividades propias: dirección/plataforma o las externas (Tere y Liz).
      * Siguen en nómina; no ven «Mis actividades» ni salen como asignables.

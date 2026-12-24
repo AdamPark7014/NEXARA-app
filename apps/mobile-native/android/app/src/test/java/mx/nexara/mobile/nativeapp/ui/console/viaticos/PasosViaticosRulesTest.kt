@@ -35,6 +35,18 @@ class PasosViaticosRulesTest {
     }
 
     @Test
+    fun quienAtiendeAbreEnSolicitudes() {
+        val porDepositar = listOf(v(estatus = "Aprobado"))
+        val propio = listOf(v(id = 5, estatus = "Rechazado"))
+        assertTrue(PasosViaticosRules.abreEnSolicitudes(propio, porDepositar, gestora))
+        // Nada le toca y tiene lo suyo: abre en lo suyo.
+        assertFalse(PasosViaticosRules.abreEnSolicitudes(propio, porDepositar, tecnico))
+        // Nada le toca pero lo suyo está vacío.
+        assertTrue(PasosViaticosRules.abreEnSolicitudes(emptyList(), porDepositar, tecnico))
+        assertFalse(PasosViaticosRules.abreEnSolicitudes(emptyList(), emptyList(), gestora))
+    }
+
+    @Test
     fun siFaltanTicketsYOtrosEsperanSaleEnLosDos() {
         val x = v(estatus = "Pagado", liquidacion = ViaticoLiquidacionDto(comprobacion = "FALTA", faltaComprobar = 400.0, ticketsEnRevision = 1, enRevision = 200.0))
         assertEquals(listOf(Paso.COMPROBAR, Paso.REVISAR), PasosViaticosRules.de(x))

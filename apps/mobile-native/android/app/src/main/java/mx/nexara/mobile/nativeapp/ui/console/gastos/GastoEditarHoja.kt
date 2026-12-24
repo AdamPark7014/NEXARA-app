@@ -36,6 +36,7 @@ import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AlturaToque
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
+import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -152,6 +153,12 @@ internal fun HojaEditarGasto(
                         )
                     }
                 }
+                DatePickerField(
+                    label = "Otra fecha",
+                    value = diaElegido?.takeIf { d -> dias.none { it.valorApi == d } }.orEmpty(),
+                    // Quitarla la deja como estaba.
+                    onValueChange = { if (!enviando) diaElegido = it.ifBlank { null }?.let { d -> GastosRules.diaPermitido(d, hoy) } },
+                )
             }
 
             NxFilterChip(

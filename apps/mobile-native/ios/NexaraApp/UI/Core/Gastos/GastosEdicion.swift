@@ -44,7 +44,7 @@ enum GastosEdicionRules {
     }
 
     /// Los días que ofrece la hoja: los del alta (hoy y tres atrás) y, si el gasto es de más atrás, su día actual al
-    /// principio para poder dejarlo como está. Un día más viejo no se elige a mano: se captura en la computadora.
+    /// principio para poder dejarlo como está. Cualquier otro se elige en «Otra fecha».
     static func opcionesDeFecha(original: Borrador, hoy: Date? = nil) -> [GastosRules.OpcionFecha] {
         let dias = GastosRules.opcionesDeFecha(hoy: hoy)
         guard let actual = GastosRules.fecha(original.fecha), !dias.contains(where: { $0.dia == actual }) else { return dias }
@@ -92,7 +92,6 @@ enum GastosEdicionRules {
         return dia
     }
 
-    static let pieFecha = "Un gasto de más atrás se corrige en la computadora."
     static let pieFoto = "Opcional: toma otra foto solo si la que subiste está mal."
     static let avisoSenal = "Corregir necesita señal: el servidor revisa que nadie lo haya aprobado todavía."
 }
@@ -115,6 +114,11 @@ struct HojaEditarGasto: View {
     @State private var camaraAbierta = false
     @State private var enviando = false
     @State private var error: String?
+
+    /// Cualquier día de antes, sin ir a la computadora.
+    private var otraFecha: Binding<Date> {
+        Binding(get: { NxHoraMexico.fecha(diaElegido) ?? NxClock.now }, set: { diaElegido = NxHoraMexico.dia($0) })
+    }
 
     init(
         gasto: Gasto,
@@ -186,12 +190,21 @@ struct HojaEditarGasto: View {
                     ) { categoria = $0 }
                 }
 
-                NxFormGroup(header: "¿Cuándo?", footer: GastosEdicionRules.pieFecha) {
+                NxFormGroup(header: "¿Cuándo?") {
                     NxChoiceList(
                         opciones: dias.map { NxOpcion(id: $0.id, titulo: $0.etiqueta) },
                         seleccion: diaElegido,
                         habilitado: !enviando
                     ) { diaElegido = $0 }
+                    NxInsetDivider()
+                    NxFormRow("Otra fecha", trailing: {
+                        DatePicker("Otra fecha", selection: otraFecha, in: ...NxClock.now, displayedComponents: .date)
+                            .labelsHidden()
+                            .tint(NxColors.brand)
+                            .environment(\.timeZone, NxHoraMexico.zona)
+                            .environment(\.locale, Locale(identifier: "es_MX"))
+                            .disabled(enviando)
+                    })
                 }
 
                 NxFormGroup {

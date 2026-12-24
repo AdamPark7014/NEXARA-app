@@ -117,6 +117,11 @@ enum PasosViaticosRules {
     /// Con qué paso abre la pantalla: el primero que espera a quien mira; si nada espera, todos.
     static func inicial(_ resumen: [Resumen]) -> Paso? { resumen.first { $0.teTocan > 0 }?.paso }
 
+    /// Si la pantalla abre en «Solicitudes»: algo de los demás le espera a quien mira, o lo suyo está vacío y lo de su gente no.
+    static func abreEnSolicitudes(mios: [Viatico], delEquipo: [Viatico], _ quien: Quien) -> Bool {
+        inicial(resumen(delEquipo, quien)) != nil || (mios.isEmpty && !delEquipo.isEmpty)
+    }
+
     /// Los de un paso (todos sin paso), primero los que le tocan a quien mira.
     static func enPaso(_ lista: [Viatico], _ paso: Paso?, _ quien: Quien) -> [Viatico] {
         guard let paso else { return lista }

@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.reuniones
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,10 +60,10 @@ class NuevaReunionViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<NuevaReunionUiState> = _state
     private var arrancado = false
 
-    /** Hoy y el tipo que toca hoy, en hora de México (a las 11 pm sigue siendo el día de la reunión). */
+    /** Lo más próximo que no haya pasado y el tipo que toca ese día, en hora de México. */
     private fun formularioInicial(): ConvocarRules.Formulario {
-        val hoy = NxReloj.hoyEn(ZoneId.of("America/Mexico_City"))
-        return ConvocarRules.Formulario(tipo = ConvocarRules.tipoSugerido(hoy.dayOfWeek), fecha = hoy.toString())
+        val (dia, hora) = ConvocarRules.cuandoPorOmision(ahora())
+        return ConvocarRules.Formulario(tipo = ConvocarRules.tipoSugerido(dia.dayOfWeek), fecha = dia.toString(), hora = hora)
     }
 
     /** Lo que había al abrir: sirve para saber si hay algo que perder. */
@@ -171,4 +172,6 @@ class NuevaReunionViewModel(app: Application) : AndroidViewModel(app) {
 
     /** La fecha de hoy en México, para avisar si se elige un día que ya pasó. */
     fun hoy(): String = CoreActivityKinds.todayInMexico()
+
+    fun ahora(): LocalDateTime = LocalDateTime.ofInstant(NxReloj.ahora(), ZoneId.of("America/Mexico_City"))
 }

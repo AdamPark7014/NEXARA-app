@@ -116,6 +116,12 @@ fun ViaticosScreen(
     val actual = elegida?.takeIf { it in pestanas } ?: pestanas.first()
     val enEquipo = actual == Pestana.EQUIPO
 
+    // Quien atiende abre en lo que le espera. Se decide una vez, al leer del servidor: al resolver el último no lo mueve de pestaña.
+    LaunchedEffect(state.loading) {
+        if (state.loading || elegida != null || state.vacio) return@LaunchedEffect
+        elegida = if (hayEquipo && PasosViaticosRules.abreEnSolicitudes(state.mios, state.delEquipo, state.quien)) Pestana.EQUIPO else pestanas.first()
+    }
+
     val base = if (enEquipo) state.delEquipo else state.mios
     val pasos = remember(base, state.quien) { PasosViaticosRules.resumen(base, state.quien) }
     // Hasta que alguien toca un paso, abre en el primero que le espera; después respeta lo que eligió.

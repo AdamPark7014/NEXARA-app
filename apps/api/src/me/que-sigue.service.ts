@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ACTIVITY_STATUS, isClosedStatus, normalizeActivityStatus } from '../activities/activity-status.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
+import { sinActividades } from '../common/platform-accounts.js';
 import { workDateColumn, workDateKey } from '../common/time/workday.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -164,10 +165,11 @@ export class QueSigueService {
     };
   }
 
-  /** El área de quien mira. `null`: dirección, a quien no le aplica. */
+  /** El área de quien mira. `null`: dirección, Tere y Liz, que no llevan actividades propias. */
   private async areaDe(viewer: Viewer): Promise<AreaDeTrabajo | null> {
     if (esDeTodaLaEmpresa(viewer as never)) return null;
-    const persona = await this.prisma.user.findUnique({ where: { id: viewer.id }, select: { roleKey: true, puesto: true } });
+    const persona = await this.prisma.user.findUnique({ where: { id: viewer.id }, select: { roleKey: true, puesto: true, email: true } });
+    if (sinActividades({ email: persona?.email, roleKey: persona?.roleKey ?? viewer.roleKey })) return null;
     return areaDeTrabajo({ roleKey: persona?.roleKey ?? viewer.roleKey, puesto: persona?.puesto });
   }
 

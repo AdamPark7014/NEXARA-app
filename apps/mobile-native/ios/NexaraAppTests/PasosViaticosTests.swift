@@ -31,6 +31,17 @@ final class PasosViaticosTests: XCTestCase {
         XCTAssertEqual(Rules.enQueVa(try v(estatus: "Aprobado")), "Paso 2 de 5 · Por depositar")
     }
 
+    func testQuienAtiendeAbreEnSolicitudes() throws {
+        let porDepositar = [try v(estatus: "Aprobado")]
+        let propio = [try v(id: 5, estatus: "Rechazado")]
+        XCTAssertTrue(Rules.abreEnSolicitudes(mios: propio, delEquipo: porDepositar, gestora))
+        // Nada le toca y tiene lo suyo: abre en lo suyo.
+        XCTAssertFalse(Rules.abreEnSolicitudes(mios: propio, delEquipo: porDepositar, tecnico))
+        // Nada le toca pero lo suyo está vacío.
+        XCTAssertTrue(Rules.abreEnSolicitudes(mios: [], delEquipo: porDepositar, tecnico))
+        XCTAssertFalse(Rules.abreEnSolicitudes(mios: [], delEquipo: [], gestora))
+    }
+
     func testSiFaltanTicketsYOtrosEsperanSaleEnLosDos() throws {
         let x = try pagado(#"{"comprobacion":"FALTA","faltaComprobar":400,"ticketsEnRevision":1,"enRevision":200}"#)
         XCTAssertEqual(Rules.de(x), [.comprobar, .revisar])

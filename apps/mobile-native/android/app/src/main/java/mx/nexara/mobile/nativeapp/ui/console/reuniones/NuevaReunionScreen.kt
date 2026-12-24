@@ -167,6 +167,8 @@ fun NuevaReunionScreen(
                         }
                         if (!s.editando && ConvocarRules.esDeDiaPasado(f.fecha, java.time.LocalDate.parse(vm.hoy()))) {
                             Text("Ese día ya pasó. Se puede convocar igual, por ejemplo para anotar una junta de ayer.", style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
+                        } else if (!s.editando && ConvocarRules.esDeHoraPasada(f.fecha, f.hora, vm.ahora())) {
+                            Text("Esa hora ya pasó. Cámbiala si la junta todavía no empieza.", style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
                         }
                     }
                 }

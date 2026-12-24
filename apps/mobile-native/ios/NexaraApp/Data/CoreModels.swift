@@ -442,6 +442,8 @@ enum CoreOrg {
     /// Liz (coordinación administrativa): externa como Tere (Adam 17-12-2026, `COORD_ADMIN_KPI_EMAIL` de la API).
     static let coordAdminExternaEmail = "lizeth.antonio@nexara.com.mx"
 
+    static func esLiz(email: String?) -> Bool { normalized(email) == coordAdminExternaEmail }
+
     /// Espejo de `esExterna()` de la API (2f23b3c): rol `rh` (Tere) o el correo de Liz. No checan, no registran comida
     /// ni llevan actividades propias. Otro coordinador administrativo sí checa.
     static func esExterna(email: String?, roleKey: String?) -> Bool {

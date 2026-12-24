@@ -98,6 +98,28 @@ object ConvocarRules {
     fun esDeDiaPasado(fecha: String?, hoy: LocalDate): Boolean =
         runCatching { LocalDate.parse(fecha?.trim()) }.getOrNull()?.isBefore(hoy) == true
 
+    /** Hoy a una hora que ya pasó: se avisa igual que con el día. */
+    fun esDeHoraPasada(fecha: String?, hora: String?, ahora: LocalDateTime): Boolean {
+        val dia = runCatching { LocalDate.parse(fecha?.trim()) }.getOrNull() ?: return false
+        val h = runCatching { LocalTime.parse(hora?.trim()) }.getOrNull() ?: return false
+        return dia == ahora.toLocalDate() && h.isBefore(ahora.toLocalTime().withSecond(0).withNano(0))
+    }
+
+    /**
+     * Con qué día y hora abre: a las 10:00 si aún no llega; si no, la siguiente hora en punto con al menos 15 minutos de
+     * margen; después de las 6 pm, el siguiente día hábil a las 10:00.
+     */
+    fun cuandoPorOmision(ahora: LocalDateTime): Pair<LocalDate, String> {
+        val hoy = ahora.toLocalDate()
+        val conMargen = ahora.plusMinutes(15)
+        if (conMargen.toLocalDate() == hoy && !conMargen.isAfter(hoy.atTime(10, 0))) return hoy to HORA_POR_OMISION
+        val enPunto = conMargen.withMinute(0).withSecond(0).withNano(0).plusHours(if (conMargen.minute > 0) 1 else 0)
+        if (enPunto.toLocalDate() == hoy && enPunto.hour <= 18) return hoy to horaDe(enPunto.hour, 0)
+        var dia = hoy.plusDays(1)
+        while (dia.dayOfWeek == DayOfWeek.SATURDAY || dia.dayOfWeek == DayOfWeek.SUNDAY) dia = dia.plusDays(1)
+        return dia to HORA_POR_OMISION
+    }
+
     // ── Invitados de fuera ────────────────────────────────────────────────────────────────────────
 
     const val MAX_INVITADOS = 30

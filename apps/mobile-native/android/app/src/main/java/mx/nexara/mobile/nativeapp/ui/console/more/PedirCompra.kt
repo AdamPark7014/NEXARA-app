@@ -200,6 +200,8 @@ internal fun HojaPedirCompra(
         titulo = "Pedir compra",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Mandar pedido",
+        accionHabilitada = PedirCompraRules.falta(f) == null,
+        motivoDeshabilitada = PedirCompraRules.falta(f),
         accionCargando = estado.enviando,
         onAccion = { vm.pedir(f, onCerrar) },
     ) {

@@ -393,6 +393,12 @@ object GastosRules {
         val valorApi: String get() = fecha.format(DateTimeFormatter.ISO_LOCAL_DATE)
     }
 
+    /** Un día elegido en el calendario: sin día o en el futuro, hoy. */
+    fun diaPermitido(texto: String, hoy: LocalDate = NxReloj.hoy()): String {
+        val dia = runCatching { LocalDate.parse(texto.trim()) }.getOrNull()?.takeUnless { it.isAfter(hoy) } ?: hoy
+        return dia.format(DateTimeFormatter.ISO_LOCAL_DATE)
+    }
+
     /** Cuántos días atrás ofrece el alta, hoy incluido. */
     const val DIAS_DE_ALTA = 4L
 

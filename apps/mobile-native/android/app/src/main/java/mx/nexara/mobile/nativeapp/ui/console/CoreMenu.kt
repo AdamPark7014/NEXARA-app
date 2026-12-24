@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console
 
 import mx.nexara.mobile.nativeapp.access.ClientSectors
 import mx.nexara.mobile.nativeapp.access.CoreKeys
+import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.data.SessionUser
 
@@ -202,7 +203,12 @@ object CoreMenu {
         if (user == null) return emptyList()
         val byRoute = CoreModule.entries.filter { module -> routeAllows(user, module) }
         return byRoute.filter { module ->
-            module != CoreModule.CLIENTES || ClientSectors.canSeeModule(user.email)
+            when (module) {
+                CoreModule.CLIENTES -> ClientSectors.canSeeModule(user.email)
+                // Liz no checa ni supervisa asistencia (Adam, 18-12-2026), aunque su puesto abra la ruta. Tere sí la supervisa.
+                CoreModule.ASISTENCIAS -> !PlatformAccounts.esLiz(user.email)
+                else -> true
+            }
         }
     }
 

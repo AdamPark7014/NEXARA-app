@@ -384,12 +384,16 @@ enum CoreNavigation {
         if user.isSuperAdmin {
             return CoreModule.allCases.filter { $0 != .clientes }
         }
+        // Liz no checa ni supervisa asistencia (Adam, 18-12-2026), aunque su puesto abra la ruta. Tere sí la supervisa.
+        let esLiz = CoreOrg.esLiz(email: user.email)
         if let paths = user.navPaths, !paths.isEmpty {
             return CoreModule.allCases.filter { module in
                 switch module {
                 case .actividades, .perfil:
                     return true
                 case .clientes:
+                    return false
+                case .asistencias where esLiz:
                     return false
                 case .asistencias, .chat:
                     return routeAllows(paths, module)
@@ -406,6 +410,8 @@ enum CoreNavigation {
             case .actividades, .perfil:
                 return true
             case .clientes:
+                return false
+            case .asistencias where esLiz:
                 return false
             case .asistencias, .chat:
                 return allowedByNavigation(module)

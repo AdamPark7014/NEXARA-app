@@ -163,9 +163,32 @@ enum ReunionesAccionesRules {
     }
 
     static func borradorNuevo(ahora: Date = NxClock.now) -> Borrador {
-        var b = Borrador(tipo: tipoSugerido(ahora), fecha: NxHoraMexico.hoy(ahora))
-        b.hora = horaPorOmision
+        let cuando = cuandoPorOmision(ahora)
+        var b = Borrador(tipo: tipoSugerido(cuando.dia), fecha: NxHoraMexico.dia(cuando.dia))
+        b.hora = cuando.hora
         return b
+    }
+
+    /// Con qué día y hora abre: a las 10:00 si aún no llega; si no, la siguiente hora en punto con al menos 15 minutos de
+    /// margen; después de las 6 pm, el siguiente día hábil a las 10:00.
+    static func cuandoPorOmision(_ ahora: Date) -> (dia: Date, hora: String) {
+        let cal = calendarioMx
+        let conMargen = cal.date(byAdding: .minute, value: 15, to: ahora) ?? ahora
+        if cal.isDate(conMargen, inSameDayAs: ahora) {
+            let c = cal.dateComponents([.hour, .minute], from: conMargen)
+            let minutos = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            if minutos <= 10 * 60 { return (ahora, horaPorOmision) }
+            let enPunto = (minutos + 59) / 60
+            if enPunto <= 18 { return (ahora, String(format: "%02d:00", enPunto)) }
+        }
+        var dia = cal.date(byAdding: .day, value: 1, to: ahora) ?? ahora
+        while cal.isDateInWeekend(dia) { dia = cal.date(byAdding: .day, value: 1, to: dia) ?? dia.addingTimeInterval(86_400) }
+        return (dia, horaPorOmision)
+    }
+
+    /// Hoy a una hora que ya pasó: se avisa igual que con el día.
+    static func esDeHoraPasada(_ fecha: String, _ texto: String, ahora: Date = NxClock.now) -> Bool {
+        fecha == NxHoraMexico.hoy(ahora) && horaValida(texto) && !texto.isEmpty && texto < hora(de: ahora)
     }
 
     static let horaPorOmision = "10:00"

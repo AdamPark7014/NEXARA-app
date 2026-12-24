@@ -23,6 +23,8 @@ struct ViaticosView: View {
     @State private var cargado = false
     @State private var error: String?
     @State private var pestana = PestanaViaticos.mios
+    /// Ya se eligió con qué pestaña abre (sola o con el dedo): al resolver el último no mueve a nadie.
+    @State private var pestanaPuesta = false
     @State private var pidiendo = false
     @State private var asignando = false
     @State private var mensaje: String?
@@ -247,7 +249,7 @@ struct ViaticosView: View {
         // módulo se encoge con la lista. Pestañas únicas (≤ 4 se reparten por igual); la cuenta va dentro del nombre.
         .nxEncabezadoFijo {
             if pestanas.count > 1 {
-                NxUnderlineTabs(tabs: pestanas, selection: Binding(get: { actual }, set: { pestana = $0 }), scrollable: pestanas.count > 3)
+                NxUnderlineTabs(tabs: pestanas, selection: Binding(get: { actual }, set: { pestana = $0; pestanaPuesta = true }), scrollable: pestanas.count > 3)
             }
         }
         .nxScreenBackground()
@@ -378,6 +380,10 @@ struct ViaticosView: View {
             todos = try await ViaticosRepository.shared.lista()
             error = nil
             cargado = true
+            if !pestanaPuesta, !todos.isEmpty {
+                pestanaPuesta = true
+                if hayEquipo, PasosViaticosRules.abreEnSolicitudes(mios: mios, delEquipo: delEquipo, quien) { pestana = .equipo }
+            }
         } catch {
             // Se conserva lo que ya estaba: el aviso va arriba, no en su lugar.
             self.error = error.toUserMessage(fallback: "No se pudieron cargar tus viáticos")

@@ -54,6 +54,26 @@ final class ConvocarReunionTests: XCTestCase {
         XCTAssertEqual(try json(Reglas.cuerpoNueva(b))["avisar"] as? Bool, false)
     }
 
+    func testAbreEnUnaHoraQueTodaviaNoPasa() {
+        // México va seis horas detrás de UTC.
+        func cuando(_ utc: String) -> String {
+            let b = Reglas.borradorNuevo(ahora: instante(utc))
+            return "\(b.fecha) \(b.hora)"
+        }
+        XCTAssertEqual(cuando("2026-12-18T15:45:00Z"), "2026-12-18 10:00")
+        XCTAssertEqual(cuando("2026-12-18T15:46:00Z"), "2026-12-18 11:00")
+        XCTAssertEqual(cuando("2026-12-18T19:20:00Z"), "2026-12-18 14:00")
+        XCTAssertEqual(cuando("2026-12-18T23:45:00Z"), "2026-12-18 18:00")
+        // Viernes por la noche: el lunes.
+        XCTAssertEqual(cuando("2026-12-18T23:50:00Z"), "2026-12-21 10:00")
+        XCTAssertEqual(cuando("2026-12-19T05:55:00Z"), "2026-12-21 10:00")
+        let ahora = instante("2026-12-18T19:20:30Z")
+        XCTAssertTrue(Reglas.esDeHoraPasada("2026-12-18", "10:00", ahora: ahora))
+        XCTAssertFalse(Reglas.esDeHoraPasada("2026-12-18", "13:20", ahora: ahora))
+        XCTAssertFalse(Reglas.esDeHoraPasada("2026-12-19", "10:00", ahora: ahora))
+        XCTAssertFalse(Reglas.esDeHoraPasada("2026-12-18", "", ahora: ahora))
+    }
+
     func testUnBorradorNuevoArrancaALasDiezDeHoy() {
         let b = Reglas.borradorNuevo(ahora: instante("2026-12-18T15:00:00Z"))
         XCTAssertEqual(b.tipo, "CIERRE_SEMANAL")

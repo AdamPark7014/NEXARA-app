@@ -3,7 +3,7 @@ import { workDateKey, workDayStart } from '../common/time/workday.js';
 import { ROLES, ROLES_ENCARGADOS_DE_AREA } from '../common/rbac/roles.v2.js';
 import { esDeTodaLaEmpresa } from '../me/equipo-alcance.js';
 import { estatusCerrado, estatusNoCumplida } from '../me/pizarra-kpi.js';
-import { PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL } from '../common/platform-accounts.js';
+import { esExterna, PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL } from '../common/platform-accounts.js';
 
 /** Encargados de área: mandan su plan aunque hoy no tengan gente directa en el organigrama. */
 const MANDAN_PLAN: string[] = [...ROLES_ENCARGADOS_DE_AREA, ROLES.COORD_ADMIN, ROLES.COORD_VENTAS];
@@ -17,6 +17,8 @@ export function abreSupervision(
   viewer: Parameters<typeof esDeTodaLaEmpresa>[0],
   { tieneGente, llevaProyecto }: { tieneGente: boolean; llevaProyecto: boolean },
 ): boolean {
+  // Liz atiende solicitudes: ni lleva ni supervisa actividades (Adam, 18-12-2026). Tere sí las supervisa todas.
+  if (esExterna(viewer) && viewer.roleKey !== ROLES.RH) return tieneGente || llevaProyecto;
   return mandaPlan(viewer.roleKey, tieneGente) || llevaProyecto || viewer.roleKey === ROLES.DIR_OPERACIONES || esDeTodaLaEmpresa(viewer);
 }
 

@@ -284,6 +284,8 @@ struct NuevaReunionView: View {
             }
             if !modelo.editando, ReunionesAccionesRules.esDeDiaPasado(b.fecha) {
                 chico("Ese día ya pasó. Se puede convocar igual, por ejemplo para anotar una junta de ayer.", NxColors.warningText)
+            } else if !modelo.editando, ReunionesAccionesRules.esDeHoraPasada(b.fecha, b.hora) {
+                chico("Esa hora ya pasó. Cámbiala si la junta todavía no empieza.", NxColors.warningText)
             }
         }
     }

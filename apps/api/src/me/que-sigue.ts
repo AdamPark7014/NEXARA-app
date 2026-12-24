@@ -26,7 +26,7 @@ export function areaDeTrabajo(p: { roleKey?: string | null; puesto?: string | nu
   const puesto = String(p.puesto ?? '');
   switch (p.roleKey) {
     case 'administrativo':
-      if (/contad/i.test(puesto)) return 'contabilidad';
+      if (/contad|finanz/i.test(puesto)) return 'contabilidad';
       if (/auxiliar/i.test(puesto)) return 'oficina';
       return 'comercial';
     case 'vendedor':

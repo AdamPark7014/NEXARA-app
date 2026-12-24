@@ -56,6 +56,13 @@ class CoreMenuTest {
     }
 
     @Test
+    fun lizNoVeAsistenciasYOtroCoordinadorSi() {
+        val liz = user(email = "lizeth.antonio@nexara.com.mx", roleKey = "coord_admin", navPaths = coreOla1Rules)
+        assertEquals(sinClientes - CoreModule.ASISTENCIAS, CoreMenu.modulesFor(liz))
+        assertEquals(sinClientes, CoreMenu.modulesFor(user(email = "otro@nexara.com.mx", roleKey = "coord_admin", navPaths = coreOla1Rules)))
+    }
+
+    @Test
     fun ceoAlsoSeesClientes() {
         val ceo = user(email = "gerencia@nexara.com.mx", roleKey = "ceo", navPaths = listOf("/erp/**", "/api/**"))
         assertEquals(all, CoreMenu.modulesFor(ceo))

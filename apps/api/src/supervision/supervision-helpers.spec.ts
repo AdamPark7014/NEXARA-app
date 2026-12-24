@@ -101,4 +101,10 @@ describe('a quién le sale Supervisión', () => {
     expect(abre('ing_soporte', { llevaProyecto: true })).toBe(true);
     expect(abre('lider_diseno')).toBe(false);
   });
+
+  it('Liz no lleva plan: solo le sale si tiene gente', () => {
+    const liz = { id: 1, roleKey: 'coord_admin', email: 'lizeth.antonio@nexara.com.mx' };
+    expect(abreSupervision(liz, nada)).toBe(false);
+    expect(abreSupervision(liz, { ...nada, tieneGente: true })).toBe(true);
+  });
 });
