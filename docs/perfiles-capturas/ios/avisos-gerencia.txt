@@ -1,0 +1,71 @@
+finanzas: no llegó a Módulos
+gerencia: no llegó a Módulos
+qa.arquitecto: no llegó a Módulos
+
+Un día de trabajo por la API:
+ok    checar entrada (operaciones) 
+ok    checar entrada (qa.arquitecto) 
+ok    checar entrada (qa.campo) 
+ok    checar entrada (qa.campo2) 
+ok    checar entrada (qa.soporte) 
+ok    checar entrada (qa.diseno) 
+ok    checar entrada (administracion.ventas) 
+ok    checar entrada (finanzas) 
+ok    checar entrada (direccion.operaciones) 
+ok    alta de cliente (administracion.ventas) 
+ok    alta rápida de proyecto (operaciones) 
+ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
+ok    asignar «Configurar el grabador» (operaciones) 
+ok    asignar «Canalizar el pasillo B» (operaciones) 
+ok    asignar «Revisar material de la semana» (direccion.operaciones) 
+ok    asignar «Levantamiento del Plantel Norte» (direccion.operaciones) 
+ok    asignar «Plan de trabajo de mañana» (gerencia) 
+ok    asignar «Lámina de accesos para el cliente» (gerencia) 
+ok    asignar «Cotizar accesos del Colegio Montebello» (direccion.operaciones) 
+ok    asignar «Conciliar gastos de la semana» (gerencia) 
+ok    iniciar actividad (qa.campo) 
+ok    foto de entrada (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    foto de evidencia (qa.campo) 
+ok    enviar evidencias (qa.campo) 
+ok    hoja de servicio (qa.campo) 
+ok    foto final (qa.campo) 
+ok    iniciar actividad (qa.campo2) 
+ok    pedir viático de $350 (qa.campo) 
+ok    pedir viático de $480 (qa.campo2) 
+ok    pedir viático de $260 (qa.soporte) 
+ok    visto bueno del encargado (operaciones) 
+ok    visto bueno del encargado (operaciones) 
+ok    autorizar viático (gerencia) 
+ok    pagar viático (lizeth.antonio) 
+ok    ver unidades (qa.campo) 
+ok    pedir vehículo (qa.campo) 
+ok    pedir vehículo (qa.soporte) 
+ok    autorizar vehículo (lizeth.antonio) 
+ok    autorizar vehículo (gerencia) 
+ok    alta de herramienta Taladro inalámbrico (administracion.ventas) 
+ok    alta de herramienta Ponchadora de red (administracion.ventas) 
+ok    alta de herramienta Escalera de tijera (administracion.ventas) 
+ok    pedir herramienta (qa.campo) 
+ok    pedir permiso (qa.campo) 
+ok    pedir vacaciones (qa.soporte) 
+ok    pedir compra (administracion.ventas) 
+ok    registrar gasto (lizeth.antonio) 
+ok    crear cotización (administracion.ventas) 
+ok    agendar reunión (tere.garcia) 
+
+Todo salió.
+
+Respuestas con error que recibió la app:
+   2 404 GET /uploads/attendance/1798136179649-d737rdq9p.jpg · usuario - · Cannot GET /uploads/attendance/1798136179649-d737rdq9p.jpg
+   2 404 GET /uploads/attendance/1798136178367-7bq9x9i6m.jpg · usuario - · Cannot GET /uploads/attendance/1798136178367-7bq9x9i6m.jpg
+   1 404 GET /uploads/attendance/1798136179829-69md8cjkj.jpg · usuario - · Cannot GET /uploads/attendance/1798136179829-69md8cjkj.jpg
+   1 404 GET /uploads/attendance/1798136179401-fw67s7fcf.jpg · usuario - · Cannot GET /uploads/attendance/1798136179401-fw67s7fcf.jpg
+   1 404 GET /uploads/attendance/1798136179254-n61c4o5qb.jpg · usuario - · Cannot GET /uploads/attendance/1798136179254-n61c4o5qb.jpg
+   1 404 GET /uploads/attendance/1798136179056-b3k9wwtks.jpg · usuario - · Cannot GET /uploads/attendance/1798136179056-b3k9wwtks.jpg
+   1 404 GET /uploads/attendance/1798136178817-g14ssic0e.jpg · usuario - · Cannot GET /uploads/attendance/1798136178817-g14ssic0e.jpg
+   1 404 GET /uploads/attendance/1798136178587-xjyddf537.jpg · usuario - · Cannot GET /uploads/attendance/1798136178587-xjyddf537.jpg
+   1 404 GET /uploads/attendance/1798136178021-6qq9qs2du.jpg · usuario - · Cannot GET /uploads/attendance/1798136178021-6qq9qs2du.jpg
+   1 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+   1 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+   1 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
