@@ -80,7 +80,14 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
     var enKits by remember { mutableStateOf<HojaDeKits?>(null) }
     var porBorrar by remember { mutableStateOf<KitPiezaDto?>(null) }
 
-    LaunchedEffect(Unit) { vm.arrancar() }
+    LaunchedEffect(Unit) {
+        vm.arrancar()
+        // «Pedir herramienta» desde Inicio. Dirección administra, no pide: el servidor se lo rechaza.
+        if (HerramientasRules.pedirAlAbrir) {
+            HerramientasRules.pedirAlAbrir = false
+            if (vm.perfil != HerramientasRules.Perfil.DIRECCION) pidiendo = true
+        }
+    }
 
     LaunchedEffect(state.mensaje) {
         val msg = state.mensaje ?: return@LaunchedEffect

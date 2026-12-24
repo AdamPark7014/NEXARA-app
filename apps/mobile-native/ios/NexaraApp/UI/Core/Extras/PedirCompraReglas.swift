@@ -3,6 +3,9 @@ import Foundation
 /// «Pedir compra» en Almacén (Adam, 24-12-2026), sin pantalla. Gemela de `PedirCompraRules.kt` y de
 /// `lib/pedidos-compra-api.ts` en la web. Quién puede pedir lo dice el servidor (`puedePedir`).
 enum PedirCompraReglas {
+    /// «Pedir material» desde Inicio: Almacén abre con la hoja puesta. Se apaga al usarse.
+    static var pedirAlAbrir = false
+
     struct Renglon: Equatable, Identifiable {
         var clave: Int
         var material = ""

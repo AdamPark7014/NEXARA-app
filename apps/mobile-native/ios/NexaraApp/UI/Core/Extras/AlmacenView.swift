@@ -166,7 +166,13 @@ struct AlmacenView: View {
         }
         .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }
-        .task { await compras.cargar() }
+        .task {
+            await compras.cargar()
+            // «Pedir material» desde Inicio abre la hoja en cuanto el servidor confirma que puede pedir.
+            guard PedirCompraReglas.pedirAlAbrir else { return }
+            PedirCompraReglas.pedirAlAbrir = false
+            if compras.puedePedir { porPedir = PorPedir(formulario: PedirCompraReglas.Formulario()) }
+        }
         .task { await conteo.cargar() }
         .task { await porRecibir.cargar() }
         .task { await ordenes.cargar() }

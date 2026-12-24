@@ -548,23 +548,33 @@ struct InicioAccesosRapidos: View {
     let onAbrir: (InicioTecnicoV2Rules.Acceso) -> Void
 
     @StateObject private var store = AccesosRapidosStore()
+    @StateObject private var compras = PedirCompraModelo()
     @State private var editando = false
     @Environment(\.dynamicTypeSize) private var tamanoLetra
 
     private var disponibles: [InicioTecnicoV2Rules.Acceso] {
-        InicioTecnicoV2Rules.accesosDisponibles(extras: extras)
+        InicioTecnicoV2Rules.accesosDisponibles(extras: extras, puedePedirMaterial: compras.puedePedir)
     }
 
     private var accesos: [InicioTecnicoV2Rules.Acceso] {
-        InicioTecnicoV2Rules.accesosEfectivos(guardados: store.claves, extras: extras)
+        InicioTecnicoV2Rules.accesosEfectivos(
+            guardados: store.claves,
+            extras: extras,
+            puedePedirMaterial: compras.puedePedir
+        )
     }
 
     var body: some View {
-        if disponibles.isEmpty {
-            EmptyView()
-        } else {
-            contenido
+        Group {
+            if !disponibles.isEmpty {
+                contenido
+            } else if extras.contains(.almacen) {
+                // Sin alto: solo sostiene la consulta de si puede pedir material.
+                Color.clear.frame(height: 0)
+            }
         }
+        // Ver Almacén no es poder pedir compras: «Pedir material» sale cuando el servidor dice que sí.
+        .task { if extras.contains(.almacen) { await compras.cargar() } }
     }
 
     private var contenido: some View {

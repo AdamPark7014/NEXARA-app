@@ -37,6 +37,21 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertTrue(Reglas.accesosDisponibles(extras: []).isEmpty)
     }
 
+    func testPedirMaterialSoloSaleSiElServidorLoDejaPedir() {
+        let arquitecto: [CoreExtraModule] = [.almacen, .herramientas]
+        XCTAssertTrue(Reglas.accesosDisponibles(extras: arquitecto, puedePedirMaterial: true).contains(.pedirMaterial))
+        XCTAssertEqual(Reglas.accesosDisponibles(extras: arquitecto, puedePedirMaterial: false), [.pedirHerramienta])
+        // Aunque lo haya elegido antes, se cae solo.
+        XCTAssertEqual(
+            Reglas.accesosEfectivos(
+                guardados: ["pedir-material", "pedir-herramienta"],
+                extras: arquitecto,
+                puedePedirMaterial: false
+            ),
+            [.pedirHerramienta]
+        )
+    }
+
     func testSinNingunaEleccionRigenLosPrimerosCuatro() {
         XCTAssertEqual(
             Reglas.accesosEfectivos(guardados: nil, extras: tecnico),

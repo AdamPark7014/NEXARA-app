@@ -68,14 +68,15 @@ enum InicioTecnicoV2Rules {
     static let maxAccesos = 4
 
     /// Los accesos que el rol puede abrir (su módulo está en «Módulos»), en el orden de `Acceso`.
-    static func accesosDisponibles(extras: [CoreExtraModule]) -> [Acceso] {
-        Acceso.allCases.filter { extras.contains($0.modulo) }
+    /// «Pedir material» además pide que el servidor lo deje pedir: ver Almacén no es poder pedir compras.
+    static func accesosDisponibles(extras: [CoreExtraModule], puedePedirMaterial: Bool = true) -> [Acceso] {
+        Acceso.allCases.filter { extras.contains($0.modulo) && ($0 != .pedirMaterial || puedePedirMaterial) }
     }
 
     /// Los elegidos (o, si nunca los tocó, los de omisión: los primeros cuatro) que el rol todavía puede abrir, sin
     /// repetir y con tope. `guardados == nil` = nunca los editó; una lista vacía es «no quiero ninguno».
-    static func accesosEfectivos(guardados: [String]?, extras: [CoreExtraModule]) -> [Acceso] {
-        let disponibles = accesosDisponibles(extras: extras)
+    static func accesosEfectivos(guardados: [String]?, extras: [CoreExtraModule], puedePedirMaterial: Bool = true) -> [Acceso] {
+        let disponibles = accesosDisponibles(extras: extras, puedePedirMaterial: puedePedirMaterial)
         var base: [Acceso] = disponibles
         if let guardados {
             base = guardados.compactMap { clave in disponibles.first { $0.clave == clave } }

@@ -78,6 +78,18 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun pedirMaterialSoloSaleSiElServidorLoDejaPedir() {
+        val arquitecto = listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS)
+        assertTrue(InicioV2Rules.Acceso.PEDIR_MATERIAL in InicioV2Rules.accesosDisponibles(arquitecto, puedePedirMaterial = true))
+        assertEquals(listOf(InicioV2Rules.Acceso.PEDIR_HERRAMIENTA), InicioV2Rules.accesosDisponibles(arquitecto, puedePedirMaterial = false))
+        // Aunque lo haya elegido antes, se cae solo.
+        assertEquals(
+            listOf(InicioV2Rules.Acceso.PEDIR_HERRAMIENTA),
+            InicioV2Rules.accesosEfectivos(listOf("pedir-material", "pedir-herramienta"), arquitecto, puedePedirMaterial = false),
+        )
+    }
+
+    @Test
     fun laJornadaEnUnaLinea() {
         assertEquals("En jornada desde 08:52" to "GPS activo", InicioV2Rules.filaJornada(true, "08:52", null, true))
         assertEquals("En jornada desde 08:52" to "GPS apagado", InicioV2Rules.filaJornada(true, "08:52", null, false))
