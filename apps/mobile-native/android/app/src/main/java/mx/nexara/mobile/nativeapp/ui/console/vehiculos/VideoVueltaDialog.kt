@@ -220,6 +220,7 @@ fun VideoVueltaDialog(
                         color = NxColors.Brand,
                         trackColor = Color(0x33FFFFFF),
                         modifier = Modifier.fillMaxWidth(),
+                        drawStopIndicator = {},
                     )
                 }
                 error?.let { Text(it, color = NxTokens.Dark.DangerText, fontSize = 14.sp) }

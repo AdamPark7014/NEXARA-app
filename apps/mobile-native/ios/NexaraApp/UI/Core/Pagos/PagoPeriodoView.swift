@@ -110,9 +110,17 @@ struct PagoPeriodoView: View {
             )
             NxPeriodNavigator(
                 titulo: PagoPeriodoReglas.titulo(periodo),
+                elegible: true,
                 onAtras: { cambiar(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: -1)) },
                 onAdelante: { cambiar(tipo, PagoPeriodoReglas.mover(tipo, periodo, hacia: 1)) }
             )
+            // Tocar las fechas (entre las dos flechas) abre «Fechas», igual que en Android.
+            .overlay {
+                Button { hoja = .fechas } label: { Color.clear.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, NxMetrics.minTap)
+                    .accessibilityLabel("Elegir fechas")
+            }
         }
     }
 

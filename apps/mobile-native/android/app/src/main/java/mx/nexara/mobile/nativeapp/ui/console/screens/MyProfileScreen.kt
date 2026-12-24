@@ -487,10 +487,9 @@ fun MyProfileScreen(
         bloque("hero") {
             val (puesto, equipo) = PerfilV2Rules.puestoYEquipo(
                 when {
-                    isSuperAdmin -> "Administrador"
                     user.isClient -> "Portal de clientes"
                     user.isBranchUser -> "Portal de sucursal"
-                    else -> user.role
+                    else -> PerfilV2Rules.puestoLegible(user.role, isSuperAdmin)
                 },
                 user.department,
             )

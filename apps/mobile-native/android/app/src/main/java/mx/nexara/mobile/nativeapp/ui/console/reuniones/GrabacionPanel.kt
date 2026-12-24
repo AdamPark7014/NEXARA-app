@@ -186,7 +186,10 @@ private fun Grabando(e: GrabacionActiva.Estado, a: AccionesGrabacion) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 6.dp),
                 color = if (pausada) NxColors.Warning else NxColors.Brand,
                 trackColor = NxColors.Border,
+<<<<<<< Updated upstream
                 gapSize = 0.dp,
+=======
+>>>>>>> Stashed changes
                 drawStopIndicator = {},
             )
             if (e.sinSonido && !pausada) {

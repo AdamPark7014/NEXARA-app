@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -302,11 +303,10 @@ internal fun FilaDeCotizacion(
         // La urgencia va DENTRO de su fila (tercera línea), antes del separador: debajo de él parecía de la fila siguiente.
         extra = vigencia?.let {
             {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = vigenciaTono.fg(),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = vigenciaTono.fg(), modifier = Modifier.size(14.dp))
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = vigenciaTono.fg())
+                }
             }
         },
     )

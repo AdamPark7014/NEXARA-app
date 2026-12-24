@@ -637,7 +637,7 @@ internal fun AsignacionActivaCard(
                 activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
                 activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
             ).joinToString(" → ").takeIf { it.isNotBlank() },
-            activa.odometroInicio?.let { "salió con ${NxFormatoCampo.km(it.toDouble())}" },
+            activa.odometroInicio?.let { "Salió con ${NxFormatoCampo.km(it.toDouble())}" },
         ).joinToString(" · ").replaceFirstChar { it.uppercase() }
         if (cuando.isNotBlank()) {
             Text(cuando, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, modifier = SangriaMosaico)

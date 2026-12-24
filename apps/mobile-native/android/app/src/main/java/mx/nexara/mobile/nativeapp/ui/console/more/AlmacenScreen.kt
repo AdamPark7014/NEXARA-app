@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,8 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,7 +42,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.bg
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 
 /**
@@ -407,18 +401,8 @@ private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = nul
             overflow = TextOverflow.Ellipsis,
         )
         AlmacenRules.progreso(nivel)?.let { avance ->
-            LinearProgressIndicator(
-                progress = { avance },
-                // El valor ya se dice con palabras en la línea de arriba.
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .clearAndSetSemantics { },
-                color = tono.punto(),
-                trackColor = tono.bg(),
-            )
+            // El valor ya se dice con palabras en la línea de arriba.
+            BarraConPorcentaje(avance, tono.punto(), Modifier.padding(top = 4.dp))
         }
         if (onBorrar != null) {
             TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onBorrar) {

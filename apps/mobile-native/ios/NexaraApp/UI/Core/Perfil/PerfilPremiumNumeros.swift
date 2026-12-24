@@ -68,7 +68,7 @@ struct PerfilPremiumNumeros: View {
 
     private var titulo: some View {
         Text("Mis números")
-            .font(Font.system(.headline, weight: .bold))
+            .font(NxFont.titulo(19, relativeTo: .title3))
             .foregroundStyle(NxColors.fg)
             .accessibilityAddTraits(.isHeader)
     }

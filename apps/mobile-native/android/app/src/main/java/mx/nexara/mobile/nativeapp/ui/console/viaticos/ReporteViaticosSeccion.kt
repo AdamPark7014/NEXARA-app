@@ -186,6 +186,7 @@ private fun Totales(t: TotalesReporteDto) {
                 progress = { (t.porcentaje / 100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(8.dp),
                 color = NxColors.Success,
+                drawStopIndicator = {},
             )
         }
     }

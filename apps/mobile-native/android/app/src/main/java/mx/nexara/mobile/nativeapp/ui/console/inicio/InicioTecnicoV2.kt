@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.outlined.LocalGasStation
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Checkbox
@@ -285,6 +287,7 @@ internal fun AhoraTarjeta(
                 loading = accionEnCurso,
                 icon = when (accion.kind) {
                     InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
+                    InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
                     else -> null
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -514,14 +517,20 @@ fun MiniReproductor(
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
     val pausable = a.despachador != true && SesionActividadRules.puedePausar(a.sesion(), a.estatus)
     val fuente = remember { MutableInteractionSource() }
+    val forma = RoundedCornerShape(16.dp)
+    // Tarjeta plana sobre la barra, igual que en iPhone (`MiniReproductor`): filo, radio 16 y «Pausar» tintado con su ícono.
     Row(
         modifier
             .fillMaxWidth()
+            .background(c.surface)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .clip(forma)
             .background(c.card)
+            .border(1.dp, c.border, forma)
             .nxPresion(fuente)
             .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onAbrir)
-            .heightIn(min = 56.dp)
-            .padding(start = 16.dp, end = 4.dp)
+            .heightIn(min = 52.dp)
+            .padding(start = 16.dp, end = 8.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = "En curso: ${InicioRules.titulo(a)}, llevas ${(segundos ?: 0L) / 60} minutos. Toca para abrir."
             },
@@ -540,8 +549,20 @@ fun MiniReproductor(
             modifier = Modifier.clearAndSetSemantics { },
         )
         if (pausable) {
-            // El botón de texto del sistema (Ola 1, punto 5); en verde de marca aunque el módulo de abajo tenga su tinta.
-            mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton(text = "Pausar", onClick = onPausar, contentColor = c.brandText)
+            // En verde de marca aunque el módulo de abajo tenga su tinta. Mide 32; el toque llega a 48 solo.
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(c.brandSoft)
+                    .clickable(role = Role.Button, onClickLabel = "Pausar ${InicioRules.titulo(a)}", onClick = onPausar)
+                    .heightIn(min = 32.dp)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Icons.Outlined.Pause, contentDescription = null, tint = c.brandText, modifier = Modifier.size(16.dp))
+                Text("Pausar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.brandText, maxLines = 1)
+            }
         } else {
             Spacer(Modifier.width(12.dp))
         }

@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 06:35 México (24-12 12:35 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Las dos apps iguales, segunda pasada con capturas nuevas de cada pantalla.**
+  - En las dos: «Mis números» con el mes a la derecha del título; importes con los centavos chicos en Recibos; título de fila en seminegrita; triangulito donde se puede elegir la fecha (en iPhone, Nómina ya abre «Fechas» al tocarlas).
+  - Android: Asistencia lleva «No puedo iniciar una actividad: dejar motivo» dentro de la tarjeta de la jornada y sin hueco bajo la fecha; barra de la actividad en curso como tarjeta con «Pausar» tintado; barras de avance sin el punto final de Material y con su «75 %» en Almacén; hoja «Asignar con IA» siempre alta; colores de Desempeño; chat con flecha fina y «+» verde; Recibos sin tinta de módulo; el puesto real en Mi perfil.
+  - iPhone: el campo del chat ya trae «@» y la cámara; «Asignar» con el ícono de chispas; «Lo que dijiste» y «Enviar» en Asignar con IA; «con entrada» ya no toca el anillo.
+  - Plataformas: Web no aplica · API no aplica · Android e iOS hechos, FALTA COMPILAR: se subió con [skip ci] para no cortar las capturas de iPhone de Reuniones (51585905150, terminan cerca de las 14:05 UTC). El siguiente push sin [skip ci] lo compila.
 - **24-12-2026 06:25 México (24-12 12:25 UTC) · claude-code (nube, hilo «Crear llamadas y videoconferencias con minutas») · Reuniones en Android e iPhone como la pantalla nueva de la web.**
   - Tres pestañas: Agenda (con lo que está pasando ahora: entrar, timbrarle a quien falta y dejar pasar a quien espera), Minutas (por aprobar, por terminar, listas) y Llamadas (historial con quién estuvo y su minuta). Arriba, las cifras del día; «acuerdos abiertos» abre la lista de los que siguen vivos.
   - La minuta se aprueba y se reparte desde el teléfono: si falta decir a quién le toca un acuerdo se abre solo, hay 10 segundos para deshacer, y después se guardan los acuerdos, se crean las actividades y sale el correo. Quien no conduce la lee sin botones.

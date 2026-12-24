@@ -307,8 +307,25 @@ fun MoreBarra(
                 .clearAndSetSemantics { },
             color = if (progreso == null) NxColors.Muted else if (tono == NxTone.Brand) NxTheme.acento else tono.punto(),
             trackColor = tono.bg(),
+            drawStopIndicator = {},
         )
         Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+    }
+}
+
+/** La barra de nivel con su «75 %» al lado, igual que `NxProgressBar` de iPhone: pista gris, sin el punto final de Material. */
+@Composable
+internal fun BarraConPorcentaje(avance: Float, color: Color, modifier: Modifier = Modifier) {
+    val v = avance.coerceIn(0f, 1f)
+    Row(
+        modifier.fillMaxWidth().clearAndSetSemantics { },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(NxColors.Border)) {
+            Box(Modifier.fillMaxWidth(v).height(6.dp).clip(RoundedCornerShape(3.dp)).background(color))
+        }
+        Text("${Math.round(v * 100)} %", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = NxColors.Fg2)
     }
 }
 

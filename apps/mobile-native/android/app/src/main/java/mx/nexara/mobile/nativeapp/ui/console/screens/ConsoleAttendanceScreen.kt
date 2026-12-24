@@ -1003,12 +1003,22 @@ private fun EquipoTab(
     ) {
         if (vm.viewMode.canRegisterSelf) {
             item {
-                LocationPermissionBanner(
-                    message = "La asistencia registra tu GPS al marcar entrada o salida.",
-                    requestOnAppear = true,
-                )
+                // El permiso va con la tarjeta: como renglón propio, ya concedido, dejaba un hueco doble bajo la fecha.
+                Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                    LocationPermissionBanner(
+                        message = "La asistencia registra tu GPS al marcar entrada o salida.",
+                        requestOnAppear = true,
+                    )
+                    MiJornadaCard(
+                        vm = vm,
+                        state = state,
+                        esHoy = esHoy,
+                        ahoraMs = ahoraMs,
+                        onTerminarActividad = onTerminarActividad,
+                        onVerActividades = onVerActividades,
+                    )
+                }
             }
-            item { MiJornadaCard(vm = vm, state = state, esHoy = esHoy, ahoraMs = ahoraMs, onTerminarActividad = onTerminarActividad) }
             // A1 «Obra»: lo trabajado de la semana, a la vista debajo de la jornada.
             // Quien manda gente la ve en su Inicio: aquí manda el equipo.
             if (state.semana.isNotEmpty() && !vm.viewMode.canManageTeam) item(key = "mi-semana") { HistorialSemanaCard(state.semana) }
@@ -1021,12 +1031,6 @@ private fun EquipoTab(
                     onHecho = { vm.refresh() },
                 )
             }
-            // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
-            MotivosAvisoRules.avisoDelDia(
-                esHoy = esHoy,
-                jornadaAbierta = state.current?.isOpen == true,
-                hayEntrada = state.misChecadas.any { it.type.equals("entrada", true) },
-            )?.let { aviso -> item(key = "motivo-$aviso") { MotivoAvisoFranja(aviso = aviso, onVerActividades = onVerActividades) } }
             if (state.gpsActivo) {
                 item { GpsJornadaAviso(onDetener = vm::detenerGpsManual) }
             }
@@ -1317,6 +1321,7 @@ private fun MiJornadaCard(
     esHoy: Boolean,
     ahoraMs: Long,
     onTerminarActividad: ((Long) -> Unit)? = null,
+    onVerActividades: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // Sobrevive a que Android recree la actividad mientras la cámara está abierta.
@@ -1485,6 +1490,13 @@ private fun MiJornadaCard(
                     iconSize = 16.dp,
                 )
             }
+
+            // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
+            MotivosAvisoRules.avisoDelDia(
+                esHoy = esHoy,
+                jornadaAbierta = state.current?.isOpen == true,
+                hayEntrada = state.misChecadas.any { it.type.equals("entrada", true) },
+            )?.let { MotivoAvisoFranja(aviso = it, onVerActividades = onVerActividades) }
 
             if (state.misChecadas.isNotEmpty()) {
                 HorizontalDivider(color = NxUi.BorderSubtle)

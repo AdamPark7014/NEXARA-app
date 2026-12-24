@@ -222,7 +222,8 @@ struct NxFila<Leading: View, Trailing: View>: View {
             leading
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(NxV2Type.cuerpo)
+                    // Seminegrita, igual que `NxFila` de Android.
+                    .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(tituloColor)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

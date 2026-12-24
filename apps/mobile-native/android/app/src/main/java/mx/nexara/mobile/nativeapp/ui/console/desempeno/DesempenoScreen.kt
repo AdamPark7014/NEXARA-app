@@ -385,11 +385,11 @@ private fun FilaRanking(f: DesempenoFilaDto, onClick: () -> Unit) {
 @Composable
 private fun Barra(fraccion: Float, tono: Tono?) {
     val color = when (tono) {
-        Tono.EXITO -> NxColors.Success
-        Tono.AVISO -> NxColors.Warning
-        else -> NxColors.Info
+        Tono.EXITO -> NxColors.SuccessText
+        Tono.AVISO -> NxColors.WarningText
+        else -> NxColors.InfoText
     }
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(NxColors.Sunken)) {
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(NxColors.Border)) {
         Box(Modifier.fillMaxWidth(fraccion).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(color))
         Box(Modifier.fillMaxWidth(0.5f).fillMaxHeight()) {
             Box(Modifier.align(Alignment.CenterEnd).width(2.dp).fillMaxHeight().background(NxColors.Slate.copy(alpha = 0.5f)))

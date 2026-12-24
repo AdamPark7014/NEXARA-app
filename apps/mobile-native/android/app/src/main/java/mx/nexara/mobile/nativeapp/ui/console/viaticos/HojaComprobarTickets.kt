@@ -342,6 +342,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                 progress = { ((a?.porcentaje ?: 0) / 100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
                 color = if (cuadra) NxColors.Success else MaterialTheme.colorScheme.primary,
+                drawStopIndicator = {},
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (cuadra) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NxColors.Success, modifier = Modifier.size(20.dp))

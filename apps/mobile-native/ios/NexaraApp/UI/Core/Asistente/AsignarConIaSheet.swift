@@ -65,7 +65,7 @@ struct AsignarConIaBoton: View {
                     .contentShape(Rectangle())
             } else {
                 HStack(spacing: 6) {
-                    lapizConChispa
+                    chispas
                     Text(paraMi ? "Asignarme" : "Asignar")
                         .font(NxType.labelLarge)
                 }
@@ -83,16 +83,12 @@ struct AsignarConIaBoton: View {
         .accessibilityIdentifier("asistente-boton")
     }
 
-    private var lapizConChispa: some View {
-        ZStack(alignment: .topTrailing) {
-            Image(systemName: "square.and.pencil")
-                .font(.system(size: 16, weight: .semibold))
-            Image(systemName: "sparkles")
-                .font(.system(size: 8, weight: .bold))
-                .offset(x: 5, y: -5)
-        }
-        .frame(width: 22, height: 22)
-        .accessibilityHidden(true)
+    /// Las chispas de la IA, el mismo dibujo que en Android.
+    private var chispas: some View {
+        Image(systemName: "sparkles")
+            .font(.system(size: 15, weight: .semibold))
+            .frame(width: 20, height: 20)
+            .accessibilityHidden(true)
     }
 }
 
@@ -727,10 +723,15 @@ struct AsignarConIaSheet: View {
     /// Lo que ya se dijo, lo que falta (con opciones que se tocan) y la caja para contestar o corregir.
     private var chat: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Dijiste: \(modelo.pedidoCompleto)")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(4)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Lo que dijiste")
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(NxColors.fg2)
+                Text(modelo.pedidoCompleto)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                    .lineLimit(4)
+            }
             if !modelo.preguntasAbiertas.isEmpty {
                 ModulosDePreguntas(
                     preguntas: modelo.preguntasAbiertas,
@@ -746,7 +747,7 @@ struct AsignarConIaSheet: View {
             campoTexto(enChat: true)
             if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
             NxSecondaryButton(
-                modelo.contestando ? "Leyendo tu respuesta…" : "Corregir o agregar algo",
+                modelo.contestando ? "Leyendo tu respuesta…" : "Enviar",
                 systemImage: "arrow.up",
                 loading: modelo.contestando,
                 enabled: puedeContestar,
@@ -757,9 +758,7 @@ struct AsignarConIaSheet: View {
             }
             .accessibilityIdentifier("asistente-contestar")
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("asistente-chat")
     }

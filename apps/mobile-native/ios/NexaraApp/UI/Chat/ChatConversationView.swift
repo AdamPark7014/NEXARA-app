@@ -227,6 +227,8 @@ struct ChatComposeBar: View {
     let onSend: () -> Void
     let onPick: (ChatV2Rules.Mosaico) -> Void
     let onNota: (ChatNotaGrabada) -> Void
+    /// «@» dentro del campo: elegir a quién mencionar. `nil` = no se ofrece.
+    var onMencionar: (() -> Void)? = nil
 
     private var hayTexto: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var canSend: Bool { hayTexto && !sending && !uploading }
@@ -265,7 +267,36 @@ struct ChatComposeBar: View {
         .modifier(ChatV2DialogoMicrofono(grabador: grabador))
     }
 
+    /// El campo con «@» y la cámara adentro, igual que en Android; al escribir, la cámara deja su lugar al texto.
     private var campo: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            campoDeTexto
+            if let onMencionar {
+                botonDelCampo("at", "Mencionar a alguien", id: "chat-mencionar", accion: onMencionar)
+            }
+            if !hayTexto && mosaicos.contains(.camara) {
+                botonDelCampo("camera", "Tomar una foto", id: "chat-camara") { onPick(.camara) }
+            }
+        }
+        // Campo de vidrio (maqueta premium): material + velo de tarjeta + filo.
+        .background { NxVidrioFondo(forma: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
+    }
+
+    private func botonDelCampo(_ simbolo: String, _ nombre: String, id: String, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Image(systemName: simbolo)
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(NxColors.muted)
+                .frame(width: 40, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!canAttach)
+        .accessibilityLabel(nombre)
+        .accessibilityIdentifier(id)
+    }
+
+    private var campoDeTexto: some View {
         TextField("", text: $draft, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
             .lineLimit(1...5)
             .font(NxV2Type.cuerpo)
@@ -274,8 +305,6 @@ struct ChatComposeBar: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: NxMetrics.minTap)
-            // Campo de vidrio (maqueta premium): material + velo de tarjeta + filo.
-            .background { NxVidrioFondo(forma: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
             .accessibilityLabel(placeholder)
             .accessibilityIdentifier("chat-campo-mensaje")
     }
@@ -834,7 +863,8 @@ struct ChatConversationView: View {
                 mosaicos: mosaicos,
                 onSend: send,
                 onPick: elegir,
-                onNota: { nota in store.enviarNota(nota) }
+                onNota: { nota in store.enviarNota(nota) },
+                onMencionar: { store.openEntityPicker(kind: "USER") }
             )
         }
         .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
