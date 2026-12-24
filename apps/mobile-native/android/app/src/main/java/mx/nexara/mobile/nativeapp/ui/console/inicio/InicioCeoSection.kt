@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.Instant
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
@@ -665,7 +666,7 @@ internal fun EquipoEnCampoMapa(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (personas.isEmpty()) c.muted else c.success))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (personas.isEmpty()) c.muted else c.success))
                     Text(InicioMapaRules.chipMapa(personas.size, alcance), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
                 }
                 // Dice que se abre grande, igual que en iOS.
@@ -682,9 +683,10 @@ internal fun EquipoEnCampoMapa(
                 ) {
                     leyenda.forEach { l ->
                         val color = when (l.clave) { "tarde" -> c.danger; "sin" -> c.warning; else -> c.success }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-                            Text("${l.cantidad} ${l.texto}", style = MaterialTheme.typography.labelLarge, color = c.fg2, maxLines = 1)
+                            Text("${l.cantidad}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = c.fg, maxLines = 1)
+                            Text(l.texto, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c.muted, maxLines = 1)
                         }
                     }
                 }

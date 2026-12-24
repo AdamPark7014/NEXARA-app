@@ -91,5 +91,7 @@ class DocumentosRulesTest {
         val r = ResumenDocumentosDto(todos = 5, mios = 2, destinos = mapOf("PROYECTO" to 3))
         assertEquals(listOf(5, 2, 3, null), listOf(Cuales.TODOS, Cuales.MIOS, Cuales.PROYECTO, Cuales.INTERNO).map { DocumentosRules.conteo(it, r) })
         assertNull(DocumentosRules.conteo(Cuales.TODOS, null))
+        assertEquals("5 documentos", DocumentosRules.encabezado(Cuales.TODOS, r))
+        assertNull(DocumentosRules.encabezado(Cuales.INTERNO, r))
     }
 }

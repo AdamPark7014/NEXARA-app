@@ -325,7 +325,6 @@ fun MyProfileScreen(
     /** «Mis accesos»: lo que el rol abre de sí mismo (`null` = no lo tiene, la fila no sale). */
     onOpenAsistencia: (() -> Unit)? = null,
     onOpenViaticos: (() -> Unit)? = null,
-    onOpenNomina: (() -> Unit)? = null,
     /** «Mis recibos de nómina»: los recibos propios y su firma (todo el personal; null = no se ofrece). */
     onOpenRecibos: (() -> Unit)? = null,
     /** «Vacaciones y permisos»: pedir días y ver si ya se autorizaron (null = no se ofrece). */
@@ -438,6 +437,19 @@ fun MyProfileScreen(
     }
     val oscuro = NxTheme.colors.isDark
     val hoyMx = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+    // Lo checado de lunes a viernes: lo dicen «Asistencia y horas» y «Tu semana». Quien no checa no lo pide.
+    val diasDeLaSemana by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user?.id) {
+        val quien = user ?: return@produceState
+        val checaSemana = !PlatformAccounts.isCeoEquivalentEmail(quien.email) && !PlatformAccounts.isNonEmployeeEmail(quien.email) &&
+            !PlatformAccounts.esDireccion(quien.email, quien.roleKey) && !PlatformAccounts.esExterna(quien.email, quien.roleKey) &&
+            !quien.isClient && !quien.isBranchUser
+        if (!checaSemana) return@produceState
+        value = runCatching {
+            val lunes = PerfilV2Rules.lunesDe(hoyMx)
+            val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
+            (rango.users?.firstOrNull { it.userId == quien.id } ?: rango.users?.firstOrNull())?.days
+        }.getOrNull()
+    }
 
     LazyColumn(
         state = listState,
@@ -538,38 +550,39 @@ fun MyProfileScreen(
             val faltan = profileState.camposQueFaltan
             PerfilAccesosPremium(
                 listOfNotNull(
-                    onOpenAsistencia?.let { PerfilTileUi("Asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
-                    onOpenViaticos?.let { PerfilTileUi("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
-                    onOpenAusencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
-                        PerfilTileUi("Vacaciones y permisos", "Pide días o salir antes", Icons.Outlined.CalendarMonth, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.REUNIONES.key, oscuro), onClick = it)
-                    },
-                    onOpenMiGente?.takeIf { puedeDarDeAlta }?.let {
-                        PerfilTileUi("Mi gente", "Da de alta y corrige a quien te reporta", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
-                    },
+                    onOpenAsistencia?.let { PerfilTileUi("Asistencia y horas", diasDeLaSemana?.let { PerfilV2Rules.textoTotal(PerfilV2Rules.totalMinutos(PerfilV2Rules.semana(it, hoyMx))) } ?: "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
+                    onOpenViaticos?.let { PerfilTileUi("Mis viáticos", "Pide y comprueba tus gastos", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
                     // Lo propio: cada semana pagada deja un recibo que la persona revisa y firma desde aquí.
                     onOpenRecibos?.takeIf { !user.isClient && !user.isBranchUser }?.let {
                         PerfilTileUi(
-                            "Recibos de nómina",
-                            if (recibosEstado.pendientes > 0) "${recibosEstado.pendientes} por firmar" else "Revisa y firma cada pago",
+                            "Mis recibos de nómina",
+                            when (recibosEstado.pendientes) {
+                                0 -> "Estás al corriente"
+                                1 -> "1 recibo por firmar"
+                                else -> "${recibosEstado.pendientes} recibos por firmar"
+                            },
                             mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina,
                             mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro),
                             insignia = recibosEstado.pendientes,
                             onClick = it,
                         )
                     },
-                    // Lo del equipo (dirección y contabilidad): la semana por pagar y los recibos que se emiten.
-                    onOpenNomina?.let { PerfilTileUi("Nómina del equipo", "Pagos de la semana y recibos", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), onClick = it) },
+                    onOpenAusencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
+                        PerfilTileUi("Vacaciones y permisos", "Pide días o salir antes", Icons.Outlined.CalendarMonth, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.REUNIONES.key, oscuro), onClick = it)
+                    },
+                    onOpenMiGente?.takeIf { puedeDarDeAlta }?.let {
+                        PerfilTileUi("Mi gente", "Da de alta y corrige a quien te reporta", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
+                    },
                     PerfilTileUi(
-                        titulo = if (cuentaDireccion) "Contacto" else "Mis datos",
+                        titulo = "Mis datos",
                         subtitulo = when {
-                            profileState.loading -> "Cargando…"
-                            cuentaDireccion -> "Teléfono y contacto de emergencia"
-                            faltan.isEmpty() -> "Perfil completo"
-                            else -> "Faltan ${faltan.size}"
+                            profileState.loading || cuentaDireccion || profileState.error != null -> "Contacto, datos personales y trabajo"
+                            faltan.isEmpty() -> "Todo al día"
+                            faltan.size == 1 -> "Te falta 1 dato"
+                            else -> "Te faltan ${faltan.size} datos"
                         },
                         icono = Icons.Outlined.Badge,
                         tinta = mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro),
-                        insignia = if (cuentaDireccion || profileState.loading) 0 else faltan.size,
                         onClick = irADatos,
                     ),
                 ),
@@ -696,15 +709,8 @@ fun MyProfileScreen(
         // ── Tu semana (quien checa) · Tus aprobaciones y Cuando no esté (quien decide aprobaciones: lo cuenta el servidor) ──
         if (conSemana) {
             bloque("semana") {
-                val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
-                    value = runCatching {
-                        val lunes = PerfilV2Rules.lunesDe(hoyMx)
-                        val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
-                        (rango.users?.firstOrNull { it.userId == user.id } ?: rango.users?.firstOrNull())?.days
-                    }.getOrNull()
-                }
-                if (dias != null) {
-                    val semana = PerfilV2Rules.semana(dias, hoyMx)
+                if (diasDeLaSemana != null) {
+                    val semana = PerfilV2Rules.semana(diasDeLaSemana, hoyMx)
                     Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                         PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
                         PerfilSemana(semana)

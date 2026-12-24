@@ -152,6 +152,12 @@ enum DocumentosRules {
         }
     }
 
+    /// «12 documentos»: la cuenta va en el encabezado de la lista, no en las pestañas. Sin dato no se inventa un cero.
+    static func encabezado(_ c: Cuales, _ r: ResumenDocumentos?) -> String? {
+        guard let n = conteo(c, r), n > 0 else { return nil }
+        return n == 1 ? "1 documento" : "\(n) documentos"
+    }
+
     /// Cuántos se piden de entrada; «Ver más antiguos» agrega `otros`.
     static let deUnJalon = 100
     static let otros = 200
@@ -322,18 +328,17 @@ struct DocumentosView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxFilterBar(horizontalPadding: 0) {
-                    ForEach(DocumentosRules.Cuales.allCases, id: \.self) { c in
-                        NxFilterPill(label: c.etiqueta, count: DocumentosRules.conteo(c, resumen), selected: cuales == c) {
-                            cuales = c
-                            limite = DocumentosRules.deUnJalon
-                        }
-                    }
+                NxSegmented(
+                    options: DocumentosRules.Cuales.allCases.map(\.etiqueta),
+                    selectedIndex: DocumentosRules.Cuales.allCases.firstIndex(of: cuales) ?? 0
+                ) { i in
+                    cuales = DocumentosRules.Cuales.allCases[i]
+                    limite = DocumentosRules.deUnJalon
                 }
+                NxSearchField(text: $buscar, placeholder: "Buscar por folio, asunto o destinatario")
                 NxSegmented(options: filtros.map(\.nombre), selectedIndex: filtros.firstIndex { $0.clave == filtro } ?? 0) { i in
                     filtro = filtros[i].clave
                 }
-                NxSearchField(text: $buscar, placeholder: "Buscar por folio, asunto o destinatario")
                 if let aviso = estado.avisoDesactualizado {
                     MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
                 }
@@ -352,6 +357,9 @@ struct DocumentosView: View {
                             onAction: hayFiltro ? nil : { nuevo = true }
                         )
                     } else {
+                        if let titulo = DocumentosRules.encabezado(cuales, resumen) {
+                            NxSectionHeader(title: titulo)
+                        }
                         VStack(spacing: 0) {
                             ForEach(Array(lista.enumerated()), id: \.element.id) { i, d in
                                 if i > 0 { NxAgrupadaDivisor() }
@@ -397,12 +405,7 @@ struct DocumentosView: View {
 
     private func fila(_ d: DocumentoFila) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: d.emitido ? "doc.richtext.fill" : "doc.badge.ellipsis")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(NxColors.fg)
-                .frame(width: 36, height: 36)
-                .background(NxColors.seleccion, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityHidden(true)
+            NxIconoTintado(clave: "documentos")
             VStack(alignment: .leading, spacing: 3) {
                 Text(d.titulo.isEmpty ? "Sin asunto" : d.titulo)
                     .font(NxV2Type.cuerpoFuerte)

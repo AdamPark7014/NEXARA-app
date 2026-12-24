@@ -1227,7 +1227,6 @@ fun ConsoleNavHost(
                     onLogout = onLogout,
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
-                    onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
                     onOpenMiGente = if (userAlDia?.isClient == true || userAlDia?.isBranchUser == true || CoreExtraModule.USUARIOS in extras) null else ({ navController.navigate(ConsoleRoutes.MiGente) { launchSingleTop = true } }),
                     onOpenAusencias = { navController.navigate(ConsoleRoutes.Ausencias) { launchSingleTop = true } },
                     onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },

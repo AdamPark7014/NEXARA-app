@@ -159,15 +159,16 @@ private fun LazyListScope.planDeManana(
 ) {
     item(key = "dia") {
         val dia by vm.diaPlan.collectAsState()
-        NxPeriodNavigator(
-            etiqueta = SupervisionRules.tituloDia(dia, vm.hoy),
-            onAnterior = { vm.moverPlan(-1) },
-            onSiguiente = { vm.moverPlan(1) },
-        )
-    }
-    item(key = "aviso") {
         val estado by vm.planes.collectAsState()
-        estado.avisoRefresco?.let { MoreAvisoDesactualizado(it, onCerrar = vm::cargarPlanes) }
+        // El aviso va con el navegador: como renglón propio, vacío dejaba un hueco doble.
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+            NxPeriodNavigator(
+                etiqueta = SupervisionRules.tituloDia(dia, vm.hoy),
+                onAnterior = { vm.moverPlan(-1) },
+                onSiguiente = { vm.moverPlan(1) },
+            )
+            estado.avisoRefresco?.let { MoreAvisoDesactualizado(it, onCerrar = vm::cargarPlanes) }
+        }
     }
     // Al cambiar de día se sabe quién puede qué, pero sus planes aún no llegan.
     if (datos.planes == null) {

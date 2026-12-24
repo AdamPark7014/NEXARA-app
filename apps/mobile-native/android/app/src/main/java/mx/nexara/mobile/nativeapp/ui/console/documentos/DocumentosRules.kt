@@ -56,6 +56,10 @@ object DocumentosRules {
         else -> r?.destinos?.get(c.destino?.clave)
     }
 
+    /** «12 documentos»: la cuenta va en el encabezado de la lista, no en las pestañas. Sin dato no se inventa un cero. */
+    fun encabezado(c: Cuales, r: ResumenDocumentosDto?): String? =
+        conteo(c, r)?.takeIf { it > 0 }?.let { if (it == 1) "1 documento" else "$it documentos" }
+
     /** Cuántos se piden de entrada; «Ver más antiguos» agrega [OTROS]. */
     const val DE_UN_JALON = 100
     const val OTROS = 200

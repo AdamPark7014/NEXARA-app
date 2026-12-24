@@ -159,7 +159,6 @@ struct MyProfileView: View {
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
         // quién te cubre y la semana.
         cuerpoDelPerfil(user, direccion: direccion)
-        bloquesDeAprobacion(user)
         if PerfilV2Rules.muestraSemana(
             cuentaDireccion: direccion,
             esCliente: user.isClient,
@@ -174,13 +173,14 @@ struct MyProfileView: View {
             )
             .id(Self.anclaSemana)
         }
-        PerfilPremiumPreferencias(cuentaDePersonal: personal, pendientesPorEnviar: pendientes)
+        bloquesDeAprobacion(user)
         if !user.permissions.isEmpty {
             MyProfilePermisosSection(
                 permisos: user.permissions,
                 accesoTotal: user.isSuperAdmin || Self.esDireccion(user.email)
             )
         }
+        PerfilPremiumPreferencias(cuentaDePersonal: personal, pendientesPorEnviar: pendientes)
         accionesDeCuenta
         NxAppMetaFooter(mostrarSoporte: false)
     }
