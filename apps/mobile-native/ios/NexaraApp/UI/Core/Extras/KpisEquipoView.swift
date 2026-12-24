@@ -72,7 +72,9 @@ struct KpisEquipoView: View {
                                 )
                             }
                         } else {
-                            NxAgrupadaLista(personas) { TarjetaDePersonaKpi(fila: $0) }
+                            NxAgrupadaLista(personas) { fila in
+                                TarjetaDePersonaKpi(fila: fila) { Task { await cargar() } }
+                            }
                         }
 
                         if !datos.supuestos.isEmpty {
@@ -357,6 +359,7 @@ private struct FilasDeDatosKpi: View {
 /// cerrar y por qué su semáforo está en ese color.
 private struct TarjetaDePersonaKpi: View {
     let fila: KpiPersonaFila
+    let onCorregido: () -> Void
     @State private var abierta = false
 
     var body: some View {
@@ -423,6 +426,15 @@ private struct TarjetaDePersonaKpi: View {
                         etiqueta: "Tiempo extra",
                         valor: "\(KpisEquipoRules.horas(totales?.minutosExtra)) · \(KpisEquipoRules.extraPie(totales))"
                     )
+                    if let id = fila.persona?.id, (totales?.minutosExtra ?? 0) > 0 {
+                        CorregirBoton(
+                            modulo: .extra,
+                            registro: String(id),
+                            version: "\(totales?.minutosExtraAprobados ?? 0)",
+                            etiqueta: "Corregir horas extra",
+                            onHecho: onCorregido
+                        )
+                    }
                     DetalleLineaKpi(etiqueta: "Sin actividad", valor: KpisEquipoRules.horas(totales?.minutosInactivos))
                     if let jornadas = KpisEquipoRules.jornadasDetalle(totales) {
                         DetalleLineaKpi(etiqueta: "Jornadas", valor: jornadas)
@@ -610,7 +622,7 @@ private struct SupuestosKpi: View {
 /// cual. Sin ellos (un API anterior), se calculan aquí con los mismos cortes y la confianza
 /// de la web (provisional con menos de 10 entregas).
 enum KpisEquipoRules {
-    static let limite = "Aquí solo consultas el periodo. Aprobar horas extra y descargar el Excel se hacen desde la computadora."
+    static let limite = "Aprobar horas extra y descargar el Excel se hace desde la computadora. Aquí puedes regresar a pendiente una que se decidió por error."
     /// La nota de la web bajo la lectura: el índice ayuda, no decide.
     static let notaIndice = "El número lo calcula el sistema con reglas fijas. Es una ayuda para el jefe: ninguna decisión de pago o sanción sale sola de aquí."
 

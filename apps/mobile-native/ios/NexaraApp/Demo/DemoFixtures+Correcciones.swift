@@ -1,6 +1,6 @@
 import Foundation
 
-/// «Corregir» en el demo: la jornada, la comida y la reunión traen algo que corregir; lo demás, nada (el botón no sale).
+/// «Corregir» en el demo: la jornada, la comida y el permiso traen algo que corregir; lo demás, nada (el botón no sale).
 extension DemoStore {
     func routeCorrecciones(method: String, parts: [String]) -> DemoJSON {
         if method == "POST" {
@@ -16,6 +16,12 @@ extension DemoStore {
             return fxCorrecciones(titulo: "Comida", opciones: [
                 fxOpcionCorreccion(clave: "hora-salida", titulo: "Corregir la hora de salida", boton: "Pedir corrección", hora: "15:04"),
             ])
+        case "permiso":
+            var regresar = fxOpcionCorreccion(clave: "regresar", titulo: "Regresar a pendiente", boton: "Regresar a pendiente", hora: "")
+            regresar["detalle"] = "Se quita la respuesta y se vuelve a decidir."
+            regresar["modo"] = "directo"
+            regresar["campos"] = [DemoJSON]()
+            return fxCorrecciones(titulo: "Permiso", opciones: [regresar])
         default:
             return fxCorrecciones(titulo: "Corregir", opciones: [])
         }

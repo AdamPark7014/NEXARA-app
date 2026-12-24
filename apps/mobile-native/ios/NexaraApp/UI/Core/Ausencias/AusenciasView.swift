@@ -114,6 +114,21 @@ struct AusenciasView: View {
                     }
                 }
             }
+            if let decididas = datos.decididas, !decididas.isEmpty {
+                NxFormGroup(header: "Contestadas hace poco") {
+                    ForEach(Array(decididas.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { NxInsetDivider() }
+                        let nombre = personas.first { $0.id == a.userId }?.nombre ?? ""
+                        let estado = AusenciasReglas.estado(a.estado)
+                        NxFila(
+                            titulo: nombre,
+                            subtitulo: "\(a.etiqueta ?? ""): \(AusenciasReglas.cuando(a))",
+                            onClick: { modelo.hoja = .ficha(a, nombre: nombre, puedeQuitar: false) },
+                            trailing: { NxStatusChip(text: estado.texto, tone: estado.tono) }
+                        )
+                    }
+                }
+            }
             NxPeriodNavigator(
                 titulo: AusenciasReglas.tituloMes(modelo.mes),
                 onAtras: { modelo.mover(a: AusenciasReglas.sumarMeses(modelo.mes, -1)) },

@@ -108,7 +108,8 @@ enum CorregirReglas {
             clave: o.clave ?? "",
             motivo: o.pideMotivo == true ? valor(b.motivo) : nil,
             hora: valor(b.campos["hora"]),
-            fecha: valor(b.campos["fecha"])
+            fecha: valor(b.campos["fecha"]),
+            regreso: valor(b.campos["regreso"])
         )
     }
 

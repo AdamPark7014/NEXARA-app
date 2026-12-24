@@ -45,6 +45,8 @@ struct CalendarioAusencias: Decodable {
     var administra: Bool?
     var personas: [PersonaAusencias]?
     var ausencias: [Ausencia]?
+    /// Lo contestado hace poco que quien mira todavía puede regresar a pendiente.
+    var decididas: [Ausencia]?
     var pendientes: Int?
 }
 

@@ -2,13 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
-- **24-12-2026 03:42 México (24-12 09:42 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir»: lo que había quedado fuera. En main, SIN desplegar. Sin migración nueva.**
+- **24-12-2026 03:35 México (24-12 09:35 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir»: lo que había quedado fuera. En main, SIN desplegar. Sin migración nueva.**
   - Comida que nunca se registró: con entrada ese día, la persona la pide con sus dos horas y su jefe la pone directo («Poner comida» en el equipo). Va sin foto, con motivo y bitácora; a destiempo queda aprobada por quien la puso.
   - Horas extra ya decididas: su jefe o dirección las regresa a pendiente con motivo. Nadie las suyas, ni Recursos Humanos sin ser su jefe. Si ya se pagó o la semana está cerrada, no se mueve y lo dice. En la web, lo decidido ya no se cambia de un toque sin motivo: pasa por «Corregir».
   - Permisos y vacaciones: «Contestadas hace poco» en Equipo, para regresar a pendiente una respuesta (mismas reglas de antes: quien decidió en 24 h, RH o dirección). La persona puede pedir «Ya no voy a faltar» y RH quita los días que faltan.
   - API: módulos `permiso` y `extra` en `correcciones/modulos/`; campo nuevo `regreso` (segunda hora); `GET ausencias/calendario` suma `decididas`.
   - Pruebas: recorrido contra API y base reales 37 de 37; suites de los módulos tocados en verde; pantallas de la web vistas en claro y oscuro. Reglas de Android corridas en JVM.
-  - Web: hecho. API: hecho. Android: hecho, falta su compilación en CI. iOS: escrito, sube en cuanto termine la tanda de capturas de iPhone.
+  - Web: hecho. API: hecho. Android: hecho, falta su compilación en CI. iOS: hecho, falta su compilación en CI.
 - **24-12-2026 03:05 México (24-12 09:05 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir» en cada módulo. En main, SIN desplegar. Lleva una migración nueva: `20261224081900_solicitudes_correccion`.**
   Adam: que los errores (por ejemplo cerrar la salida por accidente) se arreglen desde la app, en cada módulo y lo más fácil posible.
   - Un solo botón y una sola hoja en jornada, comida, actividades, vehículos, herramientas, tickets y reuniones. La API (`apps/api/src/correcciones`, `GET/POST correcciones/:modulo/:registro`) dice qué se puede, quién y hasta cuándo; si no le toca a la persona, se lo pide a quien sí y le llega en Aprobaciones. Motivo de 10 letras, antes y después en `audit_logs` (`source='correccion'`) y aviso a la persona.

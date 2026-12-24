@@ -6,11 +6,11 @@ import Foundation
 
 /// Módulos que aceptan «Corregir» (los de la API).
 enum ModuloCorreccion: String {
-    case asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion
+    case asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra
 }
 
 struct CampoCorreccion: Decodable, Hashable {
-    /// `hora` o `fecha`: también es el nombre con el que viaja.
+    /// `hora`, `fecha` o `regreso` (la segunda hora): también es el nombre con el que viaja.
     var clave: String?
     var tipo: String?
     var etiqueta: String?
@@ -52,6 +52,7 @@ struct CorregirCuerpo: Encodable, Equatable {
     var motivo: String?
     var hora: String?
     var fecha: String?
+    var regreso: String?
 }
 
 struct ResultadoCorreccion: Decodable {
