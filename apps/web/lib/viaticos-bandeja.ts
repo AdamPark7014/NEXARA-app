@@ -17,7 +17,7 @@ export type ViaticoBandeja = {
   categoria?: string | null;
   motivo?: string | null;
   fechaSolicitud?: string | null;
-  puedeDecidir?: { aprobar: boolean } | null;
+  puedeDecidir?: { aprobar: boolean; espera?: string } | null;
   liquidacion?: LiquidacionDeBandeja | null;
 };
 

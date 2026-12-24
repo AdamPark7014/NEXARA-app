@@ -13,6 +13,11 @@ describe("quién autoriza viáticos en la bandeja", () => {
     expect(getErpViaticsAdminSectionConfig({ id: 9, roleKey: "dir_operaciones" } as never).canCreate).toBe(true);
   });
 
+  it("el arquitecto ve los de sus proyectos y pide los suyos; no asigna, y qué firma lo dice la API (24-12-2026)", () => {
+    const cfg = getErpViaticsAdminSectionConfig({ id: 30, roleKey: "arquitecto" } as never);
+    expect(cfg).toMatchObject({ viewMode: "manage", canCreate: true, canAssign: false, canApprove: false });
+  });
+
   it("un ingeniero de campo no autoriza", () => {
     expect(getErpViaticsAdminSectionConfig({ id: 60, roleKey: "ing_campo" } as never).canApprove).toBe(false);
   });

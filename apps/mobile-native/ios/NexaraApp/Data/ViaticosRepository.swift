@@ -219,6 +219,8 @@ struct DecisionViatico: Decodable, Hashable {
     var aprobar: Bool = false
     var rechazar: Bool = false
     var motivo: String?
+    /// A quién se espera: «Project manager», «Dirección» o el nombre del arquitecto que lleva el proyecto.
+    var espera: String?
 }
 
 /// Solo en `GET viatics/:id` (20-12-2026): si quien mira puede regresar la decisión, y si eso reabre un pago.

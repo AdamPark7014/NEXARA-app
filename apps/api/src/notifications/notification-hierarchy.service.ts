@@ -1897,10 +1897,14 @@ export class NotificationHierarchyService {
     amount: number,
     /** Rol del primer paso de la cadena (`reglas_aprobacion`); de fábrica, el project manager. */
     roleKey: string = 'coord_operaciones',
+    /** Cuando el paso es de una persona y no de su puesto: el arquitecto que lleva el proyecto. */
+    personaId?: number,
   ) {
     try {
       const viatico = await this.prisma.viatico.findFirst({ where: { id: viaticId }, select: { companyId: true } });
-      const supervisors = await this.quienesDeciden(viatico?.companyId, [roleKey], userId);
+      const supervisors = personaId
+        ? await this.destinatariosFinanzas(viatico?.companyId, { id: personaId })
+        : await this.quienesDeciden(viatico?.companyId, [roleKey], userId);
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({
@@ -1932,12 +1936,16 @@ export class NotificationHierarchyService {
     amount: number;
     /** Rol del paso que sigue (`ceo`, `dir_admin`…). */
     role: string;
+    /** El paso es de esta persona, no de todo su puesto. */
+    personaId?: number;
     companyId?: number | null;
   }): Promise<number> {
     try {
       const viatico = await this.prisma.viatico.findFirst({ where: { id: p.viaticId }, select: { companyId: true, usuarioId: true } });
       if (p.companyId != null && p.companyId !== viatico?.companyId) return 0;
-      const destinatarios = await this.quienesDeciden(viatico?.companyId, [p.role], viatico?.usuarioId);
+      const destinatarios = p.personaId
+        ? await this.destinatariosFinanzas(viatico?.companyId, { id: p.personaId })
+        : await this.quienesDeciden(viatico?.companyId, [p.role], viatico?.usuarioId);
       for (const u of destinatarios) {
         await this.notificationsService.createNotification({
           userId: u.id,

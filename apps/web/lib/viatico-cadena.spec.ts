@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cadenaDeViatico } from "./viatico-cadena";
+import { cadenaDeViatico, conQuienEsta } from "./viatico-cadena";
 
 const base = { usuario: { id: 5, nombre: "Iván Camargo" } };
 const estados = (v: Parameters<typeof cadenaDeViatico>[0]) => cadenaDeViatico(v).map((p) => `${p.etiqueta}:${p.estado}`);
@@ -35,6 +35,19 @@ describe("cadenaDeViatico", () => {
     expect(estados({ ...base, estatus: "Pendiente", approvalTrail: [firma] }).slice(1, 3)).toEqual(["Eva:hecho", "Dirección:actual"]);
     // Si se regresó la decisión, vuelve a empezar.
     expect(estados({ ...base, estatus: "Pendiente", approvalTrail: [firma, { action: "revert" }] })[1]).toBe("Project manager:actual");
+  });
+
+  it("en el proyecto de un arquitecto dice su nombre mientras se le espera (24-12-2026)", () => {
+    const v = { ...base, estatus: "Pendiente", puedeDecidir: { espera: "Paula Rey" } };
+    expect(estados(v)[1]).toBe("Paula:actual");
+    expect(conQuienEsta(v)).toBe("Paula");
+    expect(conQuienEsta({ ...base, estatus: "Pendiente", puedeDecidir: { espera: "Project manager" } })).toBe("project manager");
+    expect(conQuienEsta({ ...base, estatus: "Pendiente" })).toBe("project manager");
+    // Dirección cubre a quien no puede firmar lo suyo.
+    expect(conQuienEsta({ ...base, estatus: "Pendiente", puedeDecidir: { espera: "Dirección" } })).toBe("Dirección");
+    expect(estados({ ...base, estatus: "Pendiente", puedeDecidir: { espera: "Dirección" } })[1]).toBe("Project manager:actual");
+    const firmado = { ...v, approvalTrail: [{ action: "approve", userName: "Paula Rey" }], puedeDecidir: { espera: "Dirección" } };
+    expect(conQuienEsta(firmado)).toBe("Dirección");
   });
 
   it("pagado sin ticket espera la comprobación; con ticket todo queda hecho", () => {

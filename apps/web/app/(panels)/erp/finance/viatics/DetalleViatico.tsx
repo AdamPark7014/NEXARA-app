@@ -5,13 +5,13 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import type { ReactNode } from "react";
 import { Avatar, Button, StatusBadge, type Tone } from "@/components/base";
-import { cadenaDeViatico, conPrimeraFirma, type ViaticoCadena } from "@/lib/viatico-cadena";
+import { cadenaDeViatico, conQuienEsta, type ViaticoCadena } from "@/lib/viatico-cadena";
 import { PASOS, cargoDe, pasosDe, teTocaEn, type QuienMira } from "@/lib/viaticos-pasos";
 import { categoriaLabel } from "./_parts";
 import d from "./detalle.module.css";
 
 /** Lo que la API dice que quien mira puede hacer con este viático (19-12): manda sobre el permiso general. */
-export type DecisionViatico = { aprobar: boolean; rechazar: boolean; motivo?: string };
+export type DecisionViatico = { aprobar: boolean; rechazar: boolean; motivo?: string; espera?: string };
 
 export type ViaticoDetalle = ViaticoCadena & {
   puedeDecidir?: DecisionViatico | null;
@@ -41,7 +41,7 @@ const cuando = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City
 function queSigue(v: ViaticoDetalle): string {
   if (v.estatus === "Rechazado") return "Se rechazó.";
   const paso = pasosDe(v)[0];
-  if (paso === "autorizar") return conPrimeraFirma(v) || v.estatus === "Aprobado_Coordinador" ? "Está con Dirección." : "Está con el project manager.";
+  if (paso === "autorizar") return `Está con ${conQuienEsta(v).replace("project manager", "el project manager")}.`;
   if (paso === "depositar") return "Autorizado: administración hace el depósito.";
   if (paso === "comprobar") return `Depositado: ${v.usuario?.nombre?.split(" ")[0] || "quien gastó"} sube sus tickets.`;
   if (paso === "revisar") return "Ya subió sus tickets: administración los revisa.";
@@ -182,7 +182,7 @@ export function estadoEnBandeja(v: ViaticoDetalle, quien: QuienMira): { etiqueta
   const pasos = pasosDe(v);
   switch (pasos[0]) {
     case "autorizar":
-      return { etiqueta: conPrimeraFirma(v) || v.estatus === "Aprobado_Coordinador" ? "Con Dirección" : "Con project manager", tono: "info" };
+      return { etiqueta: `Con ${conQuienEsta(v)}`, tono: "info" };
     case "depositar":
       return { etiqueta: "Falta depositar", tono: "warning" };
     case "comprobar":

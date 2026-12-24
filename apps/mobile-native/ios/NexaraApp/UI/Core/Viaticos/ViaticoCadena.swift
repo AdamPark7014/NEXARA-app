@@ -17,6 +17,20 @@ enum ViaticoCadena {
         (n ?? "").split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
     }
 
+    /// El arquitecto al que se espera, por su nombre; vacío si le toca al project manager o a dirección.
+    private static func arquitectoQueFalta(_ v: Viatico) -> String {
+        let espera = v.puedeDecidir?.espera ?? ""
+        guard v.estatus == "Pendiente", !["", "Project manager", "Dirección"].contains(espera) else { return "" }
+        return primerNombre(espera)
+    }
+
+    /// Con quién está uno por autorizar: «Con project manager», «Con dirección» o «Con Paula».
+    static func conQuien(_ v: Viatico) -> String {
+        if !v.firmas.isEmpty || v.puedeDecidir?.espera == "Dirección" { return "Con dirección" }
+        let arquitecto = arquitectoQueFalta(v)
+        return "Con " + (arquitecto.isEmpty ? "project manager" : arquitecto)
+    }
+
     static func pasos(_ v: Viatico) -> [Paso] {
         let st = v.estatus.isEmpty ? "Pendiente" : v.estatus
         let nivel: Int
@@ -29,9 +43,11 @@ enum ViaticoCadena {
         }
         let quien = primerNombre(v.usuario?.nombre)
         let firma = { (i: Int) -> String in i < v.firmas.count ? primerNombre(v.firmas[i]) : "" }
+        let arquitecto = arquitectoQueFalta(v)
+        let primero = arquitecto.isEmpty ? "Project manager" : arquitecto
         let base: [(String, String)] = [
             ("pidio", quien.isEmpty ? "Solicitud" : "Lo pidió \(quien)"),
-            ("coordinacion", firma(0).isEmpty ? "Project manager" : firma(0)),
+            ("coordinacion", firma(0).isEmpty ? primero : firma(0)),
             ("direccion", firma(1).isEmpty ? "Dirección" : firma(1)),
             ("deposito", "Depósito"),
             ("comprobacion", "Comprobación"),
@@ -54,7 +70,7 @@ enum ViaticoCadena {
         if v.puedeDecidir?.aprobar == true { return ("Te toca a ti", .warning) }
         if v.estatus == "Pendiente" {
             if v.puedeDecidir == nil && puedeAutorizar { return ("Te toca a ti", .warning) }
-            return (v.firmas.isEmpty ? "Con project manager" : "Con dirección", .info)
+            return (conQuien(v), .info)
         }
         if v.estatus == "Aprobado_Coordinador" { return ("Con dirección", .info) }
         let va = ViaticosBandeja.comprobacion(v)

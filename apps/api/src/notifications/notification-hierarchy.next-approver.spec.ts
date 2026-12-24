@@ -69,6 +69,14 @@ describe('NotificationHierarchyService.notifyViaticNextApprover', () => {
     expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ companyId: 7, type: 'VIATICO_ASSIGNED' }));
   });
 
+  it('el viático de un proyecto de arquitecto le avisa a esa persona, no a todo su puesto (24-12-2026)', async () => {
+    const { servicio, findMany, createNotification } = crear([{ id: 30 }]);
+    await servicio.notifyViaticRequested(22, 12, 'Técnico', 100, 'arquitecto', 30);
+    await servicio.notifyViaticNextApprover({ ...base, role: 'arquitecto', personaId: 30 });
+    expect(findMany.mock.calls.map((c: any[]) => c[0].where)).toEqual([0, 1].map(() => ({ id: 30, isActive: true, companyMemberships: { some: { companyId: 7 } } })));
+    expect(createNotification).toHaveBeenCalledTimes(2);
+  });
+
   it('con todas sus firmas, avisa a administración que falta pagarlo', async () => {
     const { servicio, findMany, createNotification } = crear();
     expect(await servicio.notifyViaticPorPagar({ viaticId: 12, requesterName: 'Técnico', amount: 800 })).toBe(1);

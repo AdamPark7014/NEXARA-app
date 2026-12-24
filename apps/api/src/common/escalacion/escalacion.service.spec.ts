@@ -180,6 +180,15 @@ describe('escalación · interruptor piloto.escalacion', () => {
     expect((await armar({ modo: 'quiensabe', viaticos: [viatico()] }).svc.correr(AHORA)).modo).toBe('apagado');
   });
 
+  it('el viático de un proyecto de arquitecto lo reclama a él y, pasado un día, también al project manager que lo cubre', async () => {
+    const arquitecto = { id: 6, managerId: 1, isActive: true, roleKey: 'arquitecto', roleId: 6, email: 'arq@nexara.example.mx', puesto: 'Arquitecto' };
+    const usuarios = [...USUARIOS, arquitecto];
+    const { svc, prisma } = armar({ usuarios, miembros: usuarios.map((u) => ({ userId: u['id'], companyId: 1 })), viaticos: [viatico({ destino: 'PROYECTO', proyectoId: 5 })] });
+    (prisma as any).operationalProject = { findFirst: async () => ({ responsable: { ...arquitecto, nombre: 'Arquitecta', companyMemberships: [{ companyId: 1 }] } }) };
+    const atorado = (await svc.resumen(AHORA)).atoradas.find((a) => a.fuente === 'viatico')!;
+    expect([...atorado.avisaA.nivel1].sort()).toEqual([3, 6]);
+  });
+
   it('sin fila = observar: calcula, deja el resumen consultable y NO avisa', async () => {
     const { svc, notifications, creados } = armar({ viaticos: [viatico()], evidencias: [evidencia()] });
     const r = await svc.correr(AHORA);

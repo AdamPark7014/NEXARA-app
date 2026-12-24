@@ -8,11 +8,14 @@ import { esDestinatarioFinanzas } from '../common/finance-notification-recipient
 import type { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import {
   CADENA_ASIGNADO_POR_ADMIN,
+  conArquitecto,
   esAsignadoPorAdministracion,
   firmaPosible,
+  loCubreDireccion,
   pasoVigente,
   rolDelTurno,
   type FirmaPosible,
+  type PasoDeFirma,
   type PersonasDelViatico,
   type ViaticoPorFirmar,
 } from './autorizan-viaticos.js';
@@ -21,13 +24,18 @@ type ViaticoLeido = ViaticoPorFirmar & {
   companyId?: number | null;
   fechaSolicitud?: Date | string | null;
   montoSolicitado?: unknown;
+  approvalTrail?: unknown;
+  /** De qué proyecto es: con su arquitecto, él firma primero. Quien lea viáticos con `select` tiene que traer los tres. */
+  destino?: string | null;
+  proyectoId?: number | null;
+  actividadId?: number | null;
   /** Si ya vienen con el viático no se vuelven a consultar. */
   User?: { roleKey?: string | null } | null;
   asignadoPor?: { roleKey?: string | null } | null;
 };
 
 export type FirmasDelViatico = {
-  chain: ApprovalStep[];
+  chain: PasoDeFirma[];
   /** La cadena salió de una regla guardada (o es la fija de lo que asigna la administración); si no, es la de fábrica. */
   origen: 'reglas' | 'fabrica';
   personas: PersonasDelViatico;
@@ -45,6 +53,40 @@ async function recordar<T>(memoria: MemoriaDeFirmas | undefined, clave: string, 
   if (!memoria) return leer();
   if (!memoria.has(clave)) memoria.set(clave, leer());
   return memoria.get(clave) as Promise<T>;
+}
+
+/**
+ * El arquitecto que lleva el proyecto del viático (su responsable, activo y de la empresa). `null` si no hay proyecto o lo
+ * lleva alguien de otro puesto. El viático viejo, sin destino, toma el proyecto de su actividad.
+ */
+export async function arquitectoDelProyecto(
+  prisma: any,
+  v: Pick<ViaticoLeido, 'destino' | 'proyectoId' | 'actividadId'>,
+  empresa: number | null | undefined,
+  memoria?: MemoriaDeFirmas,
+): Promise<{ id: number; nombre: string | null } | null> {
+  if (!empresa || (v.destino && v.destino !== 'PROYECTO')) return null;
+  let proyectoId = v.proyectoId ?? null;
+  if (!proyectoId && v.actividadId && typeof prisma?.activity?.findFirst === 'function') {
+    const act = await recordar(memoria, `actividad:${empresa}:${v.actividadId}`, () =>
+      prisma.activity.findFirst({ where: { id: v.actividadId, companyId: empresa }, select: { projectId: true } }) as Promise<{ projectId?: number | null } | null>,
+    );
+    proyectoId = act?.projectId ?? null;
+  }
+  if (!proyectoId || typeof prisma?.operationalProject?.findFirst !== 'function') return null;
+  const proyecto = await recordar(memoria, `proyecto:${empresa}:${proyectoId}`, () =>
+    prisma.operationalProject.findFirst({
+      where: { id: proyectoId, companyId: empresa },
+      select: {
+        responsable: {
+          select: { id: true, nombre: true, roleKey: true, isActive: true, companyMemberships: { where: { companyId: empresa }, select: { companyId: true }, take: 1 } },
+        },
+      },
+    }) as Promise<{ responsable?: { id: number; nombre?: string | null; roleKey?: string | null; isActive?: boolean; companyMemberships?: unknown[] } | null } | null>,
+  );
+  const r = proyecto?.responsable;
+  if (!r || r.roleKey !== 'arquitecto' || !r.isActive || !r.companyMemberships?.length) return null;
+  return { id: r.id, nombre: r.nombre ?? null };
 }
 
 export async function firmasDeViatico(
@@ -67,7 +109,7 @@ export async function firmasDeViatico(
 
   const total = monto(v.montoSolicitado);
   const fecha = v.fechaSolicitud ? new Date(v.fechaSolicitud) : null;
-  let chain: ApprovalStep[];
+  let chain: PasoDeFirma[];
   let origen: 'reglas' | 'fabrica';
   if (esAsignadoPorAdministracion(v, rolDeQuienAsigno)) {
     chain = CADENA_ASIGNADO_POR_ADMIN.map((p) => ({ ...p })) as ApprovalStep[];
@@ -78,6 +120,8 @@ export async function firmasDeViatico(
     chain = buildApprovalChain('viaticos', total);
     origen = 'fabrica';
   }
+
+  chain = conArquitecto(chain, v, await arquitectoDelProyecto(prisma, v, empresa, memoria));
 
   const rolDelPaso = chain[pasoVigente(chain, v.approvalStep)]?.role;
   let hayOtroDelPuesto = false;
@@ -100,18 +144,30 @@ export async function firmaDe(
   actor: any,
   companyId?: number | null,
   memoria?: MemoriaDeFirmas,
-): Promise<FirmaPosible> {
+): Promise<FirmaPosible & { espera: string }> {
   const { chain, personas } = await firmasDeViatico(prisma, reglas, v, companyId, memoria);
-  return firmaPosible(chain, v, actor, personas);
+  return { ...firmaPosible(chain, v, actor, personas), espera: aQuienEspera(chain, v, personas) };
 }
 
-/** El puesto al que le toca ahora: a él se le avisa. */
+/** Con quién está, dicho para la pantalla: «Project manager», «Dirección» o el nombre del arquitecto. */
+export function aQuienEspera(chain: readonly PasoDeFirma[], v: ViaticoPorFirmar, personas: PersonasDelViatico): string {
+  if (loCubreDireccion(chain, v.approvalStep ?? 0, v, personas)) return 'Dirección';
+  const paso = chain[pasoVigente(chain, v.approvalStep)];
+  return !paso || paso.role === 'ceo' ? 'Dirección' : paso.label;
+}
+
+export type TurnoDeFirma = { rol: string; personaId?: number };
+
+/** A quién le toca ahora, y a quién se avisa: un puesto o, con `personaId`, esa persona. */
 export async function turnoDe(
   prisma: any,
   reglas: ReglasAprobacionService | undefined,
   v: ViaticoLeido,
   companyId?: number | null,
-): Promise<string | null> {
+): Promise<TurnoDeFirma | null> {
   const { chain, personas } = await firmasDeViatico(prisma, reglas, v, companyId);
-  return rolDelTurno(chain, v.approvalStep ?? 0, v, personas);
+  const rol = rolDelTurno(chain, v.approvalStep ?? 0, v, personas);
+  if (!rol) return null;
+  const personaId = chain[pasoVigente(chain, v.approvalStep)]?.personaId;
+  return { rol, ...(personaId ? { personaId } : {}) };
 }

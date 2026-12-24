@@ -112,6 +112,22 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     expect(claves(await svc().misDecisiones(ADMIN, 1))).not.toContain('viaticos');
   });
 
+  it('el de un proyecto de arquitecto le sale a él y no al project manager (24-12-2026)', async () => {
+    const arq = { id: 30, nombre: 'Arquitecta', roleKey: 'arquitecto', isActive: true, companyMemberships: [{ companyId: 1 }] };
+    const fila: Record<string, unknown> = viatico(1, { destino: 'PROYECTO', proyectoId: 5, actividadId: null, fechaSolicitud: new Date() });
+    // Solo entrega lo que se pide, como la base: si falta el proyecto en el `select`, nadie sabría que es de un arquitecto.
+    const prisma = new Proxy({} as any, {
+      get: (_t, tabla: string) => ({
+        findMany: jest.fn(async ({ select }: any) => (tabla === 'viatico' ? [Object.fromEntries(Object.entries(fila).filter(([k]) => select?.[k]))] : [])),
+        findUnique: jest.fn(async () => null),
+        findFirst: jest.fn(async () => (tabla === 'operationalProject' ? { responsable: arq } : null)),
+      }),
+    });
+    const de = async (u: object) => claves(await new DecisionesService(prisma, REGLA).misDecisiones(u, 1));
+    expect(await de({ id: 30, roleKey: 'arquitecto', permissions: ['viatics.manage'] })).toContain('viaticos');
+    expect(await de(PM)).not.toContain('viaticos');
+  });
+
   it('el grupo dice con qué ruta se decide, y es la misma del módulo', async () => {
     const r = await new DecisionesService(base({ viatico: [viatico(1)] }), REGLA).misDecisiones(PM, 1);
     expect(r.grupos[0]).toMatchObject({

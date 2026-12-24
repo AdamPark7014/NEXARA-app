@@ -8,6 +8,9 @@ import { comprobacionDe, type ViaticoBandeja } from "./viaticos-bandeja";
 export type EstadoPaso = "hecho" | "actual" | "pendiente" | "rechazado";
 export type PasoViatico = { id: string; etiqueta: string; estado: EstadoPaso };
 
+/** A quién se espera según la API: «Project manager», «Dirección» o el nombre del arquitecto que lleva el proyecto. */
+type Espera = { espera?: string } | null;
+
 type EntradaRastro = { action?: string; userName?: string };
 
 export type ViaticoCadena = {
@@ -18,6 +21,7 @@ export type ViaticoCadena = {
   ticketEvidenciaUrl?: string | null;
   usuario?: { nombre?: string } | null;
   liquidacion?: ViaticoBandeja["liquidacion"];
+  puedeDecidir?: Espera;
 };
 
 const primerNombre = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] || "";
@@ -34,6 +38,18 @@ export function conPrimeraFirma(v: ViaticoCadena): boolean {
   return v.estatus === "Pendiente" && aprobaciones(v.approvalTrail).length > 0;
 }
 
+/** El arquitecto al que se espera, por su nombre; vacío si le toca al project manager o a dirección. */
+function arquitectoQueFalta(v: ViaticoCadena): string {
+  const espera = v.puedeDecidir?.espera ?? "";
+  return v.estatus === "Pendiente" && !["", "Project manager", "Dirección"].includes(espera) ? primerNombre(espera) : "";
+}
+
+/** Con quién está un viático por autorizar, para decir «Con …» y «Está con …». */
+export function conQuienEsta(v: ViaticoCadena): string {
+  if (conPrimeraFirma(v) || v.estatus === "Aprobado_Coordinador" || v.puedeDecidir?.espera === "Dirección") return "Dirección";
+  return arquitectoQueFalta(v) || "project manager";
+}
+
 export function cadenaDeViatico(v: ViaticoCadena): PasoViatico[] {
   const st = v.estatus ?? "Pendiente";
   const firmas = aprobaciones(v.approvalTrail);
@@ -42,7 +58,7 @@ export function cadenaDeViatico(v: ViaticoCadena): PasoViatico[] {
 
   const pasos: Array<{ id: string; etiqueta: string }> = [
     { id: "pidio", etiqueta: quien ? `Lo pidió ${quien}` : "Solicitud" },
-    { id: "coordinacion", etiqueta: primerNombre(firmas[0]?.userName) || "Project manager" },
+    { id: "coordinacion", etiqueta: primerNombre(firmas[0]?.userName) || arquitectoQueFalta(v) || "Project manager" },
     { id: "direccion", etiqueta: primerNombre(firmas[1]?.userName) || "Dirección" },
     { id: "deposito", etiqueta: "Depósito" },
     { id: "comprobacion", etiqueta: "Comprobación" },

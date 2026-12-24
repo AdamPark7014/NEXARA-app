@@ -183,6 +183,7 @@ export class DecisionesService {
       select: {
         id: true, usuarioId: true, companyId: true, motivo: true, categoria: true, montoSolicitado: true, fechaSolicitud: true,
         estatus: true, approvalStep: true, approvalTrail: true, origen: true, asignadoPorId: true,
+        destino: true, proyectoId: true, actividadId: true,
         User: { select: { nombre: true, roleKey: true } },
         asignadoPor: { select: { roleKey: true } },
         proyecto: { select: { title: true } },

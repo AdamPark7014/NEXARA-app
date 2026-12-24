@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.data.api.DecisionViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.SimpleUserDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoLiquidacionDto
@@ -64,6 +65,19 @@ class ViaticosBandejaRulesTest {
 
         val comprobado = ViaticoCadenaRules.cadena(v.copy(estatus = "Pagado", ticketEvidenciaUrl = "t"))
         assertEquals(EstadoPaso.HECHO, comprobado.last().estado)
+    }
+
+    @Test
+    fun enElProyectoDeUnArquitectoDiceSuNombre() {
+        val v = ViaticoDto(id = 1, estatus = "Pendiente", puedeDecidir = DecisionViaticoDto(espera = "Paula Rey"))
+        assertEquals("Paula", ViaticoCadenaRules.cadena(v)[1].etiqueta)
+        assertEquals("Con Paula", ViaticoCadenaRules.conQuien(v))
+        assertEquals("Con project manager", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = null)))
+        assertEquals("Con project manager", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Project manager"))))
+        assertEquals("Con dirección", ViaticoCadenaRules.conQuien(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección"))))
+        assertEquals("Project manager", ViaticoCadenaRules.cadena(v.copy(puedeDecidir = DecisionViaticoDto(espera = "Dirección")))[1].etiqueta)
+        val firmado = v.copy(approvalTrail = listOf(mapOf("action" to "approve", "userName" to "Paula Rey")), puedeDecidir = null)
+        assertEquals("Con dirección", ViaticoCadenaRules.conQuien(firmado))
     }
 
     @Test

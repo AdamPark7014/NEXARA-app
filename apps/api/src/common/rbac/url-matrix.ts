@@ -824,6 +824,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/maintenance/**',          scope: 'write'   },
     { path: '/api/maintenance-contracts/**', scope: 'write'   },
     { path: '/api/gps/**',    methods: ['GET'], scope: 'read' },
+    // Firma primero los viáticos de los proyectos que lleva (24-12-2026); cuáles, lo dice el servicio.
+    { path: '/api/viatics/*/approve', methods: ['PATCH'], scope: 'approve' },
     { path: '/api/vehicles/**', methods: ['GET'], scope: 'read' },
     // Tenía `tools.inventory` y esta lista lo dejaba fuera: consulta el inventario y los préstamos, sin administrarlos.
     { path: '/api/tool-requests', methods: ['GET'], scope: 'read' },

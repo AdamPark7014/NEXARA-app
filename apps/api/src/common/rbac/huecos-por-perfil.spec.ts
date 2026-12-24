@@ -12,6 +12,12 @@ describe('lo que cada perfil ve también lo puede hacer', () => {
     expect(checkUrlAccess(rol, '/api/lunch-breaks/12/revision', 'PATCH').allowed).toBe(true);
   });
 
+  it('el arquitecto firma los viáticos de sus proyectos (24-12-2026), sin pagar ni asignar', () => {
+    expect(checkUrlAccess(ROLES.ARQUITECTO, '/api/viatics/12/approve', 'PATCH').allowed).toBe(true);
+    expect(checkUrlAccess(ROLES.ARQUITECTO, '/api/viatics/assign', 'POST').allowed).toBe(false);
+    expect(checkUrlAccess(ROLES.ARQUITECTO, '/api/viatics/panel/12/pagar', 'POST').allowed).toBe(false);
+  });
+
   it('Tere (RH) abre lo que supervisa: la actividad, su evidencia y dónde está cada quien', () => {
     for (const ruta of [
       '/api/activities/584',

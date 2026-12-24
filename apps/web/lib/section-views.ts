@@ -1376,6 +1376,20 @@ export function getErpViaticsAdminSectionConfig(user: UserAccessInput | null | u
         : 'Cada solicitud la firman el project manager y Dirección; administración deposita y revisa los tickets.',
     };
   }
+  // El arquitecto firma primero los de los proyectos que lleva (24-12-2026): cuáles, lo dice la API por viático.
+  if (v2 === ROLES.ARQUITECTO) {
+    return {
+      viewMode: 'manage',
+      defaultScope: 'team',
+      canCreate: true,
+      canEdit: true,
+      canDelete: false,
+      canAssign: false,
+      canApprove: false,
+      title: 'Viáticos',
+      subtitle: 'Firma los de tus proyectos y pide los tuyos.',
+    };
+  }
   return {
     viewMode: 'execute',
     defaultScope: 'self',

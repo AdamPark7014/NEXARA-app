@@ -52,6 +52,18 @@ final class ViaticoCadenaTests: XCTestCase {
         XCTAssertEqual(estados(enDireccion), [.hecho, .hecho, .rechazado, .pendiente, .pendiente])
     }
 
+    func testEnElProyectoDeUnArquitectoDiceSuNombre() throws {
+        let deEl = try v(#"{"id":1,"estatus":"Pendiente","puedeDecidir":{"aprobar":false,"rechazar":false,"espera":"Paula Rey"}}"#)
+        XCTAssertEqual(ViaticoCadena.pasos(deEl)[1].etiqueta, "Paula")
+        XCTAssertEqual(ViaticoCadena.estadoEnBandeja(deEl, puedeAutorizar: true).texto, "Con Paula")
+        let deDireccion = try v(#"{"id":1,"estatus":"Pendiente","puedeDecidir":{"aprobar":false,"rechazar":false,"espera":"Dirección"}}"#)
+        XCTAssertEqual(ViaticoCadena.pasos(deDireccion)[1].etiqueta, "Project manager")
+        XCTAssertEqual(ViaticoCadena.estadoEnBandeja(deDireccion, puedeAutorizar: true).texto, "Con dirección")
+        // Una API que todavía no manda «espera».
+        let sinDato = try v(#"{"id":1,"estatus":"Pendiente","puedeDecidir":{"aprobar":false,"rechazar":false}}"#)
+        XCTAssertEqual(ViaticoCadena.estadoEnBandeja(sinDato, puedeAutorizar: true).texto, "Con project manager")
+    }
+
     func testEstadoEnBandeja() throws {
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Pendiente"}"#), puedeAutorizar: true).texto, "Te toca a ti")
         XCTAssertEqual(ViaticoCadena.estadoEnBandeja(try v(#"{"id":1,"estatus":"Pendiente"}"#), puedeAutorizar: false).texto, "Con project manager")
