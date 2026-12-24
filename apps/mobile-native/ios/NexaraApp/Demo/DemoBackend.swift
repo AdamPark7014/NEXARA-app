@@ -924,7 +924,7 @@ extension DemoStore {
                 return reply(dj(["proyectos": [
                     dj(["id": 31, "title": "CCTV Plaza Angelópolis"]),
                     dj(["id": 32, "title": "Red de datos Hospital Ángeles"]),
-                ]]))
+                ], "personas": DemoData.team.map { dj(["id": $0.id, "nombre": $0.nombre]) }]))
             default:
                 // Los rubros los pone la app con la misma regla de foráneo (`DestinoGastoRules`).
                 return empty()
@@ -1044,6 +1044,10 @@ extension DemoStore {
             return reply(revision.payload, status: revision.status)
         }
         if method == "GET", sub == "mis-vehiculos" { return reply(fxVehicles()) }
+        // Quién trae cada unidad y lo que se mueve entre pedir y devolver (`DemoFixtures+Prestamos`).
+        if let prestamo = routePrestamos(method: method, parts: parts) {
+            return reply(prestamo.payload, status: prestamo.status)
+        }
         if method == "GET", sub == "flotilla" { return reply(fxFlotilla()) }
         if sub == "ficha" {
             if method == "GET", parts.count > 2, parts[2] == "flotilla" { return reply(fxFlotillaMes()) }

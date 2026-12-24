@@ -78,10 +78,12 @@ struct AsignacionActiva: Decodable, Identifiable, Hashable {
     var combustibleInicioPct: Int?
     var requiereSalida: Bool = false
     var requiereDevolucion: Bool = false
+    /// Ya pidió más tiempo y espera respuesta.
+    var `extension`: ExtensionPedida?
 
     private enum CodingKeys: String, CodingKey {
         case id, origen, vehiculo, actividad, inicio, fin
-        case odometroInicio, combustibleInicioPct, requiereSalida, requiereDevolucion
+        case odometroInicio, combustibleInicioPct, requiereSalida, requiereDevolucion, `extension`
     }
 
     init(from decoder: Decoder) throws {
@@ -96,6 +98,7 @@ struct AsignacionActiva: Decodable, Identifiable, Hashable {
         combustibleInicioPct = try? c.decode(Int.self, forKey: .combustibleInicioPct)
         requiereSalida = (try? c.decode(Bool.self, forKey: .requiereSalida)) ?? false
         requiereDevolucion = (try? c.decode(Bool.self, forKey: .requiereDevolucion)) ?? false
+        self.extension = try? c.decode(ExtensionPedida.self, forKey: .extension)
     }
 
     var esInventario: Bool { origen.lowercased() == "inventario" }
@@ -113,10 +116,16 @@ struct SolicitudResumen: Decodable, Identifiable, Hashable {
     var entregaEstatus: String = ""
     var fechaInicioSolicitada: String?
     var fechaFinSolicitada: String?
+    /// De quién espera firma mientras siga pendiente.
+    var espera: String?
+    /// Lo que escribió quien la rechazó o la canceló.
+    var respuesta: String?
+    /// Lo dice la API (24-12-2026); una más vieja no lo manda.
+    var puedeCancelar: Bool?
 
     private enum CodingKeys: String, CodingKey {
         case id, nombreVehiculo, placasVehiculo, estatusAprobacion, entregaEstatus
-        case fechaInicioSolicitada, fechaFinSolicitada
+        case fechaInicioSolicitada, fechaFinSolicitada, espera, respuesta, puedeCancelar
     }
 
     init(from decoder: Decoder) throws {
@@ -128,6 +137,9 @@ struct SolicitudResumen: Decodable, Identifiable, Hashable {
         entregaEstatus = (try? c.decode(String.self, forKey: .entregaEstatus)) ?? ""
         fechaInicioSolicitada = try? c.decode(String.self, forKey: .fechaInicioSolicitada)
         fechaFinSolicitada = try? c.decode(String.self, forKey: .fechaFinSolicitada)
+        espera = try? c.decode(String.self, forKey: .espera)
+        respuesta = try? c.decode(String.self, forKey: .respuesta)
+        puedeCancelar = try? c.decode(Bool.self, forKey: .puedeCancelar)
     }
 
     var titulo: String { tituloNombreYPlacas(nombre: nombreVehiculo ?? "", placas: placasVehiculo) }
@@ -234,8 +246,10 @@ struct MisVehiculosResponse: Decodable {
     var activa: AsignacionActiva?
     var solicitudes: [SolicitudResumen] = []
     var disponibles: [VehiculoFlota] = []
+    /// Todas las activas, para pedir con fecha; una API vieja no la manda.
+    var flotilla: [VehiculoPedible] = []
 
-    private enum CodingKeys: String, CodingKey { case activa, solicitudes, disponibles }
+    private enum CodingKeys: String, CodingKey { case activa, solicitudes, disponibles, flotilla }
 
     init() {}
 
@@ -244,6 +258,7 @@ struct MisVehiculosResponse: Decodable {
         activa = try? c.decode(AsignacionActiva.self, forKey: .activa)
         solicitudes = (try? c.decode([SolicitudResumen].self, forKey: .solicitudes)) ?? []
         disponibles = (try? c.decode([VehiculoFlota].self, forKey: .disponibles)) ?? []
+        flotilla = (try? c.decode([VehiculoPedible].self, forKey: .flotilla)) ?? []
     }
 }
 
@@ -543,23 +558,28 @@ final class VehiculosRepository {
         vehicleId: Int,
         motivoUso: String,
         fechaInicioSolicitada: Date,
-        fechaFinSolicitada: Date
+        fechaFinSolicitada: Date,
+        actividadId: Int? = nil
     ) async throws {
         struct Body: Encodable {
             let destino: String
             let proyectoId: Int?
             let servicioClienteId: Int?
             let vehicleId: Int
-            let motivoUso: String
+            let actividadId: Int?
+            let motivoUso: String?
             let fechaInicioSolicitada: String
             let fechaFinSolicitada: String
         }
+        // Sin cola: lo que se pide depende de quién la tenga apartada en ese momento.
+        try await CoreRepository.requireOnline()
         let body = Body(
             destino: destino.destino.rawValue,
             proyectoId: destino.proyectoId,
             servicioClienteId: destino.servicioClienteId,
             vehicleId: vehicleId,
-            motivoUso: motivoUso,
+            actividadId: actividadId,
+            motivoUso: motivoUso.nilSiVacio,
             fechaInicioSolicitada: CoreFormat.isoString(fechaInicioSolicitada),
             fechaFinSolicitada: CoreFormat.isoString(fechaFinSolicitada)
         )

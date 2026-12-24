@@ -1,0 +1,270 @@
+import Foundation
+
+/// Lo que las pantallas de vehículos dicen y ofrecen de un préstamo: en qué va, hasta cuándo, qué falta para pedirlo o extenderlo. Quién
+/// puede y si la unidad está libre lo decide la API. Web: `lib/vehiculos-prestamos.ts`; espejo Android: `PrestamosRules.kt`.
+enum PrestamosReglas {
+    static let maxFotos = 6
+    static let minDescripcion = 5
+    static let maxNota = 250
+
+    private static let dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
+    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+    private static let calendario: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        return c
+    }()
+
+    // MARK: Fechas
+
+    static func instante(_ iso: String?) -> Date? {
+        guard let t = iso?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        let f = ISO8601DateFormatter()
+        if let d = f.date(from: t) { return d }
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: t)
+    }
+
+    private static func dia(_ d: Date, _ ahora: Date) -> String {
+        let c = calendario
+        let entre = c.dateComponents([.day], from: c.startOfDay(for: ahora), to: c.startOfDay(for: d)).day ?? 0
+        switch entre {
+        case 0: return "hoy"
+        case 1: return "mañana"
+        case -1: return "ayer"
+        default:
+            let p = c.dateComponents([.weekday, .day, .month], from: d)
+            return "\(dias[(p.weekday ?? 1) - 1]) \(p.day ?? 1) \(meses[(p.month ?? 1) - 1])"
+        }
+    }
+
+    private static func hora(_ d: Date) -> String {
+        let p = calendario.dateComponents([.hour, .minute], from: d)
+        return String(format: "%02d:%02d", p.hour ?? 0, p.minute ?? 0)
+    }
+
+    /// «hoy, 19:00» · «vie 18 dic, 09:00».
+    static func momento(_ d: Date, ahora: Date) -> String { "\(dia(d, ahora)), \(hora(d))" }
+
+    /// «mañana, de 07:00 a 18:00» · «de mié 16 dic, 07:00 a vie 18 dic, 18:00».
+    static func periodo(_ desde: String?, _ hasta: String?, ahora: Date) -> String {
+        switch (instante(desde), instante(hasta)) {
+        case (nil, nil): return "sin fecha"
+        case (nil, let b?): return "hasta \(momento(b, ahora: ahora))"
+        case (let a?, nil): return "desde \(momento(a, ahora: ahora))"
+        case (let a?, let b?):
+            if calendario.isDate(a, inSameDayAs: b) { return "\(dia(a, ahora)), de \(hora(a)) a \(hora(b))" }
+            return "de \(momento(a, ahora: ahora)) a \(momento(b, ahora: ahora))"
+        }
+    }
+
+    /// La siguiente media hora en punto, para no empezar la salida en el pasado.
+    static func salidaSugerida(ahora: Date) -> Date {
+        let p = calendario.dateComponents([.year, .month, .day, .hour, .minute], from: ahora)
+        let minuto = p.minute ?? 0
+        var enPunto = p
+        enPunto.minute = 0
+        let base = calendario.date(from: enPunto) ?? ahora
+        return base.addingTimeInterval(minuto < 30 ? 1800 : 3600)
+    }
+
+    /// Hoy a las seis de la tarde; si ya casi es hora, mañana.
+    static func regresoSugerido(ahora: Date) -> Date {
+        let hoy = calendario.date(bySettingHour: 18, minute: 0, second: 0, of: ahora) ?? ahora
+        guard hoy.timeIntervalSince(ahora) < 3600 else { return hoy }
+        return calendario.date(byAdding: .day, value: 1, to: hoy) ?? hoy
+    }
+
+    /// Desde el regreso que tiene, o desde ahora si ya se pasó.
+    static func atajos(hasta: String?, ahora: Date) -> [(texto: String, valor: Date)] {
+        let base = instante(hasta).flatMap { $0 > ahora ? $0 : nil } ?? alMinuto(ahora)
+        return [("3 horas más", 3.0), ("Un día más", 24.0), ("Una semana más", 168.0)]
+            .map { (texto: $0.0, valor: base.addingTimeInterval($0.1 * 3600)) }
+    }
+
+    private static func alMinuto(_ d: Date) -> Date {
+        Date(timeIntervalSinceReferenceDate: (d.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
+    }
+
+    // MARK: Lo mío
+
+    /// `viva`: todavía falta algo; las demás se guardan abajo, en «Anteriores».
+    struct Estado: Equatable {
+        let texto: String
+        let tono: NxTone
+        let viva: Bool
+    }
+
+    private static func llano(_ x: String?) -> String { (x ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    private static func conTexto(_ x: String?) -> String? {
+        guard let t = x?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        return t
+    }
+
+    static func aprobada(_ s: SolicitudResumen) -> Bool { llano(s.estatusAprobacion).hasPrefix("aprobad") }
+
+    static func estado(_ s: SolicitudResumen) -> Estado {
+        let estatus = llano(s.estatusAprobacion)
+        let entrega = llano(s.entregaEstatus)
+        if estatus.hasPrefix("rechazad") { return Estado(texto: "Rechazada", tono: .danger, viva: false) }
+        if estatus.hasPrefix("cancelad") { return Estado(texto: "Cancelada", tono: .neutral, viva: false) }
+        if !aprobada(s) { return Estado(texto: conTexto(s.espera).map { "Espera a \($0)" } ?? "Por aprobar", tono: .warning, viva: true) }
+        if entrega == "devuelto" { return Estado(texto: "Devuelto", tono: .neutral, viva: false) }
+        if entrega == "en uso" { return Estado(texto: "Lo traes", tono: .info, viva: true) }
+        return Estado(texto: "Aprobada", tono: .success, viva: true)
+    }
+
+    /// Aprobada y sin salir: «Ya no lo ocupo» la deja libre para alguien más.
+    static func seSuelta(_ s: SolicitudResumen) -> Bool { s.id > 0 && aprobada(s) && llano(s.entregaEstatus) == "pendiente" }
+
+    /// Lo dice la API; con una vieja, la regla de siempre.
+    static func puedeCancelar(_ s: SolicitudResumen) -> Bool { s.id > 0 && (s.puedeCancelar ?? s.pendiente) }
+
+    /// Lo pedido sin lo que ya sale en la tarjeta de arriba.
+    static func pendientes(_ filas: [SolicitudResumen], activa: AsignacionActiva?) -> [SolicitudResumen] {
+        filas.filter { s in
+            guard estado(s).viva else { return false }
+            guard let activa, !activa.esInventario else { return true }
+            return s.id != activa.id
+        }
+    }
+
+    static func anteriores(_ filas: [SolicitudResumen]) -> [SolicitudResumen] { filas.filter { !estado($0).viva } }
+
+    static func vaTarde(_ a: AsignacionActiva, ahora: Date) -> Bool {
+        guard !a.requiereSalida, let fin = instante(a.fin) else { return false }
+        return fin < ahora
+    }
+
+    // MARK: Pedir
+
+    /// Primero lo libre, luego por nombre.
+    static func ordenar(_ filas: [VehiculoPedible]) -> [VehiculoPedible] {
+        filas.sorted { a, b in
+            let (la, lb) = (a.disponible == true, b.disponible == true)
+            return la != lb ? la : llano(a.nombre) < llano(b.nombre)
+        }
+    }
+
+    static func nombre(_ v: VehiculoPedible) -> String { conTexto(v.nombre) ?? "Vehículo \(v.id)" }
+
+    /// «Frontier · TXA-12-34 · afuera hasta mañana, 18:00».
+    static func opcion(_ v: VehiculoPedible, ahora: Date) -> String {
+        let anda: String?
+        if v.enRevision == true {
+            anda = "en revisión"
+        } else if v.disponible == true {
+            anda = nil
+        } else if let hasta = instante(v.ocupadoHasta) {
+            anda = "afuera hasta \(momento(hasta, ahora: ahora))"
+        } else if let desde = instante(v.apartadoDesde) {
+            anda = "apartado desde \(momento(desde, ahora: ahora))"
+        } else {
+            anda = "afuera"
+        }
+        return [nombre(v), conTexto(v.placas), anda].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// No impide pedir: avisa que quizá no se pueda.
+    static func aviso(_ v: VehiculoPedible?, sale: Date, ahora: Date) -> String? {
+        guard let v else { return nil }
+        if v.enRevision == true { return "\(nombre(v)) está en revisión. Puedes pedirlo; quien autoriza te dice si ya estará listo." }
+        guard let libre = instante(v.ocupadoHasta), libre > sale else { return nil }
+        return "\(nombre(v)) anda afuera hasta \(momento(libre, ahora: ahora)). Mueve tu salida o elige otro."
+    }
+
+    static func fallaDePeriodo(sale: Date, regresa: Date, ahora: Date) -> String? {
+        if regresa <= sale { return "El regreso tiene que ser después de la salida." }
+        if regresa <= ahora { return "La hora de regreso ya pasó." }
+        return nil
+    }
+
+    /// Mover el regreso: `hasta` es el acordado hoy.
+    static func fallaDeExtension(_ nueva: Date, hasta: String?, ahora: Date) -> String? {
+        if nueva <= ahora { return "Esa hora ya pasó." }
+        if let actual = instante(hasta), nueva <= actual { return "Tiene que ser después del regreso de hoy." }
+        return nil
+    }
+
+    // MARK: Reportar
+
+    struct TipoReporte: Hashable {
+        let clave: String
+        let etiqueta: String
+        let ejemplo: String
+    }
+
+    static let tiposDeReporte = [
+        TipoReporte(clave: "DANO", etiqueta: "Golpe", ejemplo: "Ej. raspón en la puerta derecha, lo vi al regresar"),
+        TipoReporte(clave: "FALLA", etiqueta: "Falla", ejemplo: "Ej. se prende el testigo de frenos"),
+        TipoReporte(clave: "MULTA", etiqueta: "Multa", ejemplo: "Ej. multa por velocidad en la autopista a Puebla"),
+        TipoReporte(clave: "OTRO", etiqueta: "Otra cosa", ejemplo: "Cuenta qué pasó"),
+    ]
+
+    static func reporteListo(_ descripcion: String) -> Bool {
+        descripcion.trimmingCharacters(in: .whitespacesAndNewlines).count >= minDescripcion
+    }
+
+    // MARK: Quien gestiona
+
+    static func nombre(_ v: FilaVehiculo) -> String { conTexto(v.nombre) ?? "Vehículo \(v.id)" }
+
+    static func placas(_ v: FilaVehiculo) -> String? { conTexto(v.placas) }
+
+    static func afuera(_ v: FilaVehiculo) -> Bool { v.estado == "PRESTADO" }
+
+    static func prestado(_ v: FilaVehiculo) -> Bool { afuera(v) || v.estado == "APARTADO" }
+
+    /// Arriba lo que pide atención: va tarde, pide más tiempo; después lo que anda afuera y lo que está por salir.
+    static func prestados(_ filas: [FilaVehiculo]) -> [FilaVehiculo] {
+        func peso(_ v: FilaVehiculo) -> Int {
+            if v.atrasado == true { return 0 }
+            if v.extension != nil { return 1 }
+            return afuera(v) ? 2 : 3
+        }
+        return filas.filter(prestado).sorted { (peso($0), llano($0.nombre)) < (peso($1), llano($1.nombre)) }
+    }
+
+    /// Lo que se puede prestar ahora; lo que está en el taller va al final.
+    static func prestables(_ filas: [FilaVehiculo]) -> [FilaVehiculo] {
+        filas.filter { $0.estado == "DISPONIBLE" }
+            .sorted { ($0.revision == nil ? 0 : 1, llano($0.nombre)) < ($1.revision == nil ? 0 : 1, llano($1.nombre)) }
+    }
+
+    static func estado(_ v: FilaVehiculo) -> (texto: String, tono: NxTone) {
+        if v.atrasado == true { return ("Va tarde", .danger) }
+        if v.extension != nil { return ("Pide más tiempo", .warning) }
+        if afuera(v) { return ("Prestado", .info) }
+        if v.estado == "APARTADO" { return ("Por salir", .info) }
+        if v.revision != nil { return ("En revisión", .warning) }
+        return ("Disponible", .success)
+    }
+
+    /// «Oscar Muñoz · regresa hoy, 18:00».
+    static func resumen(_ v: FilaVehiculo, ahora: Date) -> String {
+        let cuando: String
+        if let fin = instante(v.hasta) {
+            cuando = (v.atrasado == true ? "debía regresar " : "regresa ") + momento(fin, ahora: ahora)
+        } else {
+            cuando = "sin fecha de regreso"
+        }
+        return [conTexto(v.conQuien?.nombre), cuando].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// La persona elegida ya trae otra unidad: se avisa, no se impide.
+    static func yaTrae(_ filas: [FilaVehiculo], vehiculoId: Int?, personaId: Int?) -> String? {
+        guard let personaId else { return nil }
+        return filas.first { $0.id != vehiculoId && $0.conQuien?.id == personaId }.map { nombre($0) }
+    }
+
+    /// Registrar por quien lo trae la salida o el regreso. Sin préstamo (salida directa del inventario) el regreso va contra la unidad.
+    static func accion(_ v: FilaVehiculo, devolucion: Bool) -> ChecklistVehiculoAccion? {
+        let prestamo = v.prestamoId.flatMap { $0 > 0 ? $0 : nil }
+        if devolucion {
+            return afuera(v) ? .devolucion(asignacion: prestamo ?? v.id, inventario: prestamo == nil) : nil
+        }
+        guard v.estado == "APARTADO", let prestamo else { return nil }
+        return .salida(asignacion: prestamo, inventario: false)
+    }
+}

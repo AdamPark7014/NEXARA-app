@@ -45,6 +45,8 @@ struct OpcionesDestino: Equatable {
     var clientes: [OpcionDestino] = []
     /// Solo cotizaciones (8.2): «Operativo» pide el cliente final.
     var clientesFinales: [OpcionDestino] = []
+    /// A quién se le puede asignar algo (prestar un vehículo).
+    var personas: [OpcionDestino] = []
 }
 
 enum DestinoGastoRules {
@@ -182,7 +184,7 @@ struct SeccionDestinoGasto: View {
     }
 }
 
-private struct HojaElegirDestino: View {
+struct HojaElegirDestino: View {
     let titulo: String
     let opciones: [OpcionDestino]?
     let textoVacio: String

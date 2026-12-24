@@ -920,6 +920,7 @@ extension DemoStore {
                 "nombreVehiculo": "Toyota Hilux",
                 "placasVehiculo": "DEM-321-D",
                 "estatusAprobacion": "Pendiente",
+                "espera": DemoData.person(107).nombre,
                 "entregaEstatus": "",
                 "fechaInicioSolicitada": iso(4260),
                 "fechaFinSolicitada": iso(4560),
@@ -937,7 +938,7 @@ extension DemoStore {
         ]
         // Las unidades dadas de alta en esta sesión ya salen entre las libres.
         let conNuevas: [DemoJSON] = disponibles + porRolUnidadesNuevas()
-        var json = dj(["solicitudes": solicitudes, "disponibles": conNuevas])
+        var json = dj(["solicitudes": solicitudes, "flotilla": fxFlotillaPedible(), "disponibles": conNuevas])
         // El demo de dirección no trae vehículo: así se ve la flotilla como la ve el CEO.
         if vehicleAssigned && !DemoMode.inicioDireccion {
             json["activa"] = dj([

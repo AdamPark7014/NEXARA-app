@@ -1,0 +1,126 @@
+import XCTest
+@testable import NexaraApp
+
+/// Los mismos casos que `PrestamosRulesTest.kt`. Jueves 24-dic-2026, 10:10 en México.
+final class PrestamosReglasTests: XCTestCase {
+    typealias R = PrestamosReglas
+
+    private let ahora = R.instante("2026-12-24T16:10:00Z")!
+
+    private func en(_ iso: String) -> Date { R.instante(iso)! }
+
+    private func json<T: Decodable>(_ tipo: T.Type, _ campos: [String: Any]) throws -> T {
+        try JSONDecoder().decode(tipo, from: JSONSerialization.data(withJSONObject: campos))
+    }
+
+    private func s(_ estatus: String, _ entrega: String = "Pendiente", id: Int = 5, espera: String? = nil, puede: Bool? = nil) throws -> SolicitudResumen {
+        var c: [String: Any] = ["id": id, "estatusAprobacion": estatus, "entregaEstatus": entrega]
+        if let espera { c["espera"] = espera }
+        if let puede { c["puedeCancelar"] = puede }
+        return try json(SolicitudResumen.self, c)
+    }
+
+    func testCadaSolicitudDiceEnQueVaYDeQuienEsperaFirma() throws {
+        XCTAssertEqual(R.estado(try s("Pendiente", espera: "Lizeth")).texto, "Espera a Lizeth")
+        XCTAssertEqual(R.estado(try s("Pendiente")).texto, "Por aprobar")
+        XCTAssertEqual(R.estado(try s("Aprobado")), R.Estado(texto: "Aprobada", tono: .success, viva: true))
+        XCTAssertEqual(R.estado(try s("Aprobado", "En uso")).texto, "Lo traes")
+        XCTAssertFalse(R.estado(try s("Aprobado", "Devuelto")).viva)
+        XCTAssertFalse(R.estado(try s("Rechazado")).viva)
+        XCTAssertFalse(R.estado(try s("Cancelado")).viva)
+    }
+
+    func testSeCancelaLoPendienteYSeSueltaLoAprobadoQueNoHaSalido() throws {
+        XCTAssertTrue(R.puedeCancelar(try s("Pendiente")))
+        XCTAssertFalse(R.puedeCancelar(try s("Pendiente", puede: false)))
+        XCTAssertFalse(R.puedeCancelar(try s("Aprobado")))
+        XCTAssertTrue(R.seSuelta(try s("Aprobado")))
+        XCTAssertFalse(R.seSuelta(try s("Aprobado", "En uso")))
+        XCTAssertFalse(R.seSuelta(try s("Aprobado", id: 0)))
+    }
+
+    func testLoQueYaEstaEnLaTarjetaNoSeRepiteEnLaLista() throws {
+        let filas = [try s("Aprobado", id: 1), try s("Pendiente", id: 2), try s("Rechazado", id: 3)]
+        let solicitud = try json(AsignacionActiva.self, ["id": 1, "origen": "solicitud"])
+        // Con una unidad del inventario el id es de otra cosa: no esconde la solicitud que se llame igual.
+        let inventario = try json(AsignacionActiva.self, ["id": 1, "origen": "inventario"])
+        XCTAssertEqual(R.pendientes(filas, activa: solicitud).map(\.id), [2])
+        XCTAssertEqual(R.pendientes(filas, activa: inventario).map(\.id), [1, 2])
+        XCTAssertEqual(R.anteriores(filas).map(\.id), [3])
+    }
+
+    func testLasFechasSeDicenComoSeHablan() {
+        XCTAssertEqual(R.momento(en("2026-12-25T00:00:00Z"), ahora: ahora), "hoy, 18:00")
+        XCTAssertEqual(R.periodo("2026-12-25T13:00:00Z", "2026-12-26T00:00:00Z", ahora: ahora), "mañana, de 07:00 a 18:00")
+        XCTAssertEqual(
+            R.periodo("2026-12-24T17:00:00.000Z", "2026-12-29T00:00:00.000Z", ahora: ahora), "de hoy, 11:00 a lun 28 dic, 18:00"
+        )
+        XCTAssertEqual(R.periodo(nil, "", ahora: ahora), "sin fecha")
+    }
+
+    func testLasSugerenciasNuncaCaenEnElPasado() {
+        XCTAssertEqual(R.salidaSugerida(ahora: ahora), en("2026-12-24T16:30:00Z"))
+        XCTAssertEqual(R.salidaSugerida(ahora: en("2026-12-24T16:30:00Z")), en("2026-12-24T17:00:00Z"))
+        XCTAssertEqual(R.regresoSugerido(ahora: ahora), en("2026-12-25T00:00:00Z"))
+        XCTAssertEqual(R.regresoSugerido(ahora: en("2026-12-24T23:30:00Z")), en("2026-12-26T00:00:00Z"))
+    }
+
+    func testLosAtajosPartenDelRegresoAcordadoODeAhoraSiYaSePaso() {
+        XCTAssertEqual(R.atajos(hasta: "2026-12-25T00:00:00Z", ahora: ahora).first?.valor, en("2026-12-25T03:00:00Z"))
+        XCTAssertEqual(R.atajos(hasta: "2026-12-24T12:00:00Z", ahora: ahora).first?.valor, en("2026-12-24T19:10:00Z"))
+    }
+
+    func testMoverElRegresoPideUnaHoraFuturaYPosteriorALaDeHoy() {
+        let hasta = "2026-12-25T00:00:00Z"
+        XCTAssertEqual(R.fallaDeExtension(en("2026-12-24T15:00:00Z"), hasta: hasta, ahora: ahora), "Esa hora ya pasó.")
+        XCTAssertEqual(R.fallaDeExtension(en("2026-12-24T23:00:00Z"), hasta: hasta, ahora: ahora), "Tiene que ser después del regreso de hoy.")
+        XCTAssertNil(R.fallaDeExtension(en("2026-12-25T02:00:00Z"), hasta: hasta, ahora: ahora))
+    }
+
+    func testPedirAvisaSiLaUnidadNoHabraVuelto() {
+        let v = VehiculoPedible(id: 1, nombre: "Frontier", placas: "TXA", disponible: false, ocupadoHasta: "2026-12-25T00:00:00Z")
+        XCTAssertEqual(R.opcion(v, ahora: ahora), "Frontier · TXA · afuera hasta hoy, 18:00")
+        let sale = en("2026-12-24T18:00:00Z")
+        XCTAssertEqual(R.aviso(v, sale: sale, ahora: ahora), "Frontier anda afuera hasta hoy, 18:00. Mueve tu salida o elige otro.")
+        XCTAssertNil(R.aviso(v, sale: en("2026-12-25T14:00:00Z"), ahora: ahora))
+        XCTAssertEqual(R.fallaDePeriodo(sale: sale, regresa: sale, ahora: ahora), "El regreso tiene que ser después de la salida.")
+        XCTAssertNil(R.fallaDePeriodo(sale: sale, regresa: en("2026-12-25T00:00:00Z"), ahora: ahora))
+    }
+
+    func testQuienGestionaVePrimeroLoQuePideAtencion() {
+        let filas = [
+            FilaVehiculo(id: 1, nombre: "A", estado: "DISPONIBLE", revision: RevisionDeUnidad(motivo: "Frenos")),
+            FilaVehiculo(id: 2, nombre: "B", estado: "PRESTADO"),
+            FilaVehiculo(id: 3, nombre: "C", estado: "PRESTADO", extension: ExtensionPedida(hasta: "2026-12-26T00:00:00Z")),
+            FilaVehiculo(id: 4, nombre: "D", estado: "PRESTADO", atrasado: true),
+            FilaVehiculo(id: 5, nombre: "E", estado: "DISPONIBLE"),
+            FilaVehiculo(id: 6, nombre: "F", estado: "APARTADO"),
+            FilaVehiculo(id: 7, nombre: "G", estado: "INACTIVO"),
+        ]
+        XCTAssertEqual(R.prestados(filas).map(\.id), [4, 3, 2, 6])
+        XCTAssertEqual(R.prestables(filas).map(\.id), [5, 1])
+        XCTAssertEqual(R.estado(filas[2]).texto, "Pide más tiempo")
+    }
+
+    func testElResumenDiceQuienLaTraeYCuandoVuelve() {
+        var v = FilaVehiculo(
+            id: 2, estado: "PRESTADO", conQuien: PersonaDeVehiculo(id: 9, nombre: "Oscar"), hasta: "2026-12-24T14:00:00Z", atrasado: true
+        )
+        XCTAssertEqual(R.resumen(v, ahora: ahora), "Oscar · debía regresar hoy, 08:00")
+        XCTAssertEqual(R.yaTrae([v], vehiculoId: 8, personaId: 9), "Vehículo 2")
+        XCTAssertNil(R.yaTrae([v], vehiculoId: 2, personaId: 9))
+        v.hasta = nil
+        v.atrasado = false
+        XCTAssertEqual(R.resumen(v, ahora: ahora), "Oscar · sin fecha de regreso")
+    }
+
+    func testRecibirUnaSalidaDirectaVaContraLaUnidad() {
+        var v = FilaVehiculo(id: 2, nombre: "B", estado: "PRESTADO")
+        XCTAssertEqual(R.accion(v, devolucion: true), .devolucion(asignacion: 2, inventario: true))
+        v.prestamoId = 40
+        XCTAssertEqual(R.accion(v, devolucion: true), .devolucion(asignacion: 40, inventario: false))
+        XCTAssertNil(R.accion(v, devolucion: false))
+        v.estado = "APARTADO"
+        XCTAssertEqual(R.accion(v, devolucion: false), .salida(asignacion: 40, inventario: false))
+    }
+}

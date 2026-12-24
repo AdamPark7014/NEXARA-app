@@ -439,7 +439,9 @@ final class ViaticosRepository {
     func opcionesDestino() async -> OpcionesDestino {
         struct Proyectos: Decodable {
             struct P: Decodable { let id: Int; let title: String? }
+            struct Persona: Decodable { let id: Int; let nombre: String? }
             let proyectos: [P]?
+            let personas: [Persona]?
         }
         struct Clientes: Decodable {
             struct C: Decodable { let id: Int; let nombre: String? }
@@ -450,7 +452,8 @@ final class ViaticosRepository {
         let (proyectos, clientes) = await (p, c)
         return OpcionesDestino(
             proyectos: (proyectos?.proyectos ?? []).map { OpcionDestino(id: $0.id, nombre: $0.title?.nilSiVacio ?? "Proyecto \($0.id)") },
-            clientes: (clientes?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") }
+            clientes: (clientes?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
+            personas: (proyectos?.personas ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Persona \($0.id)") }
         )
     }
 

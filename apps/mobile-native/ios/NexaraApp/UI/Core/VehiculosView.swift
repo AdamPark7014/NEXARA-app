@@ -20,11 +20,20 @@ struct VehiculosView: View {
     @State private var cargando = true
     @State private var cargado = false
     @State private var error: String?
-    /// Para «Solicitar»: la actividad a la que se carga el uso del vehículo.
+    /// Para «Pedir vehículo»: la actividad a la que se carga el uso del vehículo.
     @State private var actividades: [MyActivityItem] = []
     @State private var checklist: ChecklistRequest?
     @State private var gasolina: GasolinaRequest?
-    @State private var solicitar: VehiculoFlota?
+    @State private var pidiendo: PedirVehiculo?
+    /// Lo que se hace con la unidad que traigo (o con una solicitud ya aprobada).
+    @State private var masTiempo: AsignacionActiva?
+    @State private var reportando: AsignacionActiva?
+    @State private var soltando: PorSoltar?
+    @State private var todasLasAnteriores = false
+    /// Quién trae cada unidad; solo se pide para quien tiene `vehicles.review`.
+    @State private var prestamos: [FilaVehiculo] = []
+    @State private var gestiona = false
+    @State private var errorPrestamos: String?
     @State private var mensaje: String?
     @State private var dandoDeAlta = false
     /// La solicitud mía que se quiere cancelar (pide confirmación y un motivo opcional en una hoja).
@@ -51,7 +60,7 @@ struct VehiculosView: View {
     }
 
     private var vacio: Bool {
-        datos.activa == nil && datos.solicitudes.isEmpty && disponibles.isEmpty
+        datos.activa == nil && datos.solicitudes.isEmpty && disponibles.isEmpty && datos.flotilla.isEmpty
     }
 
     /// En demo, solo con `NEXARA_DEMO_CEO=1`: la persona ficticia sigue viendo las pantallas de campo.
@@ -75,13 +84,8 @@ struct VehiculosView: View {
                     if muestraRevision {
                         RevisionVehiculosAcceso(porRevisar: porRevisar)
                     }
-                    if let activa = datos.activa {
-                        AsignacionActivaCard(
-                            activa: activa,
-                            onAccion: { abrirChecklist($0) },
-                            onGasolina: { gasolina = $0 }
-                        )
-                    }
+                    if let activa = datos.activa { tarjeta(activa) }
+                    prestados
                 }
             } else {
                 paraQuienUsaVehiculos
@@ -112,7 +116,7 @@ struct VehiculosView: View {
                 ))
             }
             if FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes).texto != "Solicitud pendiente" {
-                Button("Solicitar para otro día") { solicitar = vehiculo }
+                Button("Pedir para otro día") { pidiendo = PedirVehiculo(vehiculoId: vehiculo.id) }
             }
             Button("Cancelar", role: .cancel) {}
         }
@@ -150,12 +154,18 @@ struct VehiculosView: View {
                 }
             )
         }
-        .sheet(item: $solicitar) { vehiculo in
-            SolicitarVehiculoSheet(vehiculo: vehiculo) {
-                mensaje = "Solicitud enviada"
+        .modifier(HojasDeLoMio(
+            pidiendo: $pidiendo,
+            masTiempo: $masTiempo,
+            reportando: $reportando,
+            soltando: $soltando,
+            pedibles: pedibles,
+            actividades: actividades,
+            onListo: { aviso in
+                mensaje = aviso
                 Task { await cargar() }
             }
-        }
+        ))
         .sheet(item: $cancelando) { solicitud in
             HojaCancelarSolicitud(
                 titulo: "Cancelar solicitud",
@@ -196,21 +206,17 @@ struct VehiculosView: View {
                         NxRefreshErrorBanner(message: error, onRetry: { Task { await cargar() } })
                     }
                 }
-                if let activa = datos.activa {
-                    AsignacionActivaCard(
-                        activa: activa,
-                        onAccion: { abrirChecklist($0) },
-                        onGasolina: { gasolina = $0 },
-                        onCorregido: { Task { await cargar() } }
-                    )
-                }
-                if !datos.solicitudes.isEmpty {
-                    NxAgrupada(titulo: "Mis solicitudes · \(datos.solicitudes.count)") {
-                        ForEach(Array(datos.solicitudes.enumerated()), id: \.element.id) { indice, solicitud in
+                if let activa = datos.activa { tarjeta(activa) }
+                prestados
+                pedir
+                if !pendientes.isEmpty {
+                    NxAgrupada(titulo: "Lo que pediste") {
+                        ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
                             if indice > 0 { NxAgrupadaDivisor() }
                             SolicitudVehiculoRow(
                                 solicitud: solicitud,
-                                onCancelar: SolicitudPropiaRules.puedeCancelarVehiculo(solicitud) ? { cancelando = solicitud } : nil,
+                                onCancelar: PrestamosReglas.puedeCancelar(solicitud) ? { cancelando = solicitud } : nil,
+                                onSoltar: PrestamosReglas.seSuelta(solicitud) ? { soltando = PorSoltar(id: solicitud.id, nombre: solicitud.titulo) } : nil,
                                 // La que está en uso ya trae su botón arriba.
                                 onCorregido: enUso(solicitud) ? nil : { Task { await cargar() } }
                             )
@@ -247,6 +253,19 @@ struct VehiculosView: View {
                         }
                     }
                 }
+                if !anteriores.isEmpty {
+                    let visibles = todasLasAnteriores ? anteriores : Array(anteriores.prefix(Self.anterioresALaVista))
+                    NxAgrupada(titulo: "Anteriores") {
+                        ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, solicitud in
+                            if indice > 0 { NxAgrupadaDivisor() }
+                            SolicitudVehiculoRow(solicitud: solicitud)
+                        }
+                        if visibles.count < anteriores.count {
+                            NxAgrupadaDivisor()
+                            NxFila(titulo: "Ver \(anteriores.count - visibles.count) más", onClick: { todasLasAnteriores = true })
+                        }
+                    }
+                }
                 if !cargando && error == nil && vacio {
                     // Sin unidades, dar de alta la primera ES la acción de la pantalla (solo para quien puede).
                     let altaDeUnidad: (() -> Void)? = daDeAltaUnidades ? { dandoDeAlta = true } : nil
@@ -271,6 +290,65 @@ struct VehiculosView: View {
         .refreshable {
             await cargar()
             await cargarInterruptor(forzar: true)
+        }
+    }
+
+    private static let anterioresALaVista = 4
+
+    private var pendientes: [SolicitudResumen] { PrestamosReglas.pendientes(datos.solicitudes, activa: datos.activa) }
+    private var anteriores: [SolicitudResumen] { PrestamosReglas.anteriores(datos.solicitudes) }
+
+    /// Toda la flotilla; con una API vieja, solo lo libre.
+    private var pedibles: [VehiculoPedible] {
+        datos.flotilla.isEmpty
+            ? disponibles.map { VehiculoPedible(id: $0.id, nombre: $0.nombre, placas: $0.placas, disponible: true) }
+            : datos.flotilla
+    }
+
+    private func tarjeta(_ activa: AsignacionActiva) -> some View {
+        AsignacionActivaCard(
+            activa: activa,
+            onAccion: { abrirChecklist($0) },
+            onGasolina: { gasolina = $0 },
+            onMasTiempo: { masTiempo = activa },
+            onReportar: { reportando = activa },
+            onSoltar: { soltando = PorSoltar(id: activa.id, nombre: activa.vehiculo?.titulo ?? "el vehículo") },
+            onCorregido: { Task { await cargar() } }
+        )
+    }
+
+    /// «Prestados»: solo para quien gestiona, y solo si hay algo que enseñar.
+    @ViewBuilder
+    private var prestados: some View {
+        let hayAlgo = !PrestamosReglas.prestados(prestamos).isEmpty || !PrestamosReglas.prestables(prestamos).isEmpty
+        if gestiona, hayAlgo || errorPrestamos != nil {
+            PrestamosDeQuienGestiona(
+                filas: prestamos,
+                error: errorPrestamos,
+                onReintentar: { Task { await cargarPrestamos() } },
+                onChecklist: { abrirChecklist($0) },
+                onListo: { aviso in
+                    mensaje = aviso
+                    Task { await cargar() }
+                }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var pedir: some View {
+        if !datos.flotilla.isEmpty {
+            if datos.activa == nil && disponibles.isEmpty {
+                NxEmptyState(
+                    title: "No traes vehículo",
+                    subtitle: "Hoy no hay ninguno libre. Aparta uno con fecha y te avisamos cuando lo autoricen.",
+                    systemImage: "car",
+                    actionLabel: "Pedir vehículo",
+                    onAction: { pidiendo = PedirVehiculo(vehiculoId: nil) }
+                )
+            } else {
+                NxSecondaryButton("Pedir vehículo", fullWidth: true) { pidiendo = PedirVehiculo(vehiculoId: nil) }
+            }
         }
     }
 
@@ -327,6 +405,24 @@ struct VehiculosView: View {
             self.error = error.toUserMessage(fallback: "No se pudo cargar Vehículos")
         }
         cargando = false
+        await cargarPrestamos()
+    }
+
+    @MainActor
+    private func cargarPrestamos() async {
+        guard RevisionVehiculosRules.puedeRevisar(session.currentUser) else {
+            gestiona = false
+            return
+        }
+        do {
+            let estatus = try await VehiculosRepository.shared.estatus()
+            prestamos = estatus.vehiculos ?? []
+            gestiona = estatus.acceso?.gestiona ?? true
+            errorPrestamos = nil
+        } catch {
+            gestiona = true
+            errorPrestamos = error.toUserMessage(fallback: "No se pudo cargar quién trae cada vehículo")
+        }
     }
 
     /// Se pide aparte: sin actividades se puede seguir viendo lo asignado.
@@ -337,7 +433,7 @@ struct VehiculosView: View {
 }
 
 /// Qué check list se abrió, para la hoja (Android `FlujoChecklist`).
-private struct ChecklistRequest: Identifiable {
+struct ChecklistRequest: Identifiable {
     let id = UUID()
     let accion: ChecklistVehiculoAccion
     let vehiculo: String
@@ -359,13 +455,76 @@ private struct GasolinaRequest: Identifiable {
     var prestamoId: Int? = nil
 }
 
+/// «Pedir vehículo»: con la unidad ya elegida en la lista, o sin ella.
+private struct PedirVehiculo: Identifiable {
+    let id = UUID()
+    let vehiculoId: Int?
+}
+
+/// El préstamo aprobado que ya no se va a ocupar.
+private struct PorSoltar: Identifiable {
+    let id: Int
+    let nombre: String
+}
+
+/// Las hojas de quien pide y trae un vehículo.
+private struct HojasDeLoMio: ViewModifier {
+    @Binding var pidiendo: PedirVehiculo?
+    @Binding var masTiempo: AsignacionActiva?
+    @Binding var reportando: AsignacionActiva?
+    @Binding var soltando: PorSoltar?
+    let pedibles: [VehiculoPedible]
+    let actividades: [MyActivityItem]
+    let onListo: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $pidiendo) { p in
+                HojaPedirVehiculo(flotilla: pedibles, actividades: actividades, inicial: p.vehiculoId) {
+                    onListo("Solicitud enviada. Te avisamos cuando contesten.")
+                }
+            }
+            .sheet(item: $masTiempo) { a in
+                HojaMasTiempo(
+                    prestamoId: a.id,
+                    nombre: a.vehiculo?.titulo ?? "El vehículo",
+                    hasta: a.fin,
+                    pedido: a.extension?.hasta,
+                    gestiona: false,
+                    onListo: onListo
+                )
+            }
+            .sheet(item: $reportando) { a in
+                HojaReportarVehiculo(vehiculoId: a.vehiculo?.id ?? 0, nombre: a.vehiculo?.titulo ?? "Vehículo") {
+                    onListo("Reporte enviado. Quedó en Revisión.")
+                }
+            }
+            .sheet(item: $soltando) { p in
+                HojaConNotaOpcional(
+                    titulo: "Ya no lo ocupo",
+                    texto: "\(p.nombre) queda libre para alguien más.",
+                    accion: "Soltar vehículo",
+                    fallo: "No se pudo soltar el vehículo",
+                    onAccion: { try await VehiculosRepository.shared.liberar(prestamoId: p.id, nota: $0) },
+                    onListo: { onListo("Listo, quedó libre.") }
+                )
+            }
+    }
+}
+
 // MARK: - Asignación activa
 
 private struct AsignacionActivaCard: View {
     let activa: AsignacionActiva
     let onAccion: (ChecklistRequest) -> Void
     let onGasolina: (GasolinaRequest) -> Void
+    let onMasTiempo: () -> Void
+    let onReportar: () -> Void
+    let onSoltar: () -> Void
     let onCorregido: () -> Void
+
+    private var esPrestamo: Bool { activa.id > 0 && !activa.esInventario }
+    private var tarde: Bool { PrestamosReglas.vaTarde(activa, ahora: NxClock.now) }
 
     private var nombre: String {
         let partes = [activa.vehiculo?.nombre ?? "", activa.vehiculo?.placas ?? ""]
@@ -376,6 +535,12 @@ private struct AsignacionActivaCard: View {
 
     private var fechas: String? {
         FlotillaRules.rango(inicio: activa.inicio, fin: activa.fin)
+    }
+
+    private var pidioMasTiempo: String? {
+        guard let pedida = activa.extension else { return nil }
+        let hasta = PrestamosReglas.instante(pedida.hasta).map { ", hasta \(PrestamosReglas.momento($0, ahora: NxClock.now))" } ?? ""
+        return "Pediste más tiempo\(hasta). Te avisamos cuando contesten."
     }
 
     /// El combustible ya no va en el texto: lo enseña el medidor (paridad Android ronda 7).
@@ -435,7 +600,7 @@ private struct AsignacionActivaCard: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: estado.texto, tone: nxTone(estado.tono))
+                NxStatusChip(text: tarde ? "Va tarde" : estado.texto, tone: tarde ? .danger : nxTone(estado.tono))
             }
             // Los datos van alineados con el nombre, no debajo del mosaico (paridad Android ronda 8).
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
@@ -451,6 +616,12 @@ private struct AsignacionActivaCard: View {
                     Text(periodo)
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let pidioMasTiempo {
+                    Text(pidioMasTiempo)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let pct = activa.combustibleInicioPct {
@@ -487,7 +658,16 @@ private struct AsignacionActivaCard: View {
                 }
                 .padding(.top, NxSpacing.s)
             }
-            if activa.id > 0, !activa.esInventario, !activa.requiereSalida {
+            if activa.requiereSalida {
+                if esPrestamo { NxTextButton("Ya no lo ocupo", action: onSoltar).frame(maxWidth: .infinity) }
+            } else {
+                HStack(spacing: 8) {
+                    if esPrestamo { NxTextButton(activa.extension == nil ? "Pedir más tiempo" : "Cambiar lo que pedí", action: onMasTiempo) }
+                    if vehicleId > 0 { NxTextButton("Reportar problema", action: onReportar) }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            if esPrestamo, !activa.requiereSalida {
                 CorregirBoton(modulo: .vehiculo, registro: String(activa.id), onHecho: onCorregido)
                     .frame(maxWidth: .infinity)
             }
@@ -641,18 +821,11 @@ private struct SolicitudVehiculoRow: View {
     let solicitud: SolicitudResumen
     /// «Cancelar solicitud» (tanda 2, 20-12-2026): solo en las pendientes; `nil` no dibuja el botón.
     var onCancelar: (() -> Void)? = nil
+    /// «Ya no lo ocupo»: aprobada y sin salir.
+    var onSoltar: (() -> Void)? = nil
     var onCorregido: (() -> Void)? = nil
 
-    private var cancelada: Bool { solicitud.estatusAprobacion.uppercased().hasPrefix("CANCELAD") }
-
-    private var tono: NxTone {
-        switch solicitud.estatusAprobacion.uppercased() {
-        case "APROBADA", "APROBADO": return .success
-        case "RECHAZADA", "RECHAZADO": return .danger
-        case "CANCELADA", "CANCELADO": return .neutral
-        default: return .warning
-        }
-    }
+    private var estado: PrestamosReglas.Estado { PrestamosReglas.estado(solicitud) }
 
     private var titulo: String { Self.titulo(solicitud) }
 
@@ -669,24 +842,19 @@ private struct SolicitudVehiculoRow: View {
         return [titulo(solicitud), fechas].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private var fechas: String? {
-        FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada)
-    }
-
-    private var entrega: String? {
-        let estatus = solicitud.entregaEstatus.trimmingCharacters(in: .whitespaces)
-        guard !estatus.isEmpty else { return nil }
-        return "Entrega: \(NxStatusText.label(estatus).lowercased())"
+    private var periodo: String {
+        let texto = PrestamosReglas.periodo(solicitud.fechaInicioSolicitada, solicitud.fechaFinSolicitada, ahora: NxClock.now)
+        return texto.prefix(1).uppercased() + texto.dropFirst()
     }
 
     var body: some View {
-        let estatus = solicitud.estatusAprobacion.trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: 0) {
             FilaDeVehiculo(
                 titulo: titulo,
-                detalles: [fechas, entrega].compactMap { $0 },
-                chipTexto: estatus.isEmpty ? "Pendiente" : NxStatusText.label(estatus),
-                chipTono: tono
+                // Por qué se rechazó o se canceló, con sus palabras.
+                detalles: [periodo, solicitud.respuesta?.nilSiVacio.map { "«\($0)»" }].compactMap { $0 },
+                chipTexto: estado.texto,
+                chipTono: estado.tono
             )
             .accessibilityElement(children: .combine)
             if let onCancelar {
@@ -699,7 +867,12 @@ private struct SolicitudVehiculoRow: View {
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.bottom, 12)
             }
-            if let onCorregido, solicitud.id > 0, !cancelada {
+            if let onSoltar {
+                NxTextButton("Ya no lo ocupo", action: onSoltar)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 4)
+            }
+            if let onCorregido, solicitud.id > 0, !solicitud.cancelada {
                 CorregirBoton(
                     modulo: .vehiculo,
                     registro: String(solicitud.id),
@@ -715,7 +888,7 @@ private struct SolicitudVehiculoRow: View {
 
 /// Una unidad libre, en una fila compacta (Ola 2, 19-12-2026): mosaico, nombre y placas, «63,120 km · Combustible 50 %» y, solo
 /// si dice algo que el grupo «Disponibles» no dice, un chip («Gasolina baja», «Solicitud pendiente»). Sin botones en la fila:
-/// tocarla abre la hoja de acciones del sistema (`confirmationDialog` de `VehiculosView`) con «Registrar salida» y «Solicitar».
+/// tocarla abre la hoja de acciones del sistema (`confirmationDialog` de `VehiculosView`) con «Registrar salida» y «Pedir para otro día».
 private struct DisponibleVehiculoRow: View {
     let vehiculo: VehiculoFlota
     let estado: FlotillaRules.EstadoMostrado
@@ -830,129 +1003,6 @@ private struct AltaDeUnidadSheet: View {
             } catch {
                 enviando = false
                 self.error = error.toUserMessage(fallback: "No se pudo dar de alta la unidad")
-            }
-        }
-    }
-}
-
-// MARK: - Solicitar
-
-/// `POST vehicles` (Android `SolicitarDialog`): para qué es (proyecto, servicio u
-/// operativo), motivo y fechas. La aprobación la hace un superior; el 400 del servidor trae en
-/// español lo que falta y se enseña tal cual.
-private struct SolicitarVehiculoSheet: View {
-    let vehiculo: VehiculoFlota
-    var onDone: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var destino: DestinoGasto?
-    @State private var eleccion: OpcionDestino?
-    @State private var sinForaneo = false
-    @State private var opciones: OpcionesDestino?
-    @State private var motivo = ""
-    @State private var inicio = NxClock.now
-    @State private var fin = NxClock.now.addingTimeInterval(4 * 3600)
-    @State private var enviando = false
-    @State private var error: String?
-
-    private var listo: Bool { falta == nil }
-
-    /// Por qué «Solicitar» está apagado, dicho en una frase.
-    private var falta: String? {
-        if let f = DestinoGastoRules.falta(destino, proyectoId: eleccion?.id, clienteId: eleccion?.id), elegido == nil { return f }
-        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe para qué lo necesitas." }
-        if fin < inicio { return "La hora de regreso no puede ser antes de la salida." }
-        return nil
-    }
-
-    private var elegido: DestinoElegido? {
-        DestinoGastoRules.elegido(
-            destino,
-            proyectoId: destino == .proyecto ? eleccion?.id : nil,
-            clienteId: destino == .servicio ? eleccion?.id : nil,
-            foraneo: false
-        )
-    }
-
-    var body: some View {
-        NxSheet(
-            title: "Solicitar vehículo",
-            actionLabel: enviando ? "Enviando…" : "Solicitar",
-            actionEnabled: listo && !enviando,
-            actionLoading: enviando,
-            disabledReason: falta,
-            size: .alta,
-            dismissDisabled: enviando,
-            onCancel: { if !enviando { dismiss() } },
-            onAction: { enviar() }
-        ) {
-            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                Text(vehiculo.tituloRenglones)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                SeccionDestinoGasto(
-                    destino: $destino,
-                    eleccion: $eleccion,
-                    foraneo: $sinForaneo,
-                    opciones: opciones,
-                    habilitado: !enviando,
-                    conForaneo: false
-                )
-
-                CampoDelineado(etiqueta: "Motivo", texto: $motivo, habilitado: !enviando, maxLargo: 300)
-
-                // Hora de 24 h (el locale `es_ES` la da así) en los dos selectores.
-                NxFormGroup(header: "¿Cuándo?") {
-                    DatePicker("Desde", selection: $inicio)
-                        .font(NxType.bodyMedium)
-                        .tint(NxColors.brand)
-                        .environment(\.locale, Locale(identifier: "es_ES"))
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .frame(minHeight: 52)
-                        .disabled(enviando)
-                    NxInsetDivider()
-                    DatePicker("Hasta", selection: $fin, in: inicio...)
-                        .font(NxType.bodyMedium)
-                        .tint(NxColors.brand)
-                        .environment(\.locale, Locale(identifier: "es_ES"))
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .frame(minHeight: 52)
-                        .disabled(enviando)
-                }
-
-                if let error {
-                    Text(error)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.dangerText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .task { if opciones == nil { opciones = await ViaticosRepository.shared.opcionesDestino() } }
-    }
-
-    private func enviar() {
-        guard let elegido, !enviando else { return }
-        enviando = true
-        error = nil
-        Task { @MainActor in
-            do {
-                try await VehiculosRepository.shared.solicitar(
-                    destino: elegido,
-                    vehicleId: vehiculo.id,
-                    motivoUso: motivo.trimmingCharacters(in: .whitespacesAndNewlines),
-                    fechaInicioSolicitada: inicio,
-                    fechaFinSolicitada: fin
-                )
-                enviando = false
-                onDone()
-                dismiss()
-            } catch {
-                enviando = false
-                self.error = error.toUserMessage(fallback: "No se pudo solicitar")
             }
         }
     }
