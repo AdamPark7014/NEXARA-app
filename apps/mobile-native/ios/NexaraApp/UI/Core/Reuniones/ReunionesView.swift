@@ -74,6 +74,20 @@ struct ReunionesView: View {
             .padding(.bottom, NxSpacing.xs)
         }
         .nxScreenBackground()
+        // «Grabar» y «Nueva reunión» en la barra, igual que en Android: lo primero que se ve es la agenda.
+        .toolbar {
+            if modelo.convoca {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { hoja = .quienes } label: { Image(systemName: "mic.fill") }
+                        .disabled(grabacion.activa)
+                        .accessibilityLabel(grabacion.activa ? "Grabando" : "Grabar")
+                        .accessibilityIdentifier("reuniones-grabar")
+                    Button { destino = .nueva } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Nueva reunión")
+                        .accessibilityIdentifier("reuniones-nueva")
+                }
+            }
+        }
         .refreshable { await refrescar() }
         // Solo mientras se ve la pantalla: seguido si algo está pasando, de vez en cuando si no.
         .task(id: fase == .active) { if fase == .active { await modelo.vigilar() } }
@@ -165,14 +179,6 @@ struct ReunionesView: View {
     private func agenda(_ t: TableroReuniones) -> some View {
         let ahora = t.ahora ?? []
         let agenda = t.agenda ?? []
-        if modelo.convoca {
-            HStack(spacing: 8) {
-                NxSecondaryButton(grabacion.activa ? "Grabando" : "Grabar", systemImage: "mic.fill", enabled: !grabacion.activa, fullWidth: true) { hoja = .quienes }
-                    .accessibilityIdentifier("reuniones-grabar")
-                NxPrimaryButton("Nueva reunión", systemImage: "plus") { destino = .nueva }
-                    .accessibilityIdentifier("reuniones-nueva")
-            }
-        }
         ForEach(ahora) { a in
             AhoraTarjeta(a: a, instante: NxClock.now, ocupado: modelo.ocupado, enOtraLlamada: centro.activa, acciones: acciones)
         }

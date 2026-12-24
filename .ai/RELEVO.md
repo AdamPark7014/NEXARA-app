@@ -6,6 +6,13 @@
 
 - **24-12-2026 14:00 México (20:00 UTC) · hilo «Igualar la app con la web» (nube).** Primera tanda de lo que salió al recorrer Android con los 11 perfiles. Viáticos abre en «Solicitudes» a quien le toca atender algo. «Pedir compra» no deja mandar vacío y dice qué falta. «Nueva reunión» arranca en la siguiente hora libre (o el siguiente día hábil) y avisa si la hora ya pasó. Gastos: cualquier fecha, al registrar y al corregir. «¿Qué sigue?» no le sale a Tere ni a Liz, y la contadora recibe sugerencias de contabilidad. Liz ya no ve Asistencia ni Supervisión. Web: Supervisión de Liz sale del menú por la API, lo demás no aplica. API: hecho, 97 pruebas. Android e iOS: hecho, falta que GitHub compile. Sin migración.
 - **24-12-2026 13:49 México (19:49 UTC) · Apps: Asistencia en el lenguaje de listas v4, igual en Android e iPhone (claude-code, hilo «Retomar donde quedó la otra sesión»).** Adam: «Continúa si aún no llega a 10». Pestañas «Mía · Equipo» (quien manda) u «Hoy · Semana» (quien solo checa); tarjeta compacta sin mapa ni anillo, con «Comida» y «Terminar jornada»; lista «Hoy» (entrada, comida, salida, ubicación, corregir) y «Esta semana» con «Ver historial»; equipo en tira de cifras y secciones por estado, 5 por sección. El día se elige con el botón de calendario junto a los chips. Botón secundario neutro y pestañas del mismo tamaño que los chips en toda la app. Sin SDK en la nube: falta ver CI y capturas. Siguiente: Chat, luego Viáticos.
+- **24-12 14:35 México (20:35 UTC) · claude-code · «Llevar la app de 4 a 10», tandas 3 a 5 (Android e iPhone).** Bea81b7a: Aprobaciones,
+  Usuarios, Comercial/Operativo, escáner en una fila y campos con contorno suave. Esta tanda: Reuniones («Grabar» y «+» en la barra),
+  Proyectos (una fila de filtros con Clientes y Obra; fila con avance a la derecha), solicitudes de Vehículos con botones suaves,
+  Desempeño (ranking de dos líneas, «Sin lugar» y «Atención» en filas, cifras en tira), Documentos (una fila de filtros), Nómina (el
+  periodo se elige en el menú de las fechas), Centro de control (mismas tres secciones en las dos apps), Herramientas y Almacén
+  compactos. Android: la flecha de la barra hace lo mismo que el gesto de atrás (cierra lo abierto y avisa de cambios sin guardar;
+  antes sacaba del módulo). Tipos de Android en verde con `revisar.sh`; falta compilar en CI y capturas nuevas. Sin desplegar.
 - **24-12 13:58 México (19:58 UTC) · Chat y Viáticos en listas v4, en las dos apps** (Adam: «Continúa si aún no llega a 10»).
   Chat: solo «Nuevo» arriba, chips con conteo (Todos, No leídos, Directos, Canales, Favoritos, Supervisión), Nexi como primer
   renglón. Viáticos: renglones con persona, motivo, estado y monto, «Aprobar» suave, «Ver los N» después de 15; los tickets por

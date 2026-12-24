@@ -210,18 +210,12 @@ struct HerramientasView: View {
 
         if let resumen = vm.resumenEmpresa {
             let hayVencidos = vm.estado.empresa.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
-            // La cuenta va suelta sobre el fondo, sin tarjeta con borde: es un título, no un bloque.
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Préstamos de toda la empresa")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                // Rojo solo si hay algo vencido: lo demás es una cuenta neutra.
-                Text(resumen)
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.fg)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
+            // «5 abiertos · 1 vencido» en una línea sobre los filtros; en rojo solo si algo se pasó de fecha.
+            Text(resumen)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
         }
 
         NxEncabezadoDeModulo(

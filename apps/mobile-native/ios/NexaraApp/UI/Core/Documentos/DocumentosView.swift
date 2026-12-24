@@ -323,22 +323,30 @@ struct DocumentosView: View {
     @State private var nuevo = false
     @State private var abierto: DocumentoFila?
 
-    private let filtros: [(clave: String?, nombre: String)] = [(nil, "Todos"), ("BORRADOR", "Borradores"), ("EMITIDO", "Emitidos")]
+    private var pastillasDeQuien: [PastillaDeConsulta] {
+        DocumentosRules.Cuales.allCases.map { c in
+            PastillaDeConsulta(etiqueta: c.etiqueta, seleccionada: c == cuales) {
+                cuales = c
+                limite = DocumentosRules.deUnJalon
+            }
+        }
+    }
+
+    private var pastillasDeEstado: [PastillaDeConsulta] {
+        [("BORRADOR", "Borradores"), ("EMITIDO", "Emitidos")].map { clave, nombre in
+            PastillaDeConsulta(etiqueta: nombre, seleccionada: filtro == clave) { filtro = filtro == clave ? nil : clave }
+        }
+    }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSegmented(
-                    options: DocumentosRules.Cuales.allCases.map(\.etiqueta),
-                    selectedIndex: DocumentosRules.Cuales.allCases.firstIndex(of: cuales) ?? 0
-                ) { i in
-                    cuales = DocumentosRules.Cuales.allCases[i]
-                    limite = DocumentosRules.deUnJalon
-                }
-                NxSearchField(text: $buscar, placeholder: "Buscar por folio, asunto o destinatario")
-                NxSegmented(options: filtros.map(\.nombre), selectedIndex: filtros.firstIndex { $0.clave == filtro } ?? 0) { i in
-                    filtro = filtros[i].clave
-                }
+                // Una sola fila, igual que en Android: de quién son y su estado (tocar el elegido lo quita); la búsqueda, en la lupa.
+                NxEncabezadoDeModulo(
+                    pastillas: pastillasDeQuien + pastillasDeEstado,
+                    consulta: $buscar,
+                    placeholder: "Buscar por folio, asunto o destinatario"
+                )
                 if let aviso = estado.avisoDesactualizado {
                     MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
                 }

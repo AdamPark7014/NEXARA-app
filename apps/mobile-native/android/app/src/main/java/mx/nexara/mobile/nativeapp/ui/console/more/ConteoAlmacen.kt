@@ -22,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -44,13 +46,18 @@ import mx.nexara.mobile.nativeapp.data.api.ResumenAlmacenDto
 import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -199,25 +206,38 @@ class ConteoAlmacenViewModel(app: Application) : AndroidViewModel(app) {
 internal fun FaltantesDeAlmacen(filas: List<FaltanteDto>, puedePedir: Boolean, onPedir: (List<FaltanteDto>) -> Unit) {
     val sinPedir = ResumenAlmacenRules.sinPedir(filas)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MoreCabecera(
+        // «Pedir los N» va en el encabezado, como la acción de cualquier sección.
+        NxSeccionMaqueta(
             titulo = AlmacenRules.tituloLista(AlmacenRules.Vista.BAJO_MINIMO, filas.size),
-            subtitulo = AlmacenRules.subtituloLista(AlmacenRules.Vista.BAJO_MINIMO, filas.count(ResumenAlmacenRules::agotado)),
-        )
-        if (puedePedir && sinPedir.size > 1) {
-            NxTextButton("Pedir los ${sinPedir.size} a Compras", onClick = { onPedir(sinPedir) })
-        }
-        ListaDeAlmacen(filas) { f ->
-            val (texto, tonoRegla) = ResumenAlmacenRules.chip(f)
-            val tono = if (ResumenAlmacenRules.agotado(f)) NxTone.Danger else NxTone.Warning
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TituloConChip(
-                    f.producto?.trim()?.ifEmpty { null } ?: f.sku ?: "Producto sin nombre",
-                    texto,
-                    if (tonoRegla == ResumenAlmacenRules.Tono.INFO) NxTone.Info else tono,
-                )
-                Text(ResumenAlmacenRules.detalle(f), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                BarraConPorcentaje(ResumenAlmacenRules.avance(f), tono.punto(), Modifier.padding(top = 4.dp))
-                if (puedePedir && f.pedido == null) NxTextButton("Pedir", onClick = { onPedir(listOf(f)) })
+            accion = "Pedir los ${sinPedir.size}".takeIf { puedePedir && sinPedir.size > 1 },
+            onAccion = { onPedir(sinPedir) },
+        ) {
+            ListaDeAlmacen(filas) { f ->
+                val (texto, tonoRegla) = ResumenAlmacenRules.chip(f)
+                val tono = if (ResumenAlmacenRules.agotado(f)) NxTone.Danger else NxTone.Warning
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            f.producto?.trim()?.ifEmpty { null } ?: f.sku ?: "Producto sin nombre",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NxColors.Slate,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(ResumenAlmacenRules.detalle(f), fontSize = 13.sp, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        BarraConPorcentaje(ResumenAlmacenRules.avance(f), tono.punto(), Modifier.padding(top = 2.dp))
+                    }
+                    if (puedePedir && f.pedido == null) {
+                        NxBotonDeFila("Pedir", onClick = { onPedir(listOf(f)) })
+                    } else {
+                        NxStatusChip(texto, if (tonoRegla == ResumenAlmacenRules.Tono.INFO) NxTone.Info else tono)
+                    }
+                }
             }
         }
     }
@@ -237,20 +257,26 @@ internal fun ConteoBloque(
     var programando by rememberSaveable { mutableStateOf(false) }
     val toca = resumen.conteo?.toca?.id
 
-    MoreTarjeta {
-        Text(aviso.titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-        Text(aviso.detalle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-        if (resumen.puede?.mover == true) {
-            NxTextButton(aviso.boton, onClick = {
-                vm.limpiarError()
-                if (toca != null) {
-                    vm.abrir(toca)
-                    contando = toca
-                } else {
-                    programando = true
+    NxGrupo {
+        NxFilaMaqueta(
+            titulo = aviso.titulo,
+            subtitulo = aviso.detalle,
+            derecha = if (resumen.puede?.mover != true) {
+                null
+            } else {
+                {
+                    NxBotonDeFila(if (toca != null) "Contar" else "Programar", onClick = {
+                        vm.limpiarError()
+                        if (toca != null) {
+                            vm.abrir(toca)
+                            contando = toca
+                        } else {
+                            programando = true
+                        }
+                    })
                 }
-            })
-        }
+            },
+        )
     }
 
     contando?.let { id ->

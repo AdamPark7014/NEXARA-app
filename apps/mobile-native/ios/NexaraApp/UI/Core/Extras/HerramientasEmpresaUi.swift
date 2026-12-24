@@ -196,41 +196,35 @@ struct TarjetaPrestamoEmpresa: View {
         let notas = [prestamo.damageDescription?.nilSiVacio, prestamo.adminNotes?.nilSiVacio].compactMap { $0 }
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                // Ronda 3 (19-12-2026): pieza, quién y plazo en una línea cada uno (antes hasta 2 + 1 + 2: filas de 5 líneas con
-                // sus chips). VoiceOver sigue leyendo el texto completo (`.combine`).
-                Text(HerramientasReglas.tituloPrestamo(prestamo))
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                if !renglones.isEmpty {
-                    Text(renglones.joined(separator: " · "))
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
+            // Dos líneas, igual que en Android: la pieza con su plazo a la derecha, y quién la trae con su identificación.
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 12) {
+                    Text(HerramientasReglas.tituloPrestamo(prestamo))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                }
-                HerrChips {
-                    NxStatusChip(
-                        text: HerramientasReglas.etiquetaEstadoEmpresa(prestamo.status),
-                        tone: HerramientasReglas.tonoEstado(prestamo.status).nx
-                    )
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if let plazo {
+                        NxStatusChip(text: plazo, tone: HerramientasReglas.tonoPlazo(prestamo.expectedReturnDate, hoy: hoy).nx).fixedSize()
+                    } else {
                         NxStatusChip(
-                            text: plazo,
-                            tone: HerramientasReglas.tonoPlazo(prestamo.expectedReturnDate, hoy: hoy).nx
+                            text: HerramientasReglas.etiquetaEstadoEmpresa(prestamo.status),
+                            tone: HerramientasReglas.tonoEstado(prestamo.status).nx
                         )
+                        .fixedSize()
                     }
                 }
-                .padding(.top, NxSpacing.xs)
-                if let para {
-                    Text(para)
-                        .font(NxType.bodySmall)
+                Text(([HerramientasReglas.nombreDe(prestamo)] + renglones).joined(separator: " · "))
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+                // Con plazo a la derecha, el estado se dice aquí junto al proyecto.
+                let abajo = [plazo == nil ? nil : HerramientasReglas.etiquetaEstadoEmpresa(prestamo.status), para].compactMap { $0 }
+                if !abajo.isEmpty {
+                    Text(abajo.joined(separator: " · "))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
+                        .lineLimit(1)
                 }
                 ForEach(Array(notas.enumerated()), id: \.offset) { _, nota in
                     Text(nota)
@@ -253,16 +247,17 @@ struct TarjetaPrestamoEmpresa: View {
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
             }
-            if let accion {
-                NxSecondaryButton(accion.etiqueta, enabled: !enviando, fullWidth: true) { onAccion(accion) }
-            }
-            if onAvisar != nil || onOtraFecha != nil {
-                HStack(spacing: NxSpacing.s) {
+            if accion != nil || onAvisar != nil || onOtraFecha != nil {
+                HStack(spacing: 14) {
+                    Spacer(minLength: 0)
+                    if let onOtraFecha {
+                        BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
+                    }
                     if let onAvisar {
                         BotonDeSeguimiento(texto: avisado ? "Ya se le avisó" : "Avisarle", habilitado: !enviando && !avisado, onClick: onAvisar)
                     }
-                    if let onOtraFecha {
-                        BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
+                    if let accion {
+                        NxBotonDeFila(titulo: accion.etiqueta, habilitado: !enviando) { onAccion(accion) }
                     }
                 }
             }

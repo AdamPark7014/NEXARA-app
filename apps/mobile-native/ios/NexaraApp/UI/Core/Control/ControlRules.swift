@@ -354,9 +354,7 @@ enum ControlRules {
         let h = bloque(r.hallazgos).datos.map { hallazgos($0, ahora: ahora, zona: zona) }
         let g = bloque(r.reglas).datos.map { reglas($0, ahora: ahora, zona: zona) }
         let a = bloque(r.escalacion).datos.map { atoradas($0) }
-        let p = bloque(r.pendientes).datos?.count
         let activas = g?.filas.filter { $0.modo == "activa" }.count ?? 0
-        let totalEspera = (a?.total ?? 0) + (p ?? 0)
 
         let encontro = h.map { it in
             Respuesta(
@@ -386,23 +384,39 @@ enum ControlRules {
             return Respuesta(cifra: "\(activas)", unidad: activas == 1 ? "regla activa" : "reglas activas", detalle: detalle, alerta: false)
         }
         var espera: Respuesta?
-        if a != nil || p != nil {
+        // Solo lo que se decide desde el teléfono (aprobaciones detenidas), igual que en Android: los pendientes de ingeniería
+        // que manda la API (`pendientes`) ni se cuentan ni se enseñan aquí.
+        if let a {
             let detalle: String
-            if let a, a.total > 0 {
+            if a.total > 0 {
                 detalle = "\(a.total) \(a.total == 1 ? "atorada" : "atoradas") en aprobaciones · la más vieja, \(horasTexto(a.masVieja))"
-            } else if let p, p > 0 {
-                detalle = "\(p) \(p == 1 ? "espera" : "esperan") tu aprobación"
             } else {
                 detalle = "Nada espera tu aprobación"
             }
             espera = Respuesta(
-                cifra: "\(totalEspera)",
-                unidad: totalEspera == 1 ? "pendiente" : "pendientes",
+                cifra: "\(a.total)",
+                unidad: a.total == 1 ? "pendiente" : "pendientes",
                 detalle: detalle,
-                alerta: (a?.total ?? 0) > 0
+                alerta: a.total > 0
             )
         }
         return Tres(encontro: encontro, hizo: hizo, espera: espera)
+    }
+
+    enum NivelPlazo { case enTiempo, aviso, vencido }
+
+    /// El plazo en palabras, igual que en Android: «Dentro del plazo», «Pasó 8 h», «Pasó el plazo de 24 h».
+    static func plazo(masVieja: Double, horasAviso: Double, horasSuperior: Double) -> (nivel: NivelPlazo, texto: String) {
+        if masVieja >= horasSuperior { return (.vencido, "Pasó el plazo de \(Int(horasSuperior)) h") }
+        if masVieja >= horasAviso { return (.aviso, "Pasó \(Int(horasAviso)) h") }
+        return (.enTiempo, "Dentro del plazo")
+    }
+
+    /// Qué pasa con lo detenido, en una frase y sin hablar de «escalación».
+    static func explicacionAvisos(_ a: Atoradas) -> String {
+        a.avisa
+            ? "Pasadas \(Int(a.horasAviso)) h sin respuesta se avisa a quien aprueba, y a las \(Int(a.horasSuperior)) h, a su superior. Cuenta solo horas de trabajo."
+            : "Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo."
     }
 
     /// ¿El botón rojo está oprimido? Lo dicen los dos bloques que lo leen; basta con uno.

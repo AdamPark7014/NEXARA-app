@@ -366,14 +366,23 @@ private struct FilaSolicitudVehiculo: View {
         VStack(alignment: .leading, spacing: 0) {
             FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles, lineasPorDetalle: 1) { EmptyView() }
                 .accessibilityElement(children: .combine)
-            HStack(spacing: 8) {
-                NxSecondaryButton("Rechazar", enabled: !decidiendo, fullWidth: true, tint: NxColors.dangerText, action: onRechazar)
-                    .accessibilityIdentifier("flotilla-rechazar-\(solicitud.id)")
-                NxPrimaryButton("Aprobar", loading: decidiendo, enabled: !decidiendo, action: onAprobar)
+            HStack(spacing: 12) {
+                Spacer(minLength: 0)
+                Button(action: onRechazar) {
+                    Text("Rechazar")
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(decidiendo ? NxColors.muted : NxColors.dangerText)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(decidiendo)
+                .accessibilityIdentifier("flotilla-rechazar-\(solicitud.id)")
+                NxBotonDeFila(titulo: decidiendo ? "Enviando…" : "Aprobar", habilitado: !decidiendo, accion: onAprobar)
                     .accessibilityIdentifier("flotilla-aprobar-\(solicitud.id)")
             }
             .padding(.horizontal, NxSpacing.screenH)
-            .padding(.bottom, 12)
+            .padding(.bottom, 6)
         }
     }
 }

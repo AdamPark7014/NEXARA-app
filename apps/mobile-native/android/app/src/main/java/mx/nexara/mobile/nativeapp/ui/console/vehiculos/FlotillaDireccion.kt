@@ -61,6 +61,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -470,20 +471,14 @@ private fun FilaSolicitud(
             separador = false,
         )
         Row(
-            Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            MoreBotonContorno(
-                onClick = onRechazar,
-                enabled = !decidiendo,
-                contentColor = NxColors.DangerText,
-                modifier = Modifier.weight(1f),
-            ) { Text("Rechazar") }
-            MoreBoton(
-                onClick = onAprobar,
-                enabled = !decidiendo,
-                modifier = Modifier.weight(1.4f),
-            ) { Text("Aprobar", fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = onRechazar, enabled = !decidiendo) {
+                Text("Rechazar", color = if (decidiendo) NxColors.Muted else NxColors.DangerText)
+            }
+            NxBotonDeFila(if (decidiendo) "Enviando…" else "Aprobar", onClick = onAprobar, habilitado = !decidiendo)
         }
         if (separador) HorizontalDivider(modifier = Modifier.padding(start = NxMedidas.MargenLateral), color = NxColors.BorderSubtle, thickness = 0.5.dp)
     }

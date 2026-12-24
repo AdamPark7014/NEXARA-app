@@ -946,6 +946,7 @@ fun ConsoleNavHost(
                 },
             )
     }
+    val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
@@ -991,7 +992,9 @@ fun ConsoleNavHost(
                     acciones = cabeceraDestino.contenido,
                     unreadCount = unreadCount,
                     onCampana = if (sinPerfil) null else ({ navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }),
-                    onBack = if (enRaizDeModulo) ({ navController.popBackStack() }) else null,
+                    // La flecha hace lo mismo que el gesto de atrás: si la pantalla tiene algo abierto (un documento, una persona), eso
+                    // se cierra primero y con su aviso de «sin guardar»; antes sacaba del módulo y perdía lo escrito.
+                    onBack = if (enRaizDeModulo) ({ atras?.onBackPressed() ?: navController.popBackStack() }) else null,
                     moduloIcono = if (enRaizDeModulo) iconoDeModulo else null,
                     moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
                     moduloClave = dibujoDeModulo,

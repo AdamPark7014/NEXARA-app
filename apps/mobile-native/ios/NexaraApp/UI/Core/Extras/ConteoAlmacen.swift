@@ -135,14 +135,12 @@ struct FaltantesDeAlmacen: View {
 
     var body: some View {
         let sinPedir = ResumenAlmacenReglas.sinPedir(filas)
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            MoreCabecera(
-                titulo: AlmacenReglas.tituloLista(.bajoMinimo, total: filas.count),
-                subtitulo: AlmacenReglas.subtituloLista(.bajoMinimo, agotados: filas.filter(ResumenAlmacenReglas.agotado).count)
-            )
-            if puedePedir && sinPedir.count > 1 {
-                NxTextButton("Pedir los \(sinPedir.count) a Compras") { onPedir(sinPedir) }
-            }
+        // «Pedir los N» va en el encabezado, como la acción de cualquier sección.
+        NxSeccionMaqueta(
+            AlmacenReglas.tituloLista(.bajoMinimo, total: filas.count),
+            accion: puedePedir && sinPedir.count > 1 ? "Pedir los \(sinPedir.count)" : nil,
+            onAccion: { onPedir(sinPedir) }
+        ) {
             NxAgrupadaLista(filas) { f in
                 FilaFaltante(faltante: f, onPedir: puedePedir && f.pedido == nil ? { onPedir([f]) } : nil)
             }
@@ -157,24 +155,28 @@ private struct FilaFaltante: View {
     var body: some View {
         let chip = ResumenAlmacenReglas.chip(faltante)
         let tono: NxTone = ResumenAlmacenReglas.agotado(faltante) ? .danger : .warning
-        MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
-                    Text(ResumenAlmacenReglas.titulo(faltante))
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    NxStatusChip(text: chip.texto, tone: chip.tono == .info ? .info : tono)
-                }
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ResumenAlmacenReglas.titulo(faltante))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
                 Text(ResumenAlmacenReglas.detalle(faltante))
-                    .font(NxType.bodySmall)
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
                 NxProgressBar(valor: ResumenAlmacenReglas.avance(faltante), tint: tono.solid)
-                    .padding(.top, NxSpacing.xxs)
-                if let onPedir { NxTextButton("Pedir", action: onPedir) }
+                    .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let onPedir {
+                NxBotonDeFila(titulo: "Pedir", accion: onPedir)
+            } else {
+                NxStatusChip(text: chip.texto, tone: chip.tono == .info ? .info : tono).fixedSize()
             }
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .accessibilityElement(children: onPedir == nil ? .combine : .contain)
     }
 }
@@ -203,16 +205,10 @@ struct ConteoBloque: View {
     @State private var hoja: Hoja?
 
     var body: some View {
-        MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                Text(aviso.titulo)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                Text(aviso.detalle)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+        NxAgrupada {
+            NxFilaMaqueta(.ninguna, titulo: aviso.titulo, subtitulo: aviso.detalle) {
                 if resumen.puede?.mover == true {
-                    NxTextButton(aviso.boton) {
+                    NxBotonDeFila(titulo: resumen.conteo?.toca == nil ? "Programar" : "Contar") {
                         modelo.error = nil
                         hoja = resumen.conteo?.toca.map { Hoja.contar($0.id) } ?? .programar
                     }

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.control
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,11 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +24,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
 import mx.nexara.mobile.nativeapp.data.api.ResumenControlDto
@@ -33,20 +41,19 @@ import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCifrasCompactas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 
 // ARGB de las reglas: se pintan con `nxTinta` (tokens `*-text`, claro y oscuro).
 private const val ROJO = 0xFFB42020L
@@ -118,173 +125,118 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
             Aviso("Nexara está en pausa: las funciones automáticas nuevas están apagadas. Se reanudan desde la web.", NARANJA)
         }
         item {
-            // Tres cifras con una etiqueta de UN renglón cada una: así las cifras quedan a la misma altura.
-            NxMetricStrip(
-                items = listOf(
-                    NxMetric(
-                        clave = "espera",
-                        etiqueta = "Por aprobar",
-                        valor = tres.espera?.cifra ?: "—",
-                        pista = tres.espera?.detalle ?: "No se pudo leer",
-                        color = if (tres.espera?.alerta == true) NARANJA else null,
-                    ),
-                    NxMetric(
-                        clave = "encontro",
-                        etiqueta = "Por corregir",
-                        valor = tres.encontro?.cifra ?: "—",
-                        pista = tres.encontro?.detalle ?: "No se pudo leer",
-                        color = if (tres.encontro?.alerta == true) NARANJA else null,
-                    ),
-                    NxMetric(
-                        clave = "hizo",
-                        etiqueta = "Automáticas",
-                        valor = tres.hizo?.cifra ?: "—",
-                        pista = tres.hizo?.detalle ?: "No se pudo leer",
-                    ),
+            NxCifrasCompactas(
+                listOf(
+                    NxMetric("espera", "por aprobar", tres.espera?.cifra ?: "—", color = if (tres.espera?.alerta == true) NARANJA else null),
+                    NxMetric("encontro", "por corregir", tres.encontro?.cifra ?: "—", color = if (tres.encontro?.alerta == true) NARANJA else null),
+                    NxMetric("hizo", "automáticas", tres.hizo?.cifra ?: "—"),
                 ),
             )
         }
 
         // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
-        item { NxSectionTitle("Esperan tu aprobación") }
-        when (val b = ControlRules.bloque(r.escalacion)) {
-            is ControlRules.Bloque.Caido -> item { NxErrorBlock(b.error) }
-            is ControlRules.Bloque.Listo -> {
-                val a = ControlRules.atoradas(b.datos)
-                item {
-                    Text(
-                        ControlRules.explicacionAvisos(a),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Muted,
-                    )
-                }
-                if (a.grupos.isEmpty()) item { Linea("Nada está detenido esperando una aprobación.") }
-                items(a.grupos, key = { "g-" + it.fuente }) { g ->
-                    val plazo = ControlRules.plazo(g.masVieja, a.horasAviso, a.horasSuperior)
-                    // Una sola acción por fila: tocarla abre el detalle en la web (la flecha lo dice).
-                    FilaDeControl(
-                        descripcion = "${g.titulo}. ${g.nota}. ${plazo.texto}.",
-                        onClick = onAbrirWeb,
-                    ) {
-                        Text(g.titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                        Text(g.nota, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-                        // El estado siempre con palabra y chip: «Pasó el plazo de 24 h», no un punto de color.
-                        NxStatusChip(
-                            plazo.texto,
-                            when (plazo.nivel) {
-                                ControlRules.NivelPlazo.VENCIDO -> NxTone.Danger
-                                ControlRules.NivelPlazo.AVISO -> NxTone.Warning
-                                ControlRules.NivelPlazo.EN_TIEMPO -> NxTone.Neutral
-                            },
-                        )
-                        if (g.soloSeCuenta) {
-                            Text(
-                                "Solo se cuenta: de pagos y nómina no se avisa a nadie.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                            )
+        item {
+            NxSeccionMaqueta("Esperan tu aprobación") {
+                when (val b = ControlRules.bloque(r.escalacion)) {
+                    is ControlRules.Bloque.Caido -> NxErrorBlock(b.error)
+                    is ControlRules.Bloque.Listo -> {
+                        val a = ControlRules.atoradas(b.datos)
+                        NxGrupo(pie = ControlRules.explicacionAvisos(a), vidrio = true) {
+                            if (a.grupos.isEmpty()) NxFilaMaqueta("Nada está detenido")
+                            a.grupos.forEachIndexed { i, g ->
+                                val plazo = ControlRules.plazo(g.masVieja, a.horasAviso, a.horasSuperior)
+                                FilaDeControl(
+                                    titulo = g.titulo,
+                                    // El estado siempre con palabra: «Pasó el plazo de 24 h», no un punto de color.
+                                    estado = plazo.texto,
+                                    tinta = when (plazo.nivel) {
+                                        ControlRules.NivelPlazo.VENCIDO -> NxColors.DangerText
+                                        ControlRules.NivelPlazo.AVISO -> NxColors.WarningText
+                                        ControlRules.NivelPlazo.EN_TIEMPO -> NxColors.Muted
+                                    },
+                                    detalle = if (g.soloSeCuenta) "${g.nota} · de pagos y nómina no se avisa a nadie" else g.nota,
+                                    separador = i > 0,
+                                    onClick = onAbrirWeb,
+                                )
+                            }
                         }
-                    }
-                }
-            }
-        }
-
-        when (val b = ControlRules.bloque(r.hallazgos)) {
-            is ControlRules.Bloque.Caido -> {
-                item { NxSectionTitle("Por corregir") }
-                item { NxErrorBlock(b.error) }
-            }
-            is ControlRules.Bloque.Listo -> {
-                val h = ControlRules.hallazgos(b.datos, ahora)
-                item {
-                    NxSectionTitle(
-                        title = nxTituloConRecuento("Por corregir", h.filas.size.takeIf { it > 0 }),
-                        subtitle = "Datos que Nexara encontró mal.",
-                    )
-                }
-                if (h.filas.isEmpty()) item {
-                    Linea(
-                        if (b.datos.modo == "apagado") "La revisión automática de datos está apagada: nadie los revisa."
-                        else "Se revisaron ${h.reglas} puntos y no se encontró nada por corregir.",
-                    )
-                }
-                items(h.filas, key = { "h-" + it.id }) { f ->
-                    val cuanto = "${f.registros} ${if (f.registros == "1") "registro" else "registros"}"
-                    val detalle = listOf(cuanto, f.desde, f.hace).filter { it.isNotBlank() }.joinToString(" · ")
-                    FilaDeControl(
-                        descripcion = "${if (f.importante) "Importante. " else ""}${f.area}. ${f.titulo}. $detalle",
-                        onClick = onAbrirWeb,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            // «Importante» es ámbar (hay que ir a verlo); el rojo queda para la alarma.
-                            NxStatusChip(
-                                if (f.importante) "Importante" else "Por revisar",
-                                if (f.importante) NxTone.Warning else NxTone.Neutral,
-                            )
-                            Text(f.area, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                        }
-                        Text(f.titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 4)
-                        Text(detalle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     }
                 }
             }
         }
 
         item {
-            NxCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "El estado del servidor y las funciones automáticas se ven y se cambian en la web.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Fg2,
-                    )
-                    MoreBotonContorno(onClick = onAbrirWeb, modifier = Modifier.fillMaxWidth()) {
-                        Text("Abrir en la web")
+            NxSeccionMaqueta("Por corregir") {
+                when (val b = ControlRules.bloque(r.hallazgos)) {
+                    is ControlRules.Bloque.Caido -> NxErrorBlock(b.error)
+                    is ControlRules.Bloque.Listo -> {
+                        val h = ControlRules.hallazgos(b.datos, ahora)
+                        val pie = when {
+                            h.filas.isNotEmpty() -> "Datos que Nexara encontró mal."
+                            b.datos.modo == "apagado" -> "La revisión automática de datos está apagada: nadie los revisa."
+                            else -> "Se revisaron ${h.reglas} puntos."
+                        }
+                        NxGrupo(pie = pie, vidrio = true) {
+                            if (h.filas.isEmpty()) NxFilaMaqueta("Nada por corregir")
+                            h.filas.forEachIndexed { i, f ->
+                                val cuanto = "${f.registros} ${if (f.registros == "1") "registro" else "registros"}"
+                                FilaDeControl(
+                                    titulo = f.titulo,
+                                    // «Importante» es ámbar (hay que ir a verlo); el rojo queda para la alarma.
+                                    estado = if (f.importante) "Importante" else "Por revisar",
+                                    tinta = if (f.importante) NxColors.WarningText else NxColors.Muted,
+                                    detalle = listOf(f.area, cuanto, f.hace).filter { it.isNotBlank() }.joinToString(" · "),
+                                    separador = i > 0,
+                                    onClick = onAbrirWeb,
+                                )
+                            }
+                        }
                     }
-                    Text(
-                        "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
-                            "Borrar datos y publicar las apps siempre pide tu aprobación.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Muted,
-                    )
                 }
+            }
+        }
+
+        item {
+            NxGrupo(
+                pie = "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
+                    "Borrar datos y publicar las apps siempre pide tu aprobación.",
+                vidrio = true,
+            ) {
+                NxFilaMaqueta(
+                    titulo = "Abrir en la web",
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onAbrirWeb),
+                    subtitulo = "Servidor y funciones automáticas",
+                    derecha = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(18.dp)) },
+                )
             }
         }
     }
 }
 
-/** Una fila de este centro: tarjeta tocable con el contenido a la izquierda y la flecha de «abrir» a la derecha. */
+/** Una fila de este centro, igual que en iPhone: qué es (hasta tres líneas) y, abajo, su estado en color con el detalle. Tocarla abre la web. */
 @Composable
-private fun FilaDeControl(
-    descripcion: String,
-    onClick: () -> Unit,
-    contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    NxCard(
-        onClick = onClick,
-        modifier = Modifier.semantics { contentDescription = descripcion },
+private fun FilaDeControl(titulo: String, estado: String, tinta: Color, detalle: String, separador: Boolean, onClick: () -> Unit) {
+    if (separador) HorizontalDivider(Modifier.padding(start = 14.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), content = contenido)
-            Icon(
-                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = NxColors.Muted,
-                modifier = Modifier.size(22.dp),
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = tinta, fontWeight = FontWeight.Medium)) { append(estado) }
+                    if (detalle.isNotBlank()) append(" · $detalle")
+                },
+                fontSize = 13.sp,
+                color = NxColors.Muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
     }
-}
-
-@Composable
-private fun Linea(texto: String) {
-    NxCard { Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2) }
 }
 
 @Composable
