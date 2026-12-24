@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 09:29 México (15:29 UTC) · claude-code (nube, hilo «Igualar la app con la web») · En las apps: comparar proveedores, y planeación del proyecto con reparto por persona.** Android e iOS:
+  - Almacén › «Comparar proveedores» (quien lleva compras): se elige algo ya pedido y a quién preguntarle, se anotan precio y días de cada quien, y quien aprueba compras crea la orden con el que convenga. Dice «Mejor precio» y «Entrega más rápida» solo si hay con quién comparar.
+  - Proyecto › «Planeación» (quien lleva el proyecto): cantidades, gente, horas por día, turno y lugar, con las horas y los días al momento; y «Repartir entre el equipo», que no deja repartir de más y avisa a quién no le cabe en su jornada.
+  - Arreglo: Cotizaciones usaba el botón de Material en vez del del sistema (única prueba de Android que falló en la corrida 51612207346; ahí iPhone, web, tipos y pruebas de servidor pasaron).
+  - Comprobado: API local de punta a punta en los dos; reglas nuevas 11/11 en Kotlin y 11/11 en Swift; tipos de Android sin errores nuevos. Falta: compilar en GitHub y un teléfono.
+  - Pendiente en la web (congelada): «Pedir cotización» dice «Cotización pedida a los proveedores elegidos», pero no les llega ningún aviso; y guardar la planeación desde la web regresa los días por semana a los de la empresa.
+  - Web: ya lo tenía · API: sin cambios · Android: hecho · iOS: hecho.
 - **24-12-2026 09:22 México (15:22 UTC) · claude-code (nube, hilo «Crear llamadas y videoconferencias con minutas») · iPhone, Reuniones: dos fallos que destaparon las capturas.**
   - Al cambiar entre Agenda, Minutas y Llamadas, «Hoy» y «Ayer» seguían con los renglones de la pestaña anterior: los días se llaman igual en las tres y la lista perezosa los daba por los mismos. Cada pestaña es ahora otra lista (`.id(vista)`). Si otra pantalla usa un `LazyVStack` con pestañas y `ForEach` por día, revisen lo mismo.
   - La reunión de cerca se trababa al bajar en una minuta por aprobar. Hipótesis: la pila perezosa con pocos bloques de altos muy distintos; pasa a `VStack` (además «Escuchar» se callaba al bajar). Se confirma con la corrida de capturas de solo esas pantallas.
