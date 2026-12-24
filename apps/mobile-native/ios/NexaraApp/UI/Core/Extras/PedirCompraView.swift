@@ -219,7 +219,7 @@ private struct FichaDePedido: View {
     }
 
     private var cuando: String {
-        let dia = HerramientasRules.fechaCorta(pedido.paraCuando)
+        let dia = HerramientasReglas.fechaCorta(pedido.paraCuando)
         return [pedido.urgente == true ? "Urgente" : nil, dia.isEmpty ? nil : "Para el \(dia)"].compactMap { $0 }.joined(separator: " · ")
     }
 
