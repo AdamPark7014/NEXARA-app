@@ -345,8 +345,29 @@ struct NxEmptyEmblema: View {
     @State private var visto = false
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
     @Environment(\.nxAcentoModulo) private var acento
+    @Environment(\.nxDibujoModulo) private var modulo
+
+    /// La lupa, el candado y el filtro explican por qué está vacío: ahí se queda su símbolo y no el dibujo del módulo.
+    private var dibujo: String? {
+        guard let modulo, NxIconoColor.tiene(modulo) else { return nil }
+        let explica = ["magnifyingglass", "lock", "line.3.horizontal"].contains { systemImage.contains($0) }
+        return explica ? nil : modulo
+    }
 
     var body: some View {
+        Group {
+            // Dentro de un módulo, su mismo dibujo de color: el vacío también se reconoce de un vistazo.
+            if let dibujo { NxIconoTintado(clave: dibujo, lado: 60) } else { simbolo }
+        }
+        .scaleEffect(visto || sinMovimiento ? 1 : 0.92)
+        .onAppear {
+            guard !sinMovimiento else { return }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { visto = true }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var simbolo: some View {
         ZStack {
             Circle()
                 .fill(acento?.opacity(0.14) ?? NxColors.brandTint)
@@ -356,12 +377,6 @@ struct NxEmptyEmblema: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(acento ?? NxColors.brandText)
         }
-        .scaleEffect(visto || sinMovimiento ? 1 : 0.92)
-        .onAppear {
-            guard !sinMovimiento else { return }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { visto = true }
-        }
-        .accessibilityHidden(true)
     }
 }
 

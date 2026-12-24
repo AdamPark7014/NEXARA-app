@@ -116,7 +116,8 @@ struct UsuariosView: View {
             if visibles.isEmpty {
                 vacio(todos: todos)
             } else {
-                NxSeccionMaqueta(foco == .todas ? "Cuentas" : foco.etiqueta) {
+                // Sin título: la pestaña y el filtro de arriba ya dicen qué lista es.
+                Group {
                     NxAgrupada(vidrio: true) {
                         ForEach(Array(visibles.enumerated()), id: \.element.id) { i, u in
                             if i > 0 { NxAgrupadaDivisor() }

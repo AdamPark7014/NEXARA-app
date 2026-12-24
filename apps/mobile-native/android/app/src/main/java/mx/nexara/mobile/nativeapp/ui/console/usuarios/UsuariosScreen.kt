@@ -1,7 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import android.content.Intent
@@ -159,10 +158,9 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                     }
                 } else {
                     item(key = "cuentas") {
-                        NxSeccionMaqueta(if (state.foco == UsuariosRules.Foco.TODAS) "Cuentas" else state.foco.etiqueta) {
-                            NxGrupo(vidrio = true) {
-                                visibles.forEachIndexed { i, u -> FilaDeCuenta(u, ahora, separador = i < visibles.lastIndex, onOpen = { vm.abrir(u.id) }) }
-                            }
+                        // Sin título: la pestaña y el filtro de arriba ya dicen qué lista es.
+                        NxGrupo(vidrio = true) {
+                            visibles.forEachIndexed { i, u -> FilaDeCuenta(u, ahora, separador = i < visibles.lastIndex, onOpen = { vm.abrir(u.id) }) }
                         }
                     }
                 }

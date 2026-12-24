@@ -63,9 +63,9 @@ import androidx.compose.ui.unit.dp
  * interruptores, cursor) también la lleve. Con [tinta] `null` no cambia nada: es el verde de marca de siempre.
  */
 @Composable
-fun NxModuloProvider(tinta: NxTinta?, content: @Composable () -> Unit) {
+fun NxModuloProvider(tinta: NxTinta?, dibujo: String? = null, content: @Composable () -> Unit) {
     if (tinta == null) {
-        CompositionLocalProvider(LocalNxModulo provides null, content = content)
+        CompositionLocalProvider(LocalNxModulo provides null, LocalNxModuloDibujo provides null, content = content)
         return
     }
     val oscuro = NxTheme.colors.isDark
@@ -80,7 +80,7 @@ fun NxModuloProvider(tinta: NxTinta?, content: @Composable () -> Unit) {
         onSecondaryContainer = tinta.texto,
         surfaceTint = tinta.relleno,
     )
-    CompositionLocalProvider(LocalNxModulo provides tinta) {
+    CompositionLocalProvider(LocalNxModulo provides tinta, LocalNxModuloDibujo provides dibujo) {
         MaterialTheme(colorScheme = esquema, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
     }
 }

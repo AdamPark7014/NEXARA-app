@@ -211,7 +211,9 @@ fun ViaticosScreen(
                 if (base.isNotEmpty() || (!enEquipo && state.saldo != null)) {
                     item(key = "encabezado") {
                         NxEncabezadoDeModulo(
-                            cifras = if (enEquipo) emptyList() else state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty(),
+                            cifras = if (enEquipo) emptyList() else state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty()
+                                // «Por recibir» y «Por aprobar» ya los dicen los pasos, con su importe.
+                                .filter { base.isEmpty() || it.clave == "paraGastar" },
                             consulta = if (base.isNotEmpty()) consulta else null,
                             onConsulta = { consulta = it },
                             placeholderBusqueda = if (enEquipo) "Persona, motivo o monto" else "Motivo, proyecto o monto",

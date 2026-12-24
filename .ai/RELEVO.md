@@ -4,6 +4,14 @@
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
+## 24-12-2026 · 17:20 México (23:20 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Vacíos con color y menos repetición
+
+- En las dos apps, una pantalla vacía dentro de un módulo lleva el dibujo de color del módulo (la lupa, el candado y el filtro conservan su símbolo).
+- Gastos: «Aprobar» es la misma pastilla que en Aprobaciones y Viáticos. Gastos, Usuarios y Viáticos dejan de repetir el filtro o la cifra que ya se ve arriba.
+- Android: todos los títulos de sección caen en la misma línea.
+- Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho.
+
 ## 24-12-2026 · 16:31 México (22:31 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android, pantalla contra pantalla
 
 - Error corregido en las dos apps: al reabrir, el Inicio decía «Sin entrada registrada» y ofrecía «Registrar entrada» a quien ya estaba en jornada, porque la jornada aún no se había leído. Ahora espera la respuesta.

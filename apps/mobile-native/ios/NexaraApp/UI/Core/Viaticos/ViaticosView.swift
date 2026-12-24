@@ -100,7 +100,8 @@ struct ViaticosView: View {
         return SaldoViaticosRules.cifras(saldo).enumerated().map { indice, cifra in
             NxCifraCompacta(id: cifra.titulo, valor: cifra.monto, etiqueta: cifra.titulo, color: indice == 0 ? NxColors.brandText : nil)
         }
-        .filter { !NxCifraCompacta.vacia($0.valor) }
+        // «Por recibir» y «Por aprobar» ya los dicen los pasos, con su importe.
+        .filter { !NxCifraCompacta.vacia($0.valor) && (base.isEmpty || $0.id == "Tienes para gastar") }
     }
 
     private var enLista: Bool { actual == .equipo || actual == .mios }

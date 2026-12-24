@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -233,9 +231,9 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                                 VacioDeFiltro(consulta = consulta, filtro = filtro, vm = vm)
                             }
                         } else {
-                            item(key = "cabecera") {
-                                // Sin recuento: ya lo lleva el chip elegido.
-                                NxSectionTitle(title = if (filtro == GastosRules.Filtro.TODOS) "Todos los gastos" else filtro.etiqueta)
+                            // Con un filtro elegido el título repetía la pastilla de arriba.
+                            if (filtro == GastosRules.Filtro.TODOS) item(key = "cabecera") {
+                                NxSectionTitle(title = "Todos los gastos")
                                 Espacio(4)
                             }
                             itemsIndexed(
@@ -474,7 +472,7 @@ internal fun FilaDeGasto(
         // La misma fila que iPhone (24-12): concepto, contexto y la alarma; el monto con su fecha; y al final la palomita o la flecha.
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil)
-                .padding(start = NxMedidas.MargenLateral, end = if (accion == "Aprobar") 6.dp else NxMedidas.MargenLateral, top = 12.dp, bottom = 12.dp),
+                .padding(start = NxMedidas.MargenLateral, end = if (accion == "Aprobar") 12.dp else NxMedidas.MargenLateral, top = 12.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -524,14 +522,8 @@ internal fun FilaDeGasto(
             }
 
             if (accion == "Aprobar") {
-                IconButton(onClick = onAprobar, modifier = Modifier.size(NxMedidas.Tactil)) {
-                    Box(
-                        Modifier.size(36.dp).clip(CircleShape).background(NxTheme.colors.brand),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Check, contentDescription = "Aprobar $concepto", tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                }
+                // La misma pastilla suave que Aprobaciones y Viáticos; antes era una palomita que solo se veía aquí.
+                NxBotonDeFila("Aprobar", onClick = onAprobar, modifier = Modifier.semantics { contentDescription = "Aprobar $concepto" })
             } else {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
             }

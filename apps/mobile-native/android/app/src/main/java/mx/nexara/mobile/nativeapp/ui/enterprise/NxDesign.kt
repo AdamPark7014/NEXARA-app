@@ -538,7 +538,8 @@ fun NxSectionTitle(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        // 4 dp adentro de la tarjeta, como `NxSeccionMaqueta` y como iPhone: todos los títulos de sección caen en la misma línea.
+        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

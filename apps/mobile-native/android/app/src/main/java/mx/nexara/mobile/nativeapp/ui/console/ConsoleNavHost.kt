@@ -855,6 +855,8 @@ fun ConsoleNavHost(
     // Identidad del módulo (Ola 1, punto 1): su tinta en cabecera, chip activo, progreso, vacío y botón de acción.
     val claveDeModulo = ConsoleRoutes.moduloDe(currentRoute)
     val tintaDeModulo = claveDeModulo?.let { ModulosRules.tintaDe(it, mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.isDark) }
+    // El dibujo de color del módulo: lo llevan la cabecera y los estados vacíos.
+    val dibujoDeModulo = if (currentRoute == ConsoleRoutes.Operativo && OperativoRules.areaVisible.value == OperativoRules.Area.COMERCIAL) "comercial" else claveDeModulo
 
     // La barra superior va clara, sobre el fondo de la pantalla: los iconos de la barra de
     // estado se quedan oscuros en todas las pestañas.
@@ -953,7 +955,7 @@ fun ConsoleNavHost(
     }
     val atras = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
-    mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo) {
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo, dibujo = dibujoDeModulo) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxConFondoDeLaApp {
     Scaffold(
         // La luz de fondo es una sola, detrás de la cabecera y de la pantalla (maqueta v4).
@@ -985,7 +987,6 @@ fun ConsoleNavHost(
                 else -> CoreExtraModule.entries.firstOrNull { it.key == claveDeModulo }
                     ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
             }
-            val dibujoDeModulo = if (currentRoute == ConsoleRoutes.Operativo && OperativoRules.areaVisible.value == OperativoRules.Area.COMERCIAL) "comercial" else claveDeModulo
             if (conCabeceraGrande) {
                 // Actividades, Chat y Asistencia (maqueta v4) llevan solo título y su acción: la campana y la foto viven en Inicio, igual que en iPhone.
                 val sinPerfil = enRaizDeModulo || currentRoute in listOf(ConsoleRoutes.Activities, ConsoleRoutes.Chat, ConsoleRoutes.Attendance)

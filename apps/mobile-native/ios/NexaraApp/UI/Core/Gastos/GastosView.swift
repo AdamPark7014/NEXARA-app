@@ -398,7 +398,8 @@ struct GastosView: View {
         if visibles.isEmpty {
             vacioDeFiltro
         } else {
-            NxSectionHeader(title: GastosRules.tituloLista(modelo.filtro))
+            // Con un filtro elegido el título repetía la pastilla de arriba.
+            if modelo.filtro == .todos { NxSectionHeader(title: GastosRules.tituloLista(modelo.filtro)) }
 
             // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea.
             VStack(spacing: 0) {
@@ -599,8 +600,8 @@ private struct FilaDeGasto: View {
                             .foregroundStyle(NxColors.muted)
                             .accessibilityHidden(true)
                     } else {
-                        // Hueco para la palomita, que va encima (fuera del botón de la fila).
-                        Color.clear.frame(width: NxMetrics.minTap - 8, height: 1)
+                        // Hueco del mismo ancho que la pastilla, que va encima (fuera del botón de la fila).
+                        NxBotonDeFila(titulo: "Aprobar") {}.hidden().accessibilityHidden(true)
                     }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
@@ -622,17 +623,9 @@ private struct FilaDeGasto: View {
         .accessibilityAddTraits(.isButton)
         .overlay(alignment: .trailing) {
             if let onAprobar {
-                Button(action: onAprobar) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Color.white)
-                        .frame(width: 36, height: 36)
-                        .background(NxColors.brand, in: Circle())
-                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(NxPressableStyle())
-                .padding(.trailing, NxSpacing.screenH - 10)
+                // La misma pastilla suave que Aprobaciones y Viáticos.
+                NxBotonDeFila(titulo: "Aprobar", accion: onAprobar)
+                .padding(.trailing, NxSpacing.screenH)
                 .accessibilityLabel("Aprobar \(concepto)")
             }
         }

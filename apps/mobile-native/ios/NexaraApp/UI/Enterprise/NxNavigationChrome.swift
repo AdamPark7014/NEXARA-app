@@ -198,6 +198,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
     let grande: Bool
     @Environment(\.nxOpenNotifications) private var openNotifications
     @Environment(\.nxAcentoModulo) private var acentoHeredado
+    @Environment(\.nxDibujoModulo) private var dibujoHeredado
     @State private var hayOtraDentro = false
     /// «Comercial»: título propio del área; su dibujo es el del mismo nombre.
     @State private var area: String?
@@ -229,6 +230,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
                 .onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
                 .onPreferenceChange(NxTituloDeAreaKey.self) { area = $0 }
                 .environment(\.nxAcentoModulo, tintaModulo?.relleno ?? acentoHeredado)
+                .environment(\.nxDibujoModulo, area?.lowercased() ?? modulo ?? dibujoHeredado)
         )
         // Homologación con Android (Adam, 24-12-2026: «que sean igualitos»): el título va en la misma fila que la flecha y las
         // acciones, a la izquierda y con el cuadro de su módulo; ya no baja a un segundo renglón (`NxLargeTopBar` de Android).

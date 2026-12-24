@@ -125,6 +125,9 @@ data class NxTinta(val relleno: Color, val suave: Color, val texto: Color = rell
  */
 val LocalNxModulo = androidx.compose.runtime.compositionLocalOf<NxTinta?> { null }
 
+/** La clave del dibujo de color del módulo en pantalla (`NxIconoColor`): la leen los estados vacíos. `null` = sin módulo. */
+val LocalNxModuloDibujo = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
 object NxTintas {
     /**
      * La tinta de un módulo: el tono de su familia más [variacion] grados (−14…+14) con L y C fijas.

@@ -398,6 +398,10 @@ fun NxStatusChip(text: String, tone: NxTone = NxTone.Neutral, icon: ImageVector?
     }
 }
 
+/** La lupa, el candado y el filtro explican por qué está vacío: ahí se queda su símbolo y no el dibujo del módulo. */
+private fun diceOtraCosa(icon: ImageVector?): Boolean =
+    icon != null && listOf("Search", "Lock", "Filter").any { icon.name.contains(it) }
+
 /**
  * Estado vacío, UNA plantilla: ícono PROPIO del módulo (nunca la misma bandeja) en un círculo de 56,
  * título 17, una frase de por qué (15) y, si hace falta, una acción secundaria. El ícono cae hacia el
@@ -424,7 +428,12 @@ fun NxEmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (icon != null) {
+            val dibujo = LocalNxModuloDibujo.current?.takeIf { icon != null && NxIconoColor.tiene(it) && !diceOtraCosa(icon) }
+            if (dibujo != null) {
+                // Dentro de un módulo, su mismo dibujo de color: el vacío también se reconoce de un vistazo.
+                Box(Modifier.testTag("nx-vacio-icono")) { NxIconoTintado(dibujo, lado = 60.dp) }
+                Spacer(Modifier.height(4.dp))
+            } else if (icon != null) {
                 Box(
                     modifier = Modifier
                         .size(56.dp)

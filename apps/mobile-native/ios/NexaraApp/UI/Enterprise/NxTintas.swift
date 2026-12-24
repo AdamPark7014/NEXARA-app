@@ -216,7 +216,17 @@ private struct NxAcentoModuloKey: EnvironmentKey {
     static let defaultValue: Color? = nil
 }
 
+private struct NxDibujoModuloKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
 extension EnvironmentValues {
+    /// La clave del dibujo de color del módulo en pantalla (`NxIconoColor`): la leen los estados vacíos. `nil` = sin módulo.
+    var nxDibujoModulo: String? {
+        get { self[NxDibujoModuloKey.self] }
+        set { self[NxDibujoModuloKey.self] = newValue }
+    }
+
     /// La tinta (relleno) del módulo en que vive la pantalla. La pone `nxBrandNavBar(…, modulo:)` y la leen el chip de
     /// filtro elegido, la pestaña subrayada, las barras de avance y los estados vacíos: así un módulo se reconoce por su
     /// color en toda la pantalla y no solo por el cuadrito del mosaico. `nil` (fuera de un módulo) = el verde de marca.
