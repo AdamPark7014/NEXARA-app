@@ -2,6 +2,18 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
+
+- **Incidencias y sanciones** en Android e iPhone. Usuarios › Incidencias abre «Por decidir» (Te toca decidir / En espera / Cerradas, por mes) y conserva «Por semana» con los totales y el paso a prenómina. La hoja de cada una trae lo que pasó, la versión de la persona, qué procede, pedirle su versión, dejar sin efecto, autorizar o no el descuento y abrir de nuevo; los botones salen de `puede`.
+- **Mis incidencias** en el Perfil de todo el personal: escribir la versión propia y, a quien lleva gente, ver las de su equipo. Los avisos (`/erp/mis-incidencias?id=`, `/erp/hr/incidencias?id=`) abren esa ficha.
+- En Aprobaciones los descuentos por autorizar se deciden en la fila y las incidencias por decidir se abren con «Revisar».
+- Con el servidor que está hoy en producción (sin el tablero) la pestaña se queda con la bitácora anterior y «Mis incidencias» dice que todavía no está disponible.
+- **Actividad comercial**: se elige cualquier cliente comercial, aunque no esté dado de alta para servicio; se activa al guardar.
+- **Proyectos**: lo abre quien ve al cliente y lo cambia o lo deshace quien lo lleva, igual que la web.
+- **Recorrido por perfil**: Android no entraba porque la API rechaza el host 10.0.2.2; ahora llega como localhost. El de iPhone lo lleva el hilo «Retomar donde quedó la otra sesión».
+- Pendiente en el teléfono: Centro de control («¿Qué hizo sola?»), compartir el PDF de Reportes, ligar horas propias en Costos y deshacer un cobro desde Facturas.
+
+Web: no aplica. API: deshacer un cambio de proyecto lo puede quien lo lleva. Android: hecho, falta compilar en CI. iOS: hecho, falta compilar en CI.
 - **24-12-2026 12:38 México (18:38 UTC) · El viático de un proyecto lo firma primero el arquitecto que lo lleva (claude-code, nube, hilo «Revisar todo lo que hizo Claude Duet»).**
   - Regla (Adam, 24-12): si el responsable del proyecto es arquitecto, él firma primero y luego dirección. Sin proyecto, o si lo lleva otro puesto, sigue el project manager. Nadie firma lo suyo: si el arquitecto lo pidió o lo asignó, firma el project manager.
   - Si el arquitecto no contesta en 24 horas, el project manager lo puede cubrir (`HORAS_PARA_CUBRIR_AL_ARQUITECTO`; el plazo lo puse yo). La escalación les reclama a los dos.
