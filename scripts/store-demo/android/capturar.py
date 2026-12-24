@@ -88,6 +88,13 @@ def capturar(nombre):
     print(nombre, "REVISAR " + str(malos) if malos else "ok", flush=True)
 
 
+def bajar(nombre):
+    """La misma pantalla, un pliegue más abajo."""
+    sh("input swipe 540 1450 540 500 600")
+    time.sleep(2)
+    capturar(f"{nombre}-abajo")
+
+
 def entrar(rol, oscuro=False):
     urllib.request.urlopen(f"http://127.0.0.1:4000/__rol/{rol}").read()
     sh(f"pm clear {APP}")
@@ -175,6 +182,8 @@ def main():
                          ("vacaciones-equipo", "nexara://erp/ausencias"), ("chat", "nexara://erp/chat")):
         ir(liga, 7)
         capturar(nombre)
+        if nombre != "chat":
+            bajar(nombre)
     canales = json.loads(next(r for r in [(DATOS / "direccion" / x["archivo"]).read_text(encoding="utf-8")
                                           for x in json.loads((DATOS / "direccion/indice.json").read_text(encoding="utf-8"))["respuestas"]
                                           if x["ruta"] == "chat/channels"]))
@@ -186,32 +195,48 @@ def main():
     if tocar(r"^M[oó]dulos$", 4):
         capturar("modulos")
     # Los módulos sin liga propia se abren tocando su cuadro; si no cabe en el primer pliegue, se baja.
-    for nombre, cuadro in (("nomina", r"^N[oó]mina"), ("gastos", r"^Gastos"), ("desempeno", r"^Desempe[ñn]o"), ("reuniones", r"^Reuniones")):
+    for nombre, cuadro in (("nomina", r"^N[oó]mina"), ("gastos", r"^Gastos"), ("desempeno", r"^Desempe[ñn]o"), ("reuniones", r"^Reuniones"),
+                           ("ventas", r"^Ventas"), ("supervision", r"^Supervisi[oó]n"), ("documentos", r"^Documentos"), ("facturacion", r"^Facturaci[oó]n")):
         if abrir_modulo(cuadro):
             capturar(nombre)
             if nombre == "nomina" and tocar(r"^Luis Fernando", 5):
                 capturar("nomina-persona")
 
+    ir("nexara://erp/mi-perfil", 7)
+    capturar("perfil-direccion")
+
     entrar("tecnico")
     capturar("inicio-tecnico")
+    bajar("inicio-tecnico")
     for nombre, liga in (("tecnico-equipo-chat", "nexara://erp/chat"), ("tecnico-perfil", "nexara://erp/mi-perfil"), ("tecnico-vacaciones", "nexara://erp/ausencias"),
                          ("tecnico-recibos", "nexara://erp/recibos-nomina"), ("tecnico-herramientas", "nexara://erp/herramientas"),
                          ("tecnico-viaticos", "nexara://erp/viaticos"), ("tecnico-vehiculos", "nexara://erp/vehiculos")):
         ir(liga, 7)
         capturar(nombre)
+        if nombre == "tecnico-perfil":
+            bajar(nombre)
     actividad = primera_actividad()
     if actividad:
         ir(f"nexara://erp/mis-actividades?activityId={actividad}", 7)
         capturar("tecnico-actividad")
+        bajar("tecnico-actividad")
     ir("nexara://erp/mis-actividades", 7)
     capturar("mis-actividades")
-    ir("nexara://erp/asistencias", 7)
+    # «Mi día» pide la ubicación: se le da, con el emulador parado en Puebla.
+    for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        sh(f"pm grant {APP} android.permission.{p}")
+    adb("emu", "geo", "fix", "-98.2063", "19.0414")
+    ir("nexara://erp/asistencias", 9)
     capturar("asistencia")
+    bajar("asistencia")
 
     entrar("direccion", oscuro=True)
     capturar("inicio-direccion-oscuro")
     for nombre, liga in (("aprobaciones-oscuro", "nexara://erp/aprobaciones"), ("chat-oscuro", "nexara://erp/chat"), ("vehiculos-oscuro", "nexara://erp/vehiculos"),
-                         ("cotizaciones-oscuro", "nexara://erp/cotizaciones")):
+                         ("cotizaciones-oscuro", "nexara://erp/cotizaciones"), ("equipo-oscuro", "nexara://erp/pizarra"),
+                         ("asistencia-equipo-oscuro", "nexara://erp/asistencias"), ("proyectos-oscuro", "nexara://erp/proyectos"),
+                         ("viaticos-oscuro", "nexara://erp/viaticos"), ("herramientas-oscuro", "nexara://erp/herramientas"),
+                         ("almacen-oscuro", "nexara://erp/almacen"), ("perfil-oscuro", "nexara://erp/mi-perfil")):
         ir(liga, 7)
         capturar(nombre)
 

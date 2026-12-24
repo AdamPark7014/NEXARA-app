@@ -6,7 +6,7 @@ import Foundation
 
 /// Módulos que aceptan «Corregir» (los de la API).
 enum ModuloCorreccion: String {
-    case asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra, documento
+    case asistencia, comida, actividad, vehiculo, herramienta, kit, ticket, reunion, permiso, extra, documento
 }
 
 struct CampoCorreccion: Decodable, Hashable {

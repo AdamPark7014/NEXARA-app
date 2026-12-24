@@ -22,6 +22,7 @@ import { ComidaCorregible } from './modulos/comida.js';
 import { DocumentoCorregible } from './modulos/documento.js';
 import { ExtraCorregible } from './modulos/extra.js';
 import { HerramientaCorregible } from './modulos/herramienta.js';
+import { KitCorregible } from './modulos/kit.js';
 import { PermisoCorregible } from './modulos/permiso.js';
 import { ReunionCorregible } from './modulos/reunion.js';
 import { TicketCorregible } from './modulos/ticket.js';
@@ -34,6 +35,7 @@ const URL_DE: Record<string, (registro: string) => string> = {
   actividad: (id) => `/erp/actividades/${id}`,
   vehiculo: () => '/erp/vehiculos',
   herramienta: () => '/erp/almacen/herramientas',
+  kit: () => '/erp/almacen/herramientas?tab=mykit',
   ticket: (id) => `/erp/servicios/tickets/${id}`,
   permiso: () => '/erp/ausencias',
   extra: (id) => `/erp/asistencias/indicadores/${id.split(':')[0]}`,
@@ -68,10 +70,11 @@ export class CorreccionesService {
     reunion: ReunionCorregible,
     permiso: PermisoCorregible,
     extra: ExtraCorregible,
+    kit: KitCorregible,
     documento: DocumentoCorregible,
   ) {
     this.modulos = new Map<string, ModuloCorregible>(
-      [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra, documento].map((m) => [m.modulo, m]),
+      [asistencia, comida, actividad, vehiculo, herramienta, ticket, reunion, permiso, extra, kit, documento].map((m) => [m.modulo, m]),
     );
   }
 
@@ -125,6 +128,22 @@ export class CorreccionesService {
 
     if (opcion.modo === 'directo') {
       const mensaje = await m.aplicar({ registro, clave: opcion.clave, datos, actor, personaId: null, companyId: empresa });
+      // Quien ve cambiar algo suyo se entera de quién y por qué, aunque no lo haya pedido.
+      if (leido.personaId && leido.personaId !== actor.id) {
+        await this.avisar(
+          [leido.personaId],
+          {
+            type: 'CORRECCION_RESUELTA',
+            title: `${primer(actor.nombre) || 'Tu jefe'} corrigió algo tuyo`,
+            message: [leido.titulo, mensaje, datos.motivo].filter(Boolean).join(' · ').slice(0, 300),
+            relatedUrl: (URL_DE[modulo] ?? (() => '/erp'))(registro),
+            entidad: Number.parseInt(registro, 10) || 0,
+            entidadTipo: 'Correccion',
+            quien: actor.id,
+          },
+          empresa,
+        );
+      }
       return { estado: 'hecho' as const, mensaje };
     }
 
@@ -243,7 +262,7 @@ export class CorreccionesService {
   /** Un aviso que falla no tumba la corrección. */
   private async avisar(
     ids: number[],
-    a: { type: string; title: string; message: string; relatedUrl: string; entidad: number; quien: number },
+    a: { type: string; title: string; message: string; relatedUrl: string; entidad: number; entidadTipo?: string; quien: number },
     companyId: number,
   ) {
     for (const userId of new Set(ids)) {
@@ -255,7 +274,7 @@ export class CorreccionesService {
           title: a.title,
           message: a.message,
           relatedEntityId: a.entidad,
-          entityType: 'SolicitudCorreccion',
+          entityType: a.entidadTipo ?? 'SolicitudCorreccion',
           triggerUserId: a.quien,
           relatedUrl: a.relatedUrl,
           priority: 'high',

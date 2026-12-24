@@ -21,6 +21,7 @@ import { ComidaCorregible } from './modulos/comida.js';
 import { DocumentoCorregible } from './modulos/documento.js';
 import { ExtraCorregible } from './modulos/extra.js';
 import { HerramientaCorregible } from './modulos/herramienta.js';
+import { KitCorregible } from './modulos/kit.js';
 import { PermisoCorregible } from './modulos/permiso.js';
 import { ReunionCorregible } from './modulos/reunion.js';
 import { TicketCorregible } from './modulos/ticket.js';
@@ -54,6 +55,7 @@ import { PersonasCorreccionService } from './personas.service.js';
     ActividadCorregible,
     VehiculoCorregible,
     HerramientaCorregible,
+    KitCorregible,
     TicketCorregible,
     ReunionCorregible,
     PermisoCorregible,

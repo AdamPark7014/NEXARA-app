@@ -237,6 +237,17 @@ struct HojaPiezaDeKit: View {
 
                 cadencia(asignacion)
                 if !revisiones.isEmpty { historial }
+                CorregirBoton(
+                    modulo: .kit,
+                    registro: String(asignacion.id),
+                    version: "\(KitsDeEmpresa.reportesPendientes(asignacion).count)",
+                    onHecho: {
+                        Task {
+                            revisiones = await vm.revisionesDeKit(asignacionId)
+                            await vm.refrescar()
+                        }
+                    }
+                )
                 ErrorEnHoja(texto: vm.estado.accionError)
                 acciones(asignacion, nombre: nombre)
             }

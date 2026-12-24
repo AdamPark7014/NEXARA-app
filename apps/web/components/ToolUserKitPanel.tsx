@@ -32,6 +32,7 @@ import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { buscarHerramientaPorCodigo } from '@/lib/almacen-api';
 import { formatApiError } from '@/lib/erp-api';
 import { toast } from './Toast';
+import Corregir from './correcciones/Corregir';
 import { personasParaKit, regresarKitAlAlmacen, type PersonaParaKit } from '@/lib/herramientas-api';
 import { ATRIBUTO_CAMPO_LECTOR, useLectorDeCodigos } from '@/lib/lector-codigos';
 import EtiquetasHerramientaDialog from '@/components/almacen/EtiquetasHerramientaDialog';
@@ -54,6 +55,8 @@ interface UserKitRow {
   assignedAt: string;
   dueReturnDate?: string | null;
   replacementCount: number;
+  /** Tiene un daño dictaminado o una revisión que se puede deshacer. */
+  corregible?: boolean;
   user: { id: number; nombre: string; email: string; avatarUrl?: string | null; role?: { nombre?: string } };
   inventoryItem: {
     id: number;
@@ -614,6 +617,15 @@ const ToolUserKitPanel: React.FC = () => {
                                   >
                                     Regresar al almacén
                                   </Button>
+                                ) : null}
+                                {row.isActive && row.corregible ? (
+                                  <Corregir
+                                    modulo="kit"
+                                    registro={row.id}
+                                    alAbrir
+                                    ariaLabel={`Corregir ${row.inventoryItem.toolName} de ${group.user.nombre}`}
+                                    onHecho={fetchRows}
+                                  />
                                 ) : null}
                               </div>
                             </div>

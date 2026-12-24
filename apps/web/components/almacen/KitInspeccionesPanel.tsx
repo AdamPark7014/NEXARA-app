@@ -26,6 +26,7 @@ import {
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { toast } from "@/components/Toast";
+import Corregir from "@/components/correcciones/Corregir";
 import { formatApiError } from "@/lib/erp-api";
 import {
   listarInspeccionesKit,
@@ -395,6 +396,15 @@ export default function KitInspeccionesPanel() {
                     />
                   ))}
                 </Timeline>
+                <Corregir
+                  modulo="kit"
+                  registro={revisando.id}
+                  version={historial[0]?.id}
+                  onHecho={async () => {
+                    setHistorial(await listarInspeccionesKit(token, revisando.id).catch(() => []));
+                    await cargar();
+                  }}
+                />
               </section>
             )}
           </div>

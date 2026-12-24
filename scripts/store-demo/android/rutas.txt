@@ -157,3 +157,24 @@ workflow/delegaciones/mias
 workflow/mi-firma
 workflow/my-pending
 POST ai/asistente/interpretar {"texto":"Revisión de cámaras en Clínica Santa Elena"}
+# 24-12: lo que faltaba para comparar cada pantalla con la de iPhone.
+accounting/invoices
+accounting/invoices/issuer-profile
+accounting/invoices/pac-conexion
+accounting/invoices/resumen
+accounting/invoices/{id} <- accounting/invoices
+accounting/banking/accounts
+crm/seguimientos
+documentos/{id} <- documentos
+gestion-viaticos/bandeja
+me/pedidos-compra
+servicios/tickets/{id} <- servicios/tickets
+supervision/cierre
+supervision/equipo
+supervision/planes
+tool-requests/resumen
+vehicles/captura-guiada
+vehicles/estatus
+ventas/clientes/{id} <- ventas/clientes
+correcciones/actividad/{id} <- me/activities
+correcciones/vehiculo/{id} <- vehicles/ficha/flotilla
