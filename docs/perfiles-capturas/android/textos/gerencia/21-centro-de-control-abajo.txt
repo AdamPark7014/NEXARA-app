@@ -1,0 +1,35 @@
+Importante. Personal. Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo).. 9 registros
+Importante
+Personal
+Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo).
+9 registros
+Importante. Personal. La clave de rol de cada persona es la misma que la clave de organización de su rol.. 6 registros
+Importante
+Personal
+La clave de rol de cada persona es la misma que la clave de organización de su rol.
+6 registros
+Actividades. Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta.. 1 registro
+Por revisar
+Actividades
+Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta.
+1 registro
+Actividades. Toda actividad Finalizada tiene su fecha de finalización.. 1 registro
+Por revisar
+Actividades
+Toda actividad Finalizada tiene su fecha de finalización.
+1 registro
+El estado del servidor y las funciones automáticas se ven y se cambian en la web.
+Abrir en la web
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
+Volver
+Centro de control
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

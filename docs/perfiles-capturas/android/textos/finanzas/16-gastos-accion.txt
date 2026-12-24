@@ -1,0 +1,29 @@
+Controlador de arrastre
+Registrar un gasto
+$
+¿Cuánto?
+Pesos, con IVA incluido.
+¿En qué se gastó?
+Categoría
+Renta
+Servicios
+Suscripciones
+Material
+Publicidad
+Equipo
+Nómina
+Impuestos
+Otro
+¿Cuándo?
+Un gasto de más atrás se captura en la computadora.
+Hoy
+Ayer
+22 dic
+21 dic
+Se repite cada mes
+Foto del ticket
+Obligatoria: sin ella el gasto no se puede deducir.
+Tomar foto del ticket
+Registrar gasto
+Captura cuánto se gastó
+Cancelar

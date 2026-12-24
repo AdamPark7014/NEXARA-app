@@ -1,0 +1,8 @@
+Cerrar hoja
+Controlador de arrastre
+Nuevo ticket
+Cancelar
+Qué pasa
+Detalles (opcional)
+Elige el cliente.
+Levantar ticket

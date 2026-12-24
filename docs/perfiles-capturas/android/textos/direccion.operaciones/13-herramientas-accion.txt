@@ -1,0 +1,18 @@
+Cerrar hoja
+Controlador de arrastre
+Pedir préstamo
+¿Qué herramienta?
+Escribe el nombre, el modelo o la serie.
+Buscar
+Buscar herramienta
+Seleccionar fecha
+¿Cuándo la regresas?
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+¿Por qué la necesitas?
+Actividad (opcional)
+Pedir préstamo
+Elige la herramienta.
+Cancelar

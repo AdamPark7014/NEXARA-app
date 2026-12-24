@@ -1,0 +1,15 @@
+Cerrar hoja
+Controlador de arrastre
+Nuevo proyecto
+Cancelar
+Elige el cliente
+Del padrón de proyectos, o dalo de alta
+Nombre del proyecto
+Seleccionar fecha
+Empieza
+Seleccionar fecha
+Termina
+Descripción (opcional)
+Número de sitios (opcional)
+Elige el cliente.
+Crear proyecto

@@ -1,0 +1,57 @@
+Buscar
+Módulo, cliente, folio o persona
+Todos
+Cotizaciones, favorito
+Cotizaciones
+Proyectos
+Proyectos
+Servicios
+Servicios
+Operativo
+Operativo
+Documentos
+Documentos
+Aprobaciones, favorito
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Facturación
+Facturación
+Gastos
+Gastos
+Viáticos
+Viáticos
+Favoritos
+Listo
+Aprobaciones, 1 por aprobar, favorito
+Aprobaciones
+1
+por aprobar
+Cotizaciones, favorito
+Cotizaciones
+Folio, PDF y envío
+Módulos
+Notificaciones, 3 sin leer
+3
+Mi perfil
+Inicio
+Inicio
+Actividades, 2 pendientes
+2
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

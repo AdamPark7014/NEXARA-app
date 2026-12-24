@@ -1,0 +1,56 @@
+Buscar
+Módulo, cliente, folio o persona
+Proyectos, 1 en obra
+Proyectos
+1
+en obra
+Comercial, Clientes que solo piden suministro de equipo
+Comercial
+Clientes que solo piden suministro de equipo
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo
+Lo interno: tareas, traslados y lo administrativo, sin cliente
+Todos
+Cotizaciones, favorito
+Cotizaciones
+Documentos
+Documentos
+Aprobaciones, favorito
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Viáticos
+Viáticos
+Favoritos
+Editar
+Aprobaciones, favorito
+Aprobaciones
+Esperan tu aprobación
+Cotizaciones, favorito
+Cotizaciones
+Folio, PDF y envío
+Módulos
+Notificaciones, 1 sin leer
+1
+Mi perfil
+Inicio
+Inicio
+Actividades, 1 pendientes
+1
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

@@ -1,0 +1,41 @@
+Buscar
+Módulo, cliente, folio o persona
+Servicios, Clientes de servicio y sus sucursales
+Servicios
+Clientes de servicio y sus sucursales
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo
+Lo interno: tareas, traslados y lo administrativo, sin cliente
+Todos
+Desempeño
+Desempeño
+Herramientas, favorito
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Viáticos, favorito
+Viáticos
+Favoritos
+Editar
+Herramientas, favorito
+Herramientas
+Pide, revisa tu kit y reporta
+Viáticos, favorito
+Viáticos
+Pide y comprueba tus viáticos
+Módulos
+Notificaciones, 3 sin leer
+3
+Mi perfil
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

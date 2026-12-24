@@ -1,0 +1,27 @@
+Bajo mínimo
+Inventario
+Movimientos
+Escanear artículo o herramienta
+Lee el código de barras o la etiqueta (o escríbelo): de un artículo ves existencias y registras entradas, salidas y traspasos; de una herramienta, quién la tiene.
+Escanear con la cámara
+Código de barras o etiqueta
+Buscar
+Pedir compra
+Dirección la aprueba y te avisamos
+Mis pedidos
+1 por aprobar
+Sin existencias
+Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Volver
+Almacén
+Inicio
+Inicio
+Actividades, 2 pendientes
+2
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

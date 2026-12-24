@@ -1,7 +1,10 @@
-gerencia/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
-gerencia: no pudo entrar
-finanzas/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.', 'finanzas@nexara.com.mx']
-finanzas: no pudo entrar
+gerencia/18-nomina: ['Fernando Lara']
+gerencia/18-nomina-abajo: ['Fernando Lara']
+gerencia/19-viaticos-accion: ['Fernando Lara']
+gerencia/20-usuarios: ['Fernando Lara']
+gerencia/20-usuarios-abajo: ['Fernando Lara']
+finanzas/10-desempeno: ['Fernando Lara · 0']
+finanzas/10-desempeno-abajo: ['Fernando Lara · 0']
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -58,3 +61,17 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+     88 404 GET /uploads/attendance/1798138481560-px6wypknn.jpg · usuario - · Cannot GET /uploads/attendance/1798138481560-px6wypknn.jpg
+     51 404 GET /uploads/attendance/1798138481439-ouopwdxto.jpg · usuario - · Cannot GET /uploads/attendance/1798138481439-ouopwdxto.jpg
+     51 404 GET /uploads/attendance/1798138480787-x96jzthr5.jpg · usuario - · Cannot GET /uploads/attendance/1798138480787-x96jzthr5.jpg
+     51 404 GET /uploads/attendance/1798138480639-5ycx48m1y.jpg · usuario - · Cannot GET /uploads/attendance/1798138480639-5ycx48m1y.jpg
+     50 404 GET /uploads/attendance/1798138481668-tq193x3kj.jpg · usuario - · Cannot GET /uploads/attendance/1798138481668-tq193x3kj.jpg
+     50 404 GET /uploads/attendance/1798138481188-f1kfktkb3.jpg · usuario - · Cannot GET /uploads/attendance/1798138481188-f1kfktkb3.jpg
+     50 404 GET /uploads/attendance/1798138481051-k6l7jjhm0.jpg · usuario - · Cannot GET /uploads/attendance/1798138481051-k6l7jjhm0.jpg
+     50 404 GET /uploads/attendance/1798138480912-6zipu2xxw.jpg · usuario - · Cannot GET /uploads/attendance/1798138480912-6zipu2xxw.jpg
+     26 404 GET /uploads/attendance/1798138481331-gih7snk8a.jpg · usuario - · Cannot GET /uploads/attendance/1798138481331-gih7snk8a.jpg
+     19 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+      2 403 GET /api/users/assignable · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+      2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+      1 403 GET /api/users · usuario 23 · No tienes permisos para esta acción
+      1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción

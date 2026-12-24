@@ -1,14 +1,50 @@
-Iniciar sesión
-Entra con tu correo de empresa
-gerencia@nexara.com.mx
-Correo de empresa
-••••••••••••••••••••••••
-Contraseña
-Mostrar contraseña
-¿Olvidaste tu contraseña? Pídele a tu administrador.
-Recordarme
-Entrar
-No se pudo iniciar sesión, intenta de nuevo.
-Al entrar, aceptas la
-Política de privacidad
-Versión 1.5.4
+Jueves 24 de diciembre
+Hola, Andrés
+Notificaciones, 20 sin leer
+20
+Proyectos, 1 en obra
+Proyectos
+1
+en obra
+Servicios, Pólizas y tickets
+Servicios
+Pólizas y tickets
+Operativo, 9 tareas
+Operativo
+9
+tareas
+Tu equipo en el mapa
+Ver a todos
+Mapa del equipo: 9 en campo. Toca para abrir el mapa.
+9 en campo · todos
+7
+en sitio
+1
+atrasado
+1
+sin actividad
+Te toca decidir
+Ver las 5
+Papelería
+Carmen Ibarra · $850.00 · Gastos por autorizar
+Autorizar Papelería
+Autorizar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos por autorizar
+Autorizar Comida del equipo
+Autorizar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · Préstamos de vehículo
+Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar
+También te esperan
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

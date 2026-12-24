@@ -1,9 +1,9 @@
-lizeth.antonio/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
-lizeth.antonio: no pudo entrar
-tere.garcia/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
-tere.garcia: no pudo entrar
-administracion.ventas/00-inicio: ['No se pudo iniciar sesión, intenta de nuevo.']
-administracion.ventas: no pudo entrar
+lizeth.antonio/09-desempeno: ['Fernando Lara · 0']
+lizeth.antonio/09-desempeno-abajo: ['Fernando Lara · 0']
+tere.garcia/10-usuarios: ['Fernando Lara']
+tere.garcia/10-usuarios-abajo: ['Fernando Lara']
+administracion.ventas/10-desempeno: ['Fernando Lara · 0']
+administracion.ventas/10-desempeno-abajo: ['Fernando Lara · 0']
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -60,3 +60,20 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+     56 404 GET /uploads/attendance/1798138444414-qvm1h8pyb.jpg · usuario - · Cannot GET /uploads/attendance/1798138444414-qvm1h8pyb.jpg
+     39 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     17 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+     16 404 GET /uploads/attendance/1798138443921-rcywk3qph.jpg · usuario - · Cannot GET /uploads/attendance/1798138443921-rcywk3qph.jpg
+     16 404 GET /uploads/attendance/1798138443809-n8j3ax4cz.jpg · usuario - · Cannot GET /uploads/attendance/1798138443809-n8j3ax4cz.jpg
+     15 404 GET /uploads/attendance/1798138444588-hl1wf5f7n.jpg · usuario - · Cannot GET /uploads/attendance/1798138444588-hl1wf5f7n.jpg
+     15 404 GET /uploads/attendance/1798138444505-8yc2v1cga.jpg · usuario - · Cannot GET /uploads/attendance/1798138444505-8yc2v1cga.jpg
+     15 404 GET /uploads/attendance/1798138444329-5lgtyzjvb.jpg · usuario - · Cannot GET /uploads/attendance/1798138444329-5lgtyzjvb.jpg
+     14 404 GET /uploads/attendance/1798138444226-8fe2gc48p.jpg · usuario - · Cannot GET /uploads/attendance/1798138444226-8fe2gc48p.jpg
+     14 404 GET /uploads/attendance/1798138444123-9k533lanc.jpg · usuario - · Cannot GET /uploads/attendance/1798138444123-9k533lanc.jpg
+     14 404 GET /uploads/attendance/1798138444017-y5n64v0kd.jpg · usuario - · Cannot GET /uploads/attendance/1798138444017-y5n64v0kd.jpg
+      2 403 GET /api/users/assignable · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+      2 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
+      2 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.
+      1 403 GET /api/users · usuario 10 · No tienes permisos para esta acción
+      1 403 GET /api/servicios/opciones · usuario 21 · Tu rol (rh) no puede acceder a GET /api/servicios/opciones
+      1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción
