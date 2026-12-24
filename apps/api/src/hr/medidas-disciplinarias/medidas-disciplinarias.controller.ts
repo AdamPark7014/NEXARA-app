@@ -43,8 +43,8 @@ export class MedidasDisciplinariasController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Param('id', ParseIntPipe) id: number,
-    @Body('estado') estado: string,
+    @Body() body: { estado?: string; pdfUrl?: string },
   ) {
-    return this.service.actualizarEstado(user, companyId, id, String(estado ?? ''));
+    return this.service.actualizarEstado(user, companyId, id, String(body?.estado ?? ''), body?.pdfUrl);
   }
 }

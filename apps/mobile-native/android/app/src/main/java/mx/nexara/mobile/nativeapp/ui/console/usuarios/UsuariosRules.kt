@@ -10,7 +10,7 @@ import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
 
 /**
- * Usuarios en el teléfono: la misma lectura que `/erp/users` (Adam, 13-12-2026, solo consulta). Los focos son las
+ * Usuarios en el teléfono: la misma lectura que `/erp/users` . Los focos son las
  * cuatro cifras de la web y filtran igual que su `visibleUsers`:
  *  - Nunca han entrado: activa y sin `lastLoginAt`.
  *  - Sin entrar en 30 días: activa, con acceso, y el último hace más de 30 días.
@@ -22,8 +22,6 @@ object UsuariosRules {
     private val MX: ZoneId = ZoneId.of("America/Mexico_City")
     private val FECHA = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("es-MX"))
     private val FECHA_ANIO = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-MX"))
-
-    const val LIMITE = "Las altas, los cambios de puesto y los bloqueos se hacen desde la computadora."
 
     enum class Foco(val etiqueta: String) {
         TODAS("Todas"),

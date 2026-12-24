@@ -1,0 +1,148 @@
+import Foundation
+
+// Lo que Recursos Humanos y dirección hacen con el personal (24-12-2026): los datos de `/erp/perfiles`, `/erp/users` y
+// `/erp/hr/{incidencias,medidas,cargos-perdida}`. Android `PersonalApi.kt`. Todo lo leído es opcional.
+
+struct TipoPersona: Decodable, Equatable {
+    var roleKey: String
+    var etiqueta: String
+}
+
+struct EmpleadoRef: Decodable, Equatable, Identifiable {
+    var id: Int
+    var nombre: String?
+    var avatarUrl: String?
+    var isActive: Bool?
+}
+
+struct PersonaDeEquipo: Decodable, Equatable, Identifiable {
+    var id: Int
+    var nombre: String?
+    var avatarUrl: String?
+    var telefono: String?
+    var roleKey: String?
+    var departmentId: Int?
+    var managerId: Int?
+    var employeeNumber: String?
+    var activo: Bool?
+}
+
+/// `formulario` completo = dirección y RH; básico = quien solo da de alta a su gente.
+struct ContextoPersonal: Decodable, Equatable {
+    var formulario: String?
+    var tipos: [TipoPersona]?
+    var telefonoObligatorio: Bool?
+    var puede: Bool?
+    var departamentos: [EmpleadoRef]?
+    var jefes: [EmpleadoRef]?
+    var equipo: [PersonaDeEquipo]?
+
+    var completo: Bool { formulario == "completo" }
+}
+
+struct PersonaCreada: Decodable, Equatable {
+    var id: Int
+    var nombre: String?
+    var email: String?
+}
+
+struct BajaPersonal: Decodable, Equatable {
+    var id: Int
+    var userId: Int
+    var estado: String?
+}
+
+struct SolicitarBajaBody: Encodable {
+    var userId: Int
+    var motivo: String
+    var fechaBaja: String
+    var comentario: String?
+    var yaAutorizadoPorDireccion: Bool?
+    var justificacion: String?
+}
+
+/// `cantidad` y `monto` son `Decimal` en la API: llegan como texto.
+struct IncidenciaPersonal: Decodable, Equatable, Identifiable {
+    var id: Int
+    var userId: Int
+    var fecha: String?
+    var tipo: String?
+    var concepto: String?
+    var cantidad: String?
+    var monto: String?
+    var estado: String?
+    var user: EmpleadoRef?
+}
+
+struct IncidenciaPersonalBody: Encodable {
+    var userId: Int
+    var fecha: String
+    var tipo: String
+    var concepto: String
+    var cantidad: String?
+    var monto: String?
+    var semanaNomina: String
+}
+
+/// Vacío (`""`) borra la cantidad o el monto.
+struct IncidenciaCambioBody: Encodable {
+    var concepto: String?
+    var cantidad: String?
+    var monto: String?
+    var estado: String?
+}
+
+struct MedidaPersonal: Decodable, Equatable, Identifiable {
+    var id: Int
+    var tipo: String?
+    var estado: String?
+    var hechos: String?
+    var testigos: String?
+    var descargo: String?
+    var diasSuspension: Int?
+    var avisoReglamento: String?
+    var pdfUrl: String?
+    var createdAt: String?
+    var user: EmpleadoRef?
+}
+
+struct MedidaPersonalBody: Encodable {
+    var userId: Int
+    var tipo: String
+    var hechos: String
+    var testigos: String?
+    var descargo: String?
+    var diasSuspension: Int?
+}
+
+struct PlanCargo: Decodable, Equatable {
+    struct Cuota: Decodable, Equatable {
+        var semanaIso: String?
+        var monto: Double?
+    }
+
+    var cuotas: [Cuota]?
+}
+
+struct CargoPerdida: Decodable, Equatable, Identifiable {
+    var id: Int
+    var montoTotal: String?
+    var hechos: String?
+    var descargo: String?
+    var estado: String?
+    var evidenciaUrl: String?
+    var conformidadPdfUrl: String?
+    var motivoRechazo: String?
+    var planCuotasJson: PlanCargo?
+    var createdAt: String?
+    var user: EmpleadoRef?
+}
+
+struct CargoPerdidaBody: Encodable {
+    var userId: Int
+    var montoTotal: Double
+    var hechos: String
+    var actividadId: Int
+    var descargo: String
+    var evidenciaUrl: String
+}

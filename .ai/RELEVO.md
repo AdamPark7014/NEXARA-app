@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 05:12 México (24-12 11:12 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Personal: altas, bajas, accesos, incidencias, medidas y cargos desde el teléfono.**
+  - En «Usuarios» hay cuatro pestañas: Cuentas, Incidencias, Medidas y Cargos. En la ficha de una cuenta: editar, desbloquear, cerrar sesiones, quitar dos pasos, solicitar la baja (RH), y desactivar o reactivar (dirección y RH). Si quien se va tiene cotizaciones abiertas, primero se elige a quién pasan.
+  - Perfil, «Mi gente»: quien puede dar de alta a los suyos (Antonio, Luis, David) crea la cuenta y corrige nombre, teléfono y foto, como en `/erp/perfiles`. Solo sale si la API contesta `puede`.
+  - Servidor: `POST hr/archivos` guarda la foto o el PDF de RH; la foto de una hoja firmada queda en PDF. `PATCH hr/medidas-disciplinarias/:id/estado` ya recibe esa hoja: antes ninguna medida podía llegar a «Firmada».
+  - Web: medidas con sus pasos y anular; cargos sube la foto o el PDF en vez de pedir enlaces; las incidencias se pueden cancelar.
+  - iPhone: corregido el nombre `HerramientasReglas` en «Por facturar» y en Documentos, que rompía la compilación de main (647a576).
+  - Verificado: tipos de API y web, jest de hr y users 239/239, pruebas web de RH 34/34, reglas de Android 10/10 y de iPhone 10/10. Los tipos de SwiftUI los revisa la CI. No se probó contra producción ni en un teléfono real.
+  - Plataformas: Web hecho · API hecho · Android hecho · iOS hecho, falta su compilación en CI. El alta masiva por Excel se queda en la computadora.
 - **24-12-2026 04:47 México (24-12 10:47 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Documentos en las dos apps como la pantalla nueva de la web.**
   - Al tocar un documento se lee su hoja y de ahí salen Editar, PDF, Emitir, «Otro igual», borrar y «Corregir». Los botones vienen de `acceso` (`GET documentos/:id`); con un servidor anterior se usa la regla de antes.
   - Lista: «Míos» y cada destino con cuántos hay (`GET documentos/resumen`), y «Ver más antiguos» en vez de cortarse a 100 sin decirlo.

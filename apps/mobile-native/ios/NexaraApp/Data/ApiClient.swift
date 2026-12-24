@@ -407,6 +407,15 @@ final class ApiClient {
         // Llamadas: llamar, contestar, colgar, invitar o subir su audio valen en el momento. Encolado, le sonaría a la gente
         // horas después (Android tampoco las encola: `withOffline = false`).
         if path == "llamadas" || path.hasPrefix("llamadas/") || path.hasPrefix("sala/") { return true }
+        // Personal (24-12-2026): un alta lleva una contraseña, que no debe quedar en el teléfono; las bajas, incidencias, medidas y cargos
+        // los decide el servidor en el momento.
+        if path == "users/delegated" || path.hasPrefix("users/delegated/") || path == "users/bajas" { return true }
+        if path.hasPrefix("users/"), ["/unlock", "/sessions/revoke-all", "/mfa/quitar", "/cotizaciones-abiertas/pasar"].contains(where: { path.hasSuffix($0) }) {
+            return true
+        }
+        if ["hr/archivos", "hr/incidencias", "hr/medidas-disciplinarias", "hr/cargos-perdida"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) {
+            return true
+        }
         return false
     }
 

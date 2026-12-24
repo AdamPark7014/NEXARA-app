@@ -10,6 +10,7 @@ import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico"
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
+import BotonArchivoRh from "@/components/hr/BotonArchivoRh";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import { Alert, Badge, Button, ButtonLink, Card, CardHead, Field, Input, Select, Textarea } from "@/components/base";
 import s from "@/components/hr/rh-legal.module.css";
@@ -204,8 +205,10 @@ export default function CargosPerdidaPage() {
           <Field label="Número de la actividad" required hint="El número que aparece en la dirección de la actividad, por ejemplo 482.">
             <Input inputMode="numeric" value={form.actividadId} onChange={(e) => setForm({ ...form, actividadId: e.target.value })} />
           </Field>
-          <Field label="Enlace a la evidencia" required hint="Pega el enlace de la foto o del documento.">
-            <Input type="url" inputMode="url" placeholder="https://…" value={form.evidenciaUrl} onChange={(e) => setForm({ ...form, evidenciaUrl: e.target.value })} />
+          <Field label="Evidencia" required hint={form.evidenciaUrl ? "Evidencia guardada. Puedes cambiarla." : "La foto del daño o el documento."}>
+            <BotonArchivoRh token={token} onError={setError} onListo={(evidenciaUrl) => setForm((f) => ({ ...f, evidenciaUrl }))}>
+              {form.evidenciaUrl ? "Cambiar evidencia" : "Elegir foto o PDF"}
+            </BotonArchivoRh>
           </Field>
           <div className={s.ancho}>
             <Field label="Descargo del trabajador" required hint="Lo que la persona dice sobre lo ocurrido.">
@@ -251,27 +254,18 @@ export default function CargosPerdidaPage() {
               ) : null}
               {c.estado === "BORRADOR" ? (
                 <div className={s.acciones}>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      setPedir({
-                        titulo: "Adjuntar la conformidad firmada",
-                        etiqueta: "Enlace al PDF",
-                        descripcion: "Pega el enlace del PDF con la firma de la persona.",
-                        placeholder: "https://…",
-                        confirmar: "Guardar",
-                        minimo: 8,
-                        fn: (pdfUrl) =>
-                          cambiar(`hr/cargos-perdida/${c.id}/conformidad`, { method: "PATCH", body: JSON.stringify({ pdfUrl }) }, "Conformidad guardada."),
-                      })
-                    }
+                  <BotonArchivoRh
+                    token={token}
+                    firmado
+                    onError={setError}
+                    onListo={(pdfUrl) => cambiar(`hr/cargos-perdida/${c.id}/conformidad`, { method: "PATCH", body: JSON.stringify({ pdfUrl }) }, "Conformidad guardada.")}
                   >
-                    Adjuntar conformidad
-                  </Button>
+                    {c.conformidadPdfUrl ? "Cambiar la hoja firmada" : "Subir la hoja firmada"}
+                  </BotonArchivoRh>
                   <Button
                     size="sm"
                     variant="tonal"
+                    disabled={!c.conformidadPdfUrl}
                     onClick={() =>
                       void cambiar(`hr/cargos-perdida/${c.id}/enviar`, { method: "POST", body: "{}" }, "Enviado a dirección.").catch((e) => setError(formatApiError(e)))
                     }

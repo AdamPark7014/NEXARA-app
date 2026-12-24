@@ -10,6 +10,9 @@ import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico"
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import BotonArchivoRh from "@/components/hr/BotonArchivoRh";
+import { puedeAnularse, siguientePaso } from "@/lib/medidas-rh";
 import { Alert, Badge, Button, ButtonLink, Card, CardHead, Field, Input, Select, Textarea } from "@/components/base";
 import s from "@/components/hr/rh-legal.module.css";
 
@@ -31,6 +34,7 @@ export default function MedidasDisciplinariasPage() {
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
   const permitido = ["rh", "ceo", "dir_admin", "super_admin"].includes(String(user?.roleKey ?? ""));
   const direccion = ["ceo", "dir_admin", "super_admin"].includes(String(user?.roleKey ?? ""));
   const [loading, setLoading] = useState(true);
@@ -114,6 +118,25 @@ export default function MedidasDisciplinariasPage() {
     } catch (e) {
       setError(formatApiError(e));
     } finally { setSaving(false); }
+  };
+
+  /** Avanza o anula una medida; si el servidor no lo permite, se dice por qué. */
+  const mover = async (m: Medida, estado: string, hecho: string, pdfUrl?: string) => {
+    setError(null);
+    setOk(null);
+    try {
+      const res = await apiRequest(`hr/medidas-disciplinarias/${m.id}/estado`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ estado, pdfUrl }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      await cargar();
+      setOk(hecho);
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo actualizar la medida."));
+    }
   };
 
   if (!token) return <Alert tone="info">Inicia sesión para continuar.</Alert>;
@@ -227,7 +250,9 @@ export default function MedidasDisciplinariasPage() {
           </p>
         ) : null}
         <ul className={s.lista}>
-          {items.map((m) => (
+          {items.map((m) => {
+            const paso = siguientePaso(m);
+            return (
             <li key={m.id} className={s.fila}>
               <div className={s.cabeza}>
                 <span className={s.nombre}>{m.user?.nombre ?? "Persona"}</span>
@@ -236,15 +261,41 @@ export default function MedidasDisciplinariasPage() {
               </div>
               <p className={s.hechos}>{m.hechos}</p>
               {m.avisoReglamento ? <p className={s.aviso}>{m.avisoReglamento}</p> : null}
-              {m.user?.id ? (
-                <div className={s.acciones}>
-                  <ButtonLink size="sm" variant="ghost" href={`/erp/hr/${m.user.id}`}>Ver expediente</ButtonLink>
-                </div>
-              ) : null}
+              <div className={s.acciones}>
+                {m.user?.id ? <ButtonLink size="sm" variant="ghost" href={`/erp/hr/${m.user.id}`}>Ver expediente</ButtonLink> : null}
+                {puedeAnularse(m.estado) ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setConfirmar({
+                        title: "Anular la medida",
+                        message: `La medida de ${m.user?.nombre ?? "esta persona"} deja de contar, pero queda en su historial como anulada. No se puede volver a activar.`,
+                        confirmLabel: "Anular",
+                        danger: true,
+                        fn: () => mover(m, "ANULADA", "Medida anulada."),
+                      })
+                    }
+                  >
+                    Anular
+                  </Button>
+                ) : null}
+                {paso?.pideDocumento ? (
+                  <BotonArchivoRh token={token} firmado variant="tonal" onError={setError} onListo={(url) => mover(m, paso.estado, "Hoja firmada guardada.", url)}>
+                    {paso.etiqueta}
+                  </BotonArchivoRh>
+                ) : paso ? (
+                  <Button size="sm" variant="tonal" onClick={() => void mover(m, paso.estado, "Medida actualizada.")}>
+                    {paso.etiqueta}
+                  </Button>
+                ) : null}
+              </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </Card>
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </div>
   );
 }

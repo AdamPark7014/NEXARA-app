@@ -1,0 +1,238 @@
+package mx.nexara.mobile.nativeapp.data.api
+
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Part
+import retrofit2.http.PartMap
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/**
+ * Lo que Recursos Humanos y dirección hacen con el personal (24-12-2026): lo mismo que `/erp/perfiles`, `/erp/users` y
+ * `/erp/hr/{incidencias,medidas,cargos-perdida}`. Quién puede cada cosa lo decide la API.
+ */
+interface PersonalApi {
+    @GET("users/delegated/contexto")
+    suspend fun contexto(): ContextoPersonalDto
+
+    @Multipart
+    @POST("users/delegated")
+    suspend fun alta(@PartMap campos: Map<String, @JvmSuppressWildcards RequestBody>, @Part foto: MultipartBody.Part?): PersonaCreadaDto
+
+    @Multipart
+    @PATCH("users/delegated/{id}")
+    suspend fun editar(@Path("id") id: Long, @PartMap campos: Map<String, @JvmSuppressWildcards RequestBody>, @Part foto: MultipartBody.Part?): ResponseBody
+
+    @PATCH("users/delegated/{id}/activo")
+    suspend fun activo(@Path("id") id: Long, @Body cuerpo: PersonaActivaBody): ResponseBody
+
+    @GET("users/{id}/cotizaciones-abiertas")
+    suspend fun cotizacionesAbiertas(@Path("id") id: Long): CotizacionesAbiertasDto
+
+    @POST("users/{id}/cotizaciones-abiertas/pasar")
+    suspend fun pasarCotizaciones(@Path("id") id: Long, @Body cuerpo: PasarCotizacionesBody): ResponseBody
+
+    @POST("users/{id}/unlock")
+    suspend fun desbloquear(@Path("id") id: Long): ResponseBody
+
+    @POST("users/{id}/sessions/revoke-all")
+    suspend fun cerrarSesiones(@Path("id") id: Long): ResponseBody
+
+    @POST("users/{id}/mfa/quitar")
+    suspend fun quitarDosPasos(@Path("id") id: Long): ResponseBody
+
+    @GET("users/bajas")
+    suspend fun bajas(@Query("estado") estado: String): List<BajaPersonalDto>
+
+    @POST("users/bajas")
+    suspend fun solicitarBaja(@Body cuerpo: SolicitarBajaBody): ResponseBody
+
+    @GET("users/hr-staff")
+    suspend fun personal(): List<EmpleadoRefDto>
+
+    @GET("activities")
+    suspend fun actividades(): List<ViaticoActividadRefDto>
+
+    /** La foto o el PDF; con `firmado=1` queda en PDF aunque sea foto. */
+    @Multipart
+    @POST("hr/archivos")
+    suspend fun subirArchivo(@Part archivo: MultipartBody.Part, @Part("firmado") firmado: RequestBody): ArchivoRhDto
+
+    @GET("hr/incidencias")
+    suspend fun incidencias(@Query("semana") semana: String): List<IncidenciaPersonalDto>
+
+    @POST("hr/incidencias")
+    suspend fun crearIncidencia(@Body cuerpo: IncidenciaPersonalBody): ResponseBody
+
+    @PATCH("hr/incidencias/{id}")
+    suspend fun cambiarIncidencia(@Path("id") id: Long, @Body cuerpo: IncidenciaCambioBody): ResponseBody
+
+    @POST("hr/incidencias/aplicar-semana")
+    suspend fun aplicarSemana(@Body cuerpo: SemanaBody): SemanaAplicadaDto
+
+    @GET("hr/medidas-disciplinarias")
+    suspend fun medidas(): List<MedidaPersonalDto>
+
+    @POST("hr/medidas-disciplinarias")
+    suspend fun crearMedida(@Body cuerpo: MedidaPersonalBody): MedidaPersonalDto
+
+    @PATCH("hr/medidas-disciplinarias/{id}/estado")
+    suspend fun moverMedida(@Path("id") id: Long, @Body cuerpo: MedidaEstadoBody): ResponseBody
+
+    @GET("hr/cargos-perdida")
+    suspend fun cargos(): List<CargoPerdidaDto>
+
+    @POST("hr/cargos-perdida")
+    suspend fun crearCargo(@Body cuerpo: CargoPerdidaBody): ResponseBody
+
+    @PATCH("hr/cargos-perdida/{id}/conformidad")
+    suspend fun conformidad(@Path("id") id: Long, @Body cuerpo: ConformidadBody): ResponseBody
+
+    @POST("hr/cargos-perdida/{id}/enviar")
+    suspend fun enviarCargo(@Path("id") id: Long): ResponseBody
+
+    @POST("hr/cargos-perdida/{id}/decidir")
+    suspend fun decidirCargo(@Path("id") id: Long, @Body cuerpo: DecidirCargoBody): ResponseBody
+}
+
+data class TipoPersonaDto(val roleKey: String = "", val etiqueta: String = "")
+
+data class EmpleadoRefDto(val id: Long = 0, val nombre: String? = null, val avatarUrl: String? = null, val isActive: Boolean? = null)
+
+data class PersonaDeEquipoDto(
+    val id: Long = 0,
+    val nombre: String? = null,
+    val avatarUrl: String? = null,
+    val telefono: String? = null,
+    val roleKey: String? = null,
+    val departmentId: Long? = null,
+    val managerId: Long? = null,
+    val employeeNumber: String? = null,
+    val activo: Boolean? = null,
+)
+
+/** `formulario` completo = dirección y RH; básico = quien solo da de alta a su gente. */
+data class ContextoPersonalDto(
+    val formulario: String? = null,
+    val tipos: List<TipoPersonaDto>? = null,
+    val telefonoObligatorio: Boolean? = null,
+    val puede: Boolean? = null,
+    val departamentos: List<EmpleadoRefDto>? = null,
+    val jefes: List<EmpleadoRefDto>? = null,
+    val equipo: List<PersonaDeEquipoDto>? = null,
+)
+
+data class PersonaCreadaDto(val id: Long = 0, val nombre: String? = null, val email: String? = null, val roleKey: String? = null)
+
+data class PersonaActivaBody(val activo: Boolean)
+
+data class CotizacionAbiertaDto(val id: Long? = null)
+
+data class CotizacionesAbiertasDto(val cotizaciones: List<CotizacionAbiertaDto>? = null)
+
+data class PasarCotizacionesBody(val aUserId: Long)
+
+data class BajaPersonalDto(val id: Long = 0, val userId: Long = 0, val estado: String? = null)
+
+data class SolicitarBajaBody(
+    val userId: Long,
+    val motivo: String,
+    val fechaBaja: String,
+    val comentario: String? = null,
+    val yaAutorizadoPorDireccion: Boolean? = null,
+    val justificacion: String? = null,
+)
+
+data class ArchivoRhDto(val url: String = "")
+
+data class SemanaBody(val semana: String)
+
+data class SemanaAplicadaDto(val aplicadas: Int? = null, val revisadas: Int? = null)
+
+/** `cantidad` y `monto` son `Decimal` en la API: llegan como texto. */
+data class IncidenciaPersonalDto(
+    val id: Long = 0,
+    val userId: Long = 0,
+    val fecha: String? = null,
+    val tipo: String? = null,
+    val concepto: String? = null,
+    val cantidad: String? = null,
+    val monto: String? = null,
+    val estado: String? = null,
+    val user: EmpleadoRefDto? = null,
+)
+
+data class IncidenciaPersonalBody(
+    val userId: Long,
+    val fecha: String,
+    val tipo: String,
+    val concepto: String,
+    val cantidad: String? = null,
+    val monto: String? = null,
+    val semanaNomina: String,
+)
+
+/** Vacío (`""`) borra la cantidad o el monto. */
+data class IncidenciaCambioBody(val concepto: String? = null, val cantidad: String? = null, val monto: String? = null, val estado: String? = null)
+
+data class MedidaPersonalDto(
+    val id: Long = 0,
+    val tipo: String? = null,
+    val estado: String? = null,
+    val hechos: String? = null,
+    val testigos: String? = null,
+    val descargo: String? = null,
+    val diasSuspension: Int? = null,
+    val avisoReglamento: String? = null,
+    val pdfUrl: String? = null,
+    val createdAt: String? = null,
+    val user: EmpleadoRefDto? = null,
+)
+
+data class MedidaPersonalBody(
+    val userId: Long,
+    val tipo: String,
+    val hechos: String,
+    val testigos: String? = null,
+    val descargo: String? = null,
+    val diasSuspension: Int? = null,
+)
+
+data class MedidaEstadoBody(val estado: String, val pdfUrl: String? = null)
+
+data class CuotaCargoDto(val semanaIso: String? = null, val monto: Double? = null)
+
+data class PlanCargoDto(val cuotas: List<CuotaCargoDto>? = null, val topeSemanal: Double? = null, val topeMensual: Double? = null)
+
+data class CargoPerdidaDto(
+    val id: Long = 0,
+    val montoTotal: String? = null,
+    val hechos: String? = null,
+    val descargo: String? = null,
+    val estado: String? = null,
+    val evidenciaUrl: String? = null,
+    val conformidadPdfUrl: String? = null,
+    val motivoRechazo: String? = null,
+    val planCuotasJson: PlanCargoDto? = null,
+    val createdAt: String? = null,
+    val user: EmpleadoRefDto? = null,
+)
+
+data class CargoPerdidaBody(
+    val userId: Long,
+    val montoTotal: Double,
+    val hechos: String,
+    val actividadId: Long,
+    val descargo: String,
+    val evidenciaUrl: String,
+)
+
+data class ConformidadBody(val pdfUrl: String)
+
+data class DecidirCargoBody(val accion: String, val motivo: String? = null)

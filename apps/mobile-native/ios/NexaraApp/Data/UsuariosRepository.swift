@@ -1,8 +1,8 @@
 import Foundation
 
-/// Usuarios en el iPhone, solo consulta (Adam, 13-12-2026) — Android `UsuariosRepository`. Lee `GET users`
+/// Las cuentas en el iPhone — Android `UsuariosRepository`. Lee `GET users`
 /// (`users.controller.ts` → `findAllVisibleIam`), lo mismo que `/erp/users`: puesto, área, último acceso, bloqueo y
-/// riesgo. Altas, cambios y bloqueos siguen en la computadora. Todo opcional: un campo que falte no tumba la pantalla.
+/// riesgo. Altas, cambios y bajas van en `PersonalRepository`. Todo opcional: un campo que falte no tumba la pantalla.
 struct UsuarioRef: Decodable, Hashable {
     var id: Int?
     var nombre: String?

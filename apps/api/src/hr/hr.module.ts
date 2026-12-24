@@ -20,6 +20,8 @@ import { CargosPerdidaService } from './cargos-perdida/cargos-perdida.service.js
 import { AusenciasService } from './ausencias/ausencias.service.js';
 import { AusenciasController } from './ausencias/ausencias.controller.js';
 import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.controller.js';
+import { ArchivosRhService } from './archivos/archivos-rh.service.js';
+import { ArchivosRhController } from './archivos/archivos-rh.controller.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, AprobacionesModule, NotificationsModule],
@@ -33,6 +35,7 @@ import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.control
     MedidasDisciplinariasService,
     CargosPerdidaService,
     AusenciasService,
+    ArchivosRhService,
   ],
   controllers: [
     HrController,
@@ -43,6 +46,7 @@ import { CargosPerdidaController } from './cargos-perdida/cargos-perdida.control
     MedidasDisciplinariasController,
     CargosPerdidaController,
     AusenciasController,
+    ArchivosRhController,
   ],
   exports: [HrService, AusenciasService, IncidenciasPersonalService, ExpedienteService],
 })

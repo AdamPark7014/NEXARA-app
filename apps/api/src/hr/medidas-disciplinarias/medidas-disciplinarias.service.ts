@@ -3,6 +3,7 @@ import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { validarCreacion } from './medidas-disciplinarias.helpers.js';
 import { assertRhActor } from '../rh-actor.js';
+import { urlDePdfFirmado } from '../pdf-firmado.js';
 
 type Actor = { id: number; roleKey?: string | null; isSuperAdmin?: boolean };
 
@@ -100,6 +101,7 @@ export class MedidasDisciplinariasService {
     companyId: number | null,
     id: number,
     estado: string,
+    pdfUrl?: string,
   ) {
     const tenantId = requireCompanyId(companyId);
     await assertRhActor(this.prisma, actor, tenantId);
@@ -116,10 +118,12 @@ export class MedidasDisciplinariasService {
         (row.avisoReglamento || !await this.reglamentoCargado(tenantId))) {
       throw new BadRequestException('La suspensión permanece en borrador hasta acreditar que el reglamento interior la prevé y que se escuchó al trabajador.');
     }
-    if (estado === 'FIRMADA' && !row.pdfUrl) throw new BadRequestException('Falta el documento firmado de la medida.');
+    // El documento firmado llega al marcarla firmada: antes no había por dónde ponerlo y ninguna podía firmarse.
+    const documento = estado === 'FIRMADA' ? urlDePdfFirmado(pdfUrl) ?? row.pdfUrl : null;
+    if (estado === 'FIRMADA' && !documento) throw new BadRequestException('Falta el documento firmado de la medida.');
     return this.prisma.medidaDisciplinaria.update({
       where: { id, companyId: tenantId, estado: row.estado },
-      data: { estado: estado as any },
+      data: { estado: estado as any, ...(documento ? { pdfUrl: documento } : {}) },
     });
   }
 

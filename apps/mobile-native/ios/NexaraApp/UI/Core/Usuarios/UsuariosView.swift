@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Usuarios en el iPhone, solo consulta (Adam, 13-12-2026) — Android `UsuariosScreen`. Las cuatro cifras de
-/// `/erp/users` como pastillas que filtran, la búsqueda y una tarjeta por cuenta (nombre, puesto · área, estado y
-/// último acceso). Un toque abre la ficha con lo que sirve para decidir. Nada se edita aquí.
+/// El personal en el iPhone (24-12-2026) — Android `UsuariosScreen`: las cuentas (altas, cambios, bajas y accesos, como
+/// `/erp/users` y `/erp/perfiles`) y, en sus pestañas, incidencias, medidas y cargos por pérdida. Lo abren dirección y RH.
 struct UsuariosView: View {
     @State private var usuarios: [UsuarioCuenta]?
     @State private var cargando = true
@@ -10,53 +9,33 @@ struct UsuariosView: View {
     @State private var aviso: String?
     @State private var foco: UsuariosRules.Foco = .todas
     @State private var consulta = ""
+    @State private var pestana: PersonalRules.Pestana = .cuentas
+    /// Qué puede dar de alta y editar quien mira; `nil` mientras llega o si no se pudo.
+    @State private var contexto: ContextoPersonal?
+    @State private var bajasPendientes: Set<Int> = []
+    @State private var dandoDeAlta = false
+    /// Lo último que se hizo («Cuenta desbloqueada.»).
+    @State private var hecho: String?
+    @State private var abierta: UsuarioCuenta?
+    @ObservedObject private var sesion = SessionStore.shared
+
+    private var direccion: Bool {
+        CoreOrg.esDireccion(email: sesion.currentUser?.email, roleKey: sesion.currentUser?.roleKey) || sesion.currentUser?.isSuperAdmin == true
+    }
+    private var esRh: Bool {
+        guard let u = sesion.currentUser else { return false }
+        return RolePanelMatrix.canonicalRoleKey(roleKey: u.roleKey, orgRoleKey: u.orgRoleKey, roleDisplayName: u.role) == RolePanelMatrix.rh
+    }
 
     var body: some View {
-        let ahora = Date()
-        let todos = usuarios ?? []
-        let conteos = UsuariosRules.conteos(todos, ahora: ahora)
-        let visibles = UsuariosRules.aplicar(todos, foco: foco, consulta: consulta, ahora: ahora)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                FilaDePastillasDeConsulta(
-                    pastillas: UsuariosRules.Foco.allCases.map { f in
-                        PastillaDeConsulta(
-                            etiqueta: f.etiqueta,
-                            conteo: (conteos[f] ?? 0) > 0 ? conteos[f] : nil,
-                            seleccionada: f == foco,
-                            onClick: { foco = f }
-                        )
-                    },
-                    alBorde: true
-                )
-
-                if let aviso {
-                    MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil }
-                }
-
-                if cargando && usuarios == nil {
-                    NxSkeletonList(itemCount: 6, itemHeight: 76)
-                } else if let error, usuarios == nil {
-                    NxErrorState(message: error, retry: { Task { await cargar() } })
-                } else {
-                    if todos.count > 6 {
-                        NxSearchField(text: $consulta, placeholder: "Buscar por nombre, correo, puesto o área")
-                    }
-                    if visibles.isEmpty {
-                        vacio(todos: todos)
-                    } else {
-                        MoreCabecera(titulo: foco.etiqueta, trailing: "\(visibles.count)")
-                        ForEach(visibles) { u in
-                            NavigationLink {
-                                UsuarioFichaView(usuario: u)
-                                    .nxBrandNavBar(title: "Cuenta")
-                            } label: {
-                                TarjetaDeCuenta(usuario: u, ahora: ahora)
-                            }
-                            .buttonStyle(NxPressableStyle())
-                            .accessibilityIdentifier("usuario-tarjeta")
-                        }
-                    }
+                NxUnderlineTabs(tabs: PersonalRules.Pestana.allCases.map { NxUnderlineTab(id: $0, title: $0.rawValue) }, selection: $pestana)
+                switch pestana {
+                case .cuentas: cuentas
+                case .incidencias: IncidenciasPersonalView(puedeEscribir: direccion || esRh, puedeAplicar: direccion)
+                case .medidas: MedidasPersonalView()
+                case .cargos: CargosPersonalView(decide: !esRh)
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)
@@ -65,6 +44,90 @@ struct UsuariosView: View {
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task { if usuarios == nil { await cargar() } }
+        .onChange(of: pestana) { _, _ in hecho = nil }
+        .navigationDestination(item: $abierta) { u in
+            UsuarioFichaView(usuario: u, contexto: contexto, permisos: permisos(de: u)) { texto in
+                abierta = nil
+                cambio(texto)
+            }
+            .nxBrandNavBar(title: "Cuenta")
+        }
+        .sheet(isPresented: $dandoDeAlta) {
+            if let contexto {
+                HojaPersona(contexto: contexto, persona: nil) {
+                    dandoDeAlta = false
+                    cambio("Cuenta creada.")
+                }
+            }
+        }
+    }
+
+    private func permisos(de u: UsuarioCuenta) -> PermisosDeCuenta {
+        let editable = contexto?.equipo?.first { $0.id == u.id }
+        return PermisosDeCuenta(
+            editar: UsuariosRules.activa(u) ? editable : nil,
+            activar: contexto?.completo == true && editable != nil,
+            baja: esRh && editable != nil,
+            bajaPendiente: bajasPendientes.contains(u.id),
+            seguridad: !esRh && sesion.currentUser.flatMap { Int($0.id) } != u.id
+        )
+    }
+
+    private func cambio(_ texto: String) {
+        hecho = texto
+        Task { await cargar() }
+    }
+
+    @ViewBuilder
+    private var cuentas: some View {
+        let ahora = Date()
+        let todos = usuarios ?? []
+        let conteos = UsuariosRules.conteos(todos, ahora: ahora)
+        let visibles = UsuariosRules.aplicar(todos, foco: foco, consulta: consulta, ahora: ahora)
+        if contexto?.puede == true {
+            NxPrimaryButton("Dar de alta", systemImage: "plus") { dandoDeAlta = true }
+        }
+        if let hecho { Text(hecho).font(NxType.bodySmall).foregroundStyle(NxColors.muted) }
+        FilaDePastillasDeConsulta(
+            pastillas: UsuariosRules.Foco.allCases.map { f in
+                PastillaDeConsulta(
+                    etiqueta: f.etiqueta,
+                    conteo: (conteos[f] ?? 0) > 0 ? conteos[f] : nil,
+                    seleccionada: f == foco,
+                    onClick: { foco = f }
+                )
+            },
+            alBorde: true
+        )
+
+        if let aviso {
+            MoreAvisoDesactualizado(mensaje: aviso) { self.aviso = nil }
+        }
+
+        if cargando && usuarios == nil {
+            NxSkeletonList(itemCount: 6, itemHeight: 76)
+        } else if let error, usuarios == nil {
+            NxErrorState(message: error, retry: { Task { await cargar() } })
+        } else {
+            if todos.count > 6 {
+                NxSearchField(text: $consulta, placeholder: "Buscar por nombre, correo, puesto o área")
+            }
+            if visibles.isEmpty {
+                vacio(todos: todos)
+            } else {
+                MoreCabecera(titulo: foco.etiqueta, trailing: "\(visibles.count)")
+                ForEach(visibles) { u in
+                    Button {
+                        hecho = nil
+                        abierta = u
+                    } label: {
+                        TarjetaDeCuenta(usuario: u, ahora: ahora)
+                    }
+                    .buttonStyle(NxPressableStyle())
+                    .accessibilityIdentifier("usuario-tarjeta")
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -72,7 +135,7 @@ struct UsuariosView: View {
         if todos.isEmpty {
             NxEmptyState(
                 title: "Sin cuentas",
-                subtitle: "Las cuentas se dan de alta desde la computadora.",
+                subtitle: "",
                 systemImage: CoreExtraModule.usuarios.systemImage
             )
         } else if !consulta.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -96,6 +159,7 @@ struct UsuariosView: View {
 
     private func cargar() async {
         cargando = true
+        async let personal = leerPersonal()
         do {
             usuarios = try await UsuariosRepository.shared.usuarios()
             error = nil
@@ -104,6 +168,13 @@ struct UsuariosView: View {
             if usuarios == nil { self.error = mensaje } else { aviso = mensaje }
         }
         cargando = false
+        await personal
+    }
+
+    private func leerPersonal() async {
+        guard let nuevo = try? await PersonalRepository.contexto() else { return }
+        contexto = nuevo
+        if nuevo.completo { bajasPendientes = Set(await PersonalRepository.bajasPendientes().map { $0.userId }) }
     }
 }
 
@@ -148,9 +219,12 @@ private struct TarjetaDeCuenta: View {
     }
 }
 
-/// La ficha de una cuenta: lo que sirve para decidir (correo, jefe, número de empleado, acceso y riesgo).
+/// La ficha de una cuenta: lo que sirve para decidir (correo, jefe, número de empleado, acceso y riesgo) y sus acciones.
 struct UsuarioFichaView: View {
     let usuario: UsuarioCuenta
+    let contexto: ContextoPersonal?
+    let permisos: PermisosDeCuenta
+    let onCambio: (String) -> Void
     @Environment(\.openURL) private var openURL
     @ObservedObject private var sesion = SessionStore.shared
 
@@ -224,6 +298,8 @@ struct UsuarioFichaView: View {
                     NxAgrupadaDivisor()
                     NxFila(titulo: Self.sesiones(usuario.activeSessions ?? 0))
                 }
+
+                AccionesDeCuenta(usuario: usuario, contexto: contexto, permisos: permisos, onCambio: onCambio)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.screenH)

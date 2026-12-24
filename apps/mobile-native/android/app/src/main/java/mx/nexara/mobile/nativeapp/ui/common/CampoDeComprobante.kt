@@ -62,6 +62,8 @@ fun CampoDeComprobante(
     titulo: String = "Comprobante (opcional)",
     hint: String? = null,
     tituloCamara: String = "Comprobante del pago",
+    ayudaCamara: String = "Encuadra el comprobante completo y que se lea el importe.",
+    quitar: String = "Quitar el comprobante",
 ) {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
@@ -110,7 +112,7 @@ fun CampoDeComprobante(
                 },
                 enabled = enabled && !leyendo,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text("Quitar el comprobante") }
+            ) { Text(quitar) }
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     }
@@ -120,7 +122,7 @@ fun CampoDeComprobante(
             title = tituloCamara,
             requireLocation = false,
             captureLocation = false,
-            subtitle = "Encuadra el comprobante completo y que se lea el importe.",
+            subtitle = ayudaCamara,
             onCaptured = {
                 error = null
                 onCambio(ComprobanteAdjunto.deFoto(it))

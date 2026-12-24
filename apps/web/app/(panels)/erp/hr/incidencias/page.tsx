@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import PestanasPersonas from "@/components/personas/PestanasPersonas";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import DataTable, { PersonCell, type Column } from "@/components/ui/DataTable";
 import { Alert, Button, Card, CardHead, DateInput, Field, Input, Select, StatusBadge } from "@/components/base";
 import { useUser } from "@/components/UserContext";
@@ -93,6 +94,7 @@ export default function HrIncidenciasPage() {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
   const archivo = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     userId: "",
@@ -223,6 +225,19 @@ export default function HrIncidenciasPage() {
     await cargar();
   };
 
+  const cancelar = async (r: Incidencia) => {
+    setError(null);
+    const res = await fetch(buildApiUrl(`hr/incidencias/${r.id}`), {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ estado: "CANCELADA" }),
+    });
+    if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.message || "No se pudo cancelar."); }
+    setOk("Incidencia cancelada.");
+    await cargar();
+  };
+
   const columnas: Column<Incidencia>[] = [
     { key: "fecha", label: "Fecha", width: 120, render: (r) => <span className={s.fecha}>{textoDia(r.fecha)}</span> },
     { key: "persona", label: "Persona", render: (r) => <PersonCell name={r.user?.nombre || `Persona ${r.userId}`} avatarUrl={r.user?.avatarUrl} subtitle={r.user?.employeeNumber || undefined} /> },
@@ -239,6 +254,32 @@ export default function HrIncidenciasPage() {
         return <StatusBadge label={e.texto} tone={e.tono} size="sm" dot />;
       },
     },
+    ...(puedeEscribir
+      ? [{
+          key: "acciones",
+          label: "",
+          width: 100,
+          render: (r: Incidencia) =>
+            r.estado === "REGISTRADA" ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={ocupado}
+                onClick={() =>
+                  setConfirmar({
+                    title: "Cancelar la incidencia",
+                    message: `${textoTipo(r.tipo)} de ${r.user?.nombre ?? "esta persona"} deja de contar para la prenómina. Queda en la lista como cancelada.`,
+                    confirmLabel: "Cancelar incidencia",
+                    danger: true,
+                    fn: () => ejecutar(() => cancelar(r)),
+                  })
+                }
+              >
+                Cancelar
+              </Button>
+            ) : null,
+        } satisfies Column<Incidencia>]
+      : []),
   ];
   const faltaParaRegistrar = !form.userId || !form.fecha || form.concepto.trim().length < 2;
 
@@ -383,6 +424,7 @@ export default function HrIncidenciasPage() {
           </ul>
         </Card>
       ) : null}
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </div>
   );
 }

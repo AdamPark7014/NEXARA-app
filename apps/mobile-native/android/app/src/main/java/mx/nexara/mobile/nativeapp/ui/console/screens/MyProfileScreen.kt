@@ -330,6 +330,8 @@ fun MyProfileScreen(
     onOpenRecibos: (() -> Unit)? = null,
     /** «Vacaciones y permisos»: pedir días y ver si ya se autorizaron (null = no se ofrece). */
     onOpenAusencias: (() -> Unit)? = null,
+    /** «Mi gente»: dar de alta y corregir a quien le reporta. Solo sale si la API dice que puede y no tiene «Usuarios». */
+    onOpenMiGente: (() -> Unit)? = null,
     /** «Tu firma» (dirección): «Ver lo que espera tu firma» abre Aprobaciones (null = el rol no lo abre). */
     onOpenAprobaciones: (() -> Unit)? = null,
     /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo. Vivía en Inicio; aquí va igual que en iOS (24-12-2026). */
@@ -380,6 +382,15 @@ fun MyProfileScreen(
     var pagina by rememberSaveable { mutableStateOf<String?>(null) }
     var subpagina by rememberSaveable { mutableStateOf<String?>(null) }
     var mensajeSoporte by remember { mutableStateOf<String?>(null) }
+    val puedeDarDeAlta by androidx.compose.runtime.produceState(false, context, onOpenMiGente != null) {
+        value = onOpenMiGente != null && try {
+            mx.nexara.mobile.nativeapp.data.console.PersonalRepository(context).api.contexto().puede == true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
     val lockAvailable = remember(context) { AppLock.canAuthenticate(context) }
     val Brand = NxColors.Brand
     val Slate = NxColors.Slate
@@ -531,6 +542,9 @@ fun MyProfileScreen(
                     onOpenViaticos?.let { PerfilTileUi("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
                     onOpenAusencias?.takeIf { !user.isClient && !user.isBranchUser }?.let {
                         PerfilTileUi("Vacaciones y permisos", "Pide días o salir antes", Icons.Outlined.CalendarMonth, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.REUNIONES.key, oscuro), onClick = it)
+                    },
+                    onOpenMiGente?.takeIf { puedeDarDeAlta }?.let {
+                        PerfilTileUi("Mi gente", "Da de alta y corrige a quien te reporta", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
                     },
                     // Lo propio: cada semana pagada deja un recibo que la persona revisa y firma desde aquí.
                     onOpenRecibos?.takeIf { !user.isClient && !user.isBranchUser }?.let {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Las cuentas de Herramientas, sin una sola línea de SwiftUI. Espejo exacto de
-/// `HerramientasRules.kt` en Android (y de sus pruebas `HerramientasRulesTest`).
+/// `HerramientasReglas.kt` en Android (y de sus pruebas `HerramientasRulesTest`).
 ///
 /// Toda la lógica de esta pantalla es de fechas, y las fechas del API llegan como
 /// texto ISO en UTC. Compararlas «a ojo» con `hasPrefix` es de donde salen los

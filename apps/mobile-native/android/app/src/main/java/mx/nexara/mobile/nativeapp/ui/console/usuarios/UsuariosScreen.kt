@@ -26,6 +26,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
+import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.access.RoleKeys
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
@@ -46,9 +57,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFriendlyError
 
 /**
- * Usuarios en el teléfono, solo consulta (Adam, 13-12-2026). Las cuatro cifras de `/erp/users` como pastillas que
- * filtran, la búsqueda y una tarjeta por cuenta (nombre, puesto · área, estado y último acceso). Un toque abre la
- * ficha con lo que sirve para decidir: correo, jefe, número de empleado, acceso y riesgo. Nada se edita aquí.
+ * El personal en el teléfono (24-12-2026): las cuentas (altas, cambios, bajas y accesos, como `/erp/users` y
+ * `/erp/perfiles`) y, en sus pestañas, incidencias, medidas y cargos por pérdida. Lo abren dirección y RH.
  */
 @Composable
 fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
@@ -62,12 +72,38 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
         UsuariosRules.aplicar(todos, state.foco, state.consulta, ahora)
     }
 
+    val contexto = LocalContext.current
+    val sesion = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession() }
+    val direccion = PorRol.esDireccion(sesion)
+    val esRh = sesion?.let { CoreMenu.canonicalRole(it) } == RoleKeys.RH
+    val abiertaAlta = rememberSaveable { mutableStateOf(false) }
+
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "pestanas") {
+                NxTabs(
+                    options = PersonalRules.Pestana.entries.map { it.etiqueta },
+                    selectedIndex = state.pestana.ordinal,
+                    onSelect = { vm.cambiarPestana(PersonalRules.Pestana.entries[it]) },
+                )
+            }
+            when (state.pestana) {
+                PersonalRules.Pestana.CUENTAS -> Unit
+                PersonalRules.Pestana.INCIDENCIAS -> item(key = "incidencias") { IncidenciasPersonal(vm.personal, puedeEscribir = direccion || esRh, puedeAplicar = direccion) }
+                PersonalRules.Pestana.MEDIDAS -> item(key = "medidas") { MedidasPersonal(vm.personal) }
+                PersonalRules.Pestana.CARGOS -> item(key = "cargos") { CargosPersonal(vm.personal, decide = !esRh) }
+            }
+            if (state.pestana != PersonalRules.Pestana.CUENTAS) return@LazyColumn
+
+            if (state.contexto?.puede == true) {
+                item(key = "alta") { NxPrimaryButton(text = "Dar de alta", icon = Icons.Filled.Add, onClick = { abiertaAlta.value = true }) }
+            }
+            state.hecho?.let { item(key = "hecho") { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) } }
+
             // Ola 2 (punto 6): los focos en la fila compacta de filtros y la búsqueda detrás de la lupa (solo con más de seis cuentas).
             item(key = "focos") {
                 NxEncabezadoDeModulo(
@@ -105,7 +141,7 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                         when {
                             todos.isEmpty() -> NxEmptyState(
                                 title = "Sin cuentas",
-                                subtitle = "Las cuentas se dan de alta desde la computadora.",
+                                subtitle = "",
                                 icon = IconosModulo.Usuarios,
                             )
                             state.consulta.isNotBlank() -> NxEmptyState(
@@ -134,7 +170,38 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
     }
 
     todos.firstOrNull { it.id == state.abierta }?.let { u ->
-        FichaDeCuenta(u, ahora, onCerrar = { vm.abrir(null) })
+        FichaDeCuenta(u, ahora, onCerrar = { vm.abrir(null) }) {
+            val completo = state.contexto?.formulario == "completo"
+            val editable = state.contexto?.equipo.orEmpty().firstOrNull { it.id == u.id }
+            AccionesDeCuenta(
+                repo = vm.personal,
+                contexto = state.contexto,
+                userId = u.id,
+                nombre = u.nombre?.trim().orEmpty().ifEmpty { "esta persona" },
+                activa = UsuariosRules.activa(u),
+                bloqueada = UsuariosRules.bloqueada(u, ahora),
+                dosPasos = u.mfaEnabled == true,
+                sesiones = u.activeSessions ?: 0,
+                permisos = PermisosDeCuenta(
+                    editar = editable?.takeIf { UsuariosRules.activa(u) },
+                    activar = completo && editable != null,
+                    baja = esRh && editable != null,
+                    bajaPendiente = u.id in state.bajasPendientes,
+                    seguridad = !esRh && u.id != sesion?.id,
+                ),
+                onCambio = { texto ->
+                    vm.abrir(null)
+                    vm.cambio(texto)
+                },
+            )
+        }
+    }
+    val alta = state.contexto
+    if (abiertaAlta.value && alta != null) {
+        HojaPersona(vm.personal, alta, persona = null, onCerrar = { abiertaAlta.value = false }) {
+            abiertaAlta.value = false
+            vm.cambio("Cuenta creada.")
+        }
     }
 }
 
@@ -170,13 +237,13 @@ private fun TarjetaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onOpe
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerrar: () -> Unit) {
+private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerrar: () -> Unit, acciones: @Composable () -> Unit) {
     val contexto = LocalContext.current
     val yoId = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
     val estado = UsuariosRules.estado(u, ahora)
     NxModalSheet(onDismissRequest = onCerrar) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -223,6 +290,7 @@ private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerra
                     separador = false,
                 )
             }
+            acciones()
         }
     }
 }

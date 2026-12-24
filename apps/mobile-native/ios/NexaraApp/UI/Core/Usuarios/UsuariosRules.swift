@@ -1,6 +1,6 @@
 import Foundation
 
-/// Usuarios en el teléfono: la misma lectura que `/erp/users` (Adam, 13-12-2026, solo consulta) — Android
+/// Usuarios en el teléfono: la misma lectura que `/erp/users` — Android
 /// `UsuariosRules`. Los focos son las cuatro cifras de la web y filtran igual que su `visibleUsers`:
 /// - Nunca han entrado: activa y sin `lastLoginAt`.
 /// - Sin entrar en 30 días: activa, con acceso, y el último hace más de 30 días.
@@ -8,8 +8,6 @@ import Foundation
 /// - Riesgo alto: `riskLevel == "high"` (lo calcula la API).
 /// La búsqueda mira nombre, correo, puesto, número de empleado y área, sin acentos.
 enum UsuariosRules {
-    static let limite = "Las altas, los cambios de puesto y los bloqueos se hacen desde la computadora."
-
     enum Foco: String, CaseIterable, Identifiable {
         case todas, nunca, sin30, bloqueadas, riesgoAlto
         var id: String { rawValue }

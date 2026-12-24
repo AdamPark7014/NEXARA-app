@@ -28,6 +28,12 @@ describe('Medidas disciplinarias: ámbito y estados',()=>{
     row.estado='NOTIFICADA';
     await expect(service.actualizarEstado({id:2},7,1,'FIRMADA')).rejects.toThrow('documento firmado');
   });
+  it('se firma con el PDF que llega y no acepta otra cosa',async()=>{
+    const {service,db,row}=fixture(); row.estado='NOTIFICADA';
+    await expect(service.actualizarEstado({id:2},7,1,'FIRMADA','javascript:alert(1).pdf')).rejects.toThrow('PDF firmado');
+    await service.actualizarEstado({id:2},7,1,'FIRMADA','/uploads/user-docs/rh-1.pdf');
+    expect(db.medidaDisciplinaria.update).toHaveBeenCalledWith({where:{id:1,companyId:7,estado:'NOTIFICADA'},data:{estado:'FIRMADA',pdfUrl:'/uploads/user-docs/rh-1.pdf'}});
+  });
   it('una medida final no se reabre y un reintento del mismo estado no escribe',async()=>{
     const {service,db,row}=fixture(); row.estado='ANULADA';
     await expect(service.actualizarEstado({id:2},7,1,'BORRADOR')).rejects.toThrow();

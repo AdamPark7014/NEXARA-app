@@ -281,6 +281,8 @@ extension DemoStore {
             return reply(respuesta.payload, status: respuesta.status)
         case "users":
             return routeUsers(method: method, parts: parts, json: json, now: now)
+        case "hr" where parts.count > 1 && ["archivos", "incidencias", "medidas-disciplinarias", "cargos-perdida"].contains(parts[1]):
+            return reply(fxRegistrosPersonal(method: method, parts: parts, now: now))
         case "servicios":
             // Tickets de servicio (`DemoFixtures+Servicios`); las fotos llegan en multipart con su `momento`.
             var cuerpo = json
@@ -1187,7 +1189,9 @@ extension DemoStore {
 
     private func routeUsers(method: String, parts: [String], json: DemoJSON, now: Date) -> DemoReply {
         let sub = parts.count > 1 ? parts[1] : ""
-        // Usuarios, solo consulta (`DemoFixtures+Usuarios`).
+        // Altas, bajas y accesos (`DemoFixtures+Personal`).
+        if let personal = fxPersonal(method: method, parts: parts) { return reply(personal) }
+        // Las cuentas (`DemoFixtures+Usuarios`).
         if sub.isEmpty, method == "GET" { return reply(fxCuentas(now: now)) }
         // A quién se le puede asignar (`DemoFixtures+Formatos`).
         if sub == "assignable" { return reply(fxUsuariosAsignables()) }

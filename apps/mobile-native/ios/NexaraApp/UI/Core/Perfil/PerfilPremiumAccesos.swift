@@ -49,6 +49,7 @@ struct PerfilAccesoDato: Identifiable {
         case recibos
         case viaticos
         case ausencias
+        case miGente
         case accion(() -> Void)
     }
 
@@ -180,6 +181,13 @@ struct PerfilPremiumAccesos: View {
         case .ausencias:
             NavigationLink {
                 AusenciasView().nxBrandNavBar(title: "Vacaciones y permisos")
+            } label: {
+                renglon(acceso)
+            }
+            .buttonStyle(NxPressableStyle())
+        case .miGente:
+            NavigationLink {
+                MiGenteView().nxBrandNavBar(title: "Mi gente")
             } label: {
                 renglon(acceso)
             }

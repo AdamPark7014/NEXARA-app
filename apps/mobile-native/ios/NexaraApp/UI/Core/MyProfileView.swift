@@ -60,6 +60,8 @@ struct MyProfileView: View {
     @State private var pendientes = 0
     /// Recibos de nómina que esta persona aún no firma. `nil` = no se sabe (cargando o sin señal).
     @State private var recibosPorFirmar: Int?
+    /// «Mi gente»: la API dice que puede dar de alta a quien le reporta y no tiene «Usuarios».
+    @State private var puedeDarDeAlta = false
 
     /// A dónde lleva el scroll el mosaico que se tocó en «Mis accesos» (el `ScrollViewReader` lo atiende y lo borra).
     @State private var destinoDeScroll: String?
@@ -116,6 +118,7 @@ struct MyProfileView: View {
         .task { await cargarFirma() }
         .task { await cargarDelegaciones() }
         .task { await cargarRecibos() }
+        .task { await cargarMiGente() }
         .task { pendientes = OfflineMutationQueue.shared.pendingCount }
         .onReceive(
             NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
@@ -240,6 +243,19 @@ struct MyProfileView: View {
                     tinta: PerfilTintas.ausencias,
                     destino: .ausencias,
                     identificador: "perfil-acceso-ausencias"
+                )
+            )
+        }
+        if personal, puedeDarDeAlta {
+            lista.append(
+                PerfilAccesoDato(
+                    id: "mi-gente",
+                    titulo: "Mi gente",
+                    subtitulo: "Da de alta y corrige a quien te reporta",
+                    simbolo: "person.2.fill",
+                    tinta: PerfilTintas.datos,
+                    destino: .miGente,
+                    identificador: "perfil-acceso-mi-gente"
                 )
             )
         }
@@ -875,6 +891,12 @@ struct MyProfileView: View {
     }
 
     /// Las horas de la semana en curso (`attendance/range`). Solo la piden quienes checan.
+    private func cargarMiGente() async {
+        guard let user = session.currentUser, !user.isClient, !user.isBranchUser,
+              !CoreNavigation.extraModules(for: user).contains(.usuarios) else { return }
+        puedeDarDeAlta = (try? await PersonalRepository.contexto())?.puede == true
+    }
+
     private func cargarSemana() async {
         guard let user = session.currentUser,
               PerfilV2Rules.muestraSemana(

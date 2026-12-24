@@ -4,6 +4,7 @@ import { domingoDe, lunesDe } from '../../employee-payments/control-nomina.js';
 import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { assertRhActor } from '../rh-actor.js';
+import { urlDePdfFirmado } from '../pdf-firmado.js';
 import { workDateKey } from '../../common/time/workday.js';
 import { parseFechaIso } from '../../supervision/supervision-helpers.js';
 import { topeSemanalArt110, sueldoMensualDeSemanal, planCuotasCargoPerdida, minimoDiarioDe } from './cargos-perdida.helpers.js';
@@ -153,13 +154,11 @@ export class CargosPerdidaService {
     const row = await this.prisma.cargoPorPerdida.findFirst({ where: { id, companyId: tenantId } });
     if (!row) throw new NotFoundException('No encontré ese cargo.');
     if (row.estado !== 'BORRADOR') throw new BadRequestException('La conformidad solo se cambia en borrador.');
-    const url = String(pdfUrl ?? '').trim();
-    if (!(url.startsWith('https://') || url.startsWith('/uploads/')) || !/\.pdf(?:[?#].*)?$/i.test(url) || url.length > 500 || /\s/.test(url)) {
-      throw new BadRequestException('Indica una URL HTTPS o de archivos subidos que corresponda al PDF firmado.');
-    }
+    const url = urlDePdfFirmado(pdfUrl);
+    if (!url) throw new BadRequestException('Falta el PDF firmado.');
     return this.prisma.cargoPorPerdida.update({
       where: { id, companyId: tenantId, estado: 'BORRADOR' },
-      data: { conformidadPdfUrl: pdfUrl.trim() },
+      data: { conformidadPdfUrl: url },
     });
   }
 
