@@ -27,13 +27,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Forward
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -70,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
 import mx.nexara.mobile.nativeapp.ui.common.AvatarFoto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorDibujo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxProfundidad
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
@@ -178,17 +175,9 @@ internal fun ChatEtiquetaNuevo(modifier: Modifier = Modifier) {
 
 // ── Baldosa de glifo por canal ───────────────────────────────────────────────
 
-internal fun GlifoCanal.icono(): ImageVector = when (this) {
-    GlifoCanal.HERRAMIENTA -> Icons.Filled.Build
-    GlifoCanal.CANDADO -> Icons.Filled.Lock
-    GlifoCanal.ANUNCIOS -> Icons.Outlined.Campaign
-    GlifoCanal.NUMERAL -> Icons.Outlined.Tag
-    GlifoCanal.PERSONA -> Icons.Filled.Person
-}
-
 /**
- * El ícono propio de cada canal: su foto si la tiene; el emoji que le eligió la IA sobre su color; y si no, el glifo de su tipo
- * (llave de operaciones, candado de lo privado, megáfono de avisos, # del resto) sobre un degradado. Cada uno distinto de un vistazo.
+ * El ícono propio de cada canal: su foto si la tiene; el emoji que le eligió la IA sobre su color; y si no, el dibujo de
+ * color de su tipo (herramientas, palomita de lo privado, calendario de avisos, globo del resto) sobre un tinte suave. Cada uno distinto de un vistazo.
  */
 @Composable
 internal fun ChatBaldosaCanal(ch: ChatChannelDto, lado: Dp, modifier: Modifier = Modifier) {
@@ -211,7 +200,7 @@ internal fun ChatBaldosaCanal(ch: ChatChannelDto, lado: Dp, modifier: Modifier =
         when {
             !ch.fotoUrl.isNullOrBlank() -> AvatarFoto(url = ch.fotoUrl, modifier = Modifier.size(lado))
             !ch.icono.isNullOrBlank() -> Text(ch.icono, fontSize = (lado.value * 0.5f).sp)
-            else -> Icon(glifo.icono(), contentDescription = null, tint = Color(base), modifier = Modifier.size(lado * 0.46f))
+            else -> NxIconoColorDibujo(ChatGlifos.dibujo(glifo), lado * 0.54f)
         }
     }
 }

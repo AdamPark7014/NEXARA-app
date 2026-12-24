@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **23-12 22:10 México / 24-12 04:10 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). El Chat va con el estilo de listas v4 en web, Android e iOS. En main, SIN DESPLEGAR.**
+  - Adam: «CONTINUA». Maqueta aprobada: `09-chat-a.png`. Primera parte 163eb45; esta cierra la web y pone en las tres plataformas los mismos dibujos de color.
+  - Lista en tarjeta redondeada con divisiones, Nexi en su propia tarjeta, botón «Nuevo» de tinta, vista previa de un renglón, hora verde con pendientes y canales «# nombre».
+  - Dibujo por canal (`glifoDeCanal` en web, `ChatGlifoRules` en iOS, `ChatGlifos` en Android): operativos = herramientas, general = globo, avisos = calendario, privado = palomita. El nombre manda sobre «privado», que ahora se dice con un candado junto al nombre.
+  - Plataformas: web hecho (pruebas del chat y tipos en verde); API no aplica; Android e iOS hechos, los compila la CI. Falta: revisar la CI y las capturas de iOS.
 - **23-12 21:55 México / 24-12 03:55 UTC (claude-code, nube, hilo «Llevar la app iOS a 10»). iOS: «Qué hace cada quien» en la pizarra del equipo. En main; sale en la próxima versión de la tienda.**
   - Fila «Qué hace cada quien» bajo «Traslados de hoy» (solo con «Hoy»). Abre `QueHaceCadaQuienView` (`UI/Core/Actividades/`): `GET actividades-panel/en-curso`, filtros Todas, De campo y Administrativas, cifras, una fila por persona con su frase, cuánto lleva y «Pasada». Se relee cada minuto y al tocar abre la actividad.
   - Visible solo para los puestos a los que la API contesta (super_admin, ceo, dir_operaciones, dir_admin, rh), igual que `veQueHaceCadaQuien` de la web. No sale en demo.

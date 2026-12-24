@@ -8,6 +8,7 @@ import {
   horaMensaje,
   indiceAutor,
   inicialesDe,
+  glifoDeCanal,
   inicialesDeCanal,
   ondaDeAdorno,
   relojDuracion,
@@ -39,6 +40,18 @@ describe("chat-visual · caras", () => {
     expect(inicialesDeCanal("clinica-santa-elena")).toBe("CS");
     expect(inicialesDeCanal("operaciones")).toBe("OP");
     expect(inicialesDeCanal("#anuncios")).toBe("AN");
+  });
+
+  it("el dibujo sale del tipo de canal, igual que en las apps", () => {
+    const clave = (nombre: string, extra: Partial<Channel> = {}) => glifoDeCanal(c(1, nombre, { slug: null, ...extra }))?.clave ?? null;
+    expect(clave("operaciones")).toBe("erp-herramientas");
+    expect(clave("Instalación Sur")).toBe("erp-herramientas");
+    expect(clave("#General")).toBe("chat");
+    expect(clave("Anuncios generales")).toBe("reuniones");
+    expect(clave("dirección", { kind: "PRIVATE" })).toBe("approvals");
+    expect(clave("operaciones", { kind: "PRIVATE" })).toBe("erp-herramientas");
+    expect(clave("Ventas")).toBeNull();
+    expect(clave("Operaciones", { kind: "DIRECT" })).toBeNull();
   });
 
   it("los canales fijos tienen su tinta y el resto cae en una de módulo, siempre la misma", () => {

@@ -231,7 +231,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--ui-surface);
+  background: var(--ui-bg);
   box-shadow: inset -1px 0 0 var(--ui-border);
 }
 .listHead {
@@ -308,14 +308,16 @@
   height: 34px;
   margin: 12px 16px 0;
   padding: 0 12px;
-  border-radius: 8px;
-  background: var(--ui-bg);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
   color: var(--ui-fg-3);
 }
 .listSearch:focus-within {
   box-shadow: var(--ui-ring);
 }
 .listSearch input {
+  box-shadow: none;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -353,7 +355,7 @@
 .filtros {
   display: flex;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 6px;
   padding: 12px 16px 8px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -364,7 +366,7 @@
 .filtro {
   flex: none;
   height: 28px;
-  padding: 0 12px;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -427,6 +429,21 @@
   font-weight: 600;
 }
 
+/* Lista agrupada: una tarjeta redondeada con divisiones finas entre filas (estilo de listas v4, como las apps). */
+.tarjetaLista {
+  margin: 0 16px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-border), 0 1px 3px rgba(16, 24, 40, 0.05);
+}
+/* La tarjeta recorta lo que se sale: el foco va por dentro para que se vea completo. */
+.tarjetaLista .filaMain:focus-visible {
+  outline-offset: -3px;
+}
+.tarjetaLista > .fila + .fila {
+  border-top: 1px solid var(--ui-border);
+}
 .fila {
   position: relative;
 }
@@ -506,16 +523,13 @@
   line-height: 1.35;
   color: var(--ui-fg-3);
 }
-/* La vista previa baja a dos renglones antes que cortarse con «…» en uno (capataz 19-12: texto-truncado). */
+/* Un renglón con «…», como la maqueta de Chat que aprobó Adam (21-12-2026); el texto completo va en `title`. */
 .filaPrev > span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .filaPrev svg {
   flex: none;
@@ -526,6 +540,10 @@
 }
 .filaSinLeer .filaPrev {
   font-weight: 500;
+}
+.filaSinLeer .filaHora {
+  color: var(--ui-brand-text);
+  font-weight: 600;
 }
 .filaMudo {
   opacity: 0.78;
@@ -722,9 +740,9 @@
   width: 40px;
   height: 40px;
   flex: none;
-  border-radius: 8px;
-  background: var(--t, var(--ui-neutral));
-  color: #fff;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t, var(--ui-neutral)) 14%, transparent);
+  color: var(--t, var(--ui-neutral));
   display: grid;
   place-items: center;
   font-size: var(--ui-text-sm);
@@ -2093,9 +2111,9 @@ button.cvTema:hover {
 .panelMono {
   width: 56px;
   height: 56px;
-  border-radius: 14px;
-  background: var(--t, var(--ui-neutral));
-  color: #fff;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t, var(--ui-neutral)) 14%, transparent);
+  color: var(--t, var(--ui-neutral));
   display: grid;
   place-items: center;
   font-family: var(--ui-font-display);

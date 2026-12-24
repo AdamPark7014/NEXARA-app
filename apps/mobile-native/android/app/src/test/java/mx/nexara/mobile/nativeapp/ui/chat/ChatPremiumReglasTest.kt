@@ -5,6 +5,7 @@ import mx.nexara.mobile.nativeapp.data.api.ChatAuthorDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
 import mx.nexara.mobile.nativeapp.data.api.ChatSearchHitDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -140,9 +141,16 @@ class ChatPremiumReglasTest {
     }
 
     @Test
-    fun unCanalPrivadoDeOperacionesEsCandadoPrimero() {
-        assertEquals("lo privado se dice con el candado aunque el nombre sea operativo", GlifoCanal.CANDADO, ChatGlifos.glifo(canal(nombre = "obra-norte", kind = "PRIVATE")))
+    fun unCanalPrivadoLlevaElDibujoDeSuNombre() {
+        assertEquals("lo privado lo dice el candado junto al nombre; el dibujo sigue siendo el operativo", GlifoCanal.HERRAMIENTA, ChatGlifos.glifo(canal(nombre = "obra-norte", kind = "PRIVATE")))
         assertEquals("pero un canal de avisos privado sigue siendo de avisos", GlifoCanal.ANUNCIOS, ChatGlifos.glifo(canal(nombre = "anuncios", kind = "PRIVATE")))
+    }
+
+    @Test
+    fun cadaTipoDeCanalTieneSuDibujoDeColor() {
+        GlifoCanal.entries.forEach { assertTrue("falta el dibujo de $it", NxIconoColor.tiene(ChatGlifos.dibujo(it))) }
+        assertEquals("herramientas", ChatGlifos.dibujo(GlifoCanal.HERRAMIENTA))
+        assertEquals("reuniones", ChatGlifos.dibujo(GlifoCanal.ANUNCIOS))
     }
 
     @Test

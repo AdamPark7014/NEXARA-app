@@ -85,13 +85,14 @@ enum ChatGlifoRules {
     static func tipo(kind: String, slug: String, nombre: String) -> Tipo {
         let k = kind.uppercased()
         if k == "DIRECT" { return .iniciales }
-        if k == "PRIVATE" { return .candado }
         let s = slug.trimmingCharacters(in: .whitespaces).lowercased()
         let n = limpiar(nombre)
         if s == "anuncios" || n.contains("anuncio") || n.contains("aviso") { return .megafono }
         if s == "general" || n == "general" { return .general }
         let claves = ["operaci", "obra", "instal", "mantenim", "servicio", "soporte", "campo", "tecnic", "taller"]
         if claves.contains(where: { n.contains($0) }) { return .herramienta }
+        // Lo privado lo dice el candado junto al nombre; aquí solo decide si el nombre no dijo nada.
+        if k == "PRIVATE" { return .candado }
         return .iniciales
     }
 
@@ -104,24 +105,24 @@ enum ChatGlifoRules {
             .lowercased()
     }
 
-    /// Símbolo SF del glifo; `nil` = iniciales.
-    static func simbolo(_ tipo: Tipo) -> String? {
+    /// Dibujo de color del canal (`NxIconoColor`), los de la maqueta de Chat; `nil` = iniciales.
+    static func dibujo(_ tipo: Tipo) -> String? {
         switch tipo {
-        case .herramienta: return "wrench.and.screwdriver.fill"
-        case .general: return "number"
-        case .candado: return "lock.fill"
-        case .megafono: return "megaphone.fill"
+        case .herramienta: return "herramientas"
+        case .general: return "chat"
+        case .candado: return "aprobaciones"
+        case .megafono: return "reuniones"
         case .iniciales: return nil
         }
     }
 
-    /// Degradado del cuadro (`0xRRGGBB` de arriba y de abajo), los de la maqueta.
-    static func degradado(_ tipo: Tipo) -> (arriba: UInt32, abajo: UInt32)? {
+    /// Color (`0xRRGGBB`) del tinte suave de su círculo; los mismos de la web (`glifoDeCanal`).
+    static func tinte(_ tipo: Tipo) -> UInt32? {
         switch tipo {
-        case .herramienta: return (0x4F86B3, 0x2E5E86)
-        case .general: return (0x9A6AA3, 0x6E4577)
-        case .candado: return (0x4FA06A, 0x2F7348)
-        case .megafono: return (0xB98152, 0x8A5A33)
+        case .herramienta: return 0xF08A3C
+        case .general: return 0x3B7DDD
+        case .candado: return 0x2BB3A0
+        case .megafono: return 0x7B5CC4
         case .iniciales: return nil
         }
     }

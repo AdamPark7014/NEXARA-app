@@ -3551,6 +3551,7 @@ internal fun FilaCanal(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
+                            channelIcon(ch.kind)?.let { Icon(it, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp)) }
                             if (esFavorito) Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
                         }
                         hora?.let {

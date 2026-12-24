@@ -103,7 +103,10 @@ function Grupo({
           ) : null}
         </button>
       </div>
-      <div id={`${baseId}-l`}>{visibles.map(renderFila)}</div>
+      {/* Tarjeta agrupada con divisiones (estilo de listas v4); plegada y sin nada que enseñar, no queda una tarjeta vacía. */}
+      <div id={`${baseId}-l`} className={visibles.length > 0 ? styles.tarjetaLista : undefined}>
+        {visibles.map(renderFila)}
+      </div>
     </div>
   );
 }
@@ -385,7 +388,7 @@ export default function ChatSidebar({
           </div>
         ) : null}
         {asistenteALaVista && asistente ? (
-          <div className={[styles.fila, a.filaAsistente, asistente.abierto ? styles.filaOn : ""].filter(Boolean).join(" ")}>
+          <div className={[styles.fila, styles.tarjetaLista, a.filaAsistente, asistente.abierto ? styles.filaOn : ""].filter(Boolean).join(" ")}>
             <button
               type="button"
               className={styles.filaMain}
@@ -401,9 +404,10 @@ export default function ChatSidebar({
                   <span className={a.ia}>IA</span>
                 </span>
                 <span className={styles.filaPrev}>
-                  <span>Pregúntale lo que necesites · solo tú lo ves</span>
+                  <span>Pregúntale lo que sea</span>
                 </span>
               </span>
+              <ChatIcon name="right" size={18} />
             </button>
           </div>
         ) : null}

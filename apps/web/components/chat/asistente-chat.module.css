@@ -19,14 +19,19 @@
 
 /* ── Fila fijada en la lista de conversaciones ── */
 .filaAsistente {
-  margin-bottom: 4px;
-  box-shadow: inset 0 -1px 0 var(--ui-border);
+  /* La tarjeta la pone `.tarjetaLista`; aquí solo su aire arriba y abajo. */
+  margin-top: 4px;
+  margin-bottom: 8px;
 }
 
 .filaAsistente > button {
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   padding-top: 12px;
   padding-bottom: 12px;
+}
+
+.filaAsistente > button > svg {
+  color: var(--ui-fg-3);
 }
 
 /* ── Sus respuestas publicadas en un canal ── */

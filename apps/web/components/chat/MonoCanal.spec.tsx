@@ -20,4 +20,10 @@ describe("MonoCanal: foto, ícono o iniciales (Adam, 18-12-2026)", () => {
     expect(container.textContent).not.toBe("");
     expect(container.querySelector("img")).toBeNull();
   });
+
+  it("sin foto ni ícono, un canal conocido lleva el dibujo de color de su tipo (maqueta v4)", () => {
+    const { container } = render(<MonoCanal canal={{ id: 1, slug: "operaciones", name: "operaciones", kind: "PUBLIC" }} />);
+    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.textContent).toBe("");
+  });
 });

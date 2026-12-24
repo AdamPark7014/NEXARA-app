@@ -100,21 +100,31 @@ internal object ChatGlifos {
         val s = normalizar(slug)
         return when {
             AVISOS.matches(s) || AVISOS.matches(n) -> GlifoCanal.ANUNCIOS
-            kind.equals("PRIVATE", ignoreCase = true) -> GlifoCanal.CANDADO
             OPERATIVOS.containsMatchIn(n) || OPERATIVOS.containsMatchIn(s) -> GlifoCanal.HERRAMIENTA
+            // Lo privado lo dice el candado junto al nombre; aquí solo decide si el nombre no dijo nada.
+            kind.equals("PRIVATE", ignoreCase = true) -> GlifoCanal.CANDADO
             else -> GlifoCanal.NUMERAL
         }
     }
 
     fun glifo(ch: ChatChannelDto): GlifoCanal = glifo(ch.kind, ch.name, ch.slug)
 
-    /** El color del mosaico (ARGB) cuando no hay un color de la IA. Las mismas tintas de la maqueta: azul, verde, morado y ámbar. */
+    /** El color del mosaico (ARGB) cuando no hay un color de la IA. Las mismas tintas de la maqueta de Chat y de la web. */
     fun colorBase(g: GlifoCanal): Long = when (g) {
-        GlifoCanal.HERRAMIENTA -> 0xFF3F72A8
-        GlifoCanal.CANDADO -> 0xFF2F8A5B
-        GlifoCanal.NUMERAL -> 0xFF7B52A6
-        GlifoCanal.ANUNCIOS -> 0xFFB8732E
+        GlifoCanal.HERRAMIENTA -> 0xFFF08A3C
+        GlifoCanal.CANDADO -> 0xFF2BB3A0
+        GlifoCanal.NUMERAL -> 0xFF3B7DDD
+        GlifoCanal.ANUNCIOS -> 0xFF7B5CC4
         GlifoCanal.PERSONA -> 0xFF168570
+    }
+
+    /** El dibujo de color de su tipo (`NxIconoColor`), los de la maqueta de Chat. */
+    fun dibujo(g: GlifoCanal): String = when (g) {
+        GlifoCanal.HERRAMIENTA -> "herramientas"
+        GlifoCanal.CANDADO -> "aprobaciones"
+        GlifoCanal.NUMERAL -> "chat"
+        GlifoCanal.ANUNCIOS -> "reuniones"
+        GlifoCanal.PERSONA -> "usuarios"
     }
 
     /** Un paso más hondo del mismo color (abajo del degradado del mosaico). [fraccion] 0–1. */

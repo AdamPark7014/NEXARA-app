@@ -265,3 +265,31 @@ export function claveDia(iso: string): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
 }
+
+/** Dibujo de color de un canal sin foto ni ícono propio y el color de su tinte (los de la maqueta de Chat, 21-12-2026). */
+export type GlifoCanal = { clave: "erp-herramientas" | "chat" | "approvals" | "reuniones"; tinte: string };
+
+const CLAVES_OPERATIVAS = ["operaci", "obra", "instal", "mantenim", "servicio", "soporte", "campo", "tecnic", "taller"];
+
+/**
+ * El dibujo de cada canal por su tipo; `null` = se queda con sus iniciales. Es la misma regla de las apps
+ * (`ChatGlifoRules` en iOS): avisos, general, operativos y privados.
+ */
+export function glifoDeCanal(c: Pick<Channel, "slug" | "name"> & Partial<Pick<Channel, "kind">>): GlifoCanal | null {
+  if (c.kind === "DIRECT") return null;
+  const nombre = c.name
+    .replace(/#/g, "")
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{Mn}+/gu, "")
+    .toLowerCase();
+  const slug = (c.slug ?? "").trim().toLowerCase();
+  if (slug === "anuncios" || nombre.includes("anuncio") || nombre.includes("aviso")) {
+    return { clave: "reuniones", tinte: "#7b5cc4" };
+  }
+  if (slug === "general" || nombre === "general") return { clave: "chat", tinte: "#3b7ddd" };
+  if (CLAVES_OPERATIVAS.some((k) => nombre.includes(k))) return { clave: "erp-herramientas", tinte: "#f08a3c" };
+  // Lo privado ya lo dice el candado junto al nombre; aquí solo decide el dibujo si el nombre no dijo nada.
+  if (c.kind === "PRIVATE") return { clave: "approvals", tinte: "#2bb3a0" };
+  return null;
+}

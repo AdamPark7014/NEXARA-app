@@ -140,6 +140,7 @@ final class ChatPremiumTests: XCTestCase {
 
     func testElGlifoPorTipoDeCanal() {
         XCTAssertEqual(ChatGlifoRules.tipo(kind: "PRIVATE", slug: "", nombre: "dirección"), .candado)
+        XCTAssertEqual(ChatGlifoRules.tipo(kind: "PRIVATE", slug: "", nombre: "operaciones"), .herramienta)
         XCTAssertEqual(ChatGlifoRules.tipo(kind: "PUBLIC", slug: "anuncios", nombre: "x"), .megafono)
         XCTAssertEqual(ChatGlifoRules.tipo(kind: "PUBLIC", slug: "", nombre: "Anuncios generales"), .megafono)
         XCTAssertEqual(ChatGlifoRules.tipo(kind: "PUBLIC", slug: "general", nombre: "general"), .general)
@@ -150,15 +151,15 @@ final class ChatPremiumTests: XCTestCase {
         XCTAssertEqual(ChatGlifoRules.tipo(kind: "DIRECT", slug: "", nombre: "Operaciones"), .iniciales)
     }
 
-    func testLosGlifosTienenSimboloYDegradadoSalvoLasIniciales() {
+    func testLosGlifosTienenDibujoYTinteSalvoLasIniciales() {
         for tipo in [ChatGlifoRules.Tipo.herramienta, .general, .candado, .megafono] {
-            XCTAssertNotNil(ChatGlifoRules.simbolo(tipo))
-            XCTAssertNotNil(ChatGlifoRules.degradado(tipo))
+            XCTAssertTrue(NxIconoColor.tiene(ChatGlifoRules.dibujo(tipo)), "El dibujo debe existir en NxIconoColor")
+            XCTAssertNotNil(ChatGlifoRules.tinte(tipo))
         }
-        XCTAssertNil(ChatGlifoRules.simbolo(.iniciales))
-        XCTAssertNil(ChatGlifoRules.degradado(.iniciales))
-        XCTAssertEqual(ChatGlifoRules.simbolo(.megafono), "megaphone.fill")
-        XCTAssertEqual(ChatGlifoRules.simbolo(.candado), "lock.fill")
+        XCTAssertNil(ChatGlifoRules.dibujo(.iniciales))
+        XCTAssertNil(ChatGlifoRules.tinte(.iniciales))
+        XCTAssertEqual(ChatGlifoRules.dibujo(.megafono), "reuniones")
+        XCTAssertEqual(ChatGlifoRules.dibujo(.candado), "aprobaciones")
     }
 
     func testElCuadroDelCanalSigueElOrdenFotoIconoGlifoIniciales() {

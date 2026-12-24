@@ -114,6 +114,12 @@ struct ChatV2FilaCanal: View {
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                    if let candado = ChatChannelKind.systemImage(canal.kind) {
+                        Image(systemName: candado)
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    }
                     if esFavorito {
                         Image(systemName: "pin.fill")
                             .font(.system(size: 12, weight: .regular))

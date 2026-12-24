@@ -1,11 +1,12 @@
 "use client";
 
+import IconoColor from "@/components/ui/IconoColor";
 import Skeleton from "@/components/ui/Skeleton";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import styles from "./chat-v2.module.css";
 import { attachmentHref } from "./chat-utils";
 import { ChatIcon } from "./ChatIcons";
-import { inicialesDe, inicialesDeCanal, tintaDeCanal, tinteDeAvatar } from "./chat-visual";
+import { glifoDeCanal, inicialesDe, inicialesDeCanal, tintaDeCanal, tinteDeAvatar } from "./chat-visual";
 import type { Channel, ChannelKind, MessageReceipt, ReactionUser, ReceiptState } from "./types";
 
 type AvatarSize = 24 | 28 | 32 | 36 | 40 | 44;
@@ -54,23 +55,31 @@ export function Avatar({
   );
 }
 
-/** Mosaico de iniciales de un canal, en su tinta (`data-m` pone `--t`). */
+/** La cara de un canal: foto, ícono de la IA, dibujo de color de su tipo o iniciales en su tinta (`data-m` pone `--t`). */
 export function MonoCanal({
   canal,
   grande = false,
   className,
 }: {
-  canal: Pick<Channel, "id" | "slug" | "name"> & Partial<Pick<Channel, "fotoUrl" | "icono">>;
+  canal: Pick<Channel, "id" | "slug" | "name"> & Partial<Pick<Channel, "kind" | "fotoUrl" | "icono">>;
   grande?: boolean;
   className?: string;
 }) {
   const [fotoRota, setFotoRota] = useState(false);
   const clase = [grande ? styles.panelMono : styles.mono, className].filter(Boolean).join(" ");
-  // Foto del canal primero; luego el ícono de la IA; si no, las iniciales de siempre (Adam, 18-12-2026).
+  // Foto del canal primero; luego el ícono de la IA; si no, el dibujo de su tipo o las iniciales (Adam, 18-12-2026 y maqueta v4).
   if (canal.fotoUrl && !fotoRota) {
     return (
       <span className={`${clase} ${styles.monoFoto}`} data-m={tintaDeCanal(canal)} aria-hidden="true">
         <img src={attachmentHref(canal.fotoUrl)} alt="" onError={() => setFotoRota(true)} />
+      </span>
+    );
+  }
+  const glifo = canal.icono ? null : glifoDeCanal(canal);
+  if (glifo) {
+    return (
+      <span className={clase} style={{ "--t": glifo.tinte } as CSSProperties} aria-hidden="true">
+        <IconoColor clave={glifo.clave} size={grande ? 32 : 22} />
       </span>
     );
   }

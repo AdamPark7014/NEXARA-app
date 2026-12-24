@@ -203,35 +203,19 @@ struct ChatFranjaFijado: View {
 
 // MARK: - Glifo del canal
 
-/// El cuadro de un canal cuando no hay foto ni ícono del API: el glifo de su tipo sobre su degradado (herramienta,
-/// candado, megáfono o #). Lo usa `ChatCuadroCanal`.
+/// El cuadro de un canal cuando no hay foto ni ícono del API: el dibujo de color de su tipo sobre un tinte
+/// suave (herramientas, chat, palomita o calendario). Lo usa `ChatCuadroCanal`.
 struct ChatGlifoCanal: View {
     let tipo: ChatGlifoRules.Tipo
     let lado: CGFloat
 
     var body: some View {
-        if let simbolo = ChatGlifoRules.simbolo(tipo) {
-            // Ícono de color sobre su tinte suave, como los módulos (estilo de listas v4, 21-12-2026).
-            Image(systemName: simbolo)
-                .font(.system(size: lado * 0.4, weight: .semibold))
-                .foregroundStyle(fondo)
+        if let dibujo = ChatGlifoRules.dibujo(tipo), let tinte = ChatGlifoRules.tinte(tipo) {
+            // Dibujo de color sobre su tinte suave, como los módulos (estilo de listas v4, 21-12-2026).
+            NxIconoColorDibujo(clave: dibujo, lado: lado * 0.54)
                 .frame(width: lado, height: lado)
-                .background(tinte)
+                .background(NxColors.rgb(tinte).opacity(0.14))
         }
-    }
-
-    private var tinte: Color {
-        let par = ChatGlifoRules.degradado(tipo) ?? (arriba: 0x64748B, abajo: 0x475569)
-        return NxColors.rgb(par.arriba).opacity(0.14)
-    }
-
-    private var fondo: LinearGradient {
-        let par = ChatGlifoRules.degradado(tipo) ?? (arriba: 0x64748B, abajo: 0x475569)
-        return LinearGradient(
-            colors: [NxColors.rgb(par.arriba), NxColors.rgb(par.abajo)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
     }
 }
 
