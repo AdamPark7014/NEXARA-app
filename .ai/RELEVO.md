@@ -2,7 +2,6 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
-- **24-12-2026 03:35 México (24-12 09:35 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir»: lo que había quedado fuera. En main, SIN desplegar. Sin migración nueva.**
 - **24-12-2026 03:20 México (24-12 09:20 UTC) · claude-code (nube, hilo «Profesionalizar contabilidad de Core») · Facturación completa con Facturama en web, API, Android e iPhone. En main, SIN desplegar. Lleva migración: `20261224081140_facturas_envio_y_cancelacion` (solo agrega columnas vacías y amplía una).**
   Adam: «genera toda la integración y luego vemos el tema de la API», y que las apps queden homologadas. No se timbró nada real.
   - Ciclo completo: crear y editar borrador, timbrar, retomar un timbrado a medias sin duplicar, cobrar, complemento de pago (timbrar, mandar, cancelar), nota de crédito, cancelar con los cuatro motivos, enviar PDF y XML por correo, series y estado en el SAT.
@@ -14,7 +13,7 @@
   - No se soporta y se avisa: factura global, clientes extranjeros, IEPS, pago en otra moneda que la de su factura.
   - Falta: que Facturama acepte la cuenta (responde 401), crear series A y P, primera factura real con el OK de Adam. Guía: `docs/CFDI-GO-LIVE.md`.
   - Web: hecho. API: hecho. Android: hecho. iOS: hecho. Falta: capturas de las dos apps.
-- **24-12-2026 03:42 México (24-12 09:42 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir»: lo que había quedado fuera. En main, SIN desplegar. Sin migración nueva.**
+- **24-12-2026 03:35 México (24-12 09:35 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo») · «Corregir»: lo que había quedado fuera. En main, SIN desplegar. Sin migración nueva.**
   - Comida que nunca se registró: con entrada ese día, la persona la pide con sus dos horas y su jefe la pone directo («Poner comida» en el equipo). Va sin foto, con motivo y bitácora; a destiempo queda aprobada por quien la puso.
   - Horas extra ya decididas: su jefe o dirección las regresa a pendiente con motivo. Nadie las suyas, ni Recursos Humanos sin ser su jefe. Si ya se pagó o la semana está cerrada, no se mueve y lo dice. En la web, lo decidido ya no se cambia de un toque sin motivo: pasa por «Corregir».
   - Permisos y vacaciones: «Contestadas hace poco» en Equipo, para regresar a pendiente una respuesta (mismas reglas de antes: quien decidió en 24 h, RH o dirección). La persona puede pedir «Ya no voy a faltar» y RH quita los días que faltan.
