@@ -217,6 +217,7 @@ fun HorariosPanel(
     val equipo by vm.equipo.collectAsState()
     val dia by vm.dia.collectAsState()
     var cambiando by remember { mutableStateOf<PersonaHorarioDto?>(null) }
+    var deSiempre by remember { mutableStateOf<PersonaHorarioDto?>(null) }
     val verEquipo = gestiona && (enEquipo || !checa)
 
     LaunchedEffect(verEquipo) { if (verEquipo) vm.cargarEquipo() else vm.cargarMio() }
@@ -329,12 +330,18 @@ fun HorariosPanel(
         HojaCambiarHorario(
             persona = persona,
             vm = vm,
+            onDeSiempre = {
+                cambiando = null
+                vm.limpiarError()
+                deSiempre = persona
+            },
             onCerrar = {
                 cambiando = null
                 vm.limpiarError()
             },
         )
     }
+    deSiempre?.let { persona -> HojaHorarioDeSiempre(persona, onGuardado = vm::cargarEquipo) { deSiempre = null } }
 }
 
 /** La tarjeta única de la app, sin relleno: las filas traen el suyo y se separan con una línea. */
@@ -447,7 +454,7 @@ private const val MAS_TARDE = 1
 /** Cambiar el día de una persona: a qué hora entra, que se quede más tarde o que termine antes. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun HojaCambiarHorario(persona: PersonaHorarioDto, vm: HorariosViewModel, onCerrar: () -> Unit) {
+private fun HojaCambiarHorario(persona: PersonaHorarioDto, vm: HorariosViewModel, onDeSiempre: () -> Unit, onCerrar: () -> Unit) {
     val enviando by vm.enviando.collectAsState()
     val error by vm.errorCambio.collectAsState()
     val avisos by vm.avisos.collectAsState()
@@ -558,6 +565,9 @@ private fun HojaCambiarHorario(persona: PersonaHorarioDto, vm: HorariosViewModel
                     enabled = !enviando,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text("Volver a su horario de siempre") }
+            }
+            TextButton(onClick = onDeSiempre, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Cambiar el de todos los días")
             }
             TextButton(onClick = onCerrar, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Cancelar")

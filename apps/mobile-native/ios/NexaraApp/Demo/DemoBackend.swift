@@ -395,6 +395,7 @@ extension DemoStore {
             return reply(r.payload, status: r.status)
         case "kpis":
             if method == "POST" { return empty() }
+            if parts.count >= 3, parts[2] == "horarios" { return reply([DemoJSON]()) }
             let range = ConsoleHelpersFallback.range(query)
             return reply(fxKpis(desde: range.desde, hasta: range.hasta))
         case "activities":

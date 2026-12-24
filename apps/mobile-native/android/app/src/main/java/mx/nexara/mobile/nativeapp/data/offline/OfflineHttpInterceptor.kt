@@ -204,6 +204,8 @@ class OfflineHttpInterceptor(
             "/operativo/clientes",
             // Horas extra: es dinero, y puede haberlo decidido alguien más o estar ya pagado.
             "/me/kpis/horas-extra",
+            // El horario de siempre cambia retardos y nómina: encolado, pisaría lo que otro puso.
+            "/me/kpis/horarios",
             // Pedirle una actividad a un compañero: encolada saldría dos veces, o cancelaría lo que ya aceptó.
             "/me/activity-requests",
             // El plan de mañana y el cierre del día: se mandan ya revisados o se dice que no hay señal.
