@@ -56,7 +56,8 @@ struct ReunionDetalleView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 20) { contenido }
+            // No perezosa: son pocos bloques, de altos muy distintos, y «Escuchar» se callaba al bajar en la pantalla.
+            VStack(alignment: .leading, spacing: 20) { contenido }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 16)
                 .padding(.bottom, 32)

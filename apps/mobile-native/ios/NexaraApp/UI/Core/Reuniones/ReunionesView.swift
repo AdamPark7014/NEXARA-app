@@ -54,6 +54,9 @@ struct ReunionesView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) { contenido }
+                // Cada pestaña es otra lista: sus días se llaman igual («Hoy», «Ayer») y, con la misma identidad, la lista
+                // perezosa dejaba puestos los renglones de la pestaña anterior.
+                .id(vista)
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
