@@ -52,6 +52,18 @@ final class NxShellChrome: ObservableObject {
 
     var barraInferiorOculta: Bool { !ocultanBarraInferior.isEmpty }
 
+    /// Módulos abiertos con su propia flecha de volver. No esconden la barra inferior del iPhone; en el iPad evitan
+    /// que la barra de arriba repita la flecha.
+    @Published private(set) var modulosConFlecha: Set<UUID> = []
+
+    /// La pantalla a la vista ya trae cómo volver.
+    var traeSuFlecha: Bool { barraInferiorOculta || !modulosConFlecha.isEmpty }
+
+    func moduloConFlecha(_ token: UUID, visible: Bool) {
+        guard modulosConFlecha.contains(token) != visible else { return }
+        if visible { modulosConFlecha.insert(token) } else { modulosConFlecha.remove(token) }
+    }
+
     func ocultarBarraInferior(_ token: UUID) {
         guard !ocultanBarraInferior.contains(token) else { return }
         ocultanBarraInferior.insert(token)
@@ -241,6 +253,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
             }
         }
         .modifier(NxOcultaBarraInferiorModifier(activo: sinBarraInferior))
+        .modifier(NxModuloConFlechaModifier(activo: estilo == .core && modulo != nil && !grande))
         .preference(key: NxBrandNavBarInteriorKey.self, value: true)
     }
 
@@ -396,6 +409,19 @@ extension View {
     /// (Android `conBarraInferior = false`). Fuera del shell no hace nada.
     func nxOcultaBarraInferior() -> some View {
         modifier(NxOcultaBarraInferiorModifier(activo: true))
+    }
+}
+
+/// Avisa al shell que este módulo, abierto desde otra pantalla, ya trae su flecha de volver.
+private struct NxModuloConFlechaModifier: ViewModifier {
+    var activo: Bool
+    @Environment(\.nxShellChrome) private var chrome
+    @State private var token = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { if activo { chrome?.moduloConFlecha(token, visible: true) } }
+            .onDisappear { chrome?.moduloConFlecha(token, visible: false) }
     }
 }
 
