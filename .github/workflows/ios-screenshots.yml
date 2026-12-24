@@ -545,6 +545,15 @@ jobs:
 
             # Los PNG que escribe el propio test (plan B si falla el export del xcresult).
             export TEST_RUNNER_NEXARA_SHOT_DIR="$DIRECTO"
+            # simctl acepta la fecha pero el iPad sigue enseñando la del equipo: el demo usa ese dia si es habil.
+            unset TEST_RUNNER_NEXARA_DEMO_DIA
+            if [ "$SLUG" = "ipad-13" ]; then
+              if [ "$(date +%u)" -le 5 ]; then
+                export TEST_RUNNER_NEXARA_DEMO_DIA="$(date +%F)"
+              else
+                echo "::warning::[$SLUG] fin de semana: la fecha de la barra de estado no coincidira con la del demo"
+              fi
+            fi
 
             echo "::group::[$SLUG] xcodebuild test (intento 1: sin firma)"
             ejecutar_tests 1 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM=
