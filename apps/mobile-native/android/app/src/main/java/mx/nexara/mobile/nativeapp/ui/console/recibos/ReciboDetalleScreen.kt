@@ -1,6 +1,20 @@
 package mx.nexara.mobile.nativeapp.ui.console.recibos
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,27 +22,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -37,7 +47,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.AsistenciaNominaDto
 import mx.nexara.mobile.nativeapp.data.api.ReciboCorreoDto
 import mx.nexara.mobile.nativeapp.data.api.ReciboNominaDto
-import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.pagos.DatoDeAsistencia
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagoPeriodoRules
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagoSemanalRules
@@ -94,6 +103,7 @@ fun ReciboDetalleScreen(reciboId: Long) {
     var firmaAbierta by rememberSaveable { mutableStateOf(false) }
     var pdfCompleto by rememberSaveable { mutableStateOf(false) }
     var anulando by rememberSaveable { mutableStateOf(false) }
+    var reenviando by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(reciboId) { vm.arrancar() }
     LaunchedEffect(ui.aviso) {
@@ -136,25 +146,33 @@ fun ReciboDetalleScreen(reciboId: Long) {
                             }
                         }
                         item(key = "resumen") { ResumenDelRecibo(recibo) }
+                        if (recibo.puedeFirmar == true) {
+                            item(key = "firmar") { InvitacionAFirmar(onFirmar = { firmaAbierta = true }) }
+                        }
+                        estadoDeFirma(recibo)
+                        item(key = "desglose") { BloqueDesglose(recibo) }
+                        if (!recibo.pagos.isNullOrEmpty()) item(key = "pagos") { BloquePagos(recibo) }
+                        recibo.asistencia?.let { item(key = "asistencia") { BloqueAsistencia(it) } }
                         item(key = "pdf") {
                             BloquePdf(
                                 pdf = ui.pdf,
-                                onReintentar = { vm.cargarPdf() },
-                                onAbrir = { pdfCompleto = true },
-                                onCompartir = { archivo -> runCatching { sharePdfFile(context, archivo, "Compartir recibo") } },
+                                firmado = recibo.estado == RecibosNominaRules.FIRMADO,
+                                onAbrir = {
+                                    if (ui.pdf is ReciboPdfUi.Fallo) vm.cargarPdf()
+                                    pdfCompleto = true
+                                },
                             )
                         }
-                        if (!recibo.renglones.isNullOrEmpty()) item(key = "desglose") { BloqueDesglose(recibo) }
-                        recibo.asistencia?.let { item(key = "asistencia") { BloqueAsistencia(it) } }
-                        if (!recibo.pagos.isNullOrEmpty()) item(key = "pagos") { BloquePagos(recibo) }
-                        item(key = "correos") { BloqueCorreos(recibo.correos.orEmpty(), onAbrir = vm::abrirCorreo) }
+                        if (!recibo.correos.isNullOrEmpty()) {
+                            item(key = "correos") { BloqueCorreos(recibo.correos.orEmpty(), onAbrir = vm::abrirCorreo) }
+                        }
                         if (recibo.puedeReenviar == true || recibo.puedeAnular == true) {
                             item(key = "direccion") {
                                 AccionesDeDireccion(
                                     recibo = recibo,
                                     enAccion = ui.enAccion,
                                     error = ui.errorAccion,
-                                    onReenviar = vm::reenviar,
+                                    onReenviar = { reenviando = true },
                                     onAnular = {
                                         vm.descartarErrorAccion()
                                         anulando = true
@@ -162,10 +180,6 @@ fun ReciboDetalleScreen(reciboId: Long) {
                                 )
                             }
                         }
-                        item(key = "constancia") { Constancia(recibo) }
-                    }
-                    if (recibo.puedeFirmar == true) {
-                        DockDeFirma(onFirmar = { firmaAbierta = true })
                     }
                 }
             }
@@ -187,11 +201,33 @@ fun ReciboDetalleScreen(reciboId: Long) {
     }
     val pdf = ui.pdf
     if (pdfCompleto && pdf is ReciboPdfUi.Listo) {
-        ReciboPdfPantallaCompleta(pdf.archivo, titulo = recibo?.folio ?: "Recibo de nómina", onCerrar = { pdfCompleto = false })
+        ReciboPdfPantallaCompleta(pdf.archivo, titulo = recibo?.folio ?: "Recibo de nómina", onCerrar = { pdfCompleto = false }, onCompartir = {
+            runCatching { sharePdfFile(context, pdf.archivo, "Compartir recibo") }
+        })
     }
     ui.correo?.let { ReciboCorreoVista(it, onCerrar = vm::cerrarCorreo) }
+    if (reenviando && recibo != null) {
+        AlertDialog(
+            onDismissRequest = { reenviando = false },
+            title = { Text("¿Reenviar el correo del recibo?", color = NxColors.Slate) },
+            text = {
+                Text(
+                    "Le llegará otra vez a ${recibo.nombre?.takeIf { it.isNotBlank() } ?: "la persona"}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Fg2,
+                )
+            },
+            confirmButton = {
+                NxTextButton(text = "Reenviar", onClick = {
+                    reenviando = false
+                    vm.reenviar()
+                })
+            },
+            dismissButton = { NxTextButton(text = "Cancelar", onClick = { reenviando = false }) },
+        )
+    }
     if (anulando && recibo != null) {
-        DialogoAnular(
+        HojaAnular(
             recibo = recibo,
             enviando = ui.enAccion,
             error = ui.errorAccion,
@@ -206,105 +242,132 @@ fun ReciboDetalleScreen(reciboId: Long) {
 
 // ───────────────────────────── Bloques ─────────────────────────────
 
+/** El estado y el folio, el total grande, de qué días es y de quién. */
 @Composable
 private fun ResumenDelRecibo(r: ReciboNominaDto) {
     NxCard {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    r.folio.orEmpty(),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = NxColors.Muted,
-                    modifier = Modifier.weight(1f),
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 NxStatusChip(RecibosNominaRules.etiquetaEstado(r.estado), RecibosNominaRules.tonoEstado(r.estado).aNx())
+                Text(r.folio.orEmpty(), style = MaterialTheme.typography.titleSmall, color = NxColors.Muted)
             }
-            Text("Total", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             NxDineroText(
                 NxFormat.money(r.total, r.moneda),
                 style = MaterialTheme.typography.displaySmall,
                 color = NxColors.Slate,
             )
-            r.totalLetra?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-            }
+            Text(RecibosNominaRules.tituloPeriodo(r), style = MaterialTheme.typography.bodyLarge, color = NxColors.Fg2)
+            val quien = listOfNotNull(r.nombre, r.puesto).filter { it.isNotBlank() }.joinToString(" · ")
+            if (quien.isNotEmpty()) Text(quien, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+        }
+    }
+}
+
+/** «Falta tu firma», en ámbar y arriba, con el botón a la mano. */
+@Composable
+private fun InvitacionAFirmar(onFirmar: () -> Unit) {
+    NxCard(color = NxColors.WarningSoft) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Falta tu firma", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
             Text(
-                RecibosNominaRules.tituloPeriodo(r),
-                style = MaterialTheme.typography.bodyLarge,
-                color = NxColors.Slate,
-            )
-            Text(
-                listOfNotNull(
-                    r.nombre?.takeIf { it.isNotBlank() },
-                    r.puesto?.takeIf { it.isNotBlank() },
-                ).joinToString(" · "),
+                "Revisa el detalle y firma de conformidad con el dedo. Te llega una copia firmada por correo.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Muted,
+                color = NxColors.Fg2,
             )
-            Text(
-                listOfNotNull(
-                    r.emitidoAt?.let { "Emitido ${NxFormat.dateTime(it)}" },
-                    r.emitidoPor?.takeIf { it.isNotBlank() }?.let { "por $it" },
-                ).joinToString(" "),
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
-            )
-            r.firmadoAt?.let {
-                Text("Firmado ${NxFormat.dateTime(it)}", style = MaterialTheme.typography.bodySmall, color = NxColors.SuccessText)
+            NxPrimaryButton(text = "Firmar de conformidad", onClick = onFirmar, icon = Icons.Outlined.Draw)
+        }
+    }
+}
+
+/** Cómo va la firma: la firma con su fecha y su huella, por qué se anuló, o a quién se espera. */
+private fun LazyListScope.estadoDeFirma(r: ReciboNominaDto) {
+    when (r.estado) {
+        RecibosNominaRules.FIRMADO -> item(key = "firma") {
+            NxCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Firmado el ${NxFormat.date(r.firmadoAt)}", style = MaterialTheme.typography.titleSmall, color = NxColors.SuccessText)
+                    r.firmaEmpleadoUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                        val forma = RoundedCornerShape(12.dp)
+                        ProtectedImage(
+                            url = url,
+                            contentDescription = "Firma de ${r.nombre?.takeIf { it.isNotBlank() } ?: "la persona"}",
+                            // Fondo blanco también en oscuro: la firma es tinta oscura sobre transparente.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(96.dp)
+                                .clip(forma)
+                                .background(Color.White)
+                                .border(1.dp, NxColors.Border, forma),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                    r.huella?.takeIf { it.isNotBlank() }?.let {
+                        SelectionContainer {
+                            Text("Huella del documento: $it", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                        }
+                    }
+                }
             }
-            if (r.estado == RecibosNominaRules.ANULADO) {
-                NxAlertBanner(
-                    NxAlert(
-                        id = "recibo-anulado",
-                        title = "Recibo anulado" + (r.anuladoAt?.let { " ${NxFormat.dateTime(it)}" } ?: ""),
-                        subtitle = r.motivoAnulacion?.takeIf { it.isNotBlank() },
-                        tone = NxTone.Danger,
-                    ),
-                    modifier = Modifier.padding(top = 6.dp),
+        }
+        RecibosNominaRules.ANULADO -> item(key = "anulado") {
+            NxCard(color = NxColors.DangerSoft) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Recibo anulado", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
+                    r.anuladoAt?.let { Text(NxFormat.date(it), style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
+                    r.motivoAnulacion?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                    }
+                }
+            }
+        }
+        RecibosNominaRules.PENDIENTE_FIRMA -> if (r.puedeFirmar != true) {
+            item(key = "esperando") {
+                Text(
+                    "Esperando la firma de ${r.nombre?.takeIf { it.isNotBlank() } ?: "la persona"}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Muted,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
         }
     }
 }
 
+/** El recibo en PDF, a un toque: se abre en pantalla completa y desde ahí se comparte. */
 @Composable
-private fun BloquePdf(
-    pdf: ReciboPdfUi,
-    onReintentar: () -> Unit,
-    onAbrir: () -> Unit,
-    onCompartir: (java.io.File) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Recibo en PDF", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
-        when (pdf) {
-            ReciboPdfUi.Cargando -> NxSkeletonList(itemCount = 1, itemHeight = 360.dp)
-            is ReciboPdfUi.Fallo -> NxErrorBlock(pdf.mensaje, onRetry = onReintentar)
-            is ReciboPdfUi.Listo -> {
-                ReciboPdfPrimeraHoja(pdf.archivo, onAbrir = onAbrir)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    NxSecondaryButton(text = "Pantalla completa", onClick = onAbrir, modifier = Modifier.weight(1f))
-                    NxSecondaryButton(text = "Compartir", onClick = { onCompartir(pdf.archivo) }, modifier = Modifier.weight(1f))
-                }
-            }
-        }
+private fun BloquePdf(pdf: ReciboPdfUi, firmado: Boolean, onAbrir: () -> Unit) {
+    NxGrupo {
+        NxFila(
+            principal = "Ver recibo en PDF",
+            secundario = when {
+                pdf is ReciboPdfUi.Fallo -> "${pdf.mensaje} Toca para reintentar."
+                firmado -> "Con la firma de las dos partes"
+                else -> "Compartir o guardar"
+            },
+            onClick = onAbrir,
+            separador = false,
+            negrita = false,
+        )
     }
 }
 
 @Composable
 private fun BloqueDesglose(r: ReciboNominaDto) {
-    NxGrupo(titulo = "Desglose") {
+    NxGrupo(titulo = "Detalle") {
         r.renglones.orEmpty().forEach { renglon ->
             NxFila(
                 principal = renglon.concepto.orEmpty(),
                 secundario = renglon.detalle?.takeIf { it.isNotBlank() },
-                fin = { NxDineroText(NxFormat.money(renglon.importe, r.moneda), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate) },
+                fin = { NxDineroText(NxFormat.money(renglon.importe, r.moneda), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate) },
                 negrita = false,
             )
         }
         NxFila(
             principal = "Total",
+            secundario = r.totalLetra?.takeIf { it.isNotBlank() },
             fin = { NxDineroText(NxFormat.money(r.total, r.moneda), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate) },
             separador = false,
+            maxLineasSecundario = 3,
         )
     }
 }
@@ -320,15 +383,15 @@ private fun BloqueAsistencia(a: AsistenciaNominaDto) {
 @Composable
 private fun BloquePagos(r: ReciboNominaDto) {
     val pagos = r.pagos.orEmpty()
-    NxGrupo(titulo = "Pagos") {
+    NxGrupo(titulo = "Cómo se pagó") {
         pagos.forEachIndexed { i, p ->
             NxFila(
                 principal = PagoSemanalRules.forma(p.forma),
                 secundario = listOfNotNull(
                     p.fecha?.let { NxFormat.date(it) }?.takeIf { it != "—" },
-                    if (p.conComprobante == true) "Con comprobante" else "Sin comprobante adjunto",
+                    if (p.conComprobante == true) "con comprobante" else null,
                 ).joinToString(" · "),
-                fin = { NxDineroText(NxFormat.money(p.monto, r.moneda), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate) },
+                fin = { NxDineroText(NxFormat.money(p.monto, r.moneda), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate) },
                 separador = i < pagos.lastIndex,
                 negrita = false,
             )
@@ -338,18 +401,7 @@ private fun BloquePagos(r: ReciboNominaDto) {
 
 @Composable
 private fun BloqueCorreos(correos: List<ReciboCorreoDto>, onAbrir: (ReciboCorreoDto) -> Unit) {
-    if (correos.isEmpty()) {
-        NxGrupo(titulo = "Correos") {
-            Text(
-                "Todavía no se manda ningún correo de este recibo.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Muted,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-        return
-    }
-    NxGrupo(titulo = "Correos", pie = "Toca un correo para verlo tal como salió.") {
+    NxGrupo(titulo = "Correos", pie = "Toca uno para verlo tal como salió.") {
         correos.forEachIndexed { i, c ->
             val abre = RecibosNominaRules.sePuedeVerCorreo(c)
             NxFila(
@@ -380,51 +432,26 @@ private fun AccionesDeDireccion(
                 onClick = onReenviar,
                 enabled = !enAccion,
                 loading = enAccion,
+                icon = Icons.AutoMirrored.Outlined.Send,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (recibo.puedeAnular == true) {
-            NxTextButton(
+            NxSecondaryButton(
                 text = "Anular recibo",
                 onClick = onAnular,
                 enabled = !enAccion,
+                icon = Icons.Outlined.Cancel,
+                contentColor = NxColors.DangerText,
                 modifier = Modifier.fillMaxWidth(),
             )
-        }
-    }
-}
-
-@Composable
-private fun Constancia(r: ReciboNominaDto) {
-    val huella = r.huella?.takeIf { it.isNotBlank() } ?: return
-    Text(
-        "Huella del recibo (SHA-256): $huella",
-        style = MaterialTheme.typography.bodySmall,
-        color = NxColors.Muted,
-    )
-}
-
-/** «Revisar y firmar», fijo abajo mientras falte tu firma: una mano y un toque. */
-@Composable
-private fun DockDeFirma(onFirmar: () -> Unit) {
-    Surface(color = NxColors.Card, shadowElevation = 8.dp) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                "Falta tu firma. Revisa el recibo y firma de conformidad.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Fg2,
-            )
-            NxPrimaryButton(text = "Revisar y firmar", onClick = onFirmar)
         }
     }
 }
 
 /** Anular pide el motivo (al menos 5 letras): queda en la bitácora y en el recibo. */
 @Composable
-private fun DialogoAnular(
+private fun HojaAnular(
     recibo: ReciboNominaDto,
     enviando: Boolean,
     error: String?,
@@ -433,34 +460,37 @@ private fun DialogoAnular(
 ) {
     var motivo by rememberSaveable { mutableStateOf("") }
     val falta = RecibosNominaRules.faltaMotivo(motivo)
-    AlertDialog(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        title = { Text("¿Anular el recibo ${recibo.folio.orEmpty()}?", color = NxColors.Slate) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "No se borra: queda como anulado, con su motivo. Después se puede emitir otro.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NxColors.Fg2,
-                )
-                NxFormTextField(
-                    value = motivo,
-                    onValueChange = { motivo = it.take(500) },
-                    label = "¿Por qué se anula?",
-                    singleLine = false,
-                    minLines = 2,
-                    imeAction = ImeAction.Done,
-                )
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
-            }
-        },
-        confirmButton = {
-            NxTextButton(
-                text = if (enviando) "Anulando…" else "Anular recibo",
-                onClick = { onAnular(motivo) },
-                enabled = !enviando && falta == null,
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Anular recibo",
+        etiquetaAccion = "Anular",
+        onAccion = { onAnular(motivo) },
+        accionHabilitada = !enviando && falta == null,
+        accionCargando = enviando,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                listOfNotNull(recibo.folio, NxFormat.money(recibo.total, recibo.moneda), recibo.nombre)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Muted,
             )
-        },
-        dismissButton = { NxTextButton(text = "Mejor no", onClick = onCerrar, enabled = !enviando) },
-    )
+            NxFormTextField(
+                value = motivo,
+                onValueChange = { motivo = it.take(500) },
+                label = "¿Por qué se anula?",
+                singleLine = false,
+                minLines = 3,
+                imeAction = ImeAction.Done,
+            )
+            Text(
+                "Queda en el recibo y en el historial. Si ya estaba firmado, la firma deja de valer.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+            )
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        }
+    }
 }
