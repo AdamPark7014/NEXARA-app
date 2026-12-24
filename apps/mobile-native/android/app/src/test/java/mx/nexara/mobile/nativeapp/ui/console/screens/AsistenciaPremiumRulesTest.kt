@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import java.time.DayOfWeek
+import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
 import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
 import mx.nexara.mobile.nativeapp.data.api.GpsUserDto
@@ -9,8 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.LocalDate
 
 /** Asistencia A1 «Obra»: precisión del GPS, jornada, semana, equipo y recorrido. */
 class AsistenciaPremiumRulesTest {
@@ -124,20 +124,18 @@ class AsistenciaPremiumRulesTest {
         assertEquals(2, r.conEntrada)
         assertEquals("2/5", AsistenciaPremiumRules.fraccionEquipo(r))
         assertEquals("la justificada no debe entrada: 2 de 4", 0.5f, AsistenciaPremiumRules.avanceEquipo(r), 0.001f)
-        assertEquals("2 sin entrada", AsistenciaPremiumRules.atencionEquipo(r))
-        assertEquals("2 de 5 con entrada · 1 justificada", AsistenciaPremiumRules.detalleEquipo(r))
-        assertEquals("1 de 3 con entrada", AsistenciaPremiumRules.detalleEquipo(AsistenciaPremiumRules.ResumenEquipo(enJornada = 1, completos = 0, sinEntrada = 2, justificadas = 0, total = 3)))
-        assertEquals("1 de 4 con entrada · 2 justificadas", AsistenciaPremiumRules.detalleEquipo(AsistenciaPremiumRules.ResumenEquipo(enJornada = 0, completos = 1, sinEntrada = 1, justificadas = 2, total = 4)))
     }
 
     @Test
     fun lasPalabrasDelEquipoSeAjustanALaCantidad() {
-        assertEquals("Sin equipo", AsistenciaPremiumRules.atencionEquipo(AsistenciaPremiumRules.resumenEquipo(emptyList(), null)))
+        assertEquals("Nadie", AsistenciaPremiumRules.personasTexto(0))
+        assertEquals("1 persona", AsistenciaPremiumRules.personasTexto(1))
+        assertEquals("3 personas", AsistenciaPremiumRules.personasTexto(3))
+        assertNull(AsistenciaPremiumRules.nombresTexto(listOf(" ")))
+        assertEquals("Ana y Luis", AsistenciaPremiumRules.nombresTexto(listOf("Ana", "Luis")))
+        assertEquals("Ana, Luis y 2 más", AsistenciaPremiumRules.nombresTexto(listOf("Ana", "Luis", "Eva", "Iván")))
         val todos = AsistenciaPremiumRules.resumenEquipo(listOf(persona(2, AttendanceEstado.PRESENTE)), 1L)
-        assertEquals("Todos con entrada", AsistenciaPremiumRules.atencionEquipo(todos))
         assertEquals(1f, AsistenciaPremiumRules.avanceEquipo(todos), 0f)
-        val uno = AsistenciaPremiumRules.resumenEquipo(listOf(persona(2, AttendanceEstado.AUSENTE)), 1L)
-        assertEquals("1 sin entrada", AsistenciaPremiumRules.atencionEquipo(uno))
         assertEquals("nadie debe entrada: el anillo no se llena por nada", 0f, AsistenciaPremiumRules.avanceEquipo(
             AsistenciaPremiumRules.ResumenEquipo(enJornada = 0, completos = 0, sinEntrada = 0, justificadas = 2, total = 2),
         ), 0f)
@@ -158,18 +156,11 @@ class AsistenciaPremiumRulesTest {
                 gps(3, 0.0, 0.0, "Sin GPS"),
                 gps(4, "abc", -98.2, "Mal dato"),
             ),
+            oscuro = false,
         )
         assertEquals(2, pines.size)
         assertTrue(pines.all { it.tipo == NxPinTipo.PERSONA })
         assertEquals(listOf("DR", "B"), pines.map { it.iniciales })
-    }
-
-    @Test
-    fun lasInicialesAguantanNombresRaros() {
-        assertEquals("?", AsistenciaPremiumRules.inicialesDe(null))
-        assertEquals("?", AsistenciaPremiumRules.inicialesDe("   "))
-        assertEquals("ML", AsistenciaPremiumRules.inicialesDe("  mariana   lópez "))
-        assertEquals("V", AsistenciaPremiumRules.inicialesDe("Valeria"))
     }
 
     @Test

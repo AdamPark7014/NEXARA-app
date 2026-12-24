@@ -27,53 +27,9 @@ class AttendanceUxTest {
         mapaSalida = null,
     )
 
-    // ── Regla 7: una fila de ceros no informa ───────────────────────────────
-
     @Test
-    fun sinNadieNoSePintanCifrasNiFiltros() {
-        assertTrue(AttendanceUx.metricas(emptyList()).isEmpty())
+    fun sinNadieNoSePintanFiltros() {
         assertTrue(AttendanceUx.filtros(emptyList()).isEmpty())
-    }
-
-    @Test
-    fun unDiaEnQueFaltaronTodosSiSeEnsena() {
-        // El conteo real es 3: que las demás cifras den cero no lo esconde.
-        val personas = (1L..3L).map { persona(it, AttendanceEstado.AUSENTE) }
-        val metricas = AttendanceUx.metricas(personas)
-        // Tres celdas: la cuarta obligaba a `NxMetricStrip` a partirse en dos
-        // filas y empujaba a la primera persona fuera de la pantalla.
-        assertEquals(3, metricas.size)
-        assertTrue(metricas.none { it.clave == AttendanceUx.METRICA_TOTAL })
-        assertEquals("3", metricas.first { it.clave == AttendanceUx.METRICA_SIN_CHECADA }.valor)
-        assertEquals("0", metricas.first { it.clave == AttendanceUx.METRICA_EN_JORNADA }.valor)
-    }
-
-    // ── Color con significado ───────────────────────────────────────────────
-
-    @Test
-    fun sinFaltasLaTiraVaEnGris() {
-        val personas = listOf(
-            persona(1, AttendanceEstado.PRESENTE),
-            persona(2, AttendanceEstado.COMPLETO),
-        )
-        assertTrue(AttendanceUx.metricas(personas).all { it.color == null })
-    }
-
-    @Test
-    fun conFaltasSoloSeTineLaCeldaDeFaltas() {
-        val personas = listOf(
-            persona(1, AttendanceEstado.PRESENTE),
-            persona(2, AttendanceEstado.AUSENTE),
-        )
-        val metricas = AttendanceUx.metricas(personas)
-        assertEquals(
-            listOf(AttendanceUx.METRICA_SIN_CHECADA),
-            metricas.filter { it.color != null }.map { it.clave },
-        )
-        assertEquals(
-            AttendanceUx.ROJO,
-            metricas.first { it.clave == AttendanceUx.METRICA_SIN_CHECADA }.color,
-        )
     }
 
     // ── La barra de filtros ─────────────────────────────────────────────────
@@ -98,17 +54,6 @@ class AttendanceUxTest {
         assertNull(primero.estado)
         assertEquals("Todos", primero.etiqueta)
         assertEquals(2, primero.conteo)
-    }
-
-    @Test
-    fun laCeldaYLaPastillaSonElMismoFiltro() {
-        AttendanceEstado.entries.forEach { estado ->
-            val clave = AttendanceUx.metricaDeEstado(estado)
-            if (clave != null) assertEquals(estado, AttendanceUx.estadoDeMetrica(clave))
-        }
-        // «Equipo» no filtra nada: es el total.
-        assertNull(AttendanceUx.estadoDeMetrica(AttendanceUx.METRICA_TOTAL))
-        assertNull(AttendanceUx.metricaDeEstado(AttendanceEstado.JUSTIFICADA))
     }
 
     // ── El reloj del día ────────────────────────────────────────────────────
@@ -153,11 +98,10 @@ class AttendanceUxTest {
     }
 
     @Test
-    fun elTituloDiceQueSeEstaViendoConElRecuentoAdentro() {
-        // Un solo encabezado (capataz 03-12): el número va dentro, no entre paréntesis ni suelto.
-        assertEquals("Equipo del día · 8", AttendanceUx.tituloLista(null, 8))
-        assertEquals("Sin entrada · 2", AttendanceUx.tituloLista(AttendanceEstado.AUSENTE, 2))
-        assertEquals("Completaron · 3", AttendanceUx.tituloLista(AttendanceEstado.COMPLETO, 3))
+    fun elTituloDiceQueSeEstaViendo() {
+        assertEquals("Equipo", AttendanceUx.tituloLista(null))
+        assertEquals("Sin entrada", AttendanceUx.tituloLista(AttendanceEstado.AUSENTE))
+        assertEquals("Completaron", AttendanceUx.tituloLista(AttendanceEstado.COMPLETO))
     }
 
     @Test
@@ -166,14 +110,6 @@ class AttendanceUxTest {
         assertEquals("Completaron", AttendanceUx.filtros(personas).first { it.estado == AttendanceEstado.COMPLETO }.etiqueta)
         assertEquals("Completó", AttendanceEstado.COMPLETO.etiqueta)
         assertEquals("En jornada", AttendanceUx.etiquetaFiltro(AttendanceEstado.PRESENTE))
-    }
-
-    @Test
-    fun laPistaDeSinChecadaNoDiceHayQuePreguntar() {
-        val faltan = AttendanceUx.metricas(listOf(persona(1, AttendanceEstado.AUSENTE)))
-        assertEquals("sin entrada registrada", faltan.first { it.clave == AttendanceUx.METRICA_SIN_CHECADA }.pista)
-        val todos = AttendanceUx.metricas(listOf(persona(1, AttendanceEstado.PRESENTE)))
-        assertEquals("todos registrados", todos.first { it.clave == AttendanceUx.METRICA_SIN_CHECADA }.pista)
     }
 
     // ── La fila de cada persona: sin cronómetros de cientos de horas ────────
@@ -297,15 +233,12 @@ class AttendanceUxTest {
     // ── Jornadas abiertas de más de 24 h: no son «En jornada» ───────────────
 
     @Test
-    fun unaJornadaVencidaNoCuentaComoEnJornadaNiEnLaTiraNiEnLaPastilla() {
+    fun unaJornadaVencidaNoCuentaComoEnJornadaEnLaPastilla() {
         val personas = listOf(
             persona(1, AttendanceEstado.PRESENTE, entrada = "2026-12-04T20:12:00Z"),
             persona(2, AttendanceEstado.PRESENTE, entrada = "2026-10-05T16:42:00Z"),
             persona(3, AttendanceEstado.COMPLETO, entrada = "2026-12-04T15:00:00Z", salida = "2026-12-04T20:00:00Z"),
         )
-        val celda = AttendanceUx.metricas(personas, ahora).first { it.clave == AttendanceUx.METRICA_EN_JORNADA }
-        assertEquals("1", celda.valor)
-        assertEquals("registraron entrada\n1 sin salida", celda.pista)
         val pastilla = AttendanceUx.filtros(personas, ahora).first { it.estado == AttendanceEstado.PRESENTE }
         assertEquals(1, pastilla.conteo)
         // La lista cuenta lo mismo que la pastilla.

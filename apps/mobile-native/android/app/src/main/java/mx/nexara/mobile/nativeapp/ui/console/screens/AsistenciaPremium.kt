@@ -5,10 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,9 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,26 +41,33 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
+import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMapaCentroVacio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCentroPuebla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.util.DeviceCoords
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
-import java.time.Instant
 
 /*
  * Asistencia A1 «Obra» (Adam, 20-12-2026): las piezas con las que «Mi jornada», «Equipo» y «Trayecto» se ven como el Inicio nuevo: el mapa con
@@ -248,74 +258,130 @@ internal fun HistorialSemanaCard(dias: List<AsistenciaPremiumRules.DiaSemana>, m
 // ── Equipo ──────────────────────────────────────────────────────────────────
 
 /**
- * El equipo en un vistazo (A1 «Obra»): el anillo de quienes ya checaron entrada, las tres cuentas con su color y, si hay ubicaciones
- * (solo dirección las recibe), el mapa del equipo en campo. «Sin entrada» va primero y en su color: es lo que pide acción.
+ * El equipo en un vistazo (A1 «Obra»), igual que en iOS (`AsistenciaEquipoHero`): el mapa en vivo con la foto de cada quien (`pines` nulo =
+ * quien mira no lo ve), el anillo de quienes ya entraron, quién sigue en jornada y quién falta, con «Escribir · Llamar · Justificar» ahí mismo.
  */
 @Composable
 internal fun EquipoHeroPremium(
     resumen: AsistenciaPremiumRules.ResumenEquipo,
-    pines: List<NxPinMapa>,
+    pines: List<NxPinMapa>?,
+    sinEntrada: List<AttendancePersona>,
+    esHoy: Boolean,
+    yoId: Long?,
+    /** «Justificar falta» de una persona; `null` = no se ofrece. */
+    onJustificar: (AttendancePersona) -> (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val c = NxTheme.colors
     val apilar = LocalDensity.current.fontScale >= 1.3f
     NxTarjetaVidrio(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
-        if (pines.isNotEmpty()) {
-            Box(Modifier.fillMaxWidth().height(168.dp)) {
-                NxMapaModulo(
-                    spec = NxMapaModuloSpec(pines = pines),
-                    modifier = Modifier.matchParentSize().clearAndSetSemantics { },
-                    relleno = PaddingValues(top = 12.dp, bottom = 40.dp),
-                )
-                Box(Modifier.matchParentSize().semantics { contentDescription = InicioMapaRules.etiquetaMapaEquipo(pines.size) })
-                NxChipMapa(
-                    InicioMapaRules.enCampoTexto(pines.size),
-                    Modifier.align(Alignment.BottomStart).padding(10.dp).clearAndSetSemantics { },
-                    icono = Icons.Outlined.GpsFixed,
-                )
+        if (pines != null) {
+            Box(Modifier.fillMaxWidth().height(150.dp)) {
+                CompositionLocalProvider(LocalNxMapaCentroVacio provides NxCentroPuebla) {
+                    NxMapaInicio(pines = pines, modifier = Modifier.matchParentSize().clearAndSetSemantics { })
+                }
+                Box(Modifier.matchParentSize().semantics { contentDescription = "Mapa del equipo: ${InicioMapaRules.enCampoTexto(pines.size)}" })
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(c.surface.copy(alpha = 0.92f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp).clearAndSetSemantics { },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(c.success))
+                    Text("Equipo en vivo", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
+                }
             }
         }
         val anillo: @Composable () -> Unit = {
             NxAnilloBrillo(
                 avanceTiempo = AsistenciaPremiumRules.avanceEquipo(resumen),
                 avanceEvidencia = null,
-                tamano = 88.dp,
-                modifier = Modifier.semantics { contentDescription = "${resumen.conEntrada} de ${resumen.total} con entrada" },
+                tamano = 116.dp,
+                modifier = Modifier.semantics { contentDescription = "${resumen.conEntrada} de ${resumen.total} personas con entrada" },
             ) {
-                Text(
-                    AsistenciaPremiumRules.fraccionEquipo(resumen),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold),
-                    color = c.fg,
-                    maxLines = 1,
+                Column(Modifier.clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        AsistenciaPremiumRules.fraccionEquipo(resumen),
+                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold),
+                        color = c.fg,
+                        maxLines = 1,
+                    )
+                    Text("con entrada", style = MaterialTheme.typography.labelSmall, color = c.fg2, maxLines = 1)
+                }
+            }
+        }
+        val leyendas: @Composable (Modifier) -> Unit = { m ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                LeyendaEquipo(
+                    titulo = if (esHoy) "En jornada" else "Con entrada",
+                    valor = if (esHoy) "${resumen.enJornada} ahora" else AsistenciaPremiumRules.personasTexto(resumen.conEntrada),
+                    pie = if (resumen.completos > 0) "Completaron ${resumen.completos}" else null,
+                )
+                LeyendaEquipo(
+                    titulo = "Sin entrada",
+                    valor = AsistenciaPremiumRules.personasTexto(resumen.sinEntrada),
+                    pie = AsistenciaPremiumRules.nombresTexto(sinEntrada.map { p -> p.nombre.split(" ").take(2).joinToString(" ") }),
                 )
             }
         }
-        // Las cuentas por estado ya están en la tira de abajo (y filtran la lista): aquí solo lo que pide acción y cuántos ya entraron.
-        val cuentas: @Composable (Modifier) -> Unit = { m ->
-            Column(m, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    AsistenciaPremiumRules.atencionEquipo(resumen),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (resumen.sinEntrada > 0) c.warningText else c.successText,
-                )
-                Text(
-                    AsistenciaPremiumRules.detalleEquipo(resumen),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.fg2,
-                )
-            }
-        }
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (apilar) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    anillo()
-                    cuentas(Modifier.fillMaxWidth())
-                }
+                anillo()
+                leyendas(Modifier.fillMaxWidth())
             } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     anillo()
-                    cuentas(Modifier.weight(1f))
+                    leyendas(Modifier.weight(1f))
                 }
+            }
+            if (sinEntrada.isNotEmpty()) {
+                HorizontalDivider(color = c.borderSubtle)
+                Text("Sin entrada", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = c.fg, modifier = Modifier.semantics { heading() })
+                // Hasta tres; el resto se atiende desde el filtro «Sin entrada».
+                sinEntrada.take(3).forEach { persona -> FilaSinEntrada(persona, yoId, onJustificar(persona)) }
+            }
+        }
+    }
+}
+
+/** Un rótulo chico, el dato y una línea de apoyo (iOS `AsistenciaLeyenda`). */
+@Composable
+private fun LeyendaEquipo(titulo: String, valor: String, pie: String?) {
+    val c = NxTheme.colors
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(titulo, style = MaterialTheme.typography.bodySmall, color = c.fg2)
+        Text(valor, style = MaterialTheme.typography.titleSmall, color = c.fg)
+        if (pie != null) Text(pie, style = MaterialTheme.typography.bodySmall, color = c.fg2)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilaSinEntrada(persona: AttendancePersona, yoId: Long?, onJustificar: (() -> Unit)?) {
+    val c = NxTheme.colors
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 36.dp, semilla = persona.userId.toString())
+            Column(Modifier.weight(1f)) {
+                Text(persona.nombre, style = MaterialTheme.typography.titleSmall, color = c.fg)
+                Text(AttendanceUx.notaSinEntrada(persona.trabajandoSinEntrada), style = MaterialTheme.typography.bodySmall, color = c.fg2)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxPersonaAcciones(
+                personaId = persona.userId,
+                yoId = yoId,
+                nombre = persona.nombre,
+                telefono = persona.telefono,
+                borrador = ContactoRules.borradorSinEntrada(persona.nombre),
+            )
+            if (onJustificar != null) {
+                NxSecondaryButton(
+                    text = "Justificar",
+                    compacto = true,
+                    onClick = onJustificar,
+                    modifier = Modifier.semantics { contentDescription = "Justificar falta de ${persona.nombre}" },
+                )
             }
         }
     }
