@@ -101,6 +101,10 @@ interface CoreExtrasApi {
     @POST("proyectos/{id}/{ruta}")
     suspend fun agregarAlProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
 
+    /** Del mismo cliente, sin proyecto y dentro de las fechas planeadas: las que se pueden ligar a este. */
+    @GET("proyectos/{id}/actividades-sin-proyecto")
+    suspend fun actividadesSinProyecto(@Path("id") id: Long): List<ProyectoActividadDto>
+
     @PATCH("proyectos/{id}/{ruta}")
     suspend fun cambiarDelProyecto(@Path("id") id: Long, @Path("ruta", encoded = true) ruta: String, @Body cuerpo: okhttp3.RequestBody): ProyectoDetalleDto
 

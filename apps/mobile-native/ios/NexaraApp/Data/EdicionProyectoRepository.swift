@@ -47,6 +47,11 @@ final class EdicionProyectoRepository {
         return (try? await aplicar(id, ajuste)) ?? despues
     }
 
+    /// Del mismo cliente, sin proyecto y dentro de las fechas planeadas: las que se pueden ligar a este.
+    func actividadesSinProyecto(_ id: Int) async throws -> [ProyectoActividad] {
+        try ApiClient.decodeList(try await api.get("proyectos/\(id)/actividades-sin-proyecto"))
+    }
+
     func ocupacion(_ id: Int, persona: Int) async throws -> OcupacionDePersona {
         let data = try await api.get("proyectos/\(id)/ocupacion/\(persona)")
         return try JSONDecoder().decode(OcupacionDePersona.self, from: data)

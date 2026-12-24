@@ -131,4 +131,25 @@ final class EdicionProyectoTests: XCTestCase {
         let p: ProyectoDetalle = try ApiClient.decodeOne(respuesta.data)
         XCTAssertEqual(p.id, 7001)
     }
+
+    func testLigarMandaCadaActividadUnaVezYDicePorQueNoSePuede() {
+        let c = R.ligar([9, 4])
+        XCTAssertEqual(c.ruta, "ligar-actividades")
+        XCTAssertEqual(c.cuerpo, ["activityIds": .numeros([4, 9])])
+        XCTAssertNil(R.noSePuedeLigar(estado: "ACTIVE", inicio: "2027-01-01", fin: "2027-02-01"))
+        XCTAssertEqual(
+            R.noSePuedeLigar(estado: "COMPLETED", inicio: "2027-01-01", fin: "2027-02-01"),
+            "Reabre el proyecto antes de ligar actividades."
+        )
+        XCTAssertEqual(
+            R.noSePuedeLigar(estado: "PLANNING", inicio: "2027-01-01", fin: nil),
+            "Completa las fechas del proyecto para buscar actividades."
+        )
+    }
+
+    func testLaDemostracionTraeActividadesPorLigar() throws {
+        let r = DemoStore.shared.route(method: "GET", path: "proyectos/7001/actividades-sin-proyecto", query: [:], body: nil)
+        let lista: [ProyectoActividad] = try ApiClient.decodeList(r.data)
+        XCTAssertEqual(lista.count, 2)
+    }
 }

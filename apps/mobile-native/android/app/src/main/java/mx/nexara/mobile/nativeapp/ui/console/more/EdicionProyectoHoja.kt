@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.OcupacionDePersonaDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.VisibleUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
@@ -49,6 +51,7 @@ private sealed interface PasoEdicion {
     data object Lista : PasoEdicion
     data object Ficha : PasoEdicion
     data object Documentos : PasoEdicion
+    data object Ligar : PasoEdicion
     data class Renglon(val antes: EdicionProyectoRules.Forma) : PasoEdicion
 }
 
@@ -121,6 +124,7 @@ fun EdicionProyectoHoja(
         PasoEdicion.Lista -> ListaDelPlan(p, seccion, guardado, ::ir, onCerrar)
         PasoEdicion.Ficha -> HojaFicha(p, personas, guardado, volver)
         PasoEdicion.Documentos -> HojaSubirDocumentos(id, repo, guardado, volver)
+        PasoEdicion.Ligar -> HojaLigarActividades(p, id, repo, guardado, volver)
         is PasoEdicion.Renglon -> HojaRenglon(p, id, repo, actual.antes, personas, guardado, volver)
     }
 }
@@ -164,7 +168,18 @@ private fun ListaDelPlan(p: ProyectoDetalleDto, seccion: Seccion?, g: Guardado, 
         Seccion.entries.filter { seccion == null || it == seccion }.forEach { s ->
             GrupoDelPlan(p, s, g, onIr)
         }
-        if (seccion == null) GrupoDeDocumentos(p, g, onIr)
+        if (seccion == null) {
+            val motivo = EdicionProyectoRules.noSePuedeLigar(p.status, p.startDate, p.endDate)
+            NxGrupo(titulo = "Actividades") {
+                NxFila(
+                    principal = "Ligar actividades que ya existen",
+                    secundario = motivo ?: "Del mismo cliente, sin proyecto y dentro de estas fechas",
+                    onClick = if (motivo == null) ({ onIr(PasoEdicion.Ligar) }) else null,
+                    separador = false,
+                )
+            }
+            GrupoDeDocumentos(p, g, onIr)
+        }
         ErrorDeLaHoja(g.error)
     }
 }
@@ -242,6 +257,68 @@ private fun GrupoDeDocumentos(p: ProyectoDetalleDto, g: Guardado, onIr: (PasoEdi
 private fun unir(vararg partes: String?): String = partes.mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(" · ")
 
 private fun etiqueta(s: Seccion, valor: String?): String? = EdicionProyectoRules.opciones(s).firstOrNull { it.first == valor }?.second
+
+// ── Ligar actividades ──────────────────────────────────────────────────────
+
+/** Las que se crearon sueltas y son de esta obra: se marcan y quedan en el proyecto. Solo se ligan, no cambian de estatus. */
+@Composable
+private fun HojaLigarActividades(p: ProyectoDetalleDto, proyectoId: Long, repo: EdicionProyectoRepository, g: Guardado, onVolver: () -> Unit) {
+    var actividades by remember { mutableStateOf<List<ProyectoActividadDto>?>(null) }
+    var fallo by remember { mutableStateOf<String?>(null) }
+    var intento by remember { mutableStateOf(0) }
+    var elegidas by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    // Con el proyecto de ahora: si alguien más ligó una, al chocar se vuelve a leer la lista.
+    LaunchedEffect(intento, p, g.error) {
+        fallo = null
+        try {
+            val lista = repo.actividadesSinProyecto(proyectoId).filter { it.id != null }
+            actividades = lista
+            elegidas = elegidas intersect lista.mapNotNull { it.id }.toSet()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (actividades == null) fallo = e.toUserMessage("No se pudieron cargar las actividades sin proyecto")
+        }
+    }
+
+    NxSheet(
+        onDismiss = onVolver,
+        titulo = "Ligar actividades",
+        fraccionDeAlto = ALTO,
+        etiquetaAccion = if (elegidas.isEmpty()) "Ligar" else "Ligar ${elegidas.size}",
+        accionHabilitada = elegidas.isNotEmpty() && !g.guardando,
+        accionCargando = g.guardando,
+        onAccion = { g.correr { it.aplicar(proyectoId, EdicionProyectoRules.ligar(elegidas)) } },
+        etiquetaCancelar = "Volver",
+    ) {
+        val lista = actividades
+        when {
+            fallo != null -> {
+                ErrorDeLaHoja(fallo)
+                NxSecondaryButton(text = "Reintentar", onClick = { intento++ }, modifier = Modifier.fillMaxWidth())
+            }
+            lista == null -> Nota("Buscando actividades…")
+            lista.isEmpty() -> Nota("No hay actividades de este cliente sin proyecto dentro de las fechas del proyecto.")
+            else -> {
+                Nota("Solo se ligan: no cambian de estatus ni se avisa a nadie.")
+                NxGrupo {
+                    lista.forEachIndexed { i, a ->
+                        val aid = a.id ?: return@forEachIndexed
+                        NxFila(
+                            principal = a.titulo.orEmpty().ifEmpty { a.anNumber ?: "Actividad $aid" },
+                            secundario = unir(a.anNumber, ProyectosRules.fechaCorta(ProyectoResumenRules.diaDe(a)?.toString())),
+                            fin = { Checkbox(checked = aid in elegidas, onCheckedChange = null) },
+                            onClick = { if (!g.guardando) elegidas = if (aid in elegidas) elegidas - aid else elegidas + aid },
+                            separador = i < lista.lastIndex,
+                        )
+                    }
+                }
+            }
+        }
+        ErrorDeLaHoja(g.error)
+    }
+}
 
 // ── Un renglón ──────────────────────────────────────────────────────────────
 

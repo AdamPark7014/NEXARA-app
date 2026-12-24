@@ -26,6 +26,7 @@ struct EdicionProyectoView: View {
             case .lista: ListaDelPlan(modelo: modelo, seccion: seccion) { dismiss() }
             case .ficha: FichaDelProyectoView(modelo: modelo)
             case .documentos: SubirDocumentosView(modelo: modelo)
+            case .ligar: LigarActividadesDelProyectoView(modelo: modelo)
             case .renglon(let antes): RenglonDelPlanView(modelo: modelo, antes: antes).id(antes)
             }
         }
@@ -37,7 +38,7 @@ struct EdicionProyectoView: View {
 @MainActor
 final class EdicionProyectoModelo: ObservableObject {
     enum Paso {
-        case lista, ficha, documentos
+        case lista, ficha, documentos, ligar
         case renglon(EdicionProyectoReglas.Forma)
     }
 
@@ -143,7 +144,10 @@ private struct ListaDelPlan: View {
                     }
                 }
                 ForEach(Reglas.Seccion.allCases.filter { seccion == nil || $0 == seccion }, id: \.self) { s in grupo(s) }
-                if seccion == nil { documentos }
+                if seccion == nil {
+                    actividades
+                    documentos
+                }
                 ErrorEnHoja(texto: modelo.error)
             }
         }
@@ -198,6 +202,18 @@ private struct ListaDelPlan: View {
         partes.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
+    private var actividades: some View {
+        let motivo = Reglas.noSePuedeLigar(estado: modelo.p.status, inicio: modelo.p.startDate, fin: modelo.p.endDate)
+        return NxFormGroup(header: "Actividades") {
+            NxFila(
+                titulo: "Ligar actividades que ya existen",
+                subtitulo: motivo ?? "Del mismo cliente, sin proyecto y dentro de estas fechas",
+                chevron: motivo == nil,
+                onClick: motivo == nil ? { modelo.ir(.ligar) } : nil
+            )
+        }
+    }
+
     private var documentos: some View {
         NxFormGroup(header: "Documentos") {
             ForEach(modelo.p.documents ?? []) { d in
@@ -217,6 +233,97 @@ private struct ListaDelPlan: View {
                 .frame(maxWidth: .infinity)
         }
         .disabled(modelo.guardando)
+    }
+}
+
+// MARK: - Ligar actividades
+
+/// Las que se crearon sueltas y son de esta obra: se marcan y quedan en el proyecto. Solo se ligan, no cambian de estatus.
+private struct LigarActividadesDelProyectoView: View {
+    typealias Reglas = EdicionProyectoReglas
+
+    @ObservedObject var modelo: EdicionProyectoModelo
+
+    @State private var actividades: [ProyectoActividad]?
+    @State private var fallo: String?
+    @State private var elegidas: Set<Int> = []
+
+    var body: some View {
+        NxSheet(
+            title: "Ligar actividades",
+            cancelLabel: "Volver",
+            actionLabel: elegidas.isEmpty ? "Ligar" : "Ligar \(elegidas.count)",
+            actionEnabled: !elegidas.isEmpty && !modelo.guardando,
+            actionLoading: modelo.guardando,
+            size: .completa,
+            dismissDisabled: modelo.guardando,
+            onCancel: { modelo.ir(.lista) },
+            onAction: { modelo.aplicar(Reglas.ligar(elegidas)) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                contenido
+                ErrorEnHoja(texto: modelo.error)
+            }
+        }
+        // Si alguien más ligó una, al chocar se vuelve a leer la lista.
+        .task(id: modelo.error) { await cargar() }
+    }
+
+    @ViewBuilder
+    private var contenido: some View {
+        if let fallo {
+            NxErrorBlock(message: fallo) { Task { await cargar() } }
+        } else if let actividades {
+            if actividades.isEmpty {
+                nota("No hay actividades de este cliente sin proyecto dentro de las fechas del proyecto.")
+            } else {
+                nota("Solo se ligan: no cambian de estatus ni se avisa a nadie.")
+                NxFormGroup {
+                    ForEach(actividades) { a in
+                        fila(a)
+                        if a.id != actividades.last?.id { NxInsetDivider() }
+                    }
+                }
+            }
+        } else {
+            nota("Buscando actividades…")
+        }
+    }
+
+    private func nota(_ texto: String) -> some View {
+        Text(texto).font(NxType.bodySmall).foregroundStyle(NxColors.muted).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func fila(_ a: ProyectoActividad) -> some View {
+        let marcada = elegidas.contains(a.id)
+        let titulo = a.titulo ?? ""
+        return NxFila(
+            titulo: titulo.isEmpty ? (a.anNumber ?? "Actividad \(a.id)") : titulo,
+            subtitulo: ProyectoDetalleRules.unir(a.anNumber, ProyectosRules.fechaLegible(ProyectoCronologiaDia.diaDe(a))),
+            onClick: {
+                guard !modelo.guardando else { return }
+                if marcada { elegidas.remove(a.id) } else { elegidas.insert(a.id) }
+            },
+            trailing: {
+                Image(systemName: marcada ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(marcada ? NxColors.brand : NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+        )
+        .accessibilityAddTraits(marcada ? .isSelected : [])
+    }
+
+    private func cargar() async {
+        fallo = nil
+        do {
+            let lista = try await EdicionProyectoRepository.shared.actividadesSinProyecto(modelo.id)
+            actividades = lista
+            elegidas = elegidas.intersection(lista.map(\.id))
+        } catch {
+            if Task.isCancelled { return }
+            if actividades == nil { fallo = error.toUserMessage(fallback: "No se pudieron cargar las actividades sin proyecto") }
+        }
     }
 }
 

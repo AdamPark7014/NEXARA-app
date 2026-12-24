@@ -224,6 +224,13 @@ extension DemoStore {
                         : NSNull() as Any,
                 ] as DemoJSON)
             }
+            if isGet, parts.count == 3, parts[2] == "actividades-sin-proyecto" {
+                let cuando = DemoClock.iso(now)
+                return reply([
+                    dj(["id": 5901, "anNumber": "AN-0171", "titulo": "Levantamiento de canalización", "fechaInicio": cuando]),
+                    dj(["id": 5902, "anNumber": "AN-0174", "titulo": "Entrega de material en sitio", "fechaInicio": cuando]),
+                ])
+            }
             if isGet, parts.count == 4, parts[2] == "ocupacion" {
                 return reply(["puedesTraerla": true, "proyectos": [DemoJSON]()] as DemoJSON)
             }

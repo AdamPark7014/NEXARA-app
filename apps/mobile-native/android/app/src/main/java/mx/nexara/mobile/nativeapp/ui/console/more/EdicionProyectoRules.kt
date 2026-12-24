@@ -176,6 +176,16 @@ object EdicionProyectoRules {
 
     val traerAlcance = Cambio(Metodo.AGREGAR, "alcance/importar-cotizacion")
 
+    fun ligar(actividades: Collection<Long>): Cambio =
+        Cambio(Metodo.AGREGAR, "ligar-actividades", mapOf("activityIds" to actividades.distinct().sorted()))
+
+    /** Por qué no se puede ligar actividades aquí; null = sí se puede. Lo mismo que pide la API. */
+    fun noSePuedeLigar(estado: String?, inicio: String?, fin: String?): String? = when {
+        estado == "COMPLETED" || estado == "CANCELLED" -> "Reabre el proyecto antes de ligar actividades."
+        inicio.isNullOrBlank() || fin.isNullOrBlank() -> "Completa las fechas del proyecto para buscar actividades."
+        else -> null
+    }
+
     /** Al responsable no se le saca ni se le cambia el papel: antes se nombra a otro. */
     fun esResponsable(p: ProyectoDetalleDto, f: Forma): Boolean =
         f.seccion == Seccion.EQUIPO && f.id != null && f.id == p.responsable?.id
