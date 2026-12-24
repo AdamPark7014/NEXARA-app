@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **24-12-2026 10:20 México (24-12 16:20 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Recursos Humanos aprueba y rechaza permisos desde Personas.**
+  - Regla (Adam, 24-12): los permisos de salida los administran los perfiles altos y Recursos Humanos. En `/erp/hr` › Permisos, dirección decide cualquiera y RH todos menos el suyo.
+  - API: `GET hr/leaves` manda `puedeDecidir` y `puedeRegresar` en cada permiso, con la misma regla que revisa la decisión (`puedeConAusenciaDe`). La web pinta los botones con eso, no con el rol, y decide por `POST ausencias/:id/decidir`.
+  - Rechazar pide el motivo (antes mandaba siempre «Rechazada desde RRHH»). Un permiso por horas enseña de qué hora a qué hora; antes decía 0 días.
+  - Pruebas: `hr.controller.permisos.spec.ts` y `hr/permisos.spec.tsx`. En el navegador con RH: aprobó, rechazó con motivo y regresó; el suyo sale sin botones. Tipos limpios. No se repitieron las suites completas.
+  - Sin migración.
+  - Plataformas: API hecho; Web hecho; Android e iOS no aplica (ya deciden por `ausencias` y no usan `hr/leaves`).
+
 - **24-12-2026 10:05 México (24-12 16:05 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Huecos de roles, segunda vuelta: enlaces que no llevaban a ningún lado y la actividad comercial.**
   - Cómo se buscó: 13 perfiles entrando a las fichas (proyecto, persona, documento, vehículo, actividad, factura) y juntando todos los enlaces que ve cada uno, contra lo que su rol puede abrir.
   - **Un enlace solo existe si la persona puede abrirlo** (`enlaceSiPuede` en `lib/user-access.ts`): técnicos y soporte tocaban el proyecto de su actividad y la web los regresaba al Inicio sin decir nada. Ahora ven el nombre, sin enlace. Aplica en la ficha y el resumen de la actividad, documentos, cotizaciones, clientes y videovigilancia. Quien haga una pantalla nueva con enlaces a otro módulo debe usarla.
@@ -15,7 +23,7 @@
 - **24-12-2026 09:32 México (24-12 15:32 UTC) · claude-code (nube, hilo «Construir las maquetas aprobadas») · Huecos de roles: lo que cada perfil veía y el servidor le negaba.**
   - Pedido (Adam, 24-12): «espero que la app no tenga huecos de roles… que debería poder hacer esto no puede o no tiene el botón». Cómo se buscó: 15 perfiles abriendo todas las pantallas que alcanzan, con la web compilada, y las 1,889 rutas de la API cruzadas con los permisos de cada rol.
   - **Podían y no los dejaba:** administración llenaba todo «Nuevo proyecto» y al guardar recibía 403, y tampoco editaba el que lleva (`EditaElProyecto`: quien lo lleva lo cambia; sin administrar actividades, la actividad solo se la pone a sí mismo). El supervisor general y administración no creaban proyecto desde la actividad ni con «Asignar con IA», y el supervisor general no asignaba un paso desde la ficha. «Revisar con IA» negaba a todos los jefes. Al mandar un documento o cotización a un servicio, el arquitecto no podía elegirlo. Administración no elegía la cuenta de un cobro (`GET accounting/invoices/cuentas-de-cobro`, sin saldos) ni descartaba su borrador de factura. Coordinación no desligaba un pago. RH no daba de alta equipos ni bajaba el ZIP de evidencias. «Cuando no esté» regresaba al Inicio a todos los que firman. El supervisor general no tenía «Solicitar viático».
-  - **Les salía y no les tocaba:** «Asignar viático» a administración; Aprobar y Rechazar un permiso a RH; «Anteriores» de Servicios a los técnicos; Pre-nómina a la contadora desde Bancos; pre-nómina, auditoría y costo por proyecto a coordinación.
+  - **Les salía y no les tocaba:** «Asignar viático» a administración; «Anteriores» de Servicios a los técnicos; Pre-nómina a la contadora desde Bancos; pre-nómina, auditoría y costo por proyecto a coordinación.
   - Las llaves de acceso y el plan de la empresa los maneja solo dirección (`company/solo-direccion.ts`).
   - Pruebas: `huecos-por-perfil.spec.ts`, `edita-el-proyecto.guard.spec.ts`, `solo-direccion.spec.ts` y las de menú y atajos. API (rbac, proyectos, contabilidad, empresa) 1,436 y web 2,648 en verde; tipos limpios. No se repitió la suite completa. Comprobado en vivo con cada cuenta local; los roles locales pueden no ser idénticos a los de producción.
   - Sin migración.

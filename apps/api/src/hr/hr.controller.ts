@@ -6,6 +6,7 @@ import { CurrentUser } from '../common/current-user.decorator.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { puedeConAusenciaDe } from './ausencias/ausencias-reglas.js';
 
 @Controller('hr')
 @UseGuards(UrlAccessGuard, RbacGuard)
@@ -31,7 +32,7 @@ export class HrController {
 
   @Get('leaves')
   @RBAC({ anyPermissions: [PERMISSIONS.HR_VIEW, PERMISSIONS.PEOPLE_VIEW] })
-  listLeaves(
+  async listLeaves(
     @Query() query: PaginationQueryDto,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
@@ -42,7 +43,14 @@ export class HrController {
     const userPermissions: string[] = user.permissions || [];
     const isHrStaff = userPermissions.includes(PERMISSIONS.HR_VIEW) || userPermissions.includes(PERMISSIONS.HR_MANAGE) || user.isSuperAdmin;
     const effectiveUserId = isHrStaff ? (userId ? +userId : undefined) : user.id;
-    return this.svc.listLeaves(companyId, query, { status, type, userId: effectiveUserId });
+    const lista = await this.svc.listLeaves(companyId, query, { status, type, userId: effectiveUserId });
+    // Quién decide cada permiso lo dice la regla de ausencias (dirección con todos, RH con todos menos el suyo): la
+    // pantalla pinta los botones con esto y no con el rol.
+    const conAcceso = <T extends { userId: number; status: string }>(l: T) => {
+      const puede = puedeConAusenciaDe(user, l.userId);
+      return { ...l, puedeDecidir: puede && l.status === 'PENDING', puedeRegresar: puede && (l.status === 'APPROVED' || l.status === 'REJECTED') };
+    };
+    return Array.isArray(lista) ? lista.map(conAcceso) : { ...lista, data: lista.data.map(conAcceso) };
   }
 
   @Get('leaves/balance/:userId')
