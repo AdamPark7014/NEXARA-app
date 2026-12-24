@@ -483,6 +483,26 @@ final class ParityScreenshotsUITests: XCTestCase {
 
     // MARK: - App por rol (capturas 60 a 75)
 
+    /// Facturación: la lista, una factura a parcialidades con su pago y el alta.
+    func testFacturacion() throws {
+        guard abrirModulo("invoicing", "Facturación", rol: nil) else { return }
+        numero = 179
+        capturar("facturas")
+        if tocarSiExiste(textoTocable("Nueva factura"), timeout: 4) {
+            capturar("nueva-factura")
+            _ = tocarSiExiste(textoTocable("Cancelar"), timeout: 4)
+        } else {
+            omitir("nueva-factura: no está el «+»")
+        }
+        guard tocarSiExiste(textoTocable("Plaza del Valle"), timeout: 6) else {
+            adjuntarJerarquia("dbg-sin-factura")
+            XCTFail("No se abre la factura de Plaza del Valle")
+            return
+        }
+        capturar("factura")
+        deslizarYCapturar("factura-abajo")
+    }
+
     /// Herramientas de dirección: préstamos de toda la empresa e inventario, sin escáner ni kit.
     func testHerramientasDireccion() throws {
         guard abrirModulo("erp-herramientas", "Herramientas", rol: nil) else { return }
