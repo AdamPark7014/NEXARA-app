@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.outlined.Forward
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -125,7 +124,8 @@ internal fun ChatPildora(
 ) {
     val c = NxTheme.colors
     val forma = NxShapes.Pill
-    val color = if (seleccionado) Color.White else c.fg2
+    // Un solo chip en toda la app (maqueta v4): el elegido en tinta, los demás en blanco con filo fino.
+    val color = if (seleccionado) c.surface else c.fg2
     Box(
         modifier
             .heightIn(min = NxMedidas.Tactil)
@@ -136,18 +136,20 @@ internal fun ChatPildora(
     ) {
         Row(
             Modifier
-                .heightIn(min = 36.dp)
-                .then(if (seleccionado) Modifier.clip(forma).background(chatDegradadoMarca(), forma) else Modifier.nxVidrio(forma))
+                .heightIn(min = NxMedidas.AltoChip)
+                .background(if (seleccionado) c.fg else c.card, forma)
+                .border(1.dp, if (seleccionado) Color.Transparent else c.border, forma)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(texto, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+            Text(texto, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
             if (conteo != null && conteo > 0) {
                 Text(
                     conteo.toString(),
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    color = if (seleccionado) Color.White.copy(alpha = 0.85f) else c.muted,
+                    fontWeight = FontWeight.SemiBold,
+                    color = color.copy(alpha = 0.7f),
                     maxLines = 1,
                 )
             }
@@ -156,7 +158,6 @@ internal fun ChatPildora(
     }
 }
 
-/** La insignia «Nuevo» de lo estrenado en esta versión (Archivos, Reenviar, Ubicación). */
 @Composable
 internal fun ChatEtiquetaNuevo(modifier: Modifier = Modifier) {
     Text(
@@ -520,32 +521,6 @@ private fun ChatMapaDibujado(modifier: Modifier = Modifier) {
             drawLine(calle, Offset(size.width * 0.78f, size.height * 0.46f), Offset(size.width * 0.9f, size.height), strokeWidth = ancho * 0.7f, cap = StrokeCap.Round)
         }
         Icon(Icons.Filled.LocationOn, contentDescription = null, tint = Color(0xFFD1453B), modifier = Modifier.size(40.dp).offset(y = (-8).dp))
-    }
-}
-
-// ── Cabecera de la lista ─────────────────────────────────────────────────────
-
-/** «Nexi» a un toque desde la cabecera de la lista: la píldora de vidrio con la chispa de la IA (solo a quien lo tiene encendido). */
-@Composable
-internal fun ChatPildoraAsistente(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = NxTheme.colors
-    val etiqueta = "Abrir el chat con ${ChatAsistente.NOMBRE}"
-    Box(
-        modifier
-            .heightIn(min = NxMedidas.Tactil)
-            .clip(NxShapes.Pill)
-            .clickable(role = Role.Button, onClickLabel = etiqueta, onClick = onClick)
-            .semantics { contentDescription = etiqueta },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier.heightIn(min = 36.dp).nxVidrio(NxShapes.Pill).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
-            Text(ChatAsistente.NOMBRE, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
-        }
     }
 }
 

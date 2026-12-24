@@ -10,11 +10,16 @@ import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 enum class ChatListFilter(val label: String) {
     TODOS("Todos"),
     NO_LEIDOS("No leídos"),
-    FAVORITOS("Favoritos"),
     DIRECTOS("Directos"),
+    CANALES("Canales"),
+    FAVORITOS("Favoritos"),
 
     /** Conversaciones de otros por supervisión y canales de procesos: aparte, para no estorbar (Adam, 12-12-2026). */
     SUPERVISION("Supervisión"),
+    ;
+
+    /** Los chips que llevan número. */
+    val conConteo: Boolean get() = this == TODOS || this == NO_LEIDOS || this == SUPERVISION
 }
 
 internal object ChatListFiltering {
@@ -44,6 +49,7 @@ internal object ChatListFiltering {
                 ChatListFilter.NO_LEIDOS -> channel.unreadCount > 0 || channel.unread
                 ChatListFilter.FAVORITOS -> channel.id in favoriteIds
                 ChatListFilter.DIRECTOS -> channel.kind.equals("DIRECT", ignoreCase = true)
+                ChatListFilter.CANALES -> !channel.kind.equals("DIRECT", ignoreCase = true)
             }
         }
 

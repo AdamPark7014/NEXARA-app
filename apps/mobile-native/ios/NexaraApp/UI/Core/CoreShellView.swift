@@ -429,7 +429,7 @@ struct CoreShellView: View {
                     EvidenciaApertura.pedirCamara(id)
                     present(.activity(id: id, tab: InicioRules.tabEvidencias))
                 })
-                .nxRaizGrande(CoreShellTab.asistencias.barTitle)
+                .nxRaizGrande(CoreShellTab.asistencias.barTitle, conPerfil: false) { EmptyView() }
             }
         case .mas:
             // La lanzadera «Módulos» pone su propia cabecera de pestaña (`NxPantallaGrande`).

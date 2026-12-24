@@ -28,12 +28,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -565,41 +565,13 @@ internal fun FilaAsistente(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 48 dp como la foto de las demás filas; el orbe va un poco menor para que su halo quepa.
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { PresenciaAsistente(talla = 40.dp) }
+        // 52 dp como la foto de las demás filas; el orbe va un poco menor para que su halo quepa.
+        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { PresenciaAsistente(talla = 42.dp) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    ChatAsistente.NOMBRE,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = c.fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    "IA",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = c.brandText,
-                    modifier = Modifier
-                        .background(c.brandSoft, NxShapes.Field)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                )
-                Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = c.muted, modifier = Modifier.size(13.dp))
-                Text(
-                    ChatAsistente.SOLO_TU_LA_VES,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(ChatAsistente.NOMBRE, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
+            Text(ChatAsistente.PREGUNTALE, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
     }
 }
 

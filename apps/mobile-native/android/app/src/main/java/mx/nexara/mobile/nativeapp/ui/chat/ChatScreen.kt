@@ -5,14 +5,12 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.ui.semantics.heading
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxRelleno
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material.icons.outlined.MarkChatRead
 import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.foundation.layout.defaultMinSize
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
@@ -2971,11 +2969,8 @@ fun ChatScreen(
         return
     }
 
-    // Nueva conversación en la cabecera (no flotando sobre la lista), y el asistente a un toque si la persona lo tiene.
+    // Nueva conversación en la cabecera (no flotando sobre la lista). Nexi tiene su fila arriba de la lista.
     NxCabeceraAcciones {
-        if (state.asistenteEstado?.privado == true) {
-            ChatPildoraAsistente(onClick = { vm.abrirAsistente() })
-        }
         ChatBotonNuevo(onClick = { showNewConversation = true })
     }
     val listaState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -3556,7 +3551,7 @@ internal fun FilaCanal(
                             Text(
                                 if (directo) ch.name else "# ${ch.name}",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = FontWeight.SemiBold,
                                 color = c.fg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -3596,7 +3591,7 @@ internal fun FilaCanal(
                         )
                         if (hasUnread) {
                             Box(
-                                Modifier.clip(NxShapes.Pill).background(chatDegradadoMarca(), NxShapes.Pill).defaultMinSize(minWidth = 22.dp).padding(horizontal = 7.dp, vertical = 2.dp),
+                                Modifier.clip(NxShapes.Pill).background(if (ch.muted) c.muted else c.brand, NxShapes.Pill).defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).padding(horizontal = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -3652,39 +3647,14 @@ internal fun ChatSearchField(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = NxTheme.colors
-    Row(
-        modifier
-            .heightIn(min = NxMedidas.Tactil)
-            .background(nxRelleno(), RoundedCornerShape(12.dp))
-            .padding(start = 14.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.fg),
-            cursorBrush = SolidColor(c.brand),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            modifier = Modifier.weight(1f).semantics { contentDescription = placeholder },
-            decorationBox = { campo ->
-                Box(Modifier.heightIn(min = NxMedidas.Tactil), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    campo()
-                }
-            },
-        )
-        if (value.isNotEmpty()) {
-            Box(
-                Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Limpiar búsqueda", onClick = onClear),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Default.Close, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp)) }
-        }
-    }
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField(
+        value = value,
+        onValueChange = { if (it.isEmpty()) onClear() else onValueChange(it) },
+        modifier = modifier,
+        placeholder = placeholder,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+    )
 }
 
 /**
@@ -4818,8 +4788,8 @@ internal fun ChatFilterRow(
                 seleccionado = selected == filter,
                 // Tocar el filtro activo vuelve a «Todos».
                 onClick = { onSelect(if (selected == filter && filter != ChatListFilter.TODOS) ChatListFilter.TODOS else filter) },
-                // «Todos 10»; los demás solo traen número si hay algo que contar.
-                conteo = n,
+                // «Todos 6», «No leídos 4»: solo lleva número el chip donde contar sirve (maqueta 09).
+                conteo = n.takeIf { filter.conConteo },
             )
         }
         ChatPildora(texto = "@ Menciones", seleccionado = mentionsOpen, onClick = onToggleMentions)

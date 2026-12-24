@@ -5,7 +5,7 @@ import SwiftUI
 // Adam calificó la app en 2/10: «los módulos se ven excesivamente equis». La receta de una pantalla de módulo:
 //  1. Título GRANDE nativo con la tinta del módulo (`nxBrandNavBar(…, modulo:)`), igual que las pestañas.
 //  2. Cifras, filtros y búsqueda en un solo encabezado (`NxEncabezadoDeModulo`), el mismo que Android (24-12-2026): cifras
-//     sin ceros, una fila de chips con la lupa al final y el campo solo cuando se abre.
+//     sin ceros, una fila de chips con la lupa al final, o el buscador completo si no hay chips.
 //  3. Las pestañas de un módulo con varias vistas van fijas bajo la barra (`nxEncabezadoFijo`).
 //  4. La primera fila de la lista a la vista en un iPhone chico.
 // Aplicada a Viáticos, Gastos, Proyectos y Herramientas (Ola 1), a Cotizaciones, Vehículos, Nómina y Desempeño (Ola 2) y a
@@ -50,23 +50,36 @@ struct NxCifraCompacta: Identifiable {
     static func vacia(_ valor: String) -> Bool { !valor.contains { $0.isNumber && $0 != "0" } }
 }
 
-/// La franja de cifras sin tarjeta: el número (17, tabular) con su etiqueta (13) debajo, hasta tres a lo ancho y con más se
-/// desliza. Es la misma de Android (`NxCifrasCompactas`). Sin cifras que mostrar no dibuja nada.
+/// La tira de cifras (maqueta v4): una tarjeta de una línea con el número y su etiqueta, separadas por un filo; hasta tres a lo
+/// ancho y con más se desliza. Es la misma de Android (`NxCifrasCompactas`). Sin cifras que mostrar no dibuja nada.
 struct NxCifrasCompactas: View {
     let cifras: [NxCifraCompacta]
-    /// La que manda en lo que se ve abajo: su etiqueta va en el verde de marca con una raya (como en Android).
+    /// La que manda en lo que se ve abajo: lleva el fondo suave (como en Android).
     var seleccion: String?
 
     private var visibles: [NxCifraCompacta] { cifras.filter { !NxCifraCompacta.vacia($0.valor) } }
 
     var body: some View {
         if visibles.count > 3 {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 20) { ForEach(visibles) { celda($0) } }
-            }
+            ScrollView(.horizontal, showsIndicators: false) { fila }
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+                .nxVidrio()
         } else if !visibles.isEmpty {
-            HStack(alignment: .top, spacing: 12) {
-                ForEach(visibles) { celda($0).frame(maxWidth: .infinity, alignment: .leading) }
+            fila
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+                .nxVidrio()
+        }
+    }
+
+    private var fila: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(visibles.enumerated()), id: \.element.id) { i, cifra in
+                celda(cifra)
+                    .frame(maxWidth: visibles.count > 3 ? nil : .infinity, alignment: .leading)
+                    .background(cifra.id == seleccion ? NxColors.brandSoft : Color.clear)
+                    .overlay(alignment: .leading) {
+                        if i > 0 { Rectangle().fill(NxColors.borderSubtle).frame(width: 1) }
+                    }
             }
         }
     }
@@ -81,29 +94,26 @@ struct NxCifrasCompactas: View {
     }
 
     private func textos(_ cifra: NxCifraCompacta) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 1) {
             NxDinero.texto(
                 cifra.valor,
-                fuente: Font.system(.headline, weight: .semibold),
-                centavos: Font.system(.caption, weight: .semibold)
+                fuente: Font.system(.headline, weight: .bold),
+                centavos: Font.system(.caption, weight: .bold)
             )
             .foregroundStyle(cifra.color ?? NxColors.fg)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             Text(cifra.etiqueta)
                 .font(NxV2Type.nota)
-                .fontWeight(cifra.id == seleccion ? .semibold : nil)
-                .foregroundStyle(cifra.id == seleccion ? NxColors.brandText : NxColors.muted)
+                .foregroundStyle(cifra.id == seleccion ? NxColors.fg : NxColors.muted)
                 .lineLimit(1)
-            if seleccion != nil {
-                Rectangle()
-                    .fill(cifra.id == seleccion ? NxColors.brand : Color.clear)
-                    .frame(height: 2)
-                    .padding(.top, 2)
-            }
+                .minimumScaleFactor(0.85)
         }
         .fixedSize(horizontal: visibles.count > 3, vertical: false)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .frame(minWidth: visibles.count > 3 ? 104 : nil, maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(cifra.etiqueta): \(cifra.valor)")
         .accessibilityAddTraits(cifra.id == seleccion ? .isSelected : [])
@@ -174,13 +184,14 @@ struct NxEncabezadoDeModulo: View {
     private var buscando: Bool { consulta.map { abierta || !$0.wrappedValue.isEmpty } ?? false }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: pastillas.isEmpty ? 12 : 6) {
             NxCifrasCompactas(cifras: cifras)
-            if !pastillas.isEmpty || consulta != nil {
+            // Sin chips, el buscador va a la vista completo (maqueta v4): una lupa sola en su renglón no decía nada.
+            if pastillas.isEmpty {
+                if let consulta { NxSearchField(text: consulta, placeholder: placeholder) }
+            } else {
                 HStack(spacing: 0) {
-                    if pastillas.isEmpty {
-                        Spacer(minLength: 0)
-                    } else if consulta == nil {
+                    if consulta == nil {
                         FilaDePastillasDeConsulta(pastillas: pastillas, alBorde: true)
                     } else {
                         FilaDePastillasDeConsulta(pastillas: pastillas)
@@ -192,7 +203,7 @@ struct NxEncabezadoDeModulo: View {
                     }
                 }
             }
-            if buscando, let consulta {
+            if !pastillas.isEmpty, buscando, let consulta {
                 NxSearchField(text: consulta, placeholder: placeholder, tomaFoco: true)
             }
         }

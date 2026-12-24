@@ -692,28 +692,21 @@ struct ChatFilaAsistente: View {
                 PresenciaAsistente(talla: 42)
                     .frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .center, spacing: 6) {
-                        Text(ChatAsistente.nombre)
-                            .font(NxV2Type.cuerpoFuerte)
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        ChatInsigniaIA()
-                        Image(systemName: "pin.fill")
-                            .font(.system(size: 12, weight: .regular))
-                            .foregroundStyle(NxColors.muted)
-                        Spacer(minLength: 0)
-                    }
-                    HStack(spacing: 4) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 11, weight: .regular))
-                        Text(ChatAsistente.soloTuLaVes)
-                            .font(NxV2Type.secundario)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                    .foregroundStyle(NxColors.muted)
+                    Text(ChatAsistente.nombre)
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                    Text(ChatAsistente.preguntale)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 10)

@@ -116,6 +116,8 @@ object ChatAsistente {
         return "$quien · lo ve todo el grupo"
     }
 
+    /** La línea de su fila en la lista de conversaciones. */
+    const val PREGUNTALE = "Pregúntale lo que sea"
     const val SOLO_TU_LA_VES = "Solo tú ves esta conversación"
     const val MODO_PRIVADO = "privado"
     const val MODO_GRUPO = "grupo"

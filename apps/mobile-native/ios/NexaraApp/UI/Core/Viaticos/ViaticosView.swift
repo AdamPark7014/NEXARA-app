@@ -41,6 +41,8 @@ struct ViaticosView: View {
     @State private var pasoElegido: [PestanaViaticos: PasosViaticosRules.Paso?] = [:]
     /// Búsqueda del sistema (Ronda 3, 19-12-2026): bajo el título grande, escondida hasta jalar la lista.
     @State private var consulta = ""
+    /// Ya se pidió «Ver los N».
+    @State private var completa = false
 
     /// `Int` no es `Identifiable`, y `navigationDestination(item:)` lo exige.
     private struct ViaticoDestino: Identifiable, Hashable {
@@ -199,9 +201,7 @@ struct ViaticosView: View {
 
                     if enLista {
                         if !tickets.isEmpty { ticketsDeMesa(tickets) }
-                        ForEach(lista) { viatico in
-                            tarjeta(viatico)
-                        }
+                        if !lista.isEmpty { seccion(lista) }
                     }
 
                     if enLista, !cargando, lista.isEmpty, tickets.isEmpty {
@@ -323,10 +323,31 @@ struct ViaticosView: View {
         )
     }
 
-    /// La tarjeta; a un viático del equipo que espera tu aprobación se le pone «Aprobar» a la vista (capataz 13-12:
+    /// Cuántos viáticos se ven antes de «Ver los N».
+    private static let limite = 15
+
+    private func seccion(_ viaticos: [Viatico]) -> some View {
+        let todos = completa || viaticos.count <= Self.limite
+        let aLaVista = todos ? viaticos : Array(viaticos.prefix(Self.limite))
+        return NxSeccionMaqueta(
+            paso?.titulo ?? "Todos",
+            accion: todos ? nil : "Ver los \(viaticos.count)",
+            onAccion: { completa = true }
+        ) {
+            NxAgrupada(vidrio: true) {
+                ForEach(Array(aLaVista.enumerated()), id: \.element.id) { i, viatico in
+                    if i > 0 { NxAgrupadaDivisor() }
+                    renglon(viatico)
+                }
+            }
+        }
+        .onChange(of: paso) { _, _ in completa = false }
+    }
+
+    /// El renglón; a un viático del equipo que espera tu aprobación se le pone «Aprobar» a la vista (capataz 13-12:
     /// la pulsación larga nadie la descubre) y abre la hoja de decisión, que permite recortar la cifra o rechazar.
     @ViewBuilder
-    private func tarjeta(_ viatico: Viatico) -> some View {
+    private func renglon(_ viatico: Viatico) -> some View {
         let decide = enEquipo && PasosViaticosRules.teTocaEn(viatico, .autorizar, quien)
         let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, mostrarPaso: paso == nil, conAccion: decide) {
             destino = ViaticoDestino(id: viatico.id)
@@ -334,18 +355,9 @@ struct ViaticosView: View {
         if decide {
             base
             .overlay(alignment: .bottomTrailing) {
-                Button("Aprobar") { decision = viatico }
-                    .font(NxType.labelLarge)
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 36)
-                    // Ola 1: el mismo radio que todos los botones (antes una píldora suelta).
-                    .background(NxColors.brand, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
-                    .frame(minHeight: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-                    .buttonStyle(NxPressableStyle())
-                    .padding(.trailing, NxSpacing.m)
-                    .padding(.bottom, 6)
+                NxBotonDeFila(titulo: "Aprobar") { decision = viatico }
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 4)
                     .accessibilityLabel("Aprobar \(viatico.titulo)")
                     .accessibilityIdentifier("viatico-aprobar-\(viatico.id)")
             }
@@ -393,16 +405,14 @@ struct ViaticosView: View {
     }
 }
 
-/// Un viático en la lista (Android `TarjetaViatico`): primero el concepto (15 seminegrita) y la cifra con
-/// centavos, luego quién, qué y cuándo (13 secundario, con el folio de la actividad al final), y abajo su
-/// ÚNICO chip de estado. Toda la tarjeta es un solo objetivo de toque (con su chevron) y se lee de una vez
-/// con VoiceOver.
+/// Un viático en su renglón (maqueta v4, Android `TarjetaViatico`): quién (o la maleta, en lo propio), para qué, y a la derecha
+/// cuánto. Todo el renglón es un solo objetivo de toque y se lee de una vez con VoiceOver. Va dentro de un `NxAgrupada`.
 private struct TarjetaViatico: View {
     let viatico: Viatico
     let mostrarPersona: Bool
     /// «Paso 3 de 5 · Por comprobar»; sobra cuando la lista ya es de un solo paso.
     var mostrarPaso = true
-    /// Lleva el botón «Aprobar» encima, abajo a la derecha: deja ese hueco y quita el chevron.
+    /// Lleva el botón «Aprobar» encima, abajo a la derecha: deja ese hueco, y «Te toca a ti» sobra.
     var conAccion = false
     let onClick: () -> Void
 
@@ -433,68 +443,73 @@ private struct TarjetaViatico: View {
         return partes.joined(separator: ". ")
     }
 
+    private var lineaDeEstado: String {
+        [mostrarPaso ? PasosViaticosRules.enQueVa(viatico) : "", conAccion ? "" : estado.texto]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
     var body: some View {
-        NxPanelShell(onClick: onClick) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: NxSpacing.m) {
+        Button(action: onClick) {
+            HStack(alignment: .center, spacing: 12) {
+                let persona = ViaticoTextos.persona(viatico)
+                if mostrarPersona, !persona.isEmpty {
+                    NxAvatar(nombre: persona, url: nil, size: 36, estilo: .persona)
+                } else {
+                    NxIconoTintado(clave: "viaticos")
+                }
+                VStack(alignment: .leading, spacing: 1) {
                     Text(viatico.titulo)
-                        .font(NxType.titleSmall)
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        // Los centavos más chicos (`NxDinero`).
-                        NxDinero.texto(
-                            Dinero.pesos(viatico.vigenteCentavos),
-                            fuente: .system(size: 15, weight: .bold),
-                            centavos: .system(size: 12, weight: .bold)
-                        )
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        if viatico.fueRecortado {
-                            // El jefe recortó la cifra: se dice, no se esconde.
-                            Text("Solicitado \(Dinero.pesos(viatico.solicitadoCentavos))")
-                                .font(NxType.labelMedium)
-                                .foregroundStyle(NxColors.muted)
-                        }
-                    }
-                }
-                if !meta.isEmpty {
-                    Text(meta)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-                if mostrarPaso {
-                    Text(PasosViaticosRules.enQueVa(viatico))
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.brandText)
-                }
-                if let desglose {
-                    Text(desglose)
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.fg)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(alignment: .center, spacing: NxSpacing.s) {
-                    NxStatusChip(text: estado.texto, tone: estado.tono)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if conAccion {
-                        Color.clear.frame(width: 96, height: NxMetrics.minTap - 8)
-                    } else {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
+                    if !meta.isEmpty {
+                        Text(meta)
+                            .font(.system(size: 13))
                             .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
+                            .lineLimit(2)
+                    }
+                    if !lineaDeEstado.isEmpty {
+                        Text(lineaDeEstado)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(estado.tono.fg)
+                            .lineLimit(2)
+                    }
+                    if let desglose {
+                        Text(desglose)
+                            .font(.system(size: 12))
+                            .foregroundStyle(NxColors.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 0) {
+                    // Los centavos más chicos (`NxDinero`).
+                    NxDinero.texto(
+                        Dinero.pesos(viatico.vigenteCentavos),
+                        fuente: .system(size: 15, weight: .bold),
+                        centavos: .system(size: 12, weight: .bold)
+                    )
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    if viatico.fueRecortado {
+                        // El jefe recortó la cifra: se dice, no se esconde.
+                        Text("de \(Dinero.pesos(viatico.solicitadoCentavos))")
+                            .font(.system(size: 11))
+                            .foregroundStyle(NxColors.muted)
+                    }
+                    if conAccion { Color.clear.frame(width: 80, height: 40) }
+                }
+                .fixedSize(horizontal: true, vertical: false)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: 56)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(NxPressableStyle())
         .accessibilityLabel(descripcion)
         .accessibilityHint("Abre el viático")
     }
 }
-

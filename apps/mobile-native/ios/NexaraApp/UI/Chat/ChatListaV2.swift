@@ -110,7 +110,7 @@ struct ChatV2FilaCanal: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(canal.isDirect ? canal.name : "# \(canal.name)")
-                        .font(hayNoLeidos ? NxV2Type.cuerpoFuerte : NxV2Type.cuerpo)
+                        .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .truncationMode(.tail)

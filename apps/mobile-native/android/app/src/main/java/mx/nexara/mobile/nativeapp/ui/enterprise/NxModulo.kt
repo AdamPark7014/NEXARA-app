@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,8 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -94,10 +94,9 @@ fun nxCifraVacia(valor: String): Boolean {
 fun nxCifrasVisibles(cifras: List<NxMetric>): List<NxMetric> = cifras.filterNot { nxCifraVacia(it.valor) }
 
 /**
- * La franja de cifras en UNA línea y sin tarjeta: el número (16, tabular) con su etiqueta (13) debajo. Hasta tres caben a lo
- * ancho, cada una con el ancho que pide su texto; con más se desliza y el borde derecho se funde para avisarlo. Con [onSelect]
- * cada cifra filtra la lista y la elegida lleva el acento del módulo y una raya debajo. Sin cifras que mostrar no dibuja nada ni
- * deja hueco.
+ * La tira de cifras (maqueta v4): una tarjeta de una línea con el número y su etiqueta, separadas por un filo. Hasta tres caben a
+ * lo ancho, cada una con el ancho que pide su texto; con más se desliza. Con [onSelect] cada cifra filtra la lista y la elegida
+ * lleva el fondo suave. Sin cifras que mostrar no dibuja nada ni deja hueco. Igual que `NxCifrasCompactas` de iPhone.
  */
 @Composable
 fun NxCifrasCompactas(
@@ -110,39 +109,22 @@ fun NxCifrasCompactas(
     if (visibles.isEmpty()) return
     val cabe = visibles.size <= 3
     val scroll = rememberScrollState()
-    val fade = NxColors.Surface
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (cabe) {
-                    Modifier
-                } else {
-                    Modifier
-                        .drawWithContent {
-                            drawContent()
-                            if (scroll.canScrollForward) {
-                                val w = 28.dp.toPx().coerceAtMost(size.width)
-                                drawRect(
-                                    brush = Brush.horizontalGradient(listOf(fade.copy(alpha = 0f), fade), startX = size.width - w, endX = size.width),
-                                    topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f),
-                                    size = androidx.compose.ui.geometry.Size(w, size.height),
-                                )
-                            }
-                        }
-                        .horizontalScroll(scroll)
-                },
-            ),
-        horizontalArrangement = Arrangement.spacedBy(if (cabe) 12.dp else 20.dp),
+            .nxVidrio(NxFormaGrupo)
+            .then(if (cabe) Modifier else Modifier.horizontalScroll(scroll))
+            .height(IntrinsicSize.Min),
     ) {
-        visibles.forEach { m ->
+        visibles.forEachIndexed { i, m ->
+            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.BorderSubtle))
             // Con espacio, cada cifra pide lo que mide su texto (la etiqueta larga no se corta); deslizando, un ancho cómodo.
             val peso = maxOf(m.etiqueta.length, m.valor.length + 2, 8).toFloat()
             NxCifraCompacta(
                 metric = m,
                 activa = seleccion != null && seleccion == m.clave,
                 onSelect = onSelect,
-                modifier = if (cabe) Modifier.weight(peso) else Modifier.widthIn(min = 96.dp),
+                modifier = if (cabe) Modifier.weight(peso) else Modifier.widthIn(min = 104.dp),
             )
         }
     }
@@ -156,6 +138,8 @@ private fun NxCifraCompacta(metric: NxMetric, activa: Boolean, onSelect: ((Strin
     }
     Column(
         modifier = modifier
+            .fillMaxHeight()
+            .background(if (activa) NxColors.BrandSoft else androidx.compose.ui.graphics.Color.Transparent)
             .then(
                 if (onSelect != null) {
                     Modifier.clickable(role = Role.Button, onClickLabel = "Filtrar por ${metric.etiqueta}") { onSelect(metric.clave) }
@@ -163,25 +147,23 @@ private fun NxCifraCompacta(metric: NxMetric, activa: Boolean, onSelect: ((Strin
                     Modifier
                 },
             )
-            .padding(vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 11.dp)
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
         // Los centavos más chicos (Ola 2, punto 7): «$154,512.00» se lee por los pesos.
         NxDineroText(
             metric.valor,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = metric.color?.let { nxTinta(it) } ?: NxColors.Slate,
         )
         Text(
             metric.etiqueta,
             style = MaterialTheme.typography.bodySmall,
-            color = if (activa) NxTheme.acentoTexto else NxColors.Muted,
-            fontWeight = if (activa) FontWeight.SemiBold else null,
+            color = if (activa) NxColors.Slate else NxColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        // La elegida lleva una raya del acento del módulo (sin caja: así todo queda alineado al margen de la pantalla).
-        Box(Modifier.padding(top = 2.dp).fillMaxWidth().height(2.dp).background(if (activa) NxTheme.acento else androidx.compose.ui.graphics.Color.Transparent))
     }
 }
 
@@ -205,7 +187,7 @@ data class NxPastilla(
  * ella al desplazar y la primera fila queda arriba del pliegue.
  *
  * - [consulta] `null` = el módulo no tiene búsqueda (no hay lupa).
- * - [pastillas] vacías = no hay fila de filtros (la lupa se pone sola en su lugar).
+ * - [pastillas] vacías = no hay fila de filtros: el campo de búsqueda va a la vista, completo (maqueta v4), sin lupa suelta.
  */
 @Composable
 fun NxEncabezadoDeModulo(
@@ -220,9 +202,11 @@ fun NxEncabezadoDeModulo(
 ) {
     var abierta by rememberSaveable { mutableStateOf(false) }
     val buscando = consulta != null && (abierta || consulta.isNotEmpty())
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (pastillas.isEmpty()) 12.dp else 6.dp)) {
         NxCifrasCompactas(cifras, seleccion = seleccion, onSelect = onCifra)
-        if (pastillas.isNotEmpty() || consulta != null) {
+        if (pastillas.isEmpty()) {
+            if (consulta != null) NxSearchField(value = consulta, onValueChange = onConsulta, placeholder = placeholderBusqueda)
+        } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     if (pastillas.isNotEmpty()) {
@@ -245,7 +229,7 @@ fun NxEncabezadoDeModulo(
                 }
             }
         }
-        if (buscando) {
+        if (pastillas.isNotEmpty() && buscando) {
             NxCampoBusqueda(consulta = consulta.orEmpty(), onConsulta = onConsulta, placeholder = placeholderBusqueda)
         }
     }

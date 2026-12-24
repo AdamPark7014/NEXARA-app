@@ -7,9 +7,12 @@ import Foundation
 /// piden nada al servidor: acotan los canales ya cargados.
 enum ChatListFilter: String, CaseIterable, Identifiable {
     /// `supervision`: conversaciones de otros por supervisión y canales de procesos, aparte (Adam, 12-12-2026).
-    case todos, noLeidos, favoritos, directos, supervision
+    case todos, noLeidos, directos, canales, favoritos, supervision
 
     var id: String { rawValue }
+
+    /// Los chips que llevan número («Todos 6», «No leídos 4»); en los demás contar no ayuda (maqueta 09).
+    var conConteo: Bool { self == .todos || self == .noLeidos || self == .supervision }
 
     var label: String {
         switch self {
@@ -17,6 +20,7 @@ enum ChatListFilter: String, CaseIterable, Identifiable {
         case .noLeidos: return "No leídos"
         case .favoritos: return "Favoritos"
         case .directos: return "Directos"
+        case .canales: return "Canales"
         case .supervision: return "Supervisión"
         }
     }
@@ -46,6 +50,7 @@ enum ChatListFiltering {
         case .noLeidos: return channel.unreadCount > 0 || channel.unread
         case .favoritos: return favorites.contains(channel.id)
         case .directos: return channel.isDirect
+        case .canales: return !channel.isDirect
         }
     }
 

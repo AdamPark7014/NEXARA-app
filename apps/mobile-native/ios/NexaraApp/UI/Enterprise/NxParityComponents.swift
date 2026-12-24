@@ -797,7 +797,7 @@ struct NxFilterPill: View {
                     Text(NxFormat.integer(count))
                         .font(Font.system(.footnote, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(tinta)
+                        .foregroundStyle(tinta.opacity(0.7))
                         .lineLimit(1)
                 }
             }
@@ -897,8 +897,7 @@ struct NxSearchField: View {
     }
 
     var body: some View {
-        // Revisión a ojo 06-12: con borde gris de 1.5 parecía un campo de formulario web. Ahora es el buscador de
-        // iOS: relleno gris del sistema sin borde (se adapta al oscuro), lupa a la izquierda y 44 pt de alto.
+        // Maqueta v4: blanco con filo fino, lupa a la izquierda y 48 pt de alto. Igual que `NxSearchField` de Android.
         HStack(alignment: .center, spacing: 0) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16, weight: .medium))
@@ -928,8 +927,9 @@ struct NxSearchField: View {
                 Spacer().frame(width: 12)
             }
         }
-        .frame(minHeight: 44)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .frame(minHeight: 48)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { if enabled { focused = true } }
         .disabled(!enabled)

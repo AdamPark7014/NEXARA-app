@@ -37,8 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,6 +49,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -551,7 +551,7 @@ fun sparklineFromCounts(counts: List<Int>, padTo: Int = 7): List<Float> {
 
 // ── UI primitives (listas, búsqueda, carga, scaffold) ─────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** El buscador de toda la app (maqueta v4): blanco con filo fino, 48 dp de alto, lupa a la izquierda. Igual que `NxSearchField` de iPhone. */
 @Composable
 fun NxSearchField(
     value: String,
@@ -562,38 +562,42 @@ fun NxSearchField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    OutlinedTextField(
+    val c = NxTheme.colors
+    val forma = RoundedCornerShape(16.dp)
+    androidx.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder },
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.fg),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(NxTheme.acento),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        placeholder = { Text(placeholder, color = NxColors.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-        leadingIcon = {
-            Icon(Icons.Default.Search, contentDescription = "Buscar", tint = NxColors.Muted)
-        },
-        trailingIcon = {
-            if (value.isNotEmpty()) {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Default.Clear, contentDescription = "Limpiar búsqueda", tint = NxColors.Muted)
+        decorationBox = { campo ->
+            Row(
+                Modifier
+                    .heightIn(min = NxMedidas.Tactil)
+                    .background(c.card, forma)
+                    .border(1.dp, c.border, forma)
+                    .padding(start = 14.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Icons.Default.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    campo()
+                }
+                if (value.isNotEmpty()) {
+                    IconButton(onClick = { onValueChange("") }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Limpiar búsqueda", tint = c.muted, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         },
-        modifier = modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
-        singleLine = true,
-        enabled = enabled,
-        textStyle = MaterialTheme.typography.bodyMedium,
-        // Buscador de tarjeta con filo fino, el mismo de iPhone.
-        shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-            unfocusedBorderColor = NxColors.Border,
-            disabledBorderColor = NxColors.BorderSubtle,
-            focusedContainerColor = NxColors.Card,
-            unfocusedContainerColor = NxColors.Card,
-            disabledContainerColor = NxColors.Card,
-            cursorColor = NxTheme.acento,
-            focusedLeadingIconColor = NxTheme.acentoTexto,
-        ),
     )
 }
 

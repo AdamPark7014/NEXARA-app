@@ -149,12 +149,9 @@ class CapturasChatTest {
         NxLargeTopBar(
             titulo = "Chat",
             estado = rememberNxCabeceraEstado(),
-            avatar = { NxAvatar(DatosDeCaptura.VALERIA, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA), lado = 40.dp) },
-            onAvatar = {},
-            acciones = {
-                ChatPildoraAsistente(onClick = {})
-                ChatBotonNuevo(onClick = {})
-            },
+            avatar = null,
+            onAvatar = null,
+            acciones = { ChatBotonNuevo(onClick = {}) },
         )
         Column(Modifier.weight(1f).padding(horizontal = NxMedidas.MargenLateral).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
             ChatSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje", onClear = {}, onSearch = {}, modifier = Modifier.fillMaxWidth())
@@ -165,6 +162,7 @@ class CapturasChatTest {
             )
             val fijados = canales.filter { it.id == 1L || it.id == 4L }
             val resto = canales.filter { it.id != 1L && it.id != 4L }
+            NxGrupo(vidrio = true) { FilaAsistente(onClick = {}) }
             NxGrupo(titulo = "Fijados", vidrio = true) {
                 fijados.forEachIndexed { i, ch -> FilaCanal(ch, esFavorito = true, separador = i < fijados.lastIndex, onToggleFavorite = {}, onMarcarLeido = {}, onSilenciar = {}, onClick = {}) }
             }
