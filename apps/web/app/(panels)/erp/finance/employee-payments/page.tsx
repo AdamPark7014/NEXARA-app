@@ -84,7 +84,9 @@ const ControlNominaSemanal = dynamic(() => import("@/components/finance/ControlN
   ),
 });
 
-type PaymentsTab = "lista" | "analytics" | "sugerencia" | "control";
+const PagoPeriodo = dynamic(() => import("@/components/nomina-pago/PagoPeriodo"), { ssr: false });
+
+type PaymentsTab = "periodo" | "lista" | "analytics" | "sugerencia" | "control";
 
 type PaymentStatus = "Borrador" | "Pagado" | "Anulado";
 
@@ -313,8 +315,8 @@ function EmployeePaymentsContent() {
   const [tab, setTab] = useState<PaymentsTab>(nomina.inicial);
   // El usuario llega después del primer render: si no ve pagos, la pantalla se queda en el control semanal.
   useEffect(() => {
-    if (!nomina.vePagos) setTab("control");
-  }, [nomina.vePagos]);
+    setTab(nomina.inicial);
+  }, [nomina.inicial]);
   const [searchQ, setSearchQ] = useState("");
   const deferredQ = useDeferredValue(searchQ);
   const [filterUser, setFilterUser] = useState("");
@@ -932,7 +934,9 @@ function EmployeePaymentsContent() {
         activeTab={tab}
         onTabChange={(id) => setTab(id as PaymentsTab)}
       >
-        {tab === "control" ? (
+        {tab === "periodo" ? (
+          <PagoPeriodo token={token} onCambio={() => void load()} />
+        ) : tab === "control" ? (
           <ControlNominaSemanal
             token={token}
             canEdit={cfg.canEdit}

@@ -40,6 +40,7 @@ function armar(op: { total?: number; cerrada?: boolean; ocultos?: boolean; enLis
       }),
       findMany: jest.fn(async () => ajustes),
     },
+    nominaPagoPeriodo: { findMany: jest.fn(async () => []), count: jest.fn(async () => 0) },
     nominaPagoRegistro: {
       create: jest.fn(async ({ data }: any) => {
         const r = { id: registros.length + 1, employeePaymentId: null, ...data, createdAt: new Date() };

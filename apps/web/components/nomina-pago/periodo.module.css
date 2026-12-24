@@ -1,0 +1,52 @@
+/* Pagar un periodo (24-12-2026). Solo tokens --ui-*: claro y oscuro salen de los mismos. */
+.pila { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.periodo { display: flex; align-items: center; gap: 4px; }
+.fechas { min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-fg); font: inherit; font-weight: 600; cursor: pointer; }
+.fechas:hover { background: var(--ui-hover); }
+.fechas:focus-visible, .fila:focus-visible, .liga:focus-visible, .dias summary:focus-visible { outline: var(--ui-focus-outline); outline-offset: var(--ui-focus-offset); }
+.titulo { margin: 0 0 8px; font-size: var(--ui-fs-section); font-weight: 600; }
+.elegidas { margin: 0; font-weight: 600; }
+
+.lista { margin: 0; padding: 0; list-style: none; }
+.lista > li + li { border-top: 1px solid var(--ui-border-subtle); }
+.fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; border: 0; background: none; color: var(--ui-fg); font: inherit; text-align: left; cursor: pointer; }
+.fila:hover { background: var(--ui-hover); }
+.texto { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.texto strong { font-weight: 600; overflow-wrap: anywhere; }
+.meta { display: block; margin: 0; font-size: var(--ui-fs-meta); font-weight: 400; color: var(--ui-fg-2); }
+.meta[data-falta] { color: var(--ui-danger-text); }
+.derecha { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.monto { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.datos dt { font-size: var(--ui-fs-meta); color: var(--ui-fg-2); }
+.datos dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dias { margin-top: 12px; }
+.dias summary { min-height: 44px; align-content: center; color: var(--ui-brand-text); font-size: var(--ui-fs-label); font-weight: var(--ui-fw-label); cursor: pointer; }
+.dia { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 40px; }
+.hora { font-size: var(--ui-fs-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.renglones { margin: 0; padding: 0; list-style: none; }
+.renglones li, .descuento, .total { display: flex; justify-content: space-between; gap: 16px; }
+.renglones li { padding: 10px 0; border-bottom: 1px solid var(--ui-border-subtle); }
+.renglones li > :last-child { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.descuentos { margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
+.descuentos legend { padding: 0; }
+.descuento { align-items: center; min-height: 44px; }
+.ajuste { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; margin-top: 12px; }
+.total { align-items: baseline; margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.total strong { color: var(--ui-fg); font-family: var(--ui-font-display); font-size: var(--ui-fs-stat); font-weight: var(--ui-fw-stat); font-variant-numeric: tabular-nums; }
+.pago { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.pago .titulo { margin: 0; }
+.etiqueta { display: block; margin-bottom: 6px; font-size: var(--ui-fs-label); font-weight: var(--ui-fw-label); }
+.archivo { width: 100%; min-height: 44px; font: inherit; font-size: var(--ui-fs-label); }
+.botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.liga { color: var(--ui-brand-text); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .barra > * { width: 100%; }
+  .periodo { justify-content: space-between; }
+  .fila { padding: 10px 12px; }
+  .ajuste { grid-template-columns: minmax(0, 1fr); }
+}

@@ -20,6 +20,8 @@ import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ETIQUETA_CATEGORIA_VIATICO } from '../common/excel/etiquetas.js';
 import { diaDeLaSemana } from '../me/kpis-equipo.js';
 import { EmployeePaymentsService } from './employee-payments.service.js';
+import { claveCitado, leerCitados, minutosDePermiso } from '../attendance/horario/citados.js';
+import { HORARIO_DEFAULT, hmAMinutos } from '../attendance/horario/horario-de.js';
 import { roundMoney } from './prenomina-amount.js';
 import { depositoConNomina } from '../viaticos/pagado-por-nomina.js';
 import {
@@ -43,6 +45,7 @@ import {
   esCiudadForanea,
   fechaValida,
   filaControl,
+  horaLocal,
   loQuePasaDelAnticipo,
   formulaControl,
   lugarValido,
@@ -61,6 +64,8 @@ import {
   type TotalesControl,
   type ViaticoNomina,
 } from './control-nomina.js';
+import { fraseDePagado, periodosVigentes } from './periodos/dias-pagados.js';
+import type { ParteDePeriodo } from './periodos/periodo-reglas.js';
 import { excelControlNomina } from './control-nomina-excel.js';
 
 type Viewer = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
@@ -113,6 +118,15 @@ export type RespuestaControl = {
   scope: 'company' | 'subtree';
   generadoAt: string;
 };
+
+/** Minutos de un horario puesto a mano que caen dentro de la jornada normal (10:00 a 18:00); lo de fuera es extra. */
+export function dentroDeJornada(entrada: string | null, salida: string | null): number | null {
+  if (!entrada || !salida) return null;
+  const e = hmAMinutos(entrada);
+  const s = hmAMinutos(salida);
+  const fin = s <= e ? s + 24 * 60 : s;
+  return Math.max(0, Math.min(fin, hmAMinutos(HORARIO_DEFAULT.salida)) - Math.max(e, hmAMinutos(HORARIO_DEFAULT.entrada)));
+}
 
 const DIA_MS = 24 * 3_600_000;
 const MAX_ACTIVIDADES = 5_000;
@@ -573,6 +587,7 @@ export class ControlNominaService {
             orderBy: { id: 'asc' },
           })
         : [];
+      const enPeriodo = new Map((await periodosVigentes(this.prisma, tenantId, { userIds: ids, desde: lunes, hasta: fin })).map((p) => [p.userId, p]));
       const filaPrevia = new Map((previa?.filas ?? []).map((f) => [f.userId, f]));
       const pagoIdPor = new Map<number, number | null>();
       const concepto = conceptoPagoSemana(lunes);
@@ -587,6 +602,11 @@ export class ControlNominaService {
         }
         if (total <= 0) {
           omitidos.push({ userId: f.userId, nombre: f.nombre, motivo: 'Total en $0.00' });
+          continue;
+        }
+        const periodo = enPeriodo.get(f.userId);
+        if (periodo) {
+          omitidos.push({ userId: f.userId, nombre: f.nombre, motivo: `${fraseDePagado(periodo)}, en un pago por periodo` });
           continue;
         }
         const suyos = existentes.filter((p) => p.userId === f.userId);
@@ -758,6 +778,37 @@ export class ControlNominaService {
     }
   }
 
+  /**
+   * Las mismas cuentas del control semanal para un rango cualquiera, semana por semana. Una semana cerrada que entra completa
+   * se paga con su foto; lo demás se calcula al vuelo, solo con los días del rango.
+   */
+  async filasDePeriodo(
+    viewer: Viewer,
+    companyId: number | null | undefined,
+    partes: ReadonlyArray<ParteDePeriodo>,
+    soloUserId: number | null,
+  ): Promise<Map<number, FilaRespuesta[]>> {
+    const tenantId = requireCompanyId(companyId);
+    const out = new Map<number, FilaRespuesta[]>();
+    for (const p of partes) {
+      const semana = await this.leerSemana(tenantId, p.lunes);
+      const fotos =
+        p.completa && semana?.estado === ESTADO_SEMANA.CERRADA
+          ? semana.filas.filter((f) => f.snapshot && typeof f.snapshot === 'object').map((f) => f.snapshot as unknown as FilaRespuesta)
+          : [];
+      const suyas = soloUserId == null ? fotos : fotos.filter((f) => f.userId === soloUserId);
+      let filas = suyas;
+      // Las fotos de antes del 24-12 no traen el resumen de asistencia: ese sí se calcula, los importes no.
+      if (!suyas.length || suyas.some((f) => !f.asistencia)) {
+        const calc = (await this.calcular(viewer, tenantId, p.lunes, soloUserId, semana, { desde: p.desde, hasta: p.hasta, adelantar: true })).filas;
+        const de = new Map(calc.map((f) => [f.userId, f]));
+        filas = suyas.length ? suyas.map((f) => ({ ...f, asistencia: f.asistencia ?? de.get(f.userId)?.asistencia })) : calc;
+      }
+      for (const f of filas) out.set(f.userId, [...(out.get(f.userId) ?? []), f]);
+    }
+    return out;
+  }
+
   private exigirEditable(estado: string | null | undefined): void {
     if (estado === ESTADO_SEMANA.CERRADA) {
       throw new ConflictException('La semana está cerrada: reábrela (con motivo) para editarla');
@@ -899,14 +950,17 @@ export class ControlNominaService {
     lunes: string,
     soloUserId: number | null,
     semana: Awaited<ReturnType<ControlNominaService['leerSemana']>>,
+    /** Solo estos días de la semana (pago de periodo). `adelantar`: los que faltan se pagan completos. */
+    rango?: { desde: string; hasta: string; adelantar: boolean },
   ): Promise<{ filas: FilaRespuesta[]; scope: 'company' | 'subtree' }> {
-    const fin = domingoDe(lunes);
-    const dias = diasDeLaSemana(lunes).map((d) => d.fecha);
+    const inicio = rango?.desde ?? lunes;
+    const fin = rango?.hasta ?? domingoDe(lunes);
+    const dias = diasDeLaSemana(lunes).map((d) => d.fecha).filter((d) => d >= inicio && d <= fin);
     // Contadora: necesita plantilla completa y luego filtrar; RH ya es company-wide.
     const viewerKpi = esContadoraNomina(viewer)
       ? { ...viewer, roleKey: 'rh' as const }
       : viewer;
-    const datos = await this.kpis.getEquipo(viewerKpi, tenantId, { desde: lunes, hasta: fin }, soloUserId, { conDias: true });
+    const datos = await this.kpis.getEquipo(viewerKpi, tenantId, { desde: inicio, hasta: fin }, soloUserId, { conDias: true });
 
     const alcanceRaw = await this.prisma.systemSetting.findFirst({
       where: { key: SETTING_KEY_NOMINA_ALCANCE, companyId: tenantId },
@@ -918,11 +972,11 @@ export class ControlNominaService {
     if (!idsBrutos.length) return { filas: [], scope: datos.scope };
 
     const hoy = workDateKey(new Date(datos.generadoAt));
-    const inicioSemana = workDayStart(parseWorkDate(lunes));
+    const inicioSemana = workDayStart(parseWorkDate(inicio));
     const finSemana = workDayEnd(parseWorkDate(fin));
     const ventana = { gte: new Date(inicioSemana.getTime() - DIA_MS), lte: new Date(finSemana.getTime() + DIA_MS) };
     const enSemana = { gte: inicioSemana, lte: finSemana };
-    const colLunes = fechaColumna(lunes);
+    const colLunes = fechaColumna(inicio);
     const colFin = fechaColumna(fin);
     const inIdsBrutos = { in: idsBrutos };
 
@@ -1071,7 +1125,7 @@ export class ControlNominaService {
     const clave = (userId: number, fecha: string) => `${userId}:${fecha}`;
     const oficina = sitioOficina().nombre;
     const usuarioPor = new Map(usuarios.map((u) => [u.id, u]));
-    const festivoPor = new Map((await leerFestivos(this.prisma, tenantId, lunes, fin)).map((f) => [f.fecha, f]));
+    const festivoPor = new Map((await leerFestivos(this.prisma, tenantId, inicio, fin)).map((f) => [f.fecha, f]));
 
     const checadasPor = new Map<string, EntradaDia['checadas']>();
     for (const c of checadas) {
@@ -1083,11 +1137,15 @@ export class ControlNominaService {
     const guardiaEn = new Set(guardias.map((g) => clave(g.userId, fechaClave(g.fecha))));
     const justificadaEn = new Set(justificaciones.map((j) => clave(j.userId, fechaClave(j.date))));
     const permisoEn = new Map<string, 'Vacaciones' | 'Permiso'>();
+    const sinGoceEn = new Set<string>();
+    const citados = await leerCitados(this.prisma, tenantId, ids, dias[0], dias[dias.length - 1]);
     for (const p of permisos) {
       const ini = fechaClave(p.startDate);
       const finP = fechaClave(p.endDate);
       for (const d of dias) {
-        if (d >= ini && d <= finP) permisoEn.set(clave(p.userId, d), p.type === 'VACATION' ? 'Vacaciones' : 'Permiso');
+        if (d < ini || d > finP) continue;
+        permisoEn.set(clave(p.userId, d), p.type === 'VACATION' ? 'Vacaciones' : 'Permiso');
+        if (p.type === 'UNPAID') sinGoceEn.add(clave(p.userId, d));
       }
     }
     const hospedajeEn = new Set<string>();
@@ -1169,6 +1227,9 @@ export class ControlNominaService {
     const pagoPropioPor = new Map((semana?.filas ?? []).map((f) => [f.userId, f.pagoId]));
     const descuentosPor = new Map<number, DescuentoNomina[]>();
     for (const d of semana?.descuentos ?? []) {
+      // Con fecha, va en su día; sin fecha, en el pago que cierra la semana (el que trae su domingo).
+      const suDia = d.fecha ? fechaClave(d.fecha) : domingoDe(lunes);
+      if (rango && (suDia < inicio || suDia > fin)) continue;
       const lista = descuentosPor.get(d.userId) ?? [];
       lista.push(this.descuentoDto(d));
       descuentosPor.set(d.userId, lista);
@@ -1187,6 +1248,7 @@ export class ControlNominaService {
         const lugarManual = ajuste ? lugarValido(ajuste.lugar) : null;
         const festivo = festivoPor.get(fecha) ?? null;
         const como = festivo ? comoLeToca(festivo, { userId: id, conGuardia: guardiaEn.has(k) }) : null;
+        const citado = citados.get(claveCitado(id, fecha));
         const deSiempre = p.horario.dias.includes(diaDeLaSemana(fecha));
         return {
           fecha,
@@ -1206,6 +1268,14 @@ export class ControlNominaService {
           entrada: kpi?.entrada ?? null,
           salida: kpi?.salida ?? null,
           minutosLaborados: kpi?.minutosLaborados ?? 0,
+          sinGoce: sinGoceEn.has(k),
+          esperadoMin: citado?.programado ? dentroDeJornada(citado.entrada, citado.salida) : null,
+          permisoMin: citado
+            ? minutosDePermiso(citado.permisos.filter((x) => x.conGoce), { entrada: horaLocal(kpi?.entrada), salida: horaLocal(kpi?.salida) })
+            : 0,
+          extraMin: kpi?.minutosExtraAprobados ?? 0,
+          minutosTarde: kpi?.retardo ? kpi.minutosTarde : 0,
+          minutosAntes: kpi?.minutosAntes ?? 0,
           manual:
             ajuste && lugarManual
               ? {
@@ -1224,8 +1294,9 @@ export class ControlNominaService {
         puesto: p.persona.puesto,
         numeroEmpleado: u?.employeeNumber ?? null,
         area: areaDe({ roleKey: u?.roleKey ?? null, departamento: u?.department?.nombre ?? null }),
-        semana: { inicio: lunes, fin },
+        semana: { inicio, fin },
         hoy,
+        adelantar: rango?.adelantar,
         fechaIngreso: ingreso,
         horario: {
           etiqueta: p.horario.etiqueta,

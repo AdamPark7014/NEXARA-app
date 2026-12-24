@@ -17,12 +17,13 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { parseWorkDate, workDateColumn, workDateKey } from '../common/time/workday.js';
-import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
+import { puedePagarNomina } from './recibos/recibo-reglas.js';
 import { resolveUploadsDir } from '../common/uploads-path.js';
 import { ControlNominaService, ESTADO_SEMANA, type FilaRespuesta } from './control-nomina.service.js';
 import { conceptoPagoSemana, domingoDe, fechaValida } from './control-nomina.js';
 import { EmployeePaymentsService } from './employee-payments.service.js';
 import { REGISTRO_VIGENTE, candadoPagoSemana } from './pago-candado.js';
+import { fraseDePagado, periodosVigentes, type PeriodoPagado } from './periodos/dias-pagados.js';
 import { armarDispersion } from './dispersion.js';
 import {
   comoSeCalculoDeFila,
@@ -36,7 +37,7 @@ import {
 type Viewer = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
 type Actor = { id: number; nombre?: string | null };
 type Acceso = { verMontos: boolean; puedeEditar: boolean };
-type Cliente = Pick<Prisma.TransactionClient, 'nominaPagoAjuste' | 'nominaPagoRegistro' | 'employeePayment'>;
+type Cliente = Pick<Prisma.TransactionClient, 'nominaPagoPeriodo' | 'nominaPagoAjuste' | 'nominaPagoRegistro' | 'employeePayment'>;
 /** Lo que suma y resta de una persona en la semana. `lista`: lo pagado solo en «Pagos a empleados». */
 type Movimientos = { ajustes: number[]; pagos: number[]; lista: number[] };
 
@@ -57,6 +58,9 @@ export function extensionComprobante(b: Buffer): string | null {
   return null;
 }
 
+/** Quien ya cobró por periodo no debe nada en la semana: el saldo queda en cero aunque el importe no sea el mismo. */
+const sinSaldoSi = (p: PeriodoPagado | null, s: SaldoPagoSemanal): SaldoPagoSemanal => (p ? { ...s, pagado: s.final, saldo: 0 } : s);
+
 @Injectable()
 export class NominaPagoService {
   private readonly logger = new Logger('NominaPago');
@@ -75,7 +79,7 @@ export class NominaPagoService {
   ) {}
 
   private puedeRegistrar(viewer: Viewer): boolean {
-    return isCeoEquivalentEmail(viewer.email) || Boolean(viewer.isSuperAdmin);
+    return puedePagarNomina(viewer);
   }
 
   /** La semana completa: una fila por persona con sugerido, ajuste, a pagar, pagado y saldo. */
@@ -85,8 +89,10 @@ export class NominaPagoService {
     const ver = !datos.montosOcultos;
     const ids = datos.filas.map((f) => f.userId);
     const movs = ver ? await this.movimientos(this.prisma, tenantId, datos.semana.id, datos.semana.inicio, ids) : new Map<number, Movimientos>();
+    const enPeriodo = ver ? await this.pagadosEnPeriodo(this.prisma, tenantId, datos.semana.inicio, ids) : new Map<number, PeriodoPagado>();
     const filas = datos.filas.map((f) => {
-      const saldo = ver ? this.saldoDe(f, movs.get(f.userId)) : null;
+      const pagadoEnPeriodo = enPeriodo.get(f.userId) ?? null;
+      const saldo = ver ? sinSaldoSi(pagadoEnPeriodo, this.saldoDe(f, movs.get(f.userId))) : null;
       return {
         userId: f.userId,
         nombre: f.nombre,
@@ -94,7 +100,9 @@ export class NominaPagoService {
         area: f.area,
         extraPendienteMin: f.extrasMinutosPendientes,
         saldo,
-        estado: saldo ? estadoDePago(saldo) : null,
+        estado: saldo ? (pagadoEnPeriodo ? ('pagado' as const) : estadoDePago(saldo)) : null,
+        /** Sus días (todos o algunos) ya se pagaron de cuándo a cuándo: la semana ya no se le paga aquí. */
+        pagadoEnPeriodo: pagadoEnPeriodo ? { id: pagadoEnPeriodo.id, desde: pagadoEnPeriodo.desde, hasta: pagadoEnPeriodo.hasta } : null,
       };
     });
     const suma = (k: keyof SaldoPagoSemanal) => Math.round(filas.reduce((a, f) => a + (f.saldo?.[k] ?? 0), 0) * 100) / 100;
@@ -160,11 +168,15 @@ export class NominaPagoService {
       }),
       this.pagosDeLista(this.prisma, tenantId, datos.semana.inicio, [fila.userId]),
     ]);
-    const saldo = this.saldoDe(fila, {
-      ajustes: ajustes.map((a) => Number(a.monto)),
-      pagos: pagos.map((p) => Number(p.monto)),
-      lista: enLista.map((p) => Number(p.amount)),
-    });
+    const pagadoEnPeriodo = (await this.pagadosEnPeriodo(this.prisma, tenantId, datos.semana.inicio, [fila.userId])).get(fila.userId) ?? null;
+    const saldo = sinSaldoSi(
+      pagadoEnPeriodo,
+      this.saldoDe(fila, {
+        ajustes: ajustes.map((a) => Number(a.monto)),
+        pagos: pagos.map((p) => Number(p.monto)),
+        lista: enLista.map((p) => Number(p.amount)),
+      }),
+    );
     return {
       semana: datos.semana.inicio,
       fin: datos.semana.fin,
@@ -174,7 +186,9 @@ export class NominaPagoService {
       puedeAjustar: datos.puedeEditar,
       puedeRegistrar: this.puedeRegistrar(viewer),
       saldo,
-      estado: estadoDePago(saldo),
+      estado: pagadoEnPeriodo ? ('pagado' as const) : estadoDePago(saldo),
+      pagadoEnPeriodo: pagadoEnPeriodo ? { id: pagadoEnPeriodo.id, desde: pagadoEnPeriodo.desde, hasta: pagadoEnPeriodo.hasta } : null,
+      asistencia: fila.asistencia ?? null,
       extraPendienteMin: fila.extrasMinutosPendientes,
       comoSeCalculo: comoSeCalculoDeFila(fila),
       movimientos: [
@@ -228,6 +242,7 @@ export class NominaPagoService {
     const semanaId = await this.asegurarSemana(tenantId, datos.semana.inicio);
     const ajuste = await this.prisma.$transaction(async (tx) => {
       await candadoPagoSemana(tx, tenantId, datos.semana.inicio, fila.userId);
+      await this.exigirSinPeriodo(tx, tenantId, datos.semana.inicio, fila.userId);
       const m = await this.movimientosDe(tx, tenantId, semanaId, datos.semana.inicio, fila.userId);
       const despues = this.saldoDe(fila, { ...m, ajustes: [...m.ajustes, monto] });
       if (despues.final < 0) throw new BadRequestException('El ajuste deja el pago en negativo');
@@ -276,6 +291,7 @@ export class NominaPagoService {
       ({ registro, porMarcar } = await this.prisma.$transaction(async (tx) => {
         // Doble toque, dos pestañas o la lista de pagos: el segundo espera al primero y ya ve el saldo nuevo.
         await candadoPagoSemana(tx, tenantId, datos.semana.inicio, fila.userId);
+        await this.exigirSinPeriodo(tx, tenantId, datos.semana.inicio, fila.userId);
         const m = await this.movimientosDe(tx, tenantId, semanaId, datos.semana.inicio, fila.userId);
         const saldo = this.saldoDe(fila, m).saldo;
         if (monto > saldo + 0.004) {
@@ -299,7 +315,7 @@ export class NominaPagoService {
         return { registro: nuevo, porMarcar: termino ? await this.ligarALista(tx, tenantId, semanaId, datos.semana.inicio, fila, fecha, actor) : null };
       }));
     } catch (e) {
-      if (comprobante) await unlink(join(resolveUploadsDir(CARPETA, String(tenantId)), comprobante)).catch(() => undefined);
+      if (comprobante) await this.borrarComprobante(tenantId, comprobante);
       throw e;
     }
     await this.auditar('NominaPagoRegistro', registro.id, { userId: fila.userId, monto, forma: v.forma, fecha, semana: datos.semana.inicio, comprobante: Boolean(comprobante) }, actor.id, tenantId);
@@ -320,6 +336,19 @@ export class NominaPagoService {
     return { ok: true, id: registro.id, pagoId: porMarcar, aviso, reciboId };
   }
 
+  async borrarComprobante(companyId: number, nombre: string) {
+    await unlink(join(resolveUploadsDir(CARPETA, String(companyId)), nombre)).catch(() => undefined);
+  }
+
+  async abrirComprobante(companyId: number, nombre: string, id: number) {
+    if (!/^[0-9a-f-]{36}\.(pdf|jpg|png|webp)$/.test(nombre)) throw new NotFoundException('Comprobante no disponible');
+    const ruta = join(resolveUploadsDir(CARPETA, String(companyId)), nombre);
+    await stat(ruta).catch(() => {
+      throw new NotFoundException('Comprobante no disponible');
+    });
+    return { flujo: createReadStream(ruta), mime: MIME[extname(nombre)], nombre: `comprobante-${id}${extname(nombre)}` };
+  }
+
   /** El comprobante solo sale por aquí, con el mismo alcance; `/uploads` no sirve esa carpeta. */
   async comprobante(viewer: Viewer, companyId: number | null, registroId: number, acceso: Acceso) {
     const tenantId = requireCompanyId(companyId);
@@ -329,13 +358,7 @@ export class NominaPagoService {
     });
     if (!r?.comprobanteUrl) throw new NotFoundException('Ese pago no tiene comprobante');
     await this.filaVisible(viewer, tenantId, r.semana.inicio.toISOString().slice(0, 10), r.userId, acceso);
-    const nombre = r.comprobanteUrl;
-    if (!/^[0-9a-f-]{36}\.(pdf|jpg|png|webp)$/.test(nombre)) throw new NotFoundException('Comprobante no disponible');
-    const ruta = join(resolveUploadsDir(CARPETA, String(tenantId)), nombre);
-    await stat(ruta).catch(() => {
-      throw new NotFoundException('Comprobante no disponible');
-    });
-    return { flujo: createReadStream(ruta), mime: MIME[extname(nombre)], nombre: `comprobante-${r.id}${extname(nombre)}` };
+    return this.abrirComprobante(tenantId, r.comprobanteUrl, r.id);
   }
 
   // ───────────────────────────────────────────────────────────────── internos
@@ -346,6 +369,16 @@ export class NominaPagoService {
     const fila = datos.filas.find((f) => f.userId === Number(userId));
     if (!fila) throw new NotFoundException('Esa persona no está en la nómina de la semana');
     return { datos, fila };
+  }
+
+  private async pagadosEnPeriodo(db: Pick<Cliente, 'nominaPagoPeriodo'>, companyId: number, lunes: string, userIds: number[]) {
+    const p = await periodosVigentes(db, companyId, { userIds, desde: lunes, hasta: domingoDe(lunes) });
+    return new Map(p.map((x) => [x.userId, x]));
+  }
+
+  private async exigirSinPeriodo(db: Pick<Cliente, 'nominaPagoPeriodo'>, companyId: number, lunes: string, userId: number) {
+    const p = (await this.pagadosEnPeriodo(db, companyId, lunes, [userId])).get(userId);
+    if (p) throw new ConflictException(`${fraseDePagado(p)}, en un pago por periodo. Lo que falte se paga también por periodo.`);
   }
 
   private saldoDe(fila: FilaRespuesta, m?: Movimientos): SaldoPagoSemanal {
@@ -460,7 +493,8 @@ export class NominaPagoService {
     }
   }
 
-  private async guardarComprobante(companyId: number, archivo: ArchivoComprobante): Promise<string> {
+  /** También lo usa el pago de periodo: misma carpeta, mismas reglas. */
+  async guardarComprobante(companyId: number, archivo: ArchivoComprobante): Promise<string> {
     const b = archivo.buffer;
     if (!b?.length) throw new BadRequestException('El comprobante llegó vacío');
     if (b.length > COMPROBANTE_MAX) throw new BadRequestException('El comprobante pesa más de 10 MB');

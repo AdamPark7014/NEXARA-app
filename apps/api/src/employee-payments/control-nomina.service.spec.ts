@@ -66,6 +66,7 @@ function crear(opciones: { estado?: string; previaFilas?: Array<{ userId: number
       findFirst: jest.fn().mockResolvedValue(previa),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    nominaPagoPeriodo: { findMany: jest.fn(async () => []), count: jest.fn(async () => 0) },
     nominaSemanaFila: { upsert: jest.fn().mockImplementation((args) => Promise.resolve({ id: args.create.userId })) },
     nominaSemanaDia: { findFirst: jest.fn().mockResolvedValue(null), upsert: jest.fn(), deleteMany: jest.fn() },
     employeePayment: {

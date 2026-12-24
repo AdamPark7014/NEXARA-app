@@ -8,6 +8,9 @@ import {
   normalizarFolioRecibo,
   periodoLargo,
   puedeEmitirRecibos,
+  delPeriodo,
+  tipoDePago,
+  tituloPeriodo,
   siguienteConsecutivo,
   textoConformidad,
   validarFirma,
@@ -18,12 +21,22 @@ import { correoEmitido, correoFirmado } from './recibo-correo';
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(900, 1)]);
 
 describe('recibos de nómina: reglas', () => {
-  it('solo el director general (Christian) emite', () => {
+  it('emite quien paga la nómina: dirección y el súper admin', () => {
     expect(puedeEmitirRecibos({ email: 'gerencia@nexara.com.mx' })).toBe(true);
     expect(puedeEmitirRecibos({ email: 'GERENCIA@nexara.com.mx ' })).toBe(true);
-    expect(puedeEmitirRecibos({ email: 'claudia.bernal@nexara.com.mx' })).toBe(false);
+    expect(puedeEmitirRecibos({ email: 'getzemani.delvalle@nexara.com.mx' })).toBe(true);
+    expect(puedeEmitirRecibos({ email: 'otro@ejemplo.test', isSuperAdmin: true })).toBe(true);
     expect(puedeEmitirRecibos({ email: 'finanzas@nexara.com.mx' })).toBe(false);
     expect(puedeEmitirRecibos({ email: null })).toBe(false);
+  });
+
+  it('titula una semana como semana y lo demás por sus fechas', () => {
+    expect(tituloPeriodo('2026-12-14', '2026-12-20')).toBe('Semana del 14 al 20 de diciembre de 2026');
+    expect(tituloPeriodo('2026-12-01', '2026-12-15')).toBe('Del 1 al 15 de diciembre de 2026');
+    expect(tituloPeriodo('2026-12-05', '2026-12-05')).toBe('Día 5 de diciembre de 2026');
+    expect(delPeriodo('2026-12-14', '2026-12-20')).toBe('de la semana del 14 al 20 de diciembre de 2026');
+    expect(tipoDePago('2026-12-01', '2026-12-15')).toBe('Pago de 15 días');
+    expect(tipoDePago('2026-12-14', '2026-12-20')).toBe('Pago semanal');
   });
 
   it('folio consecutivo por año y folio escrito a mano', () => {

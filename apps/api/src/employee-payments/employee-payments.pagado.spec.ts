@@ -24,6 +24,7 @@ function armar(op: { status?: string; sueltos?: number[]; ligados?: number; poli
       updateMany: jest.fn(async () => ({ count: op.claim ?? 1 })),
       create: jest.fn(async ({ data }: any) => ({ ...pago, ...data })),
     },
+    nominaPagoPeriodo: { findMany: jest.fn(async () => []), count: jest.fn(async () => 0) },
     nominaPagoRegistro: {
       findMany: jest.fn(async () => (op.sueltos ?? []).map((monto) => ({ monto }))),
       count: jest.fn(async () => op.ligados ?? 0),

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, EmptyState, SkeletonRows, Stat, StatRow, StatusBadge } from "@/components/base";
+import { rangoCorto } from "@/lib/ausencias-api";
 import { formatApiError } from "@/lib/erp-api";
 import { ETIQUETA_ESTADO, descargarDispersion, formatoAjuste, formatoMonedaMx, semanaPago, type SemanaPago } from "@/lib/nomina-pago-api";
 import { toast } from "@/components/Toast";
@@ -207,6 +208,7 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
                   </td>
                   <td data-l="Estado">
                     <StatusBadge label={e.texto} tone={e.tono} size="sm" />
+                    {f.pagadoEnPeriodo ? <span className={s.meta}>del {rangoCorto(f.pagadoEnPeriodo.desde, f.pagadoEnPeriodo.hasta)}</span> : null}
                   </td>
                   {recibos ? <CeldaRecibo recibos={recibos} fila={f} onEmitir={emitir} /> : null}
                   <td>

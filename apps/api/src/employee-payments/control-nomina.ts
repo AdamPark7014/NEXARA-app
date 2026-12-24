@@ -538,7 +538,18 @@ export function sueldoDiario(sueldoSemanal: number | null): number | null {
  * `minutos`: de la entrada a la salida (en bruto), las mismas de la columna HORAS. Un festivo no
  * se espera ni suma horas: se paga como descanso, y si se trabajó, aparte y doble.
  */
-export type DiaParaSueldo = { fecha: string; lugar: Lugar | null; minutos: number; festivo?: boolean };
+export type DiaParaSueldo = {
+  fecha: string;
+  lugar: Lugar | null;
+  minutos: number;
+  festivo?: boolean;
+  /** Lo que se le espera ese día si su jefe le puso otro horario; por omisión, la jornada. */
+  esperado?: number | null;
+  /** Extra ya aprobada de ese día: se paga aparte, así que no cuenta también como sueldo. */
+  extra?: number;
+  /** Permiso por horas con goce: se le reconocen aunque no estuvo. */
+  permiso?: number;
+};
 
 export type SueldoPeriodo = {
   sueldoPeriodo: number | null;
@@ -549,6 +560,17 @@ export type SueldoPeriodo = {
   cumplimientoPct: number | null;
   explicacion: string;
 };
+
+/**
+ * Minutos del día que cuentan para su sueldo: lo trabajado sin la extra que ya se le paga aparte, más las horas de permiso
+ * con goce que le faltaron. Con horario puesto a mano no pasa de lo que se le citó dentro de 10:00 a 18:00: lo demás es extra.
+ */
+export function minutosDeSueldo(d: DiaParaSueldo, jornada: number): number {
+  const esperado = d.esperado ?? jornada;
+  const propios = Math.max(0, (d.minutos || 0) - Math.max(0, d.extra ?? 0));
+  const trabajados = d.esperado != null ? Math.min(propios, esperado) : propios;
+  return trabajados + Math.min(Math.max(0, d.permiso ?? 0), Math.max(0, esperado - trabajados));
+}
 
 /**
  * Sueldo del periodo, como la sugerencia de nómina vigente: el sueldo devengado (semanal ÷ 7
@@ -572,26 +594,31 @@ export function sueldoDelPeriodo(e: {
   hoy: string;
   fechaIngreso?: string | null;
   dias: DiaParaSueldo[];
+  /** Paga el periodo completo: los días que faltan se dan por buenos, sin pedirles horas. */
+  adelantar?: boolean;
 }): SueldoPeriodo {
   const sueldo = sueldoValido(e.sueldoSemanal);
-  const ventana = ventanaDeCalculo(e.semana, e.hoy, e.fechaIngreso);
+  const jornada = e.jornadaMin && e.jornadaMin > 0 ? e.jornadaMin : e.divisor.jornadaMin;
+  const ventana = ventanaDeCalculo(e.semana, e.adelantar ? sumaDias(e.semana.hasta, 1) : e.hoy, e.fechaIngreso);
+  const yaPaso = (f: string) => !e.adelantar || f < e.hoy;
   const enVentana = (f: string) => ventana.dias > 0 && f >= ventana.desde && f <= ventana.hasta;
   const porFecha = new Map(e.dias.map((d) => [d.fecha, d]));
   const laborados = e.dias
-    .filter((d) => enVentana(d.fecha) && !d.festivo)
-    .reduce((s, d) => s + Math.max(0, d.minutos || 0), 0);
+    .filter((d) => enVentana(d.fecha) && !d.festivo && yaPaso(d.fecha))
+    .reduce((s, d) => s + minutosDeSueldo(d, jornada), 0);
   const faltas = e.dias.filter((d) => enVentana(d.fecha) && d.lugar === 'Falta').length;
-  const esperadosDias =
+  const esperados =
     ventana.dias > 0
-      ? diasDelRango(ventana.desde, ventana.hasta).filter(
-          (f) =>
-            e.divisor.dias.includes(diaDeLaSemana(f)) &&
-            !porFecha.get(f)?.festivo &&
-            !LUGARES_SIN_HORAS_ESPERADAS.has(porFecha.get(f)?.lugar ?? null),
-        ).length
+      ? diasDelRango(ventana.desde, ventana.hasta)
+          .filter(
+            (f) =>
+              yaPaso(f) &&
+              e.divisor.dias.includes(diaDeLaSemana(f)) &&
+              !porFecha.get(f)?.festivo &&
+              !LUGARES_SIN_HORAS_ESPERADAS.has(porFecha.get(f)?.lugar ?? null),
+          )
+          .reduce((s, f) => s + (porFecha.get(f)?.esperado ?? jornada), 0)
       : 0;
-  const jornada = e.jornadaMin && e.jornadaMin > 0 ? e.jornadaMin : e.divisor.jornadaMin;
-  const esperados = esperadosDias * jornada;
   const cumplimientoPct = pct(laborados, esperados);
   const notaFaltas =
     faltas > 0
@@ -634,7 +661,9 @@ export function sueldoDelPeriodo(e: {
     };
   }
   const factor = Math.min(1, laborados / esperados);
-  const sueldoPeriodo = roundMoney(devengado * factor);
+  // Los días pagados por adelantado van completos: el cumplimiento solo juzga los que ya pasaron.
+  const porVenir = e.adelantar ? diasDelRango(ventana.desde, ventana.hasta).filter((f) => f >= e.hoy).length : 0;
+  const sueldoPeriodo = roundMoney((sueldo / 7) * ((ventana.dias - porVenir) * factor + porVenir));
   const explicacion =
     factor >= 1
       ? `Cumplió su horario (${horas(laborados)} h de ${horas(esperados)} h): ${base}.${notaFaltas}`
@@ -665,22 +694,27 @@ export function conceptoFalta(fecha: string): string {
   return `Falta injustificada · ${NOMBRES_DIA[diaDeLaSemana(fecha)]} ${ddmm(fecha)}`;
 }
 
+/** «Permiso sin goce · LUNES 28/09». */
+export function conceptoSinGoce(fecha: string): string {
+  return `Permiso sin goce · ${NOMBRES_DIA[diaDeLaSemana(fecha)]} ${ddmm(fecha)}`;
+}
+
 /**
  * Un descuento sugerido por cada día con lugar «Falta» (sin checada ni nada que lo explique):
  * su sueldo de un día. No se aplica solo; alguien lo acepta. Las faltas ya aceptadas no se
- * vuelven a sugerir.
+ * vuelven a sugerir. Un permiso sin goce de día completo también sugiere el suyo.
  */
 export function descuentosSugeridos(e: {
   sueldoSemanal: number | null;
-  dias: Array<{ fecha: string; lugar: Lugar | null }>;
+  dias: Array<{ fecha: string; lugar: Lugar | null; sinGoce?: boolean }>;
   yaAceptadas?: Iterable<string>;
 }): DescuentoSugerido[] {
   const diario = sueldoDiario(e.sueldoSemanal);
   if (diario == null) return [];
   const aceptadas = new Set(e.yaAceptadas ?? []);
   return e.dias
-    .filter((d) => d.lugar === 'Falta' && !aceptadas.has(d.fecha))
-    .map((d) => ({ fecha: d.fecha, concepto: conceptoFalta(d.fecha), monto: roundMoney(diario) }));
+    .filter((d) => (d.lugar === 'Falta' || (d.lugar === 'Permiso' && d.sinGoce)) && !aceptadas.has(d.fecha))
+    .map((d) => ({ fecha: d.fecha, concepto: d.lugar === 'Falta' ? conceptoFalta(d.fecha) : conceptoSinGoce(d.fecha), monto: roundMoney(diario) }));
 }
 
 /**
@@ -727,6 +761,17 @@ export type EntradaDia = EntradaLugar & {
   /** Destinos (obra/cliente) de las actividades del día, para la nota de la fila. */
   destinos?: string[];
   manual?: AjusteManual | null;
+  /** Permiso de día completo sin goce de sueldo. */
+  sinGoce?: boolean;
+  /** Horario puesto a mano: minutos citados dentro de 10:00 a 18:00. */
+  esperadoMin?: number | null;
+  /** Permiso por horas con goce que cae fuera de lo que sí trabajó. */
+  permisoMin?: number;
+  /** Tiempo extra ya aprobado de ese día. */
+  extraMin?: number;
+  minutosTarde?: number;
+  /** Se fue antes de su hora sin permiso. */
+  minutosAntes?: number;
 };
 
 export type DiaControl = {
@@ -862,6 +907,8 @@ export type EntradaFila = {
   descuentos: DescuentoNomina[];
   /** null/undefined = nota automática; '' = sin nota a propósito. */
   notaManual?: string | null;
+  /** Pagar el periodo entero aunque falten días (se dan por buenos). */
+  adelantar?: boolean;
 };
 
 export type FilaControl = {
@@ -905,11 +952,52 @@ export type FilaControl = {
   notaFila: string | null;
   notaFilaOrigen: 'auto' | 'manual';
   avisos: string[];
+  /** Asistencia en números: va en la nómina y en el recibo. Opcional: las semanas cerradas antes no la tienen. */
+  asistencia?: AsistenciaNomina;
 };
+
+/** Lo que dice el recibo de la asistencia del periodo. */
+export type AsistenciaNomina = {
+  diasEsperados: number;
+  diasTrabajados: number;
+  faltasInjustificadas: number;
+  faltasJustificadas: number;
+  vacaciones: number;
+  permisos: number;
+  retardos: number;
+  minutosTarde: number;
+  salidasAntes: number;
+  minutosAntes: number;
+  minutosEsperados: number;
+  /** Los que cuentan para su sueldo, permisos con goce incluidos. */
+  minutosTrabajados: number;
+  minutosPermiso: number;
+  minutosFaltantes: number;
+  minutosExtraAprobados: number;
+  minutosExtraPendientes: number;
+};
+
+/** Suma la asistencia de varias semanas (un periodo libre las cruza). */
+export function sumarAsistencia(partes: ReadonlyArray<AsistenciaNomina | undefined>): AsistenciaNomina | null {
+  const vivas = partes.filter((p): p is AsistenciaNomina => Boolean(p));
+  if (!vivas.length) return null;
+  const total = { ...vivas[0] };
+  for (const p of vivas.slice(1)) for (const k of Object.keys(total) as Array<keyof AsistenciaNomina>) total[k] += p[k];
+  return total;
+}
 
 /** La fila completa de una persona: horas, lugares, dinero y la nota. */
 export function filaControl(e: EntradaFila): FilaControl {
   const dias = e.dias.map(diaControl);
+  const paraSueldo = (d: (typeof dias)[number], i: number): DiaParaSueldo => ({
+    fecha: d.fecha,
+    lugar: d.lugar,
+    minutos: d.minutosBrutos,
+    festivo: d.festivo != null,
+    esperado: e.dias[i].esperadoMin ?? null,
+    extra: e.dias[i].extraMin,
+    permiso: e.dias[i].permisoMin,
+  });
   const sueldo = sueldoValido(e.sueldoSemanal);
   const ph = pagoPorHora(sueldo, e.horario);
   const periodo = sueldoDelPeriodo({
@@ -919,7 +1007,8 @@ export function filaControl(e: EntradaFila): FilaControl {
     semana: { desde: e.semana.inicio, hasta: e.semana.fin },
     hoy: e.hoy,
     fechaIngreso: e.fechaIngreso,
-    dias: dias.map((d) => ({ fecha: d.fecha, lugar: d.lugar, minutos: d.minutosBrutos, festivo: d.festivo != null })),
+    dias: dias.map(paraSueldo),
+    adelantar: e.adelantar,
   });
   const viaticos = roundMoney(e.viaticos.reduce((s, v) => s + (Number(v.monto) || 0), 0));
   const extrasMonto = montoExtras(e.extrasMinutosAprobados, ph.pagoPorHora);
@@ -937,7 +1026,11 @@ export function filaControl(e: EntradaFila): FilaControl {
   }));
   const descuentosTotal = roundMoney(guardados.reduce((s, d) => s + d.monto, 0));
   const aceptadas = guardados.filter((d) => d.sugerido && d.fecha).map((d) => String(d.fecha));
-  const sugeridos = descuentosSugeridos({ sueldoSemanal: sueldo, dias, yaAceptadas: aceptadas });
+  const sugeridos = descuentosSugeridos({
+    sueldoSemanal: sueldo,
+    dias: dias.map((d, i) => ({ fecha: d.fecha, lugar: d.lugar, sinGoce: e.dias[i].sinGoce })),
+    yaAceptadas: aceptadas,
+  });
   const descuentos: DescuentoFila[] = [
     ...guardados,
     ...sugeridos.map((s) => ({
@@ -1025,6 +1118,31 @@ export function filaControl(e: EntradaFila): FilaControl {
     notaFila,
     notaFilaOrigen: manual ? 'manual' : 'auto',
     avisos,
+    asistencia: asistenciaDe(e, dias, periodo),
+  };
+}
+
+function asistenciaDe(e: EntradaFila, dias: ReadonlyArray<ReturnType<typeof diaControl>>, periodo: SueldoPeriodo): AsistenciaNomina {
+  const cuenta = (l: Lugar) => dias.filter((d) => d.lugar === l && d.laborable).length;
+  const suma = (f: (d: EntradaDia) => number | undefined) => e.dias.reduce((s, d) => s + Math.max(0, f(d) ?? 0), 0);
+  const permisoSueldo = suma((d) => d.permisoMin);
+  return {
+    diasEsperados: dias.filter((d) => d.laborable && d.evaluable && !(e.fechaIngreso && d.fecha < e.fechaIngreso)).length,
+    diasTrabajados: dias.filter((d) => d.entrada != null).length,
+    faltasInjustificadas: dias.filter((d) => d.lugar === 'Falta').length,
+    faltasJustificadas: cuenta('Falta justificada'),
+    vacaciones: cuenta('Vacaciones'),
+    permisos: cuenta('Permiso'),
+    retardos: e.dias.filter((d) => (d.minutosTarde ?? 0) > 0).length,
+    minutosTarde: suma((d) => d.minutosTarde),
+    salidasAntes: e.dias.filter((d) => (d.minutosAntes ?? 0) > 0).length,
+    minutosAntes: suma((d) => d.minutosAntes),
+    minutosEsperados: periodo.minutosEsperados,
+    minutosTrabajados: periodo.minutosLaborados,
+    minutosPermiso: permisoSueldo,
+    minutosFaltantes: Math.max(0, periodo.minutosEsperados - periodo.minutosLaborados),
+    minutosExtraAprobados: Math.max(0, e.extrasMinutosAprobados || 0),
+    minutosExtraPendientes: Math.max(0, e.extrasMinutosPendientes || 0),
   };
 }
 
@@ -1137,7 +1255,7 @@ export function formulaControl(): {
     pagoPorHora:
       'PAGO X HORA = sueldo semanal ÷ horas semanales de su horario (jornada × días laborables; oficina L–V 8 h = 40 h). Sin horario fijo: ÷ 48 h (jornada diurna legal).',
     sueldoPeriodo:
-      'SUELDO del periodo = sueldo semanal ÷ 7 × días transcurridos (la semana completa = su sueldo), completo si cumplió su horario o proporcional: horas trabajadas (las de la columna HORAS) ÷ horas de su horario en los días que se le esperaba (oficina 10:00 → 18:00 = 8 h por día). Faltas injustificadas, vacaciones, permisos y descansos no se esperan; las faltas se descuentan aparte.',
+      'SUELDO del periodo = sueldo semanal ÷ 7 × días transcurridos (la semana completa = su sueldo), completo si cumplió su horario o proporcional: horas trabajadas (las de la columna HORAS) ÷ horas de su horario en los días que se le esperaba (oficina 10:00 → 18:00 = 8 h por día). Faltas injustificadas, vacaciones, permisos y descansos no se esperan; las faltas y los permisos sin goce se descuentan aparte. Las horas de un permiso con goce cuentan como trabajadas; la extra aprobada se paga aparte y no cuenta también aquí.',
     viaticos: 'VIÁTICOS = tickets aprobados con fecha en la semana que falta reembolsar. Si el viático ya se le pagó, solo cuenta lo que gastó de más. En semanas anteriores al 17/11/2026: viáticos Aprobados o Pagados.',
     extras:
       'EXTRAS = horas extra APROBADAS por un jefe × pago por hora × 2. Las pendientes se muestran aparte y no se pagan hasta aprobarlas.',

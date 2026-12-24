@@ -12,6 +12,11 @@ describe("pestanasDeNomina", () => {
     expect(r.inicial).toBe("lista");
     expect(r.vePagos).toBe(true);
   });
+  it("quien paga abre en «Pagar»", () => {
+    const r = pestanasDeNomina({ permissions: ["contabilidad.view"], email: "gerencia@nexara.com.mx" });
+    expect(r.pestanas[0]).toEqual({ id: "periodo", label: "Pagar" });
+    expect(r.inicial).toBe("periodo");
+  });
   it("RH sin contabilidad solo ve el control semanal y abre ahí", () => {
     const r = pestanasDeNomina({ permissions: ["hr.manage"] });
     expect(r.pestanas.map((p) => p.id)).toEqual(["control"]);

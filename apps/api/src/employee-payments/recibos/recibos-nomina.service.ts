@@ -1,8 +1,9 @@
 /**
  * Recibos de nómina firmados (docs/RECIBOS-NOMINA.md).
  *
- * - Emitir: solo el CEO (Christian). Se hace solo cuando la semana de la persona queda pagada completa desde «Pago
- *   semanal», o a mano para lo ya pagado. Congela lo que ampara, genera el PDF con la firma del CEO y su huella.
+ * - Emitir: quien paga la nómina (dirección). Se hace solo cuando la semana de la persona queda pagada completa desde «Pago
+ *   semanal», al pagar un periodo, o a mano para lo ya pagado. Congela lo que ampara y genera el PDF con la firma de Christian,
+ *   ya cargada, y su huella.
  * - Firmar: solo la persona dueña del recibo, con su trazo (PNG). Queda fecha, IP, equipo y la huella de lo firmado.
  * - Correos: al emitir y al firmar, por Brevo con el PDF adjunto; cada uno se guarda con su HTML y su rastro.
  * - Nada se borra: un recibo se anula con motivo (o solo, si su pago se anula en la lista).
@@ -18,13 +19,14 @@ import { AuditService } from '../../audit/audit.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { resolveUploadsDir } from '../../common/uploads-path.js';
-import { isCeoEquivalentEmail } from '../../common/platform-accounts.js';
+import { PLATFORM_OWNER_EMAIL, isCeoEquivalentEmail } from '../../common/platform-accounts.js';
 import { PERMISSIONS } from '../../common/permissions.js';
 import { parseWorkDate, workDateColumn, WORKDAY_TIMEZONE } from '../../common/time/workday.js';
 import { runScheduledJob } from '../../common/cron/run-scheduled-job.js';
 import { importeConLetra } from '../../cotizaciones/importe-letra.js';
 import { domingoDe, fechaValida } from '../control-nomina.js';
 import { esContadoraNomina, esRhNomina } from '../nomina-alcance.js';
+import { PERIODO_VIGENTE, columna } from '../periodos/dias-pagados.js';
 import { NominaPagoService } from '../nomina-pago.service.js';
 import { generarReciboPdf, firmaCeo } from './recibo-pdf.js';
 import { pdfMoney } from '../../common/pdf/nexara-pdf-theme.js';
@@ -46,6 +48,8 @@ import {
   validarFirma,
   textoConformidad,
   periodoLargo,
+  delPeriodo,
+  tituloPeriodo,
   type DatosRecibo,
   type TipoCorreo,
 } from './recibo-reglas.js';
@@ -89,8 +93,8 @@ export class RecibosNominaService {
     return esContadoraNomina({ id: v.id, email: v.email ?? null, roleKey: v.roleKey ?? null }) || p.includes(PERMISSIONS.CONTABILIDAD_MANAGE);
   }
 
-  private exigirCeo(v: ViewerRecibo) {
-    if (!puedeEmitirRecibos(v)) throw new ForbiddenException('Los recibos de nómina solo los emite y anula el director general');
+  private exigirDireccion(v: ViewerRecibo) {
+    if (!puedeEmitirRecibos(v)) throw new ForbiddenException('Los recibos de nómina los emite y anula dirección');
   }
 
   // ───────────────────────────────────────────────────────────────── emitir
@@ -109,13 +113,14 @@ export class RecibosNominaService {
   }
 
   async emitir(viewer: ViewerRecibo, actorId: number, companyId: number | null, body: { semana: string; userId: number }, acceso: Acceso) {
-    this.exigirCeo(viewer);
+    this.exigirDireccion(viewer);
     const tenantId = requireCompanyId(companyId);
     const semana = String(body?.semana ?? '').slice(0, 10);
     const userId = Number(body?.userId);
     if (!fechaValida(semana) || !Number.isInteger(userId) || userId <= 0) throw new BadRequestException('Indica la semana y la persona');
 
     const det = await this.pagos.detalle(viewer, tenantId, { semana, userId }, acceso);
+    if (det.pagadoEnPeriodo) throw new ConflictException('Esos días se pagaron por periodo; su recibo es el de ese pago');
     if (det.saldo.pagado <= 0) throw new ConflictException('A esa persona todavía no se le registra ningún pago de esa semana');
     if (det.saldo.saldo > 0.004) throw new ConflictException(`Aún faltan $${det.saldo.saldo.toFixed(2)} por pagar; el recibo sale al terminar de pagar`);
 
@@ -132,42 +137,20 @@ export class RecibosNominaService {
     });
     if (vigente) throw new ConflictException(`Ya existe el recibo ${vigente.folio} de esa semana`);
 
-    const [persona, emisor, empresa, pagoLista] = await Promise.all([
-      this.prisma.user.findFirst({
-        where: { id: userId },
-        select: { nombre: true, email: true, puesto: true, employeeNumber: true, department: { select: { nombre: true } } },
-      }),
-      this.prisma.user.findFirst({ where: { id: actorId }, select: { nombre: true, puesto: true } }),
-      this.prisma.companyProfile.findFirst({
-        where: { id: tenantId },
-        select: { legalName: true, tradeName: true, rfc: true, fiscalAddress: true, fiscalPostalCode: true },
-      }),
-      this.prisma.employeePayment.findFirst({
-        where: {
-          companyId: tenantId,
-          userId,
-          deletedAt: null,
-          status: 'Pagado',
-          periodFrom: inicio,
-          periodTo: workDateColumn(parseWorkDate(domingoDe(det.semana))),
-        },
-        orderBy: { id: 'desc' },
-        select: { id: true },
-      }),
-    ]);
-    if (!persona) throw new NotFoundException('Esa persona ya no existe');
-
-    const total = Math.round(det.saldo.pagado * 100) / 100;
+    const pagoLista = await this.prisma.employeePayment.findFirst({
+      where: { companyId: tenantId, userId, deletedAt: null, status: 'Pagado', periodFrom: inicio, periodTo: workDateColumn(parseWorkDate(domingoDe(det.semana))) },
+      orderBy: { id: 'desc' },
+      select: { id: true },
+    });
     const ajustes = det.movimientos.filter((m) => m.tipo === 'ajuste');
-    const datos: DatosRecibo = {
-      nombre: persona.nombre,
-      puesto: persona.puesto ?? null,
-      area: persona.department?.nombre ?? null,
-      numeroEmpleado: persona.employeeNumber ?? null,
-      correo: persona.email ?? null,
-      semana: det.semana,
-      fin: det.fin,
-      totalLetra: importeConLetra(total),
+    return this.crear(viewer, actorId, tenantId, {
+      userId,
+      semanaId: semanaRow.id,
+      employeePaymentId: pagoLista?.id ?? null,
+      total: Math.round(det.saldo.pagado * 100) / 100,
+      desde: det.semana,
+      hasta: det.fin,
+      asistencia: det.asistencia,
       renglones: [
         ...det.comoSeCalculo.map((r) => ({ concepto: r.titulo, detalle: r.detalle ?? null, importe: r.monto })),
         ...ajustes.map((a) => ({ concepto: a.monto >= 0 ? 'Ajuste a favor' : 'Ajuste', detalle: 'motivo' in a ? (a.motivo ?? null) : null, importe: a.monto })),
@@ -181,6 +164,80 @@ export class RecibosNominaService {
           conComprobante: 'conComprobante' in m ? Boolean(m.conComprobante) : false,
           registroId: 'registroId' in m && m.registroId ? Number(m.registroId) : null,
         })),
+    });
+  }
+
+  /** El recibo de un pago de cuándo a cuándo, con lo que ese pago congeló. */
+  async emitirDePeriodo(viewer: ViewerRecibo, actorId: number, companyId: number | null, pagoPeriodoId: number) {
+    this.exigirDireccion(viewer);
+    const tenantId = requireCompanyId(companyId);
+    const p = await this.prisma.nominaPagoPeriodo.findFirst({ where: { AND: [PERIODO_VIGENTE], id: Number(pagoPeriodoId) || 0, companyId: tenantId } });
+    if (!p) throw new NotFoundException('Ese pago no existe o se anuló');
+    const vigente = await this.prisma.nominaRecibo.findFirst({
+      where: { companyId: tenantId, pagoPeriodoId: p.id, estado: { not: ESTADO_RECIBO.ANULADO } },
+      select: { folio: true },
+    });
+    if (vigente) throw new ConflictException(`Ya existe el recibo ${vigente.folio} de ese pago`);
+    const d = p.detalle as unknown as { renglones: DatosRecibo['renglones']; asistencia: DatosRecibo['asistencia'] };
+    const total = Number(p.total);
+    return this.crear(viewer, actorId, tenantId, {
+      userId: p.userId,
+      pagoPeriodoId: p.id,
+      employeePaymentId: p.employeePaymentId,
+      total,
+      desde: p.desde.toISOString().slice(0, 10),
+      hasta: p.hasta.toISOString().slice(0, 10),
+      asistencia: d.asistencia ?? null,
+      renglones: d.renglones,
+      pagos: [{ fecha: p.fecha.toISOString().slice(0, 10), monto: total, forma: p.forma, conComprobante: Boolean(p.comprobanteUrl), registroId: null }],
+    });
+  }
+
+  /** Congela los datos, genera el PDF con su folio, manda el correo y avisa a la persona. */
+  private async crear(
+    viewer: ViewerRecibo,
+    actorId: number,
+    tenantId: number,
+    e: {
+      userId: number;
+      semanaId?: number;
+      pagoPeriodoId?: number;
+      employeePaymentId: number | null;
+      total: number;
+      desde: string;
+      hasta: string;
+      asistencia: DatosRecibo['asistencia'];
+      renglones: DatosRecibo['renglones'];
+      pagos: DatosRecibo['pagos'];
+    },
+  ) {
+    const { userId, total } = e;
+    const [persona, emisor, empresa] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: { id: userId },
+        select: { nombre: true, email: true, puesto: true, employeeNumber: true, department: { select: { nombre: true } } },
+      }),
+      // Firma siempre Christian, pague quien pague; quién registró el pago queda en `emitidoPorId`.
+      this.prisma.user.findFirst({ where: { email: { equals: PLATFORM_OWNER_EMAIL, mode: 'insensitive' } }, select: { nombre: true, puesto: true } }),
+      this.prisma.companyProfile.findFirst({
+        where: { id: tenantId },
+        select: { legalName: true, tradeName: true, rfc: true, fiscalAddress: true, fiscalPostalCode: true },
+      }),
+    ]);
+    if (!persona) throw new NotFoundException('Esa persona ya no existe');
+
+    const datos: DatosRecibo = {
+      nombre: persona.nombre,
+      puesto: persona.puesto ?? null,
+      area: persona.department?.nombre ?? null,
+      numeroEmpleado: persona.employeeNumber ?? null,
+      correo: persona.email ?? null,
+      semana: e.desde,
+      fin: e.hasta,
+      asistencia: e.asistencia ?? null,
+      totalLetra: importeConLetra(total),
+      renglones: e.renglones,
+      pagos: e.pagos,
       emisor: { nombre: emisor?.nombre ?? 'Dirección General', puesto: emisor?.puesto || 'Director General' },
       empresa: {
         nombre: empresa?.tradeName || empresa?.legalName || 'NEXARA',
@@ -191,7 +248,7 @@ export class RecibosNominaService {
 
     const emitidoAt = new Date();
     const recibo = await this.prisma.$transaction(async (tx) => {
-      const anio = Number(det.fin.slice(0, 4));
+      const anio = Number(e.hasta.slice(0, 4));
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`recibo-nomina-folio:${tenantId}:${anio}`}))`;
       const ultimo = await tx.nominaRecibo.findFirst({
         where: { companyId: tenantId, folio: { startsWith: `RN-${anio}-` } },
@@ -206,8 +263,9 @@ export class RecibosNominaService {
           data: {
             companyId: tenantId,
             userId,
-            semanaId: semanaRow.id,
-            employeePaymentId: pagoLista?.id ?? null,
+            semanaId: e.semanaId ?? null,
+            pagoPeriodoId: e.pagoPeriodoId ?? null,
+            employeePaymentId: e.employeePaymentId,
             folio,
             estado: ESTADO_RECIBO.PENDIENTE_FIRMA,
             total: new Prisma.Decimal(total),
@@ -219,17 +277,17 @@ export class RecibosNominaService {
           },
           include: { correos: true, emitidoPor: { select: { nombre: true } } },
         });
-      } catch (e) {
-        if ((e as { code?: string })?.code === 'P2002') throw new ConflictException('Ya existe un recibo vigente de esa semana');
-        throw e;
+      } catch (err) {
+        if ((err as { code?: string })?.code === 'P2002') throw new ConflictException('Ya existe un recibo vigente de ese pago');
+        throw err;
       }
     });
 
-    await this.audit?.log({ entityType: 'NominaRecibo', entityId: recibo.id, action: 'CREATE', changes: { folio: recibo.folio, userId, semana: det.semana, total }, companyId: tenantId }, actorId).catch(() => undefined);
+    await this.audit?.log({ entityType: 'NominaRecibo', entityId: recibo.id, action: 'CREATE', changes: { folio: recibo.folio, userId, desde: e.desde, hasta: e.hasta, total }, companyId: tenantId }, actorId).catch(() => undefined);
     await this.mandarCorreo(recibo, TIPO_CORREO.EMITIDO);
     await this.avisar(userId, tenantId, actorId, {
       title: 'Firma tu recibo de nómina',
-      message: `Te pagaron $${total.toFixed(2)} de la semana del ${det.semana}. Revisa y firma tu recibo ${recibo.folio}.`,
+      message: `Te pagaron $${total.toFixed(2)} ${delPeriodo(e.desde, e.hasta)}. Revisa y firma tu recibo ${recibo.folio}.`,
       reciboId: recibo.id,
     });
     return this.dto(await this.cargar(tenantId, recibo.id), viewer);
@@ -293,7 +351,7 @@ export class RecibosNominaService {
   // ───────────────────────────────────────────────────────────────── anular y reenviar
 
   async anular(viewer: ViewerRecibo, companyId: number | null, id: number, motivo: string) {
-    this.exigirCeo(viewer);
+    this.exigirDireccion(viewer);
     const tenantId = requireCompanyId(companyId);
     const m = String(motivo ?? '').trim();
     if (m.length < 5) throw new BadRequestException('Escribe por qué se anula (al menos 5 letras)');
@@ -307,7 +365,7 @@ export class RecibosNominaService {
   }
 
   async reenviar(viewer: ViewerRecibo, companyId: number | null, id: number) {
-    this.exigirCeo(viewer);
+    this.exigirDireccion(viewer);
     const tenantId = requireCompanyId(companyId);
     const r = await this.cargar(tenantId, Number(id));
     if (r.estado === ESTADO_RECIBO.ANULADO) throw new ConflictException('Un recibo anulado no se reenvía');
@@ -336,7 +394,14 @@ export class RecibosNominaService {
     if (!acceso.verMontos || !this.veTodos(viewer)) throw new ForbiddenException('Los recibos de todos los ve dirección y contabilidad');
     if (!fechaValida(semana)) throw new BadRequestException('semana no válida');
     const filas = await this.prisma.nominaRecibo.findMany({
-      where: { companyId: tenantId, semana: { inicio: workDateColumn(parseWorkDate(semana)) } },
+      where: {
+        companyId: tenantId,
+        // También los de un periodo que toca esa semana.
+        OR: [
+          { semana: { inicio: workDateColumn(parseWorkDate(semana)) } },
+          { pagoPeriodo: { desde: { lte: columna(domingoDe(semana)) }, hasta: { gte: columna(semana) } } },
+        ],
+      },
       include: { correos: true, emitidoPor: { select: { nombre: true } } },
       orderBy: [{ estado: 'asc' }, { id: 'desc' }],
     });
@@ -557,6 +622,9 @@ export class RecibosNominaService {
       puesto: d.puesto,
       semana: d.semana,
       fin: d.fin,
+      /** «Semana del…» o «Del 1 al 15 de…»: así se titula en todas las pantallas. */
+      periodo: tituloPeriodo(d.semana, d.fin),
+      asistencia: d.asistencia ?? null,
       total: Number(r.total),
       totalLetra: d.totalLetra,
       moneda: 'MXN',

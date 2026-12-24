@@ -3,9 +3,9 @@
  * Capas: lo sugerido (cálculo), lo ajustado (movimientos), lo pagado (parcialidades).
  */
 
-export type FormaPagoNomina = 'transferencia' | 'efectivo' | 'otro';
+export type FormaPagoNomina = 'transferencia' | 'deposito' | 'efectivo' | 'otro';
 
-export const FORMAS_PAGO_NOMINA: readonly FormaPagoNomina[] = ['transferencia', 'efectivo', 'otro'];
+export const FORMAS_PAGO_NOMINA: readonly FormaPagoNomina[] = ['transferencia', 'deposito', 'efectivo', 'otro'];
 
 export type RenglonComoSeCalculo = {
   clave: string;
@@ -84,7 +84,7 @@ export function validarRegistroPagoCeo(p: {
     return { ok: false, error: 'El monto pagado debe ser mayor a cero' };
   }
   if (!esFormaPagoNomina(p.forma)) {
-    return { ok: false, error: 'La forma de pago debe ser transferencia, efectivo u otro' };
+    return { ok: false, error: 'La forma de pago debe ser transferencia, depósito, efectivo u otro' };
   }
   // Comprobante opcional (efectivo suele ir sin él).
   void p.comprobanteUrl;

@@ -5,7 +5,7 @@
  */
 import PDFDocument from 'pdfkit';
 import { fuente, loadNexaraLogo, loadPdfAsset, pdfMoney } from '../../common/pdf/nexara-pdf-theme.js';
-import { FORMA_PAGO, fechaHoraMx, huellaCorta, periodoLargo, textoConformidad, type DatosRecibo } from './recibo-reglas.js';
+import { FORMA_PAGO, fechaHoraMx, huellaCorta, periodoLargo, textoConformidad, tipoDePago, tituloPeriodo, type DatosRecibo } from './recibo-reglas.js';
 
 export type ReciboPdfEntrada = {
   folio: string;
@@ -111,13 +111,13 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor(C.tenue).text(`Emitido el ${fechaHoraMx(e.emitidoAt)}`, xFolio, 68, { width: anchoFolio, align: 'right' });
   pastillaEstado(doc, e.estado, derecha, 84);
 
-  let y = 118;
+  let y = 112;
   doc.moveTo(M, y).lineTo(derecha, y).lineWidth(0.8).strokeColor(C.linea).stroke();
   y += 16;
 
   // ── Partes ───────────────────────────────────────────────────────────────
   const col = (W - 16) / 2;
-  const alto = 74;
+  const alto = 68;
   tarjeta(doc, M, y, col, alto);
   tarjeta(doc, M + col + 16, y, col, alto);
   rotulo(doc, 'COLABORADOR', M + 14, y + 12);
@@ -131,9 +131,11 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
 
   const x2 = M + col + 16;
   rotulo(doc, 'PERIODO PAGADO', x2 + 14, y + 12);
-  doc.font(fuente(doc, 'titulo')).fontSize(12.5).fillColor(C.tinta).text(`Semana del ${periodoLargo(d.semana, d.fin)}`, x2 + 14, y + 25, { width: col - 28, height: 32 });
-  doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor(C.tenue).text(`${dia(d.semana)} al ${dia(d.fin)} · Pago semanal`, x2 + 14, y + 57, { width: col - 28 });
-  y += alto + 22;
+  doc.font(fuente(doc, 'titulo')).fontSize(12.5).fillColor(C.tinta).text(tituloPeriodo(d.semana, d.fin), x2 + 14, y + 25, { width: col - 28, height: 32 });
+  doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor(C.tenue).text(`${dia(d.semana)} al ${dia(d.fin)} · ${tipoDePago(d.semana, d.fin)}`, x2 + 14, y + 57, { width: col - 28 });
+  y += alto + 16;
+
+  if (d.asistencia) y = asistencia(doc, d.asistencia, M, y, W);
 
   // ── Detalle ──────────────────────────────────────────────────────────────
   rotulo(doc, 'DETALLE DEL PAGO', M, y);
@@ -143,9 +145,11 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   doc.text('CONCEPTO', M + 12, y + 7, { width: W * 0.65 });
   doc.text('IMPORTE', M + W - 132, y + 7, { width: 120, align: 'right' });
   y += 22;
+  const fondo = doc.page.height - doc.page.margins.bottom;
   for (const r of d.renglones) {
+    if (y + 36 > fondo - 60) y = hojaNueva(doc);
     const altoDetalle = r.detalle ? doc.font(fuente(doc, 'texto')).fontSize(7.5).heightOfString(r.detalle, { width: W * 0.65 }) : 0;
-    const altoFila = Math.max(26, 14 + Math.min(altoDetalle, 20) + 8);
+    const altoFila = Math.max(26, 14 + Math.min(altoDetalle, 20) + 5);
     doc.font(fuente(doc, 'medio')).fontSize(9.5).fillColor(C.texto).text(r.concepto, M + 12, y + 7, { width: W * 0.65 });
     if (r.detalle) {
       doc.font(fuente(doc, 'texto')).fontSize(7.5).fillColor(C.tenue).text(r.detalle, M + 12, y + 20, { width: W * 0.65, height: 20, ellipsis: true });
@@ -160,12 +164,13 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   }
 
   // Total.
+  if (y + 80 > fondo - 60) y = hojaNueva(doc);
   y += 10;
   doc.roundedRect(M, y, W, 50, 8).fill(C.tinta);
   doc.font(fuente(doc, 'semi')).fontSize(8).fillColor('#9FB3C8').text('TOTAL PAGADO', M + 16, y + 11, { characterSpacing: 0.6 });
   doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor('#D9E2EC').text(d.totalLetra, M + 16, y + 26, { width: W - 210, height: 22, ellipsis: true });
   doc.font(fuente(doc, 'tituloFuerte')).fontSize(20).fillColor(C.blanco).text(pdfMoney(e.total), M + W - 200, y + 14, { width: 184, align: 'right' });
-  y += 50 + 20;
+  y += 50 + 14;
 
   // ── Pagos realizados ─────────────────────────────────────────────────────
   if (d.pagos.length) {
@@ -177,7 +182,7 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
         .font(fuente(doc, 'texto'))
         .fontSize(8)
         .fillColor(p.conComprobante ? C.verde : C.tenue)
-        .text(p.conComprobante ? 'Con comprobante' : 'Sin comprobante adjunto', M + W * 0.45, y + 1, { width: W * 0.3 });
+        .text(p.conComprobante ? 'Con comprobante' : p.forma === 'efectivo' ? 'Entregado en mano' : 'Sin comprobante adjunto', M + W * 0.45, y + 1, { width: W * 0.3 });
       doc.font(fuente(doc, 'semi')).fontSize(9).fillColor(C.texto).text(pdfMoney(p.monto), M + W - 132, y, { width: 120, align: 'right' });
       y += 17;
     }
@@ -197,15 +202,14 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
     empresa: d.empresa.nombre,
   });
   doc.font(fuente(doc, 'texto')).fontSize(8.5);
-  const altoConf = doc.heightOfString(conformidad, { width: W - 28 });
+  const altoConf = doc.heightOfString(conformidad, { width: W - 28, lineGap: 1.5 });
+  // La conformidad y las firmas van juntas: si no caben, las dos a otra hoja, sin encimarse con el pie.
+  const altoFirmas = 98;
+  if (y + altoConf + 32 + altoFirmas > fondo - 46) y = hojaNueva(doc);
+  doc.font(fuente(doc, 'texto')).fontSize(8.5);
   doc.roundedRect(M, y, W, altoConf + 20, 6).fill(C.acentoSuave);
   doc.fillColor(C.texto).text(conformidad, M + 14, y + 10, { width: W - 28, lineGap: 1.5 });
-  y += altoConf + 20 + 18;
-
-  // Que las firmas no queden partidas: si no caben, se recorre a lo que queda de la hoja.
-  const altoFirmas = 118;
-  const limite = doc.page.height - doc.page.margins.bottom - 70;
-  if (y + altoFirmas > limite) y = Math.max(y - 6, limite - altoFirmas);
+  y += altoConf + 20 + 12;
 
   const anchoFirma = (W - 40) / 2;
   bloqueFirma(doc, {
@@ -232,7 +236,7 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   y += altoFirmas;
 
   // ── Constancia y pie ─────────────────────────────────────────────────────
-  const pieY = doc.page.height - doc.page.margins.bottom - 52;
+  const pieY = doc.page.height - doc.page.margins.bottom - 40;
   doc.moveTo(M, pieY).lineTo(derecha, pieY).lineWidth(0.5).strokeColor(C.linea).stroke();
   const constancia = e.firmadoAt
     ? [
@@ -248,11 +252,42 @@ function pintar(doc: PDFKit.PDFDocument, e: ReciboPdfEntrada) {
   doc.text(
     'Comprobante interno de pago de NEXARA. El CFDI de nómina, cuando corresponda, lo emite contabilidad por separado.',
     M,
-    pieY + 34,
+    pieY + 30,
     { width: W },
   );
 
   if (e.estado === 'ANULADO') sello(doc, e);
+}
+
+function hojaNueva(doc: PDFKit.PDFDocument): number {
+  doc.addPage();
+  return doc.page.margins.top;
+}
+
+const horas = (min: number) => (min > 0 && min < 60 ? `${Math.round(min)} min` : min % 60 ? `${Math.floor(min / 60)} h ${Math.round(min % 60)} min` : `${Math.floor(min / 60)} h`);
+
+/** Días, faltas y horas del periodo en dos renglones de cuatro datos. Devuelve dónde sigue la hoja. */
+function asistencia(doc: PDFKit.PDFDocument, a: NonNullable<DatosRecibo['asistencia']>, x: number, y: number, w: number): number {
+  rotulo(doc, 'ASISTENCIA DEL PERIODO', x, y);
+  const fuera = [a.vacaciones ? `${a.vacaciones} de vacaciones` : null, a.permisos ? `${a.permisos} de permiso` : null].filter(Boolean).join(', ');
+  const datos: Array<[string, string]> = [
+    ['Días trabajados', `${a.diasTrabajados} de ${a.diasEsperados}`],
+    ['Faltas sin justificar', String(a.faltasInjustificadas)],
+    ['Faltas justificadas', String(a.faltasJustificadas)],
+    ['Vacaciones y permisos', fuera || '0'],
+    ['Horas trabajadas', `${horas(a.minutosTrabajados)} de ${horas(a.minutosEsperados)}`],
+    ['Horas extra pagadas', horas(a.minutosExtraAprobados)],
+    ['Llegó tarde', a.retardos ? `${a.retardos} ${a.retardos === 1 ? 'vez' : 'veces'}, ${horas(a.minutosTarde)}` : 'Nunca'],
+    ['Salió antes sin permiso', a.salidasAntes ? `${a.salidasAntes} ${a.salidasAntes === 1 ? 'vez' : 'veces'}, ${horas(a.minutosAntes)}` : 'Nunca'],
+  ];
+  const col = w / 4;
+  datos.forEach(([nombre, valor], i) => {
+    const cx = x + (i % 4) * col;
+    const cy = y + 15 + Math.floor(i / 4) * 28;
+    doc.font(fuente(doc, 'texto')).fontSize(7.5).fillColor(C.tenue).text(nombre, cx, cy, { width: col - 8, height: 10, ellipsis: true });
+    doc.font(fuente(doc, 'semi')).fontSize(9.5).fillColor(C.texto).text(valor, cx, cy + 10, { width: col - 8, height: 13, ellipsis: true });
+  });
+  return y + 15 + 56 + 6;
 }
 
 function pastillaEstado(doc: PDFKit.PDFDocument, estado: string, derecha: number, y: number) {
@@ -281,7 +316,7 @@ function bloqueFirma(
   p: { x: number; y: number; ancho: number; firma: Buffer | null; nombre: string; cargo: string; rotuloArriba: string; nota: string; pendiente?: boolean },
 ) {
   rotulo(doc, p.rotuloArriba, p.x, p.y);
-  const zona = { x: p.x, y: p.y + 12, w: p.ancho, h: 56 };
+  const zona = { x: p.x, y: p.y + 12, w: p.ancho, h: 44 };
   if (p.firma) {
     try {
       doc.image(p.firma, zona.x + 10, zona.y, { fit: [zona.w - 20, zona.h], align: 'center', valign: 'bottom' });
@@ -290,7 +325,7 @@ function bloqueFirma(
     }
   } else if (p.pendiente) {
     doc.roundedRect(zona.x, zona.y + 6, zona.w, zona.h - 6, 6).dash(3, { space: 3 }).lineWidth(0.8).strokeColor('#E3C58F').stroke().undash();
-    doc.font(fuente(doc, 'medio')).fontSize(8.5).fillColor(C.ambar).text('Firma pendiente', zona.x, zona.y + 28, { width: zona.w, align: 'center' });
+    doc.font(fuente(doc, 'medio')).fontSize(8.5).fillColor(C.ambar).text('Firma pendiente', zona.x, zona.y + 20, { width: zona.w, align: 'center' });
   }
   const lineaY = zona.y + zona.h + 4;
   doc.moveTo(p.x, lineaY).lineTo(p.x + p.ancho, lineaY).lineWidth(0.8).strokeColor(C.tinta).stroke();

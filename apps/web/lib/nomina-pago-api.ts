@@ -8,8 +8,8 @@ import { withTenantHeaders } from "@/lib/tenant";
 
 export const CONTROL_PAGO_BASE = "employee-payments/control-semanal";
 
-export type FormaPagoNomina = "transferencia" | "efectivo" | "otro";
-export const FORMAS_PAGO_NOMINA: readonly FormaPagoNomina[] = ["transferencia", "efectivo", "otro"];
+export type FormaPagoNomina = "transferencia" | "deposito" | "efectivo" | "otro";
+export const FORMAS_PAGO_NOMINA: readonly FormaPagoNomina[] = ["transferencia", "deposito", "efectivo", "otro"];
 
 export type EstadoPago = "sin_monto" | "por_pagar" | "parcial" | "pagado";
 
@@ -23,6 +23,8 @@ export type FilaPago = {
   extraPendienteMin: number;
   saldo: SaldoPagoSemanal | null;
   estado: EstadoPago | null;
+  /** Sus días ya se pagaron en un pago por periodo. */
+  pagadoEnPeriodo?: { id: number; desde: string; hasta: string } | null;
 };
 
 export type SemanaPago = {
@@ -85,6 +87,8 @@ export function etiquetaFormaPago(forma: string | null | undefined): string {
   switch (forma) {
     case "transferencia":
       return "Transferencia";
+    case "deposito":
+      return "Depósito";
     case "efectivo":
       return "Efectivo";
     case "otro":

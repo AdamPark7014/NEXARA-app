@@ -204,16 +204,17 @@ export class DecisionesService {
     return mias;
   }
 
-  /** El criterio de `SolicitudAprobacionService.decidir`: dirección, todas las suyas; el jefe, permisos y vacaciones. */
+  /** El criterio de `SolicitudAprobacionService.decidir`: dirección, todas las suyas; el jefe, los de su gente; RH, todos los permisos y vacaciones. */
   private rhMias(actor: any, yo: number, companyId: number): Promise<any[]> {
     const direccion = ['ceo', 'super_admin'].includes(String(actor?.roleKey));
+    const rh = String(actor?.roleKey) === 'rh';
     return (this.prisma as any).solicitudAprobacionRh.findMany({
       where: {
         companyId,
         estado: 'PENDIENTE',
         ...(direccion
           ? { OR: [{ aprobadorActualId: yo }, { aprobadorActualId: null }, { tipo: { in: ['CAMBIO_PUESTO', 'CAMBIO_JEFE', 'AJUSTE_SUELDO'] } }] }
-          : { aprobadorActualId: yo, tipo: { in: ['VACACIONES', 'PERMISO'] }, NOT: [{ userId: yo }, { solicitadoPorId: yo }] }),
+          : { ...(rh ? {} : { aprobadorActualId: yo }), tipo: { in: ['VACACIONES', 'PERMISO'] }, NOT: [{ userId: yo }, { solicitadoPorId: yo }] }),
       },
       orderBy: { createdAt: 'asc' },
       take: 100,

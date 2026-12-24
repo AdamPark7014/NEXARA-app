@@ -16,7 +16,7 @@ import {
   saludo,
   titulo,
 } from '../../common/email/correo-nexara.js';
-import { periodoLargo } from './recibo-reglas.js';
+import { delPeriodo, tituloPeriodo } from './recibo-reglas.js';
 
 const MXN = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n || 0);
 
@@ -36,7 +36,7 @@ function resumen(b: Base, estado: string) {
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr><td colspan="2" style="padding:0 0 6px;font-size:12px;letter-spacing:1px;color:#5d6b82;">RECIBO ${escaparHtml(b.folio)}</td></tr>
       <tr><td colspan="2" style="padding:0 0 10px;font-size:28px;font-weight:700;color:#12233b;">${escaparHtml(MXN(b.total))}</td></tr>
-      ${fila('Periodo', escaparHtml(`Semana del ${periodoLargo(b.semana, b.fin)}`))}
+      ${fila('Periodo', escaparHtml(tituloPeriodo(b.semana, b.fin)))}
       ${fila('Pagó', escaparHtml(b.emisor))}
       ${fila('Estado', estado, true)}
     </table>`,
@@ -45,12 +45,12 @@ function resumen(b: Base, estado: string) {
 
 /** Correo 1: te pagamos, revisa y firma tu recibo. */
 export function correoEmitido(b: Base): CorreoArmado {
-  const asunto = `Tu pago de nómina de la semana del ${periodoLargo(b.semana, b.fin)} · firma tu recibo`;
+  const asunto = `Tu pago de nómina ${delPeriodo(b.semana, b.fin)} · firma tu recibo`;
   const cuerpo = [
     saludo(primerNombre(b.nombre)),
     titulo('Ya quedó tu pago de nómina'),
     parrafo(
-      `NEXARA te pagó <strong>${escaparHtml(MXN(b.total))}</strong> de la semana del ${escaparHtml(periodoLargo(b.semana, b.fin))}. Adjuntamos tu recibo en PDF, firmado por dirección.`,
+      `NEXARA te pagó <strong>${escaparHtml(MXN(b.total))}</strong> ${escaparHtml(delPeriodo(b.semana, b.fin))}. Adjuntamos tu recibo en PDF, firmado por dirección.`,
     ),
     resumen(b, '<span style="color:#b7791f;">Pendiente de tu firma</span>'),
     parrafo('Revísalo y, si estás de acuerdo, fírmalo de conformidad desde la app o la web de NEXARA. Te tomará menos de un minuto.'),

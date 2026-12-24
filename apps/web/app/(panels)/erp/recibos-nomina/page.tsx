@@ -18,8 +18,8 @@ import {
   fechaHora,
   misRecibos,
   ordenarRecibos,
-  periodoLargo,
   reciboPath,
+  tituloDeRecibo,
   type ReciboNomina,
 } from "@/lib/recibos-nomina";
 import s from "@/components/recibos/recibos.module.css";
@@ -31,7 +31,7 @@ function Fila({ r }: { r: ReciboNomina }) {
       <Link href={reciboPath(r.id)} className={s.fila} data-estado={r.estado}>
         <span className={s.filaTexto}>
           <span className={s.folio}>{r.folio}</span>
-          <span className={s.semana}>Semana del {periodoLargo(r.semana, r.fin)}</span>
+          <span className={s.semana}>{tituloDeRecibo(r)}</span>
           {porFirmar ? (
             <span className={s.filaFalta}>Falta tu firma</span>
           ) : r.estado === "FIRMADO" ? (
@@ -129,7 +129,7 @@ export default function MisRecibosNominaPage() {
           <EmptyState
             tone="neutral"
             title="Todavía no tienes recibos"
-            description="Cuando se registre el pago completo de tu nómina de una semana, el recibo aparece aquí y te llega un aviso para firmarlo."
+            description="Cuando se registre el pago de tu nómina, el recibo aparece aquí y te llega un aviso para firmarlo."
             action={<ButtonLink href="/erp/inicio">Ir al inicio</ButtonLink>}
           />
         </Card>

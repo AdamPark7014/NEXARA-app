@@ -184,7 +184,7 @@ export function resumenRh(tipo: string, payload: any): string {
       const del = dia(p.startDate);
       const al = dia(p.endDate);
       const dias = num(p.days);
-      return juntar(del && al && del !== al ? `Del ${del} al ${al}` : del, dias ? `${dias} ${dias === 1 ? 'día' : 'días'}` : null, p.reason);
+      return juntar(del && al && del !== al ? `Del ${del} al ${al}` : del, p.horaDesde ? `de ${p.horaDesde} a ${p.horaHasta}` : null, dias ? `${dias} ${dias === 1 ? 'día' : 'días'}` : null, p.reason);
     }
     case 'CAMBIO_PUESTO':
       return juntar(p.puestoAnterior ? `De «${p.puestoAnterior}» a «${p.puestoNuevo}»` : `A «${p.puestoNuevo ?? ''}»`, p.comentario);

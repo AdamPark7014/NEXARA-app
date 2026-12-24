@@ -3,6 +3,7 @@ import { ParametrosService } from '../parametros/parametros.service.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { Prisma } from '@prisma/client';
 import { candadoPagoSemana } from './pago-candado.js';
+import { fraseDePagado, periodosVigentes } from './periodos/dias-pagados.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CreateEmployeePaymentDto } from './dto/create-employee-payment.dto.js';
@@ -728,6 +729,8 @@ export class EmployeePaymentsService {
         (dto.periodFrom !== undefined && String(dto.periodFrom).slice(0, 10) !== existing.periodFrom.toISOString().slice(0, 10)) ||
         (dto.periodTo !== undefined && String(dto.periodTo).slice(0, 10) !== existing.periodTo.toISOString().slice(0, 10)) ||
         (dto.status !== undefined && existing.status === STATUS.PAGADO && this.normalizeStatus(dto.status) === STATUS.BORRADOR);
+      const dePeriodo = cambia ? await this.prisma.nominaPagoPeriodo.count({ where: { employeePaymentId: id, companyId: tenantId, anuladoAt: null } }) : 0;
+      if (dePeriodo) throw new ConflictException('Este pago viene de «Pagar un periodo»: no se cambia aquí. Si está mal, anúlalo y regístralo otra vez.');
       if (ligados && cambia) {
         throw new ConflictException('Este pago viene de la pestaña «Pago»: no se cambia aquí. Si está mal, anúlalo y regístralo otra vez.');
       }
@@ -804,7 +807,7 @@ export class EmployeePaymentsService {
     if (anterior !== STATUS.PAGADO) {
       const apartado = await this.prisma.$transaction(async (tx) => {
         await candadoPagoSemana(tx, tenantId, existing.periodFrom.toISOString().slice(0, 10), existing.userId);
-        await this.exigirSinPagosParciales(tx, tenantId, existing);
+        await this.exigirSinPagosParciales(tx, tenantId, existing, id);
         return tx.employeePayment.updateMany({
           where: { id, companyId: tenantId, status: anterior, deletedAt: null },
           data: { status: STATUS.PAGADO, paidAt: existing.paidAt || new Date() },
@@ -869,7 +872,11 @@ export class EmployeePaymentsService {
     tx: Prisma.TransactionClient,
     companyId: number,
     pago: { userId: number; periodFrom: Date; periodTo: Date },
+    propioId?: number,
   ) {
+    const rango = { userIds: [pago.userId], desde: pago.periodFrom.toISOString().slice(0, 10), hasta: pago.periodTo.toISOString().slice(0, 10) };
+    const [enPeriodo] = await periodosVigentes(tx, companyId, rango, propioId);
+    if (enPeriodo) throw new ConflictException(`${fraseDePagado(enPeriodo)}, en un pago por periodo. No se paga dos veces.`);
     const sueltos = await tx.nominaPagoRegistro.findMany({
       where: { companyId, userId: pago.userId, employeePaymentId: null, semana: { inicio: pago.periodFrom, fin: pago.periodTo } },
       select: { monto: true },

@@ -53,10 +53,12 @@ export type ReciboNomina = {
   userId: number;
   nombre: string;
   puesto: string | null;
-  /** Lunes de la semana, `AAAA-MM-DD`. */
+  /** Primer día pagado, `AAAA-MM-DD` (el lunes si es una semana). */
   semana: string;
-  /** Domingo de la semana. */
+  /** Último día pagado. */
   fin: string;
+  /** «Semana del…» o «Del 1 al 15 de…». Opcional: un API anterior no lo manda. */
+  periodo?: string;
   total: number;
   totalLetra: string;
   moneda: string;
@@ -269,10 +271,14 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 export function periodoLargo(inicio: string, fin: string): string {
   const [a1, m1, d1] = inicio.split("-").map(Number);
   const [a2, m2, d2] = fin.split("-").map(Number);
+  if (inicio === fin) return `${d1} de ${MESES[m1! - 1]} de ${a1}`;
   if (a1 === a2 && m1 === m2) return `${d1} al ${d2} de ${MESES[m2! - 1]} de ${a2}`;
   if (a1 === a2) return `${d1} de ${MESES[m1! - 1]} al ${d2} de ${MESES[m2! - 1]} de ${a2}`;
   return `${d1} de ${MESES[m1! - 1]} de ${a1} al ${d2} de ${MESES[m2! - 1]} de ${a2}`;
 }
+
+/** Cómo se titula el periodo de un recibo. */
+export const tituloDeRecibo = (r: Pick<ReciboNomina, "periodo" | "semana" | "fin">): string => r.periodo || `Semana del ${periodoLargo(r.semana, r.fin)}`;
 
 /** Texto que firma la persona: el mismo de `textoConformidad` en el API (va igual en el PDF). */
 export function textoConformidad(p: { nombre: string; total: string; totalLetra: string; periodo: string; empresa: string }): string {

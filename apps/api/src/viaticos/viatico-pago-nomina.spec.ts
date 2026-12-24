@@ -48,6 +48,7 @@ function armar(porNomina: Array<[number, number]>) {
       }),
     },
     viaticoTicket: { findMany: jest.fn(async () => porNomina.map(([id]) => ({ id, viaticoId: 50, usuarioId: 3 }))) },
+    nominaPagoPeriodo: { findMany: jest.fn(async () => []), count: jest.fn(async () => 0) },
     nominaSemanaFila: { findMany: jest.fn(async () => [semana('CERRADA', detalle(...porNomina))]) },
     employeePayment: { findMany: jest.fn(async () => [{ id: 70, status: 'Pagado' }]) },
   };

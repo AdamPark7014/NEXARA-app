@@ -33,6 +33,15 @@
   - Android: las fotos no salían porque el DTO no traía `avatarUrl`; las tres áreas pasan a Inicio bajo el saludo (`InicioVertientes`), jornada compacta, y «Lo tuyo hoy» pasa a Mi perfil, como iOS. iOS: «Hola, X» y la fecha para todos.
   - Web: no cambia. API: sin cambios; `gps/team` solo contesta a dirección.
   - Falta: compilar en CI, capturas lado a lado y publicar todo junto con el OK de Adam.
+- **23-12 23:16 México / 24-12 05:16 UTC (claude-code, nube, hilo «Armar nómina, horarios y vacaciones»). Pagar la nómina de cualquier periodo, con comprobante y recibo que se firma. En main, SIN DESPLEGAR. Sin migración nueva (usa la `20261224044500`).**
+  - Pedido de Adam (04:21 UTC del 24-12): semana, 15 o 30 días, o de cuándo a cuándo; solo paga dirección; transferencia o depósito con comprobante, o efectivo. No cubre publicar en el servidor ni en las tiendas.
+  - **Web:** pestaña «Pagar» en Nómina (la primera para quien paga): Semana, Quincena, Mes y «Elegir fechas» con calendario; al tocar a la persona salen conceptos, asistencia, descuentos por decidir, ajuste, forma de pago y comprobante. Si parte del periodo ya se pagó, ofrece pagar solo los días que faltan.
+  - **API** `employee-payments/periodos` (contrato en `docs/RECIBOS-NOMINA.md`). Un día pagado por semana, lista o periodo no se vuelve a pagar: comparten candado. El recibo trae `periodo` y `asistencia` y siempre lleva la firma de Christian.
+  - **Corrige el cálculo:** la hora extra aprobada también sumaba como hora de sueldo (se pagaba dos veces); el permiso por horas con goce ya no baja el sueldo; los días que faltan por pasar se pagan completos y se avisa.
+  - `viaticos/pagado-por-nomina.ts` ya lee los viáticos devueltos en pagos de periodo.
+  - Ojo al desplegar: en producción los recibos firmados salen a correos reales (`NOMINA_RECIBOS_CORREO=real`).
+  - Pruebas: tipos en verde; API 12,680 y web 4,538 en verde; pago, doble pago, anulación, comprobante y permisos por rol recorridos contra Postgres local, con capturas en claro y oscuro.
+  - Plataformas: web y API hecho; Android e iOS PENDIENTE en este mismo hilo (vacaciones, permisos, pago de periodo y recibos).
 - **23-12 22:52 México / 24-12 04:52 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). La base de las maquetas aprobadas en la web: colores, encabezado, cifras, barra de arriba y la franja de cada área. En main, SIN DESPLEGAR. Sin migración.**
   - OK de Adam (04:21 UTC del 24-12): «todas las maquetas que me acabas de hacer, sí te las apruebo continúa». No cubre publicar en el servidor. Lienzo: https://claude.ai/artifact/4E82ugei6tnTrDiYBB456z.
   - Paleta: la única de tema oscuro es la de `app/ui-firma.scss` (`body.dark`); se quitó el bloque de grafito de `ui-v2.scss` que la pisaba. El botón principal es de tinta (`--ui-accion*`), no verde: usa `variant="primary"` y no `background: var(--ui-brand)`.

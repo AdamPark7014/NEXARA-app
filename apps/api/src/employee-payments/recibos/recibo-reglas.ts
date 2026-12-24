@@ -2,7 +2,8 @@
  * Recibos de nómina (docs/RECIBOS-NOMINA.md): reglas puras, sin Prisma ni Nest, para probarlas solas.
  */
 import { createHash } from 'node:crypto';
-import { isPlatformOwnerEmail } from '../../common/platform-accounts.js';
+import type { AsistenciaNomina } from '../control-nomina.js';
+import { isCeoEquivalentEmail } from '../../common/platform-accounts.js';
 
 export const ESTADO_RECIBO = {
   PENDIENTE_FIRMA: 'PENDIENTE_FIRMA',
@@ -32,10 +33,13 @@ export type EstadoCorreo = (typeof ESTADO_CORREO)[keyof typeof ESTADO_CORREO];
 
 export type ModoCorreo = 'real' | 'prueba' | 'apagado';
 
-/** Solo el CEO (Christian, dueño de la plataforma) emite, anula y reenvía recibos (Adam, 20-12-2026). */
-export function puedeEmitirRecibos(viewer: { email?: string | null }): boolean {
-  return isPlatformOwnerEmail(viewer.email);
+/** Paga la nómina: solo los perfiles de hasta arriba (Christian, Getsemaní y Adam; Adam, 24-12-2026). */
+export function puedePagarNomina(viewer: { email?: string | null; isSuperAdmin?: boolean }): boolean {
+  return isCeoEquivalentEmail(viewer.email) || Boolean(viewer.isSuperAdmin);
 }
+
+/** Quien paga emite el recibo. La firma que lleva es siempre la de Christian, ya cargada (Adam, 24-12-2026). */
+export const puedeEmitirRecibos = puedePagarNomina;
 
 /** `RN-2026-00012`: consecutivo por empresa y año. */
 export function folioRecibo(anio: number, consecutivo: number): string {
@@ -164,9 +168,35 @@ export function periodoLargo(inicio: string, fin: string): string {
   const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const [a1, m1, d1] = inicio.split('-').map(Number);
   const [a2, m2, d2] = fin.split('-').map(Number);
+  if (inicio === fin) return `${d1} de ${meses[m1 - 1]} de ${a1}`;
   if (a1 === a2 && m1 === m2) return `${d1} al ${d2} de ${meses[m2 - 1]} de ${a2}`;
   if (a1 === a2) return `${d1} de ${meses[m1 - 1]} al ${d2} de ${meses[m2 - 1]} de ${a2}`;
   return `${d1} de ${meses[m1 - 1]} de ${a1} al ${d2} de ${meses[m2 - 1]} de ${a2}`;
+}
+
+const DIA_MS = 86_400_000;
+const utc = (f: string) => new Date(`${f}T00:00:00.000Z`);
+
+/** De lunes a domingo: es el pago de una semana. */
+export function esSemana(inicio: string, fin: string): boolean {
+  return utc(inicio).getUTCDay() === 1 && utc(fin).getTime() - utc(inicio).getTime() === 6 * DIA_MS;
+}
+
+/** «Semana del 14 al 20 de diciembre de 2026» o «Del 1 al 15 de diciembre de 2026». */
+export function tituloPeriodo(inicio: string, fin: string): string {
+  if (esSemana(inicio, fin)) return `Semana del ${periodoLargo(inicio, fin)}`;
+  return `${inicio === fin ? 'Día' : 'Del'} ${periodoLargo(inicio, fin)}`;
+}
+
+/** Lo mismo dentro de una frase: «de la semana del…», «del 1 al 15 de…». */
+export function delPeriodo(inicio: string, fin: string): string {
+  return `${esSemana(inicio, fin) ? 'de la semana ' : ''}del ${periodoLargo(inicio, fin)}`;
+}
+
+export function tipoDePago(inicio: string, fin: string): string {
+  if (esSemana(inicio, fin)) return 'Pago semanal';
+  const n = Math.round((utc(fin).getTime() - utc(inicio).getTime()) / DIA_MS) + 1;
+  return `Pago de ${n} ${n === 1 ? 'día' : 'días'}`;
 }
 
 /** Fecha y hora de México para la constancia: «20/12/2026 09:41». */
@@ -184,6 +214,7 @@ export function fechaHoraMx(d: Date): string {
 
 export const FORMA_PAGO: Record<string, string> = {
   transferencia: 'Transferencia',
+  deposito: 'Depósito',
   efectivo: 'Efectivo',
   otro: 'Otro',
   lista: 'Pago registrado',
@@ -196,8 +227,11 @@ export type DatosRecibo = {
   area: string | null;
   numeroEmpleado: string | null;
   correo: string | null;
+  /** Primer y último día que ampara (lunes y domingo cuando es una semana). */
   semana: string;
   fin: string;
+  /** Días, faltas y horas del periodo. Los recibos de antes del 24-12-2026 no lo traen. */
+  asistencia?: AsistenciaNomina | null;
   totalLetra: string;
   renglones: Array<{ concepto: string; detalle?: string | null; importe: number }>;
   pagos: Array<{ fecha: string; monto: number; forma: string; conComprobante: boolean; registroId: number | null }>;

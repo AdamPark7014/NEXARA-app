@@ -21,6 +21,32 @@ pueden **arrobar** recibos.
    abierto, rebotado o error. El estado se consulta a Brevo al abrir el recibo (y cada hora los que no han llegado).
 7. Si el pago se anula, el recibo pasa a `ANULADO` (no se borra). Christian puede anular con motivo y volver a emitir.
 
+## Pagar de cuándo a cuándo (24-12-2026)
+
+Adam: se paga una semana, 15 días, 30 o el rango que se elija; solo paga dirección (Christian, Getsemaní y Adam) y la firma
+de Christian ya va cargada, pague quien pague. Eso cambia la regla del 20-12: **emite quien paga** (`puedePagarNomina`); el
+PDF lleva siempre el nombre y la firma de Christian y `emitidoPorId` guarda quién registró el pago.
+
+- El rango (hasta 92 días) se parte de lunes a domingo y usa las cuentas del Control semanal. Una semana cerrada que entra
+  completa se paga con su foto. Descuentos sin fecha y ajustes van en el periodo que trae el domingo de su semana.
+- Lo que falta por pasar se paga completo y se avisa: si algo cambia en esos días, se corrige con un ajuste.
+- Las faltas injustificadas y los permisos sin goce se sugieren; dirección marca cuáles descuenta. Lo justificado se paga.
+- Un permiso por horas con goce cuenta como trabajado. La extra aprobada se paga aparte y ya no cuenta también como sueldo.
+- Transferencia y depósito piden comprobante; en efectivo solo se marca.
+- Un día pagado (por semana, lista o periodo) no se vuelve a pagar: lo revisan las tres formas con el mismo candado.
+- `NominaPagoPeriodo.detalle` congela renglones, asistencia y viáticos; `viaticos/pagado-por-nomina.ts` lee de ahí los
+  tickets ya devueltos (concepto «Reembolso · …», `id` = ticket).
+
+API (solo dirección), en `/api/employee-payments/periodos`:
+
+- `GET ?desde&hasta` → `{ titulo, hoy, filas: [{ userId, nombre, puesto, avatarUrl, total, sinSueldo, asistencia, sugeridos, pagado, pago }], totales }`
+- `GET persona?userId&desde&hasta` → `{ renglones, total, asistencia, sugeridos, dias, avisos, pagado, historial }`
+- `POST` multipart: `userId, desde, hasta, forma: transferencia|deposito|efectivo, fecha?, total, descontar` (fechas con coma)
+  `, ajusteMonto?, ajusteMotivo?, comprobante?` → `{ id, pagoId, reciboId, aviso }`. 409 si el total cambió o algún día ya se pagó.
+- `POST :id/recibo`, `POST :id/anular { motivo }`, `GET :id/comprobante`
+
+El recibo trae además `periodo` (título listo para mostrar) y `asistencia`; `semana` y `fin` son el primer y el último día.
+
 ## Correo: modo prueba por omisión
 
 `NOMINA_RECIBOS_CORREO=prueba` (omisión): todos los correos van a `NOMINA_RECIBOS_CORREO_PRUEBA` (buzón de Adam) con
@@ -55,7 +81,7 @@ Empleado (todo el personal, solo lo suyo; dirección y contabilidad con montos t
 - `POST /api/me/recibos-nomina/:id/firmar` multipart `firma` (PNG, ≤ 1 MB) + `acepto=true` → `ReciboNominaDto`.
   409 si ya está firmado o anulado; 403 si no es suyo.
 
-Dirección (Christian emite/anula/reenvía; contabilidad con montos solo ve):
+Dirección (emite, anula y reenvía; contabilidad con montos solo ve):
 
 - `GET  /api/employee-payments/control-semanal/recibos?semana=AAAA-MM-DD` → `{ items: ReciboNominaDto[], puedeEmitir }`
 - `POST /api/employee-payments/control-semanal/recibos/emitir` `{ semana, userId }` → `ReciboNominaDto`

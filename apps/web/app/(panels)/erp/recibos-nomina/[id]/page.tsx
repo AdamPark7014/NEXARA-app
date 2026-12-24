@@ -31,6 +31,7 @@ import {
   nombreEmpresaActiva,
   periodoLargo,
   reenviarRecibo,
+  tituloDeRecibo,
   verRecibo,
   type ReciboNomina,
 } from "@/lib/recibos-nomina";
@@ -165,7 +166,7 @@ export default function ReciboNominaPage() {
         statusTone={TONO_RECIBO[r.estado]}
         title={`Recibo de nómina · ${formatoMonedaMx(r.total)}`}
         person={{ name: r.nombre }}
-        meta={[...(r.puesto ? [{ label: r.puesto }] : []), { label: `Semana del ${periodo}` }]}
+        meta={[...(r.puesto ? [{ label: r.puesto }] : []), { label: tituloDeRecibo(r) }]}
         primaryAction={
           r.puedeFirmar ? (
             <Button variant="primary" onClick={irAFirmar}>
@@ -188,7 +189,7 @@ export default function ReciboNominaPage() {
         factsTitle="Datos del recibo"
         facts={[
           { label: "Total pagado", value: formatoMonedaMx(r.total), hint: r.totalLetra },
-          { label: "Semana", value: periodo },
+          { label: "Periodo", value: periodo },
           { label: "Emitido", value: fechaHora(r.emitidoAt), hint: `Por ${r.emitidoPor}` },
           ...(r.firmadoAt ? [{ label: "Firmado", value: fechaHora(r.firmadoAt) }] : []),
           { label: "Huella", value: <span className={s.huella}>{r.huella}</span>, hint: "Sirve para comprobar que el PDF no se ha modificado." },
