@@ -899,7 +899,7 @@ extension DemoStore {
             // Con lo que se haya movido con el escáner en esta sesión.
             "quantity": cantidadDemo(s),
             "reservedQty": s.reserved,
-            "reorderPoint": s.reorder,
+            "reorderPoint": minimoDemo(s),
             "product": dj(["id": 300 + s.id, "name": s.name, "sku": s.sku]),
             "warehouse": dj(["id": warehouse.id, "code": warehouse.code, "name": warehouse.name]),
         ])
@@ -912,7 +912,7 @@ extension DemoStore {
     func fxLowStock() -> [DemoJSON] {
         // Con lo movido por el escáner, como `quantity` de `stockLevelJSON` (si no, una
         // salida que deja el producto bajo mínimo no aparecía en «Bajo mínimo»).
-        DemoData.stock.filter { $0.reorder > 0 && cantidadDemo($0) <= $0.reorder }.map { stockLevelJSON($0) }
+        DemoData.stock.filter { minimoDemo($0) > 0 && cantidadDemo($0) <= minimoDemo($0) }.map { stockLevelJSON($0) }
     }
 
     // MARK: Vehículos

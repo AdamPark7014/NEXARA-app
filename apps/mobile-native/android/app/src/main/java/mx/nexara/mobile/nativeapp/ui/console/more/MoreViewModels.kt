@@ -294,6 +294,13 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
         }
     }
 
+    /** Lanza si el servidor dice que no: la hoja lo enseña y se queda abierta. */
+    suspend fun cambiarMinimo(nivel: StockLevelDto, minimo: Double) {
+        repo.cambiarMinimo(nivel.id ?: return, minimo)
+        _aviso.value = MinimoRules.aviso(AlmacenRules.titulo(nivel), minimo)
+        refrescar()
+    }
+
     override suspend fun cargar(): CoreExtrasRepository.Almacen {
         // Un refresco también trae lo último que se movió, si ya se abrió esa pestaña.
         if (_movimientos.value.hayDatos || _movimientos.value.error != null) cargarMovimientos()

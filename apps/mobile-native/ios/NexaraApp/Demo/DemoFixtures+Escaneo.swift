@@ -111,11 +111,14 @@ extension DemoStore {
 
     private func seedPorCodigo(_ codigo: String) -> DemoStockSeed? {
         let buscado = codigo.uppercased()
+        if let id = stockCodigos[buscado] { return DemoData.stock.first { $0.id == id } }
         return DemoData.stock.first { seed in
             let ean = DemoStore.eanDemo(seed)
             return seed.sku.uppercased() == buscado || ean == buscado || ean == "0" + buscado
         }
     }
+
+    func minimoDemo(_ seed: DemoStockSeed) -> Double { stockMinimos[seed.id] ?? seed.reorder }
 
     func cantidadDemo(_ seed: DemoStockSeed) -> Double {
         max(0, seed.qty + (stockAjustes[seed.id] ?? 0))
@@ -221,11 +224,42 @@ extension DemoStore {
             ])
         case ("POST", "products") where parts.count > 2 && parts[2] == "por-codigo":
             return altaPorCodigoDemo(json)
+        case ("PATCH", "levels") where parts.count > 2:
+            guard let id = Int(parts[2]), let seed = DemoData.stock.first(where: { $0.id == id }) else {
+                return error(404, "Existencia no encontrada")
+            }
+            if let minimo = (json["minStock"] as? NSNumber)?.doubleValue { stockMinimos[id] = max(0, minimo) }
+            return (200, stockLevelJSON(seed))
+        case ("PATCH", "products") where parts.count > 3 && parts[3] == "codigo-barras":
+            return ligarCodigoDemo(productId: Int(parts[2]) ?? 0, json)
         case ("POST", "movements") where parts.count > 2 && parts[2] == "por-codigo":
             return movimientoPorCodigoDemo(json)
         default:
             return nil
         }
+    }
+
+    /// `GET catalog/products?q=`: los de la semilla cuyo nombre o clave contiene lo escrito.
+    func fxBuscarProductos(_ q: String) -> DemoJSON {
+        let filas = DemoData.stock
+            .filter { $0.name.localizedCaseInsensitiveContains(q) || $0.sku.localizedCaseInsensitiveContains(q) }
+            .prefix(12)
+            .map { dj(["id": 300 + $0.id, "sku": $0.sku, "name": $0.name]) }
+        return dj(["data": Array(filas), "total": filas.count])
+    }
+
+    /// `PATCH stock/products/:id/codigo-barras`: un código es de un solo producto.
+    private func ligarCodigoDemo(productId: Int, _ json: DemoJSON) -> DemoRespuesta {
+        let codigo = CodigoBarras.limpiar(json["codigo"] as? String)
+        if let motivo = CodigoBarras.motivoInvalido(codigo) { return error(400, motivo) }
+        guard let seed = DemoData.stock.first(where: { 300 + $0.id == productId }) else {
+            return error(404, "Producto no encontrado")
+        }
+        if let otro = seedPorCodigo(codigo), otro.id != seed.id {
+            return error(409, "El código \(codigo) ya es de «\(otro.name)» (clave \(otro.sku))")
+        }
+        stockCodigos[codigo.uppercased()] = seed.id
+        return (200, dj(["id": productId, "sku": seed.sku, "name": seed.name, "codigoBarras": codigo]))
     }
 
     /// `POST stock/products/por-codigo`: mismas validaciones y textos que `altaPorCodigo` del API.

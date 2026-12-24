@@ -91,6 +91,10 @@ final class DemoStore: @unchecked Sendable {
     // Escáner de almacén y herramientas
     var stockAjustes: [Int: Double] = [:]
     var stockAltas: [String: DemoJSON] = [:]
+    /// Mínimo cambiado en la sesión, por id de existencia.
+    var stockMinimos: [Int: Double] = [:]
+    /// Código de barras ligado en la sesión → id de la semilla.
+    var stockCodigos: [String: Int] = [:]
     var prestamosHerramienta: [Int: String] = [:]
 
     // Chat
@@ -166,6 +170,8 @@ final class DemoStore: @unchecked Sendable {
         pausadasPorSalida = []
         stockAjustes = [:]
         stockAltas = [:]
+        stockMinimos = [:]
+        stockCodigos = [:]
         prestamosHerramienta = [:]
         messages = [:]
         channelUnread = [:]

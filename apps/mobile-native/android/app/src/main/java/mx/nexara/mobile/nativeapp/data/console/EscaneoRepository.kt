@@ -39,6 +39,12 @@ class EscaneoRepository(context: Context) {
     suspend fun altaPorCodigo(body: AltaPorCodigoRequest): ProductoCodigoDto =
         withContext(Dispatchers.IO) { api.altaPorCodigo(body) }
 
+    suspend fun buscarProductos(q: String): List<ProductoCodigoDto> =
+        withContext(Dispatchers.IO) { api.buscarProductos(q.trim()).data.orEmpty() }
+
+    suspend fun ligarCodigo(productId: Long, codigo: String, reemplazar: Boolean = false): ProductoCodigoDto =
+        withContext(Dispatchers.IO) { api.ligarCodigo(productId, mx.nexara.mobile.nativeapp.data.api.LigarCodigoRequest(codigo, if (reemplazar) true else null)) }
+
     suspend fun movimientoPorCodigo(body: MovimientoPorCodigoRequest): MovimientoPorCodigoDto =
         withContext(Dispatchers.IO) { api.movimientoPorCodigo(body) }
 

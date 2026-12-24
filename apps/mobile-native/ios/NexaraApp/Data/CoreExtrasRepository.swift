@@ -1141,6 +1141,16 @@ final class CoreExtrasRepository {
         return try ApiClient.decodeList(data)
     }
 
+    /// `PATCH stock/levels/:id` (`stock.manage`): la web guarda el mismo número en los dos campos.
+    func cambiarMinimo(nivelId: Int, minimo: Double) async throws {
+        struct Cuerpo: Encodable { let minStock: Double; let reorderPoint: Double }
+        try await CoreRepository.requireOnline()
+        let data = try await api.patchJSON(
+            "stock/levels/\(nivelId)", body: Cuerpo(minStock: minimo, reorderPoint: minimo), soloEnLinea: true
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     /// `DELETE stock/products/:id`: borra para siempre el artículo con sus existencias y movimientos. Solo
     /// Christian, Getzemani y Adam (403 a los demás). Devuelve el mensaje del servidor para enseñarlo tal cual.
     func borrarArticulo(productId: Int) async throws -> String {

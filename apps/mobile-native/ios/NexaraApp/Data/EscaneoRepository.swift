@@ -272,6 +272,23 @@ final class EscaneoRepository {
         try mutar(try await api.postJSON("stock/products/por-codigo", body: body))
     }
 
+    /// El catálogo de productos, para ligar un código a uno que ya existe.
+    func buscarProductos(_ q: String) async throws -> [ProductoCodigo] {
+        struct Pagina: Decodable { let data: [ProductoCodigo]? }
+        var permitidos = CharacterSet.urlQueryAllowed
+        permitidos.remove(charactersIn: "&+=?#")
+        let consulta = q.addingPercentEncoding(withAllowedCharacters: permitidos) ?? ""
+        let data = try await api.get("catalog/products?take=12&q=\(consulta)")
+        return try JSONDecoder().decode(Pagina.self, from: data).data ?? []
+    }
+
+    /// Liga un código de barras a un producto que ya existe (`stock.manage`); 409 si alguno ya tiene otro.
+    func ligarCodigo(productId: Int, codigo: String, reemplazar: Bool = false) async throws {
+        struct Cuerpo: Encodable { let codigo: String; let reemplazar: Bool }
+        try await CoreRepository.requireOnline()
+        try mutar(try await api.patchJSON("stock/products/\(productId)/codigo-barras", body: Cuerpo(codigo: codigo, reemplazar: reemplazar), soloEnLinea: true))
+    }
+
     /// `POST stock/movements/por-codigo` (`stock.manage`): entrada o salida con solo el código.
     /// Devuelve el id del movimiento creado, para colgarle las fotos de lo que salió.
     @discardableResult

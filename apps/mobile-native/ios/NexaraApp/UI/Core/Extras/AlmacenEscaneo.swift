@@ -475,8 +475,10 @@ struct MovimientoPorCodigoVista: View {
 struct AltaPorCodigoVista: View {
     let codigo: String
     let onCreado: () -> Void
+    let onLigado: (String) -> Void
     let onCancelar: () -> Void
 
+    @State private var ligando = false
     @State private var abierto = false
     @State private var consultando = false
     @State private var fuente: String?
@@ -502,8 +504,9 @@ struct AltaPorCodigoVista: View {
                 VStack(spacing: 8) {
                     Button("Dar de alta") { abrir() }
                         .buttonStyle(botonLleno(alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
-                    Button("Cancelar", action: onCancelar)
+                    Button("Ya existe: ligarle este código") { ligando = true }
                         .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                    NxTextButton("Cancelar") { onCancelar() }
                 }
             } else {
                 Text("No hay producto con el código «\(codigo)».")
@@ -514,6 +517,13 @@ struct AltaPorCodigoVista: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $ligando) {
+            HojaLigarCodigo(
+                codigo: codigo,
+                onLigado: { nombre in ligando = false; onLigado(nombre) },
+                onCerrar: { ligando = false }
+            )
+        }
     }
 
     @ViewBuilder

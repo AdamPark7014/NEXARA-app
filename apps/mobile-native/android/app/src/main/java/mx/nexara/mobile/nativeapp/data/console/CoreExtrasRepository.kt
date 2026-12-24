@@ -100,6 +100,10 @@ class CoreExtrasRepository(context: Context) {
     suspend fun borrarArticulo(productId: Long): mx.nexara.mobile.nativeapp.data.api.ArticuloBorradoDto =
         withContext(Dispatchers.IO) { api.borrarArticulo(productId) }
 
+    suspend fun cambiarMinimo(nivelId: Long, minimo: Double) = withContext(Dispatchers.IO) {
+        api.cambiarMinimo(nivelId, mx.nexara.mobile.nativeapp.data.api.MinimoStockBody(minimo, minimo)).close()
+    }
+
     /** Existencias y alertas de mínimo. */
     data class Almacen(
         val niveles: List<StockLevelDto>,

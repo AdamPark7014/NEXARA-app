@@ -140,6 +140,10 @@ interface CoreExtrasApi {
      */
     @DELETE("stock/products/{id}")
     suspend fun borrarArticulo(@Path("id") productId: Long): ArticuloBorradoDto
+
+    /** El mínimo de una existencia (`stock.manage`): la web guarda el mismo número en los dos campos. */
+    @retrofit2.http.PATCH("stock/levels/{id}")
+    suspend fun cambiarMinimo(@Path("id") nivelId: Long, @Body body: MinimoStockBody): okhttp3.ResponseBody
 }
 
 /** Respuesta de `DELETE stock/products/:id`. `quedaEnCatalogo`: lo usa una cotización u orden y se conservó. */
@@ -745,6 +749,8 @@ data class MovimientoStockDto(
  * se declaran `String?` porque el adaptador de Moshi sí sabe leer un número como
  * texto, y nunca al revés. Quien necesita el número llama a `AlmacenRules`.
  */
+data class MinimoStockBody(val minStock: Double, val reorderPoint: Double)
+
 data class StockLevelDto(
     val id: Long? = null,
     val quantity: String? = null,

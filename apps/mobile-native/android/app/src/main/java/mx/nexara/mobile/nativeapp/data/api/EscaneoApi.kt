@@ -40,6 +40,14 @@ interface EscaneoApi {
     @POST("stock/products/por-codigo")
     suspend fun altaPorCodigo(@Body body: AltaPorCodigoRequest): ProductoCodigoDto
 
+    /** El catálogo de productos, para ligar un código a uno que ya existe. */
+    @GET("catalog/products")
+    suspend fun buscarProductos(@Query("q") q: String, @Query("take") take: Int = 12): ProductosDeCatalogoDto
+
+    /** Liga un código de barras a un producto que ya existe (`stock.manage`); 409 si el código o el producto ya tienen otro. */
+    @retrofit2.http.PATCH("stock/products/{id}/codigo-barras")
+    suspend fun ligarCodigo(@Path("id") productId: Long, @Body body: LigarCodigoRequest): ProductoCodigoDto
+
     /** `POST stock/movements/por-codigo` (`stock.manage`): entrada o salida con solo el código. */
     @POST("stock/movements/por-codigo")
     suspend fun movimientoPorCodigo(@Body body: MovimientoPorCodigoRequest): MovimientoPorCodigoDto
@@ -107,6 +115,10 @@ interface EscaneoApi {
 }
 
 // ── Almacén ──────────────────────────────────────────────────────────────────
+
+data class ProductosDeCatalogoDto(val data: List<ProductoCodigoDto>? = null)
+
+data class LigarCodigoRequest(val codigo: String, val reemplazar: Boolean? = null)
 
 data class ProductoCodigoDto(
     val id: Long? = null,

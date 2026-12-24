@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -79,6 +80,17 @@ fun AlmacenScreen(
     val movimientos by vm.movimientos.collectAsState()
     val avisoBorrado by vm.aviso.collectAsState()
     var porBorrar by remember { mutableStateOf<StockLevelDto?>(null) }
+    var porMinimo by remember { mutableStateOf<StockLevelDto?>(null) }
+    porMinimo?.let { nivel ->
+        HojaMinimo(
+            nivel,
+            guardar = { minimo ->
+                vm.cambiarMinimo(nivel, minimo)
+                conteoVm.cargar()
+            },
+            onCerrar = { porMinimo = null },
+        )
+    }
 
     LaunchedEffect(Unit) {
         vm.arrancar()
@@ -275,10 +287,16 @@ fun AlmacenScreen(
                 } else if (faltantesVisibles != null || visibles.isEmpty()) {
                     item(key = "vacio") { VacioDeAlmacen(vista, consulta, datos.niveles.size, perfil, vm) }
                 } else {
+                    // Quien opera el almacén cambia el mínimo tocando la fila, como en la web.
+                    val conMinimo = AlmacenRules.muestraEscaner(perfil)
                     item(key = "cabecera") {
                         MoreCabecera(
                             titulo = AlmacenRules.tituloLista(vista, visibles.size),
-                            subtitulo = AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) }),
+                            subtitulo = if (conMinimo && vista == AlmacenRules.Vista.TODO) {
+                                "Toca un producto para cambiar su mínimo."
+                            } else {
+                                AlmacenRules.subtituloLista(vista, datos.bajoMinimo.count { AlmacenRules.agotado(it) })
+                            },
                         )
                     }
                     // «Borrar para siempre»: solo nivel alto y solo en «Inventario», no en la lista de compras.
@@ -288,6 +306,7 @@ fun AlmacenScreen(
                             FilaDeExistencia(
                                 nivel,
                                 onBorrar = if (conBorrar && nivel.product?.id != null) ({ porBorrar = nivel }) else null,
+                                onMinimo = if (conMinimo && nivel.id != null) ({ porMinimo = nivel }) else null,
                             )
                         }
                     }
@@ -398,13 +417,14 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
  * punto de reorden, la barra que compara lo que hay contra el mínimo.
  */
 @Composable
-private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = null) {
+private fun FilaDeExistencia(nivel: StockLevelDto, onBorrar: (() -> Unit)? = null, onMinimo: (() -> Unit)? = null) {
     val (estado, tono) = when {
         AlmacenRules.agotado(nivel) -> "Agotado" to NxTone.Danger
         AlmacenRules.bajoMinimo(nivel) -> "Bajo mínimo" to NxTone.Warning
         else -> "En existencia" to NxTone.Success
     }
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val toque = if (onMinimo != null) Modifier.clickable(onClickLabel = "Cambiar el mínimo", onClick = onMinimo) else Modifier
+    Column(Modifier.fillMaxWidth().then(toque).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TituloConChip(AlmacenRules.titulo(nivel), estado, tono)
         Text(
             AlmacenRules.detalleTexto(nivel),

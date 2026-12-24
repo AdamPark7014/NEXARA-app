@@ -442,9 +442,12 @@ internal fun AltaPorCodigo(
     codigo: String,
     repo: EscaneoRepository,
     onCreado: () -> Unit,
+    onLigado: (String) -> Unit,
     onCancelar: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    var ligar by remember(codigo) { mutableStateOf(false) }
+    if (ligar) HojaLigarCodigo(codigo, repo, onCerrar = { ligar = false }, onLigado = { ligar = false; onLigado(it) })
     var abierto by remember(codigo) { mutableStateOf(false) }
     var consultando by remember(codigo) { mutableStateOf(false) }
     var fuente by remember(codigo) { mutableStateOf<String?>(null) }
@@ -503,6 +506,7 @@ internal fun AltaPorCodigo(
             ) { Text("Dar de alta", fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onCancelar) { Text("Cancelar") }
         }
+        TextButton(onClick = { ligar = true }) { Text("Ya existe: ligarle este código") }
         return
     }
 

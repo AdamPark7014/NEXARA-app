@@ -36,6 +36,7 @@ struct AlmacenView: View {
     @State private var consulta = ""
     /// «Borrar para siempre» (solo nivel alto): la existencia por confirmar y el resultado.
     @State private var porBorrar: StockNivel?
+    @State private var porMinimo: StockNivel?
     @State private var avisoBorrado: String?
     @State private var borrando = false
 
@@ -165,6 +166,17 @@ struct AlmacenView: View {
                 Task { await conteo.cargar() }
             }
         }
+        .sheet(item: $porMinimo) { nivel in
+            HojaMinimo(
+                nivel: nivel,
+                onGuardado: { aviso in
+                    porMinimo = nil
+                    avisoBorrado = aviso
+                    Task { await recargarTodo() }
+                },
+                onCerrar: { porMinimo = nil }
+            )
+        }
         .alert(
             "¿Borrar para siempre?",
             isPresented: Binding(get: { porBorrar != nil }, set: { if !$0 { porBorrar = nil } }),
@@ -223,17 +235,22 @@ struct AlmacenView: View {
         } else if porComprar != nil || filas.isEmpty {
             vacio(total: datos.niveles.count)
         } else {
+            // Quien opera el almacén cambia el mínimo tocando la fila, como en la web.
+            let conMinimo = AlmacenReglas.muestraEscaner(perfil)
             // La cuenta va en el encabezado (una sola vez) y debajo, el orden.
             MoreCabecera(
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
-                subtitulo: AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
+                subtitulo: conMinimo && vista == .todo
+                    ? "Toca un producto para cambiar su mínimo."
+                    : AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
             // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.
             let conBorrar = puedeBorrar && vista == .todo
             NxAgrupadaLista(filas) { nivel in
                 FilaDeExistencia(
                     nivel: nivel,
-                    onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil
+                    onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil,
+                    onMinimo: conMinimo && nivel.id > 0 ? { porMinimo = nivel } : nil
                 )
             }
         }
@@ -344,11 +361,12 @@ struct AlmacenView: View {
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
     var onBorrar: (() -> Void)? = nil
+    var onMinimo: (() -> Void)? = nil
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
         let estado = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "En existencia")
-        MoreTarjeta {
+        MoreTarjeta(onClick: onMinimo) {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(nivel.titulo)

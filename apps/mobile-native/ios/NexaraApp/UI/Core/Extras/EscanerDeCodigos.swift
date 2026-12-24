@@ -113,6 +113,9 @@ struct EscanerDeCodigos: View {
                 AltaPorCodigoVista(
                     codigo: codigo,
                     onCreado: { Task { await buscar(codigo, avisoPrevio: "Producto dado de alta.") } },
+                    onLigado: { nombre in
+                        Task { await buscar(codigo, avisoPrevio: "Código ligado a \(nombre). Desde ahora el lector lo reconoce.") }
+                    },
                     onCancelar: { resultado = nil }
                 )
                 .id(codigo)

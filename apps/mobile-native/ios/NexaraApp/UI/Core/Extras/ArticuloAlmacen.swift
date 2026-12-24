@@ -1,0 +1,172 @@
+import SwiftUI
+
+/// «Mínimo de stock», como en la web. Si el servidor dice que no, se lee aquí y lo escrito se queda.
+struct HojaMinimo: View {
+    let nivel: StockNivel
+    let onGuardado: (String) -> Void
+    let onCerrar: () -> Void
+
+    @State private var texto: String
+    @State private var guardando = false
+    @State private var error: String?
+
+    init(nivel: StockNivel, onGuardado: @escaping (String) -> Void, onCerrar: @escaping () -> Void) {
+        self.nivel = nivel
+        self.onGuardado = onGuardado
+        self.onCerrar = onCerrar
+        _texto = State(initialValue: MinimoReglas.inicial(nivel.puntoDeReorden))
+    }
+
+    var body: some View {
+        let minimo = MinimoReglas.leer(texto)
+        NxSheet(
+            title: "Mínimo de stock",
+            actionLabel: "Guardar",
+            actionEnabled: minimo != nil && !guardando,
+            actionLoading: guardando,
+            disabledReason: minimo == nil ? "Escribe una cantidad de cero o más" : nil,
+            dismissDisabled: guardando,
+            onCancel: onCerrar,
+            onAction: { Task { await guardar() } }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text(nivel.titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(AlmacenReglas.detalleExistencia(nivel))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                CampoDelineado(
+                    etiqueta: "Avisar cuando queden",
+                    texto: $texto,
+                    ayuda: "Con esa cantidad o menos, el producto sale como «Bajo mínimo». Con 0 no avisa.",
+                    teclado: .decimalPad,
+                    habilitado: !guardando,
+                    maxLargo: 9
+                )
+                if let error { ErrorEnHoja(texto: error) }
+            }
+        }
+    }
+
+    @MainActor
+    private func guardar() async {
+        guard let minimo = MinimoReglas.leer(texto), !guardando else { return }
+        guardando = true
+        error = nil
+        defer { guardando = false }
+        do {
+            try await CoreExtrasRepository.shared.cambiarMinimo(nivelId: nivel.id, minimo: minimo)
+            onGuardado(MinimoReglas.aviso(nivel.titulo, minimo))
+        } catch {
+            self.error = error.toUserMessage(fallback: "No se pudo actualizar el mínimo de stock")
+        }
+    }
+}
+
+/// El código es de un producto que ya existe: se busca y se le liga. Desde ahí el lector lo reconoce.
+struct HojaLigarCodigo: View {
+    let codigo: String
+    let onLigado: (String) -> Void
+    let onCerrar: () -> Void
+
+    @State private var consulta = ""
+    @State private var encontrados: [ProductoCodigo]?
+    @State private var buscando = false
+    @State private var ligando = false
+    @State private var porReemplazar: ProductoCodigo?
+    @State private var error: String?
+
+    var body: some View {
+        NxSheet(
+            title: "Ligar el código",
+            size: .alta,
+            dismissDisabled: ligando,
+            onCancel: onCerrar
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Elige de qué producto es el código \(codigo). Desde ahí el lector lo reconoce.")
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxSearchField(text: $consulta, placeholder: "Buscar por nombre o clave")
+                if let error { ErrorEnHoja(texto: error) }
+                if let producto = porReemplazar {
+                    NxPrimaryButton("Reemplazar el código") { Task { await ligar(producto, reemplazar: true) } }
+                }
+                if let estado = textoDeEstado {
+                    Text(estado)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if !lista.isEmpty {
+                    NxFormGroup {
+                        ForEach(Array(lista.enumerated()), id: \.offset) { indice, producto in
+                            if indice > 0 { NxInsetDivider() }
+                            NxFila(
+                                titulo: nombre(producto),
+                                subtitulo: producto.sku?.nilSiVacio,
+                                onClick: { Task { await ligar(producto) } }
+                            )
+                            .disabled(ligando)
+                        }
+                    }
+                }
+            }
+        }
+        .task(id: consulta) { await buscar() }
+    }
+
+    private var lista: [ProductoCodigo] { (encontrados ?? []).filter { $0.id != nil } }
+
+    private var textoDeEstado: String? {
+        if ligando { return "Ligando…" }
+        if buscando { return "Buscando…" }
+        if encontrados != nil, lista.isEmpty {
+            return "Ningún producto coincide con «\(consulta.trimmingCharacters(in: .whitespaces))»."
+        }
+        return nil
+    }
+
+    private func nombre(_ p: ProductoCodigo) -> String { p.name?.nilSiVacio ?? p.sku?.nilSiVacio ?? "Producto sin nombre" }
+
+    @MainActor
+    private func buscar() async {
+        let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+        encontrados = nil
+        buscando = false
+        porReemplazar = nil
+        guard q.count >= 2 else { return }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        guard !Task.isCancelled else { return }
+        buscando = true
+        error = nil
+        do {
+            let productos = try await EscaneoRepository.shared.buscarProductos(q)
+            guard !Task.isCancelled else { return }
+            encontrados = productos
+        } catch {
+            guard !Task.isCancelled else { return }
+            self.error = error.toUserMessage(fallback: "No se pudo buscar el producto")
+        }
+        buscando = false
+    }
+
+    @MainActor
+    private func ligar(_ producto: ProductoCodigo, reemplazar: Bool = false) async {
+        guard let id = producto.id, !ligando else { return }
+        ligando = true
+        error = nil
+        porReemplazar = nil
+        defer { ligando = false }
+        do {
+            try await EscaneoRepository.shared.ligarCodigo(productId: id, codigo: codigo, reemplazar: reemplazar)
+            onLigado(nombre(producto))
+        } catch {
+            let mensaje = error.toUserMessage(fallback: "No se pudo ligar el código al producto")
+            self.error = mensaje
+            if case ApiError.http(409, _) = error, MinimoReglas.pideReemplazo(409, mensaje) { porReemplazar = producto }
+        }
+    }
+}
