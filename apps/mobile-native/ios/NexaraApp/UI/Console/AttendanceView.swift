@@ -651,13 +651,11 @@ struct AttendanceView: View {
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
-                .background(NxColors.surface)
             } else {
                 NxUnderlineTabs(
                     tabs: vm.tabs.map { NxUnderlineTab(id: $0, title: vm.title(for: $0)) },
                     selection: $vm.tab
                 )
-                .background(NxColors.surface)
             }
 
             content
