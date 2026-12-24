@@ -102,7 +102,7 @@ class CapturasReunionesTest {
 
     // ── La gente ────────────────────────────────────────────────────────────────────────────────
 
-    private fun persona(id: Long, nombre: String) = PersonaBreveDto(id = id, nombre = nombre, avatarUrl = DatosDeCaptura.foto(nombre))
+    private fun persona(id: Long, nombre: String, puesto: String? = null) = PersonaBreveDto(id = id, nombre = nombre, avatarUrl = DatosDeCaptura.foto(nombre), puesto = puesto)
 
     private val valeria = persona(1, DatosDeCaptura.VALERIA)
     private val diego = persona(2, DatosDeCaptura.DIEGO)
@@ -443,7 +443,7 @@ class CapturasReunionesTest {
     @Test
     fun quienesEstan() = capturar("40-quienes-estan.png", tema = false) {
         Raiz(lista)
-        HojaPersonas(titulo = "Quiénes están", personas = equipo.drop(1), elegidas = setOf(2, 4), varias = true, onDismiss = {}, onConfirmar = {}, subtitulo = "Así salen en la minuta. Puedes elegir después.", etiqueta = { if (it == 0) "Grabar" else "Grabar con $it" })
+        HojaPersonas(titulo = "¿Quién está en la reunión?", subtitulo = "Solo ellos y sus jefes verán la reunión, la minuta y los acuerdos. Dirección las ve todas.", personas = equipo, elegidas = setOf(2, 4), varias = true, onDismiss = {}, onConfirmar = {}, etiqueta = { "Empezar a grabar" }, nota = "A los de fuera los agregas después, en los datos de la reunión.")
     }
 
     @Test @Config(sdk = [35], qualifiers = "w412dp-h1600dp-xxhdpi", application = Application::class)

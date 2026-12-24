@@ -141,7 +141,7 @@ class ReunionesRepository(private val context: Context) {
 
     /** Todo el equipo, también quien usa el teléfono: quien convoca suele ser de la junta. */
     suspend fun equipo(yo: SessionUser?): List<PersonaBreveDto> {
-        val mio = yo?.let { PersonaBreveDto(id = it.id, nombre = "${it.nombre} (yo)", email = it.email) }
+        val mio = yo?.let { PersonaBreveDto(id = it.id, nombre = "${it.nombre} (tú)", email = it.email) }
         return (listOfNotNull(mio) + personas().filter { p -> p.id != null && p.id != mio?.id }).sortedBy { it.nombre.orEmpty().lowercase() }
     }
 

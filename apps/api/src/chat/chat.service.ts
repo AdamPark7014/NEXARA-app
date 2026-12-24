@@ -1758,8 +1758,8 @@ export class ChatService {
             }
           : {}),
       },
-      // La foto: quien elige ve a quién elige (Adam, 06-12: «fotos de los individuos»).
-      select: { id: true, nombre: true, email: true, avatarUrl: true },
+      // La foto y el puesto: quien elige ve a quién elige (Adam, 06-12: «fotos de los individuos»).
+      select: { id: true, nombre: true, email: true, avatarUrl: true, puesto: true },
       orderBy: { nombre: 'asc' },
       take: todos ? 500 : 40,
     });

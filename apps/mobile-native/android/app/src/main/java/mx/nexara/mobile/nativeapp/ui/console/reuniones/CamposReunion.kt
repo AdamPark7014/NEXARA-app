@@ -45,6 +45,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.PersonaBreveDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -192,8 +193,7 @@ internal fun HojaPersonas(
     var busqueda by remember { mutableStateOf("") }
     var marcadas by remember { mutableStateOf(elegidas) }
     val lista = remember(personas, busqueda) {
-        val q = busqueda.trim().lowercase()
-        personas.filter { it.id != null && (q.isEmpty() || it.nombre.orEmpty().lowercase().contains(q) || it.email.orEmpty().lowercase().contains(q)) }
+        BuscarRules.filtrar(personas.filter { it.id != null }, busqueda) { listOf(it.nombre, it.puesto) }
     }
     NxSheet(
         onDismiss = onDismiss,
@@ -250,7 +250,7 @@ private fun FilaPersona(p: PersonaBreveDto, marcada: Boolean, onTocar: (Long) ->
         NxAvatar(nombre = p.nombre.orEmpty(), fotoUrl = p.avatarUrl, lado = 36.dp)
         Column(Modifier.weight(1f)) {
             Text(p.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            p.email?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            p.puesto?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         if (marcada) Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxColors.Brand, modifier = Modifier.size(22.dp))
     }
