@@ -327,7 +327,7 @@ internal fun SeccionCondiciones(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxGrupo(
             titulo = "Condiciones",
-            pie = if (cambiadas) null else "Las de tu empresa. Tócalas para cambiarlas solo en esta cotización.",
+            pie = if (cambiadas || s.editando) null else "Las de tu empresa. Tócalas para cambiarlas solo en esta cotización.",
         ) {
             FilaCondicion("Margen general", "${NuevaCotizacionRules.porcentaje(cond.margenPct)} %", s.borrador.margenPct != null, habilitado) { onEditar(Condicion.MARGEN) }
             FilaCondicion("Anticipo", "${cond.anticipoPct} %", s.borrador.anticipoPct != null, habilitado) { onEditar(Condicion.ANTICIPO) }
@@ -343,7 +343,7 @@ internal fun SeccionCondiciones(
         }
         if (cambiadas && habilitado) {
             TextButton(onClick = onRestablecer, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text("Volver a las condiciones de la empresa", color = c.brandText)
+                Text(if (s.editando) "Volver a las que tenía" else "Volver a las condiciones de la empresa", color = c.brandText)
             }
         }
         SeccionMargenModo(s, onModo)
@@ -398,7 +398,7 @@ private fun SeccionMargenModo(s: NuevaCotizacionUiState, onElegir: (MargenModo) 
 
 /** El campo de una condición, con su validación en palabras. */
 @Composable
-internal fun CondicionContenido(cual: Condicion, texto: String, onTexto: (String) -> Unit, intentado: Boolean, empresa: String) {
+internal fun CondicionContenido(cual: Condicion, texto: String, onTexto: (String) -> Unit, intentado: Boolean, empresa: String, editando: Boolean = false) {
     val valido = when (cual) {
         Condicion.MARGEN -> NuevaCotizacionRules.margenDe(texto) != null
         Condicion.ANTICIPO -> NuevaCotizacionRules.anticipoDe(texto) != null
@@ -417,6 +417,6 @@ internal fun CondicionContenido(cual: Condicion, texto: String, onTexto: (String
             keyboardType = if (cual == Condicion.MARGEN) KeyboardType.Decimal else KeyboardType.Number,
             imeAction = ImeAction.Done,
         )
-        Text("La de tu empresa: $empresa", style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (editando) "La que tiene ahora: $empresa" else "La de tu empresa: $empresa", style = MaterialTheme.typography.bodySmall, color = NxTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

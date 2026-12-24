@@ -100,6 +100,9 @@ describe('tiempo y entrega de toda actividad', () => {
     expect(hora(entregaCalculada(cdmx('16:00'), 300))).toBe('18:00');
     // Fuera de la jornada: el tiempo completo.
     expect(hora(entregaCalculada(cdmx('19:00'), 60))).toBe('20:00');
+    // De noche no pasa a mañana: la entrega se queda en el mismo día.
+    expect(hora(entregaCalculada(cdmx('23:18'), 60))).toBe('23:59');
+    expect(hora(entregaCalculada(cdmx('23:57'), 60))).toBe('23:59');
   });
 
   it('la jornada es la de quien ejecuta: la cuadrilla come de 13 a 14 y sale a las 17', () => {

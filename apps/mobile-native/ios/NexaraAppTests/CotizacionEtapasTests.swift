@@ -176,7 +176,7 @@ final class CotizacionEtapasTests: XCTestCase {
         XCTAssertEqual(paso.titulo, "Para enviarla")
         XCTAssertEqual(
             paso.texto,
-            "Falta al menos una partida y elegir o crear el cliente. Eso se completa desde la computadora."
+            "Falta al menos una partida y elegir o crear el cliente: tócala en «Editar»."
         )
         XCTAssertFalse(paso.urgente)
     }
@@ -265,7 +265,7 @@ final class CotizacionEtapasTests: XCTestCase {
             CotizacionEtapasRules.siguientePaso(try detalle(#"{"estado":"VENCIDA"}"#), esDireccion: true, hoy: viernes)
         )
         XCTAssertEqual(vencida.titulo, "Venció sin respuesta")
-        XCTAssertTrue(vencida.texto.contains("computadora"))
+        XCTAssertTrue(vencida.texto.contains("Otras acciones"))
     }
 
     // MARK: Botones del flujo

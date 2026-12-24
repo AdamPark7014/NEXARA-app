@@ -26,6 +26,7 @@ import {
   deFirmas,
   deMotivos,
   deMultas,
+  deOrdenesCompra,
   deRenovaciones,
   deRequisiciones,
   deRh,
@@ -74,6 +75,7 @@ export type GrupoDecision = {
     | 'solicitudes'
     | 'renovaciones'
     | 'requisiciones'
+    | 'ordenesCompra'
     | 'motivos'
     | 'evidencias'
     | 'cargos';
@@ -91,7 +93,7 @@ export type GrupoDecision = {
 /** Lo que esta respuesta ya junta: quien también lo lee de su módulo (la bandeja) sabe que no debe sumarlo otra vez. */
 export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
   'gastos', 'vehiculos', 'herramientas', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
-  'solicitudes', 'renovaciones', 'requisiciones', 'motivos', 'evidencias', 'cargos',
+  'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'evidencias', 'cargos',
 ];
 
 const MAX = 20;
@@ -258,7 +260,7 @@ export class DecisionesService {
     const usuario = { select: { nombre: true } };
     const si = <T>(cuando: boolean, que: string, fn: () => Promise<T[]>) => (cuando ? this.leer(que, fn) : Promise.resolve([] as T[]));
 
-    const [viaticos, tickets, rh, multas, firmas, requisiciones, renovaciones, bajas, cargos, motivos, solicitudes, evidencias] = await Promise.all([
+    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, renovaciones, bajas, cargos, motivos, solicitudes, evidencias] = await Promise.all([
       si(puede.viaticos, 'viáticos', () => this.viaticosMios(actor, yo, companyId)),
       si(puede.ticketsViaticos, 'tickets de viáticos', () =>
         db.viatico.findMany({
@@ -279,6 +281,15 @@ export class DecisionesService {
           orderBy: { createdAt: 'asc' },
           take: 100,
           select: { id: true, reqNumber: true, title: true, description: true, createdAt: true, requestedBy: usuario, _count: { select: { items: true } } },
+        }),
+      ),
+      si(puede.requisiciones, 'órdenes de compra', () =>
+        db.purchaseOrder.findMany({
+          // Nace en DRAFT, que es «por aprobar»: aprobarla la deja CONFIRMED.
+          where: { ...empresa, deletedAt: null, status: 'DRAFT', approvedAt: null, OR: [{ createdById: null }, { createdById: { not: yo } }] },
+          orderBy: { createdAt: 'asc' },
+          take: 100,
+          select: { id: true, poNumber: true, notes: true, totalAmount: true, createdAt: true, supplier: { select: { name: true } }, createdBy: usuario, _count: { select: { items: true } } },
         }),
       ),
       si(puede.renovaciones, 'renovaciones de herramienta', () =>
@@ -328,6 +339,7 @@ export class DecisionesService {
       deMultas(multas),
       deFirmas(firmas as any[]),
       deRequisiciones(requisiciones as any[]),
+      deOrdenesCompra(ordenes as any[]),
       deRenovaciones(renovaciones as any[]),
       deBajas(bajas as any[]),
       deCargos(cargos as any[]),

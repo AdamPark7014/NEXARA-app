@@ -326,7 +326,7 @@ enum CotizacionEtapasRules {
             if !faltas.isEmpty {
                 return SiguientePaso(
                     titulo: "Para enviarla",
-                    texto: "Falta \(faltas.joined(separator: " y ")). Eso se completa desde la computadora.",
+                    texto: "Falta \(faltas.joined(separator: " y ")): tócala en «Editar».",
                     urgente: false
                 )
             }
@@ -353,13 +353,13 @@ enum CotizacionEtapasRules {
             let salio = limpio(detalle.sentAt) != nil
             return SiguientePaso(
                 titulo: salio ? "Se perdió" : "Se descartó",
-                texto: "Si el cliente vuelve, se retoma como borrador desde la computadora.",
+                texto: "Si el cliente vuelve, retómala como borrador en «Otras acciones».",
                 urgente: false
             )
         case .vencida:
             return SiguientePaso(
                 titulo: "Venció sin respuesta",
-                texto: "Si el cliente sigue interesado, se retoma como borrador desde la computadora.",
+                texto: "Si el cliente sigue interesado, retómala como borrador en «Otras acciones».",
                 urgente: false
             )
         }

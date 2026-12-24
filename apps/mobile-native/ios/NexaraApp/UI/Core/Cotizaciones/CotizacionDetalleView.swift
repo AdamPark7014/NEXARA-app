@@ -53,6 +53,12 @@ struct CotizacionDetalleView: View {
     /// «Descartar»: el motivo escrito (la API pide al menos 5 letras).
     @State private var motivoDescarte = ""
     @State private var confirmandoRetomar = false
+    /// «Editar» abre la pantalla de «Nueva cotización» con lo guardado.
+    @State private var editando = false
+    /// «Enviar por correo»: para, copias y mensaje.
+    @State private var correoPara = ""
+    @State private var correoCopias = ""
+    @State private var correoMensaje = ""
     @State private var actuando = false
     @State private var errorAccion: String?
     @State private var aviso: String?
@@ -138,7 +144,20 @@ struct CotizacionDetalleView: View {
             Button("Cancelar", role: .cancel) {}
             Button("Retomar") { retomar() }
         } message: {
-            Text("La versión que vio el cliente queda guardada y la cotización vuelve a ser borrador. Para editarla, usa la computadora.")
+            Text("La versión que vio el cliente queda guardada y la cotización vuelve a ser borrador, para editarla y volver a mandarla.")
+        }
+        .fullScreenCover(isPresented: $editando) {
+            NuevaCotizacionView(
+                editarId: cotizacionId,
+                onCreada: { _ in
+                    editando = false
+                    aviso = "Cambios guardados."
+                    historialVersion += 1
+                    onCambio()
+                    Task { await cargar(refresco: true) }
+                },
+                onSalir: { editando = false }
+            )
         }
     }
 
@@ -149,6 +168,8 @@ struct CotizacionDetalleView: View {
         switch abierta {
         case .comoSalio:
             hojaComoSalio
+        case .correo:
+            hojaCorreo
         case .comoAcepto:
             hojaComoAcepto
         case .porQueSePerdio:
@@ -210,6 +231,71 @@ struct CotizacionDetalleView: View {
                     )
                 }
             }
+        }
+    }
+
+    /// «Enviar por correo», como en la web: el PDF va adjunto y el cliente recibe el enlace para firmarla o rechazarla.
+    private var hojaCorreo: some View {
+        let falta = EditarCotizacionRules.problemaDeCorreo(para: correoPara, copias: correoCopias)
+            ?? (pideDestino ? DestinoGastoRules.faltaCotizacion(destinoEnvio, ligaId: ligaEnvio?.id) : nil)
+        return NxSheet(
+            title: "Enviar por correo",
+            actionLabel: "Enviar",
+            actionEnabled: falta == nil,
+            disabledReason: falta,
+            size: .alta,
+            onCancel: { hoja = nil },
+            onAction: {
+                let destino = pideDestino ? destinoEnvio : nil
+                let liga = ligaEnvio?.id
+                hoja = nil
+                enviarPorCorreo(destino: destino, ligaId: liga)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                if pideDestino {
+                    SeccionDestinoGasto(
+                        destino: $destinoEnvio,
+                        eleccion: $ligaEnvio,
+                        foraneo: $sinForaneoEnvio,
+                        opciones: opcionesEnvio,
+                        habilitado: true,
+                        conForaneo: false,
+                        titulo: "¿Para qué es?",
+                        operativoConClienteFinal: true
+                    )
+                    .task { if opcionesEnvio == nil { opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino() } }
+                }
+                CampoDelineado(etiqueta: "Para", texto: $correoPara, teclado: .emailAddress, maxLargo: 200)
+                CampoDelineado(etiqueta: "Con copia (opcional)", texto: $correoCopias, ayuda: "Separa varios correos con coma.", teclado: .emailAddress, maxLargo: 1_000)
+                CampoDelineado(etiqueta: "Mensaje", texto: $correoMensaje, multilinea: true, minLineas: 5, maxLargo: 4_000)
+                Text("Va el PDF y un enlace para firmarla o rechazarla. Al enviarla queda bloqueada; si la cambias después, sale como una revisión nueva.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func abrirCorreo(_ cotizacion: CotizacionDetalle) {
+        errorAccion = nil
+        destinoEnvio = nil
+        ligaEnvio = nil
+        // Tras un envío fallido se conserva lo escrito; si no, se propone el del cliente.
+        if correoPara.isEmpty { correoPara = cotizacion.clientEmail ?? cotizacion.sentToEmail ?? "" }
+        if correoMensaje.isEmpty { correoMensaje = EditarCotizacionRules.mensajeInicial(cotizacion) }
+        hoja = .correo
+    }
+
+    private func enviarPorCorreo(destino: DestinoGasto?, ligaId: Int?) {
+        let id = cotizacionId
+        let cuerpo = EditarCotizacionRules.cuerpoCorreo(para: correoPara, copias: correoCopias, mensaje: correoMensaje)
+        ejecutar(hecho: EditarCotizacionRules.avisoCorreo, fallo: "No se pudo enviar el correo") {
+            if let destino, let ligaId {
+                try await CotizacionesRepository.shared.mandar(id: id, destino: destino, ligaId: ligaId)
+            }
+            try await CotizacionesRepository.shared.enviarPorCorreo(id: id, cuerpo: cuerpo)
+            return nil
         }
     }
 
@@ -696,14 +782,10 @@ struct CotizacionDetalleView: View {
                             .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        NxPrimaryButton(actuando ? "Enviando…" : "Marcar como enviada", loading: actuando) {
-                            errorAccion = nil
-                            medioElegido = nil
-                            destinoEnvio = nil
-                            ligaEnvio = nil
-                            hoja = .comoSalio
+                        NxPrimaryButton(actuando ? "Enviando…" : "Enviar por correo", loading: actuando) {
+                            abrirCorreo(cotizacion)
                         }
-                        .accessibilityIdentifier("cotizacion-marcar-enviada")
+                        .accessibilityIdentifier("cotizacion-enviar-correo")
                     }
                 } else {
                     HStack(spacing: 8) {
@@ -734,12 +816,46 @@ struct CotizacionDetalleView: View {
                 }
                 .accessibilityIdentifier("cotizacion-pdf-final")
             }
+            segundaFila(cotizacion)
             if let errorAccion {
                 Text(errorAccion)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    /// Bajo la acción principal: «Ya la envié» (salió por fuera) o «Reenviar por correo», y «Editar».
+    @ViewBuilder
+    private func segundaFila(_ cotizacion: CotizacionDetalle) -> some View {
+        let porCorreo = EditarCotizacionRules.puedeIrPorCorreo(cotizacion)
+        let editable = EditarCotizacionRules.puede(cotizacion)
+        if porCorreo || editable {
+            HStack(spacing: 8) {
+                if porCorreo {
+                    if CotizacionesRules.puedeMarcarEnviada(cotizacion) {
+                        NxTextButton("Ya la envié") {
+                            errorAccion = nil
+                            medioElegido = nil
+                            destinoEnvio = nil
+                            ligaEnvio = nil
+                            hoja = .comoSalio
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("cotizacion-marcar-enviada")
+                    } else {
+                        NxTextButton("Reenviar por correo") { abrirCorreo(cotizacion) }
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                if editable {
+                    NxTextButton("Editar") { errorAccion = nil; editando = true }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("cotizacion-editar")
+                }
+            }
+            .disabled(actuando)
         }
     }
 
@@ -988,6 +1104,7 @@ struct CotizacionDetalleView: View {
 /// Las hojas de la ficha (SwiftUI presenta bien una sola a la vez).
 private enum HojaDeCotizacion: String, Identifiable {
     case comoSalio
+    case correo
     case comoAcepto
     case porQueSePerdio
     case pasarACompanero

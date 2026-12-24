@@ -50,6 +50,11 @@ export const COMO_SE_DECIDE: Partial<Record<GrupoDecision['clave'], { accion: st
     aprobar: { metodo: 'PATCH', ruta: 'procurement/requisitions/{id}/approve', cuerpo: {} },
     rechazar: { metodo: 'PATCH', ruta: 'procurement/requisitions/{id}/reject', cuerpo: {}, campoMotivo: 'reason' },
   },
+  ordenesCompra: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'PATCH', ruta: 'procurement/purchase-orders/{id}/approve', cuerpo: {} },
+    rechazar: { metodo: 'PATCH', ruta: 'procurement/purchase-orders/{id}/reject', cuerpo: {}, campoMotivo: 'reason' },
+  },
   firmas: {
     accion: 'Aprobar',
     aprobar: { metodo: 'POST', ruta: 'workflow/approvals/{id}/decide', cuerpo: { decision: 'APPROVED' } },
@@ -276,6 +281,23 @@ export function deRequisiciones(filas: any[]): GrupoExtra {
       monto: null,
       fecha: iso(r.createdAt),
       href: '/erp/procurement',
+      aprobable: true,
+    })),
+  ];
+}
+
+export function deOrdenesCompra(filas: any[]): GrupoExtra {
+  const total = filas.reduce((suma, o) => suma + (Number(o.totalAmount) || 0), 0);
+  return [
+    { clave: 'ordenesCompra', titulo: 'Órdenes de compra por aprobar', importe: total || null, href: '/erp/procurement?tab=orders' },
+    filas.map((o) => ({
+      id: o.id,
+      titulo: juntar(o.poNumber, o.supplier?.name) || `Orden ${o.id}`,
+      detalle: juntar(o._count?.items ? `${o._count.items} ${o._count.items === 1 ? 'artículo' : 'artículos'}` : null, o.notes),
+      persona: nombre(o.createdBy),
+      monto: Number(o.totalAmount) || null,
+      fecha: iso(o.createdAt),
+      href: `/erp/procurement?tab=orders&id=${o.id}`,
       aprobable: true,
     })),
   ];

@@ -66,7 +66,21 @@ data class NuevaCotizacionUiState(
     val iniciando: Long? = null,
     /** «Cotizar con IA»: lo que se dicta o escribe, y en qué va. */
     val ia: CotizarIaState = CotizarIaState(),
-)
+    /** Editar una que ya existe: su detalle y cómo estaba al abrirla. null = es una cotización nueva. */
+    val editandoId: Long? = null,
+    val detalle: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto? = null,
+    val original: Borrador? = null,
+    val errorEdicion: String? = null,
+) {
+    val editando: Boolean get() = editandoId != null
+    /** Hay algo escrito que se perdería al salir. */
+    val hayCambios: Boolean
+        get() = ia.texto.isNotBlank() || if (editando) original?.let { EditarCotizacionRules.hayCambios(it, borrador) } == true
+        else borrador.cliente != null || borrador.partidas.isNotEmpty()
+    /** Al editar sin haber cambiado nada (ni pedido revisión), guardar no tiene qué hacer. */
+    val nadaQueGuardar: Boolean
+        get() = editando && borrador.revisorId == null && original?.let { !EditarCotizacionRules.hayCambios(it, borrador) } != false
+}
 
 enum class FaseIa { REPOSO, GRABANDO, TRANSCRIBIENDO, PENSANDO }
 
@@ -107,9 +121,36 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private var busqueda: Job? = null
     private var calculo: Job? = null
 
-    init {
+    /** Cotización nueva: con qué abre y de qué actividad puede salir. Una sola vez (girar el teléfono no la reinicia). */
+    fun empezarNueva() {
+        if (_state.value.editando || empezada) return
+        empezada = true
         cargarValores()
         cargarActividades()
+    }
+
+    private var empezada = false
+
+    /** «Editar»: abre lo guardado. Una sola vez; con [forzar], el reintento tras un error. */
+    fun editar(id: Long, forzar: Boolean = false) {
+        if (_state.value.editandoId == id && !forzar) return
+        _state.update { it.copy(editandoId = id, errorEdicion = null) }
+        viewModelScope.launch {
+            try {
+                val d = repo.detalle(id)
+                if (!EditarCotizacionRules.puede(d)) {
+                    _state.update { it.copy(errorEdicion = "Esta cotización ya no se puede cambiar desde el teléfono.") }
+                    return@launch
+                }
+                val b = EditarCotizacionRules.borradorDe(d)
+                _state.update { it.copy(detalle = d, original = b, borrador = b, valores = EditarCotizacionRules.valoresDe(d)) }
+                recalcular()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(errorEdicion = e.toUserMessage("No se pudo abrir la cotización")) }
+            }
+        }
     }
 
     // ── La actividad de la que sale ─────────────────────────────────────────
@@ -365,7 +406,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         val centavos = NuevaCotizacionRules.centavosDe(precio.replace(",", "").replace("$", "").trim())?.takeIf { it >= 0 } ?: return false
         _state.update {
             it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas.map { p ->
-                if (p.clave == clave) p.copy(nombre = limpio.take(200), cantidad = cant, precioCentavos = centavos, revisar = false) else p
+                if (p.clave == clave) p.copy(nombre = limpio.take(2_000), cantidad = cant, precioCentavos = centavos, revisar = false) else p
             }))
         }
         recalcular()
@@ -434,11 +475,22 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
             pedirRevision(yaCreada, s.borrador.revisorId, onListo)
             return
         }
-        if (!NuevaCotizacionRules.puedeGuardar(s.borrador)) return
+        if (!NuevaCotizacionRules.puedeGuardar(s.borrador) || s.nadaQueGuardar) return
+        if (s.editando && s.original == null) return
         _state.update { it.copy(guardando = true, error = null, errorRevision = null) }
         viewModelScope.launch {
             try {
                 val hoy = LocalDate.now(ZoneId.of("America/Mexico_City"))
+                val detalle = s.detalle
+                val original = s.original
+                if (s.editandoId != null && detalle != null && original != null) {
+                    if (EditarCotizacionRules.hayCambios(original, s.borrador)) {
+                        repo.editar(s.editandoId, EditarCotizacionRules.cuerpo(detalle, original, s.borrador, hoy))
+                    }
+                    _state.update { it.copy(creadaId = s.editandoId, creadaFolio = detalle.folio) }
+                    pedirRevision(s.editandoId, s.borrador.revisorId, onListo)
+                    return@launch
+                }
                 val creada = repo.crear(NuevaCotizacionRules.cuerpo(s.borrador, hoy, s.valores))
                 val id = creada.id
                 if (id == null || id <= 0L) {

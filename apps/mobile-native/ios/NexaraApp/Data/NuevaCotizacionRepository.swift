@@ -273,6 +273,39 @@ struct CotizacionPartidaCuerpo: Encodable, Equatable {
     var unitCost: Double?
     var discount: Int
     var tax: Int
+    /// Solo al editar: la partida que ya estaba (el servidor conserva lo que no venga).
+    var id: Int? = nil
+    var laborHours: Double? = nil
+    var laborRate: Double? = nil
+    var ieps: Int? = nil
+    var retention: Int? = nil
+}
+
+/// Cuerpo de `PUT cotizaciones/:id`: lo nulo no viaja y el servidor lo deja como estaba.
+struct EditarCotizacionCuerpo: Encodable, Equatable {
+    /// El `updatedAt` con que se abrió: si alguien guardó en medio, el servidor avisa en vez de pisar su cambio.
+    var versionEsperada: String? = nil
+    /// 0 = quitar la liga con el padrón (solo el nombre escrito).
+    var salesClientId: Int? = nil
+    var clientName: String? = nil
+    var clientCompany: String? = nil
+    var clientEmail: String? = nil
+    var clientPhone: String? = nil
+    var clienteSinAlta: Bool? = nil
+    var projectName: String? = nil
+    var validUntil: String? = nil
+    var depositPercent: Int? = nil
+    var marginPercent: Double? = nil
+    var conIva: Bool? = nil
+    var marginMode: String? = nil
+    var items: [CotizacionPartidaCuerpo]? = nil
+}
+
+/// `POST cotizaciones/:id/send`.
+struct EnviarCotizacionCuerpo: Encodable, Equatable {
+    var email: String
+    var cc: [String]? = nil
+    var message: String? = nil
 }
 
 /// Cuerpo de `POST cotizaciones`; lo nulo no viaja.
@@ -329,6 +362,10 @@ struct VistaPreviaPartidaCuerpo: Encodable, Equatable {
     var unitCost: Double?
     var discount: Int
     var tax: Int
+    var laborHours: Double? = nil
+    var laborRate: Double? = nil
+    var ieps: Int? = nil
+    var retention: Int? = nil
 }
 
 /// Cuerpo de `POST cotizaciones/vista-previa`.

@@ -205,6 +205,23 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
         repo.marcarEnviada(cotizacionId, medio.clave)
     }
 
+    /** Si el correo no sale, el servidor no cambia el estado: se lee el motivo y se vuelve a intentar. */
+    fun enviarPorCorreo(para: String, copias: String, mensaje: String, destino: DestinoCotizacionElegido?, onListo: () -> Unit) = accion(
+        hecho = CotizacionesRules.AVISO_CORREO,
+        fallo = "No se pudo enviar el correo",
+        onListo = onListo,
+    ) {
+        destino?.let { repo.mandarA(cotizacionId, it) }
+        repo.enviarPorCorreo(
+            cotizacionId,
+            mx.nexara.mobile.nativeapp.data.api.EnviarCotizacionBody(
+                email = para.trim(),
+                cc = EditarCotizacionRules.copias(copias).validas.takeIf { it.isNotEmpty() },
+                message = mensaje.trim().takeIf { it.isNotEmpty() },
+            ),
+        )
+    }
+
     fun aprobar(destino: DestinoCotizacionElegido?, onListo: () -> Unit) = accion(
         hecho = CotizacionesRules.AVISO_APROBADA,
         fallo = "No se pudo marcar la cotización como ganada",

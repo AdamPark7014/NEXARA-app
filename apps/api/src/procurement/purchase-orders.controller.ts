@@ -114,4 +114,15 @@ export class PurchaseOrdersController {
   ) {
     return this.svc.approvePurchaseOrder(id, user.id, companyId);
   }
+
+  @Patch(':id/reject')
+  @RBAC({ permissions: [PERMISSIONS.PROCUREMENT_APPROVE] })
+  reject(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('reason') reason: string,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.svc.rejectPurchaseOrder(id, user.id, reason, companyId);
+  }
 }

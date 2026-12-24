@@ -6,8 +6,7 @@ import Foundation
 /// `POST cotizaciones/:id/asignar`, `PUT cotizaciones/:id { status: "BORRADOR" }` y `POST cotizaciones/:id/rechazar`) y
 /// decide en última instancia: un 400 o un 403 se enseña tal cual. Aquí solo se ordena qué se ofrece en cada estado.
 ///
-/// Crear una revisión y editar partidas siguen siendo de la computadora: sin editor en el teléfono, retomar una
-/// cotización solo sirve para pasarla a un compañero o para que se edite allá, y la pantalla lo dice.
+/// Editar vive en `EditarCotizacionRules` (24-12-2026): una retomada queda como borrador y se edita aquí mismo.
 enum CotizacionAccionesRules {
 
     enum Accion: String, CaseIterable, Identifiable {
@@ -32,7 +31,7 @@ enum CotizacionAccionesRules {
             switch self {
             case .pasar: return "Le llega el aviso; el folio no cambia."
             case .revisar: return "Queda registrado que la revisaste."
-            case .retomar: return "Vuelve a borrador; se edita desde la computadora."
+            case .retomar: return "Vuelve a borrador, para editarla y volver a mandarla."
             case .descartar: return "Nunca salió: queda con su motivo."
             }
         }
@@ -66,7 +65,7 @@ enum CotizacionAccionesRules {
 
     static let avisoRevisada = "Quedaste registrado como «Revisó»."
     static let avisoPasada = "Se la pasaste a tu compañero y ya le llegó el aviso."
-    static let avisoRetomada = "Quedó como borrador. Para editarla, usa la computadora."
+    static let avisoRetomada = "Quedó como borrador. Ya puedes editarla."
     static let avisoDescartada = "Cotización descartada."
 
     // MARK: Pasar a un compañero

@@ -381,6 +381,8 @@ final class ApiClient {
     private static func esConsultaDeVoz(path: String) -> Bool {
         // «Cotizar con IA» busca en el catálogo y, si hace falta, pregunta a la IA: espera lo mismo que el dictado.
         path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" || path == "cotizaciones/interpretar"
+            // Enviar una cotización por correo arma el PDF y manda el correo antes de contestar.
+            || (path.hasPrefix("cotizaciones/") && path.hasSuffix("/send"))
     }
 
     /// Ruta de la petición sin el prefijo del API (`/api`), en minúsculas y sin barras en los bordes.

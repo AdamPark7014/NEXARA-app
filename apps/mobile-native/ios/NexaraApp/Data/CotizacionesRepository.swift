@@ -259,11 +259,15 @@ struct CotizacionPartida: Decodable, Hashable {
     var partida: String?
     var discount: String?
     var tax: String?
+    /// Lo que la app no enseña y «Editar» conserva: costo, IEPS y retención.
+    var unitCost: String? = nil
+    var ieps: String? = nil
+    var retention: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, grupo, category, name, description, unit, qty, unitPrice
         case laborHours, laborRate, lineTotal, paqueteClave, paqueteCantidad
-        case brand, model, partida, discount, tax
+        case brand, model, partida, discount, tax, unitCost, ieps, retention
     }
 
     init(from decoder: Decoder) throws {
@@ -282,6 +286,9 @@ struct CotizacionPartida: Decodable, Hashable {
         paqueteClave = CotizacionLectura.texto(c, .paqueteClave)
         paqueteCantidad = CotizacionLectura.texto(c, .paqueteCantidad)
         brand = CotizacionLectura.texto(c, .brand)
+        unitCost = CotizacionLectura.texto(c, .unitCost)
+        ieps = CotizacionLectura.texto(c, .ieps)
+        retention = CotizacionLectura.texto(c, .retention)
         model = CotizacionLectura.texto(c, .model)
         partida = CotizacionLectura.texto(c, .partida)
         discount = CotizacionLectura.texto(c, .discount)
@@ -808,6 +815,24 @@ final class CotizacionesRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
+    // MARK: Editar y enviar por correo (como el editor de la web)
+
+    /// `PUT cotizaciones/:id`: solo viaja lo que cambió. Editar una que ya salió guarda la versión enviada y la regresa a
+    /// borrador. Solo con señal: el servidor compara la versión y avisa si alguien más la cambió.
+    func editar(id: Int, cuerpo: EditarCotizacionCuerpo) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.putJSON("cotizaciones/\(id)", body: cuerpo)
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `POST cotizaciones/:id/send`: le manda al cliente el PDF y el enlace para firmarla o rechazarla, y la deja enviada.
+    /// Si el correo no sale, el estado no cambia.
+    func enviarPorCorreo(id: Int, cuerpo: EnviarCotizacionCuerpo) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/send", body: cuerpo, soloEnLinea: true)
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     // MARK: Acciones del seguimiento (las mismas de la web)
 
     /// «Marcar como revisada»: `POST cotizaciones/:id/revisar`. Deja constancia de quién la revisó, sin cambiar el
@@ -841,8 +866,7 @@ final class CotizacionesRepository {
     }
 
     /// «Retomar como borrador»: `PUT cotizaciones/:id { status: "BORRADOR" }`, lo mismo que hace la web con una perdida
-    /// o vencida (la API guarda la versión que vio el cliente y la deja como borrador). Editarla sigue siendo de la
-    /// computadora. Solo con señal.
+    /// o vencida (la API guarda la versión que vio el cliente y la deja como borrador). Solo con señal.
     func retomarComoBorrador(id: Int) async throws {
         try await CoreRepository.requireOnline()
         let data = try await ApiClient.shared.putJSON("cotizaciones/\(id)", body: CotizacionRetomarCuerpo())

@@ -226,7 +226,7 @@ export function maxDiscountPercent(items: Array<{ discount: number }>): number {
   return items.reduce((max, it) => Math.max(max, Number(it.discount) || 0), 0);
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /**
  * Porcentaje tal como lo escribe Christian: 20 es 20 %, no 0.20 ni 2000.

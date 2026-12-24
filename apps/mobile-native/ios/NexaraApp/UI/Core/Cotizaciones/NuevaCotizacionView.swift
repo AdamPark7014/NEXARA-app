@@ -65,8 +65,49 @@ final class NuevaCotizacionModelo: ObservableObject {
     private var busqueda: Task<Void, Never>?
     private var calculo: Task<Void, Never>?
     private let repo = CotizacionesRepository.shared
+    typealias E = EditarCotizacionRules
 
-    var hayCambios: Bool { borrador.cliente != nil || !borrador.partidas.isEmpty || !textoIa.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// Editar una que ya existe: su detalle y cómo estaba al abrirla. `nil` = es una cotización nueva.
+    let editarId: Int?
+    @Published var detalle: CotizacionDetalle?
+    @Published var original: R.Borrador?
+    @Published var errorEdicion: String?
+
+    init(editarId: Int? = nil) { self.editarId = editarId }
+
+    var editando: Bool { editarId != nil }
+    /// Hay algo escrito que se perdería al salir.
+    var hayCambios: Bool {
+        if !textoIa.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if editando { return original.map { E.hayCambios($0, borrador) } ?? false }
+        return borrador.cliente != nil || !borrador.partidas.isEmpty
+    }
+    /// Al editar sin haber cambiado nada (ni pedido revisión), guardar no tiene qué hacer.
+    var nadaQueGuardar: Bool {
+        editando && borrador.revisorId == nil && !(original.map { E.hayCambios($0, borrador) } ?? false)
+    }
+
+    /// «Editar»: abre lo guardado.
+    func abrirParaEditar(_ id: Int) async {
+        guard original == nil else { return }
+        errorEdicion = nil
+        do {
+            let d = try await repo.detalle(id: id)
+            guard E.puede(d) else {
+                errorEdicion = "Esta cotización ya no se puede cambiar desde el teléfono."
+                return
+            }
+            let b = E.borrador(d)
+            detalle = d
+            valores = E.valores(d)
+            borrador = b
+            original = b
+            recalcular()
+        } catch {
+            errorEdicion = error.toUserMessage(fallback: "No se pudo abrir la cotización")
+        }
+    }
+
     var hayResultadoIa: Bool { resumenIa != nil || !clientesParecidosIa.isEmpty || clienteNuevoIa != nil || !complementosIa.isEmpty || parecidaIa != nil || !avisosIa.isEmpty }
 
     func cargarActividades() async {
@@ -117,6 +158,10 @@ final class NuevaCotizacionModelo: ObservableObject {
     }
 
     func arrancar() async {
+        if let editarId {
+            await abrirParaEditar(editarId)
+            return
+        }
         await cargarActividades()
         guard let dto = try? await repo.valoresPorOmision() else { return }
         valores = R.valoresDe(dto)
@@ -285,7 +330,7 @@ final class NuevaCotizacionModelo: ObservableObject {
               let cant = Int(cantidad.trimmingCharacters(in: .whitespaces)), (1...R.maxCantidad).contains(cant),
               let centavos = R.centavosDe(precioLimpio), centavos >= 0,
               let i = borrador.partidas.firstIndex(where: { $0.clave == clave }) else { return false }
-        borrador.partidas[i].nombre = String(limpio.prefix(200))
+        borrador.partidas[i].nombre = String(limpio.prefix(2_000))
         borrador.partidas[i].cantidad = cant
         borrador.partidas[i].precioCentavos = centavos
         borrador.partidas[i].revisar = false
@@ -476,6 +521,10 @@ final class NuevaCotizacionModelo: ObservableObject {
             pedirRevision(ya, listo: listo)
             return
         }
+        if let id = editarId {
+            guardarCambios(id, listo: listo)
+            return
+        }
         guard R.puedeGuardar(borrador), let cuerpo = R.cuerpo(borrador, valores: valores) else { return }
         guardando = true
         error = nil
@@ -490,6 +539,26 @@ final class NuevaCotizacionModelo: ObservableObject {
                 }
                 creadaId = id
                 creadaFolio = creada.quoteNumber
+                pedirRevision(id, listo: listo)
+            } catch {
+                guardando = false
+                self.error = error.toUserMessage(fallback: "No se pudo guardar la cotización")
+            }
+        }
+    }
+
+    /// Editar: manda solo lo que cambió y, si se eligió a alguien, pide la revisión.
+    private func guardarCambios(_ id: Int, listo: @escaping (Int) -> Void) {
+        guard R.puedeGuardar(borrador), !nadaQueGuardar, let d = detalle, let antes = original else { return }
+        let ahora = borrador
+        guardando = true
+        error = nil
+        errorRevision = nil
+        Task {
+            do {
+                if E.hayCambios(antes, ahora) { try await repo.editar(id: id, cuerpo: E.cuerpo(d, original: antes, ahora)) }
+                creadaId = id
+                creadaFolio = d.folio
                 pedirRevision(id, listo: listo)
             } catch {
                 guardando = false
@@ -524,7 +593,7 @@ struct NuevaCotizacionView: View {
     let onCreada: (Int) -> Void
     let onSalir: () -> Void
 
-    @StateObject private var m = NuevaCotizacionModelo()
+    @StateObject private var m: NuevaCotizacionModelo
     @State private var hoja: Hoja?
     @State private var confirmaSalir = false
     @State private var precioDe: NuevaCotizacionRules.Partida?
@@ -536,6 +605,13 @@ struct NuevaCotizacionView: View {
     @State private var condicion: Condicion?
     @State private var textoCondicion = ""
     @State private var condicionMala = false
+
+    /// `editarId`: editar esa cotización con la misma pantalla; `nil` = una nueva.
+    init(editarId: Int? = nil, onCreada: @escaping (Int) -> Void, onSalir: @escaping () -> Void) {
+        self.onCreada = onCreada
+        self.onSalir = onSalir
+        _m = StateObject(wrappedValue: NuevaCotizacionModelo(editarId: editarId))
+    }
 
     private enum Hoja: String, Identifiable {
         case cliente, partida, revisor
@@ -564,7 +640,9 @@ struct NuevaCotizacionView: View {
 
     var body: some View {
         NavigationStack {
-          if m.borrador.activityId == nil {
+          if m.editando && m.original == nil {
+            abriendoEdicion
+          } else if !m.editando && m.borrador.activityId == nil {
             // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
             NuevaCotizacionDesdeActividad(m: m)
                 .navigationTitle("Nueva cotización")
@@ -575,6 +653,12 @@ struct NuevaCotizacionView: View {
           } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                    if let aviso = m.detalle.flatMap(EditarCotizacionRules.avisoDeVersion) {
+                        Text(aviso)
+                            .font(NxType.bodyMedium)
+                            .foregroundStyle(NxColors.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     seccionCotizarConIa
                     seccionCliente
                     NxOutlinedCampo(label: "Proyecto (opcional)", text: proyecto, fondoEtiqueta: NxColors.surface)
@@ -591,7 +675,7 @@ struct NuevaCotizacionView: View {
             .scrollDismissesKeyboard(.interactively)
             .nxScreenBackground()
             .safeAreaInset(edge: .bottom, spacing: 0) { dock }
-            .navigationTitle("Nueva cotización")
+            .navigationTitle(m.editando ? "Editar cotización" : "Nueva cotización")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -636,7 +720,7 @@ struct NuevaCotizacionView: View {
             } message: {
                 Text("Revisa que tenga nombre, una cantidad de 1 en adelante y un precio como 1250.50.")
             }
-            .confirmationDialog("¿Descartar la cotización?", isPresented: $confirmaSalir, titleVisibility: .visible) {
+            .confirmationDialog(m.editando ? "¿Descartar los cambios?" : "¿Descartar la cotización?", isPresented: $confirmaSalir, titleVisibility: .visible) {
                 Button("Descartar", role: .destructive) { onSalir() }
                 Button("Seguir editando", role: .cancel) {}
             } message: {
@@ -655,6 +739,23 @@ struct NuevaCotizacionView: View {
             case .revisor:
                 NuevaCotizacionHojaRevisor(m: m, onCerrar: { hoja = nil })
             }
+        }
+    }
+
+    /// Mientras llega la cotización que se va a editar, o si no se pudo abrir.
+    private var abriendoEdicion: some View {
+        ScrollView {
+            if let e = m.errorEdicion {
+                NxErrorState(message: e, retry: { Task { await m.arrancar() } })
+            } else {
+                ProgressView("Abriendo la cotización…").frame(maxWidth: .infinity).padding(.top, 48)
+            }
+        }
+        .nxScreenBackground()
+        .navigationTitle("Editar cotización")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onSalir() } }
         }
     }
 
@@ -934,7 +1035,9 @@ struct NuevaCotizacionView: View {
         return VStack(alignment: .leading, spacing: NxSpacing.s) {
             NxAgrupada(
                 titulo: "Condiciones",
-                pie: cambiadas ? "Cambiaste las condiciones solo para esta cotización." : "Las de tu empresa. Tócalas para cambiarlas solo aquí."
+                pie: cambiadas
+                    ? "Cambiaste las condiciones solo para esta cotización."
+                    : (m.editando ? "Las que ya tiene esta cotización. Tócalas para cambiarlas." : "Las de tu empresa. Tócalas para cambiarlas solo aquí.")
             ) {
                 filaCondicion(.margen, valor: "\(R.porcentaje(c.margenPct)) %", habilitada: abierta)
                 NxAgrupadaDivisor()
@@ -954,7 +1057,7 @@ struct NuevaCotizacionView: View {
                 .padding(.vertical, 10)
                 if cambiadas {
                     NxAgrupadaDivisor()
-                    Button("Volver a las de la empresa") { NxHaptics.tick(); m.restablecerCondiciones() }
+                    Button(m.editando ? "Volver a las que tenía" : "Volver a las de la empresa") { NxHaptics.tick(); m.restablecerCondiciones() }
                         .font(NxType.labelLarge)
                         .foregroundStyle(NxColors.brandText)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -1043,7 +1146,7 @@ struct NuevaCotizacionView: View {
 
     /// El total del servidor siempre a la vista, el motivo si no se puede guardar y el botón que guarda.
     private var dock: some View {
-        let faltante = R.faltante(m.borrador)
+        let faltante = R.faltante(m.borrador) ?? (m.nadaQueGuardar ? "Todavía no cambias nada" : nil)
         let reintento = m.creadaId != nil
         let total = R.filasDeTotales(m.totales, R.condiciones(m.borrador, m.valores))?.first(where: \.destacada)?.centavos
         return VStack(spacing: 8) {
@@ -1061,7 +1164,7 @@ struct NuevaCotizacionView: View {
                     .frame(maxWidth: .infinity)
             }
             NxPrimaryButton(
-                reintento ? "Reintentar la revisión" : R.textoBoton(m.borrador),
+                reintento ? "Reintentar la revisión" : R.textoBoton(m.borrador, editando: m.editando),
                 loading: m.guardando,
                 enabled: reintento || faltante == nil
             ) {
@@ -1137,7 +1240,7 @@ private struct NuevaCotizacionFilaPartida: View {
                 pasos
                 // Tocar el precio lo cambia (lo que la IA dejó sin precio se llena aquí).
                 Button(action: onPrecio) {
-                    Text((p.precioCentavos == 0 ? "Poner precio" : "× \(Dinero.pesos(p.precioCentavos))") + (p.unidad.isEmpty ? "" : " / \(p.unidad.lowercased())"))
+                    Text((p.precioCentavos == 0 ? (p.manoDeObraCentavos > 0 ? "Mano de obra" : "Poner precio") : "× \(Dinero.pesos(p.precioCentavos))") + (p.unidad.isEmpty ? "" : " / \(p.unidad.lowercased())"))
                         .font(NxType.bodySmall).monospacedDigit()
                         .foregroundStyle(p.precioCentavos == 0 ? NxColors.brandText : NxColors.muted)
                         .lineLimit(2)

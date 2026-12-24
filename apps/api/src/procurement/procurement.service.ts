@@ -495,6 +495,7 @@ export class ProcurementService {
 
   async approvePurchaseOrder(id: number, userId: number, companyId?: number | null) {
     const po = await this.getPurchaseOrder(id, companyId);
+    if (po.status === 'CANCELLED') throw new BadRequestException('Esta orden ya fue cancelada: no se puede aprobar.');
     // Quien arma la orden de compra no la confirma (auditoría 19-12).
     if (po.createdById != null && Number(po.createdById) === Number(userId) && !(await this.esDireccionCompras(userId))) {
       throw new ForbiddenException('No puedes aprobar una orden de compra que tú creaste: la aprueba alguien de más rango.');
@@ -514,6 +515,23 @@ export class ProcurementService {
       .notifyPurchaseOrderApproved(userId, po.createdById ?? null, id, po.poNumber)
       .catch(() => undefined);
     return updated;
+  }
+
+  /** «Rechazar» una orden por aprobar: queda cancelada, con el motivo en sus notas, y se le avisa a quien la hizo. */
+  async rejectPurchaseOrder(id: number, userId: number, reason: string | undefined, companyId?: number | null) {
+    const motivo = (reason ?? '').trim();
+    if (motivo.length < 5) throw new BadRequestException('Escribe el motivo del rechazo (mínimo 5 letras).');
+    const po = await this.getPurchaseOrder(id, companyId);
+    if (po.status !== 'DRAFT') throw new BadRequestException('Esta orden ya se decidió: solo se rechaza una que está por aprobar.');
+    const nota = `Rechazada: ${motivo}`;
+    const notes = po.notes?.trim() ? `${po.notes.trim()}\n${nota}` : nota;
+    const { count } = await this.prisma.purchaseOrder.updateMany({
+      where: { id, companyId: po.companyId, status: 'DRAFT' },
+      data: { status: 'CANCELLED', notes },
+    });
+    if (!count) throw new BadRequestException('Alguien más ya decidió esta orden.');
+    void this.notificationHierarchy.notifyPurchaseOrderRejected(userId, po.createdById ?? null, id, po.poNumber, motivo).catch(() => undefined);
+    return { ...po, status: 'CANCELLED' as const, notes };
   }
 
   // ── Goods Receipts ────────────────────────────────────────────────

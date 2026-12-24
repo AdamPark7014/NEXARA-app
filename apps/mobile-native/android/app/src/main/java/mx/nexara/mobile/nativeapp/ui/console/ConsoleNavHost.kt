@@ -177,6 +177,11 @@ internal object ConsoleRoutes {
      * con [CotizacionDetalle] al resolver la ruta (mismo motivo que [NuevoViatico]).
      */
     const val NuevaCotizacion = "console/cotizaciones-nueva"
+    /** Editar una que ya existe, con la misma pantalla. */
+    const val EditarCotizacion = "console/cotizaciones-editar/{id}"
+
+    fun editarCotizacion(id: Long): String = "console/cotizaciones-editar/$id"
+
     /** El archivo de lo vencido (Adam, 18-12-2026). Sin «/» para no chocar con `cotizaciones/{id}`. */
     const val ArchivoCotizaciones = "console/cotizaciones-archivo"
     const val ArchivoProyectos = "console/proyectos-archivo"
@@ -333,7 +338,7 @@ internal object ConsoleRoutes {
     fun moduloDe(ruta: String?): String? = when (ruta) {
         null -> null
         Clients, ClientDetail, NewClient -> ModulosRules.CLAVE_CLIENTES
-        Cotizaciones, NuevaCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
+        Cotizaciones, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
         Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
         // Los recibos llevan la tinta de Nómina (la de Pagos a empleados), aunque no sean un módulo de «Más».
         Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
@@ -359,7 +364,7 @@ internal object ConsoleRoutes {
         NewActivity, Formatos, BoardPerson,
         ClientDetail, NewClient,
         ProyectoDetalle, ReunionDetalle, NuevaReunion, ArchivoProyectos,
-        CotizacionDetalle, NuevaCotizacion, ArchivoCotizaciones,
+        CotizacionDetalle, NuevaCotizacion, EditarCotizacion, ArchivoCotizaciones,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
         VehiculosRevision, MyProfile, Recibos, ReciboDetalle,
     )
@@ -753,6 +758,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Cotizaciones -> "Cotizaciones"
         ConsoleRoutes.CotizacionDetalle -> "Cotización"
         ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"
+        ConsoleRoutes.EditarCotizacion -> "Editar cotización"
         ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
         ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
@@ -1416,11 +1422,33 @@ fun ConsoleNavHost(
                     )
                 }
             }
+            nxComposable(ConsoleRoutes.EditarCotizacion, style = NxNavAnimStyle.Modal) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                if (CoreExtraModule.COTIZACIONES in extras) {
+                    NuevaCotizacionScreen(
+                        editarId = id,
+                        onCreada = {
+                            // La ficha y la lista se releen: cambiaron el total, el cliente o el estado.
+                            navController.previousBackStackEntry?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Cotizaciones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
+                            navController.popBackStack()
+                        },
+                        onSalir = { navController.popBackStack() },
+                    )
+                }
+            }
             nxComposable(ConsoleRoutes.CotizacionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                val recargar by entry.savedStateHandle
+                    .getStateFlow(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, false)
+                    .collectAsState()
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     CotizacionDetalleScreen(
                         cotizacionId = id,
+                        onEditar = { navController.navigate(ConsoleRoutes.editarCotizacion(it)) { launchSingleTop = true } },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
                         onAbrirProyecto = if (CoreExtraModule.PROYECTOS in extras) ({ pid -> navController.navigate(ConsoleRoutes.proyectoDetalle(pid)) { launchSingleTop = true } }) else null,
                     )
                 }

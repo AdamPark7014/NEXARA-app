@@ -4,6 +4,7 @@ import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -98,6 +99,17 @@ interface CotizacionesApi {
     /** Crea el borrador (folio, totales y vigencia los pone el servidor). Pide `cotizaciones.access`. */
     @POST("cotizaciones")
     suspend fun crear(@Body body: CrearCotizacionBody): CotizacionCreadaDto
+
+    /**
+     * Guarda los cambios de una que ya existe: solo viaja lo que cambió. Las partidas llevan su `id` para que el servidor conserve lo que
+     * la app no enseña. Editar una que ya salió guarda la versión enviada y la regresa a borrador.
+     */
+    @PUT("cotizaciones/{id}")
+    suspend fun editar(@Path("id") id: Long, @Body body: EditarCotizacionBody): CotizacionCreadaDto
+
+    /** Le manda al cliente el PDF y el enlace para firmarla o rechazarla, y la deja enviada. Si el correo no sale, el estado no cambia. */
+    @POST("cotizaciones/{id}/send")
+    suspend fun enviarPorCorreo(@Path("id") id: Long, @Body body: EnviarCotizacionBody): ResponseBody
 
     /** Mis actividades de cotización sin cotización todavía, las iniciadas primero (Adam, 18-12-2026: se cotiza desde la actividad iniciada). */
     @GET("cotizaciones/para-cotizar")
@@ -226,6 +238,10 @@ data class VistaPreviaPartidaBody(
     val unitCost: Double? = null,
     val discount: Int = 0,
     val tax: Int,
+    val laborHours: Double? = null,
+    val laborRate: Double? = null,
+    val ieps: Int? = null,
+    val retention: Int? = null,
 )
 
 /**
@@ -335,6 +351,29 @@ data class CrearCotizacionBody(
     val activityId: Long? = null,
 )
 
+/** Cuerpo de `PUT cotizaciones/:id`: lo nulo no viaja y el servidor lo deja como estaba. */
+data class EditarCotizacionBody(
+    /** El `updatedAt` con que se abrió: si alguien guardó en medio, el servidor avisa en vez de pisar su cambio. */
+    val versionEsperada: String? = null,
+    /** 0 = quitar la liga con el padrón (solo el nombre escrito). */
+    val salesClientId: Long? = null,
+    val clientName: String? = null,
+    val clientCompany: String? = null,
+    val clientEmail: String? = null,
+    val clientPhone: String? = null,
+    val clienteSinAlta: Boolean? = null,
+    val projectName: String? = null,
+    val validUntil: String? = null,
+    val depositPercent: Int? = null,
+    val marginPercent: Double? = null,
+    val conIva: Boolean? = null,
+    val marginMode: String? = null,
+    val items: List<CotizacionPartidaBody>? = null,
+)
+
+/** `POST cotizaciones/:id/send`. */
+data class EnviarCotizacionBody(val email: String, val cc: List<String>? = null, val message: String? = null)
+
 /** Una de mis actividades de cotización (`GET cotizaciones/para-cotizar`). */
 data class ActividadParaCotizarDto(
     val id: Long = 0,
@@ -356,6 +395,12 @@ data class CotizacionPartidaBody(
     val unitCost: Double? = null,
     val discount: Int,
     val tax: Int,
+    /** Solo al editar: la partida que ya estaba (el servidor conserva lo que no venga). */
+    val id: Long? = null,
+    val laborHours: Double? = null,
+    val laborRate: Double? = null,
+    val ieps: Int? = null,
+    val retention: Int? = null,
 )
 
 /** `medio` es uno de `MEDIOS_ENVIO` del servidor (`CotizacionesRules.MedioEnvio`). */
@@ -579,6 +624,10 @@ data class CotizacionDetalleDto(
     val asignadoPor: CotizacionAsignacionDto? = null,
     val asignadoNota: String? = null,
     val asignadoEn: String? = null,
+    /** Las partidas tal como se guardaron (con marca, costo e impuestos): de aquí se arma «Editar». */
+    val items: List<CotizacionItemGuardadoDto>? = null,
+    /** La versión que se abrió; viaja como `versionEsperada` al guardar. */
+    val updatedAt: String? = null,
     val grupos: List<CotizacionGrupoDto>? = null,
     val totalesPorGrupo: CotizacionTotalesGrupoDto? = null,
     val terminos: CotizacionTerminosDto? = null,
@@ -590,6 +639,25 @@ data class CotizacionDetalleDto(
     val destino: String? = null,
     /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. API vieja = null = no se pide. */
     val faltaDestino: Boolean? = null,
+)
+
+/** Una partida guardada, completa. Los números viajan a veces como texto: todo se declara `String?`. */
+data class CotizacionItemGuardadoDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val description: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val unit: String? = null,
+    val qty: String? = null,
+    val unitPrice: String? = null,
+    val unitCost: String? = null,
+    val discount: String? = null,
+    val tax: String? = null,
+    val ieps: String? = null,
+    val retention: String? = null,
+    val laborHours: String? = null,
+    val laborRate: String? = null,
 )
 
 data class CotizacionHiloDto(

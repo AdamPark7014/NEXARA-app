@@ -100,9 +100,18 @@ enum NuevaCotizacionRules {
         /// «Cotizar con IA»: lo que se pidió con palabras, y si hay que revisarla (no es seguro que sea eso o no trae precio).
         var pedido: String? = nil
         var revisar: Bool = false
+        /// Al editar: el id de la partida guardada y lo que trae y aquí no se cambia; cuenta para los totales.
+        var idGuardada: Int? = nil
+        var descuentoPct: Int = 0
+        var ivaPct: Int? = nil
+        var iepsPct: Int? = nil
+        var retencionPct: Int? = nil
+        var horasManoDeObra: Double? = nil
+        var tarifaManoDeObra: Double? = nil
 
         var id: Int { clave }
-        var importeCentavos: Int { precioCentavos * cantidad }
+        var manoDeObraCentavos: Int { Int(((horasManoDeObra ?? 0) * (tarifaManoDeObra ?? 0) * 100).rounded()) }
+        var importeCentavos: Int { precioCentavos * cantidad + manoDeObraCentavos }
     }
 
     struct Borrador: Equatable {
@@ -413,15 +422,19 @@ enum NuevaCotizacionRules {
     static func puedeGuardar(_ b: Borrador) -> Bool { faltante(b) == nil }
 
     /// Con revisión pedida, el botón lo dice: nadie cree que solo guardó.
-    static func textoBoton(_ b: Borrador) -> String { b.revisorId != nil ? "Guardar y pedir revisión" : "Guardar borrador" }
+    static func textoBoton(_ b: Borrador, editando: Bool = false) -> String {
+        if b.revisorId != nil { return "Guardar y pedir revisión" }
+        return editando ? "Guardar cambios" : "Guardar borrador"
+    }
 
     /// Las partidas como viajan a la API: las MISMAS para guardar y para la vista previa.
-    private static func partidasDeApi(_ ps: [Partida], _ v: Valores) -> [CotizacionPartidaCuerpo] {
+    static func partidasDeApi(_ ps: [Partida], _ v: Valores) -> [CotizacionPartidaCuerpo] {
         ps.map { p in
             CotizacionPartidaCuerpo(
                 name: p.nombre, description: p.descripcion, brand: p.marca, model: p.modelo, unit: p.unidad,
                 qty: p.cantidad, unitPrice: Dinero.aApi(p.precioCentavos), unitCost: p.costoCentavos.map { Dinero.aApi($0) },
-                discount: 0, tax: v.ivaPct
+                discount: p.descuentoPct, tax: p.ivaPct ?? v.ivaPct, id: p.idGuardada,
+                laborHours: p.horasManoDeObra, laborRate: p.tarifaManoDeObra, ieps: p.iepsPct, retention: p.retencionPct
             )
         }
     }
@@ -472,7 +485,10 @@ enum NuevaCotizacionRules {
         let valores = condiciones(b, empresa)
         return VistaPreviaCuerpo(
             items: partidasDeApi(b.partidas, valores).map {
-                VistaPreviaPartidaCuerpo(qty: $0.qty, unitPrice: $0.unitPrice, unitCost: $0.unitCost, discount: $0.discount, tax: $0.tax)
+                VistaPreviaPartidaCuerpo(
+                    qty: $0.qty, unitPrice: $0.unitPrice, unitCost: $0.unitCost, discount: $0.discount, tax: $0.tax,
+                    laborHours: $0.laborHours, laborRate: $0.laborRate, ieps: $0.ieps, retention: $0.retention
+                )
             },
             marginPercent: valores.margenPct,
             depositPercent: valores.anticipoPct,

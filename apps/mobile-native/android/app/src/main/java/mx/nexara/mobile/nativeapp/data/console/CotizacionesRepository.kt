@@ -11,6 +11,8 @@ import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCreadaDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.EditarCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.EnviarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.InterpretarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
 import mx.nexara.mobile.nativeapp.data.api.PedirRevisionBody
@@ -151,6 +153,14 @@ class CotizacionesRepository internal constructor(
     suspend fun revisores(): List<RevisorDto> = withContext(Dispatchers.IO) { apiSinCola.revisores() }
 
     suspend fun crear(cuerpo: CrearCotizacionBody): CotizacionCreadaDto = withContext(Dispatchers.IO) { apiSinCola.crear(cuerpo) }
+
+    /** Guardar cambios en una que ya existe. Sin cola: el servidor compara la versión y puede avisar que alguien más la cambió. */
+    suspend fun editar(id: Long, cuerpo: EditarCotizacionBody): CotizacionCreadaDto =
+        withContext(Dispatchers.IO) { apiSinCola.editar(id, cuerpo) }
+
+    /** Arma el PDF y manda el correo antes de contestar: por eso espera hasta un minuto. */
+    suspend fun enviarPorCorreo(id: Long, cuerpo: EnviarCotizacionBody) =
+        withContext(Dispatchers.IO) { apiIa.enviarPorCorreo(id, cuerpo).close() }
 
     suspend fun paraCotizar(): List<mx.nexara.mobile.nativeapp.data.api.ActividadParaCotizarDto> =
         withContext(Dispatchers.IO) { apiSinCola.paraCotizar() }

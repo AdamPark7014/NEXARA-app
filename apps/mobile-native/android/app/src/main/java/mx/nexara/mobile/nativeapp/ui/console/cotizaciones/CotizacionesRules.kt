@@ -695,12 +695,16 @@ object CotizacionesRules {
         else -> null
     }
 
+    /** Sale por correo un borrador completo o, otra vez, una que ya se envió. */
+    fun puedeIrPorCorreo(d: CotizacionDetalleDto): Boolean =
+        estado(d.estado).let { it == Estado.BORRADOR || it == Estado.ENVIADA } && faltasParaEnviar(d).isEmpty()
+
     /** Un borrador al que le falta algo: en vez de un botón que fallaría, se dice qué. */
     fun avisoFaltas(d: CotizacionDetalleDto): String? {
         if (estado(d.estado) != Estado.BORRADOR) return null
         val faltas = faltasParaEnviar(d)
         if (faltas.isEmpty()) return null
-        return "Para marcarla como enviada falta ${faltas.joinToString(" y ")}: se completa en la computadora."
+        return "Para marcarla como enviada falta ${faltas.joinToString(" y ")}: tócala en «Editar»."
     }
 
     fun confirmacionAprobar(d: CotizacionDetalleDto): String {
@@ -708,6 +712,8 @@ object CotizacionesRules {
         return "Vas a marcar ${d.folio?.trim()?.ifEmpty { null } ?: "esta cotización"} por ${pesos(d.total)} de $cliente como ganada. " +
             "Ya no se reabre."
     }
+
+    const val AVISO_CORREO = "Correo enviado al cliente: arranca su seguimiento."
 
     const val AVISO_ENVIADA = "Marcada como enviada: arranca su seguimiento."
 

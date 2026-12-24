@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,9 +101,12 @@ private enum class Hoja { NINGUNA, CLIENTE, PARTIDA, REVISOR, EDITAR, CONDICION 
 fun NuevaCotizacionScreen(
     onCreada: (Long) -> Unit,
     onSalir: () -> Unit,
+    /** Editar esta cotización con la misma pantalla; null = una nueva. */
+    editarId: Long? = null,
     vm: NuevaCotizacionViewModel = viewModel(),
 ) {
     val s by vm.state.collectAsState()
+    LaunchedEffect(editarId) { if (editarId != null) vm.editar(editarId) else vm.empezarNueva() }
     val b = s.borrador
     val haptics = rememberNxHaptics()
     var hoja by remember { mutableStateOf(Hoja.NINGUNA) }
@@ -111,7 +115,7 @@ fun NuevaCotizacionScreen(
     var altaInicial by remember { mutableStateOf<String?>(null) }
     var editando by remember { mutableStateOf<Long?>(null) }
     var condicion by remember { mutableStateOf(Condicion.MARGEN) }
-    val hayCambios = b.cliente != null || b.partidas.isNotEmpty() || s.ia.texto.isNotBlank()
+    val hayCambios = s.hayCambios
 
     // Micrófono: se pide al primer toque; negado, se dice y se puede seguir escribiendo.
     val context = LocalContext.current
@@ -129,8 +133,18 @@ fun NuevaCotizacionScreen(
     // Con algo capturado, salir pide confirmar (el gesto de atrás); la cotización ya guardada no se descarta.
     BackHandler(enabled = hayCambios && s.creadaId == null) { confirmaSalir = true }
 
+    if (editarId != null && s.original == null) {
+        NxScreenScaffold {
+            Column(Modifier.fillMaxSize().padding(16.dp)) {
+                val error = s.errorEdicion
+                if (error != null) NxErrorBlock(error, onRetry = { vm.editar(editarId, forzar = true) }) else NxSkeletonList(itemCount = 4, itemHeight = 96.dp)
+            }
+        }
+        return
+    }
+
     // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
-    if (b.activityId == null) {
+    if (editarId == null && b.activityId == null) {
         EmpezarDesdeActividad(
             s = s,
             onCotizar = { haptics.tick(); vm.cotizarCon(it) },
@@ -293,7 +307,7 @@ fun NuevaCotizacionScreen(
                 },
                 etiquetaCancelar = "Cancelar",
             ) {
-                CondicionContenido(condicion, texto, { texto = it }, intentado, empresa)
+                CondicionContenido(condicion, texto, { texto = it }, intentado, empresa, editando = s.editando)
             }
         }
         Hoja.NINGUNA -> Unit
@@ -302,7 +316,7 @@ fun NuevaCotizacionScreen(
     if (confirmaSalir) {
         AlertDialog(
             onDismissRequest = { confirmaSalir = false },
-            title = { Text("¿Descartar la cotización?") },
+            title = { Text(if (s.editando) "¿Descartar los cambios?" else "¿Descartar la cotización?") },
             text = { Text("Lo que capturaste no se ha guardado.") },
             confirmButton = { TextButton(onClick = { confirmaSalir = false; onSalir() }) { Text("Descartar", color = NxColors.DangerText) } },
             dismissButton = { TextButton(onClick = { confirmaSalir = false }) { Text("Seguir editando") } },
@@ -349,6 +363,11 @@ internal fun NuevaCotizacionContenido(
                 verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
             ) {
                 val abierta = s.creadaId == null && !s.guardando
+                s.detalle?.let(EditarCotizacionRules::avisoDeVersion)?.let { aviso ->
+                    item(key = "version") {
+                        Text(aviso, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText, modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                }
                 item(key = "ia") {
                     SeccionCotizarIa(
                         ia = s.ia,
@@ -407,6 +426,8 @@ internal fun NuevaCotizacionContenido(
                 total = NuevaCotizacionRules.filasDeTotales(s.totales, s.valores)?.firstOrNull { it.destacada }?.centavos,
                 calculando = s.calculando,
                 moneda = s.valores.moneda,
+                editando = s.editando,
+                sinCambios = s.nadaQueGuardar,
                 onGuardar = onGuardar,
             )
         }
@@ -580,7 +601,7 @@ private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> U
             Pasos(cantidad = p.cantidad, nombre = p.nombre, onCantidad = onCantidad)
             // Tocar el precio lo cambia (lo que la IA dejó sin precio se llena aquí).
             Text(
-                (if (p.precioCentavos == 0L) "Poner precio" else "× ${Dinero.pesos(p.precioCentavos)}") + (if (p.unidad.isNotBlank()) " / ${p.unidad.lowercase()}" else ""),
+                (if (p.precioCentavos == 0L) (if (p.manoDeObraCentavos > 0L) "Mano de obra" else "Poner precio") else "× ${Dinero.pesos(p.precioCentavos)}") + (if (p.unidad.isNotBlank()) " / ${p.unidad.lowercase()}" else ""),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = if (p.precioCentavos == 0L) c.brandText else c.muted,
                 modifier = Modifier
@@ -652,10 +673,12 @@ private fun DockGuardar(
     total: Long? = null,
     calculando: Boolean = false,
     moneda: String = "MXN",
+    editando: Boolean = false,
+    sinCambios: Boolean = false,
     onGuardar: () -> Unit,
 ) {
     val c = NxTheme.colors
-    val faltante = NuevaCotizacionRules.faltante(b)
+    val faltante = NuevaCotizacionRules.faltante(b) ?: "Todavía no cambias nada".takeIf { sinCambios }
     // Una línea fina separa el pie de lo que pasa por debajo al desplazar (antes se asomaban pedazos de texto sin borde).
     HorizontalDivider(color = c.border, thickness = 0.5.dp)
     Column(
@@ -681,7 +704,7 @@ private fun DockGuardar(
             Text(faltante, style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
         NxPrimaryButton(
-            text = if (reintentoRevision) "Reintentar la revisión" else NuevaCotizacionRules.textoBoton(b),
+            text = if (reintentoRevision) "Reintentar la revisión" else NuevaCotizacionRules.textoBoton(b, editando),
             onClick = onGuardar,
             enabled = reintentoRevision || faltante == null,
             loading = guardando,

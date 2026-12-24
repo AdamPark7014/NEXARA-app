@@ -523,7 +523,7 @@ enum CotizacionesRules {
     /// «Antes falta al menos una partida y elegir o crear el cliente.» `nil` si no falta nada.
     static func textoFaltas(_ detalle: CotizacionDetalle) -> String? {
         let faltas = faltasParaEnviar(detalle)
-        return faltas.isEmpty ? nil : "Antes falta \(faltas.joined(separator: " y ")). Eso se completa desde la computadora."
+        return faltas.isEmpty ? nil : "Antes falta \(faltas.joined(separator: " y ")): tócala en «Editar»."
     }
 
     /// «La ganamos»: dirección cierra una enviada cuando el cliente aceptó (`POST cotizaciones/:id/ganar`: la deja

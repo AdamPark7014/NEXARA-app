@@ -48,6 +48,15 @@
   - Ojo al desplegar: en producción los recibos firmados salen a correos reales (`NOMINA_RECIBOS_CORREO=real`).
   - Pruebas: tipos en verde; API 12,680 y web 4,538 en verde; pago, doble pago, anulación, comprobante y permisos por rol recorridos contra Postgres local, con capturas en claro y oscuro.
   - Plataformas: web y API hecho; Android e iOS PENDIENTE en este mismo hilo (vacaciones, permisos, pago de periodo y recibos).
+- **23-12 23:26 México / 24-12 05:26 UTC (claude-code, nube, hilo «Igualar la app con la web»). Cotizaciones: se editan y se mandan por correo desde las dos apps; órdenes de compra por aprobar en el Inicio. En main, SIN DESPLEGAR. Una migración.**
+  - Pedido de Adam (04:21 UTC del 24-12): «que se pueda hacer todo lo que se puede hacer en la web, en la móvil sin ningún problema». No cubre publicar en el servidor ni en las tiendas.
+  - Apps: en la ficha, «Enviar por correo» (para, copia y mensaje), «Ya la envié», «Reenviar por correo» y «Editar», que abre la pantalla de Nueva cotización con lo guardado. Editar una enviada conserva esa versión y sale después como R2. Reglas gemelas `EditarCotizacionRules` (.kt y .swift). Solo en pesos; objetivo, alcance, términos y planos siguen en la web.
+  - API `PUT cotizaciones/:id`: una partida con `id` conserva lo que no se mande (`conservar-partidas.ts`); la web no manda `id` y no cambia. Al cambiar de cliente sin escribir correo se toma el del nuevo: antes se quedaba el del anterior y la propuesta le habría llegado a otra empresa.
+  - De noche no se podía empezar una actividad propia («caen en días distintos»): la entrega que calcula el servidor pasaba de la medianoche. Ahora topa a las 23:59 (`entregaCalculada`).
+  - «Te toca decidir» trae el grupo `ordenesCompra`, con aprobar y rechazar (`PATCH procurement/purchase-orders/:id/reject`, motivo de 5 letras; queda CANCELLED y avisa a quien la hizo). Migración `20261224050437_orden_compra_rechazada` (agrega un valor al enum de avisos).
+  - Pruebas: de punta a punta en local con gerencia, ventas y Luis (el correo, con un Brevo de mentira: no salió ninguno real). Android: 36 pruebas de reglas compiladas aparte; iOS solo revisión estática. La compilación de las dos la dice la CI. No visto en un teléfono.
+  - Las apps nuevas necesitan este servidor: primero se publica el servidor.
+  - Plataformas: API, Android e iOS hecho; web ya lo tenía (solo la clave del grupo nuevo).
 - **23-12 22:52 México / 24-12 04:52 UTC (claude-code, nube, hilo «Construir las maquetas aprobadas»). La base de las maquetas aprobadas en la web: colores, encabezado, cifras, barra de arriba y la franja de cada área. En main, SIN DESPLEGAR. Sin migración.**
   - OK de Adam (04:21 UTC del 24-12): «todas las maquetas que me acabas de hacer, sí te las apruebo continúa». No cubre publicar en el servidor. Lienzo: https://claude.ai/artifact/4E82ugei6tnTrDiYBB456z.
   - Paleta: la única de tema oscuro es la de `app/ui-firma.scss` (`body.dark`); se quitó el bloque de grafito de `ui-v2.scss` que la pisaba. El botón principal es de tinta (`--ui-accion*`), no verde: usa `variant="primary"` y no `background: var(--ui-brand)`.

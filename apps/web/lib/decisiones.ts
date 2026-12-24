@@ -34,6 +34,7 @@ export type ClaveDecision =
   | "solicitudes"
   | "renovaciones"
   | "requisiciones"
+  | "ordenesCompra"
   | "motivos"
   | "evidencias"
   | "cargos";

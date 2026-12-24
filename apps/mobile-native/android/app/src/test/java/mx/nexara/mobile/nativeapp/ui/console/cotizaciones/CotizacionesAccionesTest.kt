@@ -66,7 +66,7 @@ class CotizacionesAccionesTest {
         val aviso = CotizacionesRules.avisoFaltas(cotizacion("BORRADOR", cliente = null, grupos = emptyList()))
         assertEquals(
             "Para marcarla como enviada falta al menos una partida y elegir o crear el cliente: " +
-                "se completa en la computadora.",
+                "tócala en «Editar».",
             aviso,
         )
         assertNull(CotizacionesRules.avisoFaltas(cotizacion("BORRADOR")))

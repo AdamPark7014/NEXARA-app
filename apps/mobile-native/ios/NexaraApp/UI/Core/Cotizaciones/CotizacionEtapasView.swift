@@ -454,7 +454,7 @@ struct FichaPartidasContenido: View {
             if grupos.isEmpty {
                 NxEmptyState(
                     title: "Sin partidas",
-                    subtitle: "Esta cotización todavía no tiene conceptos capturados; se agregan desde la computadora.",
+                    subtitle: "Esta cotización todavía no tiene conceptos capturados; agrégalos en «Editar».",
                     systemImage: "list.bullet.rectangle"
                 )
             } else {

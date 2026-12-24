@@ -1,3 +1,4 @@
+import { conservarPartidas } from './conservar-partidas.js';
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { seccionesDelCliente } from '../activities/seccion-del-cliente.js';
 import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino, vaASuClienteFinal, type ClienteDeLaCotizacion } from './destino-cotizacion.js';
@@ -973,6 +974,9 @@ export class CotizacionesService {
       await this.exigirDestinoParaSalir({ id, destino: (existing as { destino?: unknown }).destino, companyId: existing.companyId, salesClientId: existing.salesClientId });
     }
 
+    // Desde el teléfono las partidas traen su `id` y solo lo que ahí se edita: lo demás se conserva.
+    if (dto.items) dto.items = conservarPartidas(dto.items, existing.items as never) as typeof dto.items;
+
     // Edición simultánea: antes de escribir nada (ni la versión enviada ni el alta del cliente). `versionEsperada`
     // solo se compara: `updateData` se arma campo por campo y ese campo nunca llega a la base.
     const contextoChoque: ContextoChoque = {
@@ -996,6 +1000,9 @@ export class CotizacionesService {
     }
 
     const tenantId = existing.companyId ?? companyId ?? null;
+    // Si cambia el cliente y no se manda su correo, no se queda el del anterior: la propuesta le llegaría a otro.
+    const cambiaCliente = dto.salesClientId !== undefined && Number(dto.salesClientId || 0) !== Number(existing.salesClientId ?? 0);
+    let correoDelClienteNuevo: string | null = null;
 
     if (dto.opportunityId) {
       const opportunity = await this.db.salesOpportunity.findFirst({
@@ -1008,6 +1015,7 @@ export class CotizacionesService {
         where: { id: Number(dto.salesClientId), ...companyWhere(tenantId) },
       });
       assertCompanyAccess(salesClient, tenantId, 'Cliente comercial');
+      correoDelClienteNuevo = salesClient?.billingEmail?.trim() || null;
     }
 
     // Al EDITAR también hay que dejarla ligada a un cliente del padrón, igual
@@ -1060,7 +1068,7 @@ export class CotizacionesService {
       opportunityId: dto.opportunityId !== undefined ? (dto.opportunityId ? Number(dto.opportunityId) : null) : undefined,
       clientName: dto.clientName?.trim(),
       clientCompany: dto.clientCompany?.trim(),
-      clientEmail: dto.clientEmail?.trim(),
+      clientEmail: dto.clientEmail?.trim() ?? (cambiaCliente ? correoDelClienteNuevo : undefined),
       clientPhone: dto.clientPhone?.trim(),
       clientAddress: dto.clientAddress?.trim(),
       atencion: dto.atencion?.trim(),

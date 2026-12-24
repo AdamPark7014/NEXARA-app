@@ -53,6 +53,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,6 +106,11 @@ fun CotizacionDetalleScreen(
     cotizacionId: Long,
     /** El proyecto que nació de ella (fila «Proyecto» de la ficha); null = el rol no abre Proyectos. */
     onAbrirProyecto: ((Long) -> Unit)? = null,
+    /** «Editar»: abre la misma pantalla con que se crea. null = no se ofrece. */
+    onEditar: ((Long) -> Unit)? = null,
+    /** Vuelve de editar: se relee sin borrar lo que está a la vista. */
+    recargar: Boolean = false,
+    onRecargaConsumida: () -> Unit = {},
     vm: CotizacionDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -117,6 +127,13 @@ fun CotizacionDetalleScreen(
     val faltaDestino = if (pideDestino) DestinoCotizacionRules.falta(destino, eleccion?.first) else null
 
     LaunchedEffect(cotizacionId) { vm.cargar(cotizacionId) }
+    LaunchedEffect(recargar) {
+        if (recargar) {
+            vm.refrescar()
+            onRecargaConsumida()
+        }
+    }
+    var correoAbierto by remember { mutableStateOf(false) }
 
     // En el ámbito de la pantalla: `limpiarAccion` cambia la clave y cancelaría el aviso a media frase.
     val alcance = rememberCoroutineScope()
@@ -205,6 +222,8 @@ fun CotizacionDetalleScreen(
                 onAccion = { accion?.let { dialogo = it } },
                 onPdf = vm::abrirPdf,
                 onPdfInterno = vm::abrirPdfInterno,
+                onCorreo = if (CotizacionesRules.puedeIrPorCorreo(cotizacion)) ({ correoAbierto = true }) else null,
+                onEditar = onEditar?.takeIf { EditarCotizacionRules.puede(cotizacion) }?.let { abrir -> { abrir(cotizacionId) } },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { alturaDock = with(densidad) { it.height.toDp() } },
@@ -218,6 +237,15 @@ fun CotizacionDetalleScreen(
     }
 
     val abierta = state.cotizacion
+    if (abierta != null && correoAbierto) {
+        HojaEnviarPorCorreo(
+            cotizacion = abierta,
+            enviando = state.enviandoAccion,
+            error = state.errorAccion,
+            onCerrar = { correoAbierto = false; vm.limpiarAccion() },
+            onEnviar = { para, copias, mensaje -> vm.enviarPorCorreo(para, copias, mensaje, elegido) { correoAbierto = false } },
+        )
+    }
     if (abierta != null) {
         val cerrar = {
             dialogo = null
@@ -269,6 +297,8 @@ internal fun DockDeCotizacion(
     onPdf: () -> Unit,
     onPdfInterno: () -> Unit,
     modifier: Modifier = Modifier,
+    onCorreo: (() -> Unit)? = null,
+    onEditar: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
@@ -313,7 +343,15 @@ internal fun DockDeCotizacion(
             }
             falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
             Box(Modifier.padding(end = 8.dp)) {
-                if (accion != null) {
+                // Un borrador listo se manda desde aquí; «Ya la envié» (salió por fuera) queda abajo.
+                if (accion == CotizacionesRules.Accion.MARCAR_ENVIADA && onCorreo != null) {
+                    NxPrimaryButton(
+                        text = "Enviar por correo",
+                        onClick = onCorreo,
+                        enabled = falta == null,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    )
+                } else if (accion != null) {
                     NxPrimaryButton(
                         text = when (accion) {
                             CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
@@ -334,6 +372,77 @@ internal fun DockDeCotizacion(
                     )
                 }
             }
+            val esBorrador = accion == CotizacionesRules.Accion.MARCAR_ENVIADA
+            if (onEditar != null || onCorreo != null) {
+                Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onCorreo != null) {
+                        NxTextButton(
+                            text = if (esBorrador) "Ya la envié" else "Reenviar por correo",
+                            onClick = if (esBorrador) onAccion else onCorreo,
+                            enabled = falta == null,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (onEditar != null) NxTextButton(text = "Editar", onClick = onEditar, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** «Enviar por correo», como en la web: para, copia y mensaje. El PDF va adjunto y el cliente recibe el enlace para firmarla o rechazarla. */
+@Composable
+private fun HojaEnviarPorCorreo(
+    cotizacion: CotizacionDetalleDto,
+    enviando: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onEnviar: (String, String, String) -> Unit,
+) {
+    var para by rememberSaveable(cotizacion.id) { mutableStateOf((cotizacion.clientEmail ?: cotizacion.sentToEmail).orEmpty().trim()) }
+    var copias by rememberSaveable(cotizacion.id) { mutableStateOf("") }
+    var mensaje by rememberSaveable(cotizacion.id) { mutableStateOf(EditarCotizacionRules.mensajeInicial(cotizacion)) }
+    var intentado by remember { mutableStateOf(false) }
+    val problema = EditarCotizacionRules.problemaDeCorreo(para, copias)
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Enviar por correo",
+        subtitulo = "Va el PDF y un enlace para firmarla o rechazarla",
+        abrirCompleta = true,
+        etiquetaAccion = "Enviar",
+        onAccion = {
+            intentado = true
+            if (problema == null) onEnviar(para, copias, mensaje)
+        },
+        accionHabilitada = problema == null || !intentado,
+        accionCargando = enviando,
+        etiquetaCancelar = "Cancelar",
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NxFormTextField(value = para, onValueChange = { para = it.take(200) }, label = "Para", readOnly = enviando, keyboardType = KeyboardType.Email)
+            NxFormTextField(
+                value = copias,
+                onValueChange = { copias = it.take(1_000) },
+                label = "Con copia (opcional, separa con coma)",
+                readOnly = enviando,
+                keyboardType = KeyboardType.Email,
+            )
+            NxFormTextField(
+                value = mensaje,
+                onValueChange = { mensaje = it.take(4_000) },
+                label = "Mensaje",
+                singleLine = false,
+                minLines = 5,
+                readOnly = enviando,
+                imeAction = ImeAction.Default,
+            )
+            if (intentado && problema != null) Text(problema, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText)
+            Text(
+                "Al enviarla queda bloqueada; si la cambias después, sale como una revisión nueva.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+            )
+            error?.let { NxErrorBlock(it) }
         }
     }
 }
@@ -658,7 +767,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.partidasDeCotizacion
         item(key = "partidas-vacio") {
             NxEmptyState(
                 title = "Sin partidas",
-                subtitle = "Esta cotización todavía no tiene conceptos capturados; se agregan desde la computadora.",
+                subtitle = "Esta cotización todavía no tiene conceptos capturados; agrégalos en «Editar».",
                 icon = IconosModulo.Cotizaciones,
             )
         }

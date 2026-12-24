@@ -2,6 +2,11 @@ import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min } from 'class-val
 import { GRUPOS } from '../partidas-grupos.js';
 
 export class CotizacionItemDto {
+  /** Solo al editar: la partida que ya estaba. Lo que no venga en ella se conserva (`conservar-partidas.ts`). */
+  @IsOptional()
+  @IsInt()
+  id?: number;
+
   @IsOptional()
   @IsInt()
   productId?: number;

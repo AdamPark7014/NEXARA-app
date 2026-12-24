@@ -357,7 +357,7 @@ export function minutosDeJornadaRestantes(inicio: Date, jornada: JornadaEntrega 
 /**
  * Entrega a más tardar: el inicio más el tiempo, sumando la comida si la cruza, sin pasar de la
  * salida cuando empieza dentro de la jornada (la de quien ejecuta; por omisión, la de la oficina).
- * Al menos 5 min después del inicio.
+ * Al menos 5 min después del inicio y nunca después de las 23:59 de ese día.
  */
 export function entregaCalculada(inicio: Date, minutos: number, jornada: JornadaEntrega = JORNADA_OFICINA): Date {
   const a = (hm: string, respaldo: string) => {
@@ -374,7 +374,11 @@ export function entregaCalculada(inicio: Date, minutos: number, jornada: Jornada
   else if (inicio >= comidaDesde && inicio < comidaHasta) fin = new Date(comidaHasta.getTime() + Math.max(5, minutos) * 60_000);
   if (inicio < salida && fin > salida) fin = salida;
   const minimo = new Date(inicio.getTime() + 5 * 60_000);
-  return fin < minimo ? minimo : fin;
+  // De noche el tiempo pasaba de la medianoche y el alta se rechazaba («caen en días distintos») sin que la persona
+  // pudiera cambiar nada: la entrega la calcula el servidor. Se queda en el mismo día.
+  const finDelDia = workDayAtClock(inicio, 23, 59);
+  const entrega = fin < minimo ? minimo : fin;
+  return entrega > finDelDia ? finDelDia : entrega;
 }
 
 /** Lo del alta que decide el tiempo y la entrega. */

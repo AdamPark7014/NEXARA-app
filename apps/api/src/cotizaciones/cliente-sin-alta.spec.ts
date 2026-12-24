@@ -65,4 +65,26 @@ describe('cotización: el cliente a medio escribir', () => {
     expect(llamada.salesClientId).toBeNull();
     expect(llamada.clientName).toBe('Benemer');
   });
+
+  describe('al cambiar de cliente, el correo es el del nuevo', () => {
+    const existente = { id: 50, companyId: 7, status: 'DRAFT', salesClientId: 3, clientName: 'BUAP', clientEmail: 'compras@buap.example', items: [], planos: [] };
+    const editar = async (dto: Record<string, unknown>, billingEmail: string | null = 'pagos@toks.example') => {
+      const { service, prisma } = armar();
+      prisma.cotizacion.findFirst.mockResolvedValue(existente);
+      prisma.salesClient.findFirst.mockResolvedValue({ id: 8, companyId: 7, name: 'Toks', billingEmail });
+      await service.update(50, dto as any, 15, 7, ACTOR).catch(() => undefined);
+      return prisma.cotizacion.update.mock.calls[0][0].data.clientEmail;
+    };
+
+    it('toma el del padrón, o ninguno si no tiene: nunca se queda el del anterior', async () => {
+      expect(await editar({ salesClientId: 8, clientName: 'Toks' })).toBe('pagos@toks.example');
+      expect(await editar({ salesClientId: 8, clientName: 'Toks' }, null)).toBeNull();
+      expect(await editar({ salesClientId: 0, clientName: 'Beto', clienteSinAlta: true })).toBeNull();
+    });
+
+    it('si se escribió uno, manda ese; y con el mismo cliente no se toca', async () => {
+      expect(await editar({ salesClientId: 8, clientEmail: 'ana@toks.example' })).toBe('ana@toks.example');
+      expect(await editar({ salesClientId: 3, projectName: 'Cámaras' })).toBeUndefined();
+    });
+  });
 });

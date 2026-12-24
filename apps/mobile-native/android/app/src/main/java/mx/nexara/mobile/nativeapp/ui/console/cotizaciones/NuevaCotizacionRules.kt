@@ -120,8 +120,17 @@ object NuevaCotizacionRules {
         val revisar: Boolean = false,
         /** Lo que se pidió con palabras cuando la propuso la IA («4 cámaras para el patio»), para comparar. */
         val pedido: String? = null,
+        /** Al editar: el id de la partida guardada y lo que trae y aquí no se cambia; cuenta para los totales. */
+        val idGuardada: Long? = null,
+        val descuentoPct: Int = 0,
+        val ivaPct: Int? = null,
+        val iepsPct: Int? = null,
+        val retencionPct: Int? = null,
+        val horasManoDeObra: Double? = null,
+        val tarifaManoDeObra: Double? = null,
     ) {
-        val importeCentavos: Long get() = precioCentavos * cantidad
+        val manoDeObraCentavos: Long get() = Math.round((horasManoDeObra ?: 0.0) * (tarifaManoDeObra ?: 0.0) * 100)
+        val importeCentavos: Long get() = precioCentavos * cantidad + manoDeObraCentavos
     }
 
     data class Borrador(
@@ -324,10 +333,14 @@ object NuevaCotizacionRules {
     fun puedeGuardar(b: Borrador): Boolean = faltante(b) == null
 
     /** El texto del botón principal: con revisión pedida lo dice, para que nadie crea que solo guardó. */
-    fun textoBoton(b: Borrador): String = if (b.revisorId != null) "Guardar y pedir revisión" else "Guardar borrador"
+    fun textoBoton(b: Borrador, editando: Boolean = false): String = when {
+        b.revisorId != null -> "Guardar y pedir revisión"
+        editando -> "Guardar cambios"
+        else -> "Guardar borrador"
+    }
 
     /** Las partidas como viajan a la API: las MISMAS para guardar y para la vista previa, así los totales en vivo son los que se guardarán. */
-    private fun partidasDeApi(ps: List<Partida>, v: Valores): List<CotizacionPartidaBody> = ps.map { p ->
+    internal fun partidasDeApi(ps: List<Partida>, v: Valores): List<CotizacionPartidaBody> = ps.map { p ->
         CotizacionPartidaBody(
             name = p.nombre,
             description = p.descripcion,
@@ -337,8 +350,13 @@ object NuevaCotizacionRules {
             qty = p.cantidad,
             unitPrice = Dinero.aApi(p.precioCentavos),
             unitCost = p.costoCentavos?.let { Dinero.aApi(it) },
-            discount = 0,
-            tax = v.ivaPct,
+            discount = p.descuentoPct,
+            tax = p.ivaPct ?: v.ivaPct,
+            id = p.idGuardada,
+            laborHours = p.horasManoDeObra,
+            laborRate = p.tarifaManoDeObra,
+            ieps = p.iepsPct,
+            retention = p.retencionPct,
         )
     }
 
@@ -474,7 +492,7 @@ object NuevaCotizacionRules {
         if (b.partidas.isEmpty()) return null
         val valores = condiciones(b, empresa)
         return VistaPreviaBody(
-            items = partidasDeApi(b.partidas, valores).map { VistaPreviaPartidaBody(it.qty, it.unitPrice, it.unitCost, it.discount, it.tax) },
+            items = partidasDeApi(b.partidas, valores).map { VistaPreviaPartidaBody(it.qty, it.unitPrice, it.unitCost, it.discount, it.tax, it.laborHours, it.laborRate, it.ieps, it.retention) },
             marginPercent = valores.margenPct,
             depositPercent = valores.anticipoPct,
             conIva = valores.conIva,

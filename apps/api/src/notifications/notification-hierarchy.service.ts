@@ -3028,6 +3028,29 @@ export class NotificationHierarchyService {
     }
   }
 
+  /** A quien la hizo: que no se aprobó y por qué. */
+  async notifyPurchaseOrderRejected(approverId: number, notifyUserId: number | null, purchaseOrderId: number, poNumber: string, motivo: string) {
+    if (!notifyUserId || notifyUserId === approverId) return;
+    try {
+      const quien = await this.resolveActorName(approverId);
+      await this.notificationsService.createNotification({
+        userId: notifyUserId,
+        type: 'PURCHASE_ORDER_REJECTED',
+        category: 'erp',
+        title: 'Orden de compra rechazada',
+        message: `${quien} rechazó ${poNumber}: ${motivo}`,
+        priority: 'high',
+        entrega: 'siempre',
+        triggerUserId: approverId,
+        relatedEntityId: purchaseOrderId,
+        entityType: 'PurchaseOrder',
+        relatedUrl: `/erp/procurement?tab=orders&id=${purchaseOrderId}`,
+      });
+    } catch (error) {
+      this.logger.error('notifyPurchaseOrderRejected', error);
+    }
+  }
+
   async notifyPurchaseOrderApproved(approverId: number, notifyUserId: number | null, purchaseOrderId: number, poNumber: string) {
     const approverName = await this.resolveActorName(approverId);
     try {
