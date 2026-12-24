@@ -1,7 +1,7 @@
 import Foundation
 
 /// Demo de «Pedir compra» (`me/pedidos-compra`): un pedido por aprobar y uno aprobado.
-extension DemoBackend {
+extension DemoStore {
     func routePedidosCompra(method: String) -> Any {
         let pendiente = dj([
             "id": 8401,
