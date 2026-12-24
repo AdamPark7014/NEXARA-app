@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
@@ -18,12 +18,31 @@ import {
   type MeetingType,
 } from './meeting-rhythm.js';
 import { ActivitiesService } from '../activities/activities.service.js';
+import { PushDispatchService } from '../devices/push-dispatch.service.js';
+import { workDateKey } from '../common/time/workday.js';
 import { actividadDeAcuerdo } from './acuerdo-actividad.js';
 import { conservarClientes, leerInvitados, normalizarInvitados } from './invitados-externos.js';
-import { SELECT_VISIBILIDAD, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
+import { esDireccion } from '../me/equipo-alcance.js';
+import { SELECT_VISIBILIDAD, conduceReuniones, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
+import { cumplidoPorActividad, duracionMin, enCurso, estadoMinuta, medioDe, type EstadoMinuta, type Medio } from './tablero.js';
 import { SELECT_LIGAS, camposDeQueEs, deQueEs, filtroDeQueEs, type CamposDeQueEs, type PedidoDeQueEs } from './de-que-es.js';
 
 const USER_BRIEF = { select: { id: true, nombre: true, email: true } };
+const USER_CON_FOTO = { select: { id: true, nombre: true, email: true, avatarUrl: true } };
+const ACTIVIDAD_BREVE = { select: { id: true, anNumber: true, titulo: true, estatus: true } };
+/** Lo que necesita un renglón de la lista: ligas, quién estuvo y en qué va su llamada y su minuta. */
+const INCLUDE_FILA = {
+  facilitador: USER_BRIEF,
+  asistentes: { select: { userId: true, asistio: true, user: { select: { id: true, nombre: true, avatarUrl: true } } }, orderBy: { id: 'asc' as const } },
+  proyecto: SELECT_LIGAS.proyecto,
+  cliente: SELECT_LIGAS.cliente,
+  clienteFinal: SELECT_LIGAS.clienteFinal,
+  grabacion: { select: { id: true, estado: true, acuerdosConfirmadosAt: true, repartirAt: true, iniciadaAt: true } },
+  llamada: { select: { id: true, origen: true, estado: true, contestadaAt: true, terminadaAt: true } },
+  _count: { select: { asistentes: true, acuerdos: true } },
+};
+/** Fotos que caben en un renglón. */
+const CARAS = 6;
 const SELECT_LIGAS_INCLUDE = { proyecto: SELECT_LIGAS.proyecto, cliente: SELECT_LIGAS.cliente, clienteFinal: SELECT_LIGAS.clienteFinal };
 
 /**
@@ -41,6 +60,7 @@ export class MeetingsService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly activities?: ActivitiesService,
+    @Optional() private readonly push?: PushDispatchService,
   ) {}
 
   // ── Reuniones ─────────────────────────────────────────────────────────
@@ -69,42 +89,68 @@ export class MeetingsService {
 
     const reuniones = await this.prisma.operationalMeeting.findMany({
       where,
-      include: {
-        facilitador: USER_BRIEF,
-        asistentes: { select: { userId: true } },
-        proyecto: SELECT_LIGAS.proyecto,
-        cliente: SELECT_LIGAS.cliente,
-        clienteFinal: SELECT_LIGAS.clienteFinal,
-        _count: { select: { asistentes: true, acuerdos: true } },
-      },
-      orderBy: { fecha: 'desc' },
+      include: INCLUDE_FILA,
+      orderBy: [{ fecha: 'desc' }, { horaInicio: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
       take: 200,
     });
-
-    const visibles = await this.soloVisibles(reuniones, viewer);
-    return visibles.map(({ asistentes: _a, ...r }) => ({
-      ...r,
-      deQueEs: deQueEs(r),
-      asistentes: r._count.asistentes,
-      acuerdos: r._count.acuerdos,
-      _count: undefined,
-    }));
+    return this.comoFilas(await this.soloVisibles(reuniones, viewer));
   }
 
-  async get(id: number, companyId?: number | null) {
+  /** Los mismos renglones de la lista, para unas reuniones concretas. */
+  async listarPorIds(companyId: number, ids: number[], viewer?: unknown): Promise<FilaReunion[]> {
+    const reuniones = await this.prisma.operationalMeeting.findMany({
+      where: { id: { in: ids }, ...companyWhere(companyId) },
+      include: INCLUDE_FILA,
+      orderBy: { id: 'desc' },
+    });
+    return this.comoFilas(await this.soloVisibles(reuniones, viewer));
+  }
+
+  /** Renglón de la lista: por dónde fue, cuánto duró, quién estuvo y en qué va su minuta (maqueta del 24-12-2026). */
+  private async comoFilas<R extends ReunionConFila>(reuniones: R[]) {
+    const ids = reuniones.map((r) => r.grabacion?.id).filter((id): id is number => typeof id === 'number');
+    const partes = ids.length
+      ? await this.prisma.meetingRecordingPart.groupBy({ by: ['recordingId'], where: { recordingId: { in: ids } }, _sum: { duracionMs: true }, _max: { createdAt: true } })
+      : [];
+    const deGrabacion = new Map(partes.map((p) => [p.recordingId, p]));
+    const ahora = new Date();
+    return reuniones.map(({ asistentes, grabacion, llamada, _count, ...r }) => {
+      const suyas = grabacion ? deGrabacion.get(grabacion.id) : undefined;
+      const minuta: EstadoMinuta | null = estadoMinuta({ notas: r.notas, grabacion: grabacion ?? null }, suyas?._max.createdAt ?? null, ahora);
+      const externos = leerInvitados(r.invitadosExternos);
+      return {
+        ...r,
+        deQueEs: deQueEs(r),
+        asistentes: _count.asistentes,
+        acuerdos: _count.acuerdos,
+        minuta,
+        medio: medioDe({ videollamada: r.videollamada, llamada: llamada ?? null }) as Medio,
+        duracionMin: duracionMin({ llamada: llamada ?? null }, suyas?._sum.duracionMs ?? null),
+        enCurso: enCurso({ llamada: llamada ?? null }, minuta),
+        llamadaId: llamada?.id ?? null,
+        personas: asistentes.slice(0, CARAS).map((a) => a.user),
+        deFuera: externos.length,
+      };
+    });
+  }
+
+  /** `viewer`: quien pregunta; con él viene `acceso` (qué botones le tocan en esta reunión). */
+  async get(id: number, companyId?: number | null, viewer?: unknown) {
     const tenantId = requireCompanyId(companyId);
     const reunion = await this.prisma.operationalMeeting.findFirst({
       where: { id, ...companyWhere(tenantId) },
       include: {
-        facilitador: USER_BRIEF,
-        asistentes: { include: { user: USER_BRIEF }, orderBy: { id: 'asc' } },
+        facilitador: USER_CON_FOTO,
+        asistentes: { include: { user: USER_CON_FOTO }, orderBy: { id: 'asc' } },
         proyecto: SELECT_LIGAS.proyecto,
         cliente: SELECT_LIGAS.cliente,
         clienteFinal: SELECT_LIGAS.clienteFinal,
+        grabacion: { select: { id: true, estado: true, acuerdosConfirmadosAt: true, repartirAt: true, iniciadaAt: true } },
+        llamada: { select: { id: true, origen: true, estado: true, contestadaAt: true, terminadaAt: true } },
         acuerdos: {
           include: {
-            responsable: USER_BRIEF,
-            activity: { select: { id: true, anNumber: true, titulo: true } },
+            responsable: USER_CON_FOTO,
+            activity: ACTIVIDAD_BREVE,
           },
           orderBy: [{ tipo: 'asc' }, { createdAt: 'asc' }],
         },
@@ -112,8 +158,20 @@ export class MeetingsService {
     });
     if (!reunion) throw new NotFoundException('Reunión no encontrada');
 
+    const { grabacion, llamada, ...resto } = reunion;
+    const partes = grabacion
+      ? await this.prisma.meetingRecordingPart.aggregate({ where: { recordingId: grabacion.id }, _sum: { duracionMs: true }, _max: { createdAt: true } })
+      : null;
+    const minuta = estadoMinuta({ notas: reunion.notas, grabacion: grabacion ?? null }, partes?._max.createdAt ?? null);
     return {
-      ...reunion,
+      ...resto,
+      minuta,
+      medio: medioDe({ videollamada: reunion.videollamada, llamada: llamada ?? null }) as Medio,
+      duracionMin: duracionMin({ llamada: llamada ?? null }, partes?._sum.duracionMs ?? null),
+      enCurso: enCurso({ llamada: llamada ?? null }, minuta),
+      llamadaId: llamada?.id ?? null,
+      origenLlamada: llamada?.origen ?? null,
+      ...(viewer ? { acceso: accesoAReunion(viewer, reunion) } : {}),
       deQueEs: deQueEs(reunion),
       invitadosExternos: leerInvitados(reunion.invitadosExternos),
       acuerdos: reunion.acuerdos.map((a) => this.decorateAgreement(a)),
@@ -148,6 +206,8 @@ export class MeetingsService {
       facilitadorId?: number | null;
       asistentes?: number[];
       deQueEs?: PedidoDeQueEs;
+      /** Avisarles a los convocados en su teléfono. No viene al grabar en el momento: ya están ahí. */
+      avisar?: boolean;
     },
     actorId: number | null,
     companyId?: number | null,
@@ -160,7 +220,7 @@ export class MeetingsService {
     const defaults = MEETING_DEFAULTS[tipo];
     const asistentes = await this.validateAttendees(dto.asistentes ?? [], tenantId);
 
-    return this.prisma.operationalMeeting.create({
+    const creada = await this.prisma.operationalMeeting.create({
       data: {
         tipo,
         titulo: dto.titulo?.trim()?.slice(0, 200) || defaults.titulo,
@@ -176,6 +236,36 @@ export class MeetingsService {
       },
       include: { facilitador: USER_BRIEF, asistentes: { include: { user: USER_BRIEF } } },
     });
+    if (dto.avisar) this.avisar(creada, asistentes, actorId, 'Te convocaron a una reunión');
+    return creada;
+  }
+
+  /** Aviso al teléfono de los convocados (menos quien lo hace). Nunca detiene lo que se estaba guardando. */
+  private avisar(
+    r: { id: number; titulo: string; fecha: Date; horaInicio: string | null },
+    userIds: number[],
+    actorId: number | null,
+    titulo: string,
+  ) {
+    if (!this.push) return;
+    const cuando = `${diaEnPalabras(r.fecha)}${r.horaInicio ? ` a las ${r.horaInicio}` : ''}`;
+    for (const uid of new Set(userIds)) {
+      if (uid === actorId) continue;
+      this.push
+        .sendToUser(uid, {
+          title: titulo,
+          body: `${r.titulo} · ${cuando}`.slice(0, 160),
+          priority: 'high',
+          kind: 'event',
+          event: 'reunion',
+          tag: `reunion-${r.id}`,
+          collapseKey: `reunion-${r.id}`,
+          entityType: 'reunion',
+          relatedEntityId: r.id,
+          relatedUrl: `/erp/reuniones?id=${r.id}`,
+        })
+        .catch((e) => this.logger.warn(`Aviso de la reunión ${r.id} a ${uid}: ${(e as Error)?.message}`));
+    }
   }
 
   async update(
@@ -189,11 +279,15 @@ export class MeetingsService {
       facilitadorId?: number | null;
       estado?: MeetingStatus;
       deQueEs?: PedidoDeQueEs;
+      /** Avisar a los convocados si cambia el día, la hora o se cancela. */
+      avisar?: boolean;
     },
     companyId?: number | null,
+    actorId?: number | null,
   ) {
     const tenantId = requireCompanyId(companyId);
     const actual = await this.loadMeeting(id, tenantId);
+    if (dto.titulo !== undefined && !String(dto.titulo ?? '').trim()) throw new BadRequestException('La reunión necesita un título');
 
     const data: Record<string, unknown> = {};
     const ligas = await this.validarDeQueEs(dto.deQueEs, tenantId);
@@ -219,6 +313,14 @@ export class MeetingsService {
       data,
       include: { facilitador: USER_BRIEF, ...SELECT_LIGAS_INCLUDE },
     });
+    if (dto.avisar) {
+      const seMovio = +r.fecha !== +actual.fecha || r.horaInicio !== actual.horaInicio;
+      const seCancelo = r.estado === 'CANCELADA' && actual.estado !== 'CANCELADA';
+      if (seCancelo || (seMovio && r.estado === 'PROGRAMADA')) {
+        const convocados = await this.prisma.meetingAttendee.findMany({ where: { meetingId: id }, select: { userId: true } });
+        this.avisar(r, convocados.map((c) => c.userId), actorId ?? null, seCancelo ? 'Se canceló la reunión' : 'La reunión cambió de hora');
+      }
+    }
     return { ...r, deQueEs: deQueEs(r) };
   }
 
@@ -415,11 +517,27 @@ export class MeetingsService {
     });
 
     if (dto.crearActividad && tipo === 'ACUERDO' && creado.responsableId && !creado.activityId && creadoPorId) {
-      const ligado = await this.crearActividadDeAcuerdo(creado, reunion, creadoPorId, tenantId, dto.prioridad);
-      if (ligado) return this.decorateAgreement(ligado);
-      return { ...this.decorateAgreement(creado), avisoActividad: 'El acuerdo se guardó, pero no se pudo crear su actividad.' };
+      const r = await this.crearActividadDeAcuerdo(creado, reunion, creadoPorId, tenantId, dto.prioridad);
+      if (r.ligado) return this.decorateAgreement(r.ligado);
+      return { ...this.decorateAgreement(creado), avisoActividad: `El acuerdo se guardó, pero no se pudo crear su actividad: ${r.error}` };
     }
     return this.decorateAgreement(creado);
+  }
+
+  /** «Crear actividad» en un acuerdo que ya estaba guardado sin ella. */
+  async actividadParaAcuerdo(meetingId: number, agreementId: number, companyId: number | null | undefined, creadoPorId: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const reunion = await this.loadMeeting(meetingId, tenantId);
+    const acuerdo = await this.prisma.meetingAgreement.findFirst({ where: { id: agreementId, meetingId, ...companyWhere(tenantId) } });
+    if (!acuerdo) throw new NotFoundException('Acuerdo no encontrado');
+    if (acuerdo.tipo !== 'ACUERDO') throw new BadRequestException('Solo un acuerdo se vuelve actividad; una lección o un riesgo, no');
+    if (acuerdo.activityId) throw new ConflictException('Este acuerdo ya tiene su actividad');
+    if (acuerdo.estado === 'CUMPLIDO' || acuerdo.estado === 'CANCELADO') throw new BadRequestException('Este acuerdo ya se cerró');
+    if (!acuerdo.responsableId) throw new BadRequestException('Dile primero a quién le toca');
+    if (!creadoPorId) throw new BadRequestException('Usuario inválido');
+    const r = await this.crearActividadDeAcuerdo(acuerdo, reunion, creadoPorId, tenantId);
+    if (!r.ligado) throw new BadRequestException(r.error);
+    return this.decorateAgreement(r.ligado);
   }
 
   /**
@@ -428,26 +546,25 @@ export class MeetingsService {
    */
   private async crearActividadDeAcuerdo(
     acuerdo: { id: number; descripcion: string; responsableId: number | null; fechaCompromiso: Date | null },
-    reunion: { titulo: string; fecha: Date },
+    reunion: ReunionDeAcuerdo,
     creadoPorId: number,
     tenantId: number,
     prioridad?: string,
   ) {
-    if (!this.activities || !acuerdo.responsableId) return null;
+    if (!this.activities || !acuerdo.responsableId) return { ligado: null, error: 'falta el responsable' };
     try {
       const dto = actividadDeAcuerdo(acuerdo, reunion, creadoPorId, prioridad);
       const actividad = await this.activities.create(dto as any, tenantId);
-      return await this.prisma.meetingAgreement.update({
+      const ligado = await this.prisma.meetingAgreement.update({
         where: { id: acuerdo.id },
         data: { activityId: actividad.id },
-        include: {
-          responsable: USER_BRIEF,
-          activity: { select: { id: true, anNumber: true, titulo: true } },
-        },
+        include: { responsable: USER_BRIEF, activity: ACTIVIDAD_BREVE },
       });
+      return { ligado, error: null };
     } catch (e) {
-      this.logger.warn(`Acuerdo ${acuerdo.id}: no se creó la actividad: ${(e as Error)?.message}`);
-      return null;
+      const error = (e as Error)?.message || 'falló al guardarla';
+      this.logger.warn(`Acuerdo ${acuerdo.id}: no se creó la actividad: ${error}`);
+      return { ligado: null, error };
     }
   }
 
@@ -616,12 +733,31 @@ export class MeetingsService {
     return reuniones.filter((r) => veReunion(visor, r, usuarios));
   }
 
+  /** Que todos existan, sigan activos y sean de la empresa; si no, dice que alguien no. */
+  async exigirPersonas(userIds: number[], companyId: number) {
+    await this.validateAttendees(userIds, companyId);
+  }
+
+  /** «Tu minuta ya está»: a los que estuvieron, menos a quien la aprobó. */
+  async avisarMinuta(meetingId: number, companyId: number, actorId: number | null) {
+    const r = await this.prisma.operationalMeeting.findFirst({
+      where: { id: meetingId, ...companyWhere(companyId) },
+      select: { id: true, titulo: true, fecha: true, horaInicio: true, asistentes: { select: { userId: true } } },
+    });
+    if (r) this.avisar(r, r.asistentes.map((a) => a.userId), actorId, 'Ya está la minuta de tu reunión');
+  }
+
   // ── Interno ───────────────────────────────────────────────────────────
 
   private async loadMeeting(id: number, companyId: number) {
     const reunion = await this.prisma.operationalMeeting.findFirst({
       where: { id, ...companyWhere(companyId) },
-      select: { id: true, estado: true, realizadaAt: true, notas: true, titulo: true, fecha: true },
+      select: {
+        id: true, estado: true, realizadaAt: true, notas: true, titulo: true, fecha: true, horaInicio: true,
+        proyecto: { select: { id: true, clientId: true } },
+        clientId: true,
+        clienteFinal: { select: { nombre: true } },
+      },
     });
     if (!reunion) throw new NotFoundException('Reunión no encontrada');
     return reunion;
@@ -704,16 +840,80 @@ export class MeetingsService {
     return data;
   }
 
+  /** El acuerdo con lo que se calcula al leer: si va tarde y si su actividad ya se terminó. */
+  decorar<T extends { estado: string; fechaCompromiso: Date | null }>(a: T) {
+    return this.decorateAgreement(a);
+  }
+
   private decorateAgreement<T extends { estado: string; fechaCompromiso: Date | null }>(
     agreement: T,
     at: Date = new Date(),
-  ): T & { vencido: boolean; diasVencido: number } {
+  ): T & { vencido: boolean; diasVencido: number; cumplidoPorActividad: boolean } {
+    const hecho = cumplidoPorActividad(agreement as { estado: string; activity?: { estatus?: string | null } | null });
     return {
       ...agreement,
-      vencido: isOverdue(agreement, at),
-      diasVencido: daysOverdue(agreement, at),
+      vencido: !hecho && isOverdue(agreement, at),
+      diasVencido: hecho ? 0 : daysOverdue(agreement, at),
+      cumplidoPorActividad: hecho,
     };
   }
+}
+
+/** Un renglón de la lista de reuniones, tal como lo lee la web. */
+export type FilaReunion = Awaited<ReturnType<MeetingsService['list']>>[number];
+
+type ReunionDeAcuerdo = {
+  titulo: string;
+  fecha: Date;
+  proyecto?: { id: number; clientId: number | null } | null;
+  clientId?: number | null;
+  clienteFinal?: { nombre: string } | null;
+};
+
+type ReunionConFila = Omit<ReunionVisible, 'asistentes'> &
+  CamposFila & {
+    asistentes: Array<{ userId: number; user: { id: number; nombre: string; avatarUrl: string | null } }>;
+    grabacion: { id: number; estado: string; acuerdosConfirmadosAt: Date | null; repartirAt: Date | null; iniciadaAt: Date } | null;
+    llamada: { id: number; origen: string; estado: string; contestadaAt: Date | null; terminadaAt: Date | null } | null;
+    _count: { asistentes: number; acuerdos: number };
+  };
+type CamposFila = {
+  id: number;
+  titulo: string;
+  fecha: Date;
+  horaInicio: string | null;
+  estado: MeetingStatus;
+  tipo: MeetingType;
+  notas: string | null;
+  videollamada: boolean;
+  invitadosExternos: unknown;
+  facilitador: { id: number; nombre: string; email: string | null } | null;
+} & Parameters<typeof deQueEs>[0];
+
+/** Qué le toca a quien mira en esta reunión. Las rutas lo vuelven a revisar; esto es para no enseñar botones muertos. */
+function accesoAReunion(viewer: unknown, r: { facilitadorId: number | null; asistentes: Array<{ userId: number }> }) {
+  const visor = visorDe(viewer);
+  const direccion = esDireccion(visor);
+  const conduce = conduceReuniones(viewer);
+  const convocado = r.facilitadorId === visor.id || r.asistentes.some((a) => a.userId === visor.id);
+  return {
+    /** Editar, grabar, aprobar la minuta, cerrar, cancelar y registrar acuerdos. */
+    conducir: conduce,
+    /** Volverla videollamada: solo quien la conduce o dirección. */
+    videollamada: r.facilitadorId === visor.id || direccion,
+    /** Entrar a su videollamada: los convocados y dirección. */
+    entrar: convocado || direccion,
+  };
+}
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** «hoy», «mañana» o «jueves 17 de diciembre». La fecha de una reunión es un día (medianoche UTC). */
+function diaEnPalabras(fecha: Date, hoy: string = workDateKey(new Date())): string {
+  const clave = fecha.toISOString().slice(0, 10);
+  if (clave === hoy) return 'hoy';
+  if (clave === new Date(Date.parse(`${hoy}T00:00:00Z`) + 24 * 3600_000).toISOString().slice(0, 10)) return 'mañana';
+  return `${DIAS[fecha.getUTCDay()]} ${fecha.getUTCDate()} de ${MESES[fecha.getUTCMonth()]}`;
 }
 
 function parseEnum<T extends readonly string[]>(value: unknown, allowed: T, label: string): T[number] {

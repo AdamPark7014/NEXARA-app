@@ -260,13 +260,13 @@ describe('el acuerdo se vuelve actividad del responsable', () => {
       ...ACUERDO,
       descripcion: 'Cotizar cámaras de Tox',
       activityId: null,
-      fechaCompromiso: new Date('2026-10-16T00:00:00Z'),
+      fechaCompromiso: new Date('2126-10-16T00:00:00Z'),
     });
     const activities = { create };
     return { service: new MeetingsService(prisma as any, activities as any), prisma, activities };
   };
 
-  it('con la casilla crea una tarea interna con periodo hasta la fecha compromiso y la liga', async () => {
+  it('con la casilla crea una tarea interna del día del compromiso y la liga', async () => {
     const { service, prisma, activities } = conActividades();
     await service.addAgreement(5, { descripcion: 'Cotizar cámaras de Tox', responsableId: 3, crearActividad: true }, 7, 1);
     const dto = activities.create.mock.calls[0][0];
@@ -276,8 +276,8 @@ describe('el acuerdo se vuelve actividad del responsable', () => {
       creadoPorId: 1,
       activityType: 'INTERNAL',
       coreKind: 'tarea',
-      periodoInicio: '2026-10-12',
-      periodoFin: '2026-10-16',
+      periodoInicio: '2126-10-16',
+      periodoFin: '2126-10-16',
     });
     expect(activities.create.mock.calls[0][1]).toBe(7);
     expect(prisma.meetingAgreement.update.mock.calls[0][0].data.activityId).toBe(77);
@@ -300,5 +300,91 @@ describe('el acuerdo se vuelve actividad del responsable', () => {
     const r: any = await service.addAgreement(5, { descripcion: 'x', responsableId: 3, crearActividad: true }, 7, 1);
     expect(prisma.meetingAgreement.create).toHaveBeenCalled();
     expect(r.avisoActividad).toMatch(/no se pudo crear/);
+  });
+});
+
+describe('«Crear actividad» en un acuerdo que se guardó sin ella', () => {
+  const con = (acuerdo: Record<string, any>, create = jest.fn().mockResolvedValue({ id: 77 })) => {
+    const { prisma } = build();
+    prisma.meetingAgreement.findFirst.mockResolvedValue({ ...ACUERDO, descripcion: 'Mandar plano', activityId: null, ...acuerdo });
+    prisma.operationalMeeting.findFirst.mockResolvedValue({ ...REUNION, titulo: 'Junta', fecha: new Date('2126-10-12T00:00:00Z') });
+    return { s: new MeetingsService(prisma as any, { create } as any), prisma, create };
+  };
+
+  it('la crea y la liga', async () => {
+    const { s, prisma, create } = con({});
+    await s.actividadParaAcuerdo(5, 8, 7, 1);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(prisma.meetingAgreement.update.mock.calls[0][0].data.activityId).toBe(77);
+  });
+
+  it('dice por qué no: ya la tiene, falta a quién, ya se cerró o no es un acuerdo', async () => {
+    await expect(con({ activityId: 3 }).s.actividadParaAcuerdo(5, 8, 7, 1)).rejects.toThrow('ya tiene su actividad');
+    await expect(con({ responsableId: null }).s.actividadParaAcuerdo(5, 8, 7, 1)).rejects.toThrow('a quién le toca');
+    await expect(con({ estado: 'CUMPLIDO' }).s.actividadParaAcuerdo(5, 8, 7, 1)).rejects.toThrow('ya se cerró');
+    await expect(con({ tipo: 'LECCION' }).s.actividadParaAcuerdo(5, 8, 7, 1)).rejects.toThrow('Solo un acuerdo');
+  });
+
+  it('si el módulo de actividades la rechaza, pasa el motivo', async () => {
+    const { s } = con({}, jest.fn().mockRejectedValue(new Error('Ese día ya tiene otra actividad')));
+    await expect(s.actividadParaAcuerdo(5, 8, 7, 1)).rejects.toThrow('Ese día ya tiene otra actividad');
+  });
+});
+
+describe('avisos a los convocados', () => {
+  const conPush = () => {
+    const { prisma } = build();
+    prisma.operationalMeeting.create.mockResolvedValue({ id: 5, titulo: 'Avance', fecha: new Date('2126-10-12T00:00:00Z'), horaInicio: '12:00' });
+    const push = { sendToUser: jest.fn().mockResolvedValue(1) };
+    return { s: new MeetingsService(prisma as any, undefined, push as any), push, prisma };
+  };
+
+  it('al convocar avisa a los demás, no a quien convoca, y dice cuándo', async () => {
+    const { s, push } = conPush();
+    await s.create({ tipo: 'DIARIA', fecha: '2126-10-12', asistentes: [3, 4, 9], avisar: true }, 3, 7);
+    expect(push.sendToUser.mock.calls.map((c: any) => c[0])).toEqual([4, 9]);
+    expect(push.sendToUser.mock.calls[0][1]).toMatchObject({ title: 'Te convocaron a una reunión', relatedUrl: '/erp/reuniones?id=5' });
+    expect(push.sendToUser.mock.calls[0][1].body).toMatch(/^Avance · \S+ 12 de octubre a las 12:00$/);
+  });
+
+  it('al grabar en el momento no avisa: ya están ahí', async () => {
+    const { s, push } = conPush();
+    await s.create({ tipo: 'DIARIA', fecha: '2126-10-12', asistentes: [3, 4] }, 3, 7);
+    expect(push.sendToUser).not.toHaveBeenCalled();
+  });
+
+  it('avisa si cambia la hora o se cancela; si solo cambia el título, no', async () => {
+    const { s, push, prisma } = conPush();
+    const antes = { ...REUNION, titulo: 'Avance', fecha: new Date('2126-10-12T00:00:00Z'), horaInicio: '12:00' };
+    prisma.operationalMeeting.findFirst.mockResolvedValue(antes);
+    prisma.meetingAttendee.findMany.mockResolvedValue([{ userId: 3 }, { userId: 4 }]);
+    prisma.operationalMeeting.update.mockResolvedValueOnce({ ...antes, titulo: 'Avance 2' });
+    await s.update(5, { titulo: 'Avance 2', avisar: true }, 7, 3);
+    expect(push.sendToUser).not.toHaveBeenCalled();
+    prisma.operationalMeeting.update.mockResolvedValueOnce({ ...antes, horaInicio: '13:00' });
+    await s.update(5, { horaInicio: '13:00', avisar: true }, 7, 3);
+    expect(push.sendToUser.mock.calls[0]).toEqual([4, expect.objectContaining({ title: 'La reunión cambió de hora' })]);
+    prisma.operationalMeeting.update.mockResolvedValueOnce({ ...antes, estado: 'CANCELADA' });
+    await s.update(5, { estado: 'CANCELADA', avisar: true } as any, 7, 3);
+    expect(push.sendToUser.mock.calls[1][1].title).toBe('Se canceló la reunión');
+  });
+});
+
+describe('qué botones le tocan a quien abre la reunión', () => {
+  const abrir = async (viewer: any) => {
+    const { service, prisma } = build();
+    prisma.operationalMeeting.findFirst.mockResolvedValue({ ...REUNION, facilitadorId: 3, videollamada: false, asistentes: [{ userId: 3 }, { userId: 4 }], grabacion: null, llamada: null });
+    const r: any = await service.get(5, 7, viewer);
+    return r.acceso;
+  };
+
+  it('quien la conduce, todo; un jefe de área que no la conduce no la vuelve videollamada', async () => {
+    expect(await abrir({ id: 3, roleKey: 'coord_operaciones' })).toEqual({ conducir: true, videollamada: true, entrar: true });
+    expect(await abrir({ id: 8, roleKey: 'coord_admin' })).toEqual({ conducir: true, videollamada: false, entrar: false });
+  });
+
+  it('quien solo asiste entra pero no conduce; dirección puede todo', async () => {
+    expect(await abrir({ id: 4, roleKey: 'ing_campo' })).toEqual({ conducir: false, videollamada: false, entrar: true });
+    expect(await abrir({ id: 1, roleKey: 'ceo' })).toEqual({ conducir: true, videollamada: true, entrar: true });
   });
 });

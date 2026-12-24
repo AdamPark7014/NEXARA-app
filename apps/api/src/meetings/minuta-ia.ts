@@ -182,9 +182,9 @@ export type MinutaPlan = {
   acuerdos: Array<{ descripcion: string; responsable: string | null; fechaCompromiso: string | null; prioridad: Prioridad; asunto: string }>;
   /**
    * Cada empresa o proyecto distinto que se trató (Adam, 16-12-2026: una junta con ARTA que pasó a ACROBAT), con su
-   * resumen. Con dos o más, la minuta se puede bajar en un PDF por asunto.
+   * resumen. Con dos o más, la minuta se puede bajar en un PDF por asunto. `minutos`: cuánto se habló de él.
    */
-  asuntos: Array<{ nombre: string; resumen: string }>;
+  asuntos: Array<{ nombre: string; resumen: string; minutos?: number | null }>;
   pendientes: string[];
   preguntasAbiertas: string[];
   riesgos: Array<{ riesgo: string; mitigacion: string | null }>;
@@ -196,6 +196,7 @@ export type MinutaPlan = {
 
 const texto = { type: 'string' };
 const textoONulo = { type: ['string', 'null'] };
+const enteroONulo = { type: ['integer', 'null'] };
 const lista = (items: Record<string, unknown>) => ({ type: 'array', items });
 const objeto = (properties: Record<string, unknown>) => ({
   type: 'object',
@@ -231,7 +232,7 @@ export const ESQUEMA_MINUTA: Record<string, unknown> = objeto({
   ),
   decisiones: lista(texto),
   acuerdos: lista(objeto({ descripcion: texto, responsable: textoONulo, fechaCompromiso: textoONulo, prioridad, asunto: texto })),
-  asuntos: lista(objeto({ nombre: texto, resumen: texto })),
+  asuntos: lista(objeto({ nombre: texto, resumen: texto, minutos: enteroONulo })),
   pendientes: lista(texto),
   preguntasAbiertas: lista(texto),
   riesgos: lista(objeto({ riesgo: texto, mitigacion: textoONulo })),
@@ -310,6 +311,7 @@ Campos:
   · estado: decidido (se resolvió o acordó), en_seguimiento (quedó en proceso con alguien a cargo), abierto (quedó sin definir), informativo (solo se informó, no requería decisión).
   · asunto: la empresa, cliente o proyecto del que trata el tema, corto y como se llama («ARTA», «ACROBAT», «IPADE · Renovación CCTV»); «NEXARA» si es un tema interno. Mismo texto exacto en todos los temas del mismo asunto. Una junta suele pasar de un asunto a otro sin avisar («ahora vamos con…», otra empresa, otro sistema): cuando el tema ya no tiene que ver con el anterior, es otro asunto; no mezcles en un tema cosas de dos asuntos.
 - asuntos: cada asunto distinto de los temas, en el orden en que aparecieron, con un resumen de 2 a 4 frases de lo que se vio y cómo quedó. Si toda la junta fue de un solo asunto, uno solo.
+  · minutos: cuántos minutos se le dedicaron, sumando sus tramos según las marcas de tiempo [m:ss]; entre todos no pasan de lo que duró la junta. Si no hay marcas de tiempo, null.
 - decisiones; acuerdos (descripcion, responsable, fechaCompromiso, prioridad, asunto: el del tema del que salió); pendientes (sin responsable); preguntasAbiertas.
 - riesgos: riesgo o bloqueo y su mitigación si se dijo (si no, null).
 - cifras: montos, cantidades, porcentajes y plazos que aporten, cada uno con su contexto. Las fechas, escritas («viernes 30 de octubre, 10:00»), nunca en AAAA-MM-DD. No repitas aquí lo que ya está en acuerdos o próximos pasos.
@@ -550,7 +552,7 @@ export type TemaMinuta = { titulo: string; resumen: string; puntos: string[]; co
 /** Las minutas anteriores al 23-10-2026 no traen descripción, tipo, organizaciones, participantes ni estado por tema. */
 export type Minuta = Omit<MinutaPlan, 'acuerdos' | 'seguimiento' | 'descripcion' | 'tipoSugerido' | 'organizaciones' | 'participantes' | 'temas' | 'asuntos'> & {
   /** Las minutas anteriores al 16-12-2026 no traen asuntos. */
-  asuntos?: Array<{ nombre: string; resumen: string }>;
+  asuntos?: Array<{ nombre: string; resumen: string; minutos?: number | null }>;
   descripcion?: string | null;
   tipoSugerido?: MeetingType | null;
   organizaciones?: string[];
@@ -570,6 +572,8 @@ const fecha = (v: unknown): string | null => {
   const s = typeof v === 'string' ? v.trim() : '';
   return aFechaISO(s, null) ? s : null;
 };
+/** Minutos que la IA le contó a un asunto: enteros de 1 a 180 (lo que dura como máximo una junta); lo demás no se muestra. */
+const minutosDe = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 180 ? Math.round(v) : null);
 const prioridadDe = (v: unknown): Prioridad => (PRIORIDADES as readonly string[]).includes(String(v)) ? (v as Prioridad) : 'media';
 
 /** Respuesta de la IA → minuta lista: responsables buscados en la empresa y seguimiento completo. */
@@ -631,7 +635,7 @@ export function construirMinuta(
         };
       }),
     asuntos: (Array.isArray(p.asuntos) ? p.asuntos : [])
-      .map((x) => ({ nombre: limpio(x?.nombre, 80) ?? '', resumen: limpio(x?.resumen, 1_200) ?? '' }))
+      .map((x) => ({ nombre: limpio(x?.nombre, 80) ?? '', resumen: limpio(x?.resumen, 1_200) ?? '', minutos: minutosDe(x?.minutos) }))
       .filter((x, i, todos) => x.nombre && todos.findIndex((y) => clave(y.nombre) === clave(x.nombre)) === i),
     pendientes: textos(p.pendientes),
     preguntasAbiertas: textos(p.preguntasAbiertas),

@@ -1,5 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { checkUrlAccess } from '../common/rbac/url-matrix.js';
+import type { RoleKey } from '../common/rbac/roles.v2.js';
 import { esDireccion, subarbolIds, type Alcanzador } from '../me/equipo-alcance.js';
 
 /**
@@ -51,6 +53,13 @@ export function visorDe(user: any): Alcanzador {
     roleKey: user?.roleKey ?? null,
     isSuperAdmin: Boolean(user?.isSuperAdmin || user?.superadmin),
   };
+}
+
+/** Quien conduce reuniones: convoca, graba, aprueba minutas. Lo dice la matriz de URLs, la misma que cuida las rutas. */
+export function conduceReuniones(user: any): boolean {
+  const visor = visorDe(user);
+  if (visor.isSuperAdmin) return true;
+  return Boolean(visor.roleKey) && checkUrlAccess(visor.roleKey as RoleKey, '/api/reuniones', 'POST').allowed;
 }
 
 /**

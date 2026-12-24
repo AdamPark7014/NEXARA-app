@@ -10,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { Cron } from '@nestjs/schedule';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
+import { runWithTenantAsync } from '../common/tenant/tenant-context.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { JobQueueService } from '../jobs/job-queue.service.js';
@@ -19,7 +23,7 @@ import { aTextoPlano, correoNexara, escaparHtml, parrafo, saludo } from '../comm
 import { TranscriptorService } from '../ai/voz/transcriptor.service.js';
 import { EXTENSIONES_AUDIO, extensionAudio, palabrasDeReunion, promptTranscriptor } from '../ai/voz/transcriptor.js';
 import { ClaudeService, type UsoClaude } from '../ai/claude/claude.service.js';
-import { MEETING_DEFAULTS, type AgreementKind, type MeetingType } from './meeting-rhythm.js';
+import { AGREEMENT_KINDS, MEETING_DEFAULTS, agreementRequiresOwner, type AgreementKind, type MeetingType } from './meeting-rhythm.js';
 import { MeetingsService } from './meetings.service.js';
 import {
   MAX_PARTES,
@@ -61,6 +65,10 @@ import { nombreArchivoActa } from './acta-pdf.js';
 const TRANSCRIBIR = 'reunion.transcribir-parte';
 const NOTAS = 'reunion.notas';
 const MINUTA = 'reunion.minuta';
+const REPARTIR = 'reunion.repartir';
+/** «Aprobar se puede deshacer 10 segundos» (maqueta aprobada el 24-12-2026). */
+export const DESHACER_MS = 10_000;
+const MAX_ACUERDOS = 60;
 const INTENTOS = 3;
 /** Un candado de notas más viejo que esto es de un proceso que murió. */
 const LEASE_MS = 4 * 60_000;
@@ -89,6 +97,15 @@ export type AcuerdoConfirmado = {
   prioridad?: Prioridad;
   crearActividad?: boolean;
 };
+
+/** Lo que quedó por repartir al aprobar y, ya repartido, cómo salió. */
+export type Reparto = {
+  acuerdos: AcuerdoConfirmado[];
+  correo: boolean;
+  resultado?: { guardados: number; actividades: number; enviados: number; errores: string[] };
+};
+
+const YA_APROBADA = 'Esta minuta ya está aprobada: los acuerdos se corrigen uno por uno.';
 
 const dia = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -119,6 +136,9 @@ export class GrabacionService implements OnModuleInit {
     });
     this.jobs.register(MINUTA, async (p, intento) => {
       await this.escribirMinuta(Number(p.companyId), Number(p.meetingId), intento);
+    });
+    this.jobs.register(REPARTIR, async (p) => {
+      await this.repartir(Number(p.companyId), Number(p.meetingId));
     });
   }
 
@@ -533,6 +553,7 @@ export class GrabacionService implements OnModuleInit {
     const g = await this.grabacionDe(meetingId);
     if (!g) throw new BadRequestException('Esta reunión no tiene grabación.');
     await this.reunion(meetingId, tenantId);
+    this.exigirSinReparto(g);
     await this.prisma.meetingRecording.update({ where: { id: g.id }, data: { estado: 'CONCLUYENDO', error: null } });
     await this.jobs.enqueue(MINUTA, { companyId: tenantId, meetingId }, { maxAttempts: 2, jobId: `minuta-${meetingId}-${Date.now()}` });
     return this.estado(meetingId, companyId);
@@ -547,6 +568,7 @@ export class GrabacionService implements OnModuleInit {
     const r = await this.reunion(meetingId, tenantId);
     const g = await this.grabacionDe(meetingId);
     if (!g || g.estado !== 'LISTA' || g.minuta == null) throw new BadRequestException('Esta reunión todavía no tiene minuta.');
+    this.exigirSinReparto(g);
     const anterior = g.minuta as unknown as Minuta;
     let nueva: Minuta;
     try {
@@ -738,6 +760,52 @@ export class GrabacionService implements OnModuleInit {
       error: g.error,
       usdIa: Number(g.usdIa.toFixed(4)),
       acuerdosConfirmadosAt: g.acuerdosConfirmadosAt,
+      ...(await this.aprobacionDe(g)),
+    };
+  }
+
+  /** Entre «Aprobar» y el reparto la minuta no se toca: primero se deshace. */
+  private exigirSinReparto(g: { repartirAt: Date | null; acuerdosConfirmadosAt: Date | null }) {
+    if (g.repartirAt && !g.acuerdosConfirmadosAt) throw new ConflictException('Se está repartiendo: deshaz la aprobación para corregirla.');
+  }
+
+  /** Quién la aprobó, cuándo se reparte (si aún se puede deshacer) y cómo salió el reparto. */
+  private async aprobacionDe(g: { repartirAt: Date | null; aprobadaPorId: number | null; acuerdosConfirmadosAt: Date | null; reparto: unknown }) {
+    const quien = g.aprobadaPorId ? await this.prisma.user.findUnique({ where: { id: g.aprobadaPorId }, select: { id: true, nombre: true } }) : null;
+    const reparto = (g.reparto ?? null) as Reparto | null;
+    return {
+      repartirAt: g.acuerdosConfirmadosAt ? null : g.repartirAt,
+      aprobadaPor: quien,
+      reparto: reparto
+        ? {
+            correo: reparto.correo,
+            resultado: reparto.resultado ?? null,
+            // El servidor se reinició a la mitad: puede faltar un acuerdo o una actividad.
+            incompleto: Boolean(!reparto.resultado && g.acuerdosConfirmadosAt && Date.now() - g.acuerdosConfirmadosAt.getTime() > 2 * 60_000),
+          }
+        : null,
+    };
+  }
+
+  /**
+   * La minuta para quien puede ver la reunión y no la conduce: solo leer, sin transcripción, notas ni gasto de IA. Es
+   * lo mismo que ya baja en PDF.
+   */
+  async minutaParaLeer(meetingId: number, companyId: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    await this.reunion(meetingId, tenantId);
+    const g = await this.grabacionDe(meetingId);
+    if (!g) return { existe: false as const };
+    const partes = await this.prisma.meetingRecordingPart.aggregate({ where: { recordingId: g.id }, _sum: { duracionMs: true } });
+    const { aprobadaPor } = await this.aprobacionDe(g);
+    return {
+      existe: true as const,
+      estado: g.estado,
+      duracionMs: partes._sum.duracionMs ?? 0,
+      minuta: g.estado === 'LISTA' ? (g.minuta as unknown as Minuta | null) : null,
+      minutaAt: g.minutaAt,
+      acuerdosConfirmadosAt: g.acuerdosConfirmadosAt,
+      aprobadaPor,
     };
   }
 
@@ -765,10 +833,20 @@ export class GrabacionService implements OnModuleInit {
     const tenantId = requireCompanyId(companyId);
     await this.reunion(meetingId, tenantId);
     if (!Array.isArray(lista)) throw new BadRequestException('Lista de acuerdos inválida.');
+    // Se aparta antes de guardar: con doble toque los acuerdos (y sus actividades) salían dos veces.
+    const { count } = await this.prisma.meetingRecording.updateMany({
+      where: { meetingId, acuerdosConfirmadosAt: null, repartirAt: null },
+      data: { acuerdosConfirmadosAt: new Date(), aprobadaPorId: userId },
+    });
+    if (!count) throw new ConflictException(YA_APROBADA);
+    return this.guardarAcuerdos(meetingId, lista, userId, tenantId);
+  }
+
+  private async guardarAcuerdos(meetingId: number, lista: AcuerdoConfirmado[], userId: number | null, tenantId: number) {
     let guardados = 0;
     let actividades = 0;
     const errores: string[] = [];
-    for (const a of lista.slice(0, 60)) {
+    for (const a of lista.slice(0, MAX_ACUERDOS)) {
       try {
         const r = (await this.meetings.addAgreement(
           meetingId,
@@ -790,8 +868,102 @@ export class GrabacionService implements OnModuleInit {
         errores.push(`${String(a?.descripcion ?? '').slice(0, 80)}: ${(e as Error)?.message}`);
       }
     }
-    await this.prisma.meetingRecording.updateMany({ where: { meetingId }, data: { acuerdosConfirmadosAt: new Date() } });
     return { guardados, actividades, errores };
+  }
+
+  /**
+   * «Aprobar y repartir»: deja escrito qué se va a repartir y lo hace 10 segundos después, así que se puede deshacer.
+   * La cuenta la lleva el servidor: cerrar la página no pierde lo aprobado ni lo reparte dos veces.
+   */
+  async aprobar(meetingId: number, cuerpo: { acuerdos?: unknown; correo?: unknown }, userId: number | null, companyId: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    await this.reunion(meetingId, tenantId);
+    const g = await this.grabacionDe(meetingId);
+    if (!g || g.estado !== 'LISTA' || g.minuta == null) throw new BadRequestException('Esta reunión todavía no tiene minuta.');
+    if (g.acuerdosConfirmadosAt || g.repartirAt) throw new ConflictException(YA_APROBADA);
+    const acuerdos = this.leerAcuerdos(cuerpo?.acuerdos);
+    await this.meetings.exigirPersonas(acuerdos.map((a) => a.responsableId).filter((id): id is number => Boolean(id)), tenantId);
+    const reparto: Reparto = { acuerdos, correo: cuerpo?.correo !== false };
+    const repartirAt = new Date(Date.now() + DESHACER_MS);
+    const { count } = await this.prisma.meetingRecording.updateMany({
+      where: { id: g.id, acuerdosConfirmadosAt: null, repartirAt: null },
+      data: { repartirAt, reparto: reparto as object, aprobadaPorId: userId },
+    });
+    if (!count) throw new ConflictException(YA_APROBADA);
+    await this.jobs.enqueue(REPARTIR, { companyId: tenantId, meetingId }, { delayMs: DESHACER_MS + 200, maxAttempts: 2, jobId: `repartir-${meetingId}-${Date.now()}` });
+    return this.estado(meetingId, companyId);
+  }
+
+  /** «Deshacer», mientras no se haya repartido. */
+  async deshacerAprobacion(meetingId: number, companyId: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    await this.reunion(meetingId, tenantId);
+    const { count } = await this.prisma.meetingRecording.updateMany({
+      where: { meetingId, acuerdosConfirmadosAt: null, repartirAt: { not: null } },
+      data: { repartirAt: null, reparto: Prisma.DbNull, aprobadaPorId: null },
+    });
+    if (!count) throw new ConflictException('Ya se repartió. Los acuerdos se corrigen uno por uno.');
+    return this.estado(meetingId, companyId);
+  }
+
+  private leerAcuerdos(entrada: unknown): AcuerdoConfirmado[] {
+    if (entrada == null) return [];
+    if (!Array.isArray(entrada)) throw new BadRequestException('Lista de acuerdos inválida.');
+    if (entrada.length > MAX_ACUERDOS) throw new BadRequestException(`Son demasiados acuerdos: caben ${MAX_ACUERDOS}.`);
+    return entrada.map((a: AcuerdoConfirmado) => {
+      const descripcion = String(a?.descripcion ?? '').trim();
+      const tipo = (a?.tipo ?? 'ACUERDO') as AgreementKind;
+      if (!(AGREEMENT_KINDS as readonly string[]).includes(tipo)) throw new BadRequestException('Tipo de acuerdo inválido.');
+      if (!descripcion) throw new BadRequestException('Hay un acuerdo sin texto.');
+      const responsableId = Number(a.responsableId) || null;
+      if (agreementRequiresOwner(tipo) && !responsableId) {
+        throw new BadRequestException(`Falta a quién le toca «${descripcion.slice(0, 80)}».`);
+      }
+      const fechaCompromiso = a.fechaCompromiso ? String(a.fechaCompromiso).slice(0, 10) : null;
+      if (fechaCompromiso && Number.isNaN(Date.parse(`${fechaCompromiso}T00:00:00Z`))) throw new BadRequestException('Fecha compromiso inválida.');
+      return { tipo, descripcion, responsableId, fechaCompromiso, prioridad: a.prioridad, crearActividad: Boolean(a.crearActividad) };
+    });
+  }
+
+  /** Trabajo de la cola: reparte lo aprobado. Se aparta con un solo UPDATE, así que nunca sale dos veces. */
+  async repartir(companyId: number, meetingId: number) {
+    const g = await this.grabacionDe(meetingId);
+    if (!g?.repartirAt || g.acuerdosConfirmadosAt) return;
+    if (g.repartirAt.getTime() > Date.now() + 500) return; // se deshizo y se volvió a aprobar: le toca a otro trabajo
+    const { count } = await this.prisma.meetingRecording.updateMany({
+      where: { id: g.id, acuerdosConfirmadosAt: null, repartirAt: g.repartirAt },
+      data: { acuerdosConfirmadosAt: new Date() },
+    });
+    if (count !== 1) return;
+    const reparto = (g.reparto ?? { acuerdos: [], correo: false }) as unknown as Reparto;
+    await runWithTenantAsync({ companyId, bypass: false, userId: g.aprobadaPorId }, async () => {
+      const { guardados, actividades, errores } = await this.guardarAcuerdos(meetingId, reparto.acuerdos ?? [], g.aprobadaPorId, companyId);
+      let enviados = 0;
+      if (reparto.correo) {
+        try {
+          enviados = (await this.enviar(meetingId, companyId)).enviados;
+        } catch (e) {
+          errores.push(`Correo: ${(e as Error)?.message}`);
+        }
+      }
+      const resultado = { guardados, actividades, enviados, errores };
+      if (errores.length) this.logger.warn(`reunión ${meetingId}: reparto con pendientes: ${errores.join('; ').slice(0, 400)}`);
+      await this.prisma.meetingRecording.update({ where: { id: g.id }, data: { reparto: { ...reparto, resultado } as object } });
+      await this.meetings.avisarMinuta(meetingId, companyId, g.aprobadaPorId);
+    });
+  }
+
+  /** Lo aprobado que se quedó sin repartir (la cola se reinició en esos 10 segundos). */
+  @Cron('* * * * *', { name: 'reuniones:repartir' })
+  async repartirPendientes() {
+    await runScheduledJob('reuniones:repartir', this.logger, async () => {
+      const filas = await this.prisma.meetingRecording.findMany({
+        where: { acuerdosConfirmadosAt: null, repartirAt: { lt: new Date(Date.now() - 30_000) } },
+        select: { companyId: true, meetingId: true },
+        take: 50,
+      });
+      for (const f of filas) await this.repartir(f.companyId, f.meetingId);
+    });
   }
 
   /** Lo que necesita el PDF de la minuta, o null si la reunión no tiene minuta. */

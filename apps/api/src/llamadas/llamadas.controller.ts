@@ -154,6 +154,17 @@ export class LlamadasController {
     return this.llamadas.entrarReunion(u, requireCompanyId(companyId), meetingId);
   }
 
+  /** «Timbrarle otra vez» a un convocado que no ha entrado. */
+  @Post('reuniones/:meetingId/timbrar')
+  timbrar(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('meetingId', ParseIntPipe) meetingId: number,
+    @Body() body: { userId?: unknown },
+  ) {
+    return this.llamadas.timbrar(u, requireCompanyId(companyId), meetingId, body ?? {});
+  }
+
   @Post(':id/contestar')
   contestar(@CurrentUser() u: Actor, @Param('id', ParseIntPipe) id: number) {
     return this.llamadas.contestar(u, id);
