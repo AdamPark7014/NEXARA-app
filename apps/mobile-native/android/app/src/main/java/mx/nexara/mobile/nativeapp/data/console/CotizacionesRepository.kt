@@ -144,7 +144,7 @@ class CotizacionesRepository internal constructor(
     // ── Seguimiento, como en la web. Todo sin cola: son decisiones que el servidor tiene que aceptar en el momento ──
 
     /** Devuelve por qué no se pudo crear el proyecto, o null si quedó creado. */
-    suspend fun ganar(id: Long, via: String): String? = withContext(Dispatchers.IO) {
+    suspend fun ganar(id: Long, via: String? = null): String? = withContext(Dispatchers.IO) {
         apiSinCola.ganar(id, GanarCotizacionBody(via)).errorProyecto?.trim()?.ifEmpty { null }
     }
 
@@ -158,6 +158,14 @@ class CotizacionesRepository internal constructor(
 
     suspend fun pasar(id: Long, destinatarioId: Long, nota: String) = withContext(Dispatchers.IO) {
         apiSinCola.asignar(id, PasarCotizacionBody(destinatarioId, nota.trim().ifEmpty { null })).close()
+    }
+
+    suspend fun pedirAprobacion(id: Long) = withContext(Dispatchers.IO) { apiSinCola.pedirAprobacion(id) }
+
+    suspend fun asignables() = withContext(Dispatchers.IO) { apiSinCola.asignables() }
+
+    suspend fun pedirApoyo(id: Long, userId: Long, nota: String) = withContext(Dispatchers.IO) {
+        apiSinCola.pedirApoyo(id, mx.nexara.mobile.nativeapp.data.api.PedirApoyoBody(userId, nota.trim().ifEmpty { null })).close()
     }
 
     suspend fun retomar(id: Long) = withContext(Dispatchers.IO) {

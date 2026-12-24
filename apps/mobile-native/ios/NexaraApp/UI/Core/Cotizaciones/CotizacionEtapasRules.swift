@@ -366,7 +366,7 @@ enum CotizacionEtapasRules {
         guard let proyecto = d.hilo?.proyecto else {
             return SiguientePaso(
                 titulo: "Falta crear el proyecto",
-                texto: "Ya se ganó. El proyecto se crea desde la computadora y de él sale la factura.",
+                texto: "Ya se ganó. Créalo en «Otras acciones»: de él sale la factura.",
                 urgente: true
             )
         }

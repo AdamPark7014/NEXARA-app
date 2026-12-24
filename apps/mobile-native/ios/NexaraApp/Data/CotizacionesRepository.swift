@@ -559,8 +559,12 @@ struct CotizacionDetalle: Decodable, Hashable {
     var opciones: CotizacionOpciones? = nil
     /// Las partidas tal como se capturaron (con descuento e IVA por línea); `grupos` trae las mismas ya agrupadas.
     var items: [CotizacionPartida]? = nil
+    /// Si necesita la firma de dirección antes de enviarse, y el margen mínimo de la empresa.
+    var autorizacion: CotizacionAutorizacion? = nil
+    var margen: CotizacionMargenMinimo? = nil
 
     private enum CodingKeys: String, CodingKey {
+        case autorizacion, margen
         case salesClientId
         case marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
         case marginMode, iepsTotal, retentionTotal, marginSubtotalAmount
@@ -633,6 +637,8 @@ struct CotizacionDetalle: Decodable, Hashable {
         hilo = CotizacionLectura.objeto(c, .hilo, CotizacionHilo.self)
         opciones = CotizacionLectura.objeto(c, .opciones, CotizacionOpciones.self)
         items = CotizacionLectura.lista(c, .items, CotizacionPartida.self)
+        autorizacion = CotizacionLectura.objeto(c, .autorizacion, CotizacionAutorizacion.self)
+        margen = CotizacionLectura.objeto(c, .margen, CotizacionMargenMinimo.self)
     }
 
     /// Dónde se aplicó el margen general. Sin `marginMode` (API vieja o cotización de antes), después del IVA: la forma
@@ -865,6 +871,26 @@ final class CotizacionesRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
+    /// `POST cotizaciones/:id/pedir-aprobacion`: le pide a dirección que la autorice, sin enviarla. Contesta cómo quedó.
+    func pedirAprobacion(id: Int) async throws -> CotizacionAutorizacion {
+        struct Vacio: Encodable {}
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/pedir-aprobacion", body: Vacio(), soloEnLinea: true)
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        return (try? JSONDecoder().decode(CotizacionAutorizacion.self, from: data)) ?? CotizacionAutorizacion(motivo: nil, estado: nil)
+    }
+
+    /// `POST cotizaciones/:id/pedir-apoyo`: le deja una actividad a esa persona con esta cotización abierta.
+    func pedirApoyo(id: Int, userId: Int, nota: String) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON(
+            "cotizaciones/\(id)/pedir-apoyo",
+            body: CotizacionApoyoCuerpo(userId: userId, nota: nota),
+            soloEnLinea: true
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     /// «Retomar como borrador»: `PUT cotizaciones/:id { status: "BORRADOR" }`, lo mismo que hace la web con una perdida
     /// o vencida (la API guarda la versión que vio el cliente y la deja como borrador). Solo con señal.
     func retomarComoBorrador(id: Int) async throws {
@@ -907,6 +933,23 @@ struct CotizacionPasarCuerpo: Encodable, Equatable {
         let limpia = nota.trimmingCharacters(in: .whitespacesAndNewlines)
         self.nota = limpia.isEmpty ? nil : limpia
     }
+}
+
+/// Cuerpo de `POST cotizaciones/:id/pedir-apoyo` (la nota solo viaja si trae algo).
+struct CotizacionApoyoCuerpo: Encodable, Equatable {
+    let userId: Int
+    let nota: String?
+
+    init(userId: Int, nota: String) {
+        self.userId = userId
+        let limpia = nota.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.nota = limpia.isEmpty ? nil : limpia
+    }
+}
+
+/// Lo único del margen que la ficha necesita: el mínimo de la empresa, para decir por qué pide la firma.
+struct CotizacionMargenMinimo: Decodable, Hashable {
+    var minimo: Double?
 }
 
 /// Cuerpo de `PUT cotizaciones/:id` para retomar: `{ "status": "BORRADOR" }`.

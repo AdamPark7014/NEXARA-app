@@ -13,21 +13,37 @@ object CotizacionSeguimientoRules {
     enum class Accion(val titulo: String, val destructiva: Boolean = false) {
         PERDER("La perdimos"),
         PASAR("Pasar a un compañero"),
+        APOYO("Pedirle apoyo a alguien"),
+        CREAR_PROYECTO("Crear proyecto"),
         REVISAR("Marcar como revisada"),
         RETOMAR("Retomar como borrador"),
         DESCARTAR("Descartar", destructiva = true),
     }
 
-    fun acciones(d: CotizacionDetalleDto): List<Accion> = when (CotizacionesRules.estado(d.estado)) {
-        CotizacionesRules.Estado.BORRADOR -> listOf(Accion.PASAR, Accion.REVISAR, Accion.DESCARTAR)
+    /** [puedeAsignar]: pedir apoyo deja una actividad, y el servidor solo se lo permite a quien reparte trabajo. */
+    fun acciones(d: CotizacionDetalleDto, puedeAsignar: Boolean = false): List<Accion> =
+        porEstado(d).filter { it != Accion.APOYO || puedeAsignar }
+
+    /** Como `puedeGestionarActividades` del servidor. */
+    fun puedeAsignar(superAdmin: Boolean, permisos: Collection<String>, rol: String?): Boolean =
+        superAdmin || "activities.manage" in permisos || "console.admin" in permisos || rol?.trim()?.lowercase() == "enc_soporte"
+
+    private fun porEstado(d: CotizacionDetalleDto): List<Accion> = when (CotizacionesRules.estado(d.estado)) {
+        CotizacionesRules.Estado.BORRADOR -> listOf(Accion.PASAR, Accion.APOYO, Accion.REVISAR, Accion.DESCARTAR)
         CotizacionesRules.Estado.ENVIADA -> listOf(Accion.PERDER, Accion.REVISAR)
         CotizacionesRules.Estado.RECHAZADA, CotizacionesRules.Estado.VENCIDA -> listOf(Accion.RETOMAR, Accion.REVISAR)
-        // Una ganada ya no cambia.
+        // Una ganada ya no cambia; si su proyecto no se pudo crear entonces, se crea ahora (como en la web).
+        CotizacionesRules.Estado.APROBADA ->
+            if (d.hilo != null && d.hilo.proyecto == null) listOf(Accion.CREAR_PROYECTO) else emptyList()
         else -> emptyList()
     }
 
     const val AVISO_REVISADA = "Quedaste registrado como «Revisó»."
     const val AVISO_PASADA = "Se la pasaste a tu compañero y ya le llegó el aviso."
+    const val AVISO_APOYO = "Le llegó la actividad, con esta cotización abierta."
+    fun avisoDeProyecto(error: String?): String =
+        error?.trim()?.ifEmpty { null }?.let { "El proyecto no se pudo crear: $it" } ?: "Se creó su proyecto."
+
     const val AVISO_RETOMADA = "Quedó como borrador. Ya puedes editarla."
     const val AVISO_DESCARTADA = "Cotización descartada."
     const val AVISO_PERDIDA = "Quedó como perdida, con su motivo."
@@ -44,6 +60,9 @@ object CotizacionSeguimientoRules {
     /** El servidor pide al menos 5 letras de motivo (`RechazarCotizacionDto`) y deja la nota en 500. */
     const val MOTIVO_MINIMO = 5
     const val NOTA_MAXIMA = 500
+
+    /** Lo que se le pide a quien apoya va como indicaciones de su actividad. */
+    const val NOTA_DE_APOYO_MAXIMA = 1000
 
     fun motivoValido(motivo: String): Boolean = motivo.trim().length >= MOTIVO_MINIMO
 

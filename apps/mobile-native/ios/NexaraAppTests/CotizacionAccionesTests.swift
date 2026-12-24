@@ -20,6 +20,28 @@ final class CotizacionAccionesTests: XCTestCase {
         XCTAssertEqual(try acciones("BORRADOR"), [.pasar, .revisar, .descartar])
     }
 
+    func testPedirApoyoSoloSaleEnUnBorradorYAQuienReparteTrabajo() throws {
+        XCTAssertEqual(
+            CotizacionAccionesRules.acciones(try detalle(estado: "BORRADOR"), puedeAsignar: true),
+            [.pasar, .apoyo, .revisar, .descartar]
+        )
+        XCTAssertFalse(CotizacionAccionesRules.acciones(try detalle(estado: "ENVIADA"), puedeAsignar: true).contains(.apoyo))
+        XCTAssertTrue(CotizacionAccionesRules.puedeAsignar(superAdmin: true, permisos: [], rol: nil))
+        XCTAssertTrue(CotizacionAccionesRules.puedeAsignar(superAdmin: false, permisos: ["activities.manage"], rol: "dir_operaciones"))
+        XCTAssertTrue(CotizacionAccionesRules.puedeAsignar(superAdmin: false, permisos: [], rol: "enc_soporte"))
+        XCTAssertFalse(CotizacionAccionesRules.puedeAsignar(superAdmin: false, permisos: ["cotizaciones.access"], rol: "coord_ventas"))
+    }
+
+    func testUnaGanadaSinProyectoLoPuedeCrear() throws {
+        func con(_ json: String) throws -> [CotizacionAccionesRules.Accion] {
+            CotizacionAccionesRules.acciones(try JSONDecoder().decode(CotizacionDetalle.self, from: Data(json.utf8)))
+        }
+        XCTAssertEqual(try con(#"{"estado":"APROBADA","hilo":{"proyecto":null}}"#), [.crearProyecto])
+        XCTAssertEqual(try con(#"{"estado":"APROBADA","hilo":{"proyecto":{"id":3}}}"#), [])
+        XCTAssertEqual(CotizacionAccionesRules.avisoDeProyecto(" "), "Se creó su proyecto.")
+        XCTAssertEqual(CotizacionAccionesRules.avisoDeProyecto("Falta el responsable"), "El proyecto no se pudo crear: Falta el responsable")
+    }
+
     func testEnviadaSoloSeRevisa() throws {
         XCTAssertEqual(try acciones("ENVIADA"), [.revisar])
     }

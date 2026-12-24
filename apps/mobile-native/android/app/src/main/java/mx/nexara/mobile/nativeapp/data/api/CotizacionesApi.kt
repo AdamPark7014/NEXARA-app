@@ -149,6 +149,18 @@ interface CotizacionesApi {
     @GET("cotizaciones/revisores")
     suspend fun revisores(): List<RevisorDto>
 
+    /** Le pide a dirección que la autorice, sin enviarla. Contesta cómo quedó. */
+    @POST("cotizaciones/{id}/pedir-aprobacion")
+    suspend fun pedirAprobacion(@Path("id") id: Long): CotizacionAutorizacionDto
+
+    /** Le deja una actividad a esa persona con esta cotización abierta (sin costo ni margen). */
+    @POST("cotizaciones/{id}/pedir-apoyo")
+    suspend fun pedirApoyo(@Path("id") id: Long, @Body body: PedirApoyoBody): ResponseBody
+
+    /** A quién se le puede dejar una actividad, sin quien pregunta. */
+    @GET("users/assignable")
+    suspend fun asignables(): List<PersonaAsignableDto>
+
     /** Suma a esa persona como revisora; la cotización sigue con quien la tiene. */
     @POST("cotizaciones/{id}/pedir-revision")
     suspend fun pedirRevision(@Path("id") id: Long, @Body body: PedirRevisionBody): ResponseBody
@@ -446,6 +458,13 @@ data class PasarCotizacionBody(val destinatarioId: Long, val nota: String? = nul
 
 data class EstadoCotizacionBody(val status: String)
 
+data class PedirApoyoBody(val userId: Long, val nota: String? = null)
+
+/** Si necesita la firma de dirección: `motivo` `monto` · `margen` · null; `estado` `por_pedir` · `pendiente` · `autorizada` · null. */
+data class CotizacionAutorizacionDto(val motivo: String? = null, val estado: String? = null)
+
+data class CotizacionMargenDto(val minimo: Double? = null)
+
 /** `POST cotizaciones/:id/destino`. Solo va la liga de su destino; las otras dos, nulas. */
 data class MandarCotizacionBody(
     val destino: String,
@@ -679,6 +698,8 @@ data class CotizacionDetalleDto(
     val destino: String? = null,
     /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. API vieja = null = no se pide. */
     val faltaDestino: Boolean? = null,
+    val autorizacion: CotizacionAutorizacionDto? = null,
+    val margen: CotizacionMargenDto? = null,
 )
 
 /** Una partida guardada, completa. Los números viajan a veces como texto: todo se declara `String?`. */

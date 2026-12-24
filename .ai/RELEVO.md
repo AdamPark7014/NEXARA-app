@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-24 07:07 México (13:07 UTC) · Cotizaciones en Android e iPhone: pedir aprobación, pedir apoyo y crear el proyecto de una ganada** (hilo «Igualar la app con la web»).
+  - Un borrador que necesita la firma de dirección (margen o monto) enseña «Pedir aprobación» y el porqué, y mientras esperan, «La tiene dirección». Antes la app ofrecía «Enviar por correo» y el servidor contestaba 409.
+  - «Pedirle apoyo a alguien» deja la actividad con esa cotización abierta, sin costo ni margen. Solo sale a quien reparte trabajo: el servidor se lo niega a los demás. En la web sale a todos los que tienen Cotizaciones y a ventas le contesta 403 (pendiente, la web está congelada hasta publicar).
+  - «Crear proyecto» en una ganada que se quedó sin él; repetirlo no lo duplica.
+  - Probado contra el servidor local (pedir, repetir, enviar sin firma, apoyo por perfil, proyecto) y reglas gemelas. Sin probar en teléfono real.
+  - Plataformas: Web ya lo tenía · API sin cambios · Android hecho · iOS hecho (falta compilar en CI).
 - **2026-12-24 07:02 México (13:02 UTC) · Las dos apps vuelven a compilar** (hilo «Igualar la app con la web»). Android: faltaba importar el ícono `Schedule` en `CotizacionesScreen.kt` (777d725). iPhone: `ReunionesTableroRepository.swift` leía `isOnline` dentro de un `&&`, donde no se puede esperar al hilo principal (5be5431). Solo apps; API y web sin cambios.
 - **2026-12-24 06:58 México (12:58 UTC) · «Por recibir» en Almacén, en web, Android e iPhone; y el iPhone vuelve a compilar** (hilo «Igualar la app con la web»).
   - Quien mueve existencias registra lo que llegó de una orden de compra aprobada: empieza en lo que falta, se corrige lo que no llegó, se elige almacén si hay varios y se deja nota. Sin precios. Hueco de perfil cerrado: Iván maneja el almacén y recibir le contestaba 403. Quien solo consulta no lo ve.

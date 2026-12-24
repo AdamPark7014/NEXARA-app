@@ -477,6 +477,13 @@ extension DemoStore {
                 // «Marcar como revisada»: deja constancia, sin cambiar el estado (no vale en una ganada de la web, pero la
                 // API la acepta).
                 return finRespuesta(dj(["id": id, "estado": semilla.estado]))
+            case "pedir-aprobacion":
+                return finRespuesta(dj(["motivo": NSNull(), "estado": NSNull()]))
+            case "pedir-apoyo":
+                guard semilla.estado == "BORRADOR" else {
+                    return finFallo(400, "Ya salió al cliente: regrésala a borrador antes de pedir apoyo")
+                }
+                return finRespuesta(dj(["activityId": 9_801]), status: 201)
             case "asignar":
                 // «Pasar a un compañero»: solo un borrador (la enviada está bloqueada) y a alguien que cotiza.
                 guard semilla.estado == "BORRADOR" else {
