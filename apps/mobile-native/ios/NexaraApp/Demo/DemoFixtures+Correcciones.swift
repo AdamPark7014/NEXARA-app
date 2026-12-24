@@ -1,7 +1,7 @@
 import Foundation
 
 /// «Corregir» en el demo: la jornada, la comida y la reunión traen algo que corregir; lo demás, nada (el botón no sale).
-extension DemoBackend {
+extension DemoStore {
     func routeCorrecciones(method: String, parts: [String]) -> DemoJSON {
         if method == "POST" {
             return dj(["estado": "hecho", "mensaje": "Listo, quedó corregido."])

@@ -96,8 +96,8 @@ class HerramientasRulesTest {
         assertNull(HerramientasRules.fecha("2026-13-45T00:00:00Z"))
         assertEquals("", HerramientasRules.fechaCorta(null))
         // El año solo sale cuando no es el año en curso.
-        assertEquals("30 sep", HerramientasRules.fechaCorta("2026-09-30", hoy))
-        assertEquals("30 sep 2025", HerramientasRules.fechaCorta("2025-09-30", hoy))
+        assertEquals("30 sept", HerramientasRules.fechaCorta("2026-09-30", hoy))
+        assertEquals("30 sept 2025", HerramientasRules.fechaCorta("2025-09-30", hoy))
     }
 
     @Test
