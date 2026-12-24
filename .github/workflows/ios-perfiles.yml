@@ -11,9 +11,14 @@ on:
         description: "Solo estas cuentas, separadas por espacio (vacío = todas)"
         required: false
         default: ""
+      modo:
+        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día, igual que Android"
+        type: choice
+        options: [recorrido, tareas]
+        default: recorrido
 
 concurrency:
-  group: ios-perfiles
+  group: ios-perfiles-${{ inputs.modo }}
   cancel-in-progress: false
 
 permissions:
@@ -29,8 +34,9 @@ jobs:
         cuentas:
           - "qa.campo operaciones direccion.operaciones"
           - "lizeth.antonio tere.garcia administracion.ventas"
-          - "gerencia finanzas qa.arquitecto"
+          - "gerencia finanzas qa.arquitecto qa.soporte qa.diseno"
     env:
+      MODO: ${{ inputs.modo }}
       DATABASE_URL: postgresql://prueba:solo-para-esta-corrida@localhost:5432/perfiles
       API: http://localhost:3001/api
       TZ: America/Mexico_City
@@ -114,6 +120,10 @@ jobs:
         run: |
           set -uo pipefail
           xcrun simctl location "$UDID" set 19.0414,-98.2063 || true
+          if [ "$MODO" = tareas ]; then
+            python3 "$GITHUB_WORKSPACE/scripts/perfiles/tareas.py" > "$RUNNER_TEMP/tareas.json"
+            export TEST_RUNNER_PERFILES_TAREAS="$RUNNER_TEMP/tareas.json"
+          fi
           for c in $TOCAN; do
             xcrun simctl uninstall "$UDID" mx.nexara.mobile.NexaraApp || true
             xcrun simctl keychain "$UDID" reset || true
@@ -154,13 +164,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: hojas-ios-*
-          path: docs/perfiles-capturas/ios
+          path: docs/perfiles-capturas/${{ inputs.modo == 'tareas' && 'ios-tareas' || 'ios' }}
           merge-multiple: true
 
       - name: Guardar en main
         run: |
           set -euo pipefail
-          git add docs/perfiles-capturas/ios
+          git add docs/perfiles-capturas
           git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

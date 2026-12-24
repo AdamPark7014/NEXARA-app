@@ -24,6 +24,13 @@
 **Hilo «Igualar la app con la web».** Cinco se atoraron; tres eran del guion y dos de la app:
 ## 2026-12-24 16:23 (México) · 22:23 UTC · Tercera vuelta de tareas: 40 de 43, y una falla importante de Android en evidencias
 **Hilo «Igualar la app con la web».** La CI de ce126e02 quedó en verde completa. En la vuelta con cámara de verdad salió:
+## 2026-12-24 16:35 (México) · 22:35 UTC · La misma prueba de tareas, ahora también en iPhone
+**Hilo «Igualar la app con la web».** Herramienta de pruebas, no cambia la app.
+- Las tareas del día por perfil viven en un solo lugar, `scripts/perfiles/tareas.py`. Las hacen Android (`tareas_android.py`) y iPhone (`NexaraAppUITests/TareasUITests.swift`): lo que se logre en uno y no en el otro es una diferencia entre las apps.
+- `ios-perfiles.yml` tiene `modo` = recorrido | tareas; los resultados quedan en `docs/perfiles-capturas/ios-tareas`. En el recorrido entran también qa.soporte y qa.diseno.
+- El simulador no tiene cámara: las tareas que la disparan salen como «SIN CAMARA» y se prueban en Android.
+- `PerfilesUITests.swift` (del hilo «Retomar donde quedó la otra sesión») solo cambió para prestar entrar, abrir y capturar.
+- Web, API: no aplica. Android, iOS: solo pruebas.
 - **Android, evidencias:** al guardar cualquier paso, la app olvidaba lo que solo trae la consulta (`deEscritorio`, `formulario`, `tipoClave`, `archivos`). Tras «Empezar», un trabajo de escritorio pedía 2 fotos en sitio, y el formulario de su tipo volvía a ser el genérico hasta salir y entrar. Ahora se conserva (`CoreActivityRules.conLoDelGet`, con prueba). iOS vuelve a consultar y no lo tenía; ahí solo se corrigió el nombre del siguiente paso.
 - **Android, pantallas completas:** en la cámara, el lector de códigos, el video de la vuelta, los visores de foto y de documentos, el último botón quedaba debajo de la barra del teléfono. Usan ya `NxVentanaCompleta` con `systemBarsPadding`. iOS no aplica.
 - Guion con seis tareas más: mandar a revisión, comprobar viático, cliente de servicio, ticket, prospecto y corregir asistencia.

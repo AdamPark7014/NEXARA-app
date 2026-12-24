@@ -6,9 +6,9 @@ import XCTest
 ///
 /// Por perfil: Inicio, Módulos, cada módulo que la app le ofrece (arriba y abajo) y la hoja de su botón principal.
 final class PerfilesUITests: XCTestCase {
-    private var app: XCUIApplication!
+    var app: XCUIApplication!
     private var carpeta: URL!
-    private var avisos: [String] = []
+    var avisos: [String] = []
     private let entorno = ProcessInfo.processInfo.environment
 
     private let malos = ["HTTP 4", "HTTP 5", "Sin permiso", "No tienes permiso", "no puede acceder", "Sesión expirada", "Error del servidor",
@@ -21,20 +21,26 @@ final class PerfilesUITests: XCTestCase {
             throw XCTSkip("Solo corre desde ios-perfiles.yml")
         }
         continueAfterFailure = true
+        // Modo «tareas»: hace el trabajo del día en vez de abrir cada pantalla (`TareasUITests.swift`).
+        let tareas = try entorno["PERFILES_TAREAS"].map(Self.leerTareas)
         for cuenta in cuentas {
             carpeta = URL(fileURLWithPath: salida).appendingPathComponent(cuenta)
             try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
-            recorrer(cuenta, clave: clave)
+            if let tareas { hacerTareas(cuenta, clave: clave, tareas: tareas[cuenta] ?? []) } else { recorrer(cuenta, clave: clave) }
             try (avisos.joined(separator: "\n") + "\n").write(
                 to: URL(fileURLWithPath: salida).appendingPathComponent("avisos-\(cuentas[0]).txt"), atomically: true, encoding: .utf8)
         }
     }
 
-    private func recorrer(_ cuenta: String, clave: String) {
+    func prepararApp() {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-nexara.onboarding.completado", "1"]
         app.launchEnvironment["TZ"] = "America/Mexico_City"
         app.launchEnvironment["NEXARA_SIN_GUARDAR_CLAVE"] = "1"
+    }
+
+    private func recorrer(_ cuenta: String, clave: String) {
+        prepararApp()
         abrir()
         capturar("00-acceso")
         guard entrar(cuenta, clave: clave) else {
@@ -87,7 +93,7 @@ final class PerfilesUITests: XCTestCase {
 
     // MARK: - Sesión
 
-    private func abrir() {
+    func abrir() {
         app.terminate()
         app.launch()
         _ = app.wait(for: .runningForeground, timeout: 30)
@@ -96,7 +102,7 @@ final class PerfilesUITests: XCTestCase {
     }
 
     /// Las hojas de permisos son del sistema: se aceptan como lo haría la persona.
-    private func permitir() {
+    func permitir() {
         let sistema = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         // «Guardar contraseña» es del sistema y apaga la pantalla de atrás: era la «pantalla gris» de las capturas.
         for dueno in [sistema, app!] {
@@ -111,7 +117,7 @@ final class PerfilesUITests: XCTestCase {
         }
     }
 
-    private func entrar(_ cuenta: String, clave: String) -> Bool {
+    func entrar(_ cuenta: String, clave: String) -> Bool {
         let otra = app.buttons["Entrar con otra cuenta"]
         if otra.exists { otra.tap() }
         let correo = app.textFields.firstMatch, contrasena = app.secureTextFields.firstMatch
@@ -190,7 +196,7 @@ final class PerfilesUITests: XCTestCase {
         return propio + nodo.children.flatMap { rotulos(de: $0) }
     }
 
-    private func capturar(_ nombre: String) {
+    func capturar(_ nombre: String) {
         Thread.sleep(forTimeInterval: 1)
         permitir()
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: carpeta.appendingPathComponent("\(nombre).png"))
