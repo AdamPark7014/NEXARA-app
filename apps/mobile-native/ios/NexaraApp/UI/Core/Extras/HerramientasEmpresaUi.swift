@@ -24,12 +24,13 @@ private struct BotonesPorAprobar: View {
                 .foregroundStyle(NxColors.muted)
         } else if opera {
             HStack(spacing: NxSpacing.s) {
-                NxSecondaryButton("Revisar ›", enabled: !enviando, fullWidth: true, action: onRevisar)
-                    .accessibilityLabel("Revisar \(titulo)")
                 if let onOtraFecha {
                     BotonDeSeguimiento(texto: "Otra fecha", habilitado: !enviando, onClick: onOtraFecha)
                 }
+                NxBotonDeFila(titulo: "Revisar", habilitado: !enviando, accion: onRevisar)
+                    .accessibilityLabel("Revisar \(titulo)")
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 }
@@ -70,38 +71,26 @@ struct TarjetaPorAprobar: View {
         let devolver = HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
-                    Text(HerramientasReglas.tituloPrestamo(prestamo))
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    NxStatusChip(text: "Por aprobar", tone: .warning)
-                }
-                Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(NxType.bodyMedium)
+            // Lo que decide, en tres líneas, igual que en Android: la pieza, quién la pide y para cuándo.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(HerramientasReglas.tituloPrestamo(prestamo))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
-                if !renglones.isEmpty {
-                    Text(renglones.joined(separator: " · "))
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
-                }
-                if !devolver.isEmpty {
-                    Text("La regresaría el \(devolver)")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-                if let para {
-                    Text(para)
-                        .font(NxType.bodySmall)
+                    .lineLimit(1)
+                Text(HerramientasReglas.nombreDe(prestamo))
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                let detalle: [String] = renglones + (devolver.isEmpty ? [] : ["La regresaría el \(devolver)"]) + [para].compactMap { $0 }
+                if !detalle.isEmpty {
+                    Text(detalle.joined(separator: " · "))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
                 if let motivo = prestamo.reason?.nilSiVacio {
-                    Text(motivo)
-                        .font(NxType.bodySmall)
+                    Text("«\(motivo)»")
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
@@ -137,26 +126,23 @@ struct TarjetaRenovacion: View {
         let despues = HerramientasReglas.fechaCorta(renovacion.newReturnDate)
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
-                    Text(HerramientasReglas.tituloRenovacion(renovacion))
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    NxStatusChip(text: "Prórroga por aprobar", tone: .warning)
-                }
-                Text(HerramientasReglas.nombreDe(renovacion))
-                    .font(NxType.bodyMedium)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(HerramientasReglas.tituloRenovacion(renovacion))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                Text("\(HerramientasReglas.nombreDe(renovacion)) · Prórroga por aprobar")
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
                 if !despues.isEmpty {
                     Text(antes.isEmpty ? "Hasta el \(despues)" : "Del \(antes) al \(despues)")
-                        .font(NxType.bodySmall)
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                 }
                 if let motivo = renovacion.renewalReason?.nilSiVacio {
-                    Text(motivo)
-                        .font(NxType.bodySmall)
+                    Text("«\(motivo)»")
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
