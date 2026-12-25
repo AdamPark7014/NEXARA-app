@@ -1,0 +1,24 @@
+Asa de la hoja
+Dar de alta
+Cancelar
+¿Le cambiamos algo?
+Dilo y lo corrijo en el formulario.
+Dictar el perfil
+Aplicar cambio
+Ve todo lo de Arquitecto (encargado de obra), menos Diseños de cámaras.
+La IA no contestó: revisa que esté como lo pediste.
+Tomar foto
+Elegir foto
+Tipo de usuario: Arquitecto (encargado de obra)
+Arquitecto (encargado de obra)
+Qué puede ver, 14 de 15, No verá: Diseños de cámaras
+Qué puede ver
+14 de 15
+No verá: Diseños de cámaras
+Área: La del tipo de usuario
+La del tipo de usuario
+Jefe directo: Tú
+Tú
+Generar otra
+Escribe el nombre completo
+Crear cuenta
