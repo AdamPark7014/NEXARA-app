@@ -9,6 +9,11 @@
 - Inicio: las cuatro áreas en una fila, módulos con su frase y lo que te espera hoy junto al saludo, con las reglas de la web.
 - Entrar: con el teclado arriba, «Entrar» ya no queda tapado en la tableta acostada.
 - Web y API: no aplica, no cambian. Android: hecho, tipos revisados, falta la compilación de GitHub. iOS: hecho, estructura revisada, falta la compilación de GitHub. Faltan capturas de las dos. Nada publicado; falta que Adam decida si el iPad sale a la App Store.
+## 24-12-2026 · 23:46 México (05:46 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Ícono con la forma del cuadrado y del círculo
+
+- Adam (25-12 05:44 UTC): «sí cámbialo, pero primero tienes que adaptarlo mejor». El logo ya no va encima de un fondo: sus franjas toman la forma del ícono, cuadrado redondeado en iPhone y tiendas, círculo en Android.
+- Fuente en `apps/mobile-native/icono` (SVG); se generan todos los tamaños con `node apps/mobile-native/icono/pintar.js && python scripts/gen-native-app-icons.py`.
+- Muestra: https://claude.ai/artifact/BovwqrfF1dF6j72CPpp6wV · Web y API: no aplica · Android e iOS: hecho, sin publicar.
 
 ## 24-12-2026 · 23:35 México (05:35 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Ícono negro e interruptores iguales
 
