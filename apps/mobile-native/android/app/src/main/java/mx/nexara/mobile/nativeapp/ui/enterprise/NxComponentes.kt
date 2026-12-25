@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Componentes únicos de la ronda 3 del capataz (04-12-2026), además de los de [NxDesign]:
@@ -282,6 +289,9 @@ fun NxInfoNote(texto: String, modifier: Modifier = Modifier) {
 
 // ── Hoja modal única ────────────────────────────────────────────────────────
 
+/** Lo que tarda en bajar una hoja que sí se cerró, con margen. */
+private const val ESPERA_AL_CERRAR_MS = 600L
+
 /**
  * La hoja modal de TODA la app, igual que la de iPhone (`NxSheet.swift`): fondo de pantalla con los grupos en blanco, asa
  * corta, «Cancelar» a la izquierda, título de 17 centrado, un filo y, si hay acción, el botón primario fijo abajo. Abre al
@@ -327,10 +337,28 @@ fun NxSheet(
     val sinCerrar by rememberUpdatedState(protegida || accionCargando || pregunta)
     val permitir = remember { { valor: SheetValue -> valor != SheetValue.Hidden || !sinCerrar } }
     val estado = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta || fraccionDeAlto != null, confirmValueChange = permitir)
-    // Si el contenido crece mientras la hoja sube (llegaron los datos), Material se queda en el alto viejo y el botón cae fuera.
+    // Si el contenido cambia de alto mientras la hoja sube (llegaron los datos), Material se queda en el alto viejo y el botón cae fuera,
+    // o la da por cerrada sin avisar: no se ve, pero sigue encima y la pantalla no responde. Mientras siga aquí, tiene que verse.
     var alto by remember { mutableIntStateOf(0) }
-    LaunchedEffect(alto) {
-        if (alto > 0 && estado.targetValue == SheetValue.Expanded) estado.expand()
+    LaunchedEffect(estado) {
+        snapshotFlow { alto to estado.targetValue }.conflate().collect { (medida, destino) ->
+            if (medida == 0) return@collect
+            // Bajando porque la cerraron: al terminar, quien la abrió la quita. Si sigue aquí, nadie la cerró.
+            if (destino == SheetValue.Hidden) {
+                val volvio = withTimeoutOrNull(ESPERA_AL_CERRAR_MS) { snapshotFlow { estado.targetValue }.first { it != SheetValue.Hidden } }
+                if (volvio != null) return@collect
+            }
+            try {
+                when (destino) {
+                    SheetValue.Expanded -> estado.expand()
+                    SheetValue.Hidden -> estado.show()
+                    SheetValue.PartiallyExpanded -> Unit
+                }
+            } catch (e: CancellationException) {
+                // La tomó el dedo o la animación de Material: solo se sale si la hoja ya se fue.
+                currentCoroutineContext().ensureActive()
+            }
+        }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
