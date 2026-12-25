@@ -1,0 +1,25 @@
+Asa de la hoja
+Pedir vehículo
+Cancelar
+Vehículo: Elige el vehículo
+Elige el vehículo
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto, Elegir
+Proyecto
+Elegir
+¿Cuándo?
+Sale
+Selector de fecha y hora
+24 dic 2026
+18:00
+Regresa
+Selector de fecha y hora
+25 dic 2026
+18:00
+Actividad (opcional): Sin actividad
+Sin actividad
+Elige el vehículo.
+Enviar solicitud

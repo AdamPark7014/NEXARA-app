@@ -2,13 +2,10 @@ Módulos
 Ventas
 Ventas
 Nuevo prospecto
-Míos
-Sin dueño
+Filtro: Equipo
 Equipo
+Filtro: Abiertos
 Abiertos
-Perdidos
-Convertidos
-Buscar
 Sin prospectos
 Nadie del equipo tiene prospectos abiertos.
 Prospectos

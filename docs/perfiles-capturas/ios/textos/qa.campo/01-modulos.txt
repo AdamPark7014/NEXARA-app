@@ -7,9 +7,10 @@ PN
 Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo, 2 tareas
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+2
+tareas
 Todos
 Desempeño
 Desempeño

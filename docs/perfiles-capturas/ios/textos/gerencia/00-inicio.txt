@@ -22,15 +22,15 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-AS
-MR
-EC
-DS
-JL
 HP
+AS
+PN
+DS
+MR
+JL
+EC
 FL
 SV
-PN
 9 en campo · todos
 8
 en sitio
@@ -64,10 +64,16 @@ Aún nadie junta 3 actividades medidas esta semana.
 Hoy en el equipo
 1 necesita atención
 Ver a todos
-Índice del equipo, de 100 · pocos datos, 80
+En jornada, Checaron entrada y siguen dentro, 9, de 9
+En jornada
+Checaron entrada y siguen dentro
+9
+de 9
+Índice del equipo, Últimos 7 días, con pocas entregas, 80, de 100
 Índice del equipo
-de 100 · pocos datos
+Últimos 7 días, con pocas entregas
 80
+de 100
 Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo

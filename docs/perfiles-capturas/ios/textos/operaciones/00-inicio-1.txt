@@ -21,15 +21,15 @@ Gasolina al Plantel Norte, Pablo Nieto · $350.00 · Viáticos por autorizar
 Gasolina al Plantel Norte
 Pablo Nieto · $350.00 · Viáticos por autorizar
 Autorizar Gasolina al Plantel Norte
-Permiso · Pablo Nieto. Pablo Nieto · 5 ene · de 16:00 a 18:00 · Cita médica
-Permiso · Pablo Nieto, Pablo Nieto · Permisos y cambios de personal
+Permiso · Pablo Nieto. 5 ene · de 16:00 a 18:00 · Cita médica
+Permiso · Pablo Nieto, 5 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
 Permiso · Pablo Nieto
-Pablo Nieto · Permisos y cambios de personal
+5 ene · de 16:00 a 18:00 · Cita médica · Permisos y cambios de personal
 Aprobar Permiso · Pablo Nieto
-Vacaciones · Ana Solís. Ana Solís · Del 13 ene al 17 ene · 3 días · Viaje familiar
-Vacaciones · Ana Solís, Ana Solís · Permisos y cambios de personal
+Vacaciones · Ana Solís. Del 13 ene al 17 ene · 3 días · Viaje familiar
+Vacaciones · Ana Solís, Del 13 ene al 17 ene · 3 días · Viaje familiar · Permisos y cambios de personal
 Vacaciones · Ana Solís
-Ana Solís · Permisos y cambios de personal
+Del 13 ene al 17 ene · 3 días · Viaje familiar · Permisos y cambios de personal
 Aprobar Vacaciones · Ana Solís
 Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu lugar esta semana, Sin lugar aún
@@ -42,8 +42,8 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 3 en campo
 3 en campo · tu equipo, 3, en sitio
-MR
 AS
+MR
 PN
 3 en campo · tu equipo
 3
@@ -52,9 +52,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 15:28
+En jornada desde 17:03
 GPS activo
-12 min
+10 min
 hoy
 Comida
 Comida

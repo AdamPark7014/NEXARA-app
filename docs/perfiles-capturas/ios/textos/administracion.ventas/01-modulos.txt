@@ -1,0 +1,81 @@
+Módulos
+Módulos
+Notificaciones, 2 sin leer
+2
+Tu perfil
+HP
+Proyectos, 1 en obra
+Proyectos
+1
+en obra
+Servicios, Clientes de servicio y sus sucursales
+Servicios
+Clientes de servicio y sus sucursales
+Comercial, Clientes que solo piden suministro de equipo
+Comercial
+Clientes que solo piden suministro de equipo
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo
+Lo interno: tareas, traslados y lo administrativo, sin cliente
+Todos
+Cotizaciones, favorito
+Cotizaciones
+Documentos
+Documentos
+Aprobaciones, favorito
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Gastos
+Gastos
+Viáticos
+Viáticos
+Facturación
+Facturación
+Favoritos
+Editar
+Aprobaciones, 1 por aprobar, favorito
+Aprobaciones
+1
+por aprobar
+Cotizaciones, $0.00 por cerrar, favorito
+Cotizaciones
+$0.00
+por cerrar
+Cuenta
+Hugo Paredes, Administrativo
+HP
+Hugo Paredes
+Administrativo
+Ayuda, Contacto y soporte
+Ayuda
+Contacto y soporte
+Cerrar sesión
+Cerrar sesión
+NEXARA · v1.0.0
+Inicio
+Inicio
+Inicio
+Actividades, 2 pendientes
+2, Actividades
+2
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

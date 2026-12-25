@@ -4,10 +4,9 @@ Reuniones
 Grabar
 Nueva reunión
 Mañana
-Arranque del día, En persona · 2 personas · la convocó Rosa, Estado: Mañana, 10:00
+Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
 Arranque del día
 En persona · 2 personas · la convocó Rosa
-Mañana
 10:00
 Agenda
 Minutas

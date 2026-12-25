@@ -4,9 +4,10 @@ Notificaciones, 3 sin leer
 3
 Tu perfil
 CI
-Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre
+Proyectos, 1 en obra
 Proyectos
-Obra, instalaciones, CCTV, planeación, cronología y cierre
+1
+en obra
 Servicios, Clientes de servicio y sus sucursales
 Servicios
 Clientes de servicio y sus sucursales
@@ -35,8 +36,10 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
+2
+por aprobar
 Cuenta
 Carmen Ibarra, Coordinador administrativo
 CI

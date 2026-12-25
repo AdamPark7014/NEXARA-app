@@ -1,0 +1,31 @@
+Módulos
+Almacén
+Almacén
+Escanear con la cámara
+Pedir compra, Dirección la aprueba y te avisamos
+Pedir compra
+Dirección la aprueba y te avisamos
+Mis pedidos, 1 por aprobar
+Mis pedidos
+1 por aprobar
+Sin existencias
+Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Bajo mínimo
+Inventario
+Movimientos
+Inicio
+Inicio
+Inicio
+Actividades, 2 pendientes
+2, Actividades
+2
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos
