@@ -5,6 +5,14 @@
 
 
 
+
+## 25-12-2026 13:06 México (19:06 UTC) · Claude Code (nube) · Apps 1.5.8 en revisión de las dos tiendas
+
+- Google Play: 1.5.8 (33) en producción, IN_REVIEW desde 11:42 México, con láminas, textos e ícono negro (`android-ficha.yml` ya sube también el ícono).
+- App Store: 1.5.8 (27) para iPhone y iPad, WAITING_FOR_REVIEW, con 8 láminas de iphone-69, iphone-65 y ipad-13. Sale sola al aprobarse. Próximos números: Android 34, iOS 28.
+- Abierto: `ios-perfiles` modo fallas, perfil gerencia, se detuvo 2 veces al entrar («Timed out while evaluating UI query», PerfilesUITests:159); el recorrido completo pasó. El artefacto `pulso-ios-N` dice qué hace la app si se traba. Si es falla de la app: `ios-revision.yml` accion=reemplazar con la 28.
+- La pausa de subidas terminó.
+
 ## 2026-12-25 12:28 México (18:28 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»): láminas de iPad para App Store
 
 - Adam eligió «Sí, iPhone y iPad» (10:55 México): la próxima versión de App Store va con `soloIphone=false`. La publica el hilo «Retomar donde quedó la otra sesión».
