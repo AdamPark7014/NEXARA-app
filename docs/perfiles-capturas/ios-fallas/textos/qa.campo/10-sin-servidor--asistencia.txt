@@ -5,9 +5,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 01:52 · 11 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 04:54 · 11 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 01:52 · 11 min
+Desde las 04:54 · 11 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -15,13 +15,13 @@ Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 No puedo iniciar una actividad: dejar motivo
 Entrada
-01:52
+04:54
 Fuera de sitio · 8362 m de Oficina
 Hoy
-Entrada, Registrada a las 01:52, 01:52
+Entrada, Registrada a las 04:54, 04:54
 Entrada
-Registrada a las 01:52
-01:52
+Registrada a las 04:54
+04:54
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -49,10 +49,10 @@ Días con jornada, De 5 días que van, 1 de 5
 Días con jornada
 De 5 días que van
 1 de 5
-Entrada promedio, Tu hora media de llegada, 01:52
+Entrada promedio, Tu hora media de llegada, 04:54
 Entrada promedio
 Tu hora media de llegada
-01:52
+04:54
 Inicio
 Inicio
 Inicio

@@ -3,27 +3,24 @@ LISTA     direccion.operaciones · Pedir una compra
 LISTA     direccion.operaciones · Convocar una reunión
 LISTA     direccion.operaciones · Sin servidor: Actividades
 LISTA     direccion.operaciones · Sin servidor: Asistencia
-          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
 LISTA     direccion.operaciones · Sin servidor: Chat
 LISTA     direccion.operaciones · Sin servidor: Proyectos
 LISTA     direccion.operaciones · Sin servidor: Aprobaciones
 LISTA     direccion.operaciones · Sin servidor: Supervisión
 LISTA     direccion.operaciones · Sin servidor: Desempeño
 LISTA     operaciones · Iniciar una actividad
-operaciones/02-autorizar-un-viatico: ["Error del servidor, intenta más tarde."]
-ATORADA   operaciones · Autorizar un viático · paso 8 de 14: ["toca", "^Autorizar Gasolina"]
+LISTA     operaciones · Autorizar un viático
 LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
+          · solo se ve al volver a entrar
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
-          · NO AVISA con caido: []
 LISTA     operaciones · Convocar una reunión
 LISTA     operaciones · Dar de alta un cliente de servicio
 LISTA     operaciones · Levantar un ticket
 LISTA     operaciones · Sin servidor: Actividades
 LISTA     operaciones · Sin servidor: Asistencia
-          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
 LISTA     operaciones · Sin servidor: Chat
 LISTA     operaciones · Sin servidor: Proyectos
 LISTA     operaciones · Sin servidor: Servicios
@@ -35,15 +32,13 @@ LISTA     operaciones · Sin servidor: Supervisión
 LISTA     operaciones · Sin servidor: Desempeño
 LISTA     operaciones · Sin servidor: Almacén
 LISTA     operaciones · Sin servidor: Herramientas
-operaciones/24-sin-servidor--vehiculos: ["Error del servidor, intenta más tarde.", "No se pudo cargar", "Reintentar"]
 LISTA     operaciones · Sin servidor: Vehículos
-          · NO SE REPONE al volver el servidor: No se pudo cargar
 LISTA     operaciones · Sin servidor: Reuniones
 LISTA     operaciones · Sin servidor: Viáticos
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     qa.campo · Pedir una herramienta
+          · NO AVISA con caido: ["75%", "“canaleta”"]
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 SIN CAMARA qa.campo · Subir la evidencia de una actividad
@@ -130,7 +125,7 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  17 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+  16 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
-   1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
+   1 403 GET /api/ausencias/calendario?hasta=2026-12-31&desde=2026-12-01 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

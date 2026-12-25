@@ -8,8 +8,8 @@ Incidencias
 Medidas
 Cargos
 Evaluaciones
-Filtro: Todas 11
-Todas 11
+Filtro: Todas 12
+Todas 12
 Buscar
 Ana Solís, Ingeniero de Soporte · Operaciones
 Entró hoy
@@ -65,6 +65,12 @@ PN
 Pablo Nieto
 Ingeniero de Campo · Operaciones
 Entró hoy
+Raul Peralta, Arquitecto · Obra
+Nunca ha entrado
+RP
+Raul Peralta
+Arquitecto · Obra
+Nunca ha entrado
 Rosa Méndez, Administrativo · Operaciones
 Entró hoy
 RM

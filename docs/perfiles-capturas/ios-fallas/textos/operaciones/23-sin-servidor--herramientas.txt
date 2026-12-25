@@ -1,7 +1,7 @@
 Módulos
 Herramientas
 Herramientas
-Pedir préstamo
+Pedir herramienta
 3 herramientas
 Cada pieza y quién la trae
 Escalera de tijera
@@ -19,6 +19,7 @@ Inventario
 Préstamos
 Mi kit
 Mis préstamos
+Material
 Inicio
 Inicio
 Inicio

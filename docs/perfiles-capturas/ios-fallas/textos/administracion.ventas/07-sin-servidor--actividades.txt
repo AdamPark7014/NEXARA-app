@@ -4,9 +4,9 @@ Hoy, 3
 Hoy
 3
 Ruta del día
-1, En curso, Cotizar accesos del Colegio Montebello, llevas 8 minutos, Plan 1 h · entrega antes de las 05:12, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Ahora · 8 min · en tiempo, Cotizar accesos del Colegio Montebello, AN-0008
-Ahora · 8 min · en tiempo
+1, En curso, Cotizar accesos del Colegio Montebello, llevas 6 minutos, Plan 1 h · entrega antes de las 08:17, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+Ahora · 6 min · en tiempo, Cotizar accesos del Colegio Montebello, AN-0008
+Ahora · 6 min · en tiempo
 Cotizar accesos del Colegio Montebello
 AN-0008
 Evidencia: 0 de 4 pasos
@@ -16,9 +16,9 @@ Empezar
 Pausar
 Pausar
 Siguen hoy
-Cotización Camaras para bodega, 02:47
+Cotización Camaras para bodega, 05:50
 Cotización Camaras para bodega
-02:47
+05:50
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001), Por vencer · Colegio Montebello
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
 Por vencer · Colegio Montebello

@@ -6,9 +6,9 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, En curso, Revisar material de la semana, llevas 12 minutos, Plan 1 h · entrega antes de las 04:52, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
-Ahora · 12 min · en tiempo, Revisar material de la semana, AN-0004
-Ahora · 12 min · en tiempo
+1, En curso, Revisar material de la semana, llevas 17 minutos, Plan 1 h · entrega antes de las 07:54, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
+Ahora · 17 min · en tiempo, Revisar material de la semana, AN-0004
+Ahora · 17 min · en tiempo
 Revisar material de la semana
 AN-0004
 Evidencia: 0 de 4 pasos

@@ -3,16 +3,16 @@ Gastos
 Gastos
 Registrar gasto
 $850.00
-Por aprobar
+Por pagar
 Todos, 1
 Todos
 1
-Por aprobar, 1
+Por aprobar, 0
 Por aprobar
-1
-Por pagar, 0
-Por pagar
 0
+Por pagar, 1
+Por pagar
+1
 Sin comprobante, 0
 Sin comprobante
 0
@@ -23,13 +23,13 @@ Rechazados, 0
 Rechazados
 0
 Todos los gastos
-Papelería, $850.00, Por aprobar, 25 dic
-Papelería, Otro · Carmen Ibarra, $850.00, 25 dic, Estado: Por aprobar
+Papelería, $850.00, Aprobado, 25 dic
+Papelería, Otro · Carmen Ibarra, $850.00, 25 dic, Estado: Aprobado
 Papelería
 Otro · Carmen Ibarra
 $850.00
 25 dic
-Por aprobar
+Aprobado
 Inicio
 Inicio
 Inicio
