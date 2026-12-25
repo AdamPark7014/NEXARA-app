@@ -37,9 +37,8 @@ describe("Lo que me toca decidir", () => {
       { clave: "cotizaciones", titulo: "Cotizaciones por revisar", cantidad: 1, importe: null, href: "/z", elementos: [] },
     ]);
     expect(g.map((x) => x.clave)).toEqual(["gastos", "cotizaciones"]);
-    expect(g[0].resumen).toMatch(/2 esperan tu autorización/);
-    expect(g[0].resumen).toMatch(/1,500/);
-    expect(g[1].resumen).toMatch(/revisar una cotización/);
+    expect(g[0].resumen).toBe("Suman $1,500");
+    expect(g[1].resumen).toBe("Te pidieron revisarla antes de enviarla");
     expect(gruposDeDecision(null)).toEqual([]);
   });
 

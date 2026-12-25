@@ -288,28 +288,23 @@ final class DecisionesTests: XCTestCase {
         XCTAssertEqual(DecisionesRules.tituloElemento(ElementoDecision(id: 6410, titulo: " ")), "Solicitud 6410")
     }
 
-    func testElResumenDelGrupoDiceCuantosEsperan() throws {
-        // Gastos con importe: «N esperan tu autorización · suman $X MXN.»
-        XCTAssertEqual(
-            DecisionesRules.resumenGrupo(try grupo(.gastos)),
-            "3 esperan tu autorización · suman $1,670.50 MXN."
-        )
-        var uno = try grupo(.gastos)
+    func testElEncabezadoDelGrupoDiceCuantosYSoloLoQueFalta() throws {
+        let gastos = try grupo(.gastos)
+        XCTAssertEqual(DecisionesRules.tituloDeGrupo(gastos), "\(gastos.titulo) · 3")
+        XCTAssertEqual(DecisionesRules.resumenGrupo(gastos), "Suman $1,670.50 MXN")
+        // Con una sola, su importe ya va en el renglón.
+        var uno = gastos
         uno.cantidad = 1
-        XCTAssertEqual(DecisionesRules.resumenGrupo(uno), "Uno espera tu autorización · suman $1,670.50 MXN.")
-        // Sin importe: solo «tu respuesta».
-        uno.importeCentavos = nil
-        XCTAssertEqual(DecisionesRules.resumenGrupo(uno), "Uno espera tu respuesta.")
-        XCTAssertEqual(DecisionesRules.resumenGrupo(try grupo(.vehiculos)), "Uno espera tu respuesta.")
-        XCTAssertEqual(DecisionesRules.resumenGrupo(try grupo(.herramientas)), "25 esperan tu respuesta.")
-        // Cotizaciones.
-        XCTAssertEqual(
-            DecisionesRules.resumenGrupo(try grupo(.cotizaciones)),
-            "Te pidieron revisar una cotización antes de enviarla."
-        )
+        XCTAssertNil(DecisionesRules.resumenGrupo(uno))
+        var sinImporte = gastos
+        sinImporte.importeCentavos = nil
+        XCTAssertNil(DecisionesRules.resumenGrupo(sinImporte))
+        XCTAssertNil(DecisionesRules.resumenGrupo(try grupo(.vehiculos)))
+        XCTAssertNil(DecisionesRules.resumenGrupo(try grupo(.herramientas)))
+        XCTAssertEqual(DecisionesRules.resumenGrupo(try grupo(.cotizaciones)), "Te pidieron revisarla antes de enviarla")
         var varias = try grupo(.cotizaciones)
         varias.cantidad = 3
-        XCTAssertEqual(DecisionesRules.resumenGrupo(varias), "Te pidieron revisar 3 cotizaciones antes de enviarlas.")
+        XCTAssertEqual(DecisionesRules.resumenGrupo(varias), "Te pidieron revisarlas antes de enviarlas")
     }
 
     func testCuandoHayMasDeLosQueCabenSeDiceCuantosFaltan() throws {

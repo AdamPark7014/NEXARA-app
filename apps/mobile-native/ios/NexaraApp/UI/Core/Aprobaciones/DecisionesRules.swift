@@ -151,25 +151,22 @@ enum DecisionesRules {
             .joined(separator: " · ")
     }
 
-    /// El resumen bajo el título del grupo (`gruposDeDecision` de la web): «2 esperan tu autorización · suman $1,670.50
-    /// MXN.», «Uno espera tu respuesta.», «Te pidieron revisar 2 cotizaciones antes de enviarlas.»
-    static func resumenGrupo(_ grupo: GrupoDecision) -> String {
-        let n = grupo.cantidad
-        let quien = n == 1 ? "Uno espera" : "\(n) esperan"
+    /// Bajo el título del grupo, solo lo que no dicen sus renglones: cuánto suman, o por qué te llegó una cotización.
+    static func resumenGrupo(_ grupo: GrupoDecision) -> String? {
         switch grupo.clave {
         case .cotizaciones:
-            return n == 1
-                ? "Te pidieron revisar una cotización antes de enviarla."
-                : "Te pidieron revisar \(n) cotizaciones antes de enviarlas."
+            return grupo.cantidad == 1 ? "Te pidieron revisarla antes de enviarla" : "Te pidieron revisarlas antes de enviarlas"
         case .gastos, .viaticos:
-            if let centavos = grupo.importeCentavos, centavos > 0 {
-                return "\(quien) tu autorización · suman \(Dinero.resumen(centavos))."
-            }
-            return "\(quien) tu respuesta."
+            // Con una sola, su importe ya va en el renglón.
+            guard grupo.cantidad > 1, let centavos = grupo.importeCentavos, centavos > 0 else { return nil }
+            return "Suman \(Dinero.resumen(centavos))"
         default:
-            return "\(quien) tu respuesta."
+            return nil
         }
     }
+
+    /// «Viáticos por autorizar · 2».
+    static func tituloDeGrupo(_ grupo: GrupoDecision) -> String { "\(grupo.titulo) · \(grupo.cantidad)" }
 
     /// Cuántos del grupo no caben en la lista (el API manda máximo 20 por grupo).
     static func masSinVer(_ grupo: GrupoDecision) -> Int { max(0, grupo.cantidad - grupo.elementos.count) }

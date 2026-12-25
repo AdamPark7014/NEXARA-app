@@ -169,7 +169,7 @@ export default function BandejaUnica({
             <span className={s.cantidad}>{g.cantidad}</span>
             <h2 className={s.titulo}>{g.titulo}</h2>
           </header>
-          <p className={s.resumen}>{g.resumen}</p>
+          {g.resumen ? <p className={s.resumen}>{g.resumen}</p> : null}
           {g.clave === "bajas" && !g.decisiones?.length && pendientes.length ? (
             <ul className={s.ejemplos}>
               {pendientes.map((b) => (

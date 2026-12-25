@@ -294,20 +294,16 @@ object DecisionesRules {
      * Una frase de lo que espera el grupo, igual que la web: «3 esperan tu autorización · suman $4,500.00 MXN.», «Uno espera tu
      * respuesta.» o «Te pidieron revisar 2 cotizaciones antes de enviarlas.».
      */
-    fun resumen(g: Grupo): String {
-        val quien = if (g.cantidad == 1) "Uno espera" else "${g.cantidad} esperan"
-        return when {
-            (g.clave == Clave.GASTOS || g.clave == Clave.VIATICOS) && g.importeCentavos != null ->
-                "$quien tu autorización · suman ${Dinero.pesos(g.importeCentavos)} MXN."
-            g.clave == Clave.COTIZACIONES ->
-                if (g.cantidad == 1) {
-                    "Te pidieron revisar una cotización antes de enviarla."
-                } else {
-                    "Te pidieron revisar ${g.cantidad} cotizaciones antes de enviarlas."
-                }
-            else -> "$quien tu respuesta."
-        }
+    fun resumen(g: Grupo): String? = when {
+        // Con una sola, su importe ya va en el renglón.
+        g.importeCentavos != null && g.cantidad > 1 && (g.clave == Clave.GASTOS || g.clave == Clave.VIATICOS) ->
+            "Suman ${Dinero.pesos(g.importeCentavos)} MXN"
+        g.clave == Clave.COTIZACIONES -> "Te pidieron revisarla antes de enviarla".takeIf { g.cantidad == 1 } ?: "Te pidieron revisarlas antes de enviarlas"
+        else -> null
     }
+
+    /** «Viáticos por autorizar · 2». */
+    fun tituloDeGrupo(g: Grupo): String = "${g.titulo} · ${g.cantidad}"
 
     // ── «Te toca decidir» del Inicio ─────────────────────────────────────────
 

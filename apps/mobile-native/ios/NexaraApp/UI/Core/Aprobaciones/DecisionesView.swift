@@ -96,20 +96,45 @@ private struct GrupoDeDecisiones: View {
     let onRechazar: (ElementoDecision) -> Void
     let onRevisar: (ElementoDecision) -> Void
 
+    private static let abre: Set<DecisionesRules.Destino> = [.cotizacion, .incidencia]
+
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    @State private var elegida: Int?
+
     var body: some View {
-        NxAgrupada(titulo: grupo.titulo, subtitulo: DecisionesRules.resumenGrupo(grupo), vidrio: true) {
+        NxAgrupada(titulo: DecisionesRules.tituloDeGrupo(grupo), subtitulo: DecisionesRules.resumenGrupo(grupo), vidrio: true) {
+            // Los mismos renglones de «Te toca decidir» del Inicio: se aprueba de un toque y, al tocar el renglón, se lee completo o
+            // se rechaza.
             ForEach(Array(grupo.elementos.enumerated()), id: \.element.id) { indice, elemento in
+                let abierto = elegida == elemento.id
+                let enCamino = decidiendo == DecisionesRules.llave(grupo, elemento.id)
                 if indice > 0 { NxAgrupadaDivisor() }
-                FilaDeDecision(
+                RenglonDeDecision(
                     grupo: grupo,
                     elemento: elemento,
+                    abierto: abierto,
                     ocupado: ocupado,
-                    enCamino: decidiendo == DecisionesRules.llave(grupo, elemento.id),
-                    abre: [.cotizacion, .incidencia],
+                    enCamino: enCamino,
+                    linea: DecisionesRules.lineaSecundaria(elemento),
+                    abre: Self.abre,
                     onAprobar: { onAprobar(elemento) },
-                    onRechazar: { onRechazar(elemento) },
-                    onRevisar: { onRevisar(elemento) }
+                    onRevisar: { onRevisar(elemento) },
+                    onTocar: { elegida = abierto ? nil : elemento.id }
                 )
+                if abierto {
+                    FilaDeDecision(
+                        grupo: grupo,
+                        elemento: elemento,
+                        ocupado: ocupado,
+                        enCamino: enCamino,
+                        abre: Self.abre,
+                        soloAcciones: true,
+                        onAprobar: { onAprobar(elemento) },
+                        onRechazar: { onRechazar(elemento) },
+                        onRevisar: { onRevisar(elemento) }
+                    )
+                    .transition(.opacity)
+                }
             }
             if let mas = DecisionesRules.textoMasSinVer(DecisionesRules.masSinVer(grupo)) {
                 NxAgrupadaDivisor()
@@ -121,6 +146,7 @@ private struct GrupoDeDecisiones: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .animation(reducir ? nil : .snappy(duration: 0.22), value: elegida)
     }
 }
 
@@ -149,6 +175,103 @@ struct GlifoDeDecision: View {
         case .solicitudes, .evidencias: return "actividades"
         case .firmas, .otra: return "aprobaciones"
         }
+    }
+}
+
+// MARK: - El renglón
+
+/// Dibujo, título y una línea; a la derecha lo que se hace sin abrirlo («Aprobar», «Revisar»). Tocarlo lo abre ahí mismo. Lo usan
+/// la bandeja y «Te toca decidir» del Inicio (Android `RenglonDeDecision`).
+struct RenglonDeDecision: View {
+    let grupo: GrupoDecision
+    let elemento: ElementoDecision
+    let abierto: Bool
+    let ocupado: Bool
+    let enCamino: Bool
+    let linea: String
+    let abre: Set<DecisionesRules.Destino>
+    let onAprobar: () -> Void
+    let onRevisar: () -> Void
+    let onTocar: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                guard !ocupado else { return }
+                NxHaptics.tick()
+                onTocar()
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    GlifoDeDecision(clave: grupo.clave)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(DecisionesRules.tituloElemento(elemento))
+                            .font(NxV2Type.cuerpoFuerte)
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(abierto ? nil : 1)
+                        if !linea.isEmpty {
+                            Text(linea)
+                                .font(NxV2Type.secundario)
+                                .foregroundStyle(NxColors.muted)
+                                .lineLimit(abierto ? nil : 1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(DecisionesRules.etiquetaVoz(elemento))
+            .accessibilityHint(abierto ? "Cierra el detalle" : "Abre el detalle para aprobar o rechazar")
+            .accessibilityAddTraits(.isButton)
+            if !abierto { accion }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+    }
+
+    /// Lo que no tiene vuelta o no se puede hacer aquí solo lleva su flecha.
+    @ViewBuilder
+    private var accion: some View {
+        let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre)
+        if enCamino {
+            ProgressView().controlSize(.small).frame(width: 60)
+        } else if let principal = botones.principal, elemento.confirmar == nil {
+            NxBotonDeFila(titulo: principal, habilitado: !ocupado, accion: onAprobar)
+                .accessibilityLabel("\(principal) \(DecisionesRules.tituloElemento(elemento))")
+        } else if botones.revisar, grupo.clave != .cotizaciones {
+            NxBotonDeFila(titulo: DecisionesRules.textoRevisar, accion: onRevisar)
+                .accessibilityLabel("\(DecisionesRules.textoRevisar) \(DecisionesRules.tituloElemento(elemento))")
+        } else if botones.revisar {
+            RevisarCotizacionEnlace(id: elemento.id)
+        } else {
+            NxChevronMaqueta()
+        }
+    }
+}
+
+/// «Revisar» de una cotización: la abre en su pantalla.
+private struct RevisarCotizacionEnlace: View {
+    let id: Int
+
+    var body: some View {
+        NavigationLink {
+            CotizacionDetalleView(cotizacionId: id, onCambio: {})
+                .nxBrandNavBar(title: "Cotización")
+        } label: {
+            Text(DecisionesRules.textoRevisar)
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(NxColors.brandText)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .background(NxColors.brandSoft, in: Capsule())
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Abre la cotización para revisarla")
     }
 }
 
@@ -236,21 +359,7 @@ struct FilaDeDecision: View {
             if botones.revisar && grupo.clave != .cotizaciones {
                 NxBotonDeFila(titulo: DecisionesRules.textoRevisar, accion: onRevisar)
             } else if botones.revisar {
-                NavigationLink {
-                    CotizacionDetalleView(cotizacionId: elemento.id, onCambio: {})
-                        .nxBrandNavBar(title: "Cotización")
-                } label: {
-                    Text(DecisionesRules.textoRevisar)
-                        .font(NxV2Type.secundarioFuerte)
-                        .foregroundStyle(NxColors.brandText)
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(NxColors.brandSoft, in: Capsule())
-                        .frame(minHeight: NxMetrics.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Abre la cotización para revisarla")
+                RevisarCotizacionEnlace(id: elemento.id)
             } else {
                 if botones.rechazar {
                     Button(DecisionesRules.textoRechazar, action: onRechazar)

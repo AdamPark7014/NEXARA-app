@@ -40,13 +40,13 @@ export function gruposDeDecision(decisiones: GrupoDecision[] | null | undefined)
   return (decisiones ?? [])
     .filter((g) => g.cantidad > 0)
     .map((g) => {
-      const quien = g.cantidad === 1 ? "Uno espera" : `${g.cantidad} esperan`;
+      // La cuenta va en el encabezado y el importe de una sola, en su renglón: aquí solo lo que no dice ninguno.
       const resumen =
-        (g.clave === "gastos" || g.clave === "viaticos") && g.importe
-          ? `${quien} tu autorización · ${MXN0.format(g.importe)} en total.`
+        (g.clave === "gastos" || g.clave === "viaticos") && g.importe && g.cantidad > 1
+          ? `Suman ${MXN0.format(g.importe)}`
           : g.clave === "cotizaciones"
-            ? `${g.cantidad === 1 ? "Te pidieron revisar una cotización" : `Te pidieron revisar ${g.cantidad} cotizaciones`} antes de enviarla.`
-            : `${quien} tu respuesta.`;
+            ? g.cantidad === 1 ? "Te pidieron revisarla antes de enviarla" : "Te pidieron revisarlas antes de enviarlas"
+            : "";
       return {
         clave: g.clave,
         titulo: g.titulo,

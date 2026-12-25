@@ -205,18 +205,16 @@ class DecisionesRulesTest {
     }
 
     @Test
-    fun `el resumen del grupo dice lo mismo que la web`() {
+    fun `el encabezado del grupo dice cuantos y solo lo que no dicen sus renglones`() {
         val g = grupos()
-        assertEquals("2 esperan tu autorización · suman $6,250.50 MXN.", DecisionesRules.resumen(g[0]))
-        assertEquals("Uno espera tu respuesta.", DecisionesRules.resumen(g[1]))
-        assertEquals("Uno espera tu respuesta.", DecisionesRules.resumen(g[2]))
-        assertEquals("Te pidieron revisar una cotización antes de enviarla.", DecisionesRules.resumen(g[3]))
-        assertEquals(
-            "Te pidieron revisar 3 cotizaciones antes de enviarlas.",
-            DecisionesRules.resumen(g[3].copy(cantidad = 3)),
-        )
-        // Sin importe, el gasto no inventa una suma.
-        assertEquals("2 esperan tu respuesta.", DecisionesRules.resumen(g[0].copy(importeCentavos = null)))
+        assertEquals("${g[0].titulo} · 2", DecisionesRules.tituloDeGrupo(g[0]))
+        assertEquals("Suman $6,250.50 MXN", DecisionesRules.resumen(g[0]))
+        assertEquals(null, DecisionesRules.resumen(g[1]))
+        assertEquals("Te pidieron revisarla antes de enviarla", DecisionesRules.resumen(g[3]))
+        assertEquals("Te pidieron revisarlas antes de enviarlas", DecisionesRules.resumen(g[3].copy(cantidad = 3)))
+        // Sin importe, el gasto no inventa una suma; con uno solo, ya va en su renglón.
+        assertEquals(null, DecisionesRules.resumen(g[0].copy(importeCentavos = null)))
+        assertEquals(null, DecisionesRules.resumen(g[0].copy(cantidad = 1)))
     }
 
     // ── Decidir: ruta y cuerpo de cada decision ──────────────────────────────
@@ -410,7 +408,7 @@ class DecisionesRulesTest {
             DecisionesRules.Peticion("PATCH", "viatics/5/approve", mapOf("action" to "reject", "note" to "Falta el destino")),
             DecisionesRules.peticion(e, false, " Falta el destino "),
         )
-        assertEquals("Uno espera tu autorización · suman $1,800.00 MXN.", DecisionesRules.resumen(nuevos()[0]))
+        assertEquals(null, DecisionesRules.resumen(nuevos()[0]))
         assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
         assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
         assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))

@@ -230,10 +230,11 @@ internal fun TeTocaDecidirSeccion(
                     RenglonDeDecision(
                         elemento = elemento,
                         abierto = abiertaAqui,
-                        conBoton = botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null,
+                        botones = botones,
                         enCamino = state.decidiendo == elemento.llave,
                         bloqueada = bloqueada,
                         onAprobar = aprobar,
+                        onRevisar = { onRevisar(elemento) },
                         onTocar = { if (state.decidiendo == null) elegida = if (abiertaAqui) null else elemento.llave },
                     )
                     if (abiertaAqui) {
@@ -280,11 +281,14 @@ internal fun TeTocaDecidirSeccion(
 internal fun RenglonDeDecision(
     elemento: DecisionesRules.Elemento,
     abierto: Boolean,
-    conBoton: Boolean,
+    botones: DecisionesRules.Botones,
     enCamino: Boolean,
     bloqueada: Boolean,
     onAprobar: () -> Unit,
+    onRevisar: () -> Unit,
     onTocar: () -> Unit,
+    /** La segunda línea; en Inicio dice además de qué grupo es. */
+    linea: String = if (abierto) DecisionesRules.lineaEnInicio(elemento) else DecisionesRules.lineaCorta(elemento),
 ) {
     val c = NxTheme.colors
     Row(
@@ -300,7 +304,7 @@ internal fun RenglonDeDecision(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(elemento.titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = if (abierto) 4 else 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (abierto) DecisionesRules.lineaEnInicio(elemento) else DecisionesRules.lineaCorta(elemento),
+                linea,
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 maxLines = if (abierto) 6 else 1,
@@ -310,11 +314,16 @@ internal fun RenglonDeDecision(
         when {
             abierto -> Unit
             enCamino -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.brandText)
-            conBoton -> NxBotonDeFila(
+            botones == DecisionesRules.Botones.DECIDIR && elemento.confirmar == null -> NxBotonDeFila(
                 DecisionesRules.textoAccion(elemento),
                 onClick = onAprobar,
                 habilitado = !bloqueada,
                 modifier = Modifier.semantics { contentDescription = "${DecisionesRules.textoAccion(elemento)} ${elemento.titulo}" },
+            )
+            botones == DecisionesRules.Botones.REVISAR -> NxBotonDeFila(
+                DecisionesRules.textoAccion(elemento),
+                onClick = onRevisar,
+                modifier = Modifier.semantics { contentDescription = "Revisar ${elemento.titulo}" },
             )
             else -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
         }

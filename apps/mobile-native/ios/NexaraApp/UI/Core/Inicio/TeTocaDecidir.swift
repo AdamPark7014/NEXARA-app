@@ -176,54 +176,19 @@ struct TeTocaDecidirSeccion: View {
     }
 
     private func renglon(_ fila: DecisionesRules.Fila) -> some View {
-        let botones = DecisionesRules.botones(grupo: fila.grupo, elemento: fila.elemento, abre: abre)
         let abierto = elegida == fila.id
-        return HStack(spacing: 8) {
-            Button {
-                guard modelo.decidiendo == nil else { return }
-                NxHaptics.tick()
-                elegida = abierto ? nil : fila.id
-            } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    GlifoDeDecision(clave: fila.grupo.clave)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(DecisionesRules.tituloElemento(fila.elemento))
-                            .font(NxV2Type.cuerpoFuerte)
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(abierto ? nil : 1)
-                        Text(abierto ? DecisionesRules.lineaEnInicio(fila) : DecisionesRules.lineaCorta(fila))
-                            .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(abierto ? nil : 1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .multilineTextAlignment(.leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(DecisionesRules.etiquetaVoz(fila.elemento))
-            .accessibilityHint(abierto ? "Cierra el detalle" : "Abre el detalle para aprobar o rechazar")
-            .accessibilityAddTraits(.isButton)
-            if !abierto { accionRapida(fila, botones) }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-    }
-
-    /// Lo que se decide sin más, desde el renglón. Lo que no tiene vuelta o se decide abriéndolo solo lleva su flecha.
-    @ViewBuilder
-    private func accionRapida(_ fila: DecisionesRules.Fila, _ botones: DecisionesRules.Botones) -> some View {
-        if modelo.decidiendo == fila.id {
-            ProgressView().controlSize(.small).frame(width: 60)
-        } else if let principal = botones.principal, fila.elemento.confirmar == nil {
-            NxBotonDeFila(titulo: principal, habilitado: modelo.decidiendo == nil) { aprobar(fila) }
-                .accessibilityLabel("\(principal) \(DecisionesRules.tituloElemento(fila.elemento))")
-        } else {
-            NxChevronMaqueta()
-        }
+        return RenglonDeDecision(
+            grupo: fila.grupo,
+            elemento: fila.elemento,
+            abierto: abierto,
+            ocupado: modelo.decidiendo != nil,
+            enCamino: modelo.decidiendo == fila.id,
+            linea: abierto ? DecisionesRules.lineaEnInicio(fila) : DecisionesRules.lineaCorta(fila),
+            abre: abre,
+            onAprobar: { aprobar(fila) },
+            onRevisar: { revisar(fila) },
+            onTocar: { elegida = abierto ? nil : fila.id }
+        )
     }
 
     private func aprobar(_ fila: DecisionesRules.Fila) {

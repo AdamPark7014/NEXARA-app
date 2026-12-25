@@ -19,12 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.ui.console.inicio.RenglonDeDecision
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
@@ -116,20 +118,39 @@ private fun GrupoDeDecisiones(
     onRechazar: (DecisionesRules.Elemento) -> Unit,
     onRevisar: (DecisionesRules.Elemento) -> Unit,
 ) {
+    // Los mismos renglones de «Te toca decidir» del Inicio: se aprueba de un toque y, al tocar el renglón, se lee completo o se rechaza.
+    var elegida by rememberSaveable(grupo.claveApi) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NxSectionTitle(title = grupo.titulo, subtitle = DecisionesRules.resumen(grupo))
+        NxSectionTitle(title = DecisionesRules.tituloDeGrupo(grupo), subtitle = DecisionesRules.resumen(grupo))
         NxGrupo(vidrio = true) {
             grupo.elementos.forEachIndexed { i, elemento ->
-                FilaDeDecision(
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 62.dp), thickness = 0.5.dp, color = NxTheme.colors.borderSubtle)
+                val botones = DecisionesRules.botones(elemento, abre)
+                val abierto = elegida == elemento.llave
+                RenglonDeDecision(
                     elemento = elemento,
-                    separador = i < grupo.elementos.lastIndex,
-                    botones = DecisionesRules.botones(elemento, abre),
+                    abierto = abierto,
+                    botones = botones,
                     enCamino = decidiendo == elemento.llave,
                     bloqueada = bloqueada,
+                    linea = DecisionesRules.linea(elemento),
                     onAprobar = { onAprobar(elemento) },
-                    onRechazar = { onRechazar(elemento) },
                     onRevisar = { onRevisar(elemento) },
+                    onTocar = { if (decidiendo == null) elegida = if (abierto) null else elemento.llave },
                 )
+                if (abierto) {
+                    FilaDeDecision(
+                        elemento = elemento,
+                        separador = false,
+                        botones = botones,
+                        enCamino = decidiendo == elemento.llave,
+                        bloqueada = bloqueada,
+                        soloAcciones = true,
+                        onAprobar = { onAprobar(elemento) },
+                        onRechazar = { onRechazar(elemento) },
+                        onRevisar = { onRevisar(elemento) },
+                    )
+                }
             }
             // La API manda las 20 más viejas de cada grupo.
             val faltan = grupo.cantidad - grupo.elementos.size

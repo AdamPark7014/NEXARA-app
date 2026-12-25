@@ -95,12 +95,12 @@ TAREAS = {
     "lizeth.antonio": [
         ("Asignar un vehículo", ASIGNAR_VEHICULO),
         ("Aprobar un vehículo", MODULO("Aprobaciones") + [("toca", r"^Aprobar Chevrolet"), ("no", r"^Aprobar Chevrolet")]),
-        ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar REQ-")]),
+        ("Rechazar una compra con motivo", MODULO("Aprobaciones") + [("toca", r"^REQ-"), ("toca", r"^Rechazar REQ-"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Ya hay en bodega"), ("abajo", r"^Rechazar"), ("no", r"^REQ-")]),
         ("Dar de alta una unidad", MODULO("Vehículos") + [("toca", r"^Agregar$"), ("toca", r"^Dar de alta unidad$"), ("escribe", r"^Nombre", "Ford Ranger gris"), ("escribe", r"^Placas", "TRX-10-22"), ("abajo", r"^(Guardar|Dar de alta)"), ("no", r"^Placas"), ("ve", r"Ford Ranger")]),
     ],
     "tere.garcia": [
         ("Aprobar un permiso", MODULO("Aprobaciones") + [("toca", r"^Aprobar Permiso"), ("no", r"^Aprobar Permiso")]),
-        ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Vacaciones")]),
+        ("Rechazar vacaciones con motivo", MODULO("Aprobaciones") + [("toca", r"^Vacaciones"), ("toca", r"^Rechazar Vacaciones"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Se cruza con la obra"), ("abajo", r"^Rechazar"), ("no", r"^Vacaciones")]),
         ("Convocar una reunión", REUNION("Induccion")),
         ("Registrar una incidencia", MODULO("Usuarios") + [("toca", r"^Incidencias$"), ("toca", r"^Registrar$"), ("toca", r"^Persona[:,] "), ("toca", r"^Pablo Nieto"), ("escribe", r"^Concepto$", "Llego tarde al sitio"), ("abajo", r"^Registrar$"), ("no", r"^Concepto$"), ("ve", r"Llego tarde al sitio")]),
         # Sin acentos: el teclado de pruebas no los escribe. Sin llave de IA contesta la regla de respaldo.
@@ -126,7 +126,7 @@ TAREAS = {
         ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"^Levantamiento del Plantel")),
         ("Ver en Almacén el material asignado", MATERIAL_DE(r"^Jorge Luna")),
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
-        ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
+        ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Comida"), ("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),
         ("Llegar a corregir la asistencia de alguien", [("toca", r"^Asistencia$"), ("si", r"^Ver los \d+"), ("toca", r"^Pablo Nieto"), ("toca", r"^Corregir"), ("ve", r"^Corregir asistencia$|^Motivo")]),
     ],
