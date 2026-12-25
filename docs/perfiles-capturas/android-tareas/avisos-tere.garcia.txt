@@ -2,14 +2,8 @@ LISTA     tere.garcia · Aprobar un permiso
 LISTA     tere.garcia · Rechazar vacaciones con motivo
 LISTA     tere.garcia · Convocar una reunión
 LISTA     tere.garcia · Registrar una incidencia
+LISTA     tere.garcia · Pedir un perfil a la IA
 LISTA     tere.garcia · Dar de alta a una persona
-LISTA     administracion.ventas · Iniciar una cotización asignada
-LISTA     administracion.ventas · Aprobar una herramienta
-LISTA     administracion.ventas · Dar de alta un cliente final
-LISTA     administracion.ventas · Pedir una compra
-ATORADA   administracion.ventas · Registrar un prospecto · paso 4 de 9: ('toca', '^Nuevo prospecto$')
-LISTA     administracion.ventas · Empezar una cotización
-LISTA     administracion.ventas · Guardar una factura en borrador
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -21,6 +15,17 @@ ok    checar entrada (qa.diseno)
 ok    checar entrada (administracion.ventas) 
 ok    checar entrada (finanzas) 
 ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
 ok    alta de cliente (administracion.ventas) 
 ok    alta rápida de proyecto (operaciones) 
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
@@ -66,4 +71,3 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-      8 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
