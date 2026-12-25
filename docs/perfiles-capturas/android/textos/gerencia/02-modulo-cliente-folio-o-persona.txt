@@ -46,6 +46,10 @@ Centro de control
 Control
 Favoritos
 Editar
+Aprobaciones, 6 por aprobar, favorito
+Aprobaciones
+Cotizaciones, favorito
+Cotizaciones
 Módulos
 Notificaciones, 6 sin leer
 6

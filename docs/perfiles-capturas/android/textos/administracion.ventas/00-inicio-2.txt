@@ -1,4 +1,3 @@
-Tu día
 Navidad · festivo trabajado
 Hoy te toca tu jornada completa
 Se paga doble, como festivo trabajado.
@@ -6,8 +5,8 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 05:07, GPS activo, llevas 25 min
-En jornada desde 05:07
+En jornada desde 05:57, GPS activo, llevas 25 min
+En jornada desde 05:57
 GPS activo
 25 min
 hoy
@@ -30,8 +29,14 @@ Cargar gasolina
 Mis pendientes
 Anotar
 Proyectos, 1 en obra
+Proyectos
+1
 Servicios, Pólizas y tickets
+Servicios
+Pólizas y tickets
 Operativo, 1 tarea
+Operativo
+1
 Inicio
 Inicio
 Actividades, 2 pendientes

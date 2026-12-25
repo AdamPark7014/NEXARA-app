@@ -1,7 +1,11 @@
-En jornada desde 05:04, GPS activo, llevas 21 min
-En jornada desde 05:04
+Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy
+0 de 1 actividades hechas
+0 %
+En jornada desde 05:57, GPS activo, llevas 23 min
+En jornada desde 05:57
 GPS activo
-21 min
+23 min
 hoy
 Comida
 Terminar jornada
@@ -33,14 +37,12 @@ Anotar
 Proyectos, 1 en obra
 Proyectos
 1
-en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
 Operativo, 1 tarea
 Operativo
 1
-tarea
 Inicio
 Inicio
 Actividades, 1 pendientes

@@ -30,6 +30,7 @@ Rechazar Comida del equipo
 Rechazar
 Autorizar Comida del equipo
 Autorizar
+Requisiciones por aprobar
 Volver
 Aprobaciones
 Inicio

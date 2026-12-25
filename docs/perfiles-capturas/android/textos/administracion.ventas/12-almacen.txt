@@ -4,6 +4,8 @@ Movimientos
 Código de barras o etiqueta
 Código de barras o etiqueta
 Escanear con la cámara
+Material para el personal
+Pedir, asignar, entregar y comprobar
 Pedir compra
 Dirección la aprueba y te avisamos
 Mis pedidos
