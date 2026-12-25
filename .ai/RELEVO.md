@@ -94,6 +94,14 @@
 - La que faltaba enseñó un error real: al tocar «Guardar formulario» sin «Equipo o sistema», el aviso «Falta llenar…» salía arriba, fuera de la vista, y parecía que el botón no hacía nada. Ahora Android lo dice bajo el botón y iPhone en el aviso de abajo. Aplica a todos los pasos de evidencia.
 - Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub y repetir esa tarea.
 - Web: no aplica (el navegador ya marca el campo que falta) · API: no aplica · Android: hecho · iOS: hecho.
+## 24-12-2026 · 19:48 México (01:48 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Segunda vuelta de tareas en iPhone
+
+- iPhone: 43 de 46 tareas completas (otras 3 piden cámara y el simulador no tiene). Android: 49 de 49. «Aprobar una evidencia» se contaba sin llegar al último toque en las dos; el guion ya lo exige y falta repetirla.
+- API: un proyecto que termina hoy salía «Retrasado 1 día» desde las 6 de la tarde, porque el día se contaba en UTC. Ahora se cuenta en México, igual que los hitos vencidos. Con prueba.
+- iPhone: después de pedir una herramienta se abre «Mis préstamos», como en Android. El botón dice «Levantar ticket». En «Registrar incidencia», la lista de personas se actualiza aunque se abra antes de que llegue.
+- La compilación e83c478a falló solo en Android por una descarga caída (robolectric), no por el código; se repite con esta subida.
+- Verificado: tipos de la API y 766 pruebas de proyectos y costos.
+- Web: sin cambios (recibe el arreglo de la API) · API: hecho · Android: no aplica (ya lo hacía) · iOS: hecho.
 - **«¿Fue un error? Deshacer» de la salida no aparecía nunca** si el reloj del teléfono va atrasado respecto al servidor, aunque sea unos segundos: la salida quedaba «en el futuro» y la regla la descartaba. Corregido en Android e iOS (`TerminarJornadaRules.minutosParaDeshacer`), con prueba en Android. El servidor sigue decidiendo si se puede.
 - **Los campos de elegir (persona, tipo, día, hora, duración) no decían su nombre al lector de pantalla** en Android: solo se anunciaba un hueco. Ya dicen campo y valor. iOS no aplica.
 - Comprobado en la app real: tras «Empezar», el trabajo de escritorio pide una sola evidencia y sus pasos ya no mencionan fotos.
