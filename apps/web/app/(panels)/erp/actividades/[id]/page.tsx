@@ -16,6 +16,7 @@ import EvidenciaPorCampos from "@/components/ops/EvidenciaPorCampos";
 import { obtenerCamposEvidencia, puedeSubirFotoDePunto, type CampoEvidencia } from "@/lib/evidencia-campos";
 import HerramientasChecklist from "@/components/ops/HerramientasChecklist";
 import VehiculoDeActividad from "@/components/vehiculos/VehiculoDeActividad";
+import AsignarAActividad from "@/components/asignar/AsignarAActividad";
 import CotizacionDeActividad, { type CotizacionLigada } from "@/components/erp/CotizacionDeActividad";
 import ArchivosDeActividad from "@/components/erp/ArchivosDeActividad";
 import ResumenActividad from "@/components/erp/actividad/ResumenActividad";
@@ -164,6 +165,8 @@ export default function ActivityDetailPage() {
   const [missingEvidence, setMissingEvidence] = useState<string[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ConfirmState | null>(null);
   const [visor, setVisor] = useState<number | null>(null);
+  /** Cambia al asignar algo desde aquí: el bloque del vehículo se vuelve a leer. */
+  const [asignados, setAsignados] = useState(0);
   const [camposEvidenciaFicha, setCamposEvidenciaFicha] = useState<CampoEvidencia[] | null>(null);
 
   useEffect(() => {
@@ -726,7 +729,22 @@ export default function ActivityDetailPage() {
       <HerramientasChecklist activityId={activity.id} />
 
       {/* La unidad que se usó: salida, regreso, km, daños e incidencias (no se pinta si no hubo). */}
-      <VehiculoDeActividad activityId={activity.id} />
+      <VehiculoDeActividad key={`vehiculo-${asignados}`} activityId={activity.id} />
+
+      {/* Quien asigna recursos los aparta desde aquí, ya aprobados y con la persona y el trabajo puestos. */}
+      <AsignarAActividad
+        token={token}
+        miId={Number(user?.id)}
+        estatus={activity.estatus}
+        actividad={{
+          id: activity.id,
+          folio: activity.anNumber,
+          titulo: activity.titulo ?? "",
+          fecha: activity.fechaEntregaEsperada ?? activity.fechaInicio,
+          responsableId: activity.responsable?.id,
+        }}
+        onListo={() => setAsignados((n) => n + 1)}
+      />
 
       {sinEquipo ? null : (
         <RecordSection title="Evidencias del equipo" subtitle="Lo que subió cada persona y su revisión.">

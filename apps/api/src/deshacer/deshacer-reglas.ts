@@ -101,14 +101,20 @@ export function actividadSinAvance(a: {
   return { ok: true };
 }
 
-/** Un viático se puede retirar mientras nadie lo haya aprobado, pagado ni asentado. */
+/**
+ * Un viático se puede retirar mientras nadie lo haya aprobado, pagado ni asentado. El que dirección asigna nace aprobado
+ * (`naceAutorizado`) y sigue en el paso 0: también se puede, si todavía no trae comprobantes.
+ */
 export function viaticoSinAvance(v: {
+  origen?: string | null;
+  tickets?: number;
   estatus: string | null | undefined;
   approvalStep: number | null | undefined;
   journalEntryId: number | null | undefined;
 }): { ok: true } | { ok: false; mensaje: string } {
   const estatus = String(v.estatus ?? '').trim().toLowerCase();
-  if (estatus !== 'pendiente' || Number(v.approvalStep ?? 0) > 0 || v.journalEntryId) {
+  const intacto = estatus === 'pendiente' || (estatus === 'aprobado' && v.origen === 'ASIGNACION' && !v.tickets);
+  if (!intacto || Number(v.approvalStep ?? 0) > 0 || v.journalEntryId) {
     return { ok: false, mensaje: 'El viático ya avanzó (aprobado, pagado o asentado): ya no se puede deshacer.' };
   }
   return { ok: true };

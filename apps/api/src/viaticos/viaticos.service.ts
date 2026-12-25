@@ -1,7 +1,7 @@
 import { GestionViaticosService } from '../gestion-viaticos/gestion-viaticos.service.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, montosEnNumero, topeDeViatico } from './tope-viatico.js';
-import { firmaPosible, loCubreDireccion, montoQueVa, pasoSiguiente, pasoVigente, rolQueFirma } from './autorizan-viaticos.js';
+import { firmaPosible, loCubreDireccion, montoQueVa, naceAutorizado, pasoSiguiente, pasoVigente, rolQueFirma } from './autorizan-viaticos.js';
 import { firmaDe, firmasDeViatico, turnoDe, type MemoriaDeFirmas, type TurnoDeFirma } from './firma-viatico.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -505,7 +505,8 @@ export class ViaticosService implements OnModuleInit {
 
   /**
    * Asigna un viático a un usuario para una actividad/proyecto.
-   * No requiere evidencia (presupuesto anticipado); entra al mismo flujo de aprobación.
+   * No requiere evidencia (presupuesto anticipado). Entra al mismo flujo de aprobación, salvo lo que asigna dirección:
+   * eso ya nace autorizado y solo falta depositarlo (`naceAutorizado`).
    */
   async assign(dto: any, actor: any, companyId?: number | null) {
     if (!actor?.id) {
@@ -544,6 +545,15 @@ export class ViaticosService implements OnModuleInit {
       dto.concepto ??
       `Viático asignado${actividadId ? ` · OT #${actividadId}` : ''}`;
     if (dto.partes != null) this.revisarPartes(dto.partes, dto.montoSolicitado);
+    const autorizado = naceAutorizado(actor, usuarioId);
+    const firma: TrailEntry = {
+      role: 'ceo',
+      userId: Number(actor.id),
+      userName: actor.nombre,
+      action: 'approve',
+      at: new Date().toISOString(),
+      note: 'Autorizado al asignarlo',
+    };
 
     const viatico = await this.prisma['viatico'].create({
       data: {
@@ -560,8 +570,9 @@ export class ViaticosService implements OnModuleInit {
         motivo,
         ticketEvidenciaUrl: null,
         approvalStep: 0,
-        approvalTrail: [],
-        estatus: 'Pendiente',
+        approvalTrail: autorizado ? [firma] : [],
+        estatus: autorizado ? 'Aprobado' : 'Pendiente',
+        ...(autorizado ? { montoAprobado: dto.montoSolicitado } : {}),
       },
       include: {
         User: { select: { nombre: true, id: true, avatarUrl: true } },
@@ -577,6 +588,15 @@ export class ViaticosService implements OnModuleInit {
 
     const amount = this.amountOf(viatico);
     const assignerName = actor?.nombre || 'Administración';
+    if (autorizado) {
+      // La misma referencia que deja la última firma; lleva el id, así que solo se puede poner ya creado.
+      const contabilidadRef = `VIAT-${viatico.id}-${workDateKey(new Date())}`;
+      await this.prisma['viatico'].update({ where: { id: viatico.id }, data: { contabilidadRef } });
+      viatico.contabilidadRef = contabilidadRef;
+      await this.audit
+        .log({ entityType: 'Viatico', entityId: viatico.id, action: 'APPROVE', changes: { alAsignar: true, contabilidadRef } }, Number(actor.id))
+        .catch(() => undefined);
+    }
     // Igual que en la solicitud: los avisos esperan el plazo de «Deshacer».
     await avisarSiNoSeDeshizo(
       `viático ${viatico.id}`,
@@ -590,6 +610,11 @@ export class ViaticosService implements OnModuleInit {
           amount,
           motivo,
         );
+        // Ya está autorizado: no hay a quién pedirle firma, sigue el depósito.
+        if (autorizado) {
+          await this.notificationHierarchy.notifyViaticPorPagar?.({ viaticId: viatico.id, requesterName: beneficiary.nombre, amount });
+          return;
+        }
         // A quien le toca primero; nunca a quien lo asignó (18-12-2026).
         const avisar = await this.quienFirmaPrimero({ ...viatico, User: undefined, asignadoPor: { roleKey: rolQueFirma(actor) } });
         await this.notificationHierarchy.notifyViaticRequested(

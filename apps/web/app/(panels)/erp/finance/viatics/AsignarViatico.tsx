@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { avisoDeshacer } from "@/components/AvisoDeshacer";
+import type { ActividadFija } from "@/components/asignar/ParaQuien";
 import { Alert, Button, DateInput, Field, FieldGrid, Input, LinkButton, Select, Textarea } from "@/components/base";
 import { toast } from "@/components/Toast";
 import Modal from "@/components/ui/Modal";
@@ -32,12 +33,23 @@ function semanaEnCurso(hoy: Date = new Date()): { desde: string; hasta: string }
 
 /**
  * Asignar un viático a una persona o a toda la cuadrilla en una sola captura. El monto es por persona y el resumen lo
- * multiplica antes de confirmar: el error caro es capturar el total creyendo que es por cabeza.
+ * multiplica antes de confirmar: el error caro es capturar el total creyendo que es por cabeza. Con `actividad` se abre
+ * desde ese trabajo: ya trae a su responsable y no se pregunta a qué se carga.
  */
-export default function AsignarViatico({ token, onCerrar, onListo }: { token: string; onCerrar: () => void; onListo: () => void }) {
+export default function AsignarViatico({
+  token,
+  actividad,
+  onCerrar,
+  onListo,
+}: {
+  token: string;
+  actividad?: ActividadFija | null;
+  onCerrar: () => void;
+  onListo: () => void;
+}) {
   const catalogos = useCatalogosDeCargo();
-  const [usuarioIds, setUsuarioIds] = useState<number[]>([]);
-  const [actividadIds, setActividadIds] = useState<number[]>([]);
+  const [usuarioIds, setUsuarioIds] = useState<number[]>(() => (actividad?.responsableId ? [actividad.responsableId] : []));
+  const [actividadIds, setActividadIds] = useState<number[]>(() => (actividad ? [actividad.id] : []));
   const [cargo, setCargo] = useState<CargoForm>(cargoVacio);
   const [categoria, setCategoria] = useState("ALIMENTACION");
   const [monto, setMonto] = useState("");
@@ -58,7 +70,8 @@ export default function AsignarViatico({ token, onCerrar, onListo }: { token: st
     // Si falla un catálogo se puede seguir con lo que sí cargó.
     void Promise.allSettled([
       pedirLista<Persona>("users/assignable", token),
-      pedirLista<Actividad>("activities", token),
+      // Desde una actividad ya se sabe cuál es: no hace falta la lista.
+      actividad ? Promise.resolve<Actividad[]>([]) : pedirLista<Actividad>("activities", token),
       pedirLista<Vehiculo>("vehicles/inventory", token),
     ]).then(([gente, actos, autos]) => {
       if (!vivo) return;
@@ -74,7 +87,7 @@ export default function AsignarViatico({ token, onCerrar, onListo }: { token: st
     return () => {
       vivo = false;
     };
-  }, [token]);
+  }, [token, actividad]);
 
   const cuenta = useMemo(() => {
     const porPersona = centavos(monto);
@@ -115,9 +128,12 @@ export default function AsignarViatico({ token, onCerrar, onListo }: { token: st
       // Las cifras del aviso son las que guardó el servidor.
       const creados = res?.creados ?? usuarioIds.length;
       const resumen = `${plural(creados, "viático asignado", "viáticos asignados")} · ${dinero(res ? centavos(res.montoTotal) : cuenta.total)} en total`;
-      const ids = (res?.viaticos ?? []).map((v) => Number((v as { id?: unknown })?.id)).filter((id) => Number.isInteger(id) && id > 0);
+      const viaticos = (res?.viaticos ?? []) as Array<{ id?: unknown; estatus?: string } | null>;
+      const ids = viaticos.map((v) => Number(v?.id)).filter((id) => Number.isInteger(id) && id > 0);
+      // Lo que asigna dirección ya sale autorizado; lo de la gestora espera sus firmas.
+      const autorizado = viaticos.length > 0 && viaticos.every((v) => v?.estatus === "Aprobado");
       if (ids.length > 0) {
-        avisoDeshacer({ mensaje: resumen, detalle: "Les avisamos en unos segundos", deshacer: () => deshacerAlta(token, "viatico", ids), alDeshacer: onListo });
+        avisoDeshacer({ mensaje: resumen, detalle: autorizado ? "Ya va autorizado, falta depositarlo" : "Les avisamos en unos segundos", deshacer: () => deshacerAlta(token, "viatico", ids), alDeshacer: onListo });
       } else {
         toast.success(resumen);
       }
@@ -136,7 +152,7 @@ export default function AsignarViatico({ token, onCerrar, onListo }: { token: st
       onClose={onCerrar}
       title="Asignar viático"
       maxWidth={640}
-      dirty={usuarioIds.length > 0 || Boolean(monto || motivo)}
+      dirty={(!actividad && usuarioIds.length > 0) || Boolean(monto || motivo)}
       footer={
         <>
           <Button variant="ghost" onClick={onCerrar} disabled={guardando}>
@@ -181,26 +197,36 @@ export default function AsignarViatico({ token, onCerrar, onListo }: { token: st
         <Field label="Monto por persona" hint="Lo que recibe cada quien, no el total.">
           <Input type="number" inputMode="decimal" min="0.01" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0.00" disabled={guardando} className={s.monto} />
         </Field>
-        <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} disabled={guardando} />
+        {actividad ? (
+          <Field label="Actividad" fullWidth>
+            <Select value={String(actividad.id)} disabled onChange={() => undefined}>
+              <option value={actividad.id}>{[actividad.titulo, actividad.folio].filter(Boolean).join(" · ")}</option>
+            </Select>
+          </Field>
+        ) : (
+          <CargoViatico valor={cargo} onChange={setCargo} catalogos={catalogos} categoria={categoria} disabled={guardando} />
+        )}
         <Field label="Para qué" fullWidth optional>
           <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} disabled={guardando} placeholder="Ej. Gasolina y casetas de la ruta Puebla–Tehuacán" />
         </Field>
         <details className={s.mas}>
-          <summary>Más datos: actividades, periodo y vehículo</summary>
+          <summary>{actividad ? "Más datos: periodo y vehículo" : "Más datos: actividades, periodo y vehículo"}</summary>
           <FieldGrid>
-            <Field label="Actividades que cubre" fullWidth optional hint="Con varias, el costo de cada persona se reparte en partes iguales.">
-              <SelectorMultiple
-                opciones={actividades}
-                elegidos={actividadIds}
-                onChange={setActividadIds}
-                textoDe={(a) => a.anNumber || `Act-${a.id}`}
-                detalleDe={(a) => a.titulo || null}
-                placeholder="Buscar por folio o título…"
-                etiqueta="actividades"
-                vacio="No hay actividades a la vista para ligar el viático."
-                disabled={guardando}
-              />
-            </Field>
+            {actividad ? null : (
+              <Field label="Actividades que cubre" fullWidth optional hint="Con varias, el costo de cada persona se reparte en partes iguales.">
+                <SelectorMultiple
+                  opciones={actividades}
+                  elegidos={actividadIds}
+                  onChange={setActividadIds}
+                  textoDe={(a) => a.anNumber || `Act-${a.id}`}
+                  detalleDe={(a) => a.titulo || null}
+                  placeholder="Buscar por folio o título…"
+                  etiqueta="actividades"
+                  vacio="No hay actividades a la vista para ligar el viático."
+                  disabled={guardando}
+                />
+              </Field>
+            )}
             <Field label="Periodo que cubre" fullWidth optional>
               <div className={s.periodoFechas}>
                 <DateInput aria-label="Desde" value={desde} onChange={(e) => setDesde(e.target.value)} disabled={guardando} className={s.fechaCampo} />

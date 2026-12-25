@@ -77,6 +77,10 @@ describe('deshacer-reglas', () => {
     expect(viaticoSinAvance(base).ok).toBe(true);
     expect(viaticoSinAvance({ ...base, estatus: 'Aprobado' }).ok).toBe(false);
     expect(viaticoSinAvance({ ...base, approvalStep: 1 }).ok).toBe(false);
+    // El que asigna dirección nace aprobado: se puede deshacer mientras no traiga comprobantes.
+    const directo = { ...base, estatus: 'Aprobado', origen: 'ASIGNACION' };
+    expect(viaticoSinAvance(directo).ok).toBe(true);
+    expect(viaticoSinAvance({ ...directo, tickets: 1 }).ok).toBe(false);
     expect(viaticoSinAvance({ ...base, journalEntryId: 5 }).ok).toBe(false);
   });
 });

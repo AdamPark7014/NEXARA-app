@@ -1,0 +1,39 @@
+/* Cuatro celdas iguales, ícono arriba y palabra abajo, como en las apps. Solo tokens --ui-*. */
+
+.recursos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.recurso {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 12px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recurso:hover {
+  background: var(--ui-surface-2);
+}
+
+.recurso:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .recursos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -52,6 +52,15 @@ export function rolQueFirma(actor: Actor | null | undefined): string | null {
 }
 
 /**
+ * Lo que dirección le asigna a otra persona nace autorizado (Adam, 25-12-2026: «tú se los apruebas antes de que ellos te
+ * lo pidan»): su firma es la última y ya la puso al asignarlo. Lo suyo no, porque nadie autoriza su propio viático.
+ */
+export function naceAutorizado(actor: Actor | null | undefined, beneficiarioId: number): boolean {
+  const yo = Number(actor?.id) || null;
+  return yo != null && yo !== Number(beneficiarioId) && rolQueFirma(actor) === DIRECCION;
+}
+
+/**
  * Lo que asigna la administración no pasa por su propia revisión: project manager y luego dirección, sea del monto que
  * sea (18-12-2026).
  */

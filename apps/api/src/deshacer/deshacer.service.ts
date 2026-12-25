@@ -182,6 +182,7 @@ export class DeshacerService {
         journalEntryId: true,
         fechaSolicitud: true,
         deletedAt: true,
+        _count: { select: { tickets: true } },
       },
     });
     const porId = new Map(filas.map((f) => [f.id, f]));
@@ -202,7 +203,7 @@ export class DeshacerService {
         throw new ForbiddenException(MENSAJE_SIN_PERMISO);
       }
       if (decision.como === 'superior') como = 'superior';
-      const avance = viaticoSinAvance(v);
+      const avance = viaticoSinAvance({ ...v, tickets: v._count?.tickets ?? 0 });
       if (!avance.ok) throw new ConflictException(avance.mensaje);
     }
 
@@ -210,7 +211,12 @@ export class DeshacerService {
     if (porRetirar.length > 0) {
       await this.prisma.$transaction(async (tx) => {
         const hecho = await tx.viatico.updateMany({
-          where: { id: { in: porRetirar }, deletedAt: null, estatus: 'Pendiente', approvalStep: 0 },
+          where: {
+            id: { in: porRetirar },
+            deletedAt: null,
+            approvalStep: 0,
+            OR: [{ estatus: 'Pendiente' }, { estatus: 'Aprobado', origen: 'ASIGNACION', tickets: { none: {} } }],
+          },
           data: { deletedAt: ahora },
         });
         // Alguien lo aprobó (o lo deshizo) en este mismo instante: no se deja a medias.

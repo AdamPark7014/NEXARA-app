@@ -30,6 +30,8 @@ function base() {
       { id: 20, usuarioId: 3, asignadoPorId: null, origen: 'SOLICITUD', estatus: 'Pendiente', approvalStep: 0, journalEntryId: null, fechaSolicitud: T0, deletedAt: null as Date | null, actividadId: null as number | null },
       { id: 21, usuarioId: 4, asignadoPorId: 2, origen: 'ASIGNACION', estatus: 'Pendiente', approvalStep: 0, journalEntryId: null, fechaSolicitud: T0, deletedAt: null as Date | null, actividadId: null as number | null },
       { id: 22, usuarioId: 3, asignadoPorId: null, origen: 'SOLICITUD', estatus: 'Aprobado', approvalStep: 2, journalEntryId: null, fechaSolicitud: T0, deletedAt: null as Date | null, actividadId: null as number | null },
+      // Lo que asigna dirección nace aprobado.
+      { id: 23, usuarioId: 4, asignadoPorId: 1, origen: 'ASIGNACION', estatus: 'Aprobado', approvalStep: 0, journalEntryId: null, fechaSolicitud: T0, deletedAt: null as Date | null, actividadId: null as number | null },
     ],
     repartosBorrados: [] as number[],
   };
@@ -51,7 +53,7 @@ function base() {
           (v) =>
             (where.id ? where.id.in.includes(v.id) : where.actividadId.in.includes(v.actividadId)) &&
             v.deletedAt === null &&
-            v.estatus === where.estatus &&
+            (where.OR ? where.OR.some((o: any) => o.estatus === v.estatus && (!o.origen || o.origen === v.origen)) : v.estatus === where.estatus) &&
             v.approvalStep === where.approvalStep,
         );
         filas.forEach((v) => Object.assign(v, data));
@@ -135,6 +137,12 @@ describe('DeshacerService', () => {
   it('viático ya aprobado no se deshace (409), ni por un superior', async () => {
     const { service } = base();
     await expect(service.deshacer('viatico', [22], { id: 1 }, 7, en(1_000))).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('un viático que asignó dirección ya nació aprobado, y aun así se deshace', async () => {
+    const { db, service } = base();
+    await service.deshacer('viatico', [23], { id: 1 }, 7, en(3_000));
+    expect(db.viaticos.find((v) => v.id === 23)?.deletedAt).toEqual(en(3_000));
   });
 });
 
