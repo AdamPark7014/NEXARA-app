@@ -1,8 +1,9 @@
 LISTA     gerencia · Registrar un prospecto
 LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
-ATORADA   gerencia · Asignar un viático · paso 9 de 9: ('ve', '1 viático asignado')
-ATORADA   gerencia · Asignar material desde la actividad · paso 11 de 11: ('ve', 'Material apartado para')
+LISTA     gerencia · Asignar un viático
+LISTA     gerencia · Asignar material desde la actividad
+LISTA     gerencia · Ver en Almacén el material asignado
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
