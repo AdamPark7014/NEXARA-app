@@ -4,9 +4,9 @@ Hoy, 1
 Hoy
 1
 Ruta del día
-1, En curso, Conciliar gastos de la semana, llevas 2 minutos, Plan 1 h · entrega antes de las 11:32, Evidencia 0 de 4, Sigue: Empezar, En tiempo
-Ahora · 2 min · en tiempo, Conciliar gastos de la semana, AN-0009
-Ahora · 2 min · en tiempo
+1, En curso, Conciliar gastos de la semana, llevas 3 minutos, Plan 1 h · entrega antes de las 17:55, Evidencia 0 de 4, Sigue: Empezar, En tiempo
+Ahora · 3 min · en tiempo, Conciliar gastos de la semana, AN-0009
+Ahora · 3 min · en tiempo
 Conciliar gastos de la semana
 AN-0009
 Evidencia: 0 de 4 pasos
@@ -15,12 +15,12 @@ Empezar
 Empezar
 Pausar
 Pausar
-Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
-Pedirle algo a un compañero
-Si acepta, la actividad queda a su nombre
 Asignarme una actividad, Eliges qué y cuándo
 Asignarme una actividad
 Eliges qué y cuándo
+Pedirle algo a un compañero, Si acepta, la actividad queda a su nombre
+Pedirle algo a un compañero
+Si acepta, la actividad queda a su nombre
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
