@@ -732,7 +732,6 @@ struct ChatConversationView: View {
             channelMenu
         } label: {
             Image(systemName: "ellipsis")
-                .rotationEffect(.degrees(90))
                 .foregroundStyle(NxColors.fg)
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())

@@ -1,7 +1,7 @@
 no encontré «^Asignar con IA» ni bajando
 no encontré «^Luis Fernando»
-    513 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-    114 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    565 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    110 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
      13 direccion	VACIO	GET	/api/attendance/estado-jornada
       4 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
       2 tecnico	VACIO	GET	/api/attendance/motivos-aviso/mios

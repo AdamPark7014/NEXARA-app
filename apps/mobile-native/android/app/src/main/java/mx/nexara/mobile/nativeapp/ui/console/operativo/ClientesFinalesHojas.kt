@@ -125,7 +125,7 @@ private fun DatosDelCliente(c: ClienteFinalDto) {
     if (datos.isEmpty()) {
         Nota("Sin contacto, teléfono ni correo. Agrégalos en «Editar datos».")
     } else {
-        NxGrupo(color = NxColors.Surface) {
+        NxGrupo {
             datos.forEachIndexed { i, (k, v) ->
                 NxFila(principal = k, secundario = v, separador = i < datos.lastIndex, negrita = false, maxLineasSecundario = 12)
             }
@@ -137,7 +137,7 @@ private fun DatosDelCliente(c: ClienteFinalDto) {
 private fun Seccion(titulo: String, cuantas: Int, vacio: String, renglones: List<Renglon>) {
     var todas by remember { mutableStateOf(false) }
     val visibles = if (todas) renglones else renglones.take(DE_UN_VISTAZO)
-    NxGrupo(titulo = "$titulo · $cuantas", color = NxColors.Surface) {
+    NxGrupo(titulo = "$titulo · $cuantas") {
         if (renglones.isEmpty()) NxFila(principal = vacio, separador = false, negrita = false)
         visibles.forEachIndexed { i, r ->
             NxFila(
@@ -180,7 +180,7 @@ internal fun HojaDatosDeCliente(vm: OperativoViewModel, state: OperativoUiState,
     ) {
         TextoError(state.errorHoja)
         if (parecidos.isNotEmpty()) {
-            NxGrupo(titulo = if (parecidos.size == 1) "¿Es este cliente?" else "¿Es alguno de estos?", color = NxColors.Surface) {
+            NxGrupo(titulo = if (parecidos.size == 1) "¿Es este cliente?" else "¿Es alguno de estos?") {
                 parecidos.forEachIndexed { i, p ->
                     NxFila(
                         principal = p.nombre.orEmpty(),
@@ -237,7 +237,7 @@ internal fun HojaNuevaOperativa(vm: OperativoViewModel, state: OperativoUiState,
             label = if (n.comercial) "¿Qué se vende?" else "¿Qué hay que hacer?",
         )
         if (n.comercial) {
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 NxFila(
                     principal = n.clienteNombre ?: "Elige el cliente final",
                     secundario = "Cliente final".takeIf { n.clienteId != null },
@@ -279,7 +279,7 @@ private fun ElegirCliente(vm: OperativoViewModel, state: OperativoUiState, onVol
         if (hallados.isEmpty()) {
             Nota(if (vigentes.isEmpty()) "Todavía no hay clientes finales." else "Nadie con esa búsqueda.")
         } else {
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 hallados.forEachIndexed { i, c ->
                     NxFila(principal = c.nombre.orEmpty(), secundario = c.contacto?.trim()?.ifEmpty { null } ?: c.telefono, onClick = { onElegir(c) }, separador = i < hallados.lastIndex)
                 }

@@ -474,7 +474,7 @@ private fun HojaIncidencia(
         onDestructiva = if (decideCobro) ({ onDecidirCobro(false) }) else null,
         etiquetaCancelar = "Cerrar",
     ) {
-        NxGrupo(color = NxColors.Surface) {
+        NxGrupo {
             NxFila(principal = "Estado", secundario = RevisionVehiculosRules.etiquetaEstatus(inc.estatus), flecha = false)
             if (costo != null) NxFila(principal = "Costo", secundario = costo, flecha = false)
             NxFila(

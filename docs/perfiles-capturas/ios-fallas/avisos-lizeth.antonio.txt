@@ -1,8 +1,6 @@
 LISTA     administracion.ventas · Iniciar una cotización asignada
-administracion.ventas/02-aprobar-una-herramienta: ["Error del servidor, intenta más tarde."]
-ATORADA   administracion.ventas · Aprobar una herramienta · paso 8 de 14: ["toca", "^Aprobar Escalera"]
+LISTA     administracion.ventas · Aprobar una herramienta
 LISTA     administracion.ventas · Dar de alta un cliente final
-          · solo se ve al volver a entrar
 LISTA     administracion.ventas · Pedir una compra
 LISTA     administracion.ventas · Empezar una cotización
 LISTA     administracion.ventas · Guardar una factura en borrador
@@ -14,29 +12,23 @@ LISTA     administracion.ventas · Sin servidor: Cotizaciones
 LISTA     administracion.ventas · Sin servidor: Aprobaciones
 LISTA     administracion.ventas · Sin servidor: Facturación
 LISTA     administracion.ventas · Sin servidor: Gastos
-ATORADA   lizeth.antonio · Asignar un vehículo · paso 20 de 20: ["ve", "queda apartado para Marco"]
-lizeth.antonio/02-aprobar-un-vehiculo: ["Error del servidor, intenta más tarde."]
-ATORADA   lizeth.antonio · Aprobar un vehículo · paso 8 de 14: ["toca", "^Aprobar Chevrolet"]
-lizeth.antonio/03-rechazar-una-compra-con-motivo: ["Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."]
+LISTA     lizeth.antonio · Asignar un vehículo
+LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     lizeth.antonio · Sin servidor: Chat
 LISTA     lizeth.antonio · Sin servidor: Aprobaciones
-lizeth.antonio/07-sin-servidor--vehiculos: ["Reintentar", "Error del servidor, intenta más tarde.", "No se pudo cargar"]
 LISTA     lizeth.antonio · Sin servidor: Vehículos
-          · NO SE REPONE al volver el servidor: No se pudo cargar
-lizeth.antonio/08-sin-servidor--viaticos: ["Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos.", "Error del servidor, intenta más tarde.", "Reintentar"]
+lizeth.antonio/08-sin-servidor--viaticos: ["Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos.", "Reintentar", "Error del servidor, intenta más tarde."]
 LISTA     lizeth.antonio · Sin servidor: Viáticos
           · NO SE REPONE al volver el servidor: Reintentar
 LISTA     lizeth.antonio · Sin servidor: Almacén
-tere.garcia/01-aprobar-un-permiso: ["Error del servidor, intenta más tarde."]
-ATORADA   tere.garcia · Aprobar un permiso · paso 8 de 12: ["doble", "toca", "^Aprobar Permiso"]
-tere.garcia/02-rechazar-vacaciones-con-motivo: ["Sin conexión con el servidor, revisa tu internet e inténtalo de nuevo."]
+LISTA     tere.garcia · Aprobar un permiso
 LISTA     tere.garcia · Rechazar vacaciones con motivo
 LISTA     tere.garcia · Convocar una reunión
 LISTA     tere.garcia · Registrar una incidencia
 LISTA     tere.garcia · Pedir un perfil a la IA
-ATORADA   tere.garcia · Dar de alta a una persona · paso 12 de 13: ["no", "^Correo$"]
+LISTA     tere.garcia · Dar de alta a una persona
 LISTA     tere.garcia · Sin servidor: Chat
 LISTA     tere.garcia · Sin servidor: Aprobaciones
 LISTA     tere.garcia · Sin servidor: Supervisión
@@ -115,7 +107,6 @@ Todo salió.
 
 Respuestas con error que recibió la app:
   38 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
-  14 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-  11 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+  15 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
-   1 409 POST /api/vehicles/prestamos/asignar · usuario 20 · Ana Solís ya lo tiene apartado desde el 25 dic, 2:18 a.m..

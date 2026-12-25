@@ -2,11 +2,11 @@ Módulos
 Viáticos
 Viáticos
 Asignar viático
-Paso 1, Por autorizar: 3. $950.00. Te tocan 2
-1, Por autorizar, Te tocan 2, 3, $950.00
+Paso 1, Por autorizar: 3. $950.00. Te toca 1
+1, Por autorizar, Te toca 1, 3, $950.00
 1
 Por autorizar
-Te tocan 2
+Te toca 1
 3
 $950.00
 Paso 2, Por depositar: 0. Administración
@@ -41,18 +41,18 @@ Agua para la cuadrilla
 Pablo Nieto · Operativo · Comidas · 25 dic
 $120.00
 Aprobar Agua para la cuadrilla
-Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Te toca a ti
-PN
-Gasolina al Plantel Norte
-Pablo Nieto · Cámaras Plantel Norte · Gasolina · 25 dic
-$350.00
-Aprobar Gasolina al Plantel Norte
 Marco Ruiz. Comida del equipo. $480.00. Cámaras Plantel Norte. Con dirección
 MR
 Comida del equipo
 Marco Ruiz · Cámaras Plantel Norte · Comidas · 25 dic
 Con dirección
 $480.00
+Pablo Nieto. Gasolina al Plantel Norte. $350.00. Cámaras Plantel Norte. Con dirección
+PN
+Gasolina al Plantel Norte
+Pablo Nieto · Cámaras Plantel Norte · Gasolina · 25 dic
+Con dirección
+$350.00
 Míos
 Solicitudes
 Inicio

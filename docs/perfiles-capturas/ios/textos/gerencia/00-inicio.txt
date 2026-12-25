@@ -25,14 +25,14 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-AS
-FL
 JL
-EC
-MR
-HP
-DS
 SV
+FL
+EC
+AS
+MR
+DS
+HP
 PN
 9 en campo · todos
 8
@@ -51,14 +51,11 @@ Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos por autorizar
 Autorizar Comida del equipo
-Toyota Hilux gris · TPD-52-31. Pablo Nieto · Llevar cámaras y escalera
-Toyota Hilux gris · TPD-52-31, Pablo Nieto · Préstamos de vehículo
-Toyota Hilux gris · TPD-52-31
+Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
+Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
+Chevrolet Tornado · TSK-77-20
 Pablo Nieto · Préstamos de vehículo
-Aprobar Toyota Hilux gris · TPD-52-31
-Asignar con IA, Dilo o escríbelo y se arma la actividad
-Asignar con IA
-Dilo o escríbelo y se arma la actividad
+Aprobar Chevrolet Tornado · TSK-77-20
 Cómo va cada puesto
 Ranking completo
 Campo y soporte
@@ -81,11 +78,11 @@ Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Ana Solís, Sin actividad · 8 min
-Ana Solís, Sin actividad · 8 min
+Ana Solís, Sin actividad · 2 min
+Ana Solís, Sin actividad · 2 min
 AS
 Ana Solís
-Sin actividad · 8 min
+Sin actividad · 2 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

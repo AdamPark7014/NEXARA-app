@@ -1,13 +1,11 @@
-Hoy te toca tu jornada completa
-Se paga como festivo trabajado (doble).
 Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 00:53, GPS activo, llevas 21 min
-En jornada desde 00:53
+En jornada desde 05:57, GPS activo, llevas 23 min
+En jornada desde 05:57
 GPS activo
-21 min
+23 min
 hoy
 Comida
 Terminar jornada
@@ -36,6 +34,15 @@ Comercial · 15 minutos
 Empezar
 Mis pendientes
 Anotar
+Proyectos, 1 en obra
+Proyectos
+1
+Servicios, Pólizas y tickets
+Servicios
+Pólizas y tickets
+Operativo, 1 tarea
+Operativo
+1
 Inicio
 Inicio
 Actividades, 1 pendientes

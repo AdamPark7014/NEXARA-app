@@ -73,6 +73,6 @@ Todo salió.
 Respuestas con error que recibió la app:
      20 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
       2 403 GET /api/users/assignable · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
+      2 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
       1 403 GET /api/users · usuario 23 · No tienes permisos para esta acción
-      1 403 GET /api/stock/por-recibir · usuario 23 · No tienes permisos para esta acción

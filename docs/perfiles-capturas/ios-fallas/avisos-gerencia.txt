@@ -1,6 +1,5 @@
 LISTA     finanzas · Iniciar una actividad
 LISTA     finanzas · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     finanzas · Sin servidor: Actividades
 LISTA     finanzas · Sin servidor: Asistencia
 LISTA     finanzas · Sin servidor: Chat
@@ -8,10 +7,11 @@ LISTA     finanzas · Sin servidor: Facturación
 LISTA     finanzas · Sin servidor: Gastos
 LISTA     finanzas · Sin servidor: Viáticos
 LISTA     gerencia · Registrar un prospecto
-          · NO AVISA con caido: []
-ATORADA   gerencia · Asignar un vehículo · paso 6 de 22: ["toca", "^Elige a la persona"]
-gerencia/03-autorizar-un-gasto: ["Error del servidor, intenta más tarde."]
-ATORADA   gerencia · Autorizar un gasto · paso 8 de 14: ["toca", "^Autorizar Papelería"]
+ATORADA   gerencia · Asignar un vehículo · paso 6 de 24: ["toca", "^Elige a la persona"]
+LISTA     gerencia · Asignar una herramienta
+LISTA     gerencia · Asignar un viático
+LISTA     gerencia · Asignar material desde la actividad
+LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
 LISTA     gerencia · Llegar a corregir la asistencia de alguien
@@ -27,10 +27,8 @@ LISTA     gerencia · Sin servidor: Usuarios
 LISTA     gerencia · Sin servidor: Control
 LISTA     qa.arquitecto · Iniciar una actividad
 LISTA     qa.arquitecto · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     qa.arquitecto · Sin servidor: Actividades
 LISTA     qa.arquitecto · Sin servidor: Asistencia
-          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
 LISTA     qa.arquitecto · Sin servidor: Chat
 LISTA     qa.arquitecto · Sin servidor: Proyectos
 LISTA     qa.arquitecto · Sin servidor: Operativo
@@ -38,7 +36,6 @@ LISTA     qa.arquitecto · Sin servidor: Documentos
 LISTA     qa.arquitecto · Sin servidor: Cotizaciones
 LISTA     qa.diseno · Iniciar una actividad
 LISTA     qa.diseno · Pedir un viático
-          · solo se ve al volver a entrar
 LISTA     qa.diseno · Sin servidor: Actividades
 LISTA     qa.diseno · Sin servidor: Asistencia
 LISTA     qa.diseno · Sin servidor: Chat
@@ -49,9 +46,7 @@ LISTA     qa.soporte · Pedir un viático
 LISTA     qa.soporte · Llegar a comprobar un viático
 LISTA     qa.soporte · Asignarse una actividad
 LISTA     qa.soporte · Sin servidor: Actividades
-qa.soporte/05-sin-servidor--asistencia: ["No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.", "No se pudo leer tu jornada"]
 LISTA     qa.soporte · Sin servidor: Asistencia
-          · NO SE REPONE al volver el servidor: No se pudo leer tu jornada, Si ya registraste tu entrada, no la repitas.
 LISTA     qa.soporte · Sin servidor: Chat
 LISTA     qa.soporte · Sin servidor: Servicios
 LISTA     qa.soporte · Sin servidor: Herramientas
@@ -127,10 +122,10 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  17 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-  11 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-  10 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-  10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-  10 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-   1 503 GET /api/health · usuario - · Internal server error
+  19 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+  10 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+   9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
+   9 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
+   8 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+   2 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti
    1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones

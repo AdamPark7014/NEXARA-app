@@ -31,7 +31,6 @@ Rechazar
 Autorizar Comida del equipo
 Autorizar
 Requisiciones por aprobar
-Uno espera tu respuesta.
 Volver
 Aprobaciones
 Inicio

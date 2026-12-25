@@ -72,6 +72,6 @@ Todo salió.
 
 Respuestas con error que recibió la app:
      17 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-      1 403 GET /api/tool-requests/kits/users · usuario 24 · Tu rol (arquitecto) no puede acceder a GET /api/tool-requests/kits/users
+      2 403 GET /api/tool-requests/kits/users · usuario 24 · Tu rol (arquitecto) no puede acceder a GET /api/tool-requests/kits/users
+      2 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
-      1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción

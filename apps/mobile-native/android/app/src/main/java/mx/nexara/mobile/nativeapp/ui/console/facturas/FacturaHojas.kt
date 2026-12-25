@@ -294,7 +294,7 @@ internal fun HojaDePago(
         etiquetaCancelar = "Cerrar",
     ) {
         val datos = listOf("Referencia" to p.reference, "Notas" to p.notes, "Folio fiscal del complemento" to p.cfdiPaymentUuid).filter { !it.second.isNullOrBlank() }
-        if (datos.isNotEmpty()) NxGrupo(color = NxColors.Surface) {
+        if (datos.isNotEmpty()) NxGrupo {
             datos.forEachIndexed { i, (que, valor) -> NxFila(principal = que, secundario = valor, negrita = false, separador = i < datos.lastIndex) }
         }
         if (falta) NotaDeHoja("Esta factura es a parcialidades: cada pago lleva su complemento ante el SAT.")
@@ -307,7 +307,7 @@ internal fun HojaDePago(
                     add("Cancelar complemento" to { onHoja(HojaDeFactura.Cancelar(p)) })
                 }
             }
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 acciones.forEachIndexed { i, (texto, hacer) ->
                     NxFila(principal = texto, onClick = { if (!state.ocupado && !state.bajando) hacer() }, negrita = false, separador = i < acciones.lastIndex)
                 }

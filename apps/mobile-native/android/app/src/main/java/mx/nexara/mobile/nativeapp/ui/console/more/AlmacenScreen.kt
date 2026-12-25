@@ -72,6 +72,8 @@ fun AlmacenScreen(
     conteoVm: ConteoAlmacenViewModel = viewModel(),
     porRecibirVm: PorRecibirViewModel = viewModel(),
     ordenesVm: OrdenCompraViewModel = viewModel(),
+    /** Lo que se pide o se asigna del almacén, junto a Herramientas; `null` si no ve ese módulo. */
+    onMaterial: (() -> Unit)? = null,
 ) {
     val compras by comprasVm.estado.collectAsState()
     val conteo by conteoVm.estado.collectAsState()
@@ -267,6 +269,14 @@ fun AlmacenScreen(
                         vm.refrescar()
                         conteoVm.cargar()
                     })
+                }
+            }
+
+            if (onMaterial != null) {
+                item(key = "material") {
+                    NxGrupo {
+                        NxFila(principal = "Material para el personal", secundario = "Pedir, asignar, entregar y comprobar", onClick = onMaterial, separador = false)
+                    }
                 }
             }
 

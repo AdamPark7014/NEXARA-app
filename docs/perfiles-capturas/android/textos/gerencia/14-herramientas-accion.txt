@@ -1,0 +1,20 @@
+Cerrar hoja
+Asignar herramienta
+Cancelar
+A quién
+Elige a la persona
+Herramienta
+Elige la herramienta
+Actividad (opcional)
+Primero elige a la persona
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto
+Elegir
+La recoge: 25 dic
+La devuelve: 25 dic
+Nota (opcional)
+Elige a quién.
+Asignar

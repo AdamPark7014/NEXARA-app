@@ -94,19 +94,11 @@ fun StarsText(valor: Double?, fontSize: TextUnit = 14.sp) {
 @Composable
 fun ProgressWithPct(pct: Double?, modifier: Modifier = Modifier) {
     val v = (pct ?: 0.0).coerceIn(0.0, 100.0)
-    Row(
+    mx.nexara.mobile.nativeapp.ui.console.more.BarraConPorcentaje(
+        avance = (v / 100.0).toFloat(),
+        color = if (v >= 100.0) nxTinta(CoreActivityRules.VERDE) else NxColors.Brand,
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LinearProgressIndicator(
-            progress = { (v / 100.0).toFloat() },
-            modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(999.dp)),
-            color = if (v >= 100.0) nxTinta(CoreActivityRules.VERDE) else NxColors.Brand,
-            trackColor = NxColors.Border,
-        )
-        Text("${v.roundToInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-    }
+    )
 }
 
 /** Nota con fondo suave (indicaciones, avisos). */

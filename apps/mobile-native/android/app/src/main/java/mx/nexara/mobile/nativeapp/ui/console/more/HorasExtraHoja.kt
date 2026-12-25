@@ -53,7 +53,7 @@ internal fun HojaHorasExtra(
             NxEmptyState(title = "Todo decidido", subtitle = "Si te equivocaste en alguno, «Corregir horas extra» lo regresa a pendiente en la tarjeta de la persona.")
         }
         personas.forEach { p ->
-            NxGrupo(titulo = p.nombre, color = NxColors.Surface) {
+            NxGrupo(titulo = p.nombre) {
                 p.dias.forEachIndexed { i, d ->
                     if (i > 0) HorizontalDivider(color = NxColors.Border)
                     DiaPorDecidir(

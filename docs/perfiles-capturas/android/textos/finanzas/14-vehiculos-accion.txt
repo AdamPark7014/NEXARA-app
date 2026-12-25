@@ -10,13 +10,7 @@ Servicio
 Operativo
 Proyecto
 Elegir
-25 dic, 01:30
-Sale
-Limpiar
-Sale: 25 dic, 01:30
-25 dic, 18:00
-Regresa
-Limpiar
+Sale: 25 dic, 07:00
 Regresa: 25 dic, 18:00
 Nota (opcional)
 Elige el vehículo.

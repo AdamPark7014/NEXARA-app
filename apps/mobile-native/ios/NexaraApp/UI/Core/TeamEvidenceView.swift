@@ -502,9 +502,10 @@ private struct TeSoftNote: View {
 /// Botón de radio 12 (`Button` / `OutlinedButton`): 44 de alto, relleno 16 × 8, letra 15
 /// SemiBold. Sin `fill` y con `border` es el de contorno. Deshabilitado, legible (gris `fg-3`).
 private struct TePillStyle: ButtonStyle {
-    var fill: Color = .clear
+    /// Suave y con filo fino, como `NxSecondaryButton` en las dos apps.
+    var fill: Color = NxColors.sunken
     var foreground: Color = NxColors.brandText
-    var border: Color? = NxColors.borderStrong
+    var border: Color? = NxColors.border
     var minHeight: CGFloat = NxMetrics.minTap
     var fullWidth: Bool = false
     var horizontalPadding: CGFloat = 16
@@ -831,7 +832,7 @@ struct TeamEvidenceCompactView: View {
                 }
             }
             if cadena.count > 1 {
-                TeIconText(text: cadena.joined(separator: " → "), icon: TeGlyph.link, size: 13, color: NxColors.muted)
+                TeIconText(text: cadena.joined(separator: " › "), icon: TeGlyph.link, size: 13, color: NxColors.muted)
             }
             if data.members.isEmpty {
                 Text("Nadie en el equipo todavía.")
@@ -841,10 +842,9 @@ struct TeamEvidenceCompactView: View {
             ForEach(data.members) { member in
                 TeamCompactMemberRow(member: member)
             }
-            Button(action: onOpen) {
-                Text(resumen.porRevisarMias > 0 ? "Revisar evidencias" : "Ver fotos, PDF y formularios")
-            }
-            .buttonStyle(TePillStyle())
+            NxSecondaryButton(
+                resumen.porRevisarMias > 0 ? "Revisar evidencias" : "Ver fotos, PDF y formularios", fullWidth: true, action: onOpen
+            )
         }
     }
 
@@ -891,7 +891,7 @@ private struct TeamCompactMemberRow: View {
         let sub = subtitle
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 10) {
-                CoreAvatar(name: member.nombre, url: member.avatarUrl, size: 34)
+                CoreAvatar(name: member.nombre, url: member.avatarUrl, size: 40)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: 6) {
                         Text(CoreFormat.shortName(member.nombre))
@@ -2068,7 +2068,7 @@ struct CorePhotoViewer: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .semibold))
             }
-            .buttonStyle(TePillStyle(foreground: .white))
+            .buttonStyle(TePillStyle(fill: .clear, foreground: .white, border: NxColors.borderStrong))
             .disabled(page <= 0)
             .accessibilityLabel("Foto anterior")
             Group {
@@ -2095,7 +2095,7 @@ struct CorePhotoViewer: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 15, weight: .semibold))
             }
-            .buttonStyle(TePillStyle(foreground: .white))
+            .buttonStyle(TePillStyle(fill: .clear, foreground: .white, border: NxColors.borderStrong))
             .disabled(page >= items.count - 1)
             .accessibilityLabel("Foto siguiente")
         }

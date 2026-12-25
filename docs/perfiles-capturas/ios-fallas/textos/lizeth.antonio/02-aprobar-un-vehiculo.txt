@@ -1,3 +1,36 @@
-La decisión no se registró
-Error del servidor, intenta más tarde.
-Entendido
+Módulos
+Aprobaciones
+Aprobaciones
+Requisiciones por aprobar
+Uno espera tu respuesta.
+REQ-000001 · Cable para Plantel Norte. Hugo Paredes · 1 artículo
+REQ-000001 · Cable para Plantel Norte
+Hugo Paredes · 1 artículo
+Rechazar REQ-000001 · Cable para Plantel Norte
+Aprobar REQ-000001 · Cable para Plantel Norte
+Material por aprobar
+Uno espera tu respuesta.
+80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6. Pablo Nieto · Para el acceso
+80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Pablo Nieto · Para el acceso
+Rechazar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Aprobar 80 Cable UTP Cat 6 y 20 Conector RJ45 Cat 6
+Evidencias por revisar
+1 la revisa su jefe
+Instalar 4 cámaras en el acceso, Se ve bien
+Pablo Nieto · enviada hace 4 min
+Instalar 4 cámaras en el acceso
+Se ve bien
+Pablo Nieto · enviada hace 4 min
+Inicio
+Inicio
+Inicio
+Actividades
+Actividades
+Actividades
+Chat
+Chat
+Chat
+Módulos
+Módulos
+Módulos

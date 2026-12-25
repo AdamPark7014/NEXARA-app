@@ -7,7 +7,7 @@ Coordinador de operaciones
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 03:20
+En jornada · 06:00
 Mis números
 Mes anterior
 Mes: diciembre
@@ -22,9 +22,9 @@ puntualidad
 actividades
 sin plazos este mes
 Lo mío
-Asistencia y horas. 11 min esta semana
+Asistencia y horas. 10 min esta semana
 Asistencia y horas
-11 min esta semana
+10 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -57,9 +57,9 @@ M
 M
 —
 J
-11 min
+10 min
 V
-11 min esta semana
+10 min esta semana
 Lo que puedes hacer
 Según tu puesto en la empresa.
 Actividades, Ver, administrar y exportar

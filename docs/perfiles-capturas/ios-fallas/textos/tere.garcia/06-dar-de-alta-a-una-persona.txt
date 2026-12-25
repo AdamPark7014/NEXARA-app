@@ -1,29 +1,8 @@
 Asa de la hoja
-Dar de alta
-Cancelar
-¿Le cambiamos algo?
-Dilo y lo corrijo en el formulario.
-Dictar el perfil
-Aplicar cambio
-Ve todo lo de Arquitecto (encargado de obra), menos Diseños de cámaras.
-La IA no contestó: revisa que esté como lo pediste.
-Tomar foto
-Elegir foto
-Tipo de usuario: Arquitecto (encargado de obra)
-Arquitecto (encargado de obra)
-Qué puede ver, 14 de 15, No verá: Diseños de cámaras
-Qué puede ver
-14 de 15
-No verá: Diseños de cámaras
-Área: La del tipo de usuario
-La del tipo de usuario
-Jefe directo: Tú
-Tú
-Generar otra
-Escribe un correo válido
-Crear cuenta
-mayúsculas
-intro
-Emoji
-Dictar
-Dictar
+Cuenta creada
+Listo
+Raul Peralta ya puede entrar.
+raul.peralta@example.test
+3v8fY4aXqKEDH6
+Entrégasela en privado. Es la única vez que se muestra: no se puede volver a ver.
+Copiar correo y contraseña

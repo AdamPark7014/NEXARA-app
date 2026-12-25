@@ -220,7 +220,7 @@ private fun HojaPedirAlCompanero(estado: SolicitudesCompanerosEstado, vm: Solici
                     if (hallados.isEmpty()) {
                         Text("Nadie con esa búsqueda.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     } else {
-                        NxGrupo(color = NxColors.Surface) {
+                        NxGrupo {
                             hallados.forEachIndexed { i, c ->
                                 NxFila(
                                     principal = c.nombre.orEmpty(), secundario = c.puesto, separador = i < hallados.lastIndex,
@@ -252,7 +252,7 @@ private fun HojaPedirAlCompanero(estado: SolicitudesCompanerosEstado, vm: Solici
         onAccion = { para?.let { vm.pedir(it, titulo, detalle, onCerrar) } },
     ) {
         TextoError(estado.error)
-        NxGrupo(color = NxColors.Surface) {
+        NxGrupo {
             NxFila(
                 principal = para?.nombre ?: "Elige a quién",
                 secundario = para?.puesto,

@@ -79,7 +79,7 @@ internal fun LoQueDejo(p: ProspectoDto) {
         "Correo" to p.correo?.trim().orEmpty(),
         "Cómo llegó" to listOfNotNull(VentasRules.etiquetaOrigen(p.origen), VentasRules.diaCorto(p.creado)).joinToString(", "),
     ).filter { it.second.isNotEmpty() }
-    NxGrupo(color = NxColors.Surface) {
+    NxGrupo {
         datos.forEachIndexed { i, (que, valor) ->
             NxFila(principal = valor, secundario = que, negrita = false, maxLineasPrincipal = 12, separador = i < datos.lastIndex)
         }

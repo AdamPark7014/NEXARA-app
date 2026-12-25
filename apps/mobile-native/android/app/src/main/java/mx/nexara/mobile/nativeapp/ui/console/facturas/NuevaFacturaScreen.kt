@@ -230,7 +230,7 @@ private fun HojaContraparte(s: NuevaFacturaUiState, vm: NuevaFacturaViewModel, o
             NotaDeHoja(if (q.isEmpty()) "No hay ninguno dado de alta. Cierra y escribe sus datos a mano." else "Nada con «$q». Cierra y escribe sus datos a mano.")
             return@NxSheet
         }
-        NxGrupo(color = NxColors.Surface, pie = if (halladas.size > A_LA_VISTA) "Hay más. Escribe parte del nombre para encontrarlos." else null) {
+        NxGrupo(pie = if (halladas.size > A_LA_VISTA) "Hay más. Escribe parte del nombre para encontrarlos." else null) {
             val visibles = halladas.take(A_LA_VISTA)
             visibles.forEachIndexed { i, (nombre, rfc, elegir) ->
                 NxFila(

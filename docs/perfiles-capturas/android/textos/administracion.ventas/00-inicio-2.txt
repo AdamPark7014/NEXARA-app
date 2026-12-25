@@ -1,22 +1,21 @@
-Tu día
 Navidad · festivo trabajado
 Hoy te toca tu jornada completa
-Se paga como festivo trabajado (doble).
+Se paga doble, como festivo trabajado.
 Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 00:54, GPS activo, llevas 28 min
-En jornada desde 00:54
+En jornada desde 05:57, GPS activo, llevas 25 min
+En jornada desde 05:57
 GPS activo
-28 min
+25 min
 hoy
 Comida
 Terminar jornada
 Siguen hoy
 Ver todas
 Cotización Accesos del Plantel Norte de Colegio Montebello (NEX-HP00002402-0001)
-Colegio Montebello · 45 min
+45 min
 Accesos rápidos
 Editar
 Pedir material
@@ -30,8 +29,14 @@ Cargar gasolina
 Mis pendientes
 Anotar
 Proyectos, 1 en obra
+Proyectos
+1
 Servicios, Pólizas y tickets
+Servicios
+Pólizas y tickets
 Operativo, 1 tarea
+Operativo
+1
 Inicio
 Inicio
 Actividades, 2 pendientes

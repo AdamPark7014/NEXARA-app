@@ -1,8 +1,16 @@
 Cerrar hoja
-Pedir préstamo
+Pedir herramienta
 Cancelar
-Buscar herramienta
-Buscar herramienta
-Escribe el nombre, el modelo o la serie. Solo salen las que están libres.
+Herramienta
+Elige la herramienta
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto
+Elegir
+La recojo: 25 dic
+La devuelvo: 25 dic
+Para qué la necesitas
 Elige la herramienta.
-Pedir préstamo
+Enviar solicitud

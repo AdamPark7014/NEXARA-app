@@ -8,6 +8,25 @@
 - Alta de cliente (cliente final y cliente de proyecto): si se perdía la respuesta, al repetirla la app preguntaba «¿Es este cliente?» por el que acababa de guardar. Ahora repite el mismo envío y el servidor contesta el que ya guardó.
 - CI 51774240813: «Android · assembleDebug» falló porque Maven contestó 429 al bajar robolectric, después de compilar; se repite al terminar la corrida.
 - Web: no aplica. API: sin cambios. Android: hecho. iOS: hecho, falta compilar en GitHub.
+## 25-12-2026 · 05:58 México (11:58 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: detalle de actividad y grupos dentro de hojas
+
+- Android: los `NxGrupo` con fondo `Surface` no se veían (las hojas y las pantallas ya son de ese gris); ahora son tarjeta blanca como en iPhone (Incidencias, Recomendaciones, hojas de factura, supervisión, clientes finales y otras). La barra de avance de evidencias es la misma de iPhone, con «0 %».
+- iPhone: «Adjuntar archivo», «Ver fotos, PDF y formularios» y los demás botones de contorno de Evidencias son el botón suave de siempre.
+- El rojo de «Android · assembleDebug» en 426bd517 fue una descarga rechazada por Maven (429), no el código: compiló y no llegó a correr pruebas.
+- iPhone: los tres puntos del chat también van horizontales; en el demo de dirección Actividades ya no trae «Mías», como en la cuenta real y en Android; la lámina «Asigna con inteligencia artificial» de App Store salía con el Chat (el toque caía en la barra) y ahora solo se captura con la hoja abierta.
+- Web y API: no aplica. Android: tipos revisados. iOS: revisión estática limpia. Falta compilar en GitHub.
+
+## 25-12-2026 · 05:55 México (11:55 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · hojas que se escondían y Material desde Almacén
+
+- **Android, falla real corregida (7a60d6a7):** si el contenido de una hoja cambiaba de alto mientras subía (llegaba la lista), la hoja podía
+  quedar escondida abajo sin cerrarse y la pantalla dejaba de responder. Vive en `NxSheet`, así que cubre todas. Prueba nueva: `NxSheetAltoTest`.
+- **Android e iOS:** Almacén ya lleva a «Material para el personal» (pedir, asignar, entregar, comprobar), como la pestaña de la web.
+- Decisión de Adam (10:09 UTC): los viáticos que asigna Liz conservan sus firmas. Ya estaba así.
+- Recorridos por toque: Android (51758067832 y 51768316840) y iPhone (51758070426) asignan herramienta, viático y material; Liz asigna
+  vehículo en los dos. En iPhone, el paso de dirección con vehículo se atoró por la prueba, que tocaba dos veces el mismo botón: corregida.
+- El CI 51774240813 falló en Android al preparar una biblioteca de Robolectric, no por código; este registro lo vuelve a correr.
+- Web y API → sin cambios (ya lo tenían). Android e iOS → hecho; compilación y pruebas de este cambio, en el CI de este registro.
+- Sin desplegar: faltan las migraciones 20261225055208 y 20261225055830 y el OK de Adam.
 
 ## 25-12-2026 · 04:59 México (10:59 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: hojas, Aprobaciones, Ventas y «Corregir asistencia»
 

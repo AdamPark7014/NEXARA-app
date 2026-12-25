@@ -107,7 +107,7 @@ internal fun HojaRenglon(vm: SupervisionViewModel, envio: EnvioSupervision, h: H
     ) {
         TextoError(envio.error)
         val persona = todos.firstOrNull { it.id == r.personaId }
-        NxGrupo(color = NxColors.Surface, pie = SupervisionRules.yaTiene(r.personaId, equipo)) {
+        NxGrupo(pie = SupervisionRules.yaTiene(r.personaId, equipo)) {
             NxFila(
                 principal = r.personaNombre?.takeIf { it.isNotBlank() && r.personaId != null } ?: "¿Quién lo hace?",
                 secundario = persona?.puesto ?: r.personaNombre?.takeIf { it.isNotBlank() && r.personaId == null }?.let { "El texto decía «$it»." },
@@ -142,7 +142,7 @@ internal fun HojaRenglon(vm: SupervisionViewModel, envio: EnvioSupervision, h: H
         when (que) {
             QueEs.INTERNO -> Nota("No se carga a ningún proyecto ni cliente: oficina, compras, capacitación.")
             null -> Nota("Di de qué es: así las horas caen donde deben.")
-            else -> NxGrupo(color = NxColors.Surface) {
+            else -> NxGrupo {
                 NxFila(
                     principal = SupervisionRules.ligaDe(r) ?: if (que == QueEs.PROYECTO) "Elige el proyecto" else "Elige el cliente",
                     onClick = { paso = PasoRenglon.LIGA },
@@ -192,7 +192,7 @@ private fun ElegirPersona(vm: SupervisionViewModel, elegida: Long?, onElegir: (L
     if (datos.equipo.orEmpty().size + datos.otros.orEmpty().size > 8) NxSearchField(value = busca, onValueChange = { busca = it }, placeholder = "Buscar por nombre")
     if (grupos.isEmpty()) Nota(if (busca.isBlank()) "No tienes a quién asignarle." else "Nadie se llama así.")
     grupos.forEach { (titulo, gente) ->
-        NxGrupo(color = NxColors.Surface, titulo = titulo) {
+        NxGrupo(titulo = titulo) {
             gente.forEachIndexed { i, p ->
                 NxFila(
                     principal = p.nombre.orEmpty(),
@@ -220,7 +220,7 @@ private fun ElegirLiga(vm: SupervisionViewModel, que: QueEs?, onElegir: (Long, S
     val texto = busca.trim()
     val hallados = todas.filter { it.second.contains(texto, ignoreCase = true) || it.third.orEmpty().contains(texto, ignoreCase = true) }
     if (hallados.isEmpty()) return Nota("Nada con ese nombre.")
-    NxGrupo(color = NxColors.Surface, pie = if (hallados.size > OPCIONES_A_LA_VISTA) "Hay más. Escribe parte del nombre para encontrarlos." else null) {
+    NxGrupo(pie = if (hallados.size > OPCIONES_A_LA_VISTA) "Hay más. Escribe parte del nombre para encontrarlos." else null) {
         val visibles = hallados.take(OPCIONES_A_LA_VISTA)
         visibles.forEachIndexed { i, (id, nombre, cliente) ->
             NxFila(principal = nombre, secundario = cliente, onClick = { id?.let { onElegir(it, nombre) } }, separador = i < visibles.lastIndex)
@@ -320,7 +320,7 @@ internal fun HojaDeRenglon(
             "Lo planeó" to h.autor, "Cómo" to r.como, "Para qué" to r.porque, "Ese día está en" to r.choque?.titulo,
         ).filter { !it.second.isNullOrBlank() }
         if (datos.isNotEmpty()) {
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 datos.forEachIndexed { i, (que, valor) ->
                     NxFila(principal = que, secundario = valor, negrita = false, separador = i < datos.lastIndex, maxLineasSecundario = 12)
                 }
@@ -388,7 +388,7 @@ internal fun HojaPersonaDelCierre(p: PersonaCierreDto, onAbrirActividad: (Long) 
         if (suyas.isEmpty()) {
             Nota("Sin actividades ese día.")
         } else {
-            NxGrupo(color = NxColors.Surface) {
+            NxGrupo {
                 suyas.forEachIndexed { i, a ->
                     val marca = SupervisionRules.bucket(a.bucket)
                     NxFila(
