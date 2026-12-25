@@ -106,10 +106,11 @@ fun NxTabs(
     // Línea aprobada 21-12 («Exacto de eso hablo», igual que iOS `NxUnderlineTabs`): chips como los de Chat, el elegido
     // en tinta; se deslizan si no caben.
     val c = NxTheme.colors
+    val fila = rememberScrollState()
     Row(
         modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(fila)
             .padding(horizontal = NxMedidas.MargenLateral, vertical = 6.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -119,6 +120,7 @@ fun NxTabs(
             val texto = conteos.getOrNull(i)?.let { "$label $it" } ?: label
             Box(
                 modifier = Modifier
+                    .nxElegidoALaVista(on, fila)
                     .heightIn(min = NxMedidas.AltoChip)
                     .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (on) c.fg else c.card)

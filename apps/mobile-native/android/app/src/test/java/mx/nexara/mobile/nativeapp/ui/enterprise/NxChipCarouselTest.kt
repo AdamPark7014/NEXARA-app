@@ -5,15 +5,24 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -92,5 +101,29 @@ class NxChipCarouselTest {
         pantalla(chips = 2)
         val bmp = captura()
         assertEquals(false, esRojo(bmp.getPixel(bmp.width - 1, 24 * 3)))
+    }
+
+    /** «Material para el personal» desde Almacén abre la última pestaña: la fila tiene que llegar sola hasta ella (25-12-2026). */
+    @Test
+    fun `la pestana que abre un aviso queda a la vista`() {
+        var elegida by mutableIntStateOf(0)
+        compose.setContent {
+            NexaraTheme {
+                Column {
+                    MoreSelectorDeVista(List(7) { MorePastilla("Vista número $it", seleccionada = it == elegida, onClick = {}) })
+                    NxTabs(options = List(7) { "Pestaña número $it" }, selectedIndex = elegida, onSelect = {})
+                }
+            }
+        }
+        compose.onNodeWithText("Vista número 6").assertIsNotDisplayed()
+        compose.onNodeWithText("Pestaña número 6").assertIsNotDisplayed()
+        compose.runOnUiThread { elegida = 6 }
+        compose.waitForIdle()
+        compose.onNodeWithText("Vista número 6").assertIsDisplayed()
+        compose.onNodeWithText("Pestaña número 6").assertIsDisplayed()
+        compose.runOnUiThread { elegida = 0 }
+        compose.waitForIdle()
+        compose.onNodeWithText("Vista número 0").assertIsDisplayed()
+        compose.onNodeWithText("Pestaña número 0").assertIsDisplayed()
     }
 }

@@ -1212,6 +1212,13 @@ struct NxUnderlineTabs<ID: Hashable>: View {
             .onChange(of: selection) { _, nueva in
                 withAnimation(.snappy) { lector.scrollTo(nueva, anchor: .center) }
             }
+            // Si un aviso o un enlace elige la pestaña mientras la pantalla va entrando, la fila todavía no tiene su ancho y no se
+            // mueve: ya acomodada, se vuelve a pedir. Gemelo de `nxElegidoALaVista` en Android.
+            .task(id: [selection] + tabs.map(\.id)) {
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                guard !Task.isCancelled else { return }
+                withAnimation(.snappy) { lector.scrollTo(selection, anchor: .center) }
+            }
         }
     }
 

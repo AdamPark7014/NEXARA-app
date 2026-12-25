@@ -5,6 +5,13 @@
 
 
 
+## 2026-12-25 14:26 (México) / 20:26 UTC · Asignar vehículos y recursos: la pestaña que abre un enlace queda a la vista
+
+- «Material para el personal» desde Almacén (o un aviso) abría la última pestaña de Herramientas, pero la fila seguía en las primeras y ninguna se veía elegida. Ahora la fila se desliza sola hasta la elegida, en todas las pestañas de módulo.
+- Android: `nxElegidoALaVista` en `NxTabs` y `MoreSelectorDeVista` (los filtros no se mueven solos), con prueba en `NxChipCarouselTest`. iOS: `NxUnderlineTabs` lo vuelve a pedir ya acomodada la pantalla.
+- Asignar por toque: dirección asigna vehículo, viático, herramienta y material en Android y en iPhone; Liz, vehículo en iPhone.
+- Web y API: no aplica. Android, iOS: hecho, falta CI y ver la captura. Sale en la siguiente versión, no en la 1.5.8.
+
 ## 2026-12-25 14:15 (México) / 20:15 UTC · Igualar la app con la web: envíos dobles desde la web y dos personas a la vez
 
 - Web: cada cambio sale con su clave de envío desde el primer intento (`lib/claves-de-envio.ts`, gemelo de las apps). Doble clic o respuesta perdida ya no registra dos veces un gasto, un cobro o una cotización.
