@@ -564,8 +564,8 @@ internal fun InicioDeEscritorio(
         datos.asistencia?.let { a ->
             add(ChipDeInicio("asistencia", "${a.presentes} / ${a.total}", "asistencia", Icons.Outlined.Schedule, onClick = if (ConsoleRoutes.Attendance in tabs) ({ onPestana(ConsoleRoutes.Attendance) }) else null))
         }
-        datos.operativo?.porRevisar?.takeIf { it > 0 }?.let { n ->
-            add(ChipDeInicio("revisar", n.toString(), "evidencias por revisar", Icons.Outlined.Visibility, onClick = if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
+        datos.porRevisar?.takeIf { it > 0 }?.let { n ->
+            add(ChipDeInicio("revisar", n.toString(), if (n == 1) "evidencia por revisar" else "evidencias por revisar", Icons.Outlined.Visibility, onClick = if (ConsoleRoutes.Activities in tabs) ({ onPestana(ConsoleRoutes.Activities) }) else null))
         }
     }
     InicioDeCuadros(
@@ -592,6 +592,8 @@ internal data class DatosDeInicio(
     val resumen: InicioCifrasRules.Resumen? = null,
     val asistencia: InicioCifrasRules.Asistencia? = null,
     val decidir: Int? = null,
+    /** Las evidencias que esta persona puede revisar (no las suyas ni las de otros jefes). */
+    val porRevisar: Int? = null,
 )
 
 /** Como `useCifras` de la web: solo pide lo de los cuadros que la persona ve, más sus decisiones pendientes. */
@@ -617,6 +619,10 @@ internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Bo
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val pizarra = runCatching { CoreActivitiesRepository(app).board() }.getOrNull()
                 datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra), asistencia = InicioCifrasRules.deAsistencia(pizarra))
+            }
+            if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
+                val mias = runCatching { CoreActivitiesRepository(app).revisionesPendientes() }.getOrNull()
+                datos = datos.copy(porRevisar = mias?.count { it.paraTi != false })
             }
             if (conDecidir) launch {
                 datos = datos.copy(decidir = AprobacionesRepository(app).cuantasEsperan())

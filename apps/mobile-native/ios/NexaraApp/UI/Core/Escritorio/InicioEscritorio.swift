@@ -432,7 +432,7 @@ struct InicioEscritorioView<Resumen: View>: View {
                 chip("asistencia", "\(a.presentes) / \(a.total)", "asistencia", icono: "clock", abrir: tieneAsistencia ? onAsistencia : nil)
             }
             if modelo.evidenciasPorRevisar > 0 {
-                chip("revisar", "\(modelo.evidenciasPorRevisar)", "evidencias por revisar", icono: "eye", abrir: tieneActividades ? onActividades : nil)
+                chip("revisar", "\(modelo.evidenciasPorRevisar)", modelo.evidenciasPorRevisar == 1 ? "evidencia por revisar" : "evidencias por revisar", icono: "eye", abrir: tieneActividades ? onActividades : nil)
             }
         }
         .fixedSize()

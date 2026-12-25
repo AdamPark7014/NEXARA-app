@@ -56,7 +56,6 @@ class InicioCifrasRulesTest {
         )
         val o = InicioCifrasRules.deOperativo(pizarra)!!
         assertEquals(3, o.actividades)
-        assertEquals(3, o.porRevisar)
         assertEquals(1, o.vanTarde)
         assertEquals(mapOf("PROYECTO" to 1, "SERVICIO" to 0, "TRASLADO" to 1, "TAREA" to 1), o.porTipo)
         // Operativo cuenta lo interno, como la web: tareas, traslados y lo que va tarde.

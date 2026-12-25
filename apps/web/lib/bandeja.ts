@@ -13,7 +13,7 @@ import { modulosOcultos } from "@/lib/use-hidden-modules";
 import { lunesDe, sumarDias } from "@/lib/control-nomina";
 import { accionDe, leerDecisiones, type ClaveDecision, type ComoSeDecide, type ElementoDecision, type GrupoDecision } from "@/lib/decisiones";
 
-export type ElementoBandeja = { titulo: string; detalle?: string };
+export type ElementoBandeja = { titulo: string; detalle?: string; persona?: string; avatarUrl?: string | null };
 
 export type GrupoBandeja = {
   clave: "extras" | "descuentos" | "bajasRevisar" | ClaveDecision;
@@ -69,6 +69,10 @@ export function gruposDeDecision(decisiones: GrupoDecision[] | null | undefined)
  * fotos) y las firmas de flujo (tienen su propia lista con la cadena completa) se quedan como estaban.
  */
 const CON_LISTA_PROPIA: ReadonlySet<string> = new Set(["evidencias", "firmas"]);
+export function faltanDePersonal(grupos: readonly GrupoBandeja[] | null | undefined): boolean {
+  const g = grupos?.find((x) => x.clave === "rhSolicitudes");
+  return !!g && (g.decisiones?.length ?? 0) < g.cantidad;
+}
 export function juntarBandeja(respuesta: { grupos?: GrupoDecision[]; cubre?: ClaveDecision[] } | null | undefined, deModulos: GrupoBandeja[]): GrupoBandeja[] {
   const { grupos, cubre } = leerDecisiones(respuesta);
   const ya = new Set<string>(cubre.filter((c) => !CON_LISTA_PROPIA.has(c)));
@@ -80,7 +84,7 @@ const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Num
 const callado = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 const sinEnvoltura = (r: unknown) => (r && typeof r === "object" && "data" in (r as object) ? (r as { data: unknown }).data : r);
 
-type Revision = { titulo?: string; anNumber?: string; paraTi?: boolean; persona?: { nombre?: string } };
+type Revision = { titulo?: string; anNumber?: string; paraTi?: boolean; persona?: { nombre?: string; avatarUrl?: string | null } };
 type Solicitud = { title?: string; status?: string; fromUser?: { nombre?: string } };
 type Viatico = { estatus?: string; estado?: string; status?: string; montoSolicitado?: number; monto?: number; destino?: string; motivo?: string; user?: { nombre?: string }; puedeDecidir?: { aprobar?: boolean } | null };
 
@@ -106,7 +110,7 @@ export function armarBandeja(d: {
       resumen: `${evidencias.length === 1 ? "Una actividad espera" : `${evidencias.length} actividades esperan`} tu visto bueno para cerrarse.`,
       accion: "Revisar evidencias",
       href: "/erp/pizarra?vista=revision",
-      ejemplos: evidencias.slice(0, 3).map((p) => ({ titulo: p.titulo || p.anNumber || "Actividad", detalle: p.persona?.nombre })),
+      ejemplos: evidencias.slice(0, 3).map((p) => ({ titulo: p.titulo || p.anNumber || "Actividad", detalle: p.persona?.nombre, persona: p.persona?.nombre, avatarUrl: p.persona?.avatarUrl })),
     });
   }
 

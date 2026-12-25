@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "tok" }) }));
 const api = vi.hoisted(() => ({ fetchTeamBoard: vi.fn() }));
+vi.mock("@/lib/revisiones-api", () => ({
+  fetchRevisiones: async () => ({ pendientes: [{ paraTi: true }, { paraTi: true }, { paraTi: false }], revisadas: [] }),
+}));
 vi.mock("@/lib/team-board-api", async (original) => ({
   ...(await original<typeof import("@/lib/team-board-api")>()),
   ...api,

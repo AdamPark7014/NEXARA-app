@@ -17,7 +17,7 @@ object InicioCifrasRules {
 
     data class Proyectos(val enObra: Int, val porCerrar: Int, val enRiesgo: Int, val programados: Int)
     /** `trasladosInternos`: traslados sin proyecto ni cliente (Adam, 18-12-2026: el de un proyecto va en Proyectos). */
-    data class Operativo(val actividades: Int, val porRevisar: Int, val vanTarde: Int, val porTipo: Map<String, Int>, val trasladosInternos: Int = 0)
+    data class Operativo(val actividades: Int, val vanTarde: Int, val porTipo: Map<String, Int>, val trasladosInternos: Int = 0)
     data class Servicios(val clientes: Int, val ticketsAbiertos: Int, val anteriores: Int)
     data class Asistencia(val presentes: Int, val total: Int)
 
@@ -45,9 +45,7 @@ object InicioCifrasRules {
     fun deOperativo(pizarra: TeamBoardResponseDto?): Operativo? {
         if (pizarra == null) return null
         val unicas = LinkedHashMap<Long, TeamBoardOpenActivityDto>()
-        var porRevisar = 0
         pizarra.users.orEmpty().forEach { u ->
-            porRevisar += u.enEsperaAprobacion ?: 0
             u.openActivities.orEmpty().forEach { a -> if (a.id !in unicas) unicas[a.id] = a }
         }
         val porTipo = linkedMapOf("PROYECTO" to 0, "SERVICIO" to 0, "TRASLADO" to 0, "TAREA" to 0)
@@ -57,7 +55,7 @@ object InicioCifrasRules {
             porTipo[tipo] = porTipo.getValue(tipo) + 1
             if (tipo == "TRASLADO" && (a.vertiente ?: "OPERATIVO") == "OPERATIVO") trasladosInternos += 1
         }
-        return Operativo(unicas.size, porRevisar, unicas.values.count { it.atrasada == true }, porTipo, trasladosInternos)
+        return Operativo(unicas.size, unicas.values.count { it.atrasada == true }, porTipo, trasladosInternos)
     }
 
     fun deServicios(panel: ServiciosPanelDto?): Servicios? {

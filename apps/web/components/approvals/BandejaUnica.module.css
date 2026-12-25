@@ -1,8 +1,9 @@
 .rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
   gap: 16px;
   margin: 0 0 16px;
+  align-items: start;
 }
 
 .tarjeta {
@@ -20,27 +21,15 @@
 
 .cabeza {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .cantidad {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--ui-brand), var(--ui-brand-press));
-  color: #fff;
-  font-family: var(--ui-font-display, var(--ui-font));
-  font-size: var(--ui-text-title);
-  font-weight: 700;
-}
-
-.tarjeta[data-clave="descuentos"] .cantidad,
-.tarjeta[data-clave="extras"] .cantidad {
-  background: linear-gradient(180deg, #e9a23b, #c9821f);
+  color: var(--ui-fg-3);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .titulo {
@@ -68,6 +57,7 @@
 .ejemplos li {
   min-width: 0;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 8px 12px;
@@ -136,19 +126,6 @@
   grid-column: 1 / -1;
 }
 
-/* Bandeja al día: mismo alto que el esqueleto, así la página no salta al terminar de cargar. */
-.alDia {
-  display: grid;
-  place-items: center;
-  min-height: 150px;
-  margin: 0;
-  border-radius: 14px;
-  border: 1px dashed var(--ui-border-strong);
-  color: var(--ui-fg-3);
-  font-size: 14px;
-  text-align: center;
-}
-
 /* Teléfono: cada grupo (evidencias, viáticos…) a un cuarto de pantalla: insignia y título en una fila, el resumen, un
    ejemplo y el botón. */
 @media (max-width: 640px) {
@@ -162,13 +139,6 @@
     border-radius: 16px;
     border: 1px solid var(--ui-border);
     box-shadow: none;
-  }
-
-  .cantidad {
-    min-width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    font-size: var(--ui-text-xl, 16px);
   }
 
   .resumen {
@@ -238,4 +208,59 @@
 
 .ejemplos li[style*="grid"] > small {
   max-width: none;
+}
+
+/* Renglones como «Te toca decidir» y las apps: la foto, qué piden y quién, y la acción a la derecha. */
+.renglones {
+  margin: 0 -8px -6px;
+  padding: 0;
+  list-style: none;
+}
+
+.renglon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding: 8px;
+}
+
+.renglon + .renglon {
+  border-top: 1px solid var(--ui-border-subtle, var(--ui-border));
+}
+
+.renglonTexto {
+  display: grid;
+  min-width: 0;
+}
+
+.renglonTitulo {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.renglonDetalle {
+  color: var(--ui-fg-3);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.renglonBotones {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .renglon {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .renglonBotones {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
 }

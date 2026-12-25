@@ -27,23 +27,28 @@ export function cifrasDeProyectos(filas: readonly ProyectoParaCifras[]): CifrasP
 }
 
 type AbiertaParaCifras = { id: number; deQueEs?: DeQueEsActividad; vertiente?: string; atrasada?: boolean };
-type PizarraParaCifras = { users?: ReadonlyArray<{ enEsperaAprobacion?: number; openActivities?: readonly AbiertaParaCifras[] }> };
+type PizarraParaCifras = { users?: ReadonlyArray<{ openActivities?: readonly AbiertaParaCifras[] }> };
 
 export type CifrasOperativo = {
   actividades: number;
-  porRevisar: number;
   vanTarde: number;
   porTipo: Record<DeQueEsActividad, number>;
   /** Traslados sin proyecto ni cliente: los de Operativo (Adam, 18-12-2026: el traslado de un proyecto va en Proyectos). */
   trasladosInternos: number;
 };
 
+/**
+ * Las evidencias que ESTA persona puede revisar, con la misma cuenta de «En espera de revisión». La del tablero incluía
+ * las propias: a un técnico le decía «1 evidencia por revisar» de lo que él mismo acababa de enviar.
+ */
+export function evidenciasQueTeTocan(r: { pendientes?: ReadonlyArray<{ paraTi?: boolean }> } | null | undefined): number | null {
+  return r?.pendientes ? r.pendientes.filter((p) => p.paraTi !== false).length : null;
+}
+
 export function cifrasDeOperativo(pizarra: PizarraParaCifras | null | undefined): CifrasOperativo | null {
   if (!pizarra) return null;
   const unicas = new Map<number, AbiertaParaCifras>();
-  let porRevisar = 0;
   for (const u of pizarra.users ?? []) {
-    porRevisar += u.enEsperaAprobacion ?? 0;
     for (const a of u.openActivities ?? []) if (!unicas.has(a.id)) unicas.set(a.id, a);
   }
   const porTipo: Record<DeQueEsActividad, number> = { PROYECTO: 0, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 0, TAREA: 0 };
@@ -55,7 +60,7 @@ export function cifrasDeOperativo(pizarra: PizarraParaCifras | null | undefined)
     if (tipo === "TRASLADO" && (a.vertiente ?? "OPERATIVO") === "OPERATIVO") trasladosInternos += 1;
     if (a.atrasada) vanTarde += 1;
   }
-  return { actividades: unicas.size, porRevisar, vanTarde, porTipo, trasladosInternos };
+  return { actividades: unicas.size, vanTarde, porTipo, trasladosInternos };
 }
 
 export type CifrasServicios = { clientes: number; ticketsAbiertos: number; anteriores: number };

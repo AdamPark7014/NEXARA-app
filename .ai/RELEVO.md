@@ -5,6 +5,13 @@
 
 
 
+- **2026-12-25 15:08 México (21:08 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Ahora» y «por revisar» decían lo que no era.** SIN DESPLEGAR. Sin migración.
+  - «Ahora» de Inicio se quedaba en la actividad ya enviada a revisión y escondía la siguiente. Ahora las enviadas van al final; si se la devuelven, vuelve a ser lo primero. Misma regla en web (`AhoraTuActividad`), Android y iOS (`InicioRules`), con prueba en las tres.
+  - «Evidencias por revisar» contaba también las propias (al técnico le salía lo que él mismo mandó) y las de otros jefes. Ahora sale de `me/revisiones`, como Aprobaciones y la pizarra: Inicio en web, Android y iOS, y Operativo en web.
+  - Web, Aprobaciones: renglones con foto, detalle y botones; los permisos y cambios de personal ya no salen dos veces; al día, un solo mensaje. `me/decisiones` manda `avatarUrl` de quien pide.
+  - Web: «Tu desempeño» dice «—» sin entregas que medir (antes «0»); lo de escritorio dice Empezar/Terminar en Inicio; rótulos de sección corregidos.
+  - Web, API, Android, iOS: hecho; falta CI y ver las capturas nuevas de las apps.
+
 - **2026-12-25 14:27 México (20:27 UTC) · claude-code (nube, hilo «Igualar la app con la web») · Botones que el servidor rechazaba, por perfil.** Crucé las 1,715 rutas de la API con los permisos y la matriz de cada puesto. En main, SIN DESPLEGAR. Sin migración.
   - Supervisor general: su cuenta traía permiso de mover existencias, dar de alta almacenes y decidir compras, y la matriz se lo niega; web y las dos apps le pintaban esos botones y contestaban 403. Ahora consulta, y lo que falta lo pide en «Pedir compra». El arreglo es del permiso: llega también a las apps ya publicadas.
   - Arquitecto: lo mismo con aprobar, prestar y dar de alta vehículos. Y ya ve el kit de la persona a la que asigna.

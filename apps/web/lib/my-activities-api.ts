@@ -33,6 +33,8 @@ export type MyActivityItem = {
   proyecto: string | null;
   cliente: string | null;
   evidenceStatus: string | null;
+  /** Trabajo de escritorio: se empieza y se termina con un botón, sin fotos de entrada y salida. */
+  deEscritorio?: boolean;
   orden: number | null;
   ordenJustificacion: string | null;
   ordenActualizadoAt: string | null;

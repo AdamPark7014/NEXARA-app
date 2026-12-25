@@ -62,7 +62,7 @@ export default function AtencionSolicitudes({ token }: { token: string }) {
                 <dd>
                   {a.atendidas}
                   <small>
-                    {a.aprobadas} aprobadas · {a.rechazadas} rechazadas
+                    {a.aprobadas} {a.aprobadas === 1 ? "aprobada" : "aprobadas"} · {a.rechazadas} {a.rechazadas === 1 ? "rechazada" : "rechazadas"}
                   </small>
                 </dd>
               </div>

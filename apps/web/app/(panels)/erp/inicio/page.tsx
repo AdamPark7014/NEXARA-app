@@ -17,7 +17,9 @@ import {
   type CifrasOperativo,
   type CifrasProyectos,
   type CifrasServicios,
+  evidenciasQueTeTocan,
 } from "@/lib/inicio-cifras";
+import { fetchRevisiones } from "@/lib/revisiones-api";
 import { listarProyectos } from "@/lib/proyectos-api";
 import { serviciosApi } from "@/lib/servicios-api";
 import { fetchTeamBoard } from "@/lib/team-board-api";
@@ -59,6 +61,7 @@ type Cifras = {
   resumen?: ResumenOperativo | null;
   asistencia?: { presentes: number; total: number } | null;
   decidir?: number | null;
+  porRevisar?: number | null;
 };
 
 const callado = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
@@ -93,6 +96,7 @@ function useCifras(
     }
     if (claves.includes("operativo") || claves.includes("proyectos") || claves.includes("servicios")) {
       void callado(fetchTeamBoard(token)).then((b) => poner({ operativo: cifrasDeOperativo(b) }));
+      void callado(fetchRevisiones(token)).then((r) => poner({ porRevisar: evidenciasQueTeTocan(r) }));
     }
     // El resumen de Operativo es de quien abre Operativo: al técnico la API le responde 403 (capataz por rol, 19-12).
     if ((claves.includes("operativo") || claves.includes("comercial")) && canUserAccessPath(user as Parameters<typeof canUserAccessPath>[0], "/erp/operativo")) {
@@ -111,7 +115,7 @@ function useCifras(
     esperadas.push("decidir");
     if (claves.includes("proyectos")) esperadas.push("proyectos");
     if (claves.includes("servicios")) esperadas.push("servicios");
-    if (claves.includes("operativo") || claves.includes("proyectos") || claves.includes("servicios")) esperadas.push("operativo");
+    if (claves.includes("operativo") || claves.includes("proyectos") || claves.includes("servicios")) esperadas.push("operativo", "porRevisar");
     if (conAsistencia && user) esperadas.push("asistencia");
   }
   return { cifras, cargadas: vencido || esperadas.every((k) => k in cifras) };
@@ -274,8 +278,8 @@ export default function InicioDeCuadros() {
       url: urlDe("asistencias"),
     });
   }
-  if (cifras.operativo?.porRevisar) {
-    chips.push({ clave: "revisar", valor: String(cifras.operativo.porRevisar), etiqueta: "evidencias por revisar", glifo: "eye", tono: "revisar", url: "/erp/pizarra?vista=revision" });
+  if (cifras.porRevisar) {
+    chips.push({ clave: "revisar", valor: String(cifras.porRevisar), etiqueta: cifras.porRevisar === 1 ? "evidencia por revisar" : "evidencias por revisar", glifo: "eye", tono: "revisar", url: "/erp/pizarra?vista=revision" });
   }
   // Lo que va mal sube a «Hoy», donde se toca (antes solo estaba escrito en la frase).
   const vanTarde = vertientes.some((v) => v.clave === "operativo") ? (cifras.operativo?.vanTarde ?? 0) : 0;
@@ -290,7 +294,8 @@ export default function InicioDeCuadros() {
   // Sin nada que atender, un vacío útil: no una pantalla en blanco, sino el siguiente paso del día (a quien no carga
   // cifras, como ventas, se le enseña igual). Espera a que llegue lo que decide, para no brincar.
   const sinCifras = vertientes.length === 0 && !veAsistenciaDelEquipo(user);
-  const sinNada = chips.length === 0 && listo && (porDecidir === 0 || sinCifras);
+  const [hayAhora, setHayAhora] = useState(false);
+  const sinNada = !hayAhora && chips.length === 0 && listo && (porDecidir === 0 || sinCifras);
   const pasos = sinNada
     ? [
         { clave: "actividades", url: urlDe("pizarra") ?? urlDe("mis-actividades"), titulo: "Mis actividades", detalle: "Lo que te toca hoy, en orden", tinta: "actividades" as const, glifo: "board" as const },
@@ -455,7 +460,7 @@ export default function InicioDeCuadros() {
       {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
 
       {/* Maqueta «En el teléfono»: la actividad de ahora con su botón grande de evidencia, a un toque. */}
-      {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} /> : null}
+      {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} onHay={setHayAhora} /> : null}
 
       {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
 

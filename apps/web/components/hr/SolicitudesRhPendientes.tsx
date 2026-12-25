@@ -17,6 +17,17 @@ const etiquetas: Record<string, string> = {
   VACACIONES: "Vacaciones", PERMISO: "Permiso",
 };
 
+const DIA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const enDia = (v: unknown) => {
+  const d = typeof v === "string" ? new Date(`${v.slice(0, 10)}T00:00:00Z`) : null;
+  return d && !Number.isNaN(d.getTime()) ? DIA.format(d) : "sin fecha";
+};
+/** «6 ene 2027» o «Del 6 ene 2027 al 8 ene 2027». */
+const diasPedidos = (p?: Record<string, unknown>) => {
+  const [de, a] = [enDia(p?.startDate), enDia(p?.endDate)];
+  return de === a ? de : `Del ${de} al ${a}`;
+};
+
 export default function SolicitudesRhPendientes({ token }: { token: string }) {
   const [data, setData] = useState<Solicitud[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +88,7 @@ export default function SolicitudesRhPendientes({ token }: { token: string }) {
         {data?.map((solicitud) => <article key={solicitud.id} className={s.tarjeta}>
           <h3 className={s.titulo}>{etiquetas[solicitud.tipo] ?? "Solicitud de personal"} · {solicitud.user?.nombre ?? "Persona"}</h3>
           {CAMBIOS_RH.some((c) => c.clave === solicitud.tipo) ? <p className={s.resumen}>{resumenDeCambio(solicitud.tipo, solicitud.payload)}</p> : null}
-          {solicitud.tipo === "VACACIONES" || solicitud.tipo === "PERMISO" ? <p className={s.resumen}>Del {String(solicitud.payload?.startDate ?? "sin fecha")} al {String(solicitud.payload?.endDate ?? "sin fecha")}</p> : null}
+          {solicitud.tipo === "VACACIONES" || solicitud.tipo === "PERMISO" ? <p className={s.resumen}>{diasPedidos(solicitud.payload)}</p> : null}
           <Button variant="primary" disabled={busy} onClick={() => void decidir(solicitud.id, true)}>Aprobar</Button>
           <Button variant="secondary" disabled={busy} onClick={() => { setRechazo(solicitud.id); setMotivo(""); }}>Rechazar</Button>
           {rechazo === solicitud.id ? <>

@@ -29,7 +29,7 @@ import {
 import BandejaUnica from "@/components/approvals/BandejaUnica";
 import EnlaceCuandoNoEste from "@/components/approvals/EnlaceCuandoNoEste";
 import { textoCubres } from "@/lib/delegaciones-reglas";
-import type { GrupoBandeja } from "@/lib/bandeja";
+import { faltanDePersonal, type GrupoBandeja } from "@/lib/bandeja";
 import s from "./approvals.module.css";
 
 /**
@@ -397,7 +397,9 @@ export default function ApprovalsPage() {
       ) : null}
       <div hidden={!listo}>
         {token && !todoCaido ? <BandejaUnica token={token} onGrupos={setGruposBandeja} /> : null}
-        {token && !todoCaido ? <SolicitudesRhPendientes token={token} /> : null}
+        {/* La bandeja ya trae los permisos y cambios de personal con sus botones: la lista aparte solo sale si no caben todos
+            ahí o si la API no manda cómo decidirlos (antes la misma solicitud salía dos veces). */}
+        {token && !todoCaido && faltanDePersonal(gruposBandeja) ? <SolicitudesRhPendientes token={token} /> : null}
       </div>
 
       {hayFirmas && listo ? <h2 id="firmas" className={s.subtitulo}>Firmas de flujo</h2> : null}

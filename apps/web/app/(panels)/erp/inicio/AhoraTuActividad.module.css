@@ -210,4 +210,15 @@
   .cabeza { grid-area: cabeza; }
   .tarjeta { grid-area: tarjeta; }
   .despues { grid-area: despues; margin-top: 0; }
+  /* Sin nada después, la tarjeta ocupa el renglón: el texto a la izquierda y los botones a la derecha, sin medio hueco. */
+  .ahora:not(:has(.despues)) { grid-template-areas: "cabeza cabeza" "tarjeta tarjeta"; }
+  .ahora:not(:has(.despues)) .tarjeta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 24px;
+    align-items: center;
+  }
+  .ahora:not(:has(.despues)) .tarjeta > :not(.botones) { grid-column: 1; }
+  .ahora:not(:has(.despues)) .botones { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+  .ahora:not(:has(.despues)) .principal { min-width: 240px; }
 }

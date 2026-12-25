@@ -14,22 +14,31 @@ function suyas(open: readonly MyActivityItem[]): MyActivityItem[] {
   return open.filter((a) => !a.despachador);
 }
 
+const devuelta = (a: Pick<MyActivityItem, "estatus">) => (a.estatus ?? "").toLowerCase().includes("rechazada");
+/** Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola). */
+export const yaEnviada = (a: MyActivityItem) => a.evidenceStatus === "COMPLETED" && !devuelta(a);
+
 /**
  * La actividad de «Ahora» (maqueta «Técnico · Inicio», 16-12): la que ya corre; si no, la que dejó en pausa; si no, la
- * primera de su cola (el orden que puso su encargado). El resto va abajo en el mismo orden.
+ * primera empezada; si no, la primera de su cola (el orden que puso su encargado). Las ya enviadas no estorban: van al
+ * final y solo son «Ahora» si no queda otra. La misma regla que las apps (`InicioRules`).
  */
 export function elegirAhora(open: readonly MyActivityItem[]): { ahora: MyActivityItem | null; despues: MyActivityItem[] } {
-  const lista = suyas(open);
-  const ahora = lista.find((a) => a.enCurso) ?? lista.find((a) => a.enPausa) ?? lista[0] ?? null;
+  const mias = suyas(open);
+  const lista = [...mias.filter((a) => !yaEnviada(a)), ...mias.filter(yaEnviada)];
+  const empezada = (a: MyActivityItem) => !yaEnviada(a) && Boolean(a.inicioRealAt || (a.evidenceStatus && a.evidenceStatus !== "ENTRY_PHOTO"));
+  const ahora = lista.find((a) => a.enCurso) ?? lista.find((a) => a.enPausa) ?? lista.find(empezada) ?? lista[0] ?? null;
   return { ahora, despues: ahora ? lista.filter((a) => a.id !== ahora.id) : [] };
 }
 
 /** Qué le falta de evidencia, en sus palabras. */
-export function pasoDeEvidencia(status: string | null | undefined): { texto: string; boton: string } {
-  switch (status) {
+export function pasoDeEvidencia(a: Pick<MyActivityItem, "evidenceStatus" | "estatus" | "deEscritorio" | "inicioRealAt">): { texto: string; boton: string } {
+  if (devuelta(a)) return { texto: "Te la devolvieron para corregir", boton: "Corregir evidencia" };
+  switch (a.evidenceStatus) {
     case "COMPLETED":
-      return { texto: "Evidencia completa", boton: "Ver evidencia" };
+      return { texto: "Enviada, espera el visto bueno de tu jefe", boton: "Ver evidencia" };
     case "EXIT_PHOTO":
+      if (a.deEscritorio) return { texto: "Solo falta terminarla", boton: "Terminar" };
       return { texto: "Falta la foto de salida", boton: "Tomar foto de salida" };
     case "SERVICE_SHEET_PDF":
     case "SERVICE_SHEET_DATA":
@@ -37,6 +46,8 @@ export function pasoDeEvidencia(status: string | null | undefined): { texto: str
     case "EVIDENCE_PHOTOS":
       return { texto: "Faltan fotos del trabajo", boton: "Subir fotos" };
     default:
+      // De escritorio se empieza con un botón, sin foto (las mismas palabras que la ficha y las apps).
+      if (a.deEscritorio) return { texto: a.inicioRealAt ? "Ya la empezaste" : "Se empieza con un toque, sin foto", boton: a.inicioRealAt ? "Continuar" : "Empezar" };
       return { texto: "Sin evidencia todavía", boton: "Empezar evidencia" };
   }
 }
@@ -61,19 +72,31 @@ function hora(iso: string | null): string | null {
  * evidencia, y lo que sigue hoy. Antes, para subir una foto había que ir a Actividades, buscar la actividad, abrirla y
  * entrar a Evidencias (4 toques); aquí es uno. Sin actividades propias no se muestra nada.
  */
-export default function AhoraTuActividad({ token }: { token: string | null | undefined }) {
+export default function AhoraTuActividad({
+  token,
+  onHay,
+}: {
+  token: string | null | undefined;
+  /** Avisa si hay una actividad a la vista: con ella, «Tu siguiente paso» de Inicio sobra. */
+  onHay?: (hay: boolean) => void;
+}) {
   const [open, setOpen] = useState<MyActivityItem[] | null>(null);
 
   useEffect(() => {
     if (!token) return;
     let vivo = true;
     fetchMyActivities(token).then(
-      (r) => vivo && setOpen(r.open),
+      (r) => {
+        if (!vivo) return;
+        setOpen(r.open);
+        onHay?.(elegirAhora(r.open).ahora !== null);
+      },
       () => vivo && setOpen([]),
     );
     return () => {
       vivo = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `onHay` solo avisa; no vuelve a pedir la lista.
   }, [token]);
 
   if (!open) return null;
@@ -81,7 +104,7 @@ export default function AhoraTuActividad({ token }: { token: string | null | und
   if (!ahora) return null;
 
   const estado = estadoCorto(ahora);
-  const paso = pasoDeEvidencia(ahora.evidenceStatus);
+  const paso = pasoDeEvidencia(ahora);
   const donde = [ahora.cliente, ahora.proyecto].filter(Boolean).join(" · ");
   const cierra = hora(ahora.fechaMaxima);
   const visibles = despues.slice(0, DESPUES_EN_INICIO);
@@ -104,7 +127,7 @@ export default function AhoraTuActividad({ token }: { token: string | null | und
         <p className={s.datos}>
           {[donde || null, cierra ? `cierra ${cierra}` : null, ahora.anNumber].filter(Boolean).join(" · ")}
         </p>
-        <p className={s.falta} data-lista={ahora.evidenceStatus === "COMPLETED" ? "" : undefined}>
+        <p className={s.falta} data-lista={yaEnviada(ahora) ? "" : undefined}>
           {paso.texto}
         </p>
         <div className={s.botones}>
@@ -130,13 +153,14 @@ export default function AhoraTuActividad({ token }: { token: string | null | und
           <ul className={s.lista}>
             {visibles.map((a) => {
               const e = estadoCorto(a);
+              const cierra = hora(a.fechaMaxima);
               return (
                 <li key={a.id}>
                   <Link href={`/erp/actividades/${a.id}`} className={s.renglon}>
                     <span className={s.punto} data-tono={e.tono} aria-hidden="true" />
                     <span className={s.renglonTexto}>
                       <strong>{a.titulo}</strong>
-                      <span>{[a.cliente, hora(a.fechaMaxima) ? `cierra ${hora(a.fechaMaxima)}` : null].filter(Boolean).join(" · ") || e.texto}</span>
+                      <span>{[a.cliente, yaEnviada(a) ? "Enviada, en revisión" : cierra ? `cierra ${cierra}` : null].filter(Boolean).join(" · ") || e.texto}</span>
                     </span>
                     <span className={s.flecha} aria-hidden="true">
                       ›

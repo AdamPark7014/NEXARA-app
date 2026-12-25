@@ -72,25 +72,31 @@ object InicioRules {
         return a.estatus.orEmpty().contains("proceso", ignoreCase = true)
     }
 
+    /** Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola). */
+    fun yaEnviada(a: MyActivityItemDto): Boolean =
+        a.evidenceStatus == CoreActivityRules.STEP_COMPLETED && !a.estatus.orEmpty().contains("rechazada", ignoreCase = true)
+
     /**
      * La actividad «de ahora»: la que tiene el reloj corriendo; si no, la que
      * está en pausa; si no, la primera ya empezada; si no, la #1 de la cola (el
-     * orden de `me/activities` ya es el orden de trabajo).
+     * orden de `me/activities` ya es el orden de trabajo). Las ya enviadas a revisión
+     * no estorban: solo son «ahora» si no queda otra.
      */
     fun actividadActual(open: List<MyActivityItemDto>): MyActivityItemDto? {
         if (open.isEmpty()) return null
         open.firstOrNull { it.enCurso == true }?.let { return it }
         open.firstOrNull { it.enPausa == true }?.let { return it }
-        open.firstOrNull { empezada(it) }?.let { return it }
-        return open.first()
+        val porHacer = open.filterNot(::yaEnviada)
+        porHacer.firstOrNull { empezada(it) }?.let { return it }
+        return porHacer.firstOrNull() ?: open.first()
     }
 
-    /** Lo que sigue después de [actual], en el orden de la cola, como mucho [max]. */
+    /** Lo que sigue después de [actual], en el orden de la cola (las ya enviadas, al final), como mucho [max]. */
     fun siguientes(
         open: List<MyActivityItemDto>,
         actual: MyActivityItemDto?,
         max: Int = SIGUIENTES_MAX,
-    ): List<MyActivityItemDto> = open.filter { it.id != actual?.id }.take(max)
+    ): List<MyActivityItemDto> = open.filter { it.id != actual?.id }.sortedBy(::yaEnviada).take(max)
 
     /**
      * Botón grande de la tarjeta «Ahora». En pausa → «Reanudar» (llama al API

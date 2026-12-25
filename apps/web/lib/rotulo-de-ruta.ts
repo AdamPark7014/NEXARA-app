@@ -31,6 +31,11 @@ const FAMILIA_FUERA_DEL_MENU: Readonly<Record<string, string>> = {
   accounting: "Dinero",
   banking: "Dinero",
   procurement: "Recursos",
+  warehouse: "Recursos",
+  approvals: "Trabajo",
+  supervision: "Trabajo",
+  calendar: "Trabajo",
+  "my-profile": "Personas",
   exports: "Reportes",
 };
 

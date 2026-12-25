@@ -201,7 +201,7 @@ export default function TeTocaDecidir({
 
       <article className={s.principal} aria-label={primera.titulo}>
         <div className={s.quien}>
-          <Avatar name={primera.persona ?? primera.titulo} size={44} />
+          <Avatar name={primera.persona ?? primera.titulo} avatarUrl={primera.avatarUrl} size={44} />
           <div className={s.texto}>
             <Link href={primera.href} className={s.nombre}>
               {primera.titulo}
@@ -249,7 +249,7 @@ export default function TeTocaDecidir({
                   setElegida(llave(d));
                 }}
               >
-                <Avatar name={d.persona ?? d.titulo} size={36} />
+                <Avatar name={d.persona ?? d.titulo} avatarUrl={d.avatarUrl} size={36} />
                 <span className={s.texto}>
                   <strong>{d.titulo}</strong>
                   <span>{[d.grupo, d.persona].filter(Boolean).join(" · ")}</span>

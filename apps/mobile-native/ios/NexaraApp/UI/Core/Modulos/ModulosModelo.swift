@@ -119,7 +119,11 @@ final class ModulosModelo: ObservableObject {
             ? (try? await CoreRepository.shared.teamBoard()) : nil
         async let resumen: OperativoResumen? = vertientes.contains(.comercial)
             ? (try? await OperativoRepository.shared.resumen()) : nil
+        // Las que esta persona puede revisar: el tablero contaba también las suyas y las de otros jefes.
+        async let revisiones: [RevisionPendiente]? = vertientes.contains(.operativo)
+            ? (try? await CoreRepository.shared.revisionesPendientes()) : nil
         let (p, s, t, r) = await (proyectos, panel, tablero, resumen)
+        let mias = await revisiones
         if Task.isCancelled { return }
         var nuevas = cifrasVertientes
         if let p { nuevas[.proyectos] = CifrasDeVertientes.proyectos(p) }
@@ -129,8 +133,8 @@ final class ModulosModelo: ObservableObject {
         cifrasVertientes = nuevas
         if let t {
             asistencia = InicioEscritorioRules.asistencia(entradas: t.users.map(\.entradaHoyAt))
-            evidenciasPorRevisar = t.users.reduce(0) { $0 + ($1.enEsperaAprobacion ?? 0) }
         }
+        if let mias { evidenciasPorRevisar = mias.filter { $0.paraTi != false }.count }
     }
 
     /// Cuántas decisiones esperan a esta persona; si no se pudo leer, se queda lo que ya había.

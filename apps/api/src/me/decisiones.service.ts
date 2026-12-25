@@ -42,6 +42,7 @@ import {
   deViaticos,
   type ComoSeDecide,
   type GrupoExtra,
+  quien as quienPide,
 } from './decisiones-extra.js';
 
 /**
@@ -56,6 +57,8 @@ export type ElementoDecision = {
   detalle: string;
   /** Quién lo pidió. */
   persona: string | null;
+  /** Su foto, si tiene. */
+  avatarUrl?: string;
   monto: number | null;
   fecha: string | null;
   href: string;
@@ -109,7 +112,6 @@ export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
 
 const MAX = 20;
 // User solo tiene `nombre` (nombre completo); pedir apellidoPaterno hacía que Prisma respondiera 400.
-const nombre = (u?: { nombre?: string | null } | null) => (u?.nombre ? u.nombre : null);
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
@@ -190,7 +192,7 @@ export class DecisionesService {
         id: true, usuarioId: true, companyId: true, motivo: true, categoria: true, montoSolicitado: true, fechaSolicitud: true,
         estatus: true, approvalStep: true, approvalTrail: true, origen: true, asignadoPorId: true,
         destino: true, proyectoId: true, actividadId: true,
-        User: { select: { nombre: true, roleKey: true } },
+        User: { select: { nombre: true, avatarUrl: true, roleKey: true } },
         asignadoPor: { select: { roleKey: true } },
         proyecto: { select: { title: true } },
       },
@@ -206,7 +208,7 @@ export class DecisionesService {
       where: { ...companyWhere(companyId), estatusAprobacion: 'Pendiente', NOT: { usuarioId: yo } },
       orderBy: { fechaCreacion: 'asc' },
       take: 200,
-      select: { id: true, razon: true, descripcion: true, monto: true, fechaCreacion: true, approvalStep: true, creadoPorId: true, usuario: { select: { nombre: true } } },
+      select: { id: true, razon: true, descripcion: true, monto: true, fechaCreacion: true, approvalStep: true, creadoPorId: true, usuario: { select: { nombre: true, avatarUrl: true } } },
     });
     if (actor?.isSuperAdmin) return filas;
     const rol = actor?.roleKey ?? actor?.role?.orgRoleKey ?? null;
@@ -235,7 +237,7 @@ export class DecisionesService {
       },
       orderBy: { createdAt: 'asc' },
       take: 100,
-      select: { id: true, tipo: true, payload: true, createdAt: true, user: { select: { nombre: true } } },
+      select: { id: true, tipo: true, payload: true, createdAt: true, user: { select: { nombre: true, avatarUrl: true } } },
     });
   }
 
@@ -257,12 +259,12 @@ export class DecisionesService {
       select: { id: true, userId: true, aviso: true, categoria: true, detalle: true, createdAt: true },
     });
     if (!filas.length) return [];
-    const personas: Array<{ id: number; nombre: string }> = await db.user.findMany({
+    const personas: Array<{ id: number; nombre: string; avatarUrl: string | null }> = await db.user.findMany({
       where: { id: { in: [...new Set(filas.map((f) => f.userId))] } },
-      select: { id: true, nombre: true },
+      select: { id: true, nombre: true, avatarUrl: true },
     });
-    const nombres = new Map(personas.map((u) => [u.id, u.nombre]));
-    return filas.map((f) => ({ ...f, persona: nombres.get(f.userId) ?? null }));
+    const porId = new Map(personas.map((u) => [u.id, u]));
+    return filas.map((f) => ({ ...f, ...quienPide(porId.get(f.userId)) }));
   }
 
   /** A RH, las que nadie ha decidido y no van por un cargo por pérdida; a dirección, los descuentos propuestos. */
@@ -279,7 +281,7 @@ export class DecisionesService {
       take: 50,
       select: {
         id: true, concepto: true, fecha: true, causaDescuento: true, montoPropuesto: true, decisionNota: true, decididaAt: true,
-        version: true, versionPedidaAt: true, createdAt: true, user: { select: { nombre: true } },
+        version: true, versionPedidaAt: true, createdAt: true, user: { select: { nombre: true, avatarUrl: true } },
       },
     });
     if (papel === 'DIRECCION' || !filas.length) return filas;
@@ -304,12 +306,12 @@ export class DecisionesService {
       filas ?? [],
     );
     if (!mias.length) return [];
-    const personas: Array<{ id: number; nombre: string }> = await db.user.findMany({
+    const personas: Array<{ id: number; nombre: string; avatarUrl: string | null }> = await db.user.findMany({
       where: { id: { in: [...new Set(mias.map((f) => f.personaId))] } },
-      select: { id: true, nombre: true },
+      select: { id: true, nombre: true, avatarUrl: true },
     });
-    const nombres = new Map(personas.map((u) => [u.id, u.nombre]));
-    return mias.map((f) => ({ ...f, persona: nombres.get(f.personaId) ?? null }));
+    const porId = new Map(personas.map((u) => [u.id, u]));
+    return mias.map((f) => ({ ...f, ...quienPide(porId.get(f.personaId)) }));
   }
 
   /** Todo lo que se sumó al Inicio el 21-12-2026. Cada fuente con su permiso, y ninguna tumba a las otras. */
@@ -319,7 +321,7 @@ export class DecisionesService {
     if (!puede.interno) return [];
     const db = this.prisma as any;
     const empresa = companyWhere(companyId);
-    const usuario = { select: { nombre: true } };
+    const usuario = { select: { nombre: true, avatarUrl: true } };
     const si = <T>(cuando: boolean, que: string, fn: () => Promise<T[]>) => (cuando ? this.leer(que, fn) : Promise.resolve([] as T[]));
 
     const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, materiales, renovaciones, bajas, cargos, incidencias, motivos, correcciones, solicitudes, evidencias] = await Promise.all([
@@ -443,7 +445,7 @@ export class DecisionesService {
     const tenantId = requireCompanyId(companyId);
     const empresa = companyWhere(tenantId);
     const db = this.prisma as any;
-    const usuario = { select: { nombre: true } };
+    const usuario = { select: { nombre: true, avatarUrl: true } };
 
     const [gastos, vehiculos, herramientas, cotizaciones, extras] = await Promise.all([
       puede.gastos
@@ -514,7 +516,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: g.id,
       titulo: g.concepto || g.categoria || `Gasto ${g.id}`,
       detalle: g.categoria && g.concepto ? g.categoria : '',
-      persona: nombre(g.usuario),
+      ...quienPide(g.usuario),
       monto: num(g.montoSolicitado),
       fecha: g.fechaSolicitud ? new Date(g.fechaSolicitud).toISOString() : null,
       href: '/erp/finance/expenses',
@@ -533,7 +535,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: v.id,
       titulo: [v.nombreVehiculo, v.placasVehiculo].filter(Boolean).join(' · ') || `Solicitud ${v.id}`,
       detalle: v.motivoUso || '',
-      persona: nombre(v.solicitante),
+      ...quienPide(v.solicitante),
       monto: null,
       fecha: (v.fechaInicioSolicitada ?? v.fechaSolicitud) ? new Date(v.fechaInicioSolicitada ?? v.fechaSolicitud).toISOString() : null,
       href: `/erp/vehiculos?solicitud=${v.id}`,
@@ -547,7 +549,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: h.id,
       titulo: h.toolName || `Solicitud ${h.id}`,
       detalle: '',
-      persona: nombre(h.usuario),
+      ...quienPide(h.usuario),
       monto: null,
       fecha: h.requestDate ? new Date(h.requestDate).toISOString() : null,
       href: '/erp/almacen/herramientas',
@@ -561,7 +563,7 @@ export function armarDecisiones(d: { actor: any; gastos: any[]; vehiculos: any[]
       id: c.id,
       titulo: [c.folioEnviado || c.quoteNumber, c.clientCompany || c.clientName].filter(Boolean).join(' · ') || `Cotización ${c.id}`,
       detalle: c.projectName || '',
-      persona: nombre(c.createdBy),
+      ...quienPide(c.createdBy),
       monto: num(c.total),
       fecha: c.updatedAt ? new Date(c.updatedAt).toISOString() : null,
       href: `/erp/cotizaciones/${c.id}`,

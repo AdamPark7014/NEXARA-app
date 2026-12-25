@@ -61,19 +61,26 @@ enum InicioRules {
         return (a.estatus ?? "").localizedCaseInsensitiveContains("proceso")
     }
 
+    /// Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola).
+    static func yaEnviada(_ a: MyActivityItem) -> Bool {
+        a.evidenceStatus == CoreEvidence.completed && !(a.estatus ?? "").localizedCaseInsensitiveContains("rechazada")
+    }
+
     /// La actividad «de ahora»: la que tiene el reloj corriendo; si no, la que
     /// está en pausa; si no, la primera ya empezada; si no, la #1 de la cola (el
-    /// orden de `me/activities` ya es el orden de trabajo).
+    /// orden de `me/activities` ya es el orden de trabajo). Las ya enviadas a revisión
+    /// no estorban: solo son «ahora» si no queda otra.
     static func actual(_ open: [MyActivityItem]) -> MyActivityItem? {
         if let a = open.first(where: { $0.enCurso == true }) { return a }
         if let a = open.first(where: { $0.enPausa == true }) { return a }
-        if let a = open.first(where: { empezada($0) }) { return a }
-        return open.first
+        let porHacer = open.filter { !yaEnviada($0) }
+        return porHacer.first(where: { empezada($0) }) ?? porHacer.first ?? open.first
     }
 
-    /// Lo que sigue después de `actual`, en el orden de la cola, como mucho `max`.
+    /// Lo que sigue después de `actual`, en el orden de la cola (las ya enviadas, al final), como mucho `max`.
     static func siguientes(_ open: [MyActivityItem], actual: MyActivityItem?, max: Int = siguientesMax) -> [MyActivityItem] {
-        Array(open.filter { $0.id != actual?.id }.prefix(max))
+        let resto = open.filter { $0.id != actual?.id }
+        return Array((resto.filter { !yaEnviada($0) } + resto.filter { yaEnviada($0) }).prefix(max))
     }
 
     /// Botón grande de la tarjeta «Ahora». En pausa → «Reanudar» (llama al API

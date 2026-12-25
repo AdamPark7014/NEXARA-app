@@ -65,7 +65,7 @@ const STATUS_TONE: Record<string, Tone> = {
   RETIRED: 'neutral',
 };
 
-const TITLE = 'Mi Kit / Quid';
+const TITLE = 'Mi kit';
 const SUBTITLE = 'Herramientas a tu cargo. Si alguna se daña, repórtala desde su tarjeta.';
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-MX');

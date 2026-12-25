@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarBandeja } from "./bandeja";
+import { armarBandeja, faltanDePersonal, type GrupoBandeja } from "./bandeja";
 
 describe("bandeja única de Aprobaciones (15-11)", () => {
   it("junta lo que espera la firma y calla lo que no hay", () => {
@@ -16,7 +16,7 @@ describe("bandeja única de Aprobaciones (15-11)", () => {
       ["extras", 56],
       ["descuentos", 7],
     ]);
-    expect(g[0].ejemplos[0]).toEqual({ titulo: "Instalar NVR", detalle: "Israel" });
+    expect(g[0].ejemplos[0]).toMatchObject({ titulo: "Instalar NVR", detalle: "Israel" });
   });
 
   it("sin nada pendiente no hay grupos", () => {
@@ -46,5 +46,19 @@ describe("bajas solo a quien puede verlas (C3, 18-11-2026)", () => {
     expect(veBajas("dir_admin")).toBe(false);
     expect(veBajas("vendedor", true)).toBe(true);
     expect(veBajas(undefined)).toBe(true);
+  });
+});
+
+describe("solicitudes de personal en Aprobaciones", () => {
+  const grupo = (cantidad: number, listadas: number) =>
+    [{ clave: "rhSolicitudes", cantidad, decisiones: Array.from({ length: listadas }, (_, id) => ({ id })) }] as unknown as GrupoBandeja[];
+  it("no repite la lista si la bandeja ya las trae todas", () => {
+    expect(faltanDePersonal(grupo(2, 2))).toBe(false);
+    expect(faltanDePersonal([])).toBe(false);
+    expect(faltanDePersonal(null)).toBe(false);
+  });
+  it("sale completa si no caben o si la API no manda cómo decidirlas", () => {
+    expect(faltanDePersonal(grupo(25, 20))).toBe(true);
+    expect(faltanDePersonal(grupo(1, 0))).toBe(true);
   });
 });

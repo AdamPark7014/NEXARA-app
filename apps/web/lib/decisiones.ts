@@ -11,6 +11,7 @@ export type ElementoDecision = {
   titulo: string;
   detalle: string;
   persona: string | null;
+  avatarUrl?: string | null;
   monto: number | null;
   fecha: string | null;
   href: string;

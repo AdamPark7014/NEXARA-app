@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cifrasDeOperativo, cifrasDeProyectos, cifrasDeServicios } from "./inicio-cifras";
+import { cifrasDeOperativo, cifrasDeProyectos, cifrasDeServicios, evidenciasQueTeTocan } from "./inicio-cifras";
 
 const proyecto = (status: string, extra: { enRiesgo?: boolean; salud?: string; porcentaje?: number | null } = {}) => ({
   status,
@@ -25,19 +25,17 @@ describe("cifrasDeOperativo", () => {
     const c = cifrasDeOperativo({
       users: [
         {
-          enEsperaAprobacion: 2,
           openActivities: [
             { id: 1, deQueEs: "PROYECTO", atrasada: true },
             { id: 2, deQueEs: "TRASLADO" },
           ],
         },
-        { enEsperaAprobacion: 1, openActivities: [{ id: 1, deQueEs: "PROYECTO", atrasada: true }, { id: 3, deQueEs: "TAREA" }] },
+        { openActivities: [{ id: 1, deQueEs: "PROYECTO", atrasada: true }, { id: 3, deQueEs: "TAREA" }] },
         { openActivities: [{ id: 4 }] },
       ],
     });
     expect(c).toEqual({
       actividades: 4,
-      porRevisar: 3,
       vanTarde: 1,
       porTipo: { PROYECTO: 1, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 1, TAREA: 2 }, trasladosInternos: 1,
     });
@@ -73,5 +71,16 @@ describe("cifrasDeServicios", () => {
 
   it("sin panel no inventa ceros", () => {
     expect(cifrasDeServicios(null)).toBeNull();
+  });
+});
+
+describe("evidencias por revisar", () => {
+  it("cuenta solo las que te tocan: ni las propias ni las de otros jefes", () => {
+    expect(evidenciasQueTeTocan({ pendientes: [{ paraTi: true }, { paraTi: false }, {}] })).toBe(2);
+    expect(evidenciasQueTeTocan({ pendientes: [] })).toBe(0);
+  });
+
+  it("si no llegó la lista no inventa un cero", () => {
+    expect(evidenciasQueTeTocan(null)).toBeNull();
   });
 });

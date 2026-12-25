@@ -22,9 +22,22 @@ describe("«Ahora» en Inicio", () => {
   });
 
   it("dice qué falta de evidencia y el botón lo lleva ahí", () => {
-    expect(pasoDeEvidencia(null).boton).toBe("Empezar evidencia");
-    expect(pasoDeEvidencia("EXIT_PHOTO").texto).toBe("Falta la foto de salida");
-    expect(pasoDeEvidencia("COMPLETED").boton).toBe("Ver evidencia");
+    expect(pasoDeEvidencia(act(1)).boton).toBe("Empezar evidencia");
+    expect(pasoDeEvidencia(act(1, { evidenceStatus: "EXIT_PHOTO" })).texto).toBe("Falta la foto de salida");
+    expect(pasoDeEvidencia(act(1, { evidenceStatus: "COMPLETED" })).boton).toBe("Ver evidencia");
+    expect(pasoDeEvidencia(act(1, { evidenceStatus: "COMPLETED", estatus: "Rechazada" })).boton).toBe("Corregir evidencia");
+    expect(pasoDeEvidencia(act(1, { deEscritorio: true })).boton).toBe("Empezar");
+    expect(pasoDeEvidencia(act(1, { deEscritorio: true, evidenceStatus: "EXIT_PHOTO" })).boton).toBe("Terminar");
+  });
+
+  it("la que ya se envió a revisión deja el lugar a la que sigue", () => {
+    const enviada = act(1, { evidenceStatus: "COMPLETED", inicioRealAt: "2026-12-25T15:00:00Z" });
+    const r = elegirAhora([enviada, act(2)]);
+    expect(r.ahora?.id).toBe(2);
+    expect(r.despues.map((a) => a.id)).toEqual([1]);
+    // Si es la única, sigue a la vista; y si se la devolvieron, vuelve a ser lo primero.
+    expect(elegirAhora([enviada]).ahora?.id).toBe(1);
+    expect(elegirAhora([{ ...enviada, estatus: "Rechazada" }, act(2)]).ahora?.id).toBe(1);
   });
 
   it("el estado corto prefiere «En curso» y luego el semáforo", () => {

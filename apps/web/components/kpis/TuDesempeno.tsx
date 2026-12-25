@@ -45,7 +45,8 @@ export default function TuDesempeno() {
     <section className={s.tarjeta} aria-label="Tu desempeño de esta semana">
       <div className={s.indice}>
         <span className={s.eyebrow}>Tu desempeño · esta semana</span>
-        <strong className={s.valor}>{indice == null ? "—" : Math.round(indice)}</strong>
+        {/* Sin entregas que medir no hay calificación: un «0» parecía un cero de desempeño. */}
+        <strong className={s.valor}>{indice == null || !e?.medidas ? "—" : Math.round(indice)}</strong>
         <span className={s.resumen}>{resumenDesempeno(t, { propio: true })}</span>
       </div>
       <dl className={s.cifras}>

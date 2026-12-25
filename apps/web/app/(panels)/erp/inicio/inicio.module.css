@@ -147,7 +147,7 @@
 /* ── Tu lugar (Adam, 20-12-2026): posición entre los de tu rango, para que haya competencia ─────────────── */
 .lugar {
   display: grid;
-  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(200px, 320px) minmax(0, 1fr) auto;
   grid-template-areas: "cabeza cuerpo acciones";
   align-items: center;
   gap: 12px 28px;

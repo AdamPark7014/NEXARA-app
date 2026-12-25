@@ -1504,7 +1504,7 @@ export function getHrSectionConfig(user: UserAccessInput | null | undefined): Se
       canApprove: true,
       canAccess: true,
       title: 'Recursos Humanos',
-      subtitle: 'Plantilla, vacaciones, incidencias y onboarding — fuente de verdad del personal.',
+      subtitle: 'Las personas de la empresa: sus datos, permisos y expedientes.',
     };
   }
   return {

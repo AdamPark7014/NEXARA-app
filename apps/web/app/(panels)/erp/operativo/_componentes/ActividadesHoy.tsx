@@ -6,7 +6,8 @@ import { Alert, Avatar, EmptyState, LinkButton, SkeletonRows } from "@/component
 import { useUser } from "@/components/UserContext";
 import { sinActividades } from "@/lib/platform-accounts";
 import { formatApiError } from "@/lib/erp-api";
-import { cifrasDeOperativo } from "@/lib/inicio-cifras";
+import { cifrasDeOperativo, evidenciasQueTeTocan } from "@/lib/inicio-cifras";
+import { fetchRevisiones } from "@/lib/revisiones-api";
 import { fetchTeamBoard, type TeamBoardResponse } from "@/lib/team-board-api";
 import type { DeQueEsActividad } from "@/lib/team-board-api";
 import TaskAltOutlinedIcon from "@mui/icons-material/TaskAltOutlined";
@@ -52,10 +53,13 @@ export default function ActividadesHoy() {
   const { user, token } = useUser();
   const llevaActividades = !sinActividades(user);
   const [tablero, setTablero] = useState<TeamBoardResponse | null>(null);
+  /** Las que esta persona puede revisar, como en Inicio y en la pizarra; `null` = no llegó («—», nunca un cero falso). */
+  const [porRevisar, setPorRevisar] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     if (!token) return;
+    void fetchRevisiones(token).then((r) => setPorRevisar(evidenciasQueTeTocan(r)), () => setPorRevisar(null));
     try {
       setTablero(await fetchTeamBoard(token));
       setError(null);
@@ -100,11 +104,11 @@ export default function ActividadesHoy() {
           <span className={s.valor}>{cifras.actividades}</span>
           <span className={s.texto}>actividades abiertas</span>
         </Link>
-        <Link className={s.cifra} href="/erp/pizarra?vista=revision" data-tono={cifras.porRevisar > 0 ? "aviso" : undefined}>
+        <Link className={s.cifra} href="/erp/pizarra?vista=revision" data-tono={porRevisar ? "aviso" : undefined}>
           <span className={s.icono} data-tinta="ambar" aria-hidden="true">
             <VisibilityOutlinedIcon fontSize="inherit" />
           </span>
-          <span className={s.valor}>{cifras.porRevisar}</span>
+          <span className={s.valor}>{porRevisar ?? "—"}</span>
           <span className={s.texto}>por revisar</span>
         </Link>
         <Link className={s.cifra} href="/erp/pizarra?vista=equipo&ver=tarde" data-tono={cifras.vanTarde > 0 ? "peligro" : undefined}>

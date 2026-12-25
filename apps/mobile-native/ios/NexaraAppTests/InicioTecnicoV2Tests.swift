@@ -26,6 +26,19 @@ final class InicioTecnicoV2Tests: XCTestCase {
 
     private typealias Reglas = InicioTecnicoV2Rules
 
+    // MARK: La actividad «de ahora»
+
+    func testLaYaEnviadaDejaElLugarALaQueSigue() throws {
+        let enviada = try actividad(["id": 1, "evidenceStatus": "COMPLETED", "inicioRealAt": "2026-12-25T15:00:00Z"])
+        let segunda = try actividad(["id": 2]), tercera = try actividad(["id": 3])
+        let cola = [enviada, segunda, tercera]
+        XCTAssertEqual(InicioRules.actual(cola)?.id, 2)
+        XCTAssertEqual(InicioRules.siguientes(cola, actual: segunda).map(\.id), [3, 1])
+        XCTAssertEqual(InicioRules.actual([enviada])?.id, 1)
+        let devuelta = try actividad(["id": 1, "evidenceStatus": "COMPLETED", "inicioRealAt": "2026-12-25T15:00:00Z", "estatus": "Rechazada"])
+        XCTAssertEqual(InicioRules.actual([devuelta, segunda])?.id, 1)
+    }
+
     // MARK: Accesos rápidos
 
     func testElTecnicoSoloVeLosAccesosDeLosModulosQueAbre() {

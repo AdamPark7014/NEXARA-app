@@ -10,6 +10,7 @@ import { decidirBaja, listarBajas, type BajaRequest } from "@/lib/delegated-user
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import InlineAlert from "@/components/ui/InlineAlert";
+import { Avatar } from "@/components/base";
 import Button from "@/components/ui/Button";
 import { formatApiError } from "@/lib/erp-api";
 import s from "./BandejaUnica.module.css";
@@ -146,15 +147,8 @@ export default function BandejaUnica({
       </div>
     );
   }
-  // Sin pendientes: una tarjeta «al día» del mismo alto que el esqueleto, para que la página no salte al cargar
-  // (capataz: salto de diseño de 0.23 en Aprobaciones cuando el esqueleto desaparecía).
-  if (!grupos.length) {
-    return (
-      <section className={s.rejilla} aria-label="Lo que espera tu firma">
-        <p className={s.alDia}>Nada espera tu firma en este momento.</p>
-      </section>
-    );
-  }
+  // Sin pendientes no pinta nada: la página ya dice «Todo al día» (salían dos avisos de lo mismo, uno sobre otro).
+  if (!grupos.length) return null;
 
   return (
     <section className={s.rejilla} aria-label="Lo que espera tu firma">
@@ -166,10 +160,10 @@ export default function BandejaUnica({
       {grupos.map((g) => (
         <article key={g.clave} className={s.tarjeta} data-clave={g.clave}>
           <header className={s.cabeza}>
-            <span className={s.cantidad}>{g.cantidad}</span>
             <h2 className={s.titulo}>{g.titulo}</h2>
+            <span className={s.cantidad}>{g.cantidad}</span>
           </header>
-          {g.resumen ? <p className={s.resumen}>{g.resumen}</p> : null}
+          {g.resumen && !(g.ejemplos.length && g.ejemplos.every((e) => e.persona)) ? <p className={s.resumen}>{g.resumen}</p> : null}
           {g.clave === "bajas" && !g.decisiones?.length && pendientes.length ? (
             <ul className={s.ejemplos}>
               {pendientes.map((b) => (
@@ -204,31 +198,45 @@ export default function BandejaUnica({
               ))}
             </ul>
           ) : g.decisiones?.length ? (
-            <ul className={s.ejemplos}>
+            <ul className={s.renglones}>
               {g.decisiones.map((e) => (
-                <li key={e.id} style={{ display: "grid", gap: 6 }}>
-                  <span>
-                    <span title={e.titulo}>{e.titulo}</span>
-                  </span>
-                  <small>
-                    {[e.persona, e.monto != null ? MXN.format(e.monto) : null, e.detalle || null].filter(Boolean).join(" · ")}
-                  </small>
-                  {e.motivoNo ? <small>{e.motivoNo}</small> : null}
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <li key={e.id} className={s.renglon}>
+                  <Avatar name={e.persona ?? e.titulo} avatarUrl={e.avatarUrl} size={36} />
+                  <div className={s.renglonTexto}>
+                    <span className={s.renglonTitulo}>{e.titulo}</span>
+                    <span className={s.renglonDetalle}>
+                      {[e.persona, e.monto != null ? MXN.format(e.monto) : null, e.detalle || null].filter(Boolean).join(" · ")}
+                    </span>
+                    {e.motivoNo ? <span className={s.renglonDetalle}>{e.motivoNo}</span> : null}
+                  </div>
+                  <div className={s.renglonBotones}>
                     {e.aprobable ? (
                       <>
-                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g, e, "aprobar")}>
-                          {busy === e.id ? "Guardando…" : (g.accionDecision ?? "Aprobar")}
-                        </button>
-                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g, e, "rechazar")}>
+                        <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => decidirAqui(g, e, "rechazar")}>
                           Rechazar
-                        </button>
+                        </Button>
+                        <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => decidirAqui(g, e, "aprobar")}>
+                          {busy === e.id ? "Guardando…" : (g.accionDecision ?? "Aprobar")}
+                        </Button>
                       </>
                     ) : (
                       <Link href={e.href} className={s.boton}>
                         {g.clave === "cotizaciones" ? "Revisar" : "Abrir"}
                       </Link>
                     )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : g.ejemplos.length && g.ejemplos.every((e) => e.persona) ? (
+            // De una persona (las evidencias): su foto y qué es, en renglones como los demás.
+            <ul className={s.renglones}>
+              {g.ejemplos.map((e, i) => (
+                <li key={i} className={s.renglon}>
+                  <Avatar name={e.persona!} avatarUrl={e.avatarUrl} size={36} />
+                  <div className={s.renglonTexto}>
+                    <span className={s.renglonTitulo}>{e.titulo}</span>
+                    <span className={s.renglonDetalle}>{e.detalle}</span>
                   </div>
                 </li>
               ))}
@@ -250,7 +258,8 @@ export default function BandejaUnica({
               ))}
             </ul>
           ) : null}
-          {g.clave !== "bajas" && g.clave !== "bajasRevisar" ? (
+          {/* Con sus renglones a la vista, «Ver …» solo hace falta si hay más de los que caben. */}
+          {g.clave !== "bajas" && g.clave !== "bajasRevisar" && !(g.decisiones?.length && g.decisiones.length >= g.cantidad) ? (
             <Link href={g.href} className={s.boton}>
               {g.accion} →
             </Link>

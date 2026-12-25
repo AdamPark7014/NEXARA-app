@@ -1325,9 +1325,10 @@ class CapturasV2Test {
             datosFijos = DatosDeInicio(
                 proyectos = InicioCifrasRules.Proyectos(enObra = 4, porCerrar = 1, enRiesgo = 1, programados = 1),
                 servicios = InicioCifrasRules.Servicios(clientes = 0, ticketsAbiertos = 0, anteriores = 2),
-                operativo = InicioCifrasRules.Operativo(actividades = 18, porRevisar = 5, vanTarde = 2, porTipo = mapOf("PROYECTO" to 9, "SERVICIO" to 0, "TRASLADO" to 3, "TAREA" to 6)),
+                operativo = InicioCifrasRules.Operativo(actividades = 18, vanTarde = 2, porTipo = mapOf("PROYECTO" to 9, "SERVICIO" to 0, "TRASLADO" to 3, "TAREA" to 6)),
                 asistencia = InicioCifrasRules.Asistencia(presentes = 11, total = 14),
                 decidir = 3,
+                porRevisar = 5,
             ).takeUnless { tecnico } ?: DatosDeInicio(),
         )
     }
