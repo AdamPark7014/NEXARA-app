@@ -1,21 +1,17 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +39,6 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.TipoActividadDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.TiposActividadRules
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.CampoDia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
@@ -97,143 +92,141 @@ fun HojaAsignarPaso(
     val lista = responsable != null && titulo.trim().length >= 3 && (!pideTipo || tipo != null) &&
         (!pideSistema || SistemaActividadRules.validar(sistema) == null)
 
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja()) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                paso?.let { "Asignar ${(PasoAsignableRules.NOMBRE[it] ?: it).lowercase()}" } ?: "Nueva actividad",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = c.fg,
-            )
-            if (paso == null && !proyecto.isNullOrBlank()) Text("Para el proyecto $proyecto", fontSize = 13.sp, color = c.muted)
-            if (pideTipo) {
-                PickerField(
-                    label = "¿Qué tipo de trabajo es? *",
-                    value = tipo?.nombre,
-                    placeholder = "Elige el tipo",
-                    options = tipos,
-                    optionText = { it.nombre },
-                    onPick = { nuevo ->
-                        titulo = PasoAsignableRules.tituloAlCambiarTipo(titulo, tipoElegido, nuevo, proyecto)
-                        tipoElegido = nuevo
-                        if (!SistemaActividadRules.pide(nuevo)) sistema = ""
-                    },
-                    allowClear = false,
+    val asignar: () -> Unit = asignar@{
+        val r = responsable ?: return@asignar
+        enviando = true
+        error = null
+        scope.launch {
+            runCatching {
+                repo.asignarPaso(
+                    proyectoId,
+                    CrearActividadDeProyectoBody(
+                        titulo = titulo.trim(),
+                        responsableId = r.id,
+                        fecha = fecha.ifBlank { null },
+                        // Lo escrito para un paso no se manda si después se eligió otro tipo.
+                        indicaciones = pasoVigente?.let { PasoAsignableRules.indicacionesComoTexto(indicaciones) },
+                        paso = pasoVigente,
+                        tipoClave = tipo?.clave,
+                        sistema = if (pideSistema) SistemaActividadRules.paraGuardar(sistema) else null,
+                    ),
+                    if (pasoVigente != null) vanTambien.map { it.id } else emptyList(),
                 )
-                tipo?.let { Text("${it.ayuda} ${TiposActividadRules.cierreTexto(it)}", fontSize = 13.sp, color = c.muted) }
-            }
-            OutlinedTextField(
-                value = titulo,
-                onValueChange = { titulo = it.take(200) },
-                label = { Text(if (paso == null) "¿Qué hay que hacer? *" else "Título") },
-                singleLine = true,
+            }.onSuccess { id -> onAsignado(id) }
+                .onFailure { e -> error = e.toUserMessage("No se pudo asignar") }
+            enviando = false
+        }
+    }
+
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = paso?.let { "Asignar ${(PasoAsignableRules.NOMBRE[it] ?: it).lowercase()}" } ?: "Nueva actividad",
+        etiquetaAccion = if (paso == null) "Crear actividad" else "Asignar",
+        onAccion = asignar,
+        accionHabilitada = lista,
+        accionCargando = enviando,
+        motivoDeshabilitada = when {
+            pideTipo && tipo == null -> "Elige qué tipo de trabajo es"
+            titulo.trim().length < 3 -> "Escribe qué hay que hacer"
+            responsable == null -> "Elige a la persona responsable"
+            else -> "Revisa el sistema"
+        },
+    ) {
+        if (paso == null && !proyecto.isNullOrBlank()) Text("Para el proyecto $proyecto", fontSize = 13.sp, color = c.muted)
+        if (pideTipo) {
+            PickerField(
+                label = "¿Qué tipo de trabajo es? *",
+                value = tipo?.nombre,
+                placeholder = "Elige el tipo",
+                options = tipos,
+                optionText = { it.nombre },
+                onPick = { nuevo ->
+                    titulo = PasoAsignableRules.tituloAlCambiarTipo(titulo, tipoElegido, nuevo, proyecto)
+                    tipoElegido = nuevo
+                    if (!SistemaActividadRules.pide(nuevo)) sistema = ""
+                },
+                allowClear = false,
+            )
+            tipo?.let { Text("${it.ayuda} ${TiposActividadRules.cierreTexto(it)}", fontSize = 13.sp, color = c.muted) }
+        }
+        OutlinedTextField(
+            value = titulo,
+            onValueChange = { titulo = it.take(200) },
+            label = { Text(if (paso == null) "¿Qué hay que hacer? *" else "Título") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text("Responsable *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+        Column {
+            NxSecondaryButton(
+                text = responsable?.nombre ?: "Elige a la persona",
+                onClick = { abreResponsable = true },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("Responsable *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-            Column {
-                NxSecondaryButton(
-                    text = responsable?.nombre ?: "Elige a la persona",
-                    onClick = { abreResponsable = true },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DropdownMenu(expanded = abreResponsable, onDismissRequest = { abreResponsable = false }) {
-                    personas.forEach { p ->
-                        DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
-                            responsable = p
-                            vanTambien = vanTambien.filter { it.id != p.id }
-                            abreResponsable = false
-                        })
-                    }
+            DropdownMenu(expanded = abreResponsable, onDismissRequest = { abreResponsable = false }) {
+                personas.forEach { p ->
+                    DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
+                        responsable = p
+                        vanTambien = vanTambien.filter { it.id != p.id }
+                        abreResponsable = false
+                    })
                 }
             }
-            CampoDia(etiqueta = "¿Cuándo? (opcional)", valor = fecha, onChange = { fecha = it }, modifier = Modifier.fillMaxWidth())
-            if (pideSistema) SistemaCampo(value = sistema, onChange = { sistema = it }, sistemas = catalogo?.sistemas)
-            if (pasoVigente != null) {
-                Text("Van también (opcional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    vanTambien.forEach { p ->
-                        NxFilterChip(selected = true, onClick = { vanTambien = vanTambien - p }, label = { Text("${p.nombre}  ✕") })
-                    }
-                    Column {
-                        NxFilterChip(selected = false, onClick = { abreOtro = true }, label = { Text("Agregar persona") })
-                        DropdownMenu(expanded = abreOtro, onDismissRequest = { abreOtro = false }) {
-                            personas.filter { p -> p.id != responsable?.id && vanTambien.none { it.id == p.id } }.forEach { p ->
-                                DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
-                                    vanTambien = vanTambien + p
-                                    abreOtro = false
-                                })
-                            }
+        }
+        CampoDia(etiqueta = "¿Cuándo? (opcional)", valor = fecha, onChange = { fecha = it }, modifier = Modifier.fillMaxWidth())
+        if (pideSistema) SistemaCampo(value = sistema, onChange = { sistema = it }, sistemas = catalogo?.sistemas)
+        if (pasoVigente != null) {
+            Text("Van también (opcional)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                vanTambien.forEach { p ->
+                    NxFilterChip(selected = true, onClick = { vanTambien = vanTambien - p }, label = { Text("${p.nombre}  ✕") })
+                }
+                Column {
+                    NxFilterChip(selected = false, onClick = { abreOtro = true }, label = { Text("Agregar persona") })
+                    DropdownMenu(expanded = abreOtro, onDismissRequest = { abreOtro = false }) {
+                        personas.filter { p -> p.id != responsable?.id && vanTambien.none { it.id == p.id } }.forEach { p ->
+                            DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
+                                vanTambien = vanTambien + p
+                                abreOtro = false
+                            })
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = indicaciones,
-                    onValueChange = { indicaciones = it },
-                    label = { Text("¿Qué deben documentar?") },
-                    placeholder = { Text("Ej. Foto de cada punto donde va una cámara\nDistancia de cada punto al rack") },
-                    supportingText = { Text("Una cosa por renglón. Les llega como indicaciones de la actividad.") },
-                    minLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                NxSecondaryButton(
-                    text = when {
-                        redactando -> "Redactando…"
-                        indicaciones.isBlank() -> "Redactar con IA"
-                        else -> "Mejorar con IA"
-                    },
-                    enabled = !redactando,
-                    onClick = {
-                        redactando = true
-                        avisoIa = null
-                        scope.launch {
-                            runCatching { repo.indicacionesDePaso(proyectoId, pasoVigente, indicaciones) }
-                                .onSuccess { r ->
-                                    indicaciones = r.indicaciones.orEmpty().joinToString("\n")
-                                    avisoIa = if (r.conIa == true) "Lo redactó la IA para este proyecto: revísalo y cámbialo si hace falta."
-                                    else "La IA no contestó: va la lista base."
-                                }
-                                .onFailure { avisoIa = "No se pudo redactar ahora. Escríbelo a mano." }
-                            redactando = false
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                avisoIa?.let { Text(it, fontSize = 13.sp, color = c.muted) }
             }
-            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.dangerText) }
-            NxPrimaryButton(
-                text = if (enviando) "Asignando…" else if (paso == null) "Crear actividad" else "Asignar",
-                enabled = !enviando && lista,
+            OutlinedTextField(
+                value = indicaciones,
+                onValueChange = { indicaciones = it },
+                label = { Text("¿Qué deben documentar?") },
+                placeholder = { Text("Ej. Foto de cada punto donde va una cámara\nDistancia de cada punto al rack") },
+                supportingText = { Text("Una cosa por renglón. Les llega como indicaciones de la actividad.") },
+                minLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            NxSecondaryButton(
+                text = when {
+                    redactando -> "Redactando…"
+                    indicaciones.isBlank() -> "Redactar con IA"
+                    else -> "Mejorar con IA"
+                },
+                enabled = !redactando,
                 onClick = {
-                    val r = responsable ?: return@NxPrimaryButton
-                    enviando = true
-                    error = null
+                    redactando = true
+                    avisoIa = null
                     scope.launch {
-                        runCatching {
-                            repo.asignarPaso(
-                                proyectoId,
-                                CrearActividadDeProyectoBody(
-                                    titulo = titulo.trim(),
-                                    responsableId = r.id,
-                                    fecha = fecha.ifBlank { null },
-                                    // Lo escrito para un paso no se manda si después se eligió otro tipo.
-                                    indicaciones = pasoVigente?.let { PasoAsignableRules.indicacionesComoTexto(indicaciones) },
-                                    paso = pasoVigente,
-                                    tipoClave = tipo?.clave,
-                                    sistema = if (pideSistema) SistemaActividadRules.paraGuardar(sistema) else null,
-                                ),
-                                if (pasoVigente != null) vanTambien.map { it.id } else emptyList(),
-                            )
-                        }.onSuccess { id -> onAsignado(id) }
-                            .onFailure { e -> error = e.toUserMessage("No se pudo asignar") }
-                        enviando = false
+                        runCatching { repo.indicacionesDePaso(proyectoId, pasoVigente, indicaciones) }
+                            .onSuccess { r ->
+                                indicaciones = r.indicaciones.orEmpty().joinToString("\n")
+                                avisoIa = if (r.conIa == true) "Lo redactó la IA para este proyecto: revísalo y cámbialo si hace falta."
+                                else "La IA no contestó: va la lista base."
+                            }
+                            .onFailure { avisoIa = "No se pudo redactar ahora. Escríbelo a mano." }
+                        redactando = false
                     }
                 },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
+            avisoIa?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = c.dangerText) }
     }
 }

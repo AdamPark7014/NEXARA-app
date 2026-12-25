@@ -35,6 +35,32 @@
 - Pruebas: API completa en verde (13,566); web, las de lo que cambió; tipos limpios. Sin migraciones.
 - Web: hecho. API: hecho. Android y iOS: no aplica, ya mandaban su clave y leen los mismos mensajes del servidor.
 
+## 25-12-2026 14:32 México (20:32 UTC) · Web recorrida con sesión iniciada en una copia local (hilo «Retomar donde quedó la otra sesión», claude-code)
+
+- Dirección (35 pantallas) y supervisor general (33): ninguna con error ni desbordada. Siguen los otros puestos.
+- El regreso se dice una vez: `PageHead` y `RecordPage` ya no repiten la flecha de la barra (`FlechaDeLaBarraContext`). Las actividades regresan a «Actividades», no a Inicio; «Pizarra» ya no se lee.
+- Trabajo de escritorio: «Empezar» y «Terminar», sin cámara, sin «Foto de entrada» y sin «En sitio» (la ficha trae `deEscritorio` de la API; las apps ya usaban esas palabras).
+- «Resumen» en vez de «Inicio» para las cifras de la empresa; Traslados y Tareas con su título; buscadores donde cabe la pista; Usuarios con foto y casillas derechas; Tiempos de obra con el encabezado común; Nexi ya no tapa «alejar» del organigrama.
+- Web y API: hecho. Android, iOS: no aplica.
+
+## 25-12-2026 13:59 México (19:59 UTC) · Claude Code (nube) · DESPLEGADO 760df037: servidor y web en producción
+
+- OK de Adam (19:47 UTC): «Publica 760df037 en producción de Nexara, servidor y web, aunque no tenga el 10/10 del capataz». Sin migraciones, sin corte.
+- Trae el arreglo del doble envío (gastos, viáticos, vehículos, herramienta, material y compras) y los avisos «Ya estaba autorizado».
+- Comprobado: API y web contestan ese commit, `/api/health` 200, 0 reinicios, 0 errores 5xx en los primeros 2 minutos. NO probado con sesión iniciada.
+- Vuelta atrás: `:prev` = 89c8dc88; copia `nexara-20261225-195327-antes-760df037.dump`. Disco 7.6 GB libres (90 %), swap lleno.
+
+## 25-12-2026 14:03 México (20:03 UTC) · Camino a la 1.5.9: ventanas iguales (hilo «Retomar donde quedó la otra sesión», claude-code)
+
+- Trece ventanas de Android pasan a la hoja común `NxSheet` con el título, los botones y el motivo de iPhone: regresar una decisión, repartir un
+  viático, comprobar con tickets, cambiar horario, programar guardia, permisos y vacaciones (5), detalle de pago, gasto, terminar jornada, asignar un
+  paso, revisar evidencia y deshacer un cambio. El botón que no se puede tocar dice qué falta.
+- Cuenta (Usuarios) y Ticket (Servicios) se abren como pantalla dentro del módulo, no como hoja; al volver, la lista sigue donde estaba.
+- iPhone: asignar un paso y deshacer un cambio también usan `NxSheet`.
+- Terminar jornada: «Tu salida» y «Cerrar jornada» en las dos (antes Android decía «Sí, terminar mi jornada»); `scripts/perfiles/tareas.py` lo sigue.
+- «Hace falta un conteo» en Almacén ya no le sale a quien no puede programarlo (web, Android, iOS). Mis viáticos sin la maleta repetida en Android.
+- Web: hecho. API: no aplica. Android, iOS: hecho, falta compilar en CI y capturar.
+
 ## 25-12-2026 13:22 México (19:22 UTC) · Camino a la 1.5.9: hojas y listas (hilo «Retomar donde quedó la otra sesión», claude-code)
 
 - Aprobaciones usa los renglones de «Te toca decidir» en las dos apps (`RenglonDeDecision`): se aprueba de un toque y el renglón se abre

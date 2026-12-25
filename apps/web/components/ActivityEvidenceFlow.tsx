@@ -411,7 +411,7 @@ const ActivityEvidenceFlow = () => {
   const fotosCompletas = !deEscritorio && (flowData?.evidencePhotos.length ?? 0) >= photoRequired;
   const needsServiceSheetPdf = requiresServiceSheetPdf(flowData?.coreKind);
   // En comercial no hay «entrada» ni «salida»: inicio y conclusión de actividad.
-  const textos = textosDeInicioYCierre(flowData?.coreKind);
+  const textos = textosDeInicioYCierre(flowData?.coreKind, deEscritorio && !isCorrection);
   const visibleSteps = (
     Array.isArray(flowData?.stepsForKind) && flowData.stepsForKind.length > 0
       ? flowData.stepsForKind
@@ -2083,13 +2083,11 @@ const ActivityEvidenceFlow = () => {
       {flowData.step === 'ENTRY_PHOTO' && !isFlowLocked && (
         <div className={`${styles.stepCard} ${styles.stepEntry}`}>
           <h3 className={styles.stepTitle}>
-            <span className={styles.stepIco}>
-              <IcoCamara />
-            </span>
+            {sinFotoDeEscritorio ? null : <span className={styles.stepIco}><IcoCamara /></span>}
             {textos.inicio.paso}
           </h3>
           <p className={styles.stepDescription}>
-            {sinFotoDeEscritorio ? 'Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto.' : textos.inicio.descripcion}
+            {textos.inicio.descripcion}
           </p>
           <div className={styles.actionGrid}>
             <Button
@@ -2103,18 +2101,20 @@ const ActivityEvidenceFlow = () => {
             >
               {sinFotoDeEscritorio ? (loading ? 'Empezando...' : 'Empezar') : loading ? 'Capturando...' : textos.inicio.boton}
             </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              className={styles.tap}
-              onClick={() =>
-                setCameraFacing((prev) => (prev === 'environment' ? 'user' : 'environment'))
-              }
-              disabled={loading}
-              iconStart={<IcoGirar />}
-            >
-              {cameraFacing === 'environment' ? 'Trasera' : 'Frontal'}
-            </Button>
+            {sinFotoDeEscritorio ? null : (
+              <Button
+                variant="secondary"
+                size="lg"
+                className={styles.tap}
+                onClick={() =>
+                  setCameraFacing((prev) => (prev === 'environment' ? 'user' : 'environment'))
+                }
+                disabled={loading}
+                iconStart={<IcoGirar />}
+              >
+                {cameraFacing === 'environment' ? 'Trasera' : 'Frontal'}
+              </Button>
+            )}
             {flowData.allowAttach ? (
               <>
                 <input
@@ -2857,13 +2857,11 @@ const ActivityEvidenceFlow = () => {
       {flowData.step === 'EXIT_PHOTO' && !isFlowLocked && (
         <div className={`${styles.stepCard} ${styles.stepExit}`}>
           <h3 className={styles.stepTitle}>
-            <span className={styles.stepIco}>
-              <IcoSalida />
-            </span>
+            {sinFotoDeEscritorio ? null : <span className={styles.stepIco}><IcoSalida /></span>}
             {textos.cierre.paso}
           </h3>
           <p className={styles.stepDescription}>
-            {sinFotoDeEscritorio ? 'Toca «Terminar» cuando acabes. No hace falta foto.' : textos.cierre.descripcion}
+            {textos.cierre.descripcion}
           </p>
           {geocerca.estado?.exigeMismaUbicacion === true ? (
             <p className={styles.stepDescription}>
@@ -2892,18 +2890,20 @@ const ActivityEvidenceFlow = () => {
             >
               {sinFotoDeEscritorio ? (loading ? 'Terminando...' : 'Terminar') : loading ? 'Capturando...' : textos.cierre.boton}
             </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              className={styles.tap}
-              onClick={() =>
-                setCameraFacing((prev) => (prev === 'environment' ? 'user' : 'environment'))
-              }
-              disabled={loading}
-              iconStart={<IcoGirar />}
-            >
-              {cameraFacing === 'environment' ? 'Trasera' : 'Frontal'}
-            </Button>
+            {sinFotoDeEscritorio ? null : (
+              <Button
+                variant="secondary"
+                size="lg"
+                className={styles.tap}
+                onClick={() =>
+                  setCameraFacing((prev) => (prev === 'environment' ? 'user' : 'environment'))
+                }
+                disabled={loading}
+                iconStart={<IcoGirar />}
+              >
+                {cameraFacing === 'environment' ? 'Trasera' : 'Frontal'}
+              </Button>
+            )}
             {flowData.allowAttach ? (
               <>
                 <input

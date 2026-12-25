@@ -296,7 +296,8 @@
 .controles {
   position: absolute;
   right: 14px;
-  bottom: 14px;
+  /* Arriba de la burbuja de Nexi, que tapaba «alejar». */
+  bottom: 92px;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--ui-border);

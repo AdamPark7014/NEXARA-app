@@ -2,7 +2,8 @@
 
 import Simbolo from "@/components/ui/Simbolo";
 import Link from "next/link";
-import { isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { FlechaDeLaBarraContext } from "@/components/app-shell/menu-context";
 import type { PageHeadCrumb } from "./PageHead";
 import { Badge, StatusBadge, type KindId, type Tone } from "./piezas";
 import { Avatar, type Presence } from "./estados";
@@ -111,8 +112,11 @@ export type RecordPageProps = {
 };
 
 function Crumbs({ breadcrumbs }: { breadcrumbs: PageHeadCrumb[] | ReactNode }) {
+  const flecha = useContext(FlechaDeLaBarraContext);
   if (Array.isArray(breadcrumbs) && !isValidElement(breadcrumbs)) {
     const crumbs = breadcrumbs as PageHeadCrumb[];
+    // «Actividades › AN-0031» sobra si la flecha de la barra ya lleva a Actividades y el folio está en la ficha.
+    if (flecha && crumbs.length <= 2 && crumbs[0]?.href === flecha) return null;
     return (
       <nav aria-label="Ruta de la página" className={[b.headCrumbs, s.crumbs].join(" ")}>
         <ol>

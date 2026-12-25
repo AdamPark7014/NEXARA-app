@@ -107,6 +107,8 @@ enum ResumenAlmacenReglas {
         guard let toca = conteo.toca else {
             if let dias = conteo.diasDesdeElUltimo, dias < diasSinContar { return nil }
             if (r.articulos ?? 0) == 0 { return nil }
+            // Quien no puede programarlo no puede hacer nada con el aviso.
+            guard r.puede?.mover == true else { return nil }
             return AvisoDeConteo(
                 titulo: "Hace falta un conteo",
                 detalle: ultimo.prefix(1).uppercased() + ultimo.dropFirst(),

@@ -228,13 +228,20 @@ struct HojaDeshacer: View {
     let onCancelar: () -> Void
 
     var body: some View {
-        ScrollView {
+        NxSheet(
+            title: "Deshacer cambio",
+            actionLabel: "Deshacer",
+            actionEnabled: !ocupado,
+            actionLoading: ocupado,
+            dismissDisabled: ocupado,
+            onCancel: onCancelar,
+            onAction: onConfirmar
+        ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
                 Text("¿Deshacer este cambio de \(entrada.autor?.nombre ?? "Nexara")?")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(NxColors.fg)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
                 Text(entrada.fecha.map { "Estos datos vuelven a como estaban antes de las \(HistorialReglas.hora($0))." }
                     ?? "Estos datos vuelven a como estaban.")
                     .font(.subheadline)
@@ -260,16 +267,7 @@ struct HojaDeshacer: View {
                 Text("Queda en el historial que tú lo deshiciste.")
                     .font(.footnote)
                     .foregroundStyle(NxColors.muted)
-                NxPrimaryButton("Deshacer cambio", loading: ocupado, enabled: !ocupado, action: onConfirmar)
-                NxSecondaryButton("Cancelar", enabled: !ocupado, fullWidth: true, action: onCancelar)
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, NxSpacing.l)
-            .padding(.bottom, NxSpacing.m)
         }
-        .background(NxColors.card)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(ocupado)
     }
 }

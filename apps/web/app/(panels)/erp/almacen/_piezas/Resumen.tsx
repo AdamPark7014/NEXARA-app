@@ -346,6 +346,8 @@ function Conteo({ datos, onConteo }: { datos: ResumenAlmacen; onConteo: (id: num
   // Contado hace poco y nada programado: no hay nada que decir.
   if (!toca && diasDesdeElUltimo != null && diasDesdeElUltimo < DIAS_SIN_CONTAR) return null;
   if (!toca && !datos.articulos) return null;
+  // Quien no puede programarlo no puede hacer nada con el aviso.
+  if (!toca && !datos.puede.mover) return null;
   return (
     <section className={`${s.tarjeta} ${s.conteo}`} aria-label="Conteo del almacén">
       <span className={s.sello} aria-hidden="true">

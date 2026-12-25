@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.ausencias
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,14 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,7 +53,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
@@ -165,14 +161,17 @@ fun AusenciasScreen(pide: Boolean, vm: AusenciasViewModel = viewModel()) {
         )
         is Hoja.Ficha -> HojaFicha(vm, envio, h, onCerrar = cerrar) { hoja = null }
         null -> if (omitidos.isNotEmpty()) {
-            HojaBase("Hubo días que no se dieron", "Lo demás ya quedó guardado y avisado.", vm::descartarOmitidos) {
-                omitidos.forEach { o ->
-                    Column {
-                        Text(o.nombre.orEmpty(), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                        Text("${HorariosRules.diaConMayuscula(o.fecha)}: ${o.motivo.orEmpty()}", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+            NxSheet(onDismiss = vm::descartarOmitidos, titulo = "Hubo días que no se dieron", subtitulo = "Lo demás ya quedó guardado y avisado.") {
+                NxGrupo {
+                    omitidos.forEachIndexed { i, o ->
+                        NxFila(
+                            principal = o.nombre.orEmpty(),
+                            secundario = "${HorariosRules.diaConMayuscula(o.fecha)}: ${o.motivo.orEmpty()}",
+                            separador = i < omitidos.lastIndex,
+                            maxLineasSecundario = 4,
+                        )
                     }
                 }
-                NxPrimaryButton("Entendido", onClick = vm::descartarOmitidos)
             }
         }
     }
@@ -356,25 +355,6 @@ private fun Estado(estado: String?) {
 
 // ── Hojas ────────────────────────────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HojaBase(titulo: String, detalle: String?, onCerrar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
-    NxModalSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column {
-                Text(titulo, style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
-                detalle?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted) }
-            }
-            contenido()
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> Opciones(opciones: List<Pair<T, String>>, elegida: T, onElegir: (T) -> Unit) {
@@ -417,13 +397,29 @@ private fun HojaPedir(vm: AusenciasViewModel, envio: EnvioAusencias, onCerrar: (
     var desde by rememberSaveable { mutableStateOf("16:00") }
     var hasta by rememberSaveable { mutableStateOf("18:00") }
     var motivo by rememberSaveable { mutableStateOf("") }
-    var falta by remember { mutableStateOf<String?>(null) }
     val porHoras = que == AusenciasRules.Que.HORAS
+    val falta = AusenciasRules.faltaParaPedir(que, fechas, desde, hasta, motivo)
 
-    HojaBase("Pedir días o permiso", null, onCerrar) {
+    NxSheet(
+        onDismiss = { if (!envio.enviando) onCerrar() },
+        titulo = "Pedir días o permiso",
+        etiquetaAccion = "Enviar",
+        onAccion = {
+            vm.pedir(
+                tipo = AusenciasRules.tipoDe(que, conGoce),
+                fechas = fechas,
+                horas = if (porHoras) desde to hasta else null,
+                motivo = motivo,
+                onFaltan = { fechas = it },
+                onListo = onListo,
+            )
+        },
+        accionHabilitada = falta == null,
+        accionCargando = envio.enviando,
+        motivoDeshabilitada = falta,
+    ) {
         Opciones(AusenciasRules.Que.entries.map { it to it.texto }, que) {
             que = it
-            falta = null
             // Un permiso por horas es de un solo día.
             if (it == AusenciasRules.Que.HORAS) fechas = fechas.minOrNull()?.let(::setOf).orEmpty()
         }
@@ -432,7 +428,6 @@ private fun HojaPedir(vm: AusenciasViewModel, envio: EnvioAusencias, onCerrar: (
             onMes = { mes = it },
             elegidos = fechas,
             onTocar = { d ->
-                falta = null
                 fechas = if (porHoras) setOf(d) else if (d in fechas) fechas - d else fechas + d
             },
             // Una incapacidad se avisa después de que empezó.
@@ -449,24 +444,7 @@ private fun HojaPedir(vm: AusenciasViewModel, envio: EnvioAusencias, onCerrar: (
             minLines = 2,
             imeAction = ImeAction.Done,
         )
-        TextoError(falta ?: envio.error)
-        NxPrimaryButton(
-            "Enviar solicitud",
-            loading = envio.enviando,
-            onClick = {
-                falta = AusenciasRules.faltaParaPedir(que, fechas, desde, hasta, motivo)
-                if (falta == null) {
-                    vm.pedir(
-                        tipo = AusenciasRules.tipoDe(que, conGoce),
-                        fechas = fechas,
-                        horas = if (porHoras) desde to hasta else null,
-                        motivo = motivo,
-                        onFaltan = { fechas = it },
-                        onListo = onListo,
-                    )
-                }
-            },
-        )
+        TextoError(envio.error)
     }
 }
 
@@ -483,7 +461,16 @@ private fun HojaPersona(
     val mes by vm.mes.collectAsState()
     val id = persona.id
     val suyas = delMes(datos, id, mes)
-    HojaBase(persona.nombre.orEmpty(), persona.puesto, onCerrar) {
+    val puede = persona.puedeAsignar == true && id != null
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = persona.nombre?.takeIf { it.isNotBlank() } ?: "Días",
+        etiquetaCancelar = "Cerrar",
+        etiquetaAccion = if (puede) "Dar días" else null,
+        onAccion = if (puede) onDar else null,
+        accionHabilitada = elegidos.isNotEmpty(),
+        motivoDeshabilitada = "Toca los días que le quieres dar",
+    ) {
         if (suyas.isEmpty()) {
             Nota("No tiene vacaciones ni permisos este mes.")
         } else {
@@ -499,7 +486,6 @@ private fun HojaPersona(
             }
         }
         if (persona.puedeAsignar == true && id != null) {
-            Text("Darle días", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
             CalendarioDeDias(
                 mes = mes,
                 onMes = vm::mover,
@@ -507,9 +493,10 @@ private fun HojaPersona(
                 onTocar = { vm.alternar(id, it) },
                 ocupados = suyas.flatMap { a -> AusenciasRules.diasDe(a).map { it to a.etiqueta.orEmpty() } }.toMap(),
             )
-            if (elegidos.isNotEmpty()) Nota(AusenciasRules.fechasEnPalabras(elegidos))
-            NxPrimaryButton("Dar días", onClick = onDar, enabled = elegidos.isNotEmpty())
-            NxTextButton("Elegir a alguien más", onClick = onCerrar, modifier = Modifier.fillMaxWidth())
+            if (elegidos.isNotEmpty()) {
+                Nota(AusenciasRules.fechasEnPalabras(elegidos))
+                NxSecondaryButton("Elegir a alguien más", onClick = onCerrar, modifier = Modifier.fillMaxWidth())
+            }
         } else if (datos?.administra == true) {
             Nota("Tus propios días los autoriza dirección. Pídelos en «Lo mío».")
         }
@@ -534,7 +521,15 @@ private fun HojaDar(
     val falta = if (conHoras) AusenciasRules.horasMal(desde, hasta) else null
     val total = eleccion.values.sumOf { it.size }
 
-    HojaBase("Dar días", "${AusenciasRules.dias(total)} de ${if (eleccion.size == 1) "1 persona" else "${eleccion.size} personas"}", onCerrar) {
+    NxSheet(
+        onDismiss = { if (!envio.enviando) onCerrar() },
+        titulo = "Dar ${AusenciasRules.dias(total)}",
+        etiquetaAccion = "Dar",
+        onAccion = { vm.dar(tipo, if (conHoras) desde to hasta else null, motivo, onListo) },
+        accionHabilitada = falta == null && total > 0,
+        accionCargando = envio.enviando,
+        motivoDeshabilitada = falta,
+    ) {
         NxGrupo {
             eleccion.entries.forEachIndexed { i, (id, fechas) ->
                 NxFila(
@@ -551,13 +546,7 @@ private fun HojaDar(
             if (porHoras) Horas(desde, hasta, { desde = it }, { hasta = it })
         }
         NxFormTextField(value = motivo, onValueChange = { motivo = it.take(300) }, label = "Motivo (opcional)", imeAction = ImeAction.Done)
-        TextoError(falta ?: envio.error)
-        NxPrimaryButton(
-            if (total == 1) "Dar el día" else "Dar ${AusenciasRules.dias(total)}",
-            loading = envio.enviando,
-            enabled = falta == null && total > 0,
-            onClick = { vm.dar(tipo, if (conHoras) desde to hasta else null, motivo, onListo) },
-        )
+        TextoError(envio.error)
     }
 }
 
@@ -567,7 +556,13 @@ private fun HojaFicha(vm: AusenciasViewModel, envio: EnvioAusencias, ficha: Hoja
     val propia = ficha.nombre == null
     var rechazando by rememberSaveable { mutableStateOf(false) }
     var motivo by rememberSaveable { mutableStateOf("") }
-    HojaBase(a.etiqueta.orEmpty(), ficha.nombre, onCerrar) {
+    NxSheet(
+        onDismiss = { if (!envio.enviando) onCerrar() },
+        titulo = a.etiqueta?.takeIf { it.isNotBlank() } ?: "Permiso",
+        subtitulo = ficha.nombre,
+        etiquetaCancelar = "Cerrar",
+        accionCargando = envio.enviando,
+    ) {
         Text(AusenciasRules.cuando(a), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
         a.motivo?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2) }
         Nota(

@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraTitulo
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.activity.compose.BackHandler
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
@@ -10,10 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +44,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -73,107 +73,13 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
     val esRh = sesion?.let { CoreMenu.canonicalRole(it) } == RoleKeys.RH
     val abiertaAlta = rememberSaveable { mutableStateOf(false) }
 
-    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "pestanas") {
-                NxTabs(
-                    options = PersonalRules.Pestana.entries.map { it.etiqueta },
-                    selectedIndex = state.pestana.ordinal,
-                    onSelect = { vm.cambiarPestana(PersonalRules.Pestana.entries[it]) },
-                    modifier = Modifier.nxSangrado(16.dp),
-                )
-            }
-            when (state.pestana) {
-                PersonalRules.Pestana.CUENTAS -> Unit
-                PersonalRules.Pestana.ORGANIGRAMA -> item(key = "organigrama") { Organigrama(vm.personal, editable = direccion) }
-                PersonalRules.Pestana.INCIDENCIAS -> item(key = "incidencias") { mx.nexara.mobile.nativeapp.ui.console.incidencias.TableroDeIncidencias(vm.personal, puedeEscribir = direccion || esRh, puedeAplicar = direccion) }
-                PersonalRules.Pestana.MEDIDAS -> item(key = "medidas") { MedidasPersonal(vm.personal) }
-                PersonalRules.Pestana.CARGOS -> item(key = "cargos") { CargosPersonal(vm.personal, decide = !esRh) }
-                PersonalRules.Pestana.EVALUACIONES -> item(key = "evaluaciones") { EvaluacionesPersonal(vm.personal) }
-            }
-            if (state.pestana != PersonalRules.Pestana.CUENTAS) return@LazyColumn
-
-            state.hecho?.let { item(key = "hecho") { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) } }
-
-            // Ola 2 (punto 6): los focos en la fila compacta de filtros y la búsqueda detrás de la lupa (solo con más de seis cuentas).
-            item(key = "focos") {
-                NxEncabezadoDeModulo(
-                    pastillas = UsuariosRules.Foco.entries.map { f ->
-                        NxPastilla(
-                            etiqueta = f.etiqueta,
-                            conteo = conteos[f]?.takeIf { it > 0 },
-                            seleccionada = f == state.foco,
-                            onClick = { vm.cambiarFoco(f) },
-                        )
-                    },
-                    consulta = state.consulta.takeIf { todos.size > 6 },
-                    onConsulta = vm::buscar,
-                    placeholderBusqueda = "Nombre, correo, puesto o área",
-                    comoMenu = true,
-                )
-            }
-
-            state.aviso?.let { aviso -> item(key = "aviso") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAviso) } }
-
-            if (state.cargando && state.usuarios == null) {
-                item(key = "esqueleto") { NxSkeletonList(itemCount = 6, itemHeight = 76.dp) }
-            } else if (state.error != null && state.usuarios == null) {
-                item(key = "error") {
-                    NxEmptyState(
-                        title = nxFriendlyError(state.error),
-                        subtitle = "",
-                        actionLabel = "Reintentar",
-                        onAction = vm::refrescar,
-                        icon = IconosModulo.Usuarios,
-                    )
-                }
-            } else {
-                if (visibles.isEmpty()) {
-                    item(key = "vacio") {
-                        when {
-                            todos.isEmpty() -> NxEmptyState(
-                                title = "Sin cuentas",
-                                subtitle = "",
-                                icon = IconosModulo.Usuarios,
-                            )
-                            state.consulta.isNotBlank() -> NxEmptyState(
-                                title = "Sin coincidencias",
-                                subtitle = "",
-                                actionLabel = "Limpiar búsqueda",
-                                onAction = { vm.buscar("") },
-                                icon = IconosModulo.Usuarios,
-                            )
-                            else -> NxEmptyState(
-                                title = "Nadie en «${state.foco.etiqueta.lowercase()}»",
-                                subtitle = "",
-                                actionLabel = "Ver todas",
-                                onAction = { vm.cambiarFoco(UsuariosRules.Foco.TODAS) },
-                                icon = IconosModulo.Usuarios,
-                            )
-                        }
-                    }
-                } else {
-                    item(key = "cuentas") {
-                        // Sin título: la pestaña y el filtro de arriba ya dicen qué lista es.
-                        NxGrupo(vidrio = true) {
-                            visibles.forEachIndexed { i, u -> FilaDeCuenta(u, ahora, separador = i < visibles.lastIndex, onOpen = { vm.abrir(u.id) }) }
-                        }
-                    }
-                }
-            }
-        }
-        // «Dar de alta» es el «+» de la barra, como en los demás módulos.
-        if (state.pestana == PersonalRules.Pestana.CUENTAS && state.contexto?.puede == true) {
-            MoreFab(text = "Dar de alta", onClick = { abiertaAlta.value = true })
-        }
-    }
-
-    todos.firstOrNull { it.id == state.abierta }?.let { u ->
-        FichaDeCuenta(u, ahora, onCerrar = { vm.abrir(null) }) {
+    val abierta = todos.firstOrNull { it.id == state.abierta }
+    // La cuenta se abre como pantalla dentro del módulo, igual que en iPhone; al volver, la lista sigue donde estaba.
+    val pantallas = rememberSaveableStateHolder()
+    if (abierta != null) {
+        val u = abierta
+        BackHandler { vm.abrir(null) }
+        FichaDeCuenta(u, ahora) {
             val completo = state.contexto?.formulario == "completo"
             val editable = state.contexto?.equipo.orEmpty().firstOrNull { it.id == u.id }
             AccionesDeCuenta(
@@ -198,6 +104,107 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                     vm.cambio(texto)
                 },
             )
+        }
+    } else {
+        pantallas.SaveableStateProvider("lista") {
+            NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "pestanas") {
+                        NxTabs(
+                            options = PersonalRules.Pestana.entries.map { it.etiqueta },
+                            selectedIndex = state.pestana.ordinal,
+                            onSelect = { vm.cambiarPestana(PersonalRules.Pestana.entries[it]) },
+                            modifier = Modifier.nxSangrado(16.dp),
+                        )
+                    }
+                    when (state.pestana) {
+                        PersonalRules.Pestana.CUENTAS -> Unit
+                        PersonalRules.Pestana.ORGANIGRAMA -> item(key = "organigrama") { Organigrama(vm.personal, editable = direccion) }
+                        PersonalRules.Pestana.INCIDENCIAS -> item(key = "incidencias") { mx.nexara.mobile.nativeapp.ui.console.incidencias.TableroDeIncidencias(vm.personal, puedeEscribir = direccion || esRh, puedeAplicar = direccion) }
+                        PersonalRules.Pestana.MEDIDAS -> item(key = "medidas") { MedidasPersonal(vm.personal) }
+                        PersonalRules.Pestana.CARGOS -> item(key = "cargos") { CargosPersonal(vm.personal, decide = !esRh) }
+                        PersonalRules.Pestana.EVALUACIONES -> item(key = "evaluaciones") { EvaluacionesPersonal(vm.personal) }
+                    }
+                    if (state.pestana != PersonalRules.Pestana.CUENTAS) return@LazyColumn
+
+                    state.hecho?.let { item(key = "hecho") { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) } }
+
+                    // Ola 2 (punto 6): los focos en la fila compacta de filtros y la búsqueda detrás de la lupa (solo con más de seis cuentas).
+                    item(key = "focos") {
+                        NxEncabezadoDeModulo(
+                            pastillas = UsuariosRules.Foco.entries.map { f ->
+                                NxPastilla(
+                                    etiqueta = f.etiqueta,
+                                    conteo = conteos[f]?.takeIf { it > 0 },
+                                    seleccionada = f == state.foco,
+                                    onClick = { vm.cambiarFoco(f) },
+                                )
+                            },
+                            consulta = state.consulta.takeIf { todos.size > 6 },
+                            onConsulta = vm::buscar,
+                            placeholderBusqueda = "Nombre, correo, puesto o área",
+                            comoMenu = true,
+                        )
+                    }
+
+                    state.aviso?.let { aviso -> item(key = "aviso") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAviso) } }
+
+                    if (state.cargando && state.usuarios == null) {
+                        item(key = "esqueleto") { NxSkeletonList(itemCount = 6, itemHeight = 76.dp) }
+                    } else if (state.error != null && state.usuarios == null) {
+                        item(key = "error") {
+                            NxEmptyState(
+                                title = nxFriendlyError(state.error),
+                                subtitle = "",
+                                actionLabel = "Reintentar",
+                                onAction = vm::refrescar,
+                                icon = IconosModulo.Usuarios,
+                            )
+                        }
+                    } else {
+                        if (visibles.isEmpty()) {
+                            item(key = "vacio") {
+                                when {
+                                    todos.isEmpty() -> NxEmptyState(
+                                        title = "Sin cuentas",
+                                        subtitle = "",
+                                        icon = IconosModulo.Usuarios,
+                                    )
+                                    state.consulta.isNotBlank() -> NxEmptyState(
+                                        title = "Sin coincidencias",
+                                        subtitle = "",
+                                        actionLabel = "Limpiar búsqueda",
+                                        onAction = { vm.buscar("") },
+                                        icon = IconosModulo.Usuarios,
+                                    )
+                                    else -> NxEmptyState(
+                                        title = "Nadie en «${state.foco.etiqueta.lowercase()}»",
+                                        subtitle = "",
+                                        actionLabel = "Ver todas",
+                                        onAction = { vm.cambiarFoco(UsuariosRules.Foco.TODAS) },
+                                        icon = IconosModulo.Usuarios,
+                                    )
+                                }
+                            }
+                        } else {
+                            item(key = "cuentas") {
+                                // Sin título: la pestaña y el filtro de arriba ya dicen qué lista es.
+                                NxGrupo(vidrio = true) {
+                                    visibles.forEachIndexed { i, u -> FilaDeCuenta(u, ahora, separador = i < visibles.lastIndex, onOpen = { vm.abrir(u.id) }) }
+                                }
+                            }
+                        }
+                    }
+                }
+                // «Dar de alta» es el «+» de la barra, como en los demás módulos.
+                if (state.pestana == PersonalRules.Pestana.CUENTAS && state.contexto?.puede == true) {
+                    MoreFab(text = "Dar de alta", onClick = { abiertaAlta.value = true })
+                }
+            }
         }
     }
     val alta = state.contexto
@@ -235,15 +242,15 @@ private fun FilaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, separado
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerrar: () -> Unit, acciones: @Composable () -> Unit) {
+private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, acciones: @Composable () -> Unit) {
     val contexto = LocalContext.current
     val yoId = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
     val estado = UsuariosRules.estado(u, ahora)
-    NxModalSheet(onDismissRequest = onCerrar) {
+    NxCabeceraTitulo("Cuenta")
+    NxScreenScaffold {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

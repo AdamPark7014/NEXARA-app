@@ -71,7 +71,32 @@ export type TextosDeInicioYCierre = {
  * «Inicio de actividad» y «Conclusión de actividad». La foto y el GPS son los mismos; solo
  * cambia cómo se le dice a la persona. Los demás tipos conservan su texto de siempre.
  */
-export function textosDeInicioYCierre(coreKind?: string | null): TextosDeInicioYCierre {
+export function textosDeInicioYCierre(coreKind?: string | null, deEscritorio = false): TextosDeInicioYCierre {
+  // De escritorio se empieza y se termina con un botón, sin foto (mismas palabras que las apps).
+  if (deEscritorio) {
+    const base = textosDeInicioYCierre(coreKind);
+    return {
+      inicio: {
+        ...base.inicio,
+        paso: 'Paso 1: Empezar',
+        nombre: 'Inicio',
+        corto: 'Empezar',
+        descripcion: 'Toca «Empezar» cuando comiences. No hace falta foto.',
+        boton: 'Empezar',
+        guardado: 'Inicio guardado.',
+      },
+      cierre: {
+        ...base.cierre,
+        paso: base.cierre.paso.replace(/:.*/, ': Terminar'),
+        nombre: 'Cierre',
+        corto: 'Terminar',
+        descripcion: 'Toca «Terminar» cuando acabes. No hace falta foto.',
+        boton: 'Terminar',
+        siguiente: 'Terminar',
+      },
+      relevo: 'Continúa desde aquí con tu propio inicio y tu propio cierre.',
+    };
+  }
   if (esActividadComercial(coreKind)) {
     return {
       inicio: {

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +20,6 @@ import mx.nexara.mobile.nativeapp.data.api.RegresarViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 
 /**
  * Regresar la decisión de un viático (plan a 10, correcciones sin código; Adam 20-12-2026): autorizado o rechazado
@@ -68,35 +67,29 @@ internal fun HojaRegresarDecision(
 ) {
     var motivo by rememberSaveable { mutableStateOf("") }
     val faltan = RegresarDecisionRules.faltan(motivo)
-    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(RegresarDecisionRules.boton(reabrirPago), style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
-            Text(RegresarDecisionRules.descripcion(reabrirPago, sujeto), style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
-            NxFormTextField(
-                value = motivo,
-                onValueChange = { motivo = it.take(300) },
-                label = "Motivo",
-                singleLine = false,
-                minLines = 3,
-                error = error,
-                imeAction = ImeAction.Default,
-            )
-            if (faltan > 0) {
-                Text(
-                    "Escribe el motivo (faltan $faltan letras).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Muted,
-                )
-            }
-            NxPrimaryButton(
-                text = RegresarDecisionRules.confirmar(reabrirPago),
-                loading = enviando,
-                enabled = !enviando && RegresarDecisionRules.motivoValido(motivo),
-                onClick = { onConfirmar(motivo.trim()) },
-            )
-        }
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = RegresarDecisionRules.boton(reabrirPago),
+        subtitulo = RegresarDecisionRules.descripcion(reabrirPago, sujeto),
+        etiquetaCancelar = "No regresar",
+        etiquetaAccion = RegresarDecisionRules.confirmar(reabrirPago),
+        onAccion = { onConfirmar(motivo.trim()) },
+        accionHabilitada = RegresarDecisionRules.motivoValido(motivo),
+        accionCargando = enviando,
+    ) {
+        NxFormTextField(
+            value = motivo,
+            onValueChange = { motivo = it.take(300) },
+            label = "Motivo",
+            singleLine = false,
+            minLines = 3,
+            error = error,
+            imeAction = ImeAction.Default,
+        )
+        Text(
+            if (faltan > 0) "Escribe el motivo (faltan $faltan letras)." else "Lo ve la persona y queda en la bitácora.",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
     }
 }

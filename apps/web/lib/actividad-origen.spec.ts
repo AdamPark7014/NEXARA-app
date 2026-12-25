@@ -90,7 +90,7 @@ describe("regresoDeOrigen", () => {
   });
 
   it("sin origen (pizarra, Mis actividades) sigue volviendo a la pizarra", () => {
-    expect(regresoDeOrigen(null)).toEqual({ href: "/erp/pizarra", label: "Pizarra" });
+    expect(regresoDeOrigen(null)).toEqual({ href: "/erp/pizarra", label: "Actividades" });
   });
 });
 

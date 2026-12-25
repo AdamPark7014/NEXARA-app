@@ -100,6 +100,6 @@ describe("«‹ regresar» del detalle de actividad (Core)", () => {
     abrir("/erp/actividades/7");
     const a = await regreso();
     expect(a.getAttribute("href")).toBe("/erp/pizarra");
-    expect(a.textContent).toContain("Pizarra");
+    expect(a.textContent).toContain("Actividades");
   });
 });

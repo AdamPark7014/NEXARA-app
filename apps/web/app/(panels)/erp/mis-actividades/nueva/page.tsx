@@ -104,12 +104,7 @@ export default function AutoAsignarmePage() {
   return (
     <div className={s.pagina}>
       <PageHead
-        breadcrumbs={[
-          { label: "Actividades", href: "/erp/pizarra" },
-          { label: "Mis actividades", href: "/erp/pizarra?vista=mias" },
-          { label: "Auto-asignarme" },
-        ]}
-        back={{ href: "/erp/pizarra?vista=mias", label: "Volver a Mis actividades" }}
+        back={{ href: "/erp/pizarra?vista=mias", label: "Mis actividades" }}
         icon={<PanToolOutlinedIcon />}
         title="Auto-asignarme una actividad"
         description="Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; después la acomodas en tu cola."

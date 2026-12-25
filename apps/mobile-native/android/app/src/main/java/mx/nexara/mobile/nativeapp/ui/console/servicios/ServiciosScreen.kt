@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.servicios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraTitulo
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.content.Intent
 import android.net.Uri
@@ -24,7 +26,6 @@ import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +67,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
@@ -94,30 +94,39 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
     /** Alta abierta: «ticket» o «cliente». */
     var alta by rememberSaveable { mutableStateOf<String?>(null) }
 
-    clienteId?.let { id ->
-        BackHandler { clienteId = null; vm.refrescar() }
-        LaunchedEffect(id, state.abiertoId) { if (state.abiertoId == null) vm.cajaDeCliente(id) }
-        ClienteServicioScreen(
-            clienteId = id,
-            caja = { CajaDelTicket(state, vm) },
-            personas = state.personas,
-            onVolver = { clienteId = null; vm.refrescar() },
-            onAbrirTicket = vm::abrir,
-            onNuevoTicket = { vm.limpiarAlta(); alta = "ticket" },
-            version = state.ticket?.estado.orEmpty() + state.guardando,
-        )
-    }
+    // El ticket se abre como pantalla dentro del módulo, igual que en iPhone; al volver, la lista sigue donde estaba.
+    val pantallas = rememberSaveableStateHolder()
+    if (state.abiertoId != null) {
+        BackHandler { vm.abrir(null) }
+        FichaDeTicket(state = state, miId = vm.miId, vm = vm)
+    } else {
+        pantallas.SaveableStateProvider(clienteId ?: "lista") {
+            clienteId?.let { id ->
+                BackHandler { clienteId = null; vm.refrescar() }
+                LaunchedEffect(id, state.abiertoId) { if (state.abiertoId == null) vm.cajaDeCliente(id) }
+                ClienteServicioScreen(
+                    clienteId = id,
+                    caja = { CajaDelTicket(state, vm) },
+                    personas = state.personas,
+                    onVolver = { clienteId = null; vm.refrescar() },
+                    onAbrirTicket = vm::abrir,
+                    onNuevoTicket = { vm.limpiarAlta(); alta = "ticket" },
+                    version = state.ticket?.estado.orEmpty() + state.guardando,
+                )
+            }
 
-    if (clienteId == null) {
-        if (state.gestion) {
-            val deCliente = state.vista == ServiciosRules.Vista.CLIENTES
-            NxCabeceraAcciones {
-                IconButton(onClick = { vm.limpiarAlta(); alta = if (deCliente) "cliente" else "ticket" }) {
-                    Icon(Icons.Default.Add, contentDescription = if (deCliente) "Nuevo cliente" else "Nuevo ticket", tint = NxTheme.colors.brandText)
+            if (clienteId == null) {
+                if (state.gestion) {
+                    val deCliente = state.vista == ServiciosRules.Vista.CLIENTES
+                    NxCabeceraAcciones {
+                        IconButton(onClick = { vm.limpiarAlta(); alta = if (deCliente) "cliente" else "ticket" }) {
+                            Icon(Icons.Default.Add, contentDescription = if (deCliente) "Nuevo cliente" else "Nuevo ticket", tint = NxTheme.colors.brandText)
+                        }
+                    }
                 }
+                ListaDeServicios(state = state, vm = vm, onCliente = { clienteId = it })
             }
         }
-        ListaDeServicios(state = state, vm = vm, onCliente = { clienteId = it })
     }
 
     when (alta) {
@@ -139,10 +148,6 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
             onCerrar = { alta = null },
             onEnviar = { body -> vm.crearCliente(body) { id -> alta = null; clienteId = id } },
         )
-    }
-
-    if (state.abiertoId != null) {
-        FichaDeTicket(state = state, miId = vm.miId, vm = vm, onCerrar = { vm.abrir(null) })
     }
 }
 
@@ -333,18 +338,18 @@ internal fun TarjetaDeTicket(t: ServicioTicketFilaDto, ahora: Instant, onOpen: (
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosViewModel, onCerrar: () -> Unit) {
+private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosViewModel) {
     val contexto = LocalContext.current
     var camara by remember { mutableStateOf<String?>(null) }
     // «Salir» y «Dejar resuelto» comparten el renglón de nota; null = cerrado.
     var formulario by rememberSaveable { mutableStateOf<String?>(null) }
     var nota by rememberSaveable { mutableStateOf("") }
 
-    NxModalSheet(onDismissRequest = onCerrar) {
+    NxCabeceraTitulo("Ticket")
+    NxScreenScaffold(isRefreshing = false, onRefresh = vm::reintentarTicket) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val t = state.ticket
@@ -373,17 +378,6 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                         }
                         ServiciosRules.Accion.NINGUNA -> Unit
                     }
-                    CorregirBoton(
-                        modulo = ModuloCorreccion.TICKET,
-                        registro = t.id.toString(),
-                        version = "${t.estado}-${t.visitas.orEmpty().count { it.salida == null }}-${t.visitas?.size}",
-                        onHecho = {
-                            formulario = null
-                            vm.reintentarTicket()
-                            vm.refrescar()
-                        },
-                    )
-
                     PasosDeGestion(t, state, vm)
 
                     val fotos = ServiciosRules.fotos(t)
@@ -415,6 +409,17 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                     ) {
                         NxSecondaryButton(text = "Dejar resuelto", enabled = !ocupado, onClick = { formulario = "resolver" }, modifier = Modifier.fillMaxWidth())
                     }
+
+                    CorregirBoton(
+                        modulo = ModuloCorreccion.TICKET,
+                        registro = t.id.toString(),
+                        version = "${t.estado}-${t.visitas.orEmpty().count { it.salida == null }}-${t.visitas?.size}",
+                        onHecho = {
+                            formulario = null
+                            vm.reintentarTicket()
+                            vm.refrescar()
+                        },
+                    )
 
                     t.descripcion?.trim()?.takeIf { it.isNotEmpty() }?.let {
                         NxGrupo(titulo = "Qué reportaron") {

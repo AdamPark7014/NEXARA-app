@@ -843,7 +843,7 @@ export default function ExpensesPage() {
     setFilterEstado("");
   };
 
-  const buscarPlaceholder = "Buscar por concepto, persona o ref. contable…";
+  const buscarPlaceholder = "Concepto, persona o referencia";
 
   const exportarPdf = (
     <Button

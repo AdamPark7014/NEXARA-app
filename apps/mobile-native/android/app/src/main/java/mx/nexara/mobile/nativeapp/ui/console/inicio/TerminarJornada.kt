@@ -1,18 +1,14 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,8 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
@@ -96,16 +90,13 @@ internal fun TerminarJornadaContenido(
     riesgo: RiesgoSalidaDto?,
     cargando: Boolean,
     onTerminarActividad: (() -> Unit)?,
-    onConfirmar: () -> Unit,
-    onCancelar: () -> Unit,
 ) {
     val c = NxTheme.colors
     val nota = TerminarJornadaRules.textoSiSigues(riesgo)
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("¿Registrar tu salida?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
         Text(
             if (nota != null) "Es tu salida del día. Tu actividad sigue abierta." else "Es tu salida del día.",
             fontSize = 15.sp,
@@ -131,38 +122,7 @@ internal fun TerminarJornadaContenido(
             )
         }
         if (nota != null && onTerminarActividad != null) {
-            Button(
-                onClick = onTerminarActividad,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.brand, contentColor = Color.White),
-            ) {
-                Text("Mejor terminar la actividad", fontWeight = FontWeight.SemiBold)
-            }
-            OutlinedButton(
-                onClick = onConfirmar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text("Sí, terminar mi jornada", fontWeight = FontWeight.SemiBold, color = c.fg)
-            }
-        } else {
-            Button(
-                onClick = onConfirmar,
-                enabled = !cargando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.brand, contentColor = Color.White),
-            ) {
-                Text("Sí, terminar mi jornada", fontWeight = FontWeight.SemiBold)
-            }
-            OutlinedButton(
-                onClick = onCancelar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Text("Cancelar", fontWeight = FontWeight.SemiBold, color = c.fg)
-            }
+            NxSecondaryButton("Mejor terminar la actividad", onClick = onTerminarActividad, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -171,7 +131,6 @@ internal fun TerminarJornadaContenido(
  * Lee qué se detiene y lo dice antes de abrir la cámara. Si no se puede leer (sin señal), se puede
  * salir igual: lo capturado sin conexión no se frena.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TerminarJornadaHoja(
     vm: ConsoleAttendanceViewModel,
@@ -186,7 +145,17 @@ internal fun TerminarJornadaHoja(
         cargando = false
     }
     val actividad = TerminarJornadaRules.actividadParaTerminar(riesgo)
-    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja()) {
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = "Tu salida",
+        etiquetaAccion = "Cerrar jornada",
+        onAccion = {
+            onCerrar()
+            onConfirmar()
+        },
+        accionHabilitada = !cargando,
+        motivoDeshabilitada = "Revisando qué se detiene…",
+    ) {
         TerminarJornadaContenido(
             riesgo = riesgo,
             cargando = cargando,
@@ -198,11 +167,6 @@ internal fun TerminarJornadaHoja(
             } else {
                 null
             },
-            onConfirmar = {
-                onCerrar()
-                onConfirmar()
-            },
-            onCancelar = onCerrar,
         )
     }
 }

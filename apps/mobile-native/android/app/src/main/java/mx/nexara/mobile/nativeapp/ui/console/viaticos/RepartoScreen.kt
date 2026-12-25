@@ -1,6 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.animation.animateColorAsState
@@ -31,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -299,65 +300,33 @@ fun RepartoViaticoScreen(
     if (agregando) {
         val yaPuestas = filas.map { it.actividadId }.toSet()
         val candidatas = state.actividades.filter { it.id !in yaPuestas }
-        NxModalSheet(onDismissRequest = { agregando = false }) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text(
-                    "¿Qué actividad cubrió el viaje?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                )
-                HorizontalDivider()
+        NxSheet(onDismiss = { agregando = false }, titulo = "Elegir actividad") {
+            NxGrupo(titulo = "¿Qué actividad cubrió el viaje?") {
                 if (candidatas.isEmpty()) {
                     Text(
-                        if (state.cargandoActividades) {
-                            "Buscando tus actividades…"
-                        } else {
-                            "No te quedan actividades abiertas por agregar."
-                        },
+                        if (state.cargandoActividades) "Buscando tus actividades…" else "No te quedan actividades abiertas por agregar.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = NxColors.Muted,
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier.padding(16.dp),
                     )
-                } else {
-                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                        items(candidatas, key = { it.id }) { item ->
-                            TextButton(
-                                onClick = {
-                                    filas.add(
-                                        FilaReparto(
-                                            actividadId = item.id,
-                                            etiqueta = listOfNotNull(item.anNumber, item.titulo)
-                                                .firstOrNull { it.isNotBlank() }
-                                                ?: "Actividad #${item.id}",
-                                            // Entra vacía a propósito: «repartir el
-                                            // resto» sabe darle lo que falta.
-                                            texto = "",
-                                        ),
-                                    )
-                                    agregando = false
-                                },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                            ) {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                    Text(
-                                        item.titulo?.takeIf { it.isNotBlank() } ?: "Actividad #${item.id}",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = NxColors.Slate,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        listOfNotNull(item.anNumber, item.cliente)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" · "),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = NxColors.Muted,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                }
+                candidatas.forEachIndexed { i, item ->
+                    NxFila(
+                        principal = item.titulo?.takeIf { it.isNotBlank() } ?: "Actividad #${item.id}",
+                        secundario = listOfNotNull(item.anNumber, item.cliente).filter { it.isNotBlank() }.joinToString(" · "),
+                        separador = i < candidatas.lastIndex,
+                        onClick = {
+                            filas.add(
+                                FilaReparto(
+                                    actividadId = item.id,
+                                    etiqueta = listOfNotNull(item.anNumber, item.titulo).firstOrNull { it.isNotBlank() } ?: "Actividad #${item.id}",
+                                    // Entra vacía a propósito: «repartir el resto» sabe darle lo que falta.
+                                    texto = "",
+                                ),
+                            )
+                            agregando = false
+                        },
+                    )
                 }
             }
         }

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathnameSeguro } from "@/components/ui/usePathnameSeguro";
-import { isValidElement, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useContext, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import ModuloTile from "@/components/ui/ModuloTile";
 import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
+import { FlechaDeLaBarraContext } from "@/components/app-shell/menu-context";
 import { useAreaActiva } from "@/lib/area-activa";
 import { moduloDeRuta } from "@/lib/modulo-de-ruta";
 import { rotuloDeRuta } from "@/lib/rotulo-de-ruta";
@@ -32,7 +33,7 @@ export function PageHead({
   title,
   description,
   actions,
-  back,
+  back: regreso,
   meta,
   tabs,
   eyebrow,
@@ -77,7 +78,11 @@ export function PageHead({
   className?: string;
   style?: CSSProperties;
 }) {
-  const crumbs = Array.isArray(breadcrumbs) && !isValidElement(breadcrumbs) ? (breadcrumbs as PageHeadCrumb[]) : null;
+  // La flecha de la barra de arriba ya lleva a ese lugar: no se dice dos veces.
+  const flecha = useContext(FlechaDeLaBarraContext);
+  const back = regreso && regreso.href === flecha ? undefined : regreso;
+  const migas = Array.isArray(breadcrumbs) && !isValidElement(breadcrumbs) ? (breadcrumbs as PageHeadCrumb[]) : null;
+  const crumbs = migas && flecha && migas.length <= 2 && migas[0]?.href === flecha ? null : migas;
   // Cada pantalla de módulo lleva el mosaico y la tinta de su módulo (dirección v2); el hero y lo que no es de ningún módulo, no.
   const ruta = usePathnameSeguro();
   const deLaRuta = moduloDeRuta(ruta);
@@ -103,7 +108,7 @@ export function PageHead({
             })}
           </ol>
         </nav>
-      ) : breadcrumbs ? (
+      ) : breadcrumbs && !migas ? (
         <div className={s.headCrumbs}>{breadcrumbs as ReactNode}</div>
       ) : null}
       <div className={s.headTop}>

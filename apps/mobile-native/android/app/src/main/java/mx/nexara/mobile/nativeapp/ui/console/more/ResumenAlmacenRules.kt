@@ -110,6 +110,8 @@ object ResumenAlmacenRules {
         if (toca == null) {
             if (dias != null && dias < DIAS_SIN_CONTAR) return null
             if ((r.articulos ?: 0) == 0) return null
+            // Quien no puede programarlo no puede hacer nada con el aviso.
+            if (r.puede?.mover != true) return null
             return AvisoDeConteo("Hace falta un conteo", ultimo.replaceFirstChar { it.uppercase() }, "Programar conteo")
         }
         val empezado = toca.empezado == true

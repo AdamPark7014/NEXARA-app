@@ -59,7 +59,8 @@
 }
 
 .toolbarSearch {
-  flex: 0 1 240px;
+  /* Que quepa la pista completa («Buscar folio, actividad o persona»). */
+  flex: 0 1 300px;
   min-width: 180px;
   display: flex;
 }

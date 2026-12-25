@@ -1,7 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.horarios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,18 +19,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -72,7 +69,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
@@ -476,103 +472,88 @@ private fun HojaCambiarHorario(persona: PersonaHorarioDto, vm: HorariosViewModel
         HorariosRules.falta(hora, entrada, salida, extender)
     }
 
-    NxModalSheet(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                persona.nombre.orEmpty(),
-                style = MaterialTheme.typography.titleMedium,
-                color = NxColors.Slate,
-            )
-            Text(
-                "${HorariosRules.diaConMayuscula(dia?.fecha)}: ${if (trabaja) dia?.let { HorariosRules.rango(it) }.orEmpty() else "descansa"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
-            )
-            // En un día de descanso no hay salida que mover: solo se le pone horario.
-            if (trabaja) {
-                NxSegmented(
-                    options = listOf("Hora de entrada", "Sale más tarde", "Sale antes"),
-                    selectedIndex = modo,
-                    onSelect = {
-                        modo = it
-                        hora = when (it) {
-                            ENTRADA -> ""
-                            MAS_TARDE -> HorariosRules.sugerenciasExtender(salida).firstOrNull().orEmpty()
-                            else -> HorariosRules.sugerenciasRecortar(entrada, salida).firstOrNull().orEmpty()
-                        }
-                        vm.limpiarError()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Cambiar horario",
+        etiquetaAccion = if (modo == ENTRADA && avisos.isNotEmpty()) "Dejarlo así" else "Guardar",
+        onAccion = {
             if (modo == ENTRADA) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CampoHora("Entra", nuevaEntrada, { nuevaEntrada = it; vm.limpiarError() }, Modifier.weight(1f))
-                    CampoHora("Sale", nuevaSalida, { nuevaSalida = it; vm.limpiarError() }, Modifier.weight(1f))
-                }
+                vm.programar(persona, nuevaEntrada, nuevaSalida, motivo, onCerrar)
             } else {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    sugerencias.forEach { s ->
-                        NxFilterChip(
-                            selected = hora == s,
-                            onClick = { hora = s },
-                            enabled = !enviando,
-                            label = { Text(s) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
+                vm.cambiarSalida(persona, hora, motivo, extender, onCerrar)
+            }
+        },
+        accionHabilitada = falta == null,
+        accionCargando = enviando,
+        motivoDeshabilitada = falta,
+    ) {
+        Text(
+            persona.nombre.orEmpty(),
+            style = MaterialTheme.typography.titleMedium,
+            color = NxColors.Slate,
+        )
+        Text(
+            "${HorariosRules.diaConMayuscula(dia?.fecha)}: ${if (trabaja) dia?.let { HorariosRules.rango(it) }.orEmpty() else "descansa"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
+        // En un día de descanso no hay salida que mover: solo se le pone horario.
+        if (trabaja) {
+            NxSegmented(
+                options = listOf("Entrada", "Sale más tarde", "Sale antes"),
+                selectedIndex = modo,
+                onSelect = {
+                    modo = it
+                    hora = when (it) {
+                        ENTRADA -> ""
+                        MAS_TARDE -> HorariosRules.sugerenciasExtender(salida).firstOrNull().orEmpty()
+                        else -> HorariosRules.sugerenciasRecortar(entrada, salida).firstOrNull().orEmpty()
                     }
-                }
-                NxFormTextField(value = hora, onValueChange = { hora = it.take(5) }, label = "Hora de salida (24 h)")
-            }
-            NxFormTextField(
-                value = motivo,
-                onValueChange = { motivo = it.take(200) },
-                label = "Motivo (opcional)",
-                imeAction = ImeAction.Done,
-            )
-            avisos.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
-            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
-            NxPrimaryButton(
-                text = when {
-                    modo == ENTRADA && avisos.isNotEmpty() -> "Dejarlo así"
-                    modo == ENTRADA -> "Entra a las $nuevaEntrada"
-                    extender -> "Extender hasta $hora"
-                    else -> "Terminar a las $hora"
+                    vm.limpiarError()
                 },
-                loading = enviando,
-                enabled = falta == null,
-                onClick = {
-                    if (modo == ENTRADA) {
-                        vm.programar(persona, nuevaEntrada, nuevaSalida, motivo, onCerrar)
-                    } else {
-                        vm.cambiarSalida(persona, hora, motivo, extender, onCerrar)
-                    }
-                },
+                modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-                falta ?: "Le avisamos. Sus retardos se miden con esta hora; lo que trabaje fuera de 10:00 a 18:00 es extra y se paga si se aprueba.",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (falta != null) NxColors.WarningText else NxColors.Muted,
-            )
-            if (dia?.programado == true) {
-                TextButton(
-                    onClick = { vm.volverAlDeSiempre(persona, onCerrar) },
-                    enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Volver a su horario de siempre") }
-            }
-            TextButton(onClick = onDeSiempre, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Cambiar el de todos los días")
-            }
-            TextButton(onClick = onCerrar, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Cancelar")
-            }
         }
+        if (modo == ENTRADA) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CampoHora("Entra", nuevaEntrada, { nuevaEntrada = it; vm.limpiarError() }, Modifier.weight(1f))
+                CampoHora("Sale", nuevaSalida, { nuevaSalida = it; vm.limpiarError() }, Modifier.weight(1f))
+            }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                sugerencias.forEach { s ->
+                    NxFilterChip(
+                        selected = hora == s,
+                        onClick = { hora = s },
+                        enabled = !enviando,
+                        label = { Text(s) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
+            NxFormTextField(value = hora, onValueChange = { hora = it.take(5) }, label = "Hora de salida (24 h)")
+        }
+        NxFormTextField(
+            value = motivo,
+            onValueChange = { motivo = it.take(200) },
+            label = "Motivo (opcional)",
+            imeAction = ImeAction.Done,
+        )
+        avisos.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText) }
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        Text(
+            "Le avisamos. Sus retardos se miden con esta hora; lo que trabaje fuera de 10:00 a 18:00 es extra y se paga si se aprueba.",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
+        if (dia?.programado == true) {
+            NxSecondaryButton(
+                "Volver a su horario de siempre",
+                onClick = { vm.volverAlDeSiempre(persona, onCerrar) },
+                enabled = !enviando,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        NxTextButton("Cambiar el de todos los días", onClick = onDeSiempre, enabled = !enviando, modifier = Modifier.fillMaxWidth())
     }
 }

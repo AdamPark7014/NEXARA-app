@@ -100,6 +100,6 @@ export function regresoDeOrigen(origen: OrigenActividad | null | undefined, nomb
     case "persona":
       return { href: `${PIZARRA}/${origen.persona}`, label: corto || "Su ficha" };
     default:
-      return { href: PIZARRA, label: "Pizarra" };
+      return { href: PIZARRA, label: "Actividades" };
   }
 }
