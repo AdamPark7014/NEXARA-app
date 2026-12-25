@@ -773,10 +773,7 @@
   display: inline-flex;
   align-self: flex-start;
   max-width: 100%;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--ui-active);
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -787,10 +784,10 @@
 
 .segmentadoOpcion {
   flex: none;
-  height: 30px;
+  height: 34px;
   padding: 0 12px;
-  border: 0;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--ui-fg-2);
   font: inherit;
@@ -813,10 +810,10 @@
 }
 
 .segmentadoOn {
-  background: var(--ui-surface);
+  border-color: var(--ui-border-strong);
+  background: var(--ui-elegido);
   color: var(--ui-fg);
   font-weight: var(--ui-fw-semibold);
-  box-shadow: var(--ui-elev-1);
 }
 
 .segmentadoOpcion:disabled {
@@ -824,7 +821,7 @@
 }
 
 .segmentadoChico .segmentadoOpcion {
-  height: 24px;
+  height: 28px;
   padding: 0 12px;
   font-size: var(--ui-fs-meta, 12px);
 }

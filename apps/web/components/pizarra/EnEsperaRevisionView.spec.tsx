@@ -122,12 +122,12 @@ describe("En espera de revisión", () => {
     expect(onVer).toHaveBeenCalledWith("revisadas");
   });
 
-  it("en revisadas, la decisión y la calificación, y «Ver» vuelve a «Revisadas»", () => {
+  it("en revisadas, la decisión y la calificación, y el renglón la abre y vuelve a «Revisadas»", () => {
     pintar({ ver: "revisadas" });
     expect(screen.getByText("Aprobada")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Eficiencia 4 de 5" })).toBeTruthy();
-    const ver = screen.getByRole("link", { name: "Ver la revisión de Iván Domínguez en AN-0300" });
-    expect(ver.getAttribute("href")).toBe("/erp/actividades/300/evidencias?origen=revisadas#revision");
+    fireEvent.click(screen.getByRole("img", { name: "Eficiencia 4 de 5" }));
+    expect(push).toHaveBeenCalledWith("/erp/actividades/300/evidencias?origen=revisadas#revision");
   });
 
   it("lo de otros jefes no estorba: va aparte y dice a quién le toca", () => {

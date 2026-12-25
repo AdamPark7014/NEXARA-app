@@ -144,13 +144,16 @@ export default function DocumentosPage() {
     </ButtonLink>
   );
 
+  // Sin ningún documento no hay qué filtrar ni buscar: queda el aviso con su botón, una sola vez.
+  const vacioDelTodo = !error && Boolean(filas) && !filas?.length && !hayFiltro;
+
   return (
     <ModulePage
       card={false}
       title="Documentos"
       description="Cartas, oficios e informes con la misma portada que las cotizaciones."
-      secondaryActions={<Segmented<Estado> ariaLabel="Estado" value={estado} onChange={(e) => cambiar(() => setEstado(e))} items={ESTADOS} />}
-      primaryAction={nuevo}
+      secondaryActions={vacioDelTodo ? undefined : <Segmented<Estado> ariaLabel="Estado" value={estado} onChange={(e) => cambiar(() => setEstado(e))} items={ESTADOS} />}
+      primaryAction={vacioDelTodo ? undefined : nuevo}
       before={
         error ? (
           <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
@@ -159,7 +162,7 @@ export default function DocumentosPage() {
         ) : null
       }
     >
-      <div className={s.filtros}>
+      {vacioDelTodo ? null : <div className={s.filtros}>
         <FilterChips ariaLabel="De qué son">
           {CUALES.map((c) => (
             <FilterChip key={c.id} active={cuales === c.id} count={cuantos(c.id)} dot={c.dot} onClick={() => cambiar(() => setCuales(c.id))}>
@@ -173,7 +176,7 @@ export default function DocumentosPage() {
           value={buscar}
           onChange={(e) => cambiar(() => setBuscar(e.target.value))}
         />
-      </div>
+      </div>}
 
       {!filas ? (
         error ? null : (

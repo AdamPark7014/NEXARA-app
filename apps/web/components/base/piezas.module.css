@@ -890,20 +890,35 @@
   }
 }
 
+/* Sin caja alrededor (Adam, 25-12-2026: «que no sea botón en botones»): cada opción es una ficha suelta y solo la elegida
+   se marca, igual que los filtros. */
 .segmented {
-  background: var(--ui-surface);
-  box-shadow: inset 0 0 0 1px var(--ui-border);
-  border-radius: 12px;
+  gap: 4px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .segment {
-  border-radius: 9px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-pill);
+}
+
+.segment:hover:not(:disabled) {
+  background: var(--ui-hover);
 }
 
 .segment[aria-pressed="true"],
 .segment[aria-selected="true"] {
+  border-color: var(--ui-border-strong);
   background: var(--ui-elegido);
   box-shadow: none;
+}
+
+.segment:focus-visible {
+  outline-offset: -2px;
 }
 
 .segmentCount {

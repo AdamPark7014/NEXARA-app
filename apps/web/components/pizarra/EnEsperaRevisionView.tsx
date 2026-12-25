@@ -648,15 +648,6 @@ export default function EnEsperaRevisionView({
         onRowClick={(r) => router.push(hrefRevisar(r.activityId, DESDE_REVISADAS))}
         rowActions={(r) => (
           <>
-            <ButtonLink
-              href={hrefRevisar(r.activityId, DESDE_REVISADAS)}
-              size="sm"
-              variant="ghost"
-              onClick={(e) => e.stopPropagation()}
-              aria-label={`Ver la revisión de ${r.persona.nombre} en ${r.anNumber}`}
-            >
-              Ver
-            </ButtonLink>
             {token && regresables.has(r.id) ? (
               <Button
                 size="sm"

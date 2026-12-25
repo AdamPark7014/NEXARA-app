@@ -1,49 +1,12 @@
-/* Franja de la vertiente (maquetas aprobadas, 24-12-2026): área a la izquierda y sus secciones enseguida, en una tarjeta. */
-.franja {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  margin-bottom: 26px;
-  padding: 6px 8px 6px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-fila-radio);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-card-shadow, var(--ui-elev-1));
-}
-
-.area {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 10px;
-  padding-right: 14px;
-  border-right: 1px solid var(--ui-border);
-}
-
-.icono {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--t, var(--ui-brand)) 16%, var(--ui-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t, var(--ui-brand)) 26%, transparent);
-}
-
-.nombre {
-  font-family: var(--ui-font-display);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ui-fg);
-}
-
+/* Secciones de la vertiente: pestañas subrayadas sobre el fondo, sin tarjeta ni pastillas (Adam, 25-12-2026: «que no sea
+   botón en botones»). El área ya la dicen la barra de arriba y el título, así que aquí no se repite. */
 .secciones {
   display: flex;
-  gap: 2px;
+  gap: var(--ui-s5, 20px);
   min-width: 0;
+  margin-bottom: 22px;
   overflow-x: auto;
+  border-bottom: 1px solid var(--ui-border);
   scrollbar-width: none;
 }
 
@@ -57,14 +20,16 @@
   align-items: center;
   gap: 8px;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 10px;
-  background: transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
   color: var(--ui-fg-2);
   font: inherit;
   font-family: var(--ui-font);
   font-size: 14px;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -72,7 +37,7 @@
 }
 
 .seccion:hover:not(:disabled) {
-  background: var(--ui-elegido);
+  background: none;
   color: var(--ui-fg);
   transform: none;
   box-shadow: none;
@@ -83,8 +48,9 @@
   outline-offset: -2px;
 }
 
-.seccion[aria-selected="true"] {
-  background: var(--ui-elegido);
+.seccion[aria-selected="true"],
+.seccion[aria-current="page"] {
+  border-bottom-color: var(--ui-brand);
   color: var(--ui-fg);
   font-weight: 600;
   cursor: default;
@@ -98,20 +64,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tablet y teléfono: el nombre del área ya lo dice la pantalla; las secciones se recorren con el dedo. */
-@media (max-width: 760px) {
-  .franja {
+/* Tablet y teléfono: se recorren con el dedo y cada una mide 44 px. */
+@media (max-width: 760px), (pointer: coarse) {
+  .secciones {
     margin-bottom: 16px;
-    padding: 5px;
-    border-radius: 14px;
-  }
-
-  .area {
-    display: none;
   }
 
   .seccion {
     min-height: 44px;
-    padding: 0 12px;
   }
 }

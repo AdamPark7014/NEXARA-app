@@ -117,6 +117,13 @@ export type ModulePageProps = {
 
 const VACIO_POR_DEFECTO: ModuleEmpty = { title: "Sin registros", description: "No hay nada que mostrar con los filtros actuales.", tone: "neutral" };
 
+/** El texto que se lee en un nodo (sin íconos): para saber si dos botones son el mismo. */
+function textoDe(n: ReactNode): string {
+  if (typeof n === "string" || typeof n === "number") return String(n);
+  if (Array.isArray(n)) return n.map(textoDe).join("");
+  return isValidElement<{ children?: ReactNode }>(n) ? textoDe(n.props.children) : "";
+}
+
 export function ModulePage({
   title,
   description,
@@ -147,6 +154,9 @@ export function ModulePage({
   className,
   style,
 }: ModulePageProps) {
+  // Vacía, la pantalla ofrece su acción una sola vez: la del centro. Repetida arriba eran dos botones iguales (Adam, 25-12-2026).
+  const accionDelVacio = !loading && empty ? (isValidElement<{ action?: ReactNode }>(emptyState) ? emptyState.props.action : (emptyState as ModuleEmpty | undefined)?.action) : null;
+  const accionRepetida = Boolean(primaryAction && accionDelVacio) && textoDe(primaryAction) === textoDe(accionDelVacio);
   // La tinta del módulo dueño de la ruta (`--t`): el hilo de color de las cifras y el mosaico del título la toman de aquí.
   const tinta = tintaDeRuta(usePathnameSeguro());
   const encabezado =
@@ -156,13 +166,13 @@ export function ModulePage({
       <PageHead
         title={title}
         description={description}
-        area={area}
+        area={franja ? null : area}
         breadcrumbs={breadcrumbs}
         icon={icon}
         retrato={retrato}
         back={back}
         meta={meta}
-        primaryAction={primaryAction}
+        primaryAction={accionRepetida ? undefined : primaryAction}
         secondaryActions={secondaryActions}
         tertiaryActions={tertiaryActions}
         tabs={tabs}

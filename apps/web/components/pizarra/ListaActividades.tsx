@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Avatar, Badge, Button, ButtonLink, EmptyState, SearchInput, Select, Skeleton, Toolbar, type Tone } from "@/components/base";
+import Link from "next/link";
+import { Avatar, Badge, Button, EmptyState, SearchInput, Select, Skeleton, Toolbar, type Tone } from "@/components/base";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { NOMBRE_DE_QUE_ES, VER_ACTIVIDADES, contarPorVer, deQueEsDe, filtrarRenglones, opcionesDeQuien, type RenglonActividad, type TonoRenglon, type VerActividades } from "@/lib/actividades-lista";
 import LigarActividad from "./LigarActividad";
 import s from "./ListaActividades.module.css";
@@ -16,7 +18,7 @@ const TONO: Record<TonoRenglon, Tone> = { bad: "danger", warn: "warning", ok: "s
 
 /**
  * Una sola lista de actividades (maqueta aprobada por Adam, 11-12-2026): buscador y filtro de persona a la vista,
- * cada renglón dice quién asignó a quién y cómo va, y lleva un solo botón.
+ * cada renglón dice quién asignó a quién y cómo va, y se abre tocándolo.
  */
 export default function ListaActividades({
   renglones,
@@ -194,14 +196,20 @@ export default function ListaActividades({
                 <span className={s.foto} aria-hidden="true" />
               )}
               <div className={s.texto}>
+                {/* El renglón entero abre la actividad: sin un botón «Abrir» al lado (Adam, 25-12-2026). */}
                 <span className={s.titulo} title={r.titulo} data-titulo>
-                  {r.titulo}
+                  <Link href={r.href} className={s.enlace} aria-label={`${boton} ${r.titulo}`}>
+                    {r.titulo}
+                  </Link>
                 </span>
                 <span className={s.linea}>{r.linea}</span>
                 {r.clase || deQueEsDe(r) ? (
                   <span className={s.etiquetas}>
-                    {r.clase ? <Badge tone="neutral">{r.clase === "campo" ? "De campo" : "Administrativa"}</Badge> : null}
-                    {deQueEsDe(r) ? <Badge tone="neutral">{NOMBRE_DE_QUE_ES[deQueEsDe(r)!]}</Badge> : null}
+                    <span className={s.quienTexto}>
+                      {[r.clase ? (r.clase === "campo" ? "De campo" : "Administrativa") : null, deQueEsDe(r) ? NOMBRE_DE_QUE_ES[deQueEsDe(r)!] : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                     {deQuienTexto(r) ? (
                       onLigado ? (
                         <button
@@ -223,16 +231,14 @@ export default function ListaActividades({
                         aria-label={`Ligar a cliente o proyecto: ${r.titulo}`}
                         onClick={() => setLigando(r)}
                       >
-                        + Ligar a cliente o proyecto
+                        Ligar a cliente o proyecto
                       </button>
                     ) : null}
                   </span>
                 ) : null}
               </div>
               <Badge tone={TONO[r.tono]}>{r.estado}</Badge>
-              <ButtonLink href={r.href} size="sm" variant="secondary" aria-label={`${boton} ${r.titulo}`}>
-                {boton}
-              </ButtonLink>
+              <ChevronRightIcon className={s.flecha} fontSize="small" aria-hidden="true" />
             </li>
           ))}
         </ul>

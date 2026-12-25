@@ -203,9 +203,12 @@ export default function TeTocaDecidir({
         <div className={s.quien}>
           <Avatar name={primera.persona ?? primera.titulo} avatarUrl={primera.avatarUrl} size={44} />
           <div className={s.texto}>
-            <Link href={primera.href} className={s.nombre}>
-              {primera.titulo}
-            </Link>
+            {/* En línea dentro del renglón: así el dedo no abre un hueco entre el nombre y su detalle. */}
+            <span>
+              <Link href={primera.href} className={s.nombre}>
+                {primera.titulo}
+              </Link>
+            </span>
             <span className={s.detalle}>
               {[primera.grupo, primera.persona, primera.monto != null ? pesos(primera.monto) : null, primera.detalle]
                 .filter(Boolean)

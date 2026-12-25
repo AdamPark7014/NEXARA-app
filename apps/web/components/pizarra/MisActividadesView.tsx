@@ -72,7 +72,7 @@ import {
 import c from "./comun.module.css";
 import QueSigue from "./QueSigue";
 import AhoraTarjeta from "./AhoraTarjeta";
-import { actividadAhora } from "@/lib/actividad-ahora";
+import { actividadAhora, enviadasAlFinal, yaEnviada } from "@/lib/actividad-ahora";
 import { QUE_SIGUE_VISIBLE } from "@/lib/que-sigue-api";
 import TuDesempeno from "@/components/kpis/TuDesempeno";
 import m from "./MisActividadesView.module.css";
@@ -161,22 +161,25 @@ export default function MisActividadesPage() {
     if (Number.isFinite(id) && id > 0) setHighlightId(id);
   }, []);
 
-  const open = data?.open ?? [];
+  // Lo ya enviado a revisión va al final y no cuenta como «por hacer»: «Empieza por aquí» no apunta a algo que ya entregó.
+  const open = enviadasAlFinal(data?.open ?? []);
+  const porHacer = open.filter((a) => !yaEnviada(a));
+  const enviadas = open.length - porHacer.length;
   const done = data?.doneToday ?? [];
   const noCumplidas = data?.noCumplidas ?? [];
   const seguimiento = data?.seguimiento ?? [];
-  const urgentes = open.filter((a) => priorityUi(a.prioridad).label === "Urgente").length;
-  const canReorder = Boolean(data?.canReorder) && open.length > 1;
-  const atrasadas = open.filter((a) => a.semaforo === "rojo").length;
-  const porVencer = open.filter((a) => a.semaforo === "amarillo").length;
-  const enTiempo = open.length - atrasadas - porVencer;
+  const urgentes = porHacer.filter((a) => priorityUi(a.prioridad).label === "Urgente").length;
+  const canReorder = Boolean(data?.canReorder) && porHacer.length > 1;
+  const atrasadas = porHacer.filter((a) => a.semaforo === "rojo").length;
+  const porVencer = porHacer.filter((a) => a.semaforo === "amarillo").length;
+  const enTiempo = porHacer.length - atrasadas - porVencer;
   // Solo cuando no trae nada corriendo: con el reloj andando, estorba.
   const ahoraActividad = actividadAhora(open);
   const verQueSigue = (QUE_SIGUE_VISIBLE || muestra) && data != null && !open.some((a) => a.enCurso);
 
   const askMove = (from: number, to: number) => {
     const item = open[from];
-    if (!item || to < 0 || to >= open.length || to === from) return;
+    if (!item || to < 0 || to >= porHacer.length || to === from) return;
     setPending({ item, from, to });
     setReason("");
     setMoveError(null);
@@ -239,12 +242,14 @@ export default function MisActividadesPage() {
             {fechaDeHoy()}
           </p>
           <h2 className={m.hola}>{firstName ? `Hola, ${firstName}` : "Tu día"}</h2>
-          <p className={m.estado} data-al-dia={!loading && open.length === 0 ? "" : undefined}>
+          <p className={m.estado} data-al-dia={!loading && porHacer.length === 0 ? "" : undefined}>
             {loading
               ? "Cargando tus actividades…"
-              : open.length === 0
-                ? "Todo al día. Lo que te asignen aparece aquí."
-                : `Tienes ${open.length} por hacer. Empieza por la #1.`}
+              : porHacer.length === 0
+                ? enviadas
+                  ? `Todo entregado: ${enviadas === 1 ? "1 espera" : `${enviadas} esperan`} el visto bueno de tu jefe.`
+                  : "Todo al día. Lo que te asignen aparece aquí."
+                : `Tienes ${porHacer.length} por hacer. Empieza por la #1.`}
           </p>
         </div>
         <div className={m.saludoAcciones}>
@@ -266,15 +271,15 @@ export default function MisActividadesPage() {
       ) : null}
       <TuDesempeno />
 
-      {/* Sin nada por hacer ni hecho hoy, tres ceros no dicen nada: el saludo ya dice «Todo al día». */}
-      {data && (open.length || done.length || seguimiento.length) ? (
+      {/* Con una sola cifra no hay resumen: «Tienes 1 por hacer» ya lo dice el saludo. */}
+      {data && (urgentes || atrasadas || done.length || seguimiento.length) ? (
         <StatRow cols={1 + (urgentes || atrasadas ? 1 : 0) + (done.length ? 1 : 0) + (seguimiento.length ? 1 : 0)} ariaLabel="Resumen de tu día">
           <Stat
             label="Por hacer"
-            value={open.length}
+            value={porHacer.length}
             icon={<ListAltOutlinedIcon />}
             meter={
-              open.length
+              porHacer.length
                 ? [
                     { value: enTiempo, tone: "success", label: `${enTiempo} en tiempo` },
                     { value: porVencer, tone: "warning", label: `${porVencer} por vencer` },
@@ -282,8 +287,8 @@ export default function MisActividadesPage() {
                   ]
                 : undefined
             }
-            meterMax={open.length || undefined}
-            hint={open.length ? undefined : "nada pendiente"}
+            meterMax={porHacer.length || undefined}
+            hint={porHacer.length ? undefined : "nada pendiente"}
             onClick={() => irASeccion("cola-por-hacer")}
           />
           {/* Un cero no se pinta como cifra grande: solo lo que sí hay (capataz 19-12, ceros-dominantes). */}
@@ -344,7 +349,7 @@ export default function MisActividadesPage() {
         <Alert tone="brand" title="Tú decides el orden.">
           Usa «Subir» y «Bajar». Cada cambio te pide un motivo corto de por qué la harás en ese lugar.
         </Alert>
-      ) : !loading && open.length > 1 && !data?.canReorder ? (
+      ) : !loading && porHacer.length > 1 && !data?.canReorder ? (
         <p className={c.pista}>El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.</p>
       ) : null}
 
@@ -375,7 +380,8 @@ export default function MisActividadesPage() {
             // «Plan 2 h · real 2 h 35 min» (el tiempo estimado por persona manda sobre el viejo).
             const plan = textoPlanVsReal(a.minutosPlan, a.minutosReales);
             const lugar = a.cliente || a.proyecto;
-            const first = i === 0;
+            const enviada = yaEnviada(a);
+            const first = i === 0 && !enviada;
             const highlighted = highlightId === a.id;
             return (
               <article
@@ -385,9 +391,15 @@ export default function MisActividadesPage() {
                 data-resaltada={highlighted ? "true" : undefined}
                 data-franja={franja(a)}
               >
-                <div className={m.lugar} aria-label={`Lugar ${i + 1}`}>
-                  {i + 1}
-                </div>
+                {enviada ? (
+                  <div className={m.lugar} aria-label="Ya enviada">
+                    <CheckIcon fontSize="small" aria-hidden="true" />
+                  </div>
+                ) : (
+                  <div className={m.lugar} aria-label={`Lugar ${i + 1}`}>
+                    {i + 1}
+                  </div>
+                )}
                 <div className={m.cuerpo}>
                   {first ? <span className={m.empieza}>Empieza por aquí</span> : null}
                   <div className={c.filaEntre}>
@@ -396,14 +408,19 @@ export default function MisActividadesPage() {
                         <ActivityKindIcon kind={kindIcon(a)} size={18} />
                       </span>
                       <div className={m.cabezaTexto}>
-                        <h3 className={c.tituloFila}>{a.titulo}</h3>
+                        {/* La tarjeta entera abre la actividad: sin un botón «Abrir» aparte (Adam, 25-12-2026). */}
+                        <h3 className={c.tituloFila}>
+                          <Link href={`/erp/actividades/${a.id}`} className={m.abrir}>
+                            {a.titulo}
+                          </Link>
+                        </h3>
                         <span className={c.folio}>
                           {a.anNumber} · {kindLabel(a)}
                         </span>
                       </div>
                     </div>
-                    <div className={m.acciones}>
-                      {a.porRepartir && myId ? (
+                    {a.porRepartir && myId ? (
+                      <div className={m.acciones}>
                         <ButtonLink
                           href={`/erp/pizarra/${myId}`}
                           variant="tonal"
@@ -413,16 +430,8 @@ export default function MisActividadesPage() {
                         >
                           Repartir
                         </ButtonLink>
-                      ) : null}
-                      <ButtonLink
-                        href={`/erp/actividades/${a.id}`}
-                        size="sm"
-                        className={c.tap}
-                        iconEnd={<ArrowForwardIcon />}
-                      >
-                        Abrir
-                      </ButtonLink>
-                    </div>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className={m.insignias}>
@@ -431,46 +440,36 @@ export default function MisActividadesPage() {
                         Te toca repartirla
                       </Badge>
                     ) : null}
-                    <StatusBadge size="sm" label={est.label} tone={est.tone ?? "neutral"} />
-                    <Badge size="sm" dot tone={pr.tone}>
-                      {pr.label}
-                    </Badge>
-                    {a.semaforo ? (
+                    {enviada ? (
+                      <Badge size="sm" tone="success">
+                        Enviada, espera el visto bueno de tu jefe
+                      </Badge>
+                    ) : (
+                      <StatusBadge size="sm" label={est.label} tone={est.tone ?? "neutral"} />
+                    )}
+                    {a.semaforo && !enviada ? (
                       <SemaforoBadge
                         semaforo={a.semaforo}
                         label={textoChipSemaforo(a.semaforo, a.minutosAtraso, a.minutosParaVencer, a.motivoSemaforo)}
                       />
-                    ) : null}
-                    {puedeIniciar(a) && a.semaforo === "verde" ? (
-                      <Badge size="sm" tone="info">
-                        Sin iniciar
-                      </Badge>
                     ) : null}
                     {a.enPausa ? (
                       <Badge size="sm" tone="warning" icon={<PauseCircleOutlineIcon />}>
                         En pausa
                       </Badge>
                     ) : null}
-                    <Badge
-                      size="sm"
-                      tone="outline"
-                      icon={
-                        a.autoAsignada ? (
-                          <PanToolOutlinedIcon />
-                        ) : a.asignadaPor ? (
-                          <Avatar name={a.asignadaPor.nombre} avatarUrl={a.asignadaPor.avatarUrl} size={16} />
-                        ) : undefined
-                      }
-                    >
-                      {a.autoAsignada
-                        ? "Auto-asignada"
-                        : a.asignadaPor
-                          ? `De ${shortName(a.asignadaPor.nombre)}`
-                          : "Asignada"}
-                    </Badge>
                   </div>
 
+                  {/* Prioridad y quién la asignó son datos, no más pastillas junto al estado. */}
                   <div className={c.datos}>
+                    <span className={c.dato}>
+                      {a.autoAsignada ? (
+                        <PanToolOutlinedIcon aria-hidden="true" />
+                      ) : a.asignadaPor ? (
+                        <Avatar name={a.asignadaPor.nombre} avatarUrl={a.asignadaPor.avatarUrl} size={16} />
+                      ) : null}
+                      {[a.autoAsignada ? "Auto-asignada" : a.asignadaPor ? `De ${shortName(a.asignadaPor.nombre)}` : "Asignada", enviada ? null : pr.label].filter(Boolean).join(" · ")}
+                    </span>
                     <span className={c.dato}>
                       <EventOutlinedIcon aria-hidden="true" />
                       {when ?? "Sin fecha"}
@@ -508,7 +507,7 @@ export default function MisActividadesPage() {
                   ) : null}
 
                   {/* Quien la recibe no la acepta ni la rechaza: únicamente la inicia. */}
-                  {token && puedeIniciar(a) ? (
+                  {token && puedeIniciar(a) && !enviada ? (
                     <IniciarActividad
                       token={token}
                       activityId={a.id}
@@ -517,11 +516,11 @@ export default function MisActividadesPage() {
                     />
                   ) : null}
                   {/* Ya iniciada: su reloj corre (Pausar) o está detenido (En pausa · Reanudar). */}
-                  {token && !puedeIniciar(a) ? (
+                  {token && !puedeIniciar(a) && !enviada ? (
                     <SesionPropia token={token} activityId={a.id} actividad={a} miId={myId} onDone={() => void load()} />
                   ) : null}
 
-                  {canReorder ? (
+                  {canReorder && !enviada ? (
                     <div className={m.orden} role="group" aria-label={`Cambiar el lugar de «${a.titulo}»`}>
                       <Button
                         size="sm"
@@ -538,7 +537,7 @@ export default function MisActividadesPage() {
                         variant="ghost"
                         className={c.tap}
                         iconStart={<ArrowDownwardIcon />}
-                        disabled={i === open.length - 1}
+                        disabled={i === porHacer.length - 1}
                         onClick={() => askMove(i, i + 1)}
                       >
                         Bajar

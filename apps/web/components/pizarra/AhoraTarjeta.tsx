@@ -33,7 +33,7 @@ export default function AhoraTarjeta({
   }, [a.enCurso]);
 
   return (
-    <section className={s.tarjeta} aria-label="Ahora" data-en-pausa={a.enCurso ? undefined : ""}>
+    <section data-ahora className={s.tarjeta} aria-label="Ahora" data-en-pausa={a.enCurso ? undefined : ""}>
       <div className={s.fila}>
         <span className={s.icono} aria-hidden="true">
           <IconoColor clave="actividades" size={30} />

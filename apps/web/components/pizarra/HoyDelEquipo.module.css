@@ -180,9 +180,7 @@ button.cifra:focus-visible,
 }
 
 .tipo .icono {
-  width: 36px;
-  height: 36px;
-  font-size: 20px;
+  background: color-mix(in srgb, var(--tinta) 11%, var(--ui-surface));
 }
 
 .tipoCifra {

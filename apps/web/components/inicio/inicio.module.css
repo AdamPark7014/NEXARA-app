@@ -1054,3 +1054,33 @@ a.evento:focus-visible {
 .renglon .texto {
   grid-area: auto;
 }
+
+/* El título abre el renglón completo: sin un botón «Ver» al lado (Adam, 25-12-2026). */
+.renglon:has(.enlaceRenglon) {
+  position: relative;
+}
+
+.enlaceRenglon {
+  display: inline;
+  color: inherit;
+  text-decoration: none;
+}
+
+.enlaceRenglon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.enlaceRenglon:focus-visible {
+  outline: none;
+}
+
+.enlaceRenglon:focus-visible::after {
+  outline: var(--ui-focus-outline);
+  outline-offset: -3px;
+}
+
+.flechaRenglon {
+  color: var(--ui-fg-3);
+}

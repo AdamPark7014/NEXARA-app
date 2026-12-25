@@ -187,12 +187,6 @@ export default function VideovigilanciaPage() {
           rows={disenos}
           rowKey={(d) => d.id}
           onRowClick={(d) => router.push(`/erp/videovigilancia/${d.id}`)}
-          rowActionsLabel="Acciones"
-          rowActions={(d) => (
-            <ButtonLink href={`/erp/videovigilancia/${d.id}`} size="sm" variant="tertiary">
-              Abrir plano
-            </ButtonLink>
-          )}
         />
       </ModulePage>
     </div>

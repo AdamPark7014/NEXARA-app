@@ -192,3 +192,25 @@ describe("ModulePage · chips, filtro, vista y paginador", () => {
     unmount();
   });
 });
+
+describe("ModulePage · sin botones repetidos (Adam, 25-12-2026)", () => {
+  const nuevo = <button type="button">Nuevo diseño</button>;
+
+  it("vacía, la acción sale una sola vez, en el centro", () => {
+    render(<ModulePage title="Diseños" primaryAction={nuevo} empty emptyState={{ title: "Todavía no hay diseños", action: <button type="button">Nuevo diseño</button> }} />);
+    expect(screen.getAllByRole("button", { name: "Nuevo diseño" })).toHaveLength(1);
+  });
+
+  it("si el vacío ofrece otra cosa, o no está vacía, la de arriba se queda", () => {
+    const { rerender } = render(
+      <ModulePage title="Diseños" primaryAction={nuevo} empty emptyState={{ title: "Nada con estos filtros", action: <button type="button">Quitar filtros</button> }} />,
+    );
+    expect(screen.getByRole("button", { name: "Nuevo diseño" })).toBeTruthy();
+    rerender(
+      <ModulePage title="Diseños" primaryAction={nuevo}>
+        <p>Lista</p>
+      </ModulePage>,
+    );
+    expect(screen.getByRole("button", { name: "Nuevo diseño" })).toBeTruthy();
+  });
+});

@@ -198,7 +198,7 @@ export default function ServiciosPage() {
           />
         )
       }
-      primaryAction={gestion && (seccion !== "clientes" || hayClientes) ? (seccion === "clientes" || !hayClientes ? nuevoCliente : nuevoTicket) : null}
+      primaryAction={gestion && hayClientes ? (seccion === "clientes" ? nuevoCliente : nuevoTicket) : null}
       stats={
         (gestion && hayClientes) || panel?.nivel === "tecnico" ? (
           <StatRow cols={4} ariaLabel="Resumen de tickets">

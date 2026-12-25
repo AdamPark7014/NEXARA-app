@@ -2,26 +2,22 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import BoltOutlinedIcon from "@mui/icons-material/BoltOutlined";
-import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
-import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
-import RouteOutlinedIcon from "@mui/icons-material/RouteOutlined";
-import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import TaskAltOutlinedIcon from "@mui/icons-material/TaskAltOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
 import { Avatar } from "@/components/base";
+import IconoColor from "@/components/ui/IconoColor";
 import { NOMBRE_DE_QUE_ES, contarPorVer, type RenglonActividad, type VerActividades } from "@/lib/actividades-lista";
 import type { DeQueEsActividad, TeamBoardUser } from "@/lib/team-board-api";
 import s from "./HoyDelEquipo.module.css";
 
-const TIPOS: ReadonlyArray<{ de: DeQueEsActividad; frase: string; vacio?: string; Icono: typeof FolderOutlinedIcon }> = [
-  { de: "PROYECTO", frase: "Obra, levantamientos y cotizaciones", Icono: FolderOutlinedIcon },
-  { de: "SERVICIO", frase: "Pólizas y tickets", vacio: "Aún no hay clientes de servicio", Icono: GroupsOutlinedIcon },
-  { de: "COMERCIAL", frase: "Ventas y entregas por cliente", Icono: StorefrontOutlinedIcon },
-  { de: "TRASLADO", frase: "De un proyecto, un servicio u oficina", Icono: RouteOutlinedIcon },
-  { de: "TAREA", frase: "Oficina y pendientes internos", Icono: AssignmentOutlinedIcon },
+const TIPOS: ReadonlyArray<{ de: DeQueEsActividad; frase: string; vacio?: string; icono: string }> = [
+  { de: "PROYECTO", frase: "Obra, levantamientos y cotizaciones", icono: "proyectos" },
+  { de: "SERVICIO", frase: "Pólizas y tickets", vacio: "Aún no hay clientes de servicio", icono: "servicios" },
+  { de: "COMERCIAL", frase: "Ventas y entregas por cliente", icono: "comercial" },
+  { de: "TRASLADO", frase: "De un proyecto, un servicio u oficina", icono: "operativo" },
+  { de: "TAREA", frase: "Oficina y pendientes internos", icono: "pizarra" },
 ];
 
 const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n;
@@ -62,13 +58,13 @@ export default function HoyDelEquipo({
   onPersona: (id: number | null) => void;
   /** «Qué hace cada quien» (`/erp/actividades/ahora`), solo para quien la API le contesta. */
   enCursoHref?: string;
-  /** Lo mismo que cuenta la pestaña «Por revisar» (la bandeja); sin ella, lo que trae el tablero por persona. */
-  porRevisar?: number;
+  /** Lo mismo que cuenta la pestaña «Por revisar» (la bandeja); sin ella, lo que trae el tablero por persona. `null` = no llegó («—»). */
+  porRevisar?: number | null;
 }) {
   const conteo = useMemo(() => contarPorVer(renglones), [renglones]);
   const enCurso = renglones.filter((r) => r.estado === "En curso").length;
   const tarde = renglones.filter((r) => r.tono === "bad").length;
-  const porRevisar = porRevisarBandeja ?? users.reduce((n, u) => n + (u.enEsperaAprobacion ?? 0), 0);
+  const porRevisar = porRevisarBandeja !== undefined ? porRevisarBandeja : users.reduce((n, u) => n + (u.enEsperaAprobacion ?? 0), 0);
   const sabeDeQue = renglones.some((r) => r.deQueEs || r.vertiente);
 
   return (
@@ -94,7 +90,7 @@ export default function HoyDelEquipo({
           <span className={s.icono} data-tinta="ambar" aria-hidden="true">
             <VisibilityOutlinedIcon fontSize="inherit" />
           </span>
-          <span className={s.valor}>{porRevisar}</span>
+          <span className={s.valor}>{porRevisar ?? "—"}</span>
           <span className={s.texto}>por revisar</span>
         </Link>
         {enCursoHref ? (
@@ -133,13 +129,13 @@ export default function HoyDelEquipo({
             <p className={s.pista}>Cada actividad es de un proyecto, de un cliente o interna</p>
           </header>
           <div className={s.tipos}>
-            {TIPOS.map(({ de, frase, vacio, Icono }) => {
+            {TIPOS.map(({ de, frase, vacio, icono }) => {
               const n = conteo[de];
               const activo = ver === de;
               return (
                 <button key={de} type="button" className={s.tipo} data-de={de} aria-pressed={activo} onClick={() => onVer(activo ? "todas" : de)}>
                   <span className={s.icono} aria-hidden="true">
-                    <Icono fontSize="inherit" />
+                    <IconoColor clave={icono} size={26} />
                   </span>
                   <span className={s.tipoCifra}>{n}</span>
                   <span className={s.tipoNombre}>{NOMBRE_DE_QUE_ES[de]}</span>

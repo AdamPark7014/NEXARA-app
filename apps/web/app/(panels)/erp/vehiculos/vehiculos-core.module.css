@@ -425,14 +425,12 @@
 
 .segmentado {
   display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--surface);
+  gap: 6px;
 }
 
 .segmento {
-  border: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
@@ -440,13 +438,8 @@
   font-weight: 700;
   padding: 8px 14px;
   cursor: pointer;
-  border-right: 1px solid var(--border);
   min-width: 52px;
   min-height: 44px;
-}
-
-.segmento:last-child {
-  border-right: none;
 }
 
 .segmento:focus-visible {
@@ -455,8 +448,9 @@
 }
 
 .segmentoActivo {
-  background: var(--primary);
-  color: var(--on-primary, #fff);
+  border-color: var(--ui-border-strong, var(--border));
+  background: var(--ui-elegido, var(--surface));
+  color: var(--ui-fg, var(--text-primary));
 }
 
 .resumen {

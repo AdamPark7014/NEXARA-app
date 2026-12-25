@@ -123,23 +123,28 @@
   .fecha {
     font-size: var(--ui-text-xs);
   }
+}
 
-  /* Hoy primero: el saludo, el motivo y la actividad que toca; lo que mide la semana va después. */
-  .vista > * {
-    order: 3;
-  }
+/* Hoy primero: el saludo, el motivo y la actividad que toca; lo que mide la semana va después. */
+.vista > * {
+  order: 3;
+}
 
-  .vista > .saludo {
-    order: 0;
-  }
+.vista > .saludo {
+  order: 0;
+}
 
-  .vista > .motivo {
-    order: 1;
-  }
+.vista > .motivo {
+  order: 1;
+}
 
-  .vista > .cola {
-    order: 2;
-  }
+/* Los avisos y lo que ya está corriendo, antes que la cola. */
+.vista > :is([role="alert"], [data-ahora]) {
+  order: 1;
+}
+
+.vista > .cola {
+  order: 2;
 }
 
 /* El motivo del día ya trae su tarjeta: dentro de la rejilla manda el `gap`, no su margen. */
@@ -194,6 +199,32 @@
 .tarea[data-resaltada="true"] {
   border-color: var(--ui-brand);
   box-shadow: 0 0 0 1px var(--ui-brand) inset, var(--ui-card-shadow, var(--ui-elev-1));
+}
+
+.abrir {
+  color: inherit;
+  text-decoration: none;
+}
+
+.abrir::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.abrir:focus-visible {
+  outline: none;
+}
+
+.abrir:focus-visible::after {
+  outline: var(--ui-focus-outline);
+  outline-offset: -3px;
+}
+
+/* Los controles de la tarjeta quedan encima del enlace que la cubre. */
+.tarea :is(button, input, textarea, select, .acciones) {
+  position: relative;
+  z-index: 1;
 }
 
 .lugar {

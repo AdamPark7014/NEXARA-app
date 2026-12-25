@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { devuelta, enviadasAlFinal, yaEnviada } from "@/lib/actividad-ahora";
 import { textoChipSemaforo } from "@/lib/actividad-tiempos";
 import { fetchMyActivities, type MyActivityItem } from "@/lib/my-activities-api";
 import s from "./AhoraTuActividad.module.css";
@@ -14,18 +15,13 @@ function suyas(open: readonly MyActivityItem[]): MyActivityItem[] {
   return open.filter((a) => !a.despachador);
 }
 
-const devuelta = (a: Pick<MyActivityItem, "estatus">) => (a.estatus ?? "").toLowerCase().includes("rechazada");
-/** Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola). */
-export const yaEnviada = (a: MyActivityItem) => a.evidenceStatus === "COMPLETED" && !devuelta(a);
-
 /**
  * La actividad de «Ahora» (maqueta «Técnico · Inicio», 16-12): la que ya corre; si no, la que dejó en pausa; si no, la
  * primera empezada; si no, la primera de su cola (el orden que puso su encargado). Las ya enviadas no estorban: van al
  * final y solo son «Ahora» si no queda otra. La misma regla que las apps (`InicioRules`).
  */
 export function elegirAhora(open: readonly MyActivityItem[]): { ahora: MyActivityItem | null; despues: MyActivityItem[] } {
-  const mias = suyas(open);
-  const lista = [...mias.filter((a) => !yaEnviada(a)), ...mias.filter(yaEnviada)];
+  const lista = enviadasAlFinal(suyas(open));
   const empezada = (a: MyActivityItem) => !yaEnviada(a) && Boolean(a.inicioRealAt || (a.evidenceStatus && a.evidenceStatus !== "ENTRY_PHOTO"));
   const ahora = lista.find((a) => a.enCurso) ?? lista.find((a) => a.enPausa) ?? lista.find(empezada) ?? lista[0] ?? null;
   return { ahora, despues: ahora ? lista.filter((a) => a.id !== ahora.id) : [] };
@@ -121,9 +117,12 @@ export default function AhoraTuActividad({
       </header>
 
       <article className={s.tarjeta}>
-        <Link href={`/erp/actividades/${ahora.id}`} className={s.titulo}>
-          {ahora.titulo}
-        </Link>
+        {/* La tarjeta entera abre la actividad; adentro queda un solo botón, el del paso que toca. */}
+        <h3 className={s.titulo}>
+          <Link href={`/erp/actividades/${ahora.id}`} className={s.abrir}>
+            {ahora.titulo}
+          </Link>
+        </h3>
         <p className={s.datos}>
           {[donde || null, cierra ? `cierra ${cierra}` : null, ahora.anNumber].filter(Boolean).join(" · ")}
         </p>
@@ -133,9 +132,6 @@ export default function AhoraTuActividad({
         <div className={s.botones}>
           <Link href={`/erp/actividades/${ahora.id}/evidencias`} className={s.principal}>
             {paso.boton}
-          </Link>
-          <Link href={`/erp/actividades/${ahora.id}`} className={s.secundario}>
-            Abrir
           </Link>
         </div>
       </article>

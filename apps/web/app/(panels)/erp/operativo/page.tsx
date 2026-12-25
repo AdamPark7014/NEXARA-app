@@ -65,7 +65,7 @@ const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAb
 
 export default function OperativoPage() {
   const { user, token } = useUser();
-  // Todo en «Actividades» lleva a la pizarra: a quien no la abre (coordinación administrativa) no se le ofrece.
+  // «Actividades» lee la pizarra: a quien no la abre (coordinación administrativa) no se le ofrece.
   const verActividades = !user || canUserAccessPath(user, "/erp/pizarra");
   const [vistaPedida, setVista] = useState<Vista>("actividades");
   const vista: Vista = vistaPedida === "actividades" && !verActividades ? "traslados" : vistaPedida;

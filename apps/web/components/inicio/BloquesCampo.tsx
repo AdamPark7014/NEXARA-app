@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Button, ButtonLink } from "@/components/base";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { Button } from "@/components/base";
 import type { Atrasada, CotizacionSemana, HoyEnCampo } from "@/lib/inicio-campo";
 import { Icono } from "./iconos";
 import PersonaAvatar from "./PersonaAvatar";
@@ -113,7 +114,7 @@ export function BloqueHoyEnCampo({ carga, vista }: { carga: Carga<unknown>; vist
   );
 }
 
-/** 2 · Actividades atrasadas: lo que pasó su fecha y sigue abierto, con un solo botón. */
+/** 2 · Actividades atrasadas: lo que pasó su fecha y sigue abierto, y el renglón entero la abre. */
 export function BloqueAtrasadas({ carga, vista }: { carga: Carga<unknown>; vista: { lista: Atrasada[]; total: number } | null }) {
   return (
     <section className={`${s.superficie} ${s.bloqueInicio}`} aria-labelledby="inicio-atrasadas">
@@ -129,13 +130,13 @@ export function BloqueAtrasadas({ carga, vista }: { carga: Carga<unknown>; vista
               <span className={s.etiquetaAtraso}>{a.cuanto}</span>
               <div className={s.texto}>
                 <div className={s.titulo} title={a.titulo}>
-                  {a.titulo}
+                  <Link href={a.href} className={s.enlaceRenglon} aria-label={`Ver ${a.titulo}`}>
+                    {a.titulo}
+                  </Link>
                 </div>
                 <div className={s.meta}>{a.quien}</div>
               </div>
-              <ButtonLink href={a.href} size="sm" variant="secondary" aria-label={`Ver ${a.titulo}`}>
-                Ver
-              </ButtonLink>
+              <ChevronRightIcon className={s.flechaRenglon} fontSize="small" aria-hidden="true" />
             </li>
           ))}
           {vista.total > vista.lista.length ? <li className={s.masRenglones}>y {vista.total - vista.lista.length} más</li> : null}

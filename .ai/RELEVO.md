@@ -5,6 +5,14 @@
 
 
 
+- **2026-12-25 17:10 México (23:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Que no sea botón en botones» (Adam, 22:15 UTC): web.** SIN DESPLEGAR. Sin migración.
+  - Regla nueva: una opción elegible nunca va dentro de otra caja. `Segmented` son fichas sueltas; `FranjaVertiente` y `PestanasPersonas`, pestañas subrayadas (comparten hoja). El área ya no se repite sobre el título cuando hay pestañas.
+  - `ModulePage`: vacía, su acción sale una sola vez (en el centro). En teléfono las acciones de la cabecera van en un renglón que se desliza, la principal primero.
+  - Renglones que se abren enteros, sin «Abrir»/«Ver» al lado: lista de actividades, atrasadas, revisadas, diseños de cámaras, «Ahora» y Mis actividades.
+  - Operativo › Actividades enseña y filtra ahí mismo solo lo interno (antes contaba todo y mandaba a la pizarra).
+  - Mis actividades: lo ya enviado va al final y no cuenta como «por hacer»; lo de hoy va antes que las cifras de la semana. `yaEnviada` vive en `lib/actividad-ahora.ts`.
+  - Inicio en tableta: cuadros de área limpios, dos por renglón. Web: 4,894 pruebas y tipos en verde. API: no aplica. Android, iOS: ver la siguiente entrada.
+
 - **2026-12-25 16:05 México (22:05 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Repaso de Android con los 11 perfiles.** SIN DESPLEGAR. Sin migración.
   - Apps, Inicio: con algo por aprobar ya no sale «Todo al día» encima de «Te toca decidir» (Android y iOS).
   - API: «¿Qué sigue?» le sugería buscar prospectos a quien tiene el puesto «Contabilidad»; ahora le toca la lista de contabilidad.

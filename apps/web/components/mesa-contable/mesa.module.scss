@@ -472,17 +472,15 @@
 
 .segmented {
   display: flex;
-  padding: 3px;
-  border-radius: 11px;
-  background: var(--ui-track);
+  gap: 4px;
   flex-wrap: wrap;
 }
 
 .segment {
   min-height: 32px;
   padding: 0 12px;
-  border: none;
-  border-radius: 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   font: 500 13px var(--ui-font);
   color: var(--ui-fg-2);
@@ -494,10 +492,10 @@
 
   &[aria-pressed="true"],
   &[aria-selected="true"] {
+    border-color: var(--ui-border-strong);
     background: var(--ui-surface);
     font-weight: 600;
     color: var(--ui-fg);
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
   }
 }
 

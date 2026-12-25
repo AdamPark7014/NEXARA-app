@@ -58,8 +58,9 @@ describe("lista de actividades: campo, administrativas y vertiente", () => {
     fireEvent.change(queVer(), { target: { value: "TRASLADO" } });
     expect(titulos()).toEqual(["Traslado Tlaxcala"]);
     const renglon = within(screen.getByRole("list", { name: "Actividades de hoy" })).getByRole("listitem");
-    expect(within(renglon).getByText("De campo")).toBeInTheDocument();
-    expect(within(renglon).getByText("Traslado")).toBeInTheDocument();
+    expect(within(renglon).getByText("De campo · Traslado")).toBeInTheDocument();
+    // El renglón se abre desde su título, sin un botón «Abrir» aparte.
+    expect(within(renglon).getAllByRole("link")).toHaveLength(1);
   });
 
   // Desde el Inicio: «Traslados 4» abre la lista ya filtrada.

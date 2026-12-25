@@ -1,6 +1,13 @@
 import type { MyActivityItem } from "@/lib/my-activities-api";
 import { formatoMinutos, textoChipSemaforo } from "@/lib/actividad-tiempos";
 
+export const devuelta = (a: Pick<MyActivityItem, "estatus">) => (a.estatus ?? "").toLowerCase().includes("rechazada");
+/** Ya mandó toda su evidencia y espera a su jefe: no le queda nada por hacer (si se la devuelven, vuelve a la cola). */
+export const yaEnviada = (a: Pick<MyActivityItem, "estatus" | "evidenceStatus">) => a.evidenceStatus === "COMPLETED" && !devuelta(a);
+
+/** La cola con lo que sí falta primero y lo ya enviado al final, sin cambiar el orden de cada grupo. */
+export const enviadasAlFinal = (lista: readonly MyActivityItem[]) => [...lista.filter((a) => !yaEnviada(a)), ...lista.filter(yaEnviada)];
+
 /**
  * Tarjeta «Ahora» de Mis actividades (maqueta v4, Adam 21-12-2026 «Exacto de eso hablo»):
  * la actividad cuyo reloj corre; si ninguna corre, la que quedó en pausa. Sin ninguna, nada.

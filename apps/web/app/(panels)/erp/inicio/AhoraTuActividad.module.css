@@ -43,6 +43,7 @@
 .estado[data-tono="rojo"] { background: var(--ui-danger-soft, #fdecec); color: var(--ui-danger-text, #dc2626); }
 
 .tarjeta {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -53,6 +54,7 @@
 }
 
 .titulo {
+  margin: 0;
   font-size: 18px;
   font-weight: 650;
   line-height: 1.25;
@@ -80,13 +82,12 @@
 
 .botones {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+  position: relative;
+  z-index: 1;
   margin-top: 6px;
 }
 
-.principal,
-.secundario {
+.principal {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -104,10 +105,26 @@
   box-shadow: 0 10px 24px -14px var(--ui-brand, #1f9e84);
 }
 
-.secundario {
-  color: var(--ui-fg);
-  background: var(--ui-surface);
-  box-shadow: 0 0 0 1px var(--ui-border-strong, var(--ui-border));
+.abrir {
+  display: inline;
+  color: inherit;
+  text-decoration: none;
+}
+
+.abrir::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+}
+
+.abrir:focus-visible {
+  outline: none;
+}
+
+.abrir:focus-visible::after {
+  outline: var(--ui-focus-outline, 2px solid #1f9e84);
+  outline-offset: 2px;
 }
 
 .despues {
@@ -190,9 +207,7 @@
   color: var(--ui-fg-3);
 }
 
-.titulo:focus-visible,
 .principal:focus-visible,
-.secundario:focus-visible,
 .renglon:focus-visible,
 .todas:focus-visible {
   outline: var(--ui-focus-outline, 2px solid #1f9e84);

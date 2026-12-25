@@ -37,4 +37,20 @@ describe("Mis actividades: saludo como la maqueta «Mi día»", () => {
     // El botón sale cuando llega `canSelfAssign`: en CI (más lento) aún no está al aparecer el saludo.
     expect(await within(saludo).findByRole("button", { name: /Auto-asignarme/ })).toBeTruthy();
   });
+
+  it("lo ya enviado va al final, no cuenta como por hacer y «Empieza por aquí» cae en lo que falta", async () => {
+    const act = (id: number, titulo: string, extra: object) => ({ id, titulo, anNumber: `AN-000${id}`, estatus: "En Progreso", prioridad: "MEDIA", tipo: "ACTIVIDAD", ...extra });
+    api.fetchMyActivities.mockResolvedValue({
+      ...vacio,
+      open: [act(1, "Instalar cámaras", { evidenceStatus: "COMPLETED", inicioRealAt: "2026-12-25T15:00:00Z" }), act(2, "Configurar el grabador", { evidenceStatus: "ENTRY_PHOTO" })],
+    });
+    render(<MisActividadesView />);
+    const cola = await screen.findByRole("region", { name: "Por hacer" });
+    expect(screen.getByText("Tienes 1 por hacer. Empieza por la #1.")).toBeTruthy();
+    const [primera, segunda] = within(cola).getAllByRole("article");
+    expect(within(primera!).getByText("Empieza por aquí")).toBeTruthy();
+    expect(within(primera!).getByRole("link", { name: "Configurar el grabador" }).getAttribute("href")).toBe("/erp/actividades/2");
+    expect(within(segunda!).getByText("Enviada, espera el visto bueno de tu jefe")).toBeTruthy();
+    expect(within(cola).queryByRole("link", { name: "Abrir" })).toBeNull();
+  });
 });

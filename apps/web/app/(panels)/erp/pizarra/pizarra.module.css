@@ -112,56 +112,21 @@
   }
 }
 
-/* Teléfono: las pestañas son un control segmentado de una sola línea, tipo iOS, y «Lo que asigné» y
-   «Solicitudes» van como pastillas discretas debajo (Adam, 16-12-2026: «más limpio, tech, tipo Apple»). */
+/* Teléfono: las tres pestañas subrayadas y, debajo, «Lo que asigné» y «Solicitudes» como texto: ninguna va dentro de otra
+   caja (Adam, 25-12-2026: «que no sea botón en botones»). */
 @media (max-width: 640px) {
   .pestanasSimples.pestanasSimples {
     display: grid;
-    /* Una sola columna a todo lo ancho: el space-between de arriba no deja que la pista crezca sola. */
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding-bottom: 4px;
-  }
-  .pestanasSimples.pestanasSimples [role="tablist"] {
-    display: flex;
-    /* Control segmentado sin hueco: con 2 px se tocaba la pestaña de al lado (capataz 19-12). */
     gap: 0;
-    width: 100%;
-    margin-bottom: 0;
-    padding: 4px;
-    border-radius: 14px;
-    background: var(--ui-bg-2);
-    border: 1px solid var(--ui-border-subtle);
-  }
-  .pestanasSimples.pestanasSimples [role="tablist"] [role="tab"] {
-    flex: 1 0 auto;
-    justify-content: center;
-    height: 40px;
-    padding: 0 12px;
-    border-bottom: 0;
-    border-radius: 11px;
-    font-size: 14px;
-    white-space: nowrap;
   }
   .pestanasSimples.pestanasSimples [role="tablist"] [role="tab"] svg {
     display: none;
   }
-  .pestanasSimples.pestanasSimples [role="tablist"] [role="tab"][aria-selected="true"] {
-    background: var(--ui-surface, var(--ui-bg));
-    box-shadow:
-      0 1px 2px rgba(15, 23, 42, 0.08),
-      0 0 0 1px var(--ui-border-subtle);
+  .otrasVistas {
+    gap: 20px;
   }
-  .otrasVistas.otrasVistas {
-    gap: 8px;
-  }
-  .otraVista.otraVista {
-    min-height: 36px;
-    padding: 0 16px;
-    border: 1px solid var(--ui-border-subtle);
-    border-radius: 999px;
-    background: var(--ui-surface, var(--ui-bg));
-    color: var(--ui-fg-2);
-    font-size: 13px;
+  .otraVista {
+    padding: 0 2px;
   }
 }

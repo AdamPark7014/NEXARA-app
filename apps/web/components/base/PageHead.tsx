@@ -90,7 +90,9 @@ export function PageHead({
   const areaActiva = useAreaActiva();
   const moduloId = deLaRuta === "erp-operativo" && areaActiva?.clave === "comercial" ? areaActiva.clave : deLaRuta;
   // «Recursos · Vehículos»: lo dice la ruta. El `eyebrow` de la página cuenta donde no hay módulo o cuando lleva un enlace para volver.
-  const rotulo = area ?? (isValidElement(eyebrow) ? eyebrow : (rotuloDeRuta(ruta) ?? eyebrow));
+  // No se repite lo que ya dice el título («Servicios» sobre «Servicios»), ni va cuando arriba ya están las pestañas del área (`area={null}`).
+  const rotuloPedido = area ?? (isValidElement(eyebrow) ? eyebrow : (rotuloDeRuta(ruta) ?? eyebrow));
+  const rotulo = area === null || (typeof rotuloPedido === "string" && rotuloPedido === title) ? null : rotuloPedido;
   const hayAcciones = Boolean(tertiaryActions || secondaryActions || actions || primaryAction);
   const restoDeAcciones = Boolean(secondaryActions || actions || primaryAction);
   return (

@@ -22,6 +22,15 @@
   column-gap: 12px;
   min-height: 60px;
   padding: 12px 16px 12px 20px;
+  position: relative;
+}
+
+.renglon:hover {
+  background: var(--ui-hover);
+}
+
+.flecha {
+  color: var(--ui-fg-3);
 }
 
 .renglon + .renglon {
@@ -42,6 +51,28 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ui-fg);
+}
+
+/* El enlace del título cubre el renglón completo. En línea: el renglón ya mide más de 44 px, el texto no los necesita. */
+.enlace {
+  display: inline;
+  color: inherit;
+  text-decoration: none;
+}
+
+.enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.enlace:focus-visible {
+  outline: none;
+}
+
+.enlace:focus-visible::after {
+  outline: var(--ui-focus-outline);
+  outline-offset: -3px;
 }
 
 .linea {
@@ -69,8 +100,8 @@
 .etiquetas {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 2px 12px;
 }
 
 /* La foto de quien la lleva, en su marco claro (Adam: «foto real en un fondito»). */
@@ -104,17 +135,19 @@
   color: var(--ui-fg-2);
 }
 
-/* De quién es (Adam, 17-12-2026): el cliente o proyecto se lee y, con un toque, se cambia. */
+/* De quién es (Adam, 17-12-2026): el cliente o proyecto se lee y, con un toque, se cambia. Es texto, no otra pastilla. */
 .quien,
 .ligar {
-  display: inline-flex;
-  align-items: center;
+  position: relative;
+  z-index: 1;
   max-width: 100%;
   min-height: 24px;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-brand-text, var(--ui-fg));
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   /* Completo en dos renglones si no cabe, nunca con «…» (capataz 19-12). */
   text-align: left;
@@ -122,25 +155,11 @@
   cursor: pointer;
 }
 
-.quien {
-  border: 1px solid transparent;
-  background: var(--ui-brand-soft, var(--ui-active));
-  color: var(--ui-brand-text, var(--ui-fg));
-}
-
-.quien:hover {
-  border-color: var(--ui-brand, var(--ui-border));
-}
-
-.ligar {
-  border: 1px dashed var(--ui-border-strong, var(--ui-border));
-  background: transparent;
-  color: var(--ui-fg-2);
-}
-
+.quien:hover,
 .ligar:hover {
-  border-style: solid;
-  color: var(--ui-fg);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .quien:focus-visible,
@@ -150,9 +169,8 @@
 }
 
 .quienTexto {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ui-fg-2);
+  font-size: 13px;
+  color: var(--ui-fg-3);
 }
 
 @media (max-width: 640px) {
@@ -178,8 +196,10 @@
 }
 
 @media (pointer: coarse) {
-  .renglon a {
-    min-height: 44px;
+  /* 44 px para el dedo sin abrir un hueco en el renglón. */
+  .quien,
+  .ligar {
+    margin-block: -10px;
   }
 }
 

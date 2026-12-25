@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useUser } from "@/components/UserContext";
 import { puedeEntrarAModulo } from "@/lib/user-access";
-import s from "./PestanasPersonas.module.css";
+import s from "@/components/base/FranjaVertiente.module.css";
 
 /**
  * Fusiones de Personas (Adam, 11-12-2026): «Usuarios + Plantilla RH + Perfiles» es un solo lugar y
@@ -28,9 +28,9 @@ export default function PestanasPersonas({ grupo, activa }: { grupo: GrupoPerson
   const visibles = PESTANAS[grupo].filter((p) => p.id === activa || puedeEntrarAModulo(user as never, p.modulo));
   if (visibles.length < 2) return null;
   return (
-    <nav className={s.pestanas} aria-label={grupo === "usuarios" ? "Usuarios" : "Incidencias y sanciones"}>
+    <nav className={s.secciones} data-scroll-x aria-label={grupo === "usuarios" ? "Usuarios" : "Incidencias y sanciones"}>
       {visibles.map((p) => (
-        <Link key={p.id} href={p.href} className={s.pestana} aria-current={p.id === activa ? "page" : undefined}>
+        <Link key={p.id} href={p.href} className={s.seccion} aria-current={p.id === activa ? "page" : undefined}>
           {p.etiqueta}
         </Link>
       ))}
