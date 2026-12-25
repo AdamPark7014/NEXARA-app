@@ -14,7 +14,7 @@ function Capturar($nombre) {
 }
 function Buscar($raiz, $tipo, $patron) {
   $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), $tipo
-  $raiz.FindAll('Descendants', $c) | Where-Object { $_.Current.Name -match $patron } | Select-Object -First 1
+  $raiz.FindAll('Descendants', $c) | Where-Object { ($_.Current.Name -replace '&') -match $patron } | Select-Object -First 1
 }
 function Exigir($bien, $que) { if (-not $bien) { throw "FALLA: $que" }; Write-Host "OK  $que" }
 $Boton = [System.Windows.Automation.ControlType]::Button
@@ -31,16 +31,21 @@ Exigir (Asistente) 'abre el asistente'
 $fin = $false
 for ($paso = 1; $paso -le 8 -and -not $fin; $paso++) {
   $b = $null
-  for ($i = 0; $i -lt 120; $i++) {
+  for ($i = 0; $i -lt 90; $i++) {
     $v = Asistente
-    if ($v) { $b = Buscar $v $Boton '^(&?Siguiente|&?Instalar|&?Terminar)' }
+    if ($v) { $b = Buscar $v $Boton '^(Siguiente|Instalar|Terminar)' }
     if ($b -and $b.Current.IsEnabled) { break }
     Start-Sleep 1
+  }
+  if (-not $b) { # deja ver qué había
+    Capturar "falla-$paso"
+    $Raiz.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { Write-Host "ventana: [$($_.Current.ClassName)] $($_.Current.Name)" }
+    if ($v) { $v.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { Write-Host "  [$($_.Current.ClassName)] $($_.Current.ControlType.ProgrammaticName) $($_.Current.Name)" } }
   }
   Exigir ($b -and $b.Current.IsEnabled) "paso $paso listo"
   Start-Sleep 1
   Capturar "instalador-$paso"
-  $fin = $b.Current.Name -match 'Terminar'
+  $fin = ($b.Current.Name -replace '&') -match 'Terminar'
   Write-Host "    botón: $($b.Current.Name)"
   $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Start-Sleep 2
