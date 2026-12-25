@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:36 México (06:36 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
+
+- Checar sin señal: el botón dice «Registrando…» mientras manda y «Entrada por enviar» / «Salida por enviar» si quedó en el teléfono, también después de cerrar y abrir la app (se lee de la cola: `ChecadaEnCola`). Antes Android ofrecía checar otra vez.
+- Android: si la foto de la checada no se pudo leer, lo dice (antes no pasaba nada); la primera lectura de ubicación tiene tope de 8 s.
+- Prueba de fallos: una tarea atorada anota lo último que mandó la app; se corrigieron tres comprobaciones que daban falsos atorados.
+- Plataformas: Android e iOS → hecho, falta compilar en GitHub. Web y API → no aplica (la web no guarda sin señal).
+
 ## 2026-12-25 00:30 México (06:30 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Aprobar o devolver la evidencia de alguien (y el lote) ya no se encola sin señal en ninguna de las dos apps: falla a la vista, como las demás decisiones de un jefe. Web y API: no aplica.

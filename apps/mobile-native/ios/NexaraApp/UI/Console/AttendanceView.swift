@@ -409,9 +409,8 @@ final class AttendanceVM: ObservableObject {
             miJustificacion = nil
         }
         // La cola del teléfono ya se vació (se mandó, o se descartó): el botón vuelve a lo que diga el día.
-        if checadaEnCola != nil && OfflineMutationQueue.shared.pendingCount == 0 {
-            checadaEnCola = nil
-        }
+        // Se lee de la cola, no de la memoria: así también se sabe después de cerrar y abrir la app.
+        checadaEnCola = ChecadaEnCola.de(OfflineMutationQueue.shared.loadDeLaSesion(), hoy: AttendanceClock.today())
     }
 
     /// `POST attendance/justificaciones` del día que se ve y recarga del equipo.

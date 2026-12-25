@@ -194,6 +194,8 @@ struct InicioView: View {
                 .receive(on: DispatchQueue.main)
         ) { _ in
             enCola = OfflineMutationQueue.shared.pendingCount
+            // La checada que esperaba señal ya salió: se vuelve a leer el día.
+            if attendance.checadaEnCola != nil { Task { await attendance.loadMine() } }
         }
         .fullScreenCover(isPresented: Binding(
             get: { photoType != nil },
@@ -658,7 +660,7 @@ private struct InicioJornadaCard: View {
     let onVerJornada: () -> Void
 
     /// El API contesta 400 a la segunda entrada del día: aquí se apaga antes.
-    private var puedeEntrar: Bool { !vm.hasEntryToday && !vm.isOpen }
+    private var puedeEntrar: Bool { !vm.hasEntryToday && !vm.isOpen && !vm.entradaEnCola }
     private var jornada: InicioRules.Jornada {
         InicioRules.jornada(abierta: vm.isOpen, hayEntrada: vm.hasEntryToday, haySalida: vm.hasExitToday)
     }
@@ -788,7 +790,8 @@ private struct InicioJornadaCard: View {
     }
 
     private var botonTerminar: some View {
-        botonTexto("Terminar jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
+        botonTexto(ChecadaEnCola.letrero("salida", registrando: false, enCola: vm.salidaEnCola), systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
+            .disabled(vm.salidaEnCola)
     }
 
     /// Acción compacta de la jornada («Comida», «Terminar jornada», «Ver jornada»): el nivel 2 compacto del sistema de
@@ -885,12 +888,13 @@ private struct InicioJornadaCard: View {
                     EmptyView()
                 case .enJornada:
                     InicioJornadaBoton(
-                        title: "Terminar jornada",
+                        title: ChecadaEnCola.letrero("salida", registrando: vm.checkInLoading, enCola: vm.salidaEnCola),
                         systemImage: nil,
                         primario: false,
                         loading: vm.checkInLoading,
                         action: onTerminar
                     )
+                    .disabled(vm.salidaEnCola)
                 case .completada:
                     InicioJornadaBoton(title: "Ver", systemImage: "clock", primario: false, action: onVerJornada)
                 }
@@ -900,7 +904,7 @@ private struct InicioJornadaCard: View {
             if sinEntrada {
                 // Misma tarjeta de entrada que Asistencia: una sola acción primaria, a todo el ancho.
                 NxBotonMarca(
-                    "Registrar entrada",
+                    ChecadaEnCola.letrero("entrada", registrando: vm.checkInLoading, enCola: vm.entradaEnCola),
                     systemImage: "rectangle.portrait.and.arrow.forward",
                     loading: vm.checkInLoading,
                     enabled: puedeEntrar

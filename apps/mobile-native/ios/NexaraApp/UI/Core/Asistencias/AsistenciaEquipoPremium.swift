@@ -102,7 +102,7 @@ struct AsistenciaMiDiaFranja: View {
                 .accessibilityElement(children: .combine)
             }
             NxBotonMarca(
-                vm.checkInLoading ? "Registrando…" : "Registrar entrada",
+                ChecadaEnCola.letrero("entrada", registrando: vm.checkInLoading, enCola: vm.entradaEnCola),
                 systemImage: AsisIcono.entrada,
                 loading: vm.checkInLoading,
                 // Con la entrada ya en la cola del teléfono (sin señal) no se ofrece otra.

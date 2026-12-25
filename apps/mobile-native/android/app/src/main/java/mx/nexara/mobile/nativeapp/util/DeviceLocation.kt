@@ -112,6 +112,7 @@ object DeviceLocation {
 
     /** Tope de la segunda lectura (GPS fino) de la checada. */
     private const val FINO_MAX_MS = 12_000L
+    private const val BALANCEADA_MAX_MS = 8_000L
 
     /**
      * Ubicación para la checada, con el motivo si no se consiguió.
@@ -129,8 +130,9 @@ object DeviceLocation {
         val cts = CancellationTokenSource()
         return try {
             val fused = LocationServices.getFusedLocationProviderClient(context)
-            val balanceada = awaitTask {
-                fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token)
+            // Sin tope, adentro de un edificio tardaba medio minuto antes de intentar siquiera con el GPS.
+            val balanceada = withTimeoutOrNull(BALANCEADA_MAX_MS) {
+                awaitTask { fused.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token) }
             }
             balanceada?.toCoords()?.let { return LecturaUbicacion(it, null) }
 

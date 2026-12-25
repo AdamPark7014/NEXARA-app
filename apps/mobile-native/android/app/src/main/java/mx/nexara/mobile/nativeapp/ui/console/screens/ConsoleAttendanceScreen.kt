@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.SessionUser
+import mx.nexara.mobile.nativeapp.data.offline.ChecadaEnCola
+import mx.nexara.mobile.nativeapp.data.offline.NexaraOffline
 import mx.nexara.mobile.nativeapp.data.api.AttendanceCorreccionDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceCurrentDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceEventDto
@@ -196,6 +198,8 @@ data class AttendanceUiState(
     /** El día que sí se leyó en [misChecadas]; sin eso no se dice «aún no registras tu entrada». */
     val miDiaLeido: String? = null,
     val errorMio: String? = null,
+    /** «entrada» o «salida» de hoy que espera señal en el teléfono ([ChecadaEnCola]): no se ofrece otra. */
+    val checadaEnCola: String? = null,
     val personas: List<AttendancePersona> = emptyList(),
     val gpsActivo: Boolean = false,
     val equipoGps: List<GpsLocationDto> = emptyList(),
@@ -210,6 +214,8 @@ data class AttendanceUiState(
     /** Cuántos del equipo están comiendo ahora; null si no se sabe. */
     val enComida: Int? = null,
 ) {
+    val entradaEnCola: Boolean get() = checadaEnCola == "entrada" && misChecadas.none { it.type.equals("entrada", true) }
+    val salidaEnCola: Boolean get() = checadaEnCola == "salida" && current?.isOpen == true
     val presentes: Int get() = personas.count { it.estado == AttendanceEstado.PRESENTE }
     val completos: Int get() = personas.count { it.estado == AttendanceEstado.COMPLETO }
     val ausentes: Int get() = personas.count { it.estado == AttendanceEstado.AUSENTE }
@@ -339,9 +345,24 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(AttendanceUiState())
     val state: StateFlow<AttendanceUiState> = _state
 
+    /** La checada que esperaba señal ya salió (o se rechazó): se vuelve a leer el día. */
+    private val alCambiarLaCola: () -> Unit = {
+        if (_state.value.checadaEnCola != null &&
+            ChecadaEnCola.de(NexaraOffline.mutationQueue().load(), hoyIso()) == null
+        ) {
+            refresh(initial = false)
+        }
+    }
+
     init {
+        NexaraOffline.mutationQueue().addListener(alCambiarLaCola)
         refresh(initial = true)
         reanudarGpsSiJornadaAbierta()
+    }
+
+    override fun onCleared() {
+        NexaraOffline.mutationQueue().removeListener(alCambiarLaCola)
+        super.onCleared()
     }
 
     fun setFecha(fecha: String) {
@@ -351,6 +372,9 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearMessage() = _state.update { it.copy(checkInMessage = null) }
+
+    /** La cámara entregó una foto que no se pudo leer: no se mandó nada y hay que decirlo. */
+    fun fotoIlegible() = _state.update { it.copy(checkInMessage = "No se pudo leer la foto. Tómala otra vez.", checkInError = true) }
 
     fun clearBloqueo() = _state.update { it.copy(checkInBloqueo = null) }
 
@@ -431,6 +455,7 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
 
+            val enCola = withContext(Dispatchers.IO) { ChecadaEnCola.de(NexaraOffline.mutationQueue().load(), hoyIso()) }
             _state.update {
                 it.copy(
                     isLoading = false,
@@ -439,6 +464,7 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
                     misChecadas = historial,
                     miDiaLeido = if (falloMio == null) fecha else it.miDiaLeido,
                     errorMio = falloMio?.toUserMessage("No se pudo leer tu jornada"),
+                    checadaEnCola = enCola,
                     personas = personas,
                     error = fallo,
                     gpsActivo = JornadaGps.isRunning(),
@@ -1460,7 +1486,7 @@ private fun MiJornadaCard(
         pendiente = null
         val dataUrl = ImageDataUrl.fromCaptured(context, foto)
         if (dataUrl.isNullOrBlank()) {
-            vm.clearMessage()
+            vm.fotoIlegible()
             return@rememberCameraCapture
         }
         vm.checkIn(tipo, dataUrl, confirmada = tipo == "salida")
@@ -1487,6 +1513,7 @@ private fun MiJornadaCard(
     val haySalida = state.misChecadas.any { it.type.equals("salida", true) }
     // El API contesta 400 a la segunda entrada del día: aquí se apaga antes.
     val puedeEntrada = esHoy && !hayEntrada && !abierta
+    val enCola = state.entradaEnCola || state.salidaEnCola
     val sinLeer = state.errorMio != null && state.miDiaLeido != state.fecha && !abierta && !hayEntrada
     val puedeSalida = esHoy && abierta
     val inicioIso = state.current?.lastEntryAt
@@ -1548,8 +1575,9 @@ private fun MiJornadaCard(
                 }
                 val terminar: @Composable (Modifier) -> Unit = { m ->
                     NxSecondaryButton(
-                        text = if (state.checkInLoading) "Registrando…" else "Terminar jornada",
+                        text = ChecadaEnCola.letrero("salida", state.checkInLoading, enCola),
                         onClick = { preguntandoSalida = true },
+                        enabled = !enCola,
                         loading = state.checkInLoading,
                         contentColor = colores.dangerText,
                         modifier = m,
@@ -1566,7 +1594,7 @@ private fun MiJornadaCard(
                 }
             } else if (siguiente != null || state.checkInLoading) {
                 NxBotonMarca(
-                    text = if (state.checkInLoading) "Registrando…" else "Registrar entrada",
+                    text = ChecadaEnCola.letrero("entrada", state.checkInLoading, enCola),
                     onClick = {
                         // Primero permiso y ubicación encendida (diálogo del sistema); luego la foto.
                         asegurarUbicacion {
@@ -1574,7 +1602,7 @@ private fun MiJornadaCard(
                             tomarFoto()
                         }
                     },
-                    enabled = siguiente != null,
+                    enabled = siguiente != null && !enCola,
                     loading = state.checkInLoading,
                     icon = NxGlyph.ENTRY.icon,
                 )

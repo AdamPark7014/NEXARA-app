@@ -210,7 +210,7 @@ struct AsistenciaMiDiaView: View {
                 cabeza(estado: nil, titulo: "Aún no registras tu entrada", pie: "Se guardan tu foto y el lugar")
             }
             NxBotonMarca(
-                vm.checkInLoading ? "Registrando…" : "Registrar entrada",
+                ChecadaEnCola.letrero("entrada", registrando: vm.checkInLoading, enCola: vm.entradaEnCola),
                 systemImage: AsisIcono.entrada,
                 loading: vm.checkInLoading,
                 // Con la entrada ya en la cola del teléfono (sin señal) no se ofrece otra.
@@ -279,7 +279,7 @@ struct AsistenciaMiDiaView: View {
 
     private var botonCerrar: some View {
         NxSecondaryButton(
-            vm.checkInLoading ? "Registrando…" : "Terminar jornada",
+            ChecadaEnCola.letrero("salida", registrando: vm.checkInLoading, enCola: vm.salidaEnCola),
             loading: vm.checkInLoading,
             enabled: vm.canMarkExit && !vm.salidaEnCola,
             fullWidth: true,

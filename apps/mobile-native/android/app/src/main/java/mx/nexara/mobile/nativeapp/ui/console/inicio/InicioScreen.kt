@@ -114,6 +114,7 @@ import mx.nexara.mobile.nativeapp.data.SessionRevision
 import mx.nexara.mobile.nativeapp.data.SessionUser
 import mx.nexara.mobile.nativeapp.data.api.FestivoDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
+import mx.nexara.mobile.nativeapp.data.offline.ChecadaEnCola
 import mx.nexara.mobile.nativeapp.ui.common.ImageDataUrl
 import mx.nexara.mobile.nativeapp.ui.common.NotificationHealthBanner
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
@@ -625,7 +626,7 @@ private fun JornadaHero(
         pendiente = null
         val dataUrl = ImageDataUrl.fromCaptured(context, foto)
         if (dataUrl.isNullOrBlank()) {
-            vm.clearMessage()
+            vm.fotoIlegible()
             return@rememberCameraCapture
         }
         vm.checkIn(tipo, dataUrl, confirmada = tipo == "salida")
@@ -679,6 +680,7 @@ private fun JornadaHero(
     }
     // El API contesta 400 a la segunda entrada del día: aquí se apaga antes.
     val siguiente = when {
+        state.entradaEnCola -> null
         !hayEntrada && !abierta -> "entrada"
         abierta -> "salida"
         else -> null
@@ -717,6 +719,7 @@ private fun JornadaHero(
             detalle = detalle,
             loading = state.checkInLoading,
             entradaHabilitada = siguiente == "entrada",
+            enCola = state.entradaEnCola || state.salidaEnCola,
             onEntrada = {
                 pendiente = "entrada"
                 tomarFoto()
@@ -766,6 +769,8 @@ internal fun JornadaTarjeta(
     onSalida: () -> Unit,
     onComida: () -> Unit,
     onVerJornada: () -> Unit,
+    /** La checada de hoy espera señal en el teléfono: el botón lo dice y no se ofrece otra. */
+    enCola: Boolean = false,
     /** Minutos que le quedan para deshacer su salida; null si ya no se puede. */
     minutosDeshacer: Int? = null,
     onDeshacer: () -> Unit = {},
@@ -795,7 +800,7 @@ internal fun JornadaTarjeta(
             } else {
                 // Con letra grande los dos botones se apilan (igual que en iOS).
                 val comida: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = "Comida", onClick = onComida, modifier = m, icon = Icons.Outlined.Restaurant, compacto = true) }
-                val cerrar: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = "Terminar jornada", onClick = onSalida, modifier = m, enabled = !loading, compacto = true) }
+                val cerrar: @Composable (Modifier) -> Unit = { m -> NxSecondaryButton(text = ChecadaEnCola.letrero("salida", loading, enCola), onClick = onSalida, modifier = m, enabled = !loading && !enCola, compacto = true) }
                 val hueco = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
                 if (LocalDensity.current.fontScale >= 1.3f) {
                     Column(hueco, verticalArrangement = Arrangement.spacedBy(4.dp)) { comida(Modifier.fillMaxWidth()); cerrar(Modifier.fillMaxWidth()) }
@@ -845,10 +850,11 @@ internal fun JornadaTarjeta(
                 // Sin entrada, el botón va abajo a todo lo ancho (maqueta de teléfono: la acción grande y verde).
                 InicioRules.Jornada.SIN_ENTRADA -> Unit
                 InicioRules.Jornada.EN_JORNADA -> JornadaBoton(
-                    text = "Terminar jornada",
+                    text = ChecadaEnCola.letrero("salida", loading, enCola),
                     icon = null,
                     primario = false,
                     loading = loading,
+                    enabled = !enCola,
                     onClick = onSalida,
                 )
                 InicioRules.Jornada.COMPLETADA -> JornadaBoton(
@@ -862,7 +868,7 @@ internal fun JornadaTarjeta(
         if (jornada == InicioRules.Jornada.SIN_ENTRADA) {
             // Adam 21-12 («la distribución de arriba no me encanta»): como la maqueta, la entrada es LA acción grande de la mañana.
             NxBotonMarca(
-                text = "Registrar entrada",
+                text = ChecadaEnCola.letrero("entrada", loading, enCola),
                 onClick = onEntrada,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 enabled = entradaHabilitada,

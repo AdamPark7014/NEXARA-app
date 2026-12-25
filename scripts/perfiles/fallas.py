@@ -11,7 +11,7 @@ que se entienden · ("otra", lo que se ve si no salió, clase de toque, botón):
 import json
 import os
 
-from tareas import MODULO, TAREAS
+from tareas import CON_CAMARA, MODULO, TAREAS
 
 VUELTA = int(os.environ.get("FALLAS_VUELTA") or 0)
 # Llegan a una pantalla y no mandan nada.
@@ -40,7 +40,8 @@ PESTANAS = [("Actividades", r"^Actividades(,|$)"), ("Asistencia", r"^Asistencia$
 def con_fallas(numero, nombre, pasos):
     if nombre in SOLO_LLEGAN:
         return [("averia", "vencida"), *pasos]
-    vista = 2 if pasos[0] == MODULO("")[0] else 1
+    # Cuántos pasos llevan a donde se ve el resultado; lo que siguió a la cámara se ve en las evidencias de la actividad.
+    vista = 2 if pasos[0] == MODULO("")[0] else 4 if pasos[0] == CON_CAMARA else 1
     if nombre == "Subir la evidencia de una actividad":
         # La foto se toma sin señal: tiene que quedarse en el teléfono y subir sola.
         foto = next(i for i, p in enumerate(pasos) if p[1].startswith("^Tomar foto"))
@@ -52,7 +53,9 @@ def con_fallas(numero, nombre, pasos):
         fin += 1
     confirma, comprueba = pasos[i + 1:fin], pasos[fin:]
     abierta = next((p[1] for p in comprueba if p[0] == "no"), boton)
-    antes = [("averia", "vencida"), *pasos[:i], ("averia", "caido"), pasos[i], *confirma, ("dice", "")]
+    # Lo que se mandó antes con foto y ubicación tiene que haber salido: la falla es para el último toque.
+    foto = [("espera", "25")] if any("Obturador" in p[1] for p in pasos[1:i]) else []
+    antes = [("averia", "vencida"), *pasos[:i], *foto, ("averia", "caido"), pasos[i], *confirma, ("dice", "")]
     otra = [("otra", abierta, clase, boton), *confirma]
     falla = ("perdida", "doble", "corte")[(numero + VUELTA) % 3]
     if falla == "doble":

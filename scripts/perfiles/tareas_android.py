@@ -56,6 +56,13 @@ class Averia:
         return [f"SALIÓ {n} VECES: {m} {ruta}" for (m, ruta, _), n in hechos.items() if n > 1 and m == "POST"]
 
     @classmethod
+    def enviado(cls, desde):
+        """Lo último que mandó la app: dice si el toque salió y qué le contestaron."""
+        archivo = cls.carpeta / "envios.jsonl"
+        envios = [json.loads(x) for x in archivo.read_text(encoding="utf-8").splitlines()[desde:]] if archivo.exists() else []
+        return "mandó: " + (" · ".join(f"{e['metodo']} {e['ruta']} {e['estado']} ({e['modo']})" for e in envios[-6:]) or "nada")
+
+    @classmethod
     def cuantos(cls):
         archivo = cls.carpeta / "envios.jsonl"
         return len(archivo.read_text(encoding="utf-8").splitlines()) if archivo.exists() else 0
@@ -166,6 +173,8 @@ def tareas(cuenta):
         if CON_FALLAS:
             Averia.poner("bien")
             Averia.hallazgos += Averia.dobles(desde)
+            if atorado is not None:
+                Averia.hallazgos.append(Averia.enviado(desde))
         limpio = re.sub(r"[^a-z0-9]+", "-", nombre.lower().translate(str.maketrans("áéíóúñ", "aeioun"))).strip("-")[:34]
         r.capturar(carpeta, f"{n:02d}-{limpio}")
         renglones.append(f"LISTA     {cuenta} · {nombre}" if atorado is None else f"ATORADA   {cuenta} · {nombre} · paso {atorado} de {len(pasos)}: {pasos[atorado - 1]}")
