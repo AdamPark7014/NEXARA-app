@@ -6,8 +6,7 @@ Asignar con IA
 Asignar
 Chat
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones
 Mi perfil
 PN
 Módulos
@@ -15,10 +14,6 @@ Desempeño
 Desempeño
 Campo y soporte
 ¿Cómo se calcula?
-100 %
-en tiempo y forma
-100 %
-con evidencia
 Te faltan 3 actividades para entrar, Cuentan las terminadas con horas planeadas.
 Te faltan 3 actividades para entrar
 Cuentan las terminadas con horas planeadas.
@@ -33,10 +28,10 @@ MR
 Marco Ruiz
 0 actividades
 0 de 3
-Pablo Nieto (tú), 1 hecha · 100 % en tiempo y forma, 0 de 3
+Pablo Nieto (tú), 0 actividades, 0 de 3
 PN
 Pablo Nieto (tú)
-1 hecha · 100 % en tiempo y forma
+0 actividades
 0 de 3
 Hacen falta 3 actividades medidas para entrar al ranking.
 Semana

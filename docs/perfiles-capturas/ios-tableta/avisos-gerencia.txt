@@ -1,3 +1,4 @@
+gerencia: no abrió Mi perfil
 
 Un día de trabajo por la API:
 FALLA checar entrada (operaciones) 422 Hoy es Navidad: no se labora. Si te toca trabajar, pide a dirección que te agregue en Días festivos.
@@ -114,10 +115,10 @@ ok    agendar reunión (tere.garcia)
 - crear cotización (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
 
 Respuestas con error que recibió la app:
+  25 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
    3 409 POST /api/tool-requests/inventory · usuario 10 · Registra tu entrada para empezar a trabajar
    3 409 POST /api/activities · usuario 8 · Registra tu entrada para empezar a trabajar
    3 409 POST /api/activities · usuario 7 · Registra tu entrada para empezar a trabajar
-   3 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
    2 409 POST /api/activity-evidence/undefined/evidence-photos/draft · usuario 25 · Registra tu entrada para empezar a trabajar
    2 409 PATCH /api/viatics/undefined/approve · usuario 8 · Registra tu entrada para empezar a trabajar
    1 503 GET /api/health · usuario - · Internal server error

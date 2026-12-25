@@ -7,8 +7,7 @@ Asignar con IA
 Asignar
 Chat
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones
 Mi perfil
 PN
 Módulos
@@ -16,10 +15,9 @@ Módulos
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 2 tareas
+Operativo, Actividades y traslados
 Operativo
-2
-tareas
+Actividades y traslados
 Todos
 Desempeño
 Desempeño

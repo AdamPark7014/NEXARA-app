@@ -6,63 +6,21 @@ Asignar con IA
 Asignar
 Chat
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 2 sin leer
+2
 Mi perfil
 DS
-Cotizaciones
-Cotización
-Cotización
-PDF de la cotización
-PDF
-Colegio Montebello
-NEX-HP00002402-0001
-Borrador
-Etapas
-Partidas
-Historial
-Borrador
-Elaboró Hugo Paredes · 24 dic
-Enviada
-Ganada
-Proyecto
-Facturada
-Para decidir
-Margen
-20 %
-Antes del IVA
-Anticipo
-50 %
-Forma de pago
-50 % de anticipo para confirmar el pedido y programar el suministro; el 50 % restante contra entrega del equipo.
-Vigencia
-Hasta el 8 ene 2027
-La cotización
-Contacto
-Colegio Montebello
-Proyecto
-Accesos del Plantel Norte
-Segmento
-Comercial
-Emisión
-24 dic
-Correo
-compras@montebello.example
-Elaboró
-Hugo Paredes
-Contactar al cliente
-Correo
-Correo
-Abrir los términos
-Términos y condiciones
-Lo que se le prometió al cliente · 5
-Quién intervino
-Hugo Paredes
-Ventas · 24 dic
-Elaboró
-$20,893.92, MXN · IVA incluido ($2,881.92)
-$20,893.92
-MXN · IVA incluido ($2,881.92)
-Enviar por correo
-Ya la envié
-Editar
+Nexi
+Nexi, inteligencia artificial. Solo tú ves esta conversación
+Nexi
+inteligencia artificial
+Solo tú ves esta conversación
+Opciones del asistente
+Hola, soy Nexi
+Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o quién está en jornada. Si algo te falló, cuéntamelo: lo reviso contra los registros.
+¿Qué tengo pendiente hoy?
+¿Quién está en jornada?
+¿Cómo reviso evidencias?
+¿Cómo subo evidencias?
+Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
+Preguntar

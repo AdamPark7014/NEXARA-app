@@ -6,13 +6,9 @@ Asignar con IA
 Asignar
 Chat
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones
 Mi perfil
 PN
-Módulos
-Reuniones
-Reuniones
 Mañana
 Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
 Arranque del día
@@ -21,3 +17,6 @@ En persona · 2 personas · la convocó Rosa
 Agenda
 Minutas
 Llamadas
+Elige una reunión, Aquí ves sus acuerdos sin perder la lista.
+Elige una reunión
+Aquí ves sus acuerdos sin perder la lista.

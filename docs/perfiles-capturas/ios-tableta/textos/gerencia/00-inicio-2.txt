@@ -10,8 +10,15 @@ Notificaciones, 1 sin leer
 1
 Mi perfil
 AV
-Buenas noches, Andrés
 Viernes 25 de diciembre
+Buenas noches, Andrés
+1 te toca decidir
+1
+te toca decidir
+0 / 9 asistencia
+0 / 9
+asistencia
+Una decisión te espera. Lo demás va en orden.
 Te toca decidir
 Papelería. Carmen Ibarra · $850.00 · Otro
 Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
@@ -49,7 +56,7 @@ ventas abiertas
 0
 prospectos
 Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0 tareas, 0 traslados, 0 van tarde
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde, Interna 3
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 0, tareas, 0, traslados, 0, van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
 0
@@ -58,42 +65,61 @@ tareas
 traslados
 0
 van tarde
-Interna 3
+Módulos
 Resumen
 Resumen
+Tu día y tu equipo
 Actividades
 Actividades
+Qué hace cada quien
 Asistencia
 Asistencia
+Entradas y salidas
 Cotizaciones
 Cotizaciones
+Borradores y envíos
 Ventas
 Ventas
+CRM de vendedores
 Documentos
 Documentos
+Con portada Nexara
 Aprobaciones
 Aprobaciones
+Lo que esperas decidir
 Supervisión
 Supervisión
+Plan y cierre del día
 Desempeño
 Desempeño
+Rendimiento por rango
 Almacén
 Almacén
+Inventario y salidas
 Herramientas
 Herramientas
+Lo que traes y lo que hay
 Vehículos
 Vehículos
+Estado y préstamos
 Reuniones
 Reuniones
+Internas y con clientes
 Gastos
 Gastos
+Gastos de campo
 Nómina
 Nómina
+Pagos al personal
 Viáticos
 Viáticos
+Dinero para salir
 Facturación
 Facturación
+Emitidas y por emitir
 Usuarios
 Usuarios
+Perfiles y permisos
 Control
 Control
+Parámetros

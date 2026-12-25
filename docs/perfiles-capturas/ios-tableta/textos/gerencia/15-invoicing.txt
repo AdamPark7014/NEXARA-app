@@ -1,0 +1,43 @@
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Asignar con IA
+Asignar
+Chat
+Cambiar a tema oscuro
+Notificaciones, 1 sin leer
+1
+Mi perfil
+AV
+Todas, 0
+Todas
+0
+Por timbrar, 0
+Por timbrar
+0
+Por cobrar, 0
+Por cobrar
+0
+Vencidas, 0
+Vencidas
+0
+Pagadas, 0
+Pagadas
+0
+Notas de crédito, 0
+Notas de crédito
+0
+Egresos, 0
+Egresos
+0
+Canceladas, 0
+Canceladas
+0
+Timbrado de prueba: las facturas no son fiscales
+Sin facturas
+Crea la primera: queda en borrador hasta que la timbres.
+Nueva factura
+Elige una factura, Aquí ves su detalle sin perder la lista.
+Elige una factura
+Aquí ves su detalle sin perder la lista.

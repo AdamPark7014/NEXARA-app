@@ -6,34 +6,13 @@ Asignar con IA
 Asignar
 Chat
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 2 sin leer
+2
 Mi perfil
 DS
-Módulos
-Cotizaciones
-Cotizaciones
-Nueva cotización
-Archivo
-Todas, 1
-Todas
-1
-Por cerrar, 0
-Por cerrar
-0
-Borradores, 1
-Borradores
-1
-Ganadas, 0
-Ganadas
-0
-Perdidas, 0
-Perdidas
-0
-Buscar
-Colegio Montebello, Accesos del Plantel Norte · Comercial, $20,893.92, Estado: Borrador
-Colegio Montebello
-Accesos del Plantel Norte · Comercial
-$20,893.92
-Borrador
-Esta semana
+Sin cotizaciones
+Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»: eliges el cliente, agregas las partidas y queda en borrador.
+Actualizar
+Elige una cotización, Aquí ves sus partidas sin perder la lista.
+Elige una cotización
+Aquí ves sus partidas sin perder la lista.

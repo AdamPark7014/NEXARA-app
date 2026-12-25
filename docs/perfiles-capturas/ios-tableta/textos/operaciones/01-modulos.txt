@@ -7,16 +7,15 @@ Asignar con IA
 Asignar
 Chat
 Cambiar a tema oscuro
-Notificaciones, 7 sin leer
-7
+Notificaciones, 2 sin leer
+2
 Mi perfil
 DS
 Módulos
 Módulos
-Proyectos, 1 en obra
+Proyectos, Obra y cotizaciones
 Proyectos
-1
-en obra
+Obra y cotizaciones
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -49,9 +48,9 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 4 por aprobar, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
-4
+2
 por aprobar
 Cotizaciones, favorito
 Cotizaciones
