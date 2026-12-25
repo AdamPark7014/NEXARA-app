@@ -78,8 +78,8 @@ fun NxGrupo(
                     if (vidrio) {
                         Modifier.nxVidrio(NxFormaGrupo)
                     } else {
-                        // Dentro de una hoja (color de superficie) va plano; en la página, como tarjeta con filo y sombra baja.
-                        if (color == NxColors.Card) Modifier.nxTarjeta(NxFormaGrupo) else Modifier.clip(NxFormaGrupo).background(color)
+                        // En la página y en las hojas, tarjeta con filo y sombra baja, igual que en iPhone.
+                        if (color == NxColors.Card || nxEnHoja()) Modifier.nxTarjeta(NxFormaGrupo) else Modifier.clip(NxFormaGrupo).background(color)
                     },
                 ),
             content = contenido,

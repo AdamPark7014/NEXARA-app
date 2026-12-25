@@ -171,7 +171,7 @@ internal fun HojaDeshacer(entrada: EntradaHistorial, ocupado: Boolean, onConfirm
     val c = NxTheme.colors
     val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val vista = HistorialRules.vista(entrada)
-    ModalBottomSheet(onDismissRequest = { if (!ocupado) onCancelar() }, sheetState = estado, containerColor = c.card) {
+    ModalBottomSheet(onDismissRequest = { if (!ocupado) onCancelar() }, sheetState = estado, containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja()) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())

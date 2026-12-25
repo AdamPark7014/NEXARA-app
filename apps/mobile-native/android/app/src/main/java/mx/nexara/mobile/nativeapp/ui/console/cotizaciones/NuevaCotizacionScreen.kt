@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -130,58 +129,67 @@ fun NuevaCotizacionScreen(
         }
     }
 
-    // Con algo capturado, salir pide confirmar (el gesto de atrás); la cotización ya guardada no se descarta.
-    BackHandler(enabled = hayCambios && s.creadaId == null) { confirmaSalir = true }
+    // Con algo capturado, salir pide confirmar («Cancelar» o el gesto de atrás); la cotización ya guardada no se descarta.
+    val preguntar = hayCambios && s.creadaId == null
+    val titulo = if (editarId != null) "Editar cotización" else "Nueva cotización"
 
     if (editarId != null && s.original == null) {
-        NxScreenScaffold {
-            Column(Modifier.fillMaxSize().padding(16.dp)) {
-                val error = s.errorEdicion
-                if (error != null) NxErrorBlock(error, onRetry = { vm.editar(editarId, forzar = true) }) else NxSkeletonList(itemCount = 4, itemHeight = 96.dp)
-            }
+        NxSheet(onDismiss = onSalir, titulo = titulo, etiquetaCancelar = "Cancelar") {
+            val error = s.errorEdicion
+            if (error != null) NxErrorBlock(error, onRetry = { vm.editar(editarId, forzar = true) }) else NxSkeletonList(itemCount = 4, itemHeight = 96.dp)
         }
         return
     }
 
     // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
     if (editarId == null && b.activityId == null) {
-        EmpezarDesdeActividad(
-            s = s,
-            onCotizar = { haptics.tick(); vm.cotizarCon(it) },
-            onIniciar = { haptics.tick(); vm.iniciarYCotizar(it) },
-            onCrear = vm::crearEIniciar,
-            onReintentar = vm::cargarActividades,
-        )
+        NxSheet(onDismiss = onSalir, titulo = titulo, etiquetaCancelar = "Cancelar", protegida = s.iniciando != null, desplazable = false) {
+            EmpezarDesdeActividad(
+                s = s,
+                onCotizar = { haptics.tick(); vm.cotizarCon(it) },
+                onIniciar = { haptics.tick(); vm.iniciarYCotizar(it) },
+                onCrear = vm::crearEIniciar,
+                onReintentar = vm::cargarActividades,
+            )
+        }
         return
     }
 
-    NuevaCotizacionContenido(
-        s = s,
-        onElegirCliente = { hoja = Hoja.CLIENTE; vm.cargarClientes() },
-        onProyecto = vm::cambiarProyecto,
-        onAgregar = { vm.limpiarBusqueda(); hoja = Hoja.PARTIDA },
-        onCantidad = vm::cambiarCantidad,
-        onQuitar = { haptics.tick(); vm.quitar(it) },
-        onModoMargen = { haptics.tick(); vm.elegirModoMargen(it) },
-        onElegirRevisor = { hoja = Hoja.REVISOR; vm.cargarRevisores() },
-        onAbrirSinRevision = { vm.abrirSinRevision(onCreada) },
-        onGuardar = { haptics.exito(); vm.guardar(onCreada) },
-        onIaTexto = vm::escribirIa,
-        onMicrofono = onMicrofono,
-        onCancelarGrabacion = vm::cancelarGrabacion,
-        onCotizarIa = { haptics.tick(); vm.cotizarConIa() },
-        onConfirmarClienteIa = { haptics.tick(); vm.confirmarClienteIa(it) },
-        onDarDeAltaIa = { nombre -> altaInicial = nombre; hoja = Hoja.CLIENTE; vm.cargarClientes() },
-        onComplemento = { haptics.tick(); vm.agregarComplemento(it) },
-        onCerrarResultadoIa = vm::descartarAvisosIa,
-        onEditarPartida = { editando = it; hoja = Hoja.EDITAR },
-        onCondicion = { condicion = it; hoja = Hoja.CONDICION },
-        onIva = { haptics.tick(); vm.cambiarIva(it) },
-        onRestablecerCondiciones = vm::restablecerCondiciones,
-        onRevisada = { haptics.tick(); vm.marcarRevisada(it) },
-        onPlantillas = { hoja = Hoja.PLANTILLA },
-        onTextos = { hoja = Hoja.TEXTOS },
-    )
+    NxSheet(
+        onDismiss = { if (!s.guardando) { if (preguntar) confirmaSalir = true else onSalir() } },
+        titulo = titulo,
+        etiquetaCancelar = "Cancelar",
+        protegida = preguntar || s.guardando,
+        desplazable = false,
+    ) {
+        NuevaCotizacionContenido(
+            s = s,
+            onElegirCliente = { hoja = Hoja.CLIENTE; vm.cargarClientes() },
+            onProyecto = vm::cambiarProyecto,
+            onAgregar = { vm.limpiarBusqueda(); hoja = Hoja.PARTIDA },
+            onCantidad = vm::cambiarCantidad,
+            onQuitar = { haptics.tick(); vm.quitar(it) },
+            onModoMargen = { haptics.tick(); vm.elegirModoMargen(it) },
+            onElegirRevisor = { hoja = Hoja.REVISOR; vm.cargarRevisores() },
+            onAbrirSinRevision = { vm.abrirSinRevision(onCreada) },
+            onGuardar = { haptics.exito(); vm.guardar(onCreada) },
+            onIaTexto = vm::escribirIa,
+            onMicrofono = onMicrofono,
+            onCancelarGrabacion = vm::cancelarGrabacion,
+            onCotizarIa = { haptics.tick(); vm.cotizarConIa() },
+            onConfirmarClienteIa = { haptics.tick(); vm.confirmarClienteIa(it) },
+            onDarDeAltaIa = { nombre -> altaInicial = nombre; hoja = Hoja.CLIENTE; vm.cargarClientes() },
+            onComplemento = { haptics.tick(); vm.agregarComplemento(it) },
+            onCerrarResultadoIa = vm::descartarAvisosIa,
+            onEditarPartida = { editando = it; hoja = Hoja.EDITAR },
+            onCondicion = { condicion = it; hoja = Hoja.CONDICION },
+            onIva = { haptics.tick(); vm.cambiarIva(it) },
+            onRestablecerCondiciones = vm::restablecerCondiciones,
+            onRevisada = { haptics.tick(); vm.marcarRevisada(it) },
+            onPlantillas = { hoja = Hoja.PLANTILLA },
+            onTextos = { hoja = Hoja.TEXTOS },
+        )
+    }
 
     when (hoja) {
         Hoja.PLANTILLA -> HojaPlantillas(s.plantillas, b, vm::usarPlantilla, vm::quitarPlantilla, onCerrar = { hoja = Hoja.NINGUNA })

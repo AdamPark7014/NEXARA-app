@@ -81,11 +81,11 @@ internal fun HojaDeCaptura(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .heightIn(max = 760.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                .background(NxColors.Card),
+                .clip(NxFormaHoja)
+                .background(nxColorDeHoja()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            androidx.compose.material3.BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong)
+            NxAsaDeHoja()
             NxHojaContenido(
                 onDismiss = {},
                 titulo = titulo,

@@ -135,7 +135,7 @@ object NxProfundidad {
  * desplazamiento. Claro y oscuro con su propia intensidad; sin animación.
  */
 @Composable
-fun Modifier.nxFondoProfundo(): Modifier = if (nxSobreFondoDeLaApp()) this else nxLuzDeFondo()
+fun Modifier.nxFondoProfundo(): Modifier = if (nxSobreFondoDeLaApp() || nxEnHoja()) this else nxLuzDeFondo()
 
 /** La vista de la ventana cuyo armazón ya pinta la luz de fondo ([NxConFondoDeLaApp]). Un diálogo o una hoja tienen otra vista: ahí no aplica. */
 private val LocalNxVistaConFondo = androidx.compose.runtime.staticCompositionLocalOf<android.view.View?> { null }
@@ -157,10 +157,10 @@ fun NxConFondoDeLaApp(contenido: @Composable () -> Unit) {
 
 /** El color de fondo de una pantalla: transparente sobre la luz del armazón, la superficie lisa en cualquier otro lado. */
 @Composable
-fun nxColorDeFondo(): Color = if (nxSobreFondoDeLaApp()) Color.Transparent else NxTheme.colors.surface
+fun nxColorDeFondo(): Color = if (nxSobreFondoDeLaApp() || nxEnHoja()) Color.Transparent else NxTheme.colors.surface
 
 @Composable
-fun Modifier.nxFondoDePantalla(): Modifier = if (nxSobreFondoDeLaApp()) this else this.background(NxTheme.colors.surface)
+fun Modifier.nxFondoDePantalla(): Modifier = if (nxSobreFondoDeLaApp() || nxEnHoja()) this else this.background(NxTheme.colors.surface)
 
 @Composable
 internal fun Modifier.nxLuzDeFondo(altoDePantalla: androidx.compose.ui.unit.Dp? = null): Modifier {

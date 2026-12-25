@@ -4,19 +4,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,10 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,12 +34,12 @@ import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.PickerField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
@@ -128,9 +117,8 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /** Asignar el mismo viático a una persona o a toda la cuadrilla, cargado a un proyecto, a un servicio u operativo. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = viewModel()) {
+fun AsignarViaticoScreen(onCancelar: () -> Unit, onCreado: () -> Unit, vm: AsignarViaticoViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     var consulta by remember { mutableStateOf("") }
     var personas by remember { mutableStateOf<List<Long>>(emptyList()) }
@@ -156,171 +144,145 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
     val falta = AsignarViaticoRules.falta(personas, elegido, centavos, desde, hasta)
 
-    NxScreenScaffold {
-        Column(Modifier.fillMaxSize().imePadding()) {
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item(key = "quien") { NxSectionHeader(title = if (personas.size > 1) "¿A quién? · ${personas.size} personas" else "¿A quién?") }
-                if (personas.isNotEmpty()) {
-                    item(key = "elegidas") {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            personas.forEach { id ->
-                                NxFilterChip(
-                                    selected = true,
-                                    onClick = {
-                                        personas = personas - id
-                                        if (personas.isEmpty()) genteLista = false
-                                    },
-                                    label = { Text((state.personas.firstOrNull { it.first == id }?.second ?: "Persona $id") + "  ✕") },
-                                )
-                            }
-                        }
+    NxSheet(
+        onDismiss = onCancelar,
+        titulo = "Asignar viático",
+        etiquetaAccion = when {
+            genteLista -> "Asignar"
+            personas.size > 1 -> "Seguir con ${personas.size} personas"
+            personas.size == 1 -> "Seguir con 1 persona"
+            else -> "Seguir"
+        },
+        accionHabilitada = if (genteLista) falta == null else personas.isNotEmpty(),
+        accionCargando = state.enviando,
+        motivoDeshabilitada = if (genteLista) falta else "Elige a quién",
+        onAccion = {
+            if (!genteLista) {
+                genteLista = true
+                consulta = ""
+            } else {
+                elegido?.let {
+                    vm.asignar(
+                        AsignacionDeViatico(personas, it, centavos, categoria, motivo, actividades, vehiculo?.first, desde, hasta),
+                        onCreado,
+                    )
+                }
+            }
+        },
+    ) {
+        val aQuien = if (personas.size > 1) "¿A quién? · ${personas.size} personas" else "¿A quién?"
+        if (!genteLista) {
+            NxSectionHeader(title = aQuien)
+            NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar persona")
+            val lista = AsignarViaticoRules.filtrarPersonas(state.personas, consulta)
+            if (lista.isNotEmpty()) {
+                NxGrupo {
+                    lista.forEachIndexed { i, (id, nombre) ->
+                        NxFila(
+                            principal = nombre,
+                            inicio = { NxAvatar(nombre, fotoUrl = state.fotos[id], lado = 36.dp) },
+                            flecha = false,
+                            fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
+                            onClick = { personas = AsignarViaticoRules.alternar(personas, id) },
+                            separador = i < lista.lastIndex,
+                        )
                     }
                 }
-                if (!genteLista) {
-                    item(key = "buscar") {
-                        NxSearchField(value = consulta, onValueChange = { consulta = it }, placeholder = "Buscar persona")
-                    }
-                    item(key = "personas") {
-                        val lista = AsignarViaticoRules.filtrarPersonas(state.personas, consulta)
-                        if (lista.isNotEmpty()) NxGrupo(vidrio = true) {
-                            lista.forEachIndexed { i, (id, nombre) ->
-                                NxFila(
-                                    principal = nombre,
-                                    inicio = { NxAvatar(nombre, fotoUrl = state.fotos[id], lado = 36.dp) },
-                                    flecha = false,
-                                    fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
-                                    onClick = { personas = AsignarViaticoRules.alternar(personas, id) },
-                                    separador = i < lista.lastIndex,
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    item(key = "agregar") { NxTextButton(text = "Agregar a alguien más", onClick = { genteLista = false }) }
-                    item(key = "destino") {
-                        SeccionDestinoGasto(
-                            destino = destino,
-                            onDestino = { destino = it },
-                            eleccion = eleccion,
-                            onEleccion = { eleccion = it },
-                            foraneo = foraneo,
-                            onForaneo = { foraneo = it },
-                            opciones = state.opciones,
-                            error = null,
-                            habilitado = !state.enviando,
-                        )
-                    }
-                    item(key = "importe") {
-                        CampoImporte(
-                            valor = importe,
-                            onValorChange = { importe = it },
-                            label = if (personas.size > 1) "¿Cuánto recibe cada quien?" else "¿Cuánto?",
-                            enabled = !state.enviando,
-                        )
-                    }
-                    item(key = "categoria") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NxSectionHeader(title = "¿En qué?")
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                rubros.forEach { (clave, etiqueta) ->
-                                    NxFilterChip(
-                                        selected = categoria == clave,
-                                        onClick = { categoriaElegida = clave },
-                                        label = { Text(etiqueta) },
-                                        modifier = Modifier.heightIn(min = 44.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    item(key = "motivo") {
-                        NxFormTextField(
-                            value = motivo,
-                            onValueChange = { motivo = it },
-                            label = "Para qué (opcional)",
-                            singleLine = false,
-                            minLines = 2,
-                            imeAction = ImeAction.Done,
-                        )
-                    }
-                    item(key = "mas") {
-                        NxTextButton(
-                            text = if (masDatos) "Ocultar más datos" else "Más datos: periodo, actividades y vehículo",
-                            onClick = { masDatos = !masDatos },
-                        )
-                    }
-                    if (masDatos) {
-                        item(key = "periodo") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DatePickerField(label = "Desde", value = desde, onValueChange = { desde = it })
-                                DatePickerField(label = "Hasta", value = hasta, onValueChange = { hasta = it })
-                                NxTextButton(
-                                    text = "Esta semana",
-                                    onClick = { AsignarViaticoRules.semana(NxFormat.hoyMexico()).let { (d, h) -> desde = d; hasta = h } },
-                                )
-                            }
-                        }
-                        item(key = "actividades") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PickerField(
-                                    label = "Actividades que cubre",
-                                    value = "",
-                                    placeholder = if (state.actividades.isEmpty()) "No hay actividades a la vista" else "Agregar actividad",
-                                    options = state.actividades.filter { it.first !in actividades },
-                                    optionText = { it.second },
-                                    onPick = { a -> a?.let { actividades = actividades + it.first } },
-                                    allowClear = false,
-                                )
-                                actividades.forEach { id ->
-                                    NxFila(
-                                        principal = state.actividades.firstOrNull { it.first == id }?.second ?: "Actividad $id",
-                                        negrita = false,
-                                        fin = { NxTextButton(text = "Quitar", onClick = { actividades = actividades - id }) },
-                                    )
-                                }
-                            }
-                        }
-                        item(key = "vehiculo") {
-                            PickerField(
-                                label = "Vehículo",
-                                value = vehiculo?.second.orEmpty(),
-                                placeholder = "Sin vehículo",
-                                options = state.vehiculos,
-                                optionText = { it.second },
-                                onPick = { vehiculo = it },
-                                allowClear = true,
+            } else if (consulta.isNotBlank()) {
+                Text("Nadie coincide con «$consulta».", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+        } else {
+            NxGrupo(titulo = aQuien) {
+                personas.forEach { id ->
+                    NxFila(
+                        principal = state.personas.firstOrNull { it.first == id }?.second ?: "Persona $id",
+                        negrita = false,
+                        fin = {
+                            NxTextButton(text = "Quitar", onClick = {
+                                personas = personas - id
+                                if (personas.isEmpty()) genteLista = false
+                            })
+                        },
+                    )
+                }
+                NxFila(principal = "Agregar a alguien más", negrita = false, onClick = { genteLista = false }, separador = false)
+            }
+            SeccionDestinoGasto(
+                destino = destino,
+                onDestino = { destino = it },
+                eleccion = eleccion,
+                onEleccion = { eleccion = it },
+                foraneo = foraneo,
+                onForaneo = { foraneo = it },
+                opciones = state.opciones,
+                error = null,
+                habilitado = !state.enviando,
+            )
+            CampoImporte(
+                valor = importe,
+                onValorChange = { importe = it },
+                label = if (personas.size > 1) "¿Cuánto recibe cada quien?" else "¿Cuánto?",
+                enabled = !state.enviando,
+            )
+            NxFormTextField(
+                value = motivo,
+                onValueChange = { motivo = it },
+                label = "Para qué (opcional)",
+                singleLine = false,
+                minLines = 2,
+                imeAction = ImeAction.Done,
+            )
+            RubrosDeGasto(rubros, categoria, habilitado = !state.enviando) { categoriaElegida = it }
+            NxTextButton(
+                text = if (masDatos) "Ocultar más datos" else "Más datos: periodo, actividades y vehículo",
+                onClick = { masDatos = !masDatos },
+            )
+            if (masDatos) {
+                DatePickerField(label = "Desde", value = desde, onValueChange = { desde = it })
+                DatePickerField(label = "Hasta", value = hasta, onValueChange = { hasta = it })
+                NxTextButton(
+                    text = "Esta semana",
+                    onClick = { AsignarViaticoRules.semana(NxFormat.hoyMexico()).let { (d, h) -> desde = d; hasta = h } },
+                )
+                PickerField(
+                    label = "Actividades que cubre",
+                    value = "",
+                    placeholder = if (state.actividades.isEmpty()) "No hay actividades a la vista" else "Agregar actividad",
+                    options = state.actividades.filter { it.first !in actividades },
+                    optionText = { it.second },
+                    onPick = { a -> a?.let { actividades = actividades + it.first } },
+                    allowClear = false,
+                )
+                if (actividades.isNotEmpty()) {
+                    NxGrupo {
+                        actividades.forEachIndexed { i, id ->
+                            NxFila(
+                                principal = state.actividades.firstOrNull { it.first == id }?.second ?: "Actividad $id",
+                                negrita = false,
+                                fin = { NxTextButton(text = "Quitar", onClick = { actividades = actividades - id }) },
+                                separador = i < actividades.lastIndex,
                             )
                         }
                     }
                 }
-                state.error?.let { e -> item(key = "error") { Text(e, fontSize = 13.sp, color = NxColors.DangerText) } }
+                PickerField(
+                    label = "Vehículo",
+                    value = vehiculo?.second.orEmpty(),
+                    placeholder = "Sin vehículo",
+                    options = state.vehiculos,
+                    optionText = { it.second },
+                    onPick = { vehiculo = it },
+                    allowClear = true,
+                )
             }
-            if (!genteLista && personas.isNotEmpty()) {
-                BarraDeCaptura(
-                    texto = if (personas.size == 1) "Seguir con 1 persona" else "Seguir con ${personas.size} personas",
-                    motivo = null,
-                    habilitado = true,
-                    enviando = false,
-                ) { genteLista = true; consulta = "" }
-            } else if (genteLista) {
-                BarraDeCaptura(
-                    texto = if (personas.size > 1) "Asignar ${Dinero.pesos(centavos * personas.size)}" else "Asignar viático",
-                    motivo = falta ?: AsignarViaticoRules.cuenta(personas.size, centavos, actividades.size),
-                    habilitado = falta == null && !state.enviando,
-                    enviando = state.enviando,
-                ) {
-                    elegido?.let {
-                        vm.asignar(
-                            AsignacionDeViatico(personas, it, centavos, categoria, motivo, actividades, vehiculo?.first, desde, hasta),
-                            onCreado,
-                        )
-                    }
-                }
+            if (falta == null) {
+                Text(
+                    AsignarViaticoRules.cuenta(personas.size, centavos, actividades.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NxColors.Slate,
+                )
             }
         }
+        state.error?.let { NxErrorBlock(it) }
     }
 }

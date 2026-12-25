@@ -950,7 +950,7 @@ private fun ReviewSheet(
     ModalBottomSheet(
         onDismissRequest = { if (!saving) onDismiss() },
         sheetState = sheetState,
-        containerColor = NxColors.Card,
+        containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja(),
     ) {
         Column(
             modifier = Modifier

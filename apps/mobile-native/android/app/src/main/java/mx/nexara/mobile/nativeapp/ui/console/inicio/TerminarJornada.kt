@@ -186,7 +186,7 @@ internal fun TerminarJornadaHoja(
         cargando = false
     }
     val actividad = TerminarJornadaRules.actividadParaTerminar(riesgo)
-    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = NxTheme.colors.card) {
+    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja()) {
         TerminarJornadaContenido(
             riesgo = riesgo,
             cargando = cargando,
