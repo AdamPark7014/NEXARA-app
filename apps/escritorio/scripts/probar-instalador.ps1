@@ -77,7 +77,9 @@ Exigir (Test-Path $exe) "el programa está en $exe"
 Exigir (Test-Path $Escritorio) 'acceso en el escritorio'
 Exigir (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter Nexara.lnk) 'acceso en el menú Inicio'
 Exigir ((AlEncender) -match 'Nexara\.exe" --oculto') 'abre al encender'
-Exigir (-not (Get-ChildItem $env:TEMP -Directory -Filter 'Nexara-*')) 'no deja archivos temporales'
+$limpio = Esperar 15 { -not (Get-ChildItem $env:TEMP -Directory -Filter 'Nexara-*') } # Windows puede tardar en soltarlos
+Get-ChildItem $env:TEMP -Directory -Filter 'Nexara-*' | Get-ChildItem -Recurse | ForEach-Object { Write-Host "    quedó $($_.FullName)" }
+Exigir $limpio 'no deja archivos temporales'
 
 # ── Abrir ──
 if ($Actualizacion) { # la app busca su versión nueva en esta carpeta en lugar de internet
