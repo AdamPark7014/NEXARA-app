@@ -8,6 +8,11 @@ enum NxReintento {
     static func pedir() {
         NotificationCenter.default.post(name: pedido, object: nil)
     }
+
+    /// El botón de un aviso o de un vacío dice «Reintentar» solo cuando vuelve a leer: entonces entra al reintento de toda la pantalla.
+    static func siRelee(_ rotulo: String?, _ accion: (() -> Void)?) -> (() -> Void)? { rotulo == "Reintentar" ? accion : nil }
+
+    static func alTocar(_ rotulo: String, _ accion: @escaping () -> Void) -> () -> Void { rotulo == "Reintentar" ? pedir : accion }
 }
 
 extension View {

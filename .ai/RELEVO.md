@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 07:05 (México) · 13:05 UTC · claude-code (nube, hilo «Igualar la app con la web»)
+
+- Fallas, Android vuelta 1 (51773336727, ec464448): los 11 perfiles sin atorones; el único detalle (alta de cliente repetida) quedó corregido en 219bf3b3.
+- Fallas, iPhone vuelta 2 (51762639254, a23888a6): 11 perfiles sin cerrarse. En Viáticos «Reintentar» leía la lista pero no los tickets por revisar. Ahora todo aviso o vacío que dice «Reintentar» entra al reintento de la pantalla completa y al que hace solo al volver la señal, en las dos apps (`NxAlertBanner`, `NxEmptyState`). «Asignar un vehículo» se atoró por el paso de la prueba, que ya estaba corregido.
+- CI 51781126642 (f49afa59): iPhone compila y pasa sus pruebas; en Android falla solo `NxSheetAltoTest` (de 3,115), del hilo «Asignar vehículos y recursos sin solicitud».
+- Web: no aplica. API: sin cambios. Android: hecho. iOS: hecho, falta compilar en GitHub.
+
 ## 2026-12-25 05:45 (México) · 11:45 UTC · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Vuelta de fallas 1 en Android (51773336727, ec464448): 8 de 11 perfiles terminados sin atorones, con el alta con IA y las asignaciones directas de vehículo, herramienta, viático y material. Faltan operaciones, dirección de operaciones y arquitecto.

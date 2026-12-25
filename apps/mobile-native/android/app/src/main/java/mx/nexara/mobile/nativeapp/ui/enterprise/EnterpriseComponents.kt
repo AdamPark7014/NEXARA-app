@@ -334,6 +334,8 @@ fun NxSparkline(
 
 @Composable
 fun NxAlertBanner(alert: NxAlert, modifier: Modifier = Modifier) {
+    // «Reintentar» solo lo dice lo que vuelve a leer: entra al reintento de toda la pantalla y al que hace solo al volver la señal.
+    val alTocar = nxReintentar(alert.onAction, solo = alert.actionLabel == "Reintentar")
     NxCard(
         modifier = modifier,
         color = alert.tone.fondo(),
@@ -359,9 +361,9 @@ fun NxAlertBanner(alert: NxAlert, modifier: Modifier = Modifier) {
                     Text(alert.subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }
             }
-            if (alert.actionLabel != null && alert.onAction != null) {
+            if (alert.actionLabel != null && alTocar != null) {
                 TextButton(
-                    onClick = alert.onAction,
+                    onClick = alTocar,
                     modifier = Modifier.heightIn(min = NxMedidas.Tactil),
                 ) {
                     Text(alert.actionLabel, color = alert.tone.texto(), fontWeight = FontWeight.SemiBold)
@@ -419,6 +421,7 @@ fun NxEmptyState(
     modifier: Modifier = Modifier,
     nota: String? = null,
 ) {
+    val alTocar = nxReintentar(onAction, solo = actionLabel == "Reintentar")
     Column(
         modifier = modifier.fillMaxWidth().nxCentradoAl35(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -457,9 +460,9 @@ fun NxEmptyState(
                 color = NxColors.Fg2,
                 textAlign = TextAlign.Center,
             )
-            if (actionLabel != null && onAction != null) {
+            if (actionLabel != null && alTocar != null) {
                 Spacer(Modifier.height(8.dp))
-                NxSecondaryButton(text = actionLabel, onClick = onAction, modifier = Modifier)
+                NxSecondaryButton(text = actionLabel, onClick = alTocar, modifier = Modifier)
             }
         }
         if (!nota.isNullOrBlank()) {

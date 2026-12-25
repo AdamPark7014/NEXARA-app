@@ -89,7 +89,13 @@ extension PerfilesUITests {
             return true
         case "dice":
             permitir()
-            Averia.dice(visibles().flatMap(\.rotulos), viva: app.state == .runningForeground)
+            // El aviso puede tardar un poco más que el toque: antes de darlo por callado se mira otra vez.
+            var textos = visibles().flatMap(\.rotulos)
+            if !Averia.avisa(textos) {
+                Thread.sleep(forTimeInterval: 2)
+                textos += visibles().flatMap(\.rotulos)
+            }
+            Averia.dice(textos, viva: app.state == .runningForeground)
             return true
         case "espera":
             Thread.sleep(forTimeInterval: Double(patron) ?? 1)
@@ -248,6 +254,10 @@ private enum Averia {
         hay(#"HTTP|\b50\d\b|Gateway|<html|Exception|JSON|Unexpected|\bnull\b|undefined|failed|timeout|Internal|Unauthorized|stream"#, t)
     }
 
+    static func avisa(_ textos: [String]) -> Bool {
+        textos.contains { !antes.contains($0) && hay("no se pud|no pudimos|sin conexi|sin señal|sin internet|intenta|vuelve a|en (el|tu) teléfono|se enviar|por enviar|no respond|no contest", $0) }
+    }
+
     static func dice(_ textos: [String], viva: Bool) {
         var vistos = antes
         let nuevos = textos.filter { vistos.insert($0).inserted }
@@ -255,7 +265,7 @@ private enum Averia {
             hallazgos.append("SE CERRÓ con \(modo)")
         } else if let malo = nuevos.first(where: feo) {
             hallazgos.append("SE LEE FEO con \(modo): \(malo.prefix(140))")
-        } else if !nuevos.contains(where: { hay("no se pud|no pudimos|sin conexi|sin señal|sin internet|intenta|vuelve a|en (el|tu) teléfono|se enviar|por enviar|no respond|no contest", $0) }) {
+        } else if !avisa(textos) {
             hallazgos.append("NO AVISA con \(modo): \(nuevos.prefix(9).map { String($0.prefix(60)) })")
         }
     }

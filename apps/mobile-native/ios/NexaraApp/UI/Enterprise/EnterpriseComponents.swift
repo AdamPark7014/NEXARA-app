@@ -239,7 +239,7 @@ struct NxAlertBanner: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let actionLabel, let onAction {
-                Button(action: onAction) {
+                Button(action: NxReintento.alTocar(actionLabel, onAction)) {
                     Text(actionLabel)
                         .font(NxType.titleSmall)
                         .foregroundStyle(alert.tone.fg)
@@ -252,6 +252,7 @@ struct NxAlertBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alert.tone.bg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .combine)
+        .nxReintentaSolo(NxReintento.siRelee(actionLabel, onAction))
     }
 }
 
@@ -316,7 +317,7 @@ struct NxEmptyState: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if let actionLabel, let onAction {
-                NxSecondaryButton(actionLabel, action: onAction)
+                NxSecondaryButton(actionLabel, action: NxReintento.alTocar(actionLabel, onAction))
                     .padding(.top, 6)
             }
         }
@@ -325,6 +326,7 @@ struct NxEmptyState: View {
         .frame(maxWidth: .infinity)
         .nxCentradoAl35()
         .accessibilityElement(children: .contain)
+        .nxReintentaSolo(NxReintento.siRelee(actionLabel, onAction))
     }
 }
 

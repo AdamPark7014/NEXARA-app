@@ -186,9 +186,8 @@ struct ViaticosView: View {
                                 tone: .danger
                             ),
                             actionLabel: "Reintentar",
-                            onAction: NxReintento.pedir
+                            onAction: { Task { await mesa.cargar() } }
                         )
-                        .nxReintentaSolo { Task { await mesa.cargar() } }
                     }
 
                     if enLista && !base.isEmpty {
