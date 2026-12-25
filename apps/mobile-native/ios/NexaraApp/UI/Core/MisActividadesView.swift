@@ -140,12 +140,14 @@ struct MisActividadesView: View {
                 cuerpo
                 // Con una cifra o una búsqueda puestas, la pantalla ya está filtrando: el acceso espera a que se suelten.
                 if (estado == .contenido || estado == .vacio) && viendoTodo {
+                    // Lo de vez en cuando, al final y en una sola lista: autoasignarse, pedirle algo a un compañero y lo ya cerrado.
                     SolicitudesCompanerosBloque(
                         refreshToken: vueltas,
                         onOpenActivity: { id in onOpenActivity(id, nil) },
-                        onCambio: { Task { await load() } }
+                        onCambio: { Task { await load() } },
+                        antes: { filaAsignarme },
+                        despues: { filaAnteriores }
                     )
-                    otrasAcciones
                 }
                 Color.clear.frame(height: NxSpacing.sectionGap)
             }
@@ -289,30 +291,32 @@ struct MisActividadesView: View {
         }
     }
 
-    /// Lo de vez en cuando, al final: autoasignarse y lo ya cerrado.
-    private var otrasAcciones: some View {
-        NxAgrupada(vidrio: true) {
-            if ActividadesUx.muestraAutoasignar(canSelfAssign), !open.isEmpty {
-                Button {
-                    NxHaptics.tick()
-                    showSelfAssign = true
-                } label: {
-                    NxFilaMaqueta(.dibujo("actividades"), titulo: "Asignarme una actividad", subtitulo: "Eliges qué y cuándo")
-                }
-                .buttonStyle(NxPressableStyle())
-                .accessibilityIdentifier("actividades-asignarme")
-                NxAgrupadaDivisor()
-            }
+    @ViewBuilder
+    private var filaAsignarme: some View {
+        if ActividadesUx.muestraAutoasignar(canSelfAssign), !open.isEmpty {
             Button {
                 NxHaptics.tick()
-                onOpenAnteriores()
+                showSelfAssign = true
             } label: {
-                NxFilaMaqueta(.dibujo("asistencia"), titulo: "Anteriores", subtitulo: ActividadesAnteriores.textoAcceso)
+                NxFilaMaqueta(.dibujo("actividades"), titulo: "Asignarme una actividad", subtitulo: "Eliges qué y cuándo")
             }
             .buttonStyle(NxPressableStyle())
-            .accessibilityIdentifier("actividades-anteriores")
+            .accessibilityIdentifier("actividades-asignarme")
+            NxAgrupadaDivisor()
         }
-        .padding(.top, NxSpacing.xs)
+    }
+
+    @ViewBuilder
+    private var filaAnteriores: some View {
+        NxAgrupadaDivisor()
+        Button {
+            NxHaptics.tick()
+            onOpenAnteriores()
+        } label: {
+            NxFilaMaqueta(.dibujo("asistencia"), titulo: "Anteriores", subtitulo: ActividadesAnteriores.textoAcceso)
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier("actividades-anteriores")
     }
 
     private var accionVacia: (() -> Void)? {

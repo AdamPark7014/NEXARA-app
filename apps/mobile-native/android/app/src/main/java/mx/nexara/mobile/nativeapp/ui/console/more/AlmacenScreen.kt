@@ -272,20 +272,28 @@ fun AlmacenScreen(
                 }
             }
 
-            if (onMaterial != null) {
-                item(key = "material") {
+            compras.aviso?.let { aviso ->
+                item(key = "aviso-compra") { MoreAvisoHecho(aviso, onCerrar = comprasVm::descartarAviso) }
+            }
+            ordenes.aviso?.let { aviso ->
+                item(key = "aviso-orden") { MoreAvisoHecho(aviso, onCerrar = ordenesVm::descartarAviso) }
+            }
+            // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón.
+            if (onMaterial != null || compras.puedePedir || ordenes.visible) {
+                item(key = "pedir-y-comprar") {
                     NxGrupo {
-                        NxFila(principal = "Material para el personal", secundario = "Pedir, asignar, entregar y comprobar", onClick = onMaterial, separador = false)
+                        if (onMaterial != null) {
+                            NxFila(
+                                principal = "Material para el personal",
+                                secundario = "Pedir, asignar, entregar y comprobar",
+                                onClick = onMaterial,
+                                separador = compras.puedePedir || ordenes.visible,
+                            )
+                        }
+                        if (compras.puedePedir) PedirCompraFilas(compras, comprasVm, separador = ordenes.visible)
+                        if (ordenes.visible) OrdenCompraFilas(ordenes, ordenesVm)
                     }
                 }
-            }
-
-            if (compras.puedePedir) {
-                item(key = "pedir-compra") { PedirCompraBloque(compras, comprasVm) }
-            }
-
-            if (ordenes.visible) {
-                item(key = "ordenes-compra") { OrdenCompraBloque(ordenes, ordenesVm) }
             }
 
             conteo.aviso?.let { aviso ->

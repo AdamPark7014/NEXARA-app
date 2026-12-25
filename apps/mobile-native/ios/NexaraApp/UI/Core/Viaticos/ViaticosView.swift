@@ -345,7 +345,7 @@ struct ViaticosView: View {
         .onChange(of: paso) { _, _ in completa = false }
     }
 
-    /// El renglón; a un viático del equipo que espera tu aprobación se le pone «Aprobar» a la vista (capataz 13-12:
+    /// El renglón; a un viático del equipo que espera tu aprobación se le pone «Autorizar» a la vista (capataz 13-12:
     /// la pulsación larga nadie la descubre) y abre la hoja de decisión, que permite recortar la cifra o rechazar.
     @ViewBuilder
     private func renglon(_ viatico: Viatico) -> some View {
@@ -357,17 +357,17 @@ struct ViaticosView: View {
         if decide {
             base
             .overlay(alignment: .bottomTrailing) {
-                NxBotonDeFila(titulo: "Aprobar") { decision = viatico }
+                NxBotonDeFila(titulo: "Autorizar") { decision = viatico }
                     .padding(.trailing, 14)
                     .padding(.bottom, 4)
-                    .accessibilityLabel("Aprobar \(viatico.titulo)")
+                    .accessibilityLabel("Autorizar \(viatico.titulo)")
                     .accessibilityIdentifier("viatico-aprobar-\(viatico.id)")
             }
             .contextMenu {
                 Button {
                     decision = viatico
                 } label: {
-                    Label("Aprobar o rechazar", systemImage: "checkmark.circle")
+                    Label("Autorizar o rechazar", systemImage: "checkmark.circle")
                 }
             }
         } else {

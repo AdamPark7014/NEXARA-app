@@ -72,7 +72,7 @@ final class SolicitudesCompanerosModelo: ObservableObject {
 
 /// El bloque de «Mis actividades»: pedirle algo a un compañero y ver en qué van las solicitudes de uno y otro lado. Android
 /// `SolicitudesCompaneros.kt`.
-struct SolicitudesCompanerosBloque: View {
+struct SolicitudesCompanerosBloque<Antes: View, Despues: View>: View {
     private enum Hoja: Int, Identifiable {
         case pedir, ver
         var id: Int { rawValue }
@@ -82,6 +82,9 @@ struct SolicitudesCompanerosBloque: View {
     let onOpenActivity: (Int) -> Void
     /// Se aceptó una: la cola de actividades cambió.
     let onCambio: () -> Void
+    /// Renglones de la misma lista, antes y después: todo lo de vez en cuando va en una sola.
+    @ViewBuilder let antes: () -> Antes
+    @ViewBuilder let despues: () -> Despues
 
     @StateObject private var modelo = SolicitudesCompanerosModelo()
     @State private var hoja: Hoja?
@@ -92,22 +95,24 @@ struct SolicitudesCompanerosBloque: View {
             if hoja == nil, let aviso = modelo.aviso {
                 MoreAvisoHecho(mensaje: aviso) { modelo.aviso = nil }
             }
-            NxFormGroup {
-                NxFila(titulo: "Pedirle algo a un compañero", subtitulo: "Si acepta, la actividad queda a su nombre", chevron: true, onClick: {
+            NxAgrupada(vidrio: true) {
+                antes()
+                fila("usuarios", titulo: "Pedirle algo a un compañero", subtitulo: "Si acepta, la actividad queda a su nombre") {
                     abrir(.pedir)
                     Task { await modelo.cargarCompaneros() }
-                })
-                if hay {
-                    NxInsetDivider()
-                    NxFila(
-                        titulo: "Solicitudes entre compañeros",
-                        subtitulo: SolicitudesCompanerosRules.resumen(recibidas: modelo.recibidas, enviadas: modelo.enviadas),
-                        chevron: true,
-                        onClick: { abrir(.ver) }
-                    )
                 }
+                if hay {
+                    NxAgrupadaDivisor()
+                    fila(
+                        "chat",
+                        titulo: "Solicitudes entre compañeros",
+                        subtitulo: SolicitudesCompanerosRules.resumen(recibidas: modelo.recibidas, enviadas: modelo.enviadas)
+                    ) { abrir(.ver) }
+                }
+                despues()
             }
         }
+        .padding(.top, NxSpacing.xs)
         .task(id: refreshToken) { await modelo.cargar() }
         .sheet(item: $hoja) { cual in
             switch cual {
@@ -125,6 +130,16 @@ struct SolicitudesCompanerosBloque: View {
                 )
             }
         }
+    }
+
+    private func fila(_ dibujo: String, titulo: String, subtitulo: String, _ accion: @escaping () -> Void) -> some View {
+        Button {
+            NxHaptics.tick()
+            accion()
+        } label: {
+            NxFilaMaqueta(.dibujo(dibujo), titulo: titulo, subtitulo: subtitulo)
+        }
+        .buttonStyle(NxPressableStyle())
     }
 
     private func abrir(_ cual: Hoja) {

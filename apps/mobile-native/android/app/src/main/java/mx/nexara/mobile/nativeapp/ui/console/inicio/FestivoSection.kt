@@ -162,20 +162,20 @@ internal fun FestivoLaboraTarjeta(
 ) {
     val c = NxTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Tarjeta(radio = 24.dp, padding = 20.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Tarjeta {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Chip(FestivoRules.chip(f, FestivoRules.Estado.LABORA), FestivoTrabajadoFondo, FestivoTrabajadoTexto)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         FestivoRules.tituloLabora(f),
                         fontFamily = InterTight,
-                        fontSize = 28.sp,
-                        lineHeight = 31.sp,
+                        fontSize = 19.sp,
+                        lineHeight = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = c.fg,
                         modifier = Modifier.semantics { heading() },
                     )
-                    FestivoRules.textoLabora(f)?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp, color = c.fg2) }
+                    FestivoRules.textoLabora(f)?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = c.muted) }
                 }
                 val cifras = FestivoRules.cifras(f)
                 if (cifras.isNotEmpty()) {

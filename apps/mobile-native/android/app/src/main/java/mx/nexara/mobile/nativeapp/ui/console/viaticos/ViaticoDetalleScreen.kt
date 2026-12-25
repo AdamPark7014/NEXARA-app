@@ -1,7 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
@@ -22,19 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.AlertDialog
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -324,7 +316,6 @@ private fun HojaPago(
 ) {
     val monto = Dinero.deApi(PasosViaticosRules.montoEn(viatico, PasosViaticosRules.Paso.DEPOSITAR))
     val porNomina = Dinero.deApi(viatico.pagadoPorNomina)
-    val titulo = if (monto > 0) "Registrar depósito" else "Cerrar, ya se pagó por nómina"
     var foto by remember { mutableStateOf<GeoPhoto?>(null) }
     var camara by remember { mutableStateOf(false) }
     var errorGaleria by remember { mutableStateOf<String?>(null) }
@@ -344,28 +335,26 @@ private fun HojaPago(
         }
     }
 
-    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                titulo,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = NxColors.Slate,
-            )
-            Text(
-                when {
-                    monto <= 0 -> "La nómina ya le devolvió ${Dinero.pesos(porNomina)}: no hay nada que depositar."
-                    porNomina > 0 -> "La nómina ya le devolvió ${Dinero.pesos(porNomina)}; deposita solo ${Dinero.pesos(monto)} y sube la evidencia."
-                    else -> "Sube la evidencia de la transferencia de ${Dinero.pesos(monto)}. Se levanta la póliza y el viático " +
-                        "ya no se reparte entre actividades. Los tickets los sube quien gastó."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Muted,
-            )
-            if (monto > 0) {
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = if (monto > 0) "Registrar depósito" else "Cerrar viático",
+        etiquetaAccion = if (monto > 0) "Marcar depositado ${Dinero.pesos(monto)}" else "Cerrar, ya se pagó por nómina",
+        onAccion = { onPagar(foto, monto) },
+        accionHabilitada = !enviando && (foto != null || monto <= 0),
+        accionCargando = enviando,
+        motivoDeshabilitada = "Falta la foto o la captura de la transferencia.".takeIf { foto == null && monto > 0 },
+    ) {
+        Text(
+            when {
+                monto <= 0 -> "La nómina ya le devolvió ${Dinero.pesos(porNomina)}: no hay nada que depositar."
+                porNomina > 0 -> "La nómina ya le devolvió ${Dinero.pesos(porNomina)}; deposita solo ${Dinero.pesos(monto)} y sube la evidencia."
+                else -> "Sube la evidencia de la transferencia de ${Dinero.pesos(monto)}. Se levanta la póliza y el viático " +
+                    "ya no se reparte entre actividades. Los tickets los sube quien gastó."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = NxColors.Muted,
+        )
+        if (monto > 0) {
             foto?.let { f ->
                 Image(
                     bitmap = f.preview.asImageBitmap(),
@@ -396,25 +385,9 @@ private fun HojaPago(
             ) {
                 Text("Elegir captura de la galería")
             }
-            }
-            errorGaleria?.let { NxErrorBlock(it) }
-            if (error != null) NxErrorBlock(error)
-            MoreBoton(
-                onClick = { onPagar(foto, monto) },
-                enabled = !enviando && (foto != null || monto <= 0),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                if (enviando) {
-                    CircularProgressIndicator(
-                        color = LocalContentColor.current,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Text(if (monto > 0) "Marcar depositado ${Dinero.pesos(monto)}" else titulo, fontWeight = FontWeight.SemiBold)
-                }
-            }
         }
+        errorGaleria?.let { NxErrorBlock(it) }
+        if (error != null) NxErrorBlock(error)
     }
 
     if (camara) {
@@ -621,7 +594,7 @@ private fun Acciones(
                 onClick = onDecidir,
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Aprobar o rechazar", fontWeight = FontWeight.SemiBold) }
+            ) { Text("Autorizar o rechazar", fontWeight = FontWeight.SemiBold) }
         }
         if (puedeComprobar) {
             MoreBoton(
@@ -670,16 +643,30 @@ private fun HojaDecision(
         recorte.isBlank() -> null
         centavosRecorte == null || centavosRecorte <= 0L -> "Captura un importe mayor que cero"
         centavosRecorte > solicitado ->
-            "No puedes aprobar más de ${Dinero.pesos(solicitado)}. Si hace falta más, " +
+            "No puedes autorizar más de ${Dinero.pesos(solicitado)}. Si hace falta más, " +
                 "que levante otro viático por la diferencia."
         else -> null
     }
 
-    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+    var pideMotivo by remember { mutableStateOf(false) }
+
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Autorizar viático",
+        etiquetaAccion = "Autorizar ${Dinero.pesos(centavosRecorte?.takeIf { errorRecorte == null } ?: solicitado)}",
+        onAccion = { onAprobar(centavosRecorte, nota) },
+        accionHabilitada = !enviando && errorRecorte == null,
+        accionCargando = enviando,
+        motivoDeshabilitada = errorRecorte,
+        etiquetaDestructiva = "Rechazar",
+        // Quien recibe un «no» tiene que saber por qué, como en Aprobaciones.
+        onDestructiva = {
+            if (!enviando) {
+                if (nota.trim().length < DecisionesRules.MINIMO_MOTIVO) pideMotivo = true else onRechazar(nota)
+            }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 viatico.usuario?.nombre?.trim()?.takeIf { it.isNotEmpty() }
                     ?.let { "$it pide ${Dinero.pesos(solicitado)}" }
@@ -695,50 +682,29 @@ private fun HojaDecision(
             textoTope(viatico)?.let { tope ->
                 Text(tope, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             }
-            CampoImporte(
-                valor = recorte,
-                onValorChange = { recorte = it },
-                label = "Monto a aprobar",
-                error = errorRecorte,
-                ayuda = "Ya trae lo asignado. Cámbialo solo si lo recortas.",
-                enabled = !enviando,
-                imeAction = ImeAction.Next,
-            )
-            NxFormTextField(
-                value = nota,
-                onValueChange = { nota = it },
-                label = "Nota para quien lo pidió",
-                singleLine = false,
-                minLines = 2,
-                imeAction = ImeAction.Done,
-            )
-            if (error != null) NxErrorBlock(error)
-            MoreBoton(
-                onClick = { onAprobar(centavosRecorte, nota) },
-                enabled = !enviando && errorRecorte == null,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                if (enviando) {
-                    CircularProgressIndicator(
-                        color = LocalContentColor.current,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Text(
-                        centavosRecorte?.takeIf { errorRecorte == null && recorte.isNotBlank() }
-                            ?.let { "Aprobar ${Dinero.pesos(it)}" }
-                            ?: "Aprobar ${Dinero.pesos(solicitado)}",
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-            MoreBotonContorno(
-                onClick = { onRechazar(nota) },
-                enabled = !enviando,
-                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) { Text("Rechazar", color = NxColors.DangerText) }
         }
+        CampoImporte(
+            valor = recorte,
+            onValorChange = { recorte = it },
+            label = "Monto autorizado",
+            error = errorRecorte,
+            ayuda = "Ya trae lo que pidió. Cámbialo solo si lo recortas.",
+            enabled = !enviando,
+            imeAction = ImeAction.Next,
+        )
+        NxFormTextField(
+            value = nota,
+            onValueChange = {
+                nota = it
+                pideMotivo = false
+            },
+            label = "Nota para quien lo pidió",
+            singleLine = false,
+            minLines = 2,
+            error = if (pideMotivo) DecisionesRules.MOTIVO_CORTO else null,
+            imeAction = ImeAction.Done,
+        )
+        if (error != null) NxErrorBlock(error)
     }
 }
 

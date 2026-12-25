@@ -436,7 +436,15 @@ private struct HojaDocumentoAbierto: View {
     private var nombre: String { FichaLaboralRules.documento(documento.tipo) }
 
     var body: some View {
-        NxSheet(title: nombre, cancelLabel: "Cerrar", dismissDisabled: envio.ocupado, onCancel: { dismiss() }) {
+        NxSheet(
+            title: nombre,
+            cancelLabel: "Cerrar",
+            actionLoading: envio.ocupado,
+            destructiveLabel: edita ? "Quitar" : nil,
+            onDestructive: { quitar = true },
+            dismissDisabled: envio.ocupado,
+            onCancel: { dismiss() }
+        ) {
             VStack(alignment: .leading, spacing: 14) {
                 ErrorEnHoja(texto: envio.error)
                 if let vence = fecha(documento.expiresAt) {
@@ -446,9 +454,6 @@ private struct HojaDocumentoAbierto: View {
                     MiniaturaDeComprobante(url: url, descripcion: nombre) { viendo = true }
                 } else {
                     Text("Archivo no disponible").font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
-                }
-                if edita {
-                    NxSecondaryButton("Quitar", loading: envio.ocupado, fullWidth: true, tint: NxColors.dangerText) { quitar = true }
                 }
             }
         }

@@ -264,6 +264,8 @@ struct HojaAcuerdoPropuesto: View {
             actionLabel: "Listo",
             actionEnabled: !sinTexto,
             disabledReason: sinTexto ? "Escribe qué se acordó." : nil,
+            destructiveLabel: nuevo ? nil : "Quitar este acuerdo",
+            onDestructive: onQuitar,
             size: .completa,
             onCancel: onCerrar,
             onAction: {
@@ -276,9 +278,6 @@ struct HojaAcuerdoPropuesto: View {
                 CampoPersona(etiqueta: "A quién le toca", quien: persona(p.responsableId), nota: MinutaReglas.loQueDijeron(p)) { eligiendo = true }
                 NxFechaCampo(label: "Para cuándo", value: $p.fecha, fondoEtiqueta: NxColors.elevada)
                 ElegirPrioridad(prioridad: $p.prioridad)
-                if !nuevo {
-                    NxTextButton("Quitar este acuerdo", tint: NxColors.dangerText, action: onQuitar).frame(maxWidth: .infinity)
-                }
             }
         }
         .sheet(isPresented: $eligiendo) {

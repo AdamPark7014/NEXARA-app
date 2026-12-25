@@ -850,33 +850,38 @@ private fun MisActividadesContent(
             // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con un chip, un filtro o una búsqueda, espera
             // a que se suelten.
             if ((estado == NxEstadoPantalla.CONTENIDO || estado == NxEstadoPantalla.VACIO) && viendoTodo) {
-                item(key = "solicitudes-companeros") {
-                    SolicitudesCompanerosBloque(refreshKey = reload, onOpenActivity = { id -> onOpenActivity(id, null) }, onCambio = { reload++ })
-                }
-                // Lo de vez en cuando, al final: autoasignarse y lo ya cerrado.
+                // Lo de vez en cuando, al final y en una sola lista: autoasignarse, pedirle algo a un compañero y lo ya cerrado.
                 val puedeAsignarse = ActividadesUx.muestraAutoasignar(canSelfAssign) && open.isNotEmpty()
-                if (puedeAsignarse || !anteriores.abierto) item(key = "otras-acciones") {
-                    NxGrupo(modifier = Modifier.padding(top = 4.dp), vidrio = true) {
-                        if (puedeAsignarse) {
-                            NxFilaMaqueta(
-                                titulo = ActividadesUx.TEXTO_AUTOASIGNAR,
-                                subtitulo = "Eliges qué y cuándo",
-                                izquierda = { NxIconoTintado("actividades") },
-                                derecha = { FlechaDeFila() },
-                                modifier = Modifier.clickable(role = Role.Button) { onSelfAssign?.invoke() },
-                            )
-                            if (!anteriores.abierto) DivisorDeLista()
-                        }
-                        if (!anteriores.abierto) {
-                            NxFilaMaqueta(
-                                titulo = AnterioresRules.TITULO,
-                                subtitulo = "Lo que ya terminaste, por fecha",
-                                izquierda = { NxIconoTintado("asistencia") },
-                                derecha = { FlechaDeFila() },
-                                modifier = Modifier.clickable(role = Role.Button) { anteriores.alternar() },
-                            )
-                        }
-                    }
+                item(key = "otras-acciones") {
+                    SolicitudesCompanerosBloque(
+                        refreshKey = reload,
+                        onOpenActivity = { id -> onOpenActivity(id, null) },
+                        onCambio = { reload++ },
+                        antes = {
+                            if (puedeAsignarse) {
+                                NxFilaMaqueta(
+                                    titulo = ActividadesUx.TEXTO_AUTOASIGNAR,
+                                    subtitulo = "Eliges qué y cuándo",
+                                    izquierda = { NxIconoTintado("actividades") },
+                                    derecha = { FlechaDeFila() },
+                                    modifier = Modifier.clickable(role = Role.Button) { onSelfAssign?.invoke() },
+                                )
+                                DivisorDeLista()
+                            }
+                        },
+                        despues = {
+                            if (!anteriores.abierto) {
+                                DivisorDeLista()
+                                NxFilaMaqueta(
+                                    titulo = AnterioresRules.TITULO,
+                                    subtitulo = "Lo que ya terminaste, por fecha",
+                                    izquierda = { NxIconoTintado("asistencia") },
+                                    derecha = { FlechaDeFila() },
+                                    modifier = Modifier.clickable(role = Role.Button) { anteriores.alternar() },
+                                )
+                            }
+                        },
+                    )
                 }
                 if (anteriores.abierto) seccionAnteriores(anteriores, onOpen = { id -> onOpenActivity(id, null) })
             }

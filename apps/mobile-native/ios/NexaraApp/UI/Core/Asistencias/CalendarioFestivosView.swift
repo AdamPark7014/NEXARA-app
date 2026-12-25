@@ -155,6 +155,8 @@ private struct HojaFestivo: View {
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,
+            destructiveLabel: b.guardado ? CalendarioFestivosReglas.etiquetaQuitar(deLey: b.deLey) : nil,
+            onDestructive: { confirmando = true },
             size: .alta,
             dismissDisabled: enviando,
             onCancel: { dismiss() },
@@ -166,11 +168,6 @@ private struct HojaFestivo: View {
                 if labora { quien }
                 extras
                 ErrorEnHoja(texto: error)
-                if b.guardado {
-                    NxSecondaryButton(CalendarioFestivosReglas.etiquetaQuitar(deLey: b.deLey), enabled: !enviando, fullWidth: true) {
-                        confirmando = true
-                    }
-                }
             }
         }
         .alert(CalendarioFestivosReglas.etiquetaQuitar(deLey: b.deLey), isPresented: $confirmando) {

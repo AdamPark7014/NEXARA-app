@@ -221,51 +221,46 @@ class OrdenCompraViewModel(app: Application) : AndroidViewModel(app) {
 
 /** El bloque de Almacén de quien compra: crear una orden, ver en qué van y los proveedores. */
 @Composable
-fun OrdenCompraBloque(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
+fun OrdenCompraFilas(estado: OrdenCompraEstado, vm: OrdenCompraViewModel) {
     var creando by remember { mutableStateOf(false) }
     var viendo by remember { mutableStateOf(false) }
     var proveedores by remember { mutableStateOf(false) }
     var comparando by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        estado.aviso?.let { MoreAvisoHecho(it, onCerrar = vm::descartarAviso) }
-        NxGrupo {
-            NxFila(
-                principal = "Nueva orden de compra",
-                secundario = "Con proveedor y precios",
-                onClick = {
-                    vm.limpiarError()
-                    creando = true
-                },
-            )
-            if (estado.ordenes.isNotEmpty()) {
-                NxFila(
-                    principal = "Órdenes de compra",
-                    secundario = OrdenCompraRules.resumen(estado.ordenes),
-                    onClick = { viendo = true },
-                )
-            }
-            if (estado.comparacionesListas) {
-                NxFila(
-                    principal = "Comparar proveedores",
-                    secundario = CompararPreciosRules.resumen(estado.comparaciones),
-                    onClick = {
-                        vm.limpiarError()
-                        comparando = true
-                    },
-                )
-            }
-            NxFila(
-                principal = "Proveedores",
-                secundario = if (estado.proveedores.size == 1) "1 registrado" else "${estado.proveedores.size} registrados",
-                onClick = {
-                    vm.limpiarError()
-                    proveedores = true
-                },
-                separador = false,
-            )
-        }
+    NxFila(
+        principal = "Nueva orden de compra",
+        secundario = "Con proveedor y precios",
+        onClick = {
+            vm.limpiarError()
+            creando = true
+        },
+    )
+    if (estado.ordenes.isNotEmpty()) {
+        NxFila(
+            principal = "Órdenes de compra",
+            secundario = OrdenCompraRules.resumen(estado.ordenes),
+            onClick = { viendo = true },
+        )
     }
+    if (estado.comparacionesListas) {
+        NxFila(
+            principal = "Comparar proveedores",
+            secundario = CompararPreciosRules.resumen(estado.comparaciones),
+            onClick = {
+                vm.limpiarError()
+                comparando = true
+            },
+        )
+    }
+    NxFila(
+        principal = "Proveedores",
+        secundario = if (estado.proveedores.size == 1) "1 registrado" else "${estado.proveedores.size} registrados",
+        onClick = {
+            vm.limpiarError()
+            proveedores = true
+        },
+        separador = false,
+    )
 
     if (creando) HojaNuevaOrden(estado, vm) { creando = false }
     if (viendo) HojaOrdenes(estado.ordenes) { viendo = false }

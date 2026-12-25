@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -40,6 +37,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.console.herramientas.FilaDeChips
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
@@ -115,15 +114,12 @@ fun NuevaReunionScreen(
                     }
                 }
                 if (!s.editando) item(key = "tipo") {
-                    NxGrupo(titulo = "Tipo de reunión") {
-                        ConvocarRules.TIPOS.forEach { (clave, nombre, cuando) ->
-                            NxFila(
-                                principal = nombre,
-                                secundario = cuando,
-                                fin = if (f.tipo == clave) ({ Icon(Icons.Filled.Check, contentDescription = "Elegido", tint = NxColors.Brand, modifier = Modifier.size(22.dp)) }) else null,
-                                onClick = { haptics.tick(); vm.cambiar { it.copy(tipo = clave) } },
-                                flecha = false,
-                            )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NxSectionTitle(title = "Tipo de reunión")
+                        FilaDeChips {
+                            ConvocarRules.TIPOS.forEach { (clave, nombre, _) ->
+                                NxFilterPill(nombre, null, f.tipo == clave, onClick = { haptics.tick(); vm.cambiar { it.copy(tipo = clave) } })
+                            }
                         }
                     }
                 }
@@ -174,14 +170,15 @@ fun NuevaReunionScreen(
                     }
                 }
                 item(key = "de-que-es") {
-                    NxGrupo(titulo = "¿De qué es?", pie = "Interna es una junta del equipo. Si es de un proyecto o de un cliente, se liga para que su minuta y acuerdos salgan ahí.") {
-                        ConvocarRules.Destino.entries.forEach { d ->
-                            NxFila(
-                                principal = d.etiqueta,
-                                fin = if (f.destino == d) ({ Icon(Icons.Filled.Check, contentDescription = "Elegido", tint = NxColors.Brand, modifier = Modifier.size(22.dp)) }) else null,
-                                onClick = { haptics.tick(); vm.elegirDestino(d) },
-                                flecha = false,
-                            )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NxSectionTitle(title = "¿De qué es?")
+                        FilaDeChips {
+                            ConvocarRules.Destino.entries.forEach { d ->
+                                NxFilterPill(d.corta, null, f.destino == d, onClick = { haptics.tick(); vm.elegirDestino(d) })
+                            }
+                        }
+                        if (f.destino.pideElegir) {
+                            Text("Su minuta y sus acuerdos salen ahí.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                         }
                     }
                     if (f.destino.pideElegir) {

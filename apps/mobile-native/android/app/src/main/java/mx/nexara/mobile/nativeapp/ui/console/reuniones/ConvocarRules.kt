@@ -66,11 +66,11 @@ object ConvocarRules {
 
     // ── ¿De qué es? ───────────────────────────────────────────────────────────────────────────────
 
-    enum class Destino(val clave: String, val etiqueta: String, val pideElegir: Boolean) {
-        INTERNA("INTERNA", "Interna", false),
-        PROYECTO("PROYECTO", "De un proyecto", true),
-        SERVICIO("SERVICIO", "De un cliente de servicio", true),
-        COMERCIAL("COMERCIAL", "De un cliente final", true),
+    enum class Destino(val clave: String, val etiqueta: String, val pideElegir: Boolean, val corta: String) {
+        INTERNA("INTERNA", "Interna", false, "Interna"),
+        PROYECTO("PROYECTO", "De un proyecto", true, "Proyecto"),
+        SERVICIO("SERVICIO", "De un cliente de servicio", true, "Servicio"),
+        COMERCIAL("COMERCIAL", "De un cliente final", true, "Comercial"),
     }
 
     /** «Proyecto · cliente», como lo arma la web. */

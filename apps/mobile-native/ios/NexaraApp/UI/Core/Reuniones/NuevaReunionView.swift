@@ -258,12 +258,11 @@ struct NuevaReunionView: View {
     }
 
     private var tipo: some View {
-        NxAgrupada(titulo: "Tipo de reunión") {
-            ForEach(Array(ReunionesAccionesRules.tipos.enumerated()), id: \.element.clave) { i, t in
-                if i > 0 { NxAgrupadaDivisor() }
-                FilaElegible(titulo: t.nombre, detalle: t.detalle, elegida: b.tipo == t.clave) { modelo.b.tipo = t.clave }
-            }
-        }
+        NxFormChips(
+            header: "Tipo de reunión",
+            opciones: ReunionesAccionesRules.tipos.map { NxOpcion(id: $0.clave, titulo: $0.nombre) },
+            seleccion: b.tipo
+        ) { modelo.b.tipo = $0 }
     }
 
     private var cuando: some View {
@@ -291,13 +290,13 @@ struct NuevaReunionView: View {
     @ViewBuilder
     private var deQueEs: some View {
         VStack(alignment: .leading, spacing: 8) {
-            NxAgrupada(titulo: "¿De qué es?", pie: "Interna es una junta del equipo. Si es de un proyecto o de un cliente, se liga para que su minuta y acuerdos salgan ahí.") {
-                ForEach(Array(ReunionesAccionesRules.destinos.enumerated()), id: \.element.clave) { i, d in
-                    if i > 0 { NxAgrupadaDivisor() }
-                    FilaElegible(titulo: d.nombre, elegida: b.destino == d.clave) { modelo.elegirDestino(d.clave) }
-                }
-            }
+            NxFormChips(
+                header: "¿De qué es?",
+                opciones: ReunionesAccionesRules.destinos.map { NxOpcion(id: $0.clave, titulo: ReunionesAccionesRules.destinoCorto($0.clave)) },
+                seleccion: b.destino
+            ) { modelo.elegirDestino($0) }
             if b.destino != "INTERNA" {
+                chico("Su minuta y sus acuerdos salen ahí.")
                 NxAgrupada {
                     NxFila(titulo: nombreDelDestino ?? "Elegir \(ReunionesAccionesRules.etiquetaDeLista(b.destino).lowercased())", onClick: { eligiendoDestino = true })
                 }

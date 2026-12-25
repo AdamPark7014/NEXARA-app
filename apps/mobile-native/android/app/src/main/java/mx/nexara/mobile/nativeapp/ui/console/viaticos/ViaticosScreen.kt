@@ -496,7 +496,7 @@ internal fun TarjetaViatico(
     mostrarPaso: Boolean = true,
     /** Con una API vieja (sin `puedeDecidir`), si quien mira autoriza viáticos. */
     puedeAutorizar: Boolean = false,
-    /** Espera tu aprobación: lleva «Aprobar» a la vista, que abre el viático en su decisión. */
+    /** Espera tu aprobación: lleva «Autorizar» a la vista, que abre el viático en su decisión. */
     conAccion: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -555,7 +555,7 @@ internal fun TarjetaViatico(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            // Con «Aprobar» a la vista, «Te toca a ti» sobra.
+            // Con «Autorizar» a la vista, «Te toca a ti» sobra.
             val estado = listOfNotNull(enQueVa, textoEstado.takeUnless { conAccion || (enQueVa != null && it in PasosViaticosRules.YA_LO_DICE_EL_PASO) }).joinToString(" · ")
             if (estado.isNotEmpty()) Text(estado, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tonoEstado.fg(), maxLines = 2)
             // Cuánto va de cuánto, igual que en la web (22-12-2026).
@@ -565,7 +565,7 @@ internal fun TarjetaViatico(
             MontoDeFila(Dinero.pesos(vigente))
             // El jefe recortó la cifra: se dice, no se esconde.
             if (recortado) Text("de ${Dinero.pesos(solicitado)}", fontSize = 11.sp, color = c.muted, maxLines = 1)
-            if (conAccion) NxBotonDeFila("Aprobar", onClick = onClick)
+            if (conAccion) NxBotonDeFila("Autorizar", onClick = onClick)
         }
     }
 }

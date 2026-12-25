@@ -44,7 +44,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
@@ -129,36 +128,32 @@ class PedirCompraViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** El bloque de Almacén: pedir una compra y ver en qué van las propias. Solo se pinta a quien puede pedir. */
+/** Los renglones de Almacén para pedir una compra y ver en qué van las propias. Solo se pintan a quien puede pedir. */
 @Composable
-fun PedirCompraBloque(estado: PedirCompraEstado, vm: PedirCompraViewModel) {
+fun PedirCompraFilas(estado: PedirCompraEstado, vm: PedirCompraViewModel, separador: Boolean) {
     var pidiendo by remember { mutableStateOf(false) }
     var viendo by remember { mutableStateOf(false) }
+    val conPedidos = estado.pedidos.isNotEmpty()
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        estado.aviso?.let { MoreAvisoHecho(it, onCerrar = vm::descartarAviso) }
-        NxGrupo {
-            NxFila(
-                principal = "Pedir compra",
-                secundario = "Dirección la aprueba y te avisamos",
-                onClick = {
-                    vm.limpiarError()
-                    pidiendo = true
-                },
-                separador = estado.pedidos.isNotEmpty(),
-            )
-            if (estado.pedidos.isNotEmpty()) {
-                NxFila(
-                    principal = "Mis pedidos",
-                    secundario = PedirCompraRules.resumen(estado.pedidos),
-                    onClick = {
-                        vm.limpiarError()
-                        viendo = true
-                    },
-                    separador = false,
-                )
-            }
-        }
+    NxFila(
+        principal = "Pedir compra",
+        secundario = "Dirección la aprueba y te avisamos",
+        onClick = {
+            vm.limpiarError()
+            pidiendo = true
+        },
+        separador = separador || conPedidos,
+    )
+    if (conPedidos) {
+        NxFila(
+            principal = "Mis pedidos",
+            secundario = PedirCompraRules.resumen(estado.pedidos),
+            onClick = {
+                vm.limpiarError()
+                viendo = true
+            },
+            separador = separador,
+        )
     }
 
     if (pidiendo) HojaPedirCompra(estado, vm, onCerrar = { pidiendo = false })

@@ -52,8 +52,8 @@ final class PedirCompraModelo: ObservableObject {
     }
 }
 
-/// El bloque de Almacén: pedir una compra y ver en qué van las propias. Solo se pinta a quien puede pedir.
-struct PedirCompraBloque: View {
+/// Los renglones de Almacén para pedir una compra y ver en qué van las propias. Solo se pintan a quien puede pedir.
+struct PedirCompraFilas: View {
     private enum Hoja: Int, Identifiable {
         case pedir, mios
         var id: Int { rawValue }
@@ -63,21 +63,16 @@ struct PedirCompraBloque: View {
     @State private var hoja: Hoja?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            if let aviso = modelo.aviso {
-                MoreAvisoHecho(mensaje: aviso) { modelo.aviso = nil }
-            }
-            NxFormGroup {
-                NxFila(titulo: "Pedir compra", subtitulo: "Dirección la aprueba y te avisamos", chevron: true, onClick: { abrir(.pedir) })
-                if !modelo.pedidos.isEmpty {
-                    NxInsetDivider()
-                    NxFila(
-                        titulo: "Mis pedidos",
-                        subtitulo: PedirCompraReglas.resumen(modelo.pedidos),
-                        chevron: true,
-                        onClick: { abrir(.mios) }
-                    )
-                }
+        VStack(spacing: 0) {
+            NxFila(titulo: "Pedir compra", subtitulo: "Dirección la aprueba y te avisamos", chevron: true, onClick: { abrir(.pedir) })
+            if !modelo.pedidos.isEmpty {
+                NxInsetDivider()
+                NxFila(
+                    titulo: "Mis pedidos",
+                    subtitulo: PedirCompraReglas.resumen(modelo.pedidos),
+                    chevron: true,
+                    onClick: { abrir(.mios) }
+                )
             }
         }
         .sheet(item: $hoja) { cual in

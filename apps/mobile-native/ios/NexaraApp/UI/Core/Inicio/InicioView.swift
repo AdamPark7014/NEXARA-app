@@ -131,7 +131,8 @@ struct InicioView: View {
                     // Sin entrada, registrarla es lo primero. Ya en jornada baja a «Tu día»; dirección no ve su propia fila
                     // en Inicio (se checa y se termina en Asistencia): su Inicio es del equipo.
                     tarjetaJornada
-                } else if !muestraJornada, festivo == .labora, let hoy = store.festivos?.festivoHoy {
+                } else if !muestraJornada, festivo == .labora, let hoy = store.festivos?.festivoHoy, !FestivoRules.cifras(hoy).isEmpty {
+                    // Quien no checa solo necesita saberlo si le pusieron horario.
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
                 // Dirección lo lleva en su tablero y los demás bajo «Ahora»; en un día de descanso va aquí para todos: quien

@@ -313,6 +313,8 @@ private struct HojaConceptoDeFactura: View {
             actionLabel: "Listo",
             actionEnabled: problema == nil,
             disabledReason: empezado ? problema : nil,
+            destructiveLabel: nuevo ? nil : "Quitar concepto",
+            onDestructive: onQuitar,
             size: .alta,
             onCancel: onCerrar,
             onAction: { onListo(c) }
@@ -334,7 +336,6 @@ private struct HojaConceptoDeFactura: View {
                     NotaDeFactura(texto: "Este concepto trae descuento o retenciones: se conservan. Para cambiarlos, usa la computadora.")
                 }
                 NotaDeFactura(texto: "Importe con impuestos: \(Dinero.pesos(FacturasReglas.total([c])))")
-                if !nuevo { NxTextButton("Quitar concepto", tint: NxColors.dangerText, action: onQuitar) }
             }
         }
     }

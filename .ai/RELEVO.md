@@ -5,6 +5,18 @@
 
 
 
+## 25-12-2026 14:10 México (20:10 UTC) · Camino a la 1.5.9: hojas y listas (hilo «Retomar donde quedó la otra sesión», claude-code)
+
+- Aprobaciones usa los renglones de «Te toca decidir» en las dos apps (`RenglonDeDecision`): se aprueba de un toque y el renglón se abre
+  para leer o rechazar. El encabezado dice cuántas; web `BandejaUnica` ya no repite «Uno espera tu respuesta».
+- Error corregido en Android: `NxSheet` no pintaba la acción de peligro si la hoja no tenía primaria («Quitar» de un documento laboral,
+  «Anular» una medida ya entregada, «Quitar del plan» sin poder programar). iOS `NxSheet` gana `destructiveLabel`/`onDestructive`, en el
+  mismo lugar que Android; ocho hojas lo usan.
+- Viáticos: «Autorizar» en todas partes; Android abre `NxSheet` como iPhone para autorizar y depositar; rechazar pide motivo.
+- Convocar reunión con chips; Almacén y Mis actividades juntan sus accesos en una sola lista; el aviso de festivo trabajado es chico y no
+  le sale a quien no checa.
+- Web: textos de la bandeja. API: no aplica. Android, iOS: hecho, falta compilar en CI y capturar.
+
 ## 2026-12-25 12:17 (México) / 18:17 UTC · Igualar la app con la web: decidir dos veces herramienta y compras
 
 - API (gastos, viáticos, vehículos, herramienta, material y compras): aprobar otra vez una herramienta ya entregada la regresaba a «Lista para entregar» con otro código; una prórroga repetida contaba dos veces; una requisición con orden volvía a «Aprobada» y una orden recibida, a «Confirmada». Ya no: contesta `avisoDecision` o dice quién decidió lo contrario. Con el código de recolección vencido sí se puede volver a aprobar.

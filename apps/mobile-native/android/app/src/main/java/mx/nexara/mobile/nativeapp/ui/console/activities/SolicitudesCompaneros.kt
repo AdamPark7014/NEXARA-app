@@ -5,7 +5,9 @@ import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -43,6 +46,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.PedirCompraRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -152,6 +157,9 @@ internal fun SolicitudesCompanerosBloque(
     onOpenActivity: (Long) -> Unit,
     /** Se aceptó una: la cola de actividades cambió. */
     onCambio: () -> Unit,
+    /** Renglones de la misma lista, antes y después: todo lo de vez en cuando va en una sola. */
+    antes: @Composable () -> Unit = {},
+    despues: @Composable () -> Unit = {},
 ) {
     val vm: SolicitudesCompanerosViewModel = viewModel()
     val estado by vm.estado.collectAsState()
@@ -160,31 +168,36 @@ internal fun SolicitudesCompanerosBloque(
     LaunchedEffect(refreshKey) { vm.cargar() }
     val hay = estado.recibidas.isNotEmpty() || estado.enviadas.isNotEmpty()
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         estado.aviso?.takeIf { !viendo }?.let { MoreAvisoHecho(it, onCerrar = vm::descartarAviso) }
-        NxGrupo {
-            NxFila(
-                principal = "Pedirle algo a un compañero",
-                secundario = "Si acepta, la actividad queda a su nombre",
-                onClick = {
+        NxGrupo(vidrio = true) {
+            antes()
+            NxFilaMaqueta(
+                titulo = "Pedirle algo a un compañero",
+                subtitulo = "Si acepta, la actividad queda a su nombre",
+                izquierda = { NxIconoTintado("usuarios") },
+                derecha = { FlechaDeFila() },
+                modifier = Modifier.clickable(role = Role.Button) {
                     vm.descartarAviso()
                     vm.cargarCompaneros()
                     pidiendo = true
                 },
-                separador = hay,
             )
             if (hay) {
-                NxFila(
-                    principal = "Solicitudes entre compañeros",
-                    secundario = SolicitudesCompanerosRules.resumen(estado.recibidas, estado.enviadas),
-                    onClick = {
+                DivisorDeLista()
+                NxFilaMaqueta(
+                    titulo = "Solicitudes entre compañeros",
+                    subtitulo = SolicitudesCompanerosRules.resumen(estado.recibidas, estado.enviadas),
+                    izquierda = { NxIconoTintado("chat") },
+                    derecha = { FlechaDeFila() },
+                    modifier = Modifier.clickable(role = Role.Button) {
                         vm.limpiarError()
                         vm.descartarAviso()
                         viendo = true
                     },
-                    separador = false,
                 )
             }
+            despues()
         }
     }
 

@@ -112,17 +112,28 @@ struct AlmacenView: View {
                         PorRecibirBloque(modelo: porRecibir) { Task { await recargarTodo() } }
                     }
 
-                    // Lo que se pide o se asigna del almacén vive junto a Herramientas.
+                    if let aviso = compras.aviso {
+                        MoreAvisoHecho(mensaje: aviso) { compras.aviso = nil }
+                    }
+                    if let aviso = ordenes.aviso {
+                        MoreAvisoHecho(mensaje: aviso) { ordenes.aviso = nil }
+                    }
+                    // Lo que se pide, se asigna o se compra: una sola lista, no una tarjeta por renglón. El material vive junto a
+                    // Herramientas.
                     NxFormGroup {
                         NxFila(titulo: "Material para el personal", subtitulo: "Pedir, asignar, entregar y comprobar", chevron: true, onClick: {
                             PestanaDeHerramientas.shared.pedida = .material
                             verMaterial = true
                         })
+                        if compras.puedePedir {
+                            NxInsetDivider()
+                            PedirCompraFilas(modelo: compras)
+                        }
+                        if ordenes.visible {
+                            NxInsetDivider()
+                            OrdenCompraFilas(modelo: ordenes)
+                        }
                     }
-
-                    if compras.puedePedir { PedirCompraBloque(modelo: compras) }
-
-                    if ordenes.visible { OrdenCompraBloque(modelo: ordenes) }
 
                     if let aviso = conteo.aviso {
                         MoreAvisoHecho(mensaje: aviso) { conteo.aviso = nil }

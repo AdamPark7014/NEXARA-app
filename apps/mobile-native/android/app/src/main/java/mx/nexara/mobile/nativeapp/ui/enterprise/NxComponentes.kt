@@ -484,12 +484,13 @@ internal fun NxHojaContenido(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = pie,
                 )
-            } else if (onAccion != null && etiquetaAccion != null) {
+            } else if ((onAccion != null && etiquetaAccion != null) || (onDestructiva != null && etiquetaDestructiva != null)) {
+                // Sin primaria, la de peligro va sola: antes no salía («Quitar» de un documento, «Anular», «Quitar del plan»).
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    motivoDeshabilitada?.takeIf { it.isNotBlank() && !accionHabilitada && !accionCargando }?.let {
+                    motivoDeshabilitada?.takeIf { etiquetaAccion != null && it.isNotBlank() && !accionHabilitada && !accionCargando }?.let {
                         Text(
                             it,
                             style = MaterialTheme.typography.bodySmall,
@@ -498,12 +499,14 @@ internal fun NxHojaContenido(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         )
                     }
-                    NxPrimaryButton(
-                        text = etiquetaAccion,
-                        onClick = onAccion,
-                        enabled = accionHabilitada,
-                        loading = accionCargando,
-                    )
+                    if (onAccion != null && etiquetaAccion != null) {
+                        NxPrimaryButton(
+                            text = etiquetaAccion,
+                            onClick = onAccion,
+                            enabled = accionHabilitada,
+                            loading = accionCargando,
+                        )
+                    }
                     if (etiquetaDestructiva != null && onDestructiva != null) {
                         TextButton(onClick = onDestructiva, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                             Text(etiquetaDestructiva, color = NxColors.DangerText, style = MaterialTheme.typography.labelLarge)

@@ -401,7 +401,7 @@ struct ViaticoDetalleView: View {
         if puedeDecidir || puedeComprobar || puedePagar {
             VStack(spacing: 10) {
                 if puedeDecidir {
-                    NxPrimaryButton("Aprobar o rechazar", enabled: !enviando) {
+                    NxPrimaryButton("Autorizar o rechazar", enabled: !enviando) {
                         decidiendo = true
                     }
                 }
@@ -511,10 +511,10 @@ struct HojaPagoViatico: View {
     var body: some View {
         NxSheet(
             title: monto > 0 ? "Registrar depósito" : "Cerrar viático",
-            actionLabel: monto > 0 ? "Depositado" : "Cerrar",
+            actionLabel: monto > 0 ? "Marcar depositado \(Dinero.pesos(monto))" : "Cerrar, ya se pagó por nómina",
             actionEnabled: (foto != nil || monto <= 0) && !enviando,
             actionLoading: enviando,
-            disabledReason: "Sube la evidencia de la transferencia",
+            disabledReason: foto == nil && monto > 0 ? "Falta la foto o la captura de la transferencia." : nil,
             size: .alta,
             dismissDisabled: enviando,
             onCancel: { dismiss() },
@@ -623,6 +623,7 @@ struct HojaDecisionViatico: View {
     /// Ya trae puesto lo asignado (Adam, 18-12-2026): solo se toca para recortar.
     @State private var recorte: String
     @State private var nota = ""
+    @State private var pideMotivo = false
     @State private var enviando = false
     @State private var error: String?
 
@@ -635,7 +636,7 @@ struct HojaDecisionViatico: View {
             return "Captura un importe mayor que cero"
         }
         if centavosRecorte > solicitado {
-            return "No puedes aprobar más de \(Dinero.pesos(solicitado)). "
+            return "No puedes autorizar más de \(Dinero.pesos(solicitado)). "
                 + "Si hace falta más, que levante otro viático por la diferencia."
         }
         return nil
@@ -650,11 +651,20 @@ struct HojaDecisionViatico: View {
 
     var body: some View {
         NxSheet(
-            title: "Aprobar viático",
-            actionLabel: "Aprobar",
+            title: "Autorizar viático",
+            actionLabel: "Autorizar \(Dinero.pesos(errorRecorte == nil ? centavosRecorte ?? solicitado : solicitado))",
             actionEnabled: errorRecorte == nil && !enviando,
             actionLoading: enviando,
             disabledReason: errorRecorte,
+            destructiveLabel: "Rechazar",
+            onDestructive: {
+                // Quien recibe un «no» tiene que saber por qué, como en Aprobaciones.
+                if nota.trimmingCharacters(in: .whitespacesAndNewlines).count < DecisionesRules.motivoMinimo {
+                    pideMotivo = true
+                } else {
+                    resolver(aprobar: false)
+                }
+            },
             size: .alta,
             dismissDisabled: enviando,
             onCancel: { dismiss() },
@@ -684,27 +694,25 @@ struct HojaDecisionViatico: View {
 
                 VStack(alignment: .leading, spacing: NxSpacing.m) {
                     CampoImporte(
-                        titulo: "Monto a aprobar",
+                        titulo: "Monto autorizado",
                         crudo: $recorte,
-                        ayuda: "Ya trae lo asignado. Cámbialo solo si lo recortas.",
+                        ayuda: "Ya trae lo que pidió. Cámbialo solo si lo recortas.",
                         error: errorRecorte,
                         habilitado: !enviando
                     )
                     CampoDelineado(
                         etiqueta: "Nota para quien lo pidió",
                         texto: $nota,
+                        error: pideMotivo ? DecisionesRules.faltaMotivoTexto : nil,
                         multilinea: true,
                         minLineas: 2,
                         habilitado: !enviando
                     )
+                    .onChange(of: nota) { _, _ in pideMotivo = false }
                 }
 
                 if let error {
                     NxErrorBlock(message: error)
-                }
-
-                NxSecondaryButton("Rechazar", enabled: !enviando, fullWidth: true, tint: NxColors.dangerText) {
-                    resolver(aprobar: false)
                 }
             }
         }
@@ -726,10 +734,10 @@ struct HojaDecisionViatico: View {
                     try await ViaticosRepository.shared.rechazar(id: viatico.id, nota: nota)
                 }
                 enviando = false
-                onResuelto(aprobar ? "Viático aprobado" : "Viático rechazado")
+                onResuelto(aprobar ? "Viático autorizado" : "Viático rechazado")
             } catch {
                 enviando = false
-                self.error = error.toUserMessage(fallback: aprobar ? "No se pudo aprobar" : "No se pudo rechazar")
+                self.error = error.toUserMessage(fallback: aprobar ? "No se pudo autorizar" : "No se pudo rechazar")
             }
         }
     }

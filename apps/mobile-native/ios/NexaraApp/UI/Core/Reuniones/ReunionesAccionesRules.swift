@@ -100,6 +100,16 @@ enum ReunionesAccionesRules {
 
     // MARK: De qué es
 
+    /// Para el chip: el nombre largo no cabe junto a los otros.
+    static func destinoCorto(_ clave: String) -> String {
+        switch clave {
+        case "PROYECTO": return "Proyecto"
+        case "SERVICIO": return "Servicio"
+        case "COMERCIAL": return "Comercial"
+        default: return "Interna"
+        }
+    }
+
     static let destinos: [ReunionClave] = [
         ReunionClave(clave: "INTERNA", nombre: "Interna"),
         ReunionClave(clave: "PROYECTO", nombre: "De un proyecto"),

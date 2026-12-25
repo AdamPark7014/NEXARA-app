@@ -340,7 +340,8 @@ fun InicioScreen(
                     item(key = "jornada") { jornadaHero?.invoke() }
                 }
             } else if (festivo == FestivoRules.Estado.LABORA) {
-                festivos?.festivoHoy?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
+                // Quien no checa solo necesita saberlo si le pusieron horario: «te toca tu jornada completa» no le dice nada.
+                festivos?.festivoHoy?.takeIf { FestivoRules.cifras(it).isNotEmpty() }?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
             }
 
             // Dirección lo lleva en su tablero y los demás bajo «Ahora»; en un día de descanso va aquí para todos: quien pidió el dinero o el

@@ -47,6 +47,9 @@ struct NxSheet<Content: View>: View {
     var actionLoading: Bool
     /// Por qué la acción está apagada («Elige a quién pagar»). Se ve solo mientras está apagada.
     var disabledReason: String?
+    /// Segunda decisión, en texto de peligro bajo la primaria («Rechazar», «Quitar del plan»). Android `etiquetaDestructiva`.
+    var destructiveLabel: String?
+    let onDestructive: (() -> Void)?
     var size: NxSheetSize
     /// `false` cuando el contenido ya trae su propio `ScrollView` o `List`.
     var scrolls: Bool
@@ -72,6 +75,8 @@ struct NxSheet<Content: View>: View {
         actionEnabled: Bool = true,
         actionLoading: Bool = false,
         disabledReason: String? = nil,
+        destructiveLabel: String? = nil,
+        onDestructive: (() -> Void)? = nil,
         size: NxSheetSize = .corta,
         scrolls: Bool = true,
         dismissDisabled: Bool = false,
@@ -87,6 +92,8 @@ struct NxSheet<Content: View>: View {
         self.actionEnabled = actionEnabled
         self.actionLoading = actionLoading
         self.disabledReason = disabledReason
+        self.destructiveLabel = destructiveLabel
+        self.onDestructive = onDestructive
         self.size = size
         self.scrolls = scrolls
         self.dismissDisabled = dismissDisabled
@@ -113,7 +120,9 @@ struct NxSheet<Content: View>: View {
     }
 
     /// Botón (54) y sus márgenes.
-    private var altoDeAccion: CGFloat { actionLabel == nil || onAction == nil ? 0 : 74 }
+    private var altoDeAccion: CGFloat { (conAccion ? 74 : 0) + (conDestructiva ? 52 : 0) }
+    private var conAccion: Bool { actionLabel != nil && onAction != nil }
+    private var conDestructiva: Bool { destructiveLabel != nil && onDestructive != nil }
 
     private var motivoVisible: String? {
         guard actionLabel != nil, !actionEnabled, !actionLoading else { return nil }
@@ -179,7 +188,7 @@ struct NxSheet<Content: View>: View {
     /// El botón principal de la hoja y, si está apagado, por qué.
     @ViewBuilder
     private var pieDeAccion: some View {
-        if let actionLabel, let onAction {
+        if conAccion || conDestructiva {
             VStack(alignment: .center, spacing: 8) {
                 if let motivo = motivoVisible {
                     Text(motivo)
@@ -188,12 +197,28 @@ struct NxSheet<Content: View>: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                NxPrimaryButton(actionLabel, loading: actionLoading, enabled: actionEnabled, action: {
-                    // Con el teclado arriba, el campo enfocado se quedaba con la vista y el aviso de error no se veía.
-                    cerrarTeclado()
-                    onAction()
-                })
+                if let actionLabel, let onAction {
+                    NxPrimaryButton(actionLabel, loading: actionLoading, enabled: actionEnabled, action: {
+                        // Con el teclado arriba, el campo enfocado se quedaba con la vista y el aviso de error no se veía.
+                        cerrarTeclado()
+                        onAction()
+                    })
                     .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
+                }
+                if let destructiveLabel, let onDestructive {
+                    Button {
+                        cerrarTeclado()
+                        onDestructive()
+                    } label: {
+                        Text(destructiveLabel)
+                            .font(NxV2Type.cuerpoFuerte)
+                            .foregroundStyle(NxColors.dangerText)
+                            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(NxPressableStyle())
+                    .disabled(actionLoading)
+                }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 8)

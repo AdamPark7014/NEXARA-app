@@ -61,6 +61,8 @@ struct RenglonDePlanView: View {
             actionEnabled: falta == nil && !modelo.enviando,
             actionLoading: modelo.enviando,
             disabledReason: falta,
+            destructiveLabel: nuevo ? nil : "Quitar del plan",
+            onDestructive: { modelo.quitar(r.id, de: destino) },
             size: .alta,
             dismissDisabled: modelo.enviando,
             onCancel: { modelo.cerrar() },
@@ -75,11 +77,6 @@ struct RenglonDePlanView: View {
                 OpcionesEnChips(opciones: SupervisionReglas.prioridades, elegida: r.prioridad ?? "media") { r.prioridad = $0 }
                 CampoDelineado(etiqueta: "Cómo o hasta dónde (opcional)", texto: texto(\.como), multilinea: true, maxLargo: 800)
                 CampoDelineado(etiqueta: "Para qué (opcional)", texto: texto(\.porque), multilinea: true, maxLargo: 800)
-                if !nuevo {
-                    NxTextButton("Quitar del plan", tint: NxColors.dangerText) { modelo.quitar(r.id, de: destino) }
-                        .disabled(modelo.enviando)
-                        .frame(maxWidth: .infinity)
-                }
             }
         }
     }
@@ -340,6 +337,8 @@ struct FichaDeRenglonView: View {
             actionEnabled: renglon.personaId != nil && !modelo.enviando,
             actionLoading: modelo.enviando,
             disabledReason: programa && renglon.personaId == nil ? "Falta elegir a la persona" : nil,
+            destructiveLabel: acceso?.editar == true ? "Quitar del plan" : nil,
+            onDestructive: { modelo.quitar(renglon.id, de: .plan(planId)) },
             size: .alta,
             dismissDisabled: modelo.enviando,
             onCancel: { modelo.cerrar() },
@@ -381,9 +380,6 @@ struct FichaDeRenglonView: View {
         NxSecondaryButton("Corregir", enabled: !modelo.enviando, fullWidth: true) {
             modelo.abrir(.editar(SupervisionReglas.borrador(de: renglon, revisado: true), nuevo: false, .plan(planId)))
         }
-        NxTextButton("Quitar del plan", tint: NxColors.dangerText) { modelo.quitar(renglon.id, de: .plan(planId)) }
-            .disabled(modelo.enviando)
-            .frame(maxWidth: .infinity)
     }
 }
 

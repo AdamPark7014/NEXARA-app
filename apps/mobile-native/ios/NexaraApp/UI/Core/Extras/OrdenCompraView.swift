@@ -139,7 +139,7 @@ final class OrdenCompraModelo: ObservableObject {
 }
 
 /// El bloque de Almacén de quien compra: crear una orden, ver en qué van y los proveedores.
-struct OrdenCompraBloque: View {
+struct OrdenCompraFilas: View {
     private enum Hoja: Int, Identifiable {
         case nueva, ordenes, proveedores, comparar
         var id: Int { rawValue }
@@ -153,33 +153,28 @@ struct OrdenCompraBloque: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            if let aviso = modelo.aviso {
-                MoreAvisoHecho(mensaje: aviso) { modelo.aviso = nil }
-            }
-            NxFormGroup {
-                NxFila(titulo: "Nueva orden de compra", subtitulo: "Con proveedor y precios", chevron: true, onClick: { abrir(.nueva) })
+        VStack(spacing: 0) {
+            NxFila(titulo: "Nueva orden de compra", subtitulo: "Con proveedor y precios", chevron: true, onClick: { abrir(.nueva) })
+            NxInsetDivider()
+            if !modelo.ordenes.isEmpty {
+                NxFila(
+                    titulo: "Órdenes de compra",
+                    subtitulo: OrdenCompraReglas.resumen(modelo.ordenes),
+                    chevron: true,
+                    onClick: { abrir(.ordenes) }
+                )
                 NxInsetDivider()
-                if !modelo.ordenes.isEmpty {
-                    NxFila(
-                        titulo: "Órdenes de compra",
-                        subtitulo: OrdenCompraReglas.resumen(modelo.ordenes),
-                        chevron: true,
-                        onClick: { abrir(.ordenes) }
-                    )
-                    NxInsetDivider()
-                }
-                if modelo.comparacionesListas {
-                    NxFila(
-                        titulo: "Comparar proveedores",
-                        subtitulo: CompararPreciosReglas.resumen(modelo.comparaciones),
-                        chevron: true,
-                        onClick: { abrir(.comparar) }
-                    )
-                    NxInsetDivider()
-                }
-                NxFila(titulo: "Proveedores", subtitulo: cuantosProveedores, chevron: true, onClick: { abrir(.proveedores) })
             }
+            if modelo.comparacionesListas {
+                NxFila(
+                    titulo: "Comparar proveedores",
+                    subtitulo: CompararPreciosReglas.resumen(modelo.comparaciones),
+                    chevron: true,
+                    onClick: { abrir(.comparar) }
+                )
+                NxInsetDivider()
+            }
+            NxFila(titulo: "Proveedores", subtitulo: cuantosProveedores, chevron: true, onClick: { abrir(.proveedores) })
         }
         .sheet(item: $hoja) { cual in
             switch cual {

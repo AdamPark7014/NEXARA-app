@@ -416,6 +416,8 @@ private struct HojaIncidenciaAbierta: View {
             actionEnabled: falta == nil,
             actionLoading: envio.ocupado,
             disabledReason: editable ? falta : nil,
+            destructiveLabel: editable ? "Cancelar la incidencia" : nil,
+            onDestructive: { cancelar = true },
             dismissDisabled: envio.ocupado,
             onCancel: { dismiss() },
             onAction: editable ? { guardar() } : nil
@@ -426,7 +428,6 @@ private struct HojaIncidenciaAbierta: View {
                 if editable {
                     CampoDelineado(etiqueta: "Concepto", texto: $concepto, maxLargo: 200)
                     CantidadYMonto(cantidad: $cantidad, monto: $monto)
-                    NxSecondaryButton("Cancelar la incidencia", enabled: !envio.ocupado, fullWidth: true, tint: NxColors.dangerText) { cancelar = true }
                 } else {
                     NxStatusChip(text: PersonalRules.estado(incidencia.estado), tone: tono(incidencia.estado)).fixedSize()
                     Dato("Concepto", incidencia.concepto)
@@ -599,6 +600,8 @@ private struct HojaMedidaAbierta: View {
             actionEnabled: falta == nil,
             actionLoading: envio.ocupado,
             disabledReason: falta,
+            destructiveLabel: PersonalRules.puedeAnularse(medida.estado) ? "Anular" : nil,
+            onDestructive: { anular = true },
             size: .alta,
             dismissDisabled: envio.ocupado,
             onCancel: { dismiss() },
@@ -615,9 +618,6 @@ private struct HojaMedidaAbierta: View {
                 ErrorEnHoja(texto: medida.avisoReglamento?.nilSiVacio)
                 if let url = medida.pdfUrl?.nilSiVacio { ArchivoGuardado(titulo: "Hoja firmada", url: url) }
                 if pideHoja { CampoDeArchivo(titulo: "Hoja firmada", pista: pistaHojaFirmada, archivo: $hoja, habilitado: !envio.ocupado) }
-                if PersonalRules.puedeAnularse(medida.estado) {
-                    NxSecondaryButton("Anular", enabled: !envio.ocupado, fullWidth: true, tint: NxColors.dangerText) { anular = true }
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, NxSpacing.screenH)

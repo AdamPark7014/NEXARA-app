@@ -46,21 +46,20 @@ struct FestivoLaboraTarjeta: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            FestivoTarjeta(radio: NxRadius.xl, relleno: 20) {
-                VStack(alignment: .leading, spacing: 14) {
+            FestivoTarjeta {
+                VStack(alignment: .leading, spacing: 10) {
                     NxStatusChip(text: FestivoRules.chip(festivo, estado: .labora), tone: .warning)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(FestivoRules.tituloLabora(festivo))
-                            .font(NxFont.display(size: 28))
-                            .tracking(-0.4)
+                            .font(NxFont.display(size: 19))
+                            .tracking(-0.2)
                             .foregroundStyle(NxColors.fg)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         if let texto = FestivoRules.textoLabora(festivo) {
                             Text(texto)
-                                .font(.system(size: 15))
-                                .lineSpacing(4)
-                                .foregroundStyle(NxColors.fg2)
+                                .font(NxV2Type.secundario)
+                                .foregroundStyle(NxColors.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
