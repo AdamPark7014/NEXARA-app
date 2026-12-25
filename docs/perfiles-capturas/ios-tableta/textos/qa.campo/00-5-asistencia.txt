@@ -5,7 +5,7 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
@@ -18,9 +18,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 23:47 · 3 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 04:01 · 3 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 23:47 · 3 min
+Desde las 04:01 · 3 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -28,13 +28,13 @@ Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 No puedo iniciar una actividad: dejar motivo
 Entrada
-23:47
+04:01
 Fuera de sitio · 8362 m de Oficina
 Hoy
-Entrada, Registrada a las 23:47, 23:47
+Entrada, Registrada a las 04:01, 04:01
 Entrada
-Registrada a las 23:47
-23:47
+Registrada a las 04:01
+04:01
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -58,11 +58,11 @@ Horas trabajadas, De 40 h de la semana, 0.1 h
 Horas trabajadas
 De 40 h de la semana
 0.1 h
-Días con jornada, De 4 días que van, 1 de 4
+Días con jornada, De 5 días que van, 1 de 5
 Días con jornada
-De 4 días que van
-1 de 4
-Entrada promedio, Tu hora media de llegada, 23:47
+De 5 días que van
+1 de 5
+Entrada promedio, Tu hora media de llegada, 04:01
 Entrada promedio
 Tu hora media de llegada
-23:47
+04:01

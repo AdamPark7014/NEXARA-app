@@ -1,18 +1,68 @@
-Asa de la hoja
-Tu salida
-Cancelar
-Buscando ubicación…
-Buscando ubicación…
-Entrada, 23:47
+Volver a Inicio
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Asignar con IA
+Asignar
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 7 sin leer
+7
+Mi perfil
+DS
+Asistencia
+Asistencia
+Mía
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Con entrada, 3
+3, con entrada
+3
+con entrada
+Sin entrada, 0
+0, sin entrada
+0
+sin entrada
+En comida, 0
+0, en comida
+0
+en comida
+En jornada
+Ana Solís, Entrada 04:01 · Operaciones, 14 min
+AS
+Ana Solís
+Entrada 04:01 · Operaciones
+14 min
+Ingeniero de Soporte
+Departamento: Operaciones
 Entrada
-23:47
-Salida, 00:01
+04:01
 Salida
-00:01
-Trabajadas, 0:13 h
-Trabajadas
-0:13 h
-Es tu salida del día. Tu actividad sigue abierta.
-Si sigues: AN-0004 queda «No cumplida» porque vence hoy y no la has entregado.
-Mejor terminar la actividad
-Cerrar jornada
+Sin salida
+Fuera de sitio · 8362 m de Oficina
+Foto de entrada
+Entrada
+Uniforme
+Con uniforme
+Sin uniforme
+Sin revisar
+Mapa de entrada
+Escribir
+Corregir
+Ver qué está haciendo
+Marco Ruiz, Entrada 04:01 · Operaciones, 14 min
+MR
+Marco Ruiz
+Entrada 04:01 · Operaciones
+14 min
+Pablo Nieto, Entrada 04:01 · Operaciones, 14 min
+PN
+Pablo Nieto
+Entrada 04:01 · Operaciones
+14 min

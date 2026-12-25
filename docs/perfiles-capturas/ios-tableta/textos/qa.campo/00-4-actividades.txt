@@ -5,7 +5,7 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
@@ -17,9 +17,9 @@ Hoy, 2
 Hoy
 2
 Ruta del día
-1, En revisión, Instalar 4 cámaras en el acceso, Inicia hoy 23:47, Plan 1 h, Evidencia 4 de 4, En tiempo
-En revisión · 23:47 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
-En revisión · 23:47 · en tiempo
+1, En revisión, Instalar 4 cámaras en el acceso, Inicia hoy 04:01, Plan 1 h · entrega antes de las 06:01, Evidencia 4 de 4, En tiempo
+En revisión · 04:01 · en tiempo, Instalar 4 cámaras en el acceso, AN-0001
+En revisión · 04:01 · en tiempo
 Instalar 4 cámaras en el acceso
 AN-0001
 Evidencia: 4 de 4 pasos
@@ -37,3 +37,6 @@ Eliges qué y cuándo
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
+Elige una actividad, Aquí ves su detalle sin perder la lista.
+Elige una actividad
+Aquí ves su detalle sin perder la lista.

@@ -5,17 +5,18 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
 Módulos
 Módulos
-Proyectos, Obra y cotizaciones
+Proyectos, 1 en obra
 Proyectos
-Obra y cotizaciones
+1
+en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
@@ -48,9 +49,9 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 2 por aprobar, favorito
+Aprobaciones, 4 por aprobar, favorito
 Aprobaciones
-2
+4
 por aprobar
 Cotizaciones, favorito
 Cotizaciones

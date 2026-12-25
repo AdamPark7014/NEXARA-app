@@ -5,7 +5,7 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 7 sin leer
 7
@@ -23,7 +23,7 @@ Mi equipo
 3
 Traslados
 Ruta del día
-1, Por empezar, Revisar material de la semana, Entrega hoy 02:47, Plan 1 h, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
+1, Por empezar, Revisar material de la semana, Entrega hoy 07:01, Plan 1 h, Evidencia 0 de 4, Sigue: Foto de inicio, En tiempo
 Por empezar · en tiempo, Revisar material de la semana, AN-0004
 Por empezar · en tiempo
 Revisar material de la semana
@@ -41,3 +41,6 @@ Eliges qué y cuándo
 Anteriores, Lo que cerraste en los últimos 30 días
 Anteriores
 Lo que cerraste en los últimos 30 días
+Elige una actividad, Aquí ves su detalle sin perder la lista.
+Elige una actividad
+Aquí ves su detalle sin perder la lista.

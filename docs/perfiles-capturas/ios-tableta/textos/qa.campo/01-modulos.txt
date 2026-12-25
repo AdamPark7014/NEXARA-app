@@ -5,9 +5,10 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones
+Notificaciones, 2 sin leer
+2
 Mi perfil
 PN
 Módulos
@@ -15,9 +16,10 @@ Módulos
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, Actividades y traslados
+Operativo, 2 tareas
 Operativo
-Actividades y traslados
+2
+tareas
 Todos
 Desempeño
 Desempeño

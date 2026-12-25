@@ -5,12 +5,16 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
+Chat
+Chat
+Nueva conversación
+Nuevo
 Todos, 2
 Todos
 2
@@ -28,6 +32,17 @@ Avisos importantes del equipo
 general. Conversación del equipo
 # general
 Conversación del equipo
-Elige una conversación, Aquí lees y contestas sin perder la lista.
-Elige una conversación
-Aquí lees y contestas sin perder la lista.
+Nexi
+Nexi, inteligencia artificial. Solo tú ves esta conversación
+Nexi
+inteligencia artificial
+Solo tú ves esta conversación
+Opciones del asistente
+Hola, soy Nexi
+Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o quién está en jornada. Si algo te falló, cuéntamelo: lo reviso contra los registros.
+¿Qué tengo pendiente hoy?
+¿Quién está en jornada?
+¿Cómo reviso evidencias?
+¿Cómo subo evidencias?
+Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
+Preguntar

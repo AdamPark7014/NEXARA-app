@@ -4,23 +4,42 @@ Buscar módulo, cliente, folio o persona
 Buscar módulo, cliente, folio o persona…
 Asignar con IA
 Asignar
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
-Notificaciones, 2 sin leer
-2
+Notificaciones, 7 sin leer
+7
 Mi perfil
 DS
-Nexi
-Nexi, inteligencia artificial. Solo tú ves esta conversación
-Nexi
-inteligencia artificial
-Solo tú ves esta conversación
-Opciones del asistente
-Hola, soy Nexi
-Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o quién está en jornada. Si algo te falló, cuéntamelo: lo reviso contra los registros.
-¿Qué tengo pendiente hoy?
-¿Quién está en jornada?
-¿Cómo reviso evidencias?
-¿Cómo subo evidencias?
-Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa.
-Preguntar
+Módulos
+Reuniones
+Reuniones
+Grabar
+Nueva reunión
+Mañana
+Arranque del día, En persona · 2 personas · la convocó Rosa, 10:00
+Arranque del día
+En persona · 2 personas · la convocó Rosa
+10:00
+Agenda
+Minutas
+Llamadas
+Reunión
+Reunión
+Reunión
+Programada
+Más de esta reunión
+Junta de cierre
+Hoy 10:00 · en persona
+Junta de cierre · Interna · la conduce Diego Santillán
+Convocados
+Nadie todavía. Agrégalos en «Editar la reunión» para que la vean y les llegue la minuta.
+Agregar invitados de fuera
+Agregar invitados de fuera
+Agenda
+• Resultados de la semana
+• Problemas encontrados
+• Lecciones aprendidas
+• Acuerdos para la semana entrante
+La minuta
+Pega o dicta tus notas y NEXARA escribe la minuta con sus acuerdos. Grabar no está disponible por ahora.
+Usar mis notas
