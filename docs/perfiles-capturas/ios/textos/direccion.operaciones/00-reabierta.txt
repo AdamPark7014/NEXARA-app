@@ -11,7 +11,7 @@ Plan de trabajo de mañana
 AN-0006
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Foto de entrada
+Sigue: Empezar
 Iniciar
 Iniciar
 Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
@@ -25,12 +25,12 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 6 en campo
 6 en campo · tu equipo, 6, en sitio
-PN
+DS
+JL
 AS
 MR
-JL
-DS
 HP
+PN
 6 en campo · tu equipo
 6
 en sitio
@@ -38,9 +38,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 17:03
+En jornada desde 19:20
 GPS activo
-21 min
+19 min
 hoy
 Comida
 Comida

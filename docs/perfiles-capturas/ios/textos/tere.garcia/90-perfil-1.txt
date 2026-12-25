@@ -1,0 +1,86 @@
+Cerrar
+Mi perfil
+Mi perfil
+Rosa Méndez, Administrativo, Operaciones
+Rosa Méndez
+Administrativo
+Operaciones
+Perfil completo al 0 %
+Cambiar foto
+Lo mío
+Mis recibos de nómina. Estás al corriente
+Mis recibos de nómina
+Estás al corriente
+Vacaciones y permisos. Pide días o salir antes
+Vacaciones y permisos
+Pide días o salir antes
+Mis incidencias. Lo registrado a tu nombre y tu versión
+Mis incidencias
+Lo registrado a tu nombre y tu versión
+Perfil completo
+0 %
+Falta: teléfono, fecha de nacimiento, CURP, RFC, número de seguro social, ciudad y estado.
+Completar perfil
+Completar perfil
+Mis datos, Te faltan 7 datos
+Mis datos
+Te faltan 7 datos
+Tu semana
+Cuando no esté
+No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
+Delegar mis aprobaciones
+Delegar mis aprobaciones
+Lo que puedes hacer
+Según tu puesto en la empresa.
+Actividades, Ver
+Actividades
+Ver
+Asistencia, Ver
+Asistencia
+Ver
+Búsqueda, Ver
+Búsqueda
+Ver
+Consola de administración, Entrar
+Consola de administración
+Entrar
+Documentos, Ver
+Documentos
+Ver
+Evidencias, Ver y crear
+Evidencias
+Ver y crear
+Hora de comida, Ver
+Hora de comida
+Ver
+Personal, Ver
+Personal
+Ver
+Recursos humanos, Ver y administrar
+Recursos humanos
+Ver y administrar
+Ubicación del equipo, Ver
+Ubicación del equipo
+Ver
+Ver 8 módulos que solo están en la web
+Preferencias
+Avisos, Todos encendidos
+Avisos
+Todos encendidos
+Seguridad, Face ID activado · pide a los 5 min
+Seguridad
+Face ID activado · pide a los 5 min
+Apariencia, Tema y tamaño de letra
+Apariencia
+Tema y tamaño de letra
+Ayuda y soporte, Contactar a soporte y reportar un problema
+Ayuda y soporte
+Contactar a soporte y reportar un problema
+Privacidad y datos, Cambios por enviar y lectura de fotos con IA
+Privacidad y datos
+Cambios por enviar y lectura de fotos con IA
+Cerrar sesión
+Cerrar sesión
+Eliminar mi cuenta
+NEXARA · v1.0.0
+Política de privacidad

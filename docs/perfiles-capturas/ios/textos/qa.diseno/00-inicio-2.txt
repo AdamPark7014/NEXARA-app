@@ -1,7 +1,7 @@
 Jueves 24 de diciembre
 Hola, Sofía
-Notificaciones, 2 sin leer
-2
+Notificaciones, 1 sin leer
+1
 Tu perfil
 SV
 Ahora · Por iniciar, Lámina de accesos para el cliente, Evidencia 0 de 4, En tiempo
@@ -11,7 +11,7 @@ Lámina de accesos para el cliente
 AN-0007
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Foto de entrada
+Sigue: Empezar
 Iniciar
 Iniciar
 Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
@@ -25,9 +25,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 17:04
+En jornada desde 19:23
 GPS activo
-46 min
+42 min
 hoy
 Comida
 Comida

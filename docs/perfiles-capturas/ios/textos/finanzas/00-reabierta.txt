@@ -11,7 +11,7 @@ Conciliar gastos de la semana
 AN-0009
 Más acciones de la actividad
 Evidencia: 0 de 4 pasos
-Sigue: Foto de entrada
+Sigue: Empezar
 Iniciar
 Iniciar
 Tu lugar, Administración y mandos, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
@@ -25,9 +25,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 17:04
+En jornada desde 19:23
 GPS activo
-17 min
+15 min
 hoy
 Comida
 Comida

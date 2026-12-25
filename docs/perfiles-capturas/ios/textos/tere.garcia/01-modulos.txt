@@ -1,7 +1,7 @@
 Módulos
 Módulos
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Tu perfil
 RM
 Todos
@@ -21,20 +21,10 @@ Usuarios
 Usuarios
 Favoritos
 Editar
-Aprobaciones, 2 por aprobar, favorito
+Aprobaciones, 9 por aprobar, favorito
 Aprobaciones
-2
+9
 por aprobar
-Cuenta
-Rosa Méndez, Administrativo
-RM
-Rosa Méndez
-Administrativo
-Ayuda, Contacto y soporte
-Ayuda
-Contacto y soporte
-Cerrar sesión
-Cerrar sesión
 NEXARA · v1.0.0
 Inicio
 Inicio
