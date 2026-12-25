@@ -1,8 +1,9 @@
-• El mapa del equipo, dentro de la app y desde el Inicio.
+• Las pantallas de cada puesto, más claras y rápidas de usar.
+• Asigna vehículo, viático, herramienta o material sin esperar una solicitud.
+• Pide material de almacén y comprueba su uso con fotos.
+• El mapa del equipo, desde el Inicio.
 • Asignar con IA pregunta lo que falta antes de asignar.
-• Nómina, vacaciones y permisos en el teléfono.
-• Cotizaciones: créalas, edítalas y envíalas por correo.
-• Servicios, Supervisión, Reuniones y Personal, completos.
 • Botón «Corregir» para arreglar un error.
-• Almacén, vehículos y herramientas más completos.
-• Diseño más limpio y el mismo en todos tus dispositivos.
+• Nómina, vacaciones y permisos en el teléfono.
+• Diseño a la medida de las tabletas.
+• Ícono nuevo.
