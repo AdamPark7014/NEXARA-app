@@ -15,6 +15,7 @@ const ITEMS = [
     emisorName: 'Proveedor Demo de Cámaras, S.A. de C.V.',
     emisorRfc: 'PDC010101AAA',
     receptorName: 'Empresa Demo, S.A. de C.V.',
+    currency: 'MXN',
     totalAmount: 58000,
     taxAmount: 8000,
     satEstatus: 'vigente',
@@ -26,6 +27,7 @@ const ITEMS = [
     emisorName: 'Servicios Demo del Centro',
     emisorRfc: 'SDC030303CCC',
     receptorName: 'Empresa Demo, S.A. de C.V.',
+    currency: 'USD',
     totalAmount: 23200,
     taxAmount: 3200,
     satEstatus: 'cancelado',
@@ -61,8 +63,8 @@ describe('Excel del buzón SAT', () => {
   });
 
   it('columnas en español, con los importes al final', () => {
-    const titulos = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => ws.getCell(ENCABEZADO, c).value);
-    expect(titulos).toEqual(['Fecha', 'Emisor', 'RFC emisor', 'Receptor', 'UUID', 'Estatus SAT', 'Lista 69-B', 'Total', 'IVA']);
+    const titulos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((c) => ws.getCell(ENCABEZADO, c).value);
+    expect(titulos).toEqual(['Fecha', 'Emisor', 'RFC emisor', 'Receptor', 'UUID', 'Estatus SAT', 'Lista 69-B', 'Moneda', 'Total', 'IVA']);
   });
 
   it('la fecha es una fecha de Excel del día correcto, no un texto ni «###»', () => {
@@ -77,8 +79,9 @@ describe('Excel del buzón SAT', () => {
     expect(ws.getCell(ENCABEZADO + 2, 6).value).toBe('Cancelado');
     expect(ws.getCell(ENCABEZADO + 1, 7).value).toBeNull();
     expect(ws.getCell(ENCABEZADO + 2, 7).value).toBe('Presunto');
-    expect(ws.getCell(ENCABEZADO + 1, 8).value).toBe(58000);
-    expect(ws.getCell(ENCABEZADO + 1, 8).numFmt).toBe('"$" #,##0.00');
+    expect(ws.getCell(ENCABEZADO + 2, 8).value).toBe('USD');
+    expect(ws.getCell(ENCABEZADO + 1, 9).value).toBe(58000);
+    expect(ws.getCell(ENCABEZADO + 1, 9).numFmt).toBe('"$" #,##0.00');
     // El UUID completo cabe en su columna.
     expect(ws.getColumn(5).width).toBeGreaterThanOrEqual(38);
   });
@@ -86,8 +89,8 @@ describe('Excel del buzón SAT', () => {
   it('total e IVA se suman con fórmulas', () => {
     const total = ENCABEZADO + ITEMS.length + 1;
     expect(ws.getCell(total, 1).value).toBe('Total');
-    expect((ws.getCell(total, 8).value as ExcelJS.CellFormulaValue).formula).toBe(`SUM(H${ENCABEZADO + 1}:H${total - 1})`);
     expect((ws.getCell(total, 9).value as ExcelJS.CellFormulaValue).formula).toBe(`SUM(I${ENCABEZADO + 1}:I${total - 1})`);
+    expect((ws.getCell(total, 10).value as ExcelJS.CellFormulaValue).formula).toBe(`SUM(J${ENCABEZADO + 1}:J${total - 1})`);
   });
 
   it('sin rango dice «Todas las fechas» y sin CFDI lo avisa en la hoja', async () => {
