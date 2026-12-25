@@ -47,9 +47,9 @@ Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
 Tipo, Preventivo
 Tipo
 Preventivo
-Asignación, 25 dic, 04:18
+Asignación, 25 dic, 07:52
 Asignación
-25 dic, 04:18
+25 dic, 07:52
 Entrega esperada, 25 dic
 Entrega esperada
 25 dic
