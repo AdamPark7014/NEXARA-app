@@ -36,7 +36,7 @@ describe('rechazar una orden de compra desde «Te toca decidir»', () => {
   it('una cancelada no se puede aprobar', async () => {
     const { s, prisma } = armar({ status: 'CANCELLED' });
     await expect(s.approvePurchaseOrder(5, 1, 2)).rejects.toThrow(/cancelada/);
-    expect(prisma.purchaseOrder.update).not.toHaveBeenCalled();
+    expect(prisma.purchaseOrder.updateMany).not.toHaveBeenCalled();
   });
 
   it('en el Inicio dice proveedor, artículos, importe y quién la hizo', () => {

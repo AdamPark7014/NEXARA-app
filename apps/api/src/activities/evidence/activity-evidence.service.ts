@@ -154,6 +154,8 @@ function sanitizePhotoGeo(raw: unknown, count: number): Array<PhotoGeo | null> |
   return out.some(Boolean) ? out : undefined;
 }
 
+const REVISADA_POR_OTRA_PERSONA = 'Alguien más la acaba de revisar: actualiza la pantalla para ver su decisión.';
+
 @Injectable()
 export class ActivityEvidenceService {
   private readonly logger = new Logger(ActivityEvidenceService.name);
@@ -1860,9 +1862,9 @@ export class ActivityEvidenceService {
       throw new BadRequestException('Esta evidencia ya fue aprobada');
     }
 
-    await this.recordReview(evidence, reviewerId, 'APROBADA', null, notes, score);
-    const updated = await this.prisma.activityEvidence.update({
-      where: { id: evidence.id },
+    // Primero se aparta: si otra persona la revisó en este instante, su decisión se queda.
+    const { count } = await this.prisma.activityEvidence.updateMany({
+      where: { id: evidence.id, status: 'COMPLETED', reviewStatus: evidence.reviewStatus },
       data: {
         reviewStatus: 'APPROVED',
         reviewNotes: notes || null,
@@ -1873,6 +1875,9 @@ export class ActivityEvidenceService {
         ...(score != null ? { eficienciaScore: score } : {}),
       },
     });
+    if (!count) throw new BadRequestException(REVISADA_POR_OTRA_PERSONA);
+    await this.recordReview(evidence, reviewerId, 'APROBADA', null, notes, score);
+    const updated = await this.prisma.activityEvidence.findUniqueOrThrow({ where: { id: evidence.id } });
 
     // 100 % finalizada solo cuando la evidencia de todo el equipo está aprobada.
     const finalizada = await this.finalizeIfAllApproved(activityId);
@@ -1943,9 +1948,8 @@ export class ActivityEvidenceService {
     if (options.resetFullFlow) {
       // Rehacer desde cero: se vacía su evidencia (la copia queda en el registro de revisiones).
       const allSteps = [...validSteps];
-      await this.recordReview(evidence, reviewerId, 'DEVUELTA_TODO', allSteps, notes, score);
-      const updated = await this.prisma.activityEvidence.update({
-        where: { id: evidence.id },
+      const { count } = await this.prisma.activityEvidence.updateMany({
+        where: { id: evidence.id, status: 'COMPLETED', reviewStatus: evidence.reviewStatus },
         data: {
           ...this.clearEvidenceData(),
           evidencePhotosGeo: Prisma.DbNull,
@@ -1959,6 +1963,9 @@ export class ActivityEvidenceService {
           ...(score != null ? { eficienciaScore: score } : {}),
         },
       });
+      if (!count) throw new BadRequestException(REVISADA_POR_OTRA_PERSONA);
+      await this.recordReview(evidence, reviewerId, 'DEVUELTA_TODO', allSteps, notes, score);
+      const updated = await this.prisma.activityEvidence.findUniqueOrThrow({ where: { id: evidence.id } });
 
       await this.prisma.activity.update({
         where: { id: activityId },
@@ -1987,9 +1994,8 @@ export class ActivityEvidenceService {
 
     const firstStep = this.firstRejectedStep(steps);
 
-    await this.recordReview(evidence, reviewerId, 'DEVUELTA_PASOS', steps, notes, score);
-    const updated = await this.prisma.activityEvidence.update({
-      where: { id: evidence.id },
+    const { count } = await this.prisma.activityEvidence.updateMany({
+      where: { id: evidence.id, status: 'COMPLETED', reviewStatus: evidence.reviewStatus },
       data: {
         reviewStatus: 'REJECTED',
         rejectedStep: firstStep,
@@ -2001,6 +2007,9 @@ export class ActivityEvidenceService {
         ...(score != null ? { eficienciaScore: score } : {}),
       },
     });
+    if (!count) throw new BadRequestException(REVISADA_POR_OTRA_PERSONA);
+    await this.recordReview(evidence, reviewerId, 'DEVUELTA_PASOS', steps, notes, score);
+    const updated = await this.prisma.activityEvidence.findUniqueOrThrow({ where: { id: evidence.id } });
 
     // Vuelve a En Proceso (no «Rechazada», que cuenta como cerrada): corrige solo esos pasos.
     await this.prisma.activity.update({

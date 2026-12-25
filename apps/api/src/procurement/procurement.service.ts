@@ -217,7 +217,7 @@ export class ProcurementService {
     return u?.roleKey === 'ceo' || u?.roleKey === 'super_admin' || isCeoEquivalentEmail(u?.email);
   }
 
-  async approveRequisition(id: number, userId: number, companyId?: number | null) {
+  async approveRequisition(id: number, userId: number, companyId?: number | null): Promise<any> {
     const before = await this.getRequisition(id, companyId);
     // Quien pide la requisición no la aprueba (auditoría 19-12).
     if (Number(before.requestedById) === Number(userId) && !(await this.esDireccionCompras(userId))) {
@@ -225,10 +225,13 @@ export class ProcurementService {
     }
     const avisoDecision = await this.requisicionYaDecidida('approve', before, userId);
     if (avisoDecision) return { ...before, avisoDecision };
-    const updated = await this.prisma.purchaseRequisition.update({
-      where: { id },
+    // Solo si sigue como se leyó: si otra persona decidió en este instante, se contesta lo que ella dejó.
+    const { count } = await this.prisma.purchaseRequisition.updateMany({
+      where: { id, status: before.status },
       data: { status: 'APPROVED', approvedById: userId, approvedAt: new Date() },
     });
+    if (!count) return this.approveRequisition(id, userId, companyId);
+    const updated = await this.prisma.purchaseRequisition.findUniqueOrThrow({ where: { id } });
     void this.notificationHierarchy
       .notifyPurchaseRequisitionApproved(userId, before.requestedById, id, before.reqNumber, before.title)
       .catch(() => undefined);
@@ -246,12 +249,12 @@ export class ProcurementService {
     return id ? this.prisma.user.findUnique({ where: { id }, select: { id: true, nombre: true } }) : null;
   }
 
-  async rejectRequisition(id: number, userId: number, reason: string, companyId?: number | null) {
+  async rejectRequisition(id: number, userId: number, reason: string, companyId?: number | null): Promise<any> {
     const before = await this.getRequisition(id, companyId);
     const avisoDecision = await this.requisicionYaDecidida('reject', before, userId);
     if (avisoDecision) return { ...before, avisoDecision };
-    const updated = await this.prisma.purchaseRequisition.update({
-      where: { id },
+    const { count } = await this.prisma.purchaseRequisition.updateMany({
+      where: { id, status: before.status },
       data: {
         status: 'REJECTED',
         approvedById: userId,
@@ -259,6 +262,8 @@ export class ProcurementService {
         rejectionReason: reason.trim(),
       },
     });
+    if (!count) return this.rejectRequisition(id, userId, reason, companyId);
+    const updated = await this.prisma.purchaseRequisition.findUniqueOrThrow({ where: { id } });
     void this.notificationHierarchy
       .notifyPurchaseRequisitionRejected(
         userId,
@@ -558,7 +563,7 @@ export class ProcurementService {
     return { pdf: await generatePurchaseOrderPdf(payload), poNumber: po.poNumber };
   }
 
-  async approvePurchaseOrder(id: number, userId: number, companyId?: number | null) {
+  async approvePurchaseOrder(id: number, userId: number, companyId?: number | null): Promise<any> {
     const po = await this.getPurchaseOrder(id, companyId);
     if (po.status === 'CANCELLED') throw new BadRequestException('Esta orden ya fue cancelada: no se puede aprobar.');
     // Quien arma la orden de compra no la confirma (auditoría 19-12).
@@ -577,10 +582,12 @@ export class ProcurementService {
       actorId: userId,
       companyId: po.companyId,
     });
-    const updated = await this.prisma.purchaseOrder.update({
-      where: { id },
+    const { count } = await this.prisma.purchaseOrder.updateMany({
+      where: { id, status: po.status },
       data: { status: 'CONFIRMED', approvedById: userId, approvedAt: new Date() },
     });
+    if (!count) return this.approvePurchaseOrder(id, userId, companyId);
+    const updated = await this.prisma.purchaseOrder.findUniqueOrThrow({ where: { id } });
     void this.notificationHierarchy
       .notifyPurchaseOrderApproved(userId, po.createdById ?? null, id, po.poNumber)
       .catch(() => undefined);

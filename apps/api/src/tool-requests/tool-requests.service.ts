@@ -699,7 +699,7 @@ export class ToolRequestsService {
     approvedBy: number,
     companyId?: number | null,
     managerEmail?: string | null,
-  ) {
+  ): Promise<any> {
     // Defensa en profundidad: RbacGuard puede dejar pasar isSuperAdmin (developer@).
     assertCanManageTools(managerEmail);
     const toolRequest = await this.findById(id, companyId);
@@ -723,8 +723,9 @@ export class ToolRequestsService {
     const horasDeVigencia = await this.parametros?.numero('herramientas.codigo_vigencia_h', companyId ?? null).catch(() => undefined);
     const pickupExpiresAt = vencimientoPickup(ahora, horasDeVigencia && horasDeVigencia > 0 ? horasDeVigencia : undefined);
 
-    const approved = await this.prisma.toolRequest.update({
-      where: { id },
+    // Solo si sigue como se leyó: si otra persona decidió en este instante, se contesta lo que ella dejó.
+    const { count } = await this.prisma.toolRequest.updateMany({
+      where: { id, status: estado as any, pickupCode: (toolRequest as any).pickupCode ?? null },
       data: {
         status: 'APPROVED',
         approvalDate: ahora,
@@ -735,6 +736,10 @@ export class ToolRequestsService {
         pickedUpAt: null,
         pickedUpById: null,
       },
+    });
+    if (!count) return this.approve(id, approvedBy, companyId, managerEmail);
+    const approved = await this.prisma.toolRequest.findUniqueOrThrow({
+      where: { id },
       include: {
         usuario: {
           select: {
@@ -1004,7 +1009,7 @@ export class ToolRequestsService {
     adminNotes: string,
     companyId?: number | null,
     managerEmail?: string | null,
-  ) {
+  ): Promise<any> {
     assertCanManageTools(managerEmail);
     const antes = (await this.findById(id, companyId)) as any;
     const estado = String(antes?.status ?? 'PENDING');
@@ -1012,13 +1017,10 @@ export class ToolRequestsService {
       const avisoDecision = await this.avisoSiYaSeDecidio('reject', estado !== 'REJECTED', antes.approvedBy, approvedBy);
       return { ...antes, avisoDecision };
     }
-    return this.prisma.toolRequest.update({
+    const { count } = await this.prisma.toolRequest.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REJECTED', approvedBy, adminNotes } });
+    if (!count) return this.reject(id, approvedBy, adminNotes, companyId, managerEmail);
+    return this.prisma.toolRequest.findUniqueOrThrow({
       where: { id },
-      data: {
-        status: 'REJECTED',
-        approvedBy,
-        adminNotes,
-      },
       include: {
         usuario: {
           select: {
@@ -2558,7 +2560,7 @@ export class ToolRequestsService {
       departmentId?: number;
     },
     companyId?: number | null,
-  ) {
+  ): Promise<any> {
     const tenantId = requireCompanyId(companyId);
     // Email allowlist — no CONSOLE_ADMIN ni isSuperAdmin bypass (developer@ no aprueba).
     assertCanManageTools(approver.email);
@@ -2588,6 +2590,13 @@ export class ToolRequestsService {
       return { ...renewal, avisoDecision };
     }
 
+    // Primero se aparta la decisión: con dos personas a la vez solo una mueve la fecha y cuenta la prórroga.
+    const { count } = await this.prisma.toolRenewal.updateMany({
+      where: { id: renewalId, status: 'PENDING' },
+      data: { status: 'APPROVED', approvalDate: new Date(), approvedBy: approver.id },
+    });
+    if (!count) return this.approveRenewal(renewalId, approver, companyId);
+
     // Actualizar la solicitud de herramienta con la nueva fecha de devolución
     await this.prisma.toolRequest.update({
       where: { id: renewal.toolRequestId },
@@ -2599,15 +2608,7 @@ export class ToolRequestsService {
       },
     });
 
-    // Actualizar la renovación
-    const updated = await this.prisma.toolRenewal.update({
-      where: { id: renewalId },
-      data: {
-        status: 'APPROVED',
-        approvalDate: new Date(),
-        approvedBy: approver.id,
-      },
-    });
+    const updated = await this.prisma.toolRenewal.findUniqueOrThrow({ where: { id: renewalId } });
 
     // Crear notificación
     const toolRequest = renewal.toolRequest;
@@ -2632,7 +2633,7 @@ export class ToolRequestsService {
     },
     reason: string,
     companyId?: number | null,
-  ) {
+  ): Promise<any> {
     const tenantId = requireCompanyId(companyId);
     assertCanManageTools(approver.email);
     const renewal = await this.prisma.toolRenewal.findFirst({
@@ -2658,13 +2659,9 @@ export class ToolRequestsService {
     }
 
     // Actualizar la renovación
-    const updated = await this.prisma.toolRenewal.update({
-      where: { id: renewalId },
-      data: {
-        status: 'REJECTED',
-        approvedBy: approver.id,
-      },
-    });
+    const { count } = await this.prisma.toolRenewal.updateMany({ where: { id: renewalId, status: 'PENDING' }, data: { status: 'REJECTED', approvedBy: approver.id } });
+    if (!count) return this.rejectRenewal(renewalId, approver, reason, companyId);
+    const updated = await this.prisma.toolRenewal.findUniqueOrThrow({ where: { id: renewalId } });
 
     // Crear notificación de rechazo
     const toolRequest = renewal.toolRequest;

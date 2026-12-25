@@ -6,13 +6,13 @@ describe('vigencia del código de recogida por empresa', () => {
   const IVAN = 'administracion.ventas@nexara.com.mx';
 
   function armar(parametros?: unknown) {
-    const prisma = { toolRequest: { update: jest.fn(async ({ data }: any) => ({ id: 1, status: 'APPROVED', ...data })) } };
+    const prisma = { toolRequest: { updateMany: jest.fn(async (_: any) => ({ count: 1 })), findUniqueOrThrow: jest.fn(async () => ({ id: 1, status: 'APPROVED' })) } };
     const jerarquia = { notifyToolReview: jest.fn(), notifyToolPickupReady: jest.fn() };
     const service = new ToolRequestsService(prisma as any, jerarquia as any, parametros as any);
     (service as any).findById = jest.fn().mockResolvedValue({ id: 1, usuarioId: 3, toolName: 'Taladro' });
     return { service, prisma };
   }
-  const venceEn = (prisma: any) => (prisma.toolRequest.update.mock.calls[0][0].data.pickupExpiresAt.getTime() - AHORA.getTime()) / 3600_000;
+  const venceEn = (prisma: any) => (prisma.toolRequest.updateMany.mock.calls[0][0].data.pickupExpiresAt.getTime() - AHORA.getTime()) / 3600_000;
 
   beforeEach(() => jest.useFakeTimers({ now: AHORA }));
   afterEach(() => jest.useRealTimers());

@@ -1184,12 +1184,19 @@ export class MyActivitiesService {
     const vista = await this.teamEvidence(viewer, companyId, activityId);
     const m = vista.members.find((x) => x.userId === evidenceUserId);
     if (!m) throw new NotFoundException('Esa persona no está en esta actividad');
+    const yaRevisada = m.evidence?.reviewedBy;
     if (!m.evidence || m.evidence.status !== 'COMPLETED') {
-      throw new BadRequestException('Solo se revisa la evidencia que ya se envió');
+      throw new BadRequestException(
+        m.evidence?.reviewStatus === 'REJECTED' && yaRevisada
+          ? `${yaRevisada} ya la devolvió: se revisa otra vez cuando mande la corrección.`
+          : 'Solo se revisa la evidencia que ya se envió',
+      );
     }
     if (!m.puedoRevisar) {
       throw new ForbiddenException('Solo sus superiores en esta actividad pueden revisar esta evidencia');
     }
+    // Ya aprobada (la respuesta se perdió o alguien se adelantó): no se registra otra vez; la vista dice quién la aprobó.
+    if (decision === 'aprobar' && m.evidence.reviewStatus === 'APPROVED' && !opciones.silencioso) return;
 
     await this.evidence.reviewEvidence({
       activityId,

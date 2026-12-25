@@ -338,6 +338,15 @@ describe('claves del primer envío (`envio-`, las apps desde el 25-12-2026)', ()
     body: undefined,
   });
 
+  it('un PDF que el manejador escribe él mismo se vuelve a generar: no se contesta en blanco', async () => {
+    const { interceptor, almacen } = armarInterceptor({ modo: 'observar' });
+    const corre = jest.fn(async () => undefined);
+    const conPdf = () => ({ ...respuesta(200), getHeader: () => 'application/pdf' });
+    for (let i = 0; i < 2; i++) await enviar(interceptor, peticion({}, { 'idempotency-key': `envio-${CLAVE}` }), corre, conPdf());
+    expect(corre).toHaveBeenCalledTimes(2);
+    expect(almacen.todas()).toHaveLength(0);
+  });
+
   it('un formulario con foto (viático, gasto, pago) tampoco se hace dos veces', async () => {
     const { interceptor } = armarInterceptor({ modo: null });
     await enviar(interceptor, peticion(conFoto()), contador({ id: 1 }));

@@ -389,6 +389,8 @@ export class MaintenanceContractsService {
     });
     if (!visit) throw new NotFoundException('Visita no encontrada');
     assertCompanyAccess(visit, companyId, 'Visita');
+    // Ya cerrada: otra vez programaría una segunda visita siguiente y movería la fecha en que se hizo.
+    if (visit.status === 'COMPLETED') return visit;
     if (!visit.activityId) {
       await this.materializeVisitAsActivity(visitId, undefined, companyId ?? visit.companyId);
     }

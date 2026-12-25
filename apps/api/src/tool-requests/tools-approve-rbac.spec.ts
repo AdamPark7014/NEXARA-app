@@ -11,6 +11,8 @@ describe('ToolRequestsService approve RBAC por email', () => {
     toolRequest: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(async () => ({ count: 1 })),
+      findUniqueOrThrow: jest.fn(async () => ({ id: 1, status: 'APPROVED' })),
     },
   };
   const notificationHierarchy = {
@@ -32,7 +34,7 @@ describe('ToolRequestsService approve RBAC por email', () => {
     await expect(
       service.approve(1, 99, 7, 'operaciones@nexara.com.mx'),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.toolRequest.update).not.toHaveBeenCalled();
+    expect(prisma.toolRequest.updateMany).not.toHaveBeenCalled();
   });
 
   it('developer@ (superadmin típico) tampoco aprueba por email', async () => {
@@ -42,9 +44,8 @@ describe('ToolRequestsService approve RBAC por email', () => {
   });
 
   it('Iván sí puede approve', async () => {
-    prisma.toolRequest.update.mockResolvedValue({ id: 1, status: 'APPROVED', pickupCode: 'ABCDEF' });
     await service.approve(1, 2, 7, 'administracion.ventas@nexara.com.mx');
-    expect(prisma.toolRequest.update).toHaveBeenCalled();
+    expect(prisma.toolRequest.updateMany).toHaveBeenCalled();
   });
 
   it('operaciones@ con CONSOLE_ADMIN no aprueba renovación', async () => {
@@ -73,7 +74,8 @@ describe('ToolRequestsService approve RBAC por email', () => {
         newReturnDate: new Date('2026-10-01'),
         toolRequest: { usuarioId: 3, toolName: 'Taladro', usuario: { department: { id: 1 } } },
       }),
-      update: jest.fn().mockResolvedValue({ id: 10, status: 'APPROVED' }),
+      updateMany: jest.fn(async () => ({ count: 1 })),
+      findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 10, status: 'APPROVED' }),
     };
     (service as any).createNotification = jest.fn().mockResolvedValue(undefined);
 
@@ -86,6 +88,6 @@ describe('ToolRequestsService approve RBAC por email', () => {
       },
       7,
     );
-    expect((prisma as any).toolRenewal.update).toHaveBeenCalled();
+    expect((prisma as any).toolRenewal.updateMany).toHaveBeenCalled();
   });
 });

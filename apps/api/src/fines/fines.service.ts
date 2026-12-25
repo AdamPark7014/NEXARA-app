@@ -1,3 +1,5 @@
+import type { Prisma } from '@prisma/client';
+import { avisoDeDecisionRepetida, quienDecidio } from '../common/decision-ya-tomada.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -254,7 +256,9 @@ export class FinesService {
   async approveOrReject(id: number, actor: any, action: 'approve' | 'reject', note?: string, companyId?: number | null) {
     const fine = await this.findScopedFine(id, companyId);
     if (['Rechazado', 'Aprobado'].includes(fine.estatusAprobacion)) {
-      throw new BadRequestException('Esta multa ya fue cerrada');
+      const autorizada = fine.estatusAprobacion === 'Aprobado';
+      const quien = quienDecidio(fine.approvalTrail, autorizada);
+      return { ...fine, avisoDecision: avisoDeDecisionRepetida(action, { autorizada, quien }, actor?.id, 'a') };
     }
 
     const amount = this.amountOf(fine);
@@ -285,21 +289,20 @@ export class FinesService {
     };
     const trail = appendTrail(fine.approvalTrail as TrailEntry[] | null, trailEntry);
 
+    // Solo si sigue en el paso que se leyó: con dos personas a la vez no se brinca una firma ni se pisa la otra decisión.
+    const decidir = async (data: Prisma.FineUpdateManyMutationInput) => {
+      const { count } = await this.prisma.fine.updateMany({ where: { id, estatusAprobacion: fine.estatusAprobacion, approvalStep: fine.approvalStep }, data });
+      if (!count) throw new BadRequestException('Alguien más la acaba de decidir: actualiza la pantalla.');
+      return this.prisma.fine.findUniqueOrThrow({ where: { id }, include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } } });
+    };
+
     if (action === 'reject') {
-      return this.prisma.fine.update({
-        where: { id },
-        data: { estatusAprobacion: 'Rechazado', approvalTrail: trail },
-        include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
-      });
+      return decidir({ estatusAprobacion: 'Rechazado', approvalTrail: trail });
     }
 
     const nextStep = step + 1;
     if (isTerminalApproved(nextStep, chain)) {
-      const updated = await this.prisma.fine.update({
-        where: { id },
-        data: { approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Aprobado' },
-        include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
-      });
+      const updated = await decidir({ approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Aprobado' });
       await this.notificationHierarchy.notifyFineCreated(
         fine.usuarioId,
         id,
@@ -310,11 +313,7 @@ export class FinesService {
       return updated;
     }
 
-    return this.prisma.fine.update({
-      where: { id },
-      data: { approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Pendiente' },
-      include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
-    });
+    return decidir({ approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Pendiente' });
   }
 
   async delete(id: number, companyId?: number | null) {

@@ -33,6 +33,8 @@ function build(opts: { asignado?: unknown } = {}) {
         usuario: { id: TECNICO, nombre: 'Técnico' },
       })),
       update: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 5, ...data })),
+      updateMany: jest.fn(async (_: any) => ({ count: 1 })),
+      findUniqueOrThrow: jest.fn(async () => ({ id: 5, status: 'APPROVED' })),
     },
     activityAssignee: {
       findFirst: jest.fn().mockResolvedValue(opts.asignado === undefined ? { id: 50 } : opts.asignado),
@@ -111,7 +113,7 @@ describe('aprobar genera la credencial de recolección', () => {
     const antes = Date.now();
     await service.approve(5, 9, EMPRESA, 'gerencia@nexara.com.mx');
 
-    const data = prisma.toolRequest.update.mock.calls[0][0].data;
+    const data = prisma.toolRequest.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('APPROVED');
     expect(data.pickupCode).toHaveLength(LARGO_PICKUP_CODE);
     expect(data.pickupExpiresAt.getTime()).toBeGreaterThan(antes);

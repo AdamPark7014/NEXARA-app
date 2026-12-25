@@ -5,6 +5,15 @@
 
 
 
+## 2026-12-25 14:15 (México) / 20:15 UTC · Igualar la app con la web: envíos dobles desde la web y dos personas a la vez
+
+- Web: cada cambio sale con su clave de envío desde el primer intento (`lib/claves-de-envio.ts`, gemelo de las apps). Doble clic o respuesta perdida ya no registra dos veces un gasto, un cobro o una cotización.
+- API, dos personas a la vez: herramienta, prórroga, requisición, orden de compra, multa y revisión de evidencia solo cuentan la primera decisión; la segunda persona ve quién fue o que actualice.
+- API, estados que retrocedían: visita de mantenimiento cerrada dos veces programaba otra visita; salir de un ticket cerrado lo regresaba a «Resuelto»; reenviar una evaluación borraba el acuse. Ya no.
+- API: un PDF que se vuelve a pedir con la misma clave se genera otra vez, no contesta en blanco.
+- Pruebas: API completa en verde (13,566); web, las de lo que cambió; tipos limpios. Sin migraciones.
+- Web: hecho. API: hecho. Android y iOS: no aplica, ya mandaban su clave y leen los mismos mensajes del servidor.
+
 ## 25-12-2026 13:22 México (19:22 UTC) · Camino a la 1.5.9: hojas y listas (hilo «Retomar donde quedó la otra sesión», claude-code)
 
 - Aprobaciones usa los renglones de «Te toca decidir» en las dos apps (`RenglonDeDecision`): se aprueba de un toque y el renglón se abre

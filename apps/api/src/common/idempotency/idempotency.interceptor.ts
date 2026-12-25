@@ -247,6 +247,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
       const status = Number(res?.statusCode) || 200;
       // Solo se repite un éxito: un error se reintenta de verdad.
       if (status < 200 || status >= 300) return void (await this.liberar(id, companyId));
+      // El manejador escribió él mismo la respuesta (un PDF, un stream): aquí no hay nada que repetir, y repetir «vacío» daría un archivo en blanco.
+      if (dato === undefined && (res?.headersSent || res?.getHeader?.('Content-Type'))) {
+        this.contadores.noGuardadas += 1;
+        return void (await this.liberar(id, companyId));
+      }
       const serializada = serializarRespuesta(dato);
       if (!serializada.ok) {
         this.contadores.noGuardadas += 1;

@@ -985,7 +985,9 @@ export class ServiciosService implements OnModuleInit {
     const { t } = await this.ticketVisible(user, empresa, id);
     const visita = await this.prisma.servicioVisita.findFirst({ where: { ticketId: id, usuarioId: user.id, salidaEn: null } });
     if (!visita) throw new BadRequestException('No tienes una entrada abierta en este ticket.');
-    const resolver = Boolean(body?.resuelto);
+    // Resuelto, cerrado o cancelado mientras seguía en sitio: su salida se registra, pero el ticket no retrocede.
+    const abierto = accionPermitida(t.estado as EstadoTicket, 'resolver');
+    const resolver = Boolean(body?.resuelto) && abierto;
     const nota = texto(body?.nota, 600);
     if (resolver) {
       const fotos = await this.contarFotos(id);

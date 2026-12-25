@@ -353,7 +353,9 @@ export class HrService {
   }
 
   async submitReview(id: number, companyId?: number | null) {
-    await this.getReview(id, companyId);
+    const review = await this.getReview(id, companyId);
+    // Ya enterada la persona, enviarla otra vez borraría su acuse.
+    if (review.status === 'ACKNOWLEDGED') return review;
     return this.prisma.performanceReview.update({
       where: { id },
       data: { status: 'SUBMITTED' },
