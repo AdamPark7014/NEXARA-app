@@ -1,4 +1,5 @@
 
+
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 

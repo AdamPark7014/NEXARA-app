@@ -1,0 +1,51 @@
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Con entrada, 9
+9
+con entrada
+Sin entrada, 0
+0
+sin entrada
+En comida, 0
+0
+en comida
+En jornada
+Ana Solís
+Entrada 01:32 · Operaciones
+44 min
+Diego Santillán
+Entrada 01:32 · Operaciones
+44 min
+Elena Castro
+Entrada 01:32 · Operaciones
+44 min
+Fernando Lara
+Entrada 01:32 · Operaciones
+44 min
+Hugo Paredes
+Entrada 01:32 · Operaciones
+44 min
+Jorge Luna
+Entrada 01:32 · Operaciones
+44 min
+Marco Ruiz
+Entrada 01:32 · Operaciones
+44 min
+Pablo Nieto
+Entrada 01:32 · Operaciones
+44 min
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 4 sin leer
+4
+Mi perfil
+Volver
+Asistencia

@@ -1,6 +1,6 @@
 Lo que sigue
 Chevrolet Tornado · TSK-77-20
-Hoy, de 01:11 a 06:05
+Hoy, de 01:43 a 06:37
 Espera a la gestora de vehículos
 Cancelar solicitud
 Cancelar
@@ -12,6 +12,7 @@ Solicitud pendiente
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 2 sin leer
 2
@@ -19,4 +20,3 @@ Mi perfil
 Volver
 Vehículos
 Pedir vehículo
-Abrir Nexi y tus chats

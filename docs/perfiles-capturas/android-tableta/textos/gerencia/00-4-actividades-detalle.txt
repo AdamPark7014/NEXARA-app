@@ -25,7 +25,7 @@ Qué actividades ver: Todas
 Necesitan algo
 Sin actividad
 Ana Solís
-Sin actividad hace 13 min
+Sin actividad hace 9 min
 Escribir a Ana Solís
 Trabajando
 Ver tiempos
@@ -59,15 +59,15 @@ real 0 min
 Productividad
 0 %
 0 min
-de 13 min
+de 9 min
 Cerradas
 0/0
 ninguna rechazada
 Entrada hoy
-01:01
+01:32
 Entrada registrada
 Tiempo en sitio
-13 min
+9 min
 Desde la entrada
 En actividad
 —
@@ -78,7 +78,7 @@ Historial de actividades
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
-Chat
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 6 sin leer
 6

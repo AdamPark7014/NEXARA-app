@@ -1,0 +1,18 @@
+Cerrar hoja
+Nueva factura
+Cancelar
+La emitimos
+Nos la dieron
+Elegir cliente
+Rellena los datos de su constancia
+Razón social del cliente
+RFC
+Código postal fiscal
+Conceptos
+Agregar concepto
+Emisión: 25 dic
+Vence: 24 ene 2027
+Total con IVA
+$0.00
+Elige el cliente o escribe su razón social
+Guardar borrador

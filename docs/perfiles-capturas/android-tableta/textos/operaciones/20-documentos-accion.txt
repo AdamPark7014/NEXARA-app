@@ -1,0 +1,22 @@
+Cerrar hoja
+Nuevo documento
+Cancelar
+Tipo
+Carta
+Oficio
+Informe técnico
+Constancia
+Contrato
+Otro
+Asunto
+Va ligado a
+Proyecto
+Servicio
+Cliente
+Interno
+No es de ningún cliente: queda como documento interno.
+Para (empresa o persona, opcional)
+Atención (opcional)
+Contenido
+Para guardar, escribe el asunto
+Guardar borrador

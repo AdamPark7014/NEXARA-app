@@ -1,3 +1,6 @@
+gerencia: no volví a encontrar «9 / 9 asistencia»
+gerencia: no volví a encontrar «1 evidencias por revisar»
+gerencia: no volví a encontrar «Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 9 tareas, 0 traslados, 0 van tarde»
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -69,3 +72,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
+      2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general

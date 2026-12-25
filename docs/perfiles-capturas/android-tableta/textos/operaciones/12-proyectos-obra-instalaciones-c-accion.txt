@@ -1,0 +1,13 @@
+Cerrar hoja
+Nuevo proyecto
+Cancelar
+Elige el cliente
+Del padrón de proyectos, o dalo de alta
+Tipo de proyecto: Elige el tipo
+Nombre del proyecto
+Empieza: sin fecha
+Termina: sin fecha
+Quién lo lleva: Diego Santillán
+Descripción (opcional)
+Elige el cliente.
+Crear proyecto

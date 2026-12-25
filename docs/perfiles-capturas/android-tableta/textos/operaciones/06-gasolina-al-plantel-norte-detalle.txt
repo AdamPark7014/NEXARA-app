@@ -28,9 +28,15 @@ en obra
 por cerrar
 0
 en riesgo
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
 Servicios
 Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
@@ -57,8 +63,8 @@ Desempeño
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 7 sin leer
 7
 Mi perfil
-Abrir Nexi y tus chats

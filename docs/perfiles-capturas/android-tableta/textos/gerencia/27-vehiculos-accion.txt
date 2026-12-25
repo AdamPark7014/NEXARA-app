@@ -1,0 +1,26 @@
+Cerrar hoja
+Asignar vehículo
+Cancelar
+A quién
+Elige a la persona
+Vehículo: Elige el vehículo
+Actividad (opcional)
+Primero elige a la persona
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto
+Elegir
+25 dic, 03:00
+Sale
+Limpiar
+Seleccionar fecha
+Sale: 25 dic, 03:00
+25 dic, 18:00
+Regresa
+Limpiar
+Seleccionar fecha
+Regresa: 25 dic, 18:00
+Elige a la persona.
+Asignar

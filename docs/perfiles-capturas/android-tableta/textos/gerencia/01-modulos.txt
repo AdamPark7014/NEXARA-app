@@ -5,6 +5,12 @@ Lo que te espera hoy
 6 te toca decidir
 6
 te toca decidir
+9 / 9 asistencia
+9 / 9
+asistencia
+1 evidencias por revisar
+1
+evidencias por revisar
 Te toca decidir
 Ver las 6
 Papelería
@@ -40,9 +46,15 @@ anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 9 tareas, 0 traslados, 0 van tarde
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
+9
+tareas
+0
+traslados
+0
+van tarde
 Módulos
 Resumen
 Resumen
@@ -63,8 +75,8 @@ Supervisión
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 6 sin leer
 6
 Mi perfil
-Abrir Nexi y tus chats

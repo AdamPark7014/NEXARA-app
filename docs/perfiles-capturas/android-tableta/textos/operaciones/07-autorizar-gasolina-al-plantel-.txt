@@ -5,12 +5,6 @@ Lo que te espera hoy
 4 te toca decidir
 4
 te toca decidir
-4 / 4 asistencia
-4 / 4
-asistencia
-1 evidencias por revisar
-1
-evidencias por revisar
 Te toca decidir
 Ver las 3
 Autorizaste «Gasolina al Plantel Norte».
@@ -45,15 +39,9 @@ anteriores
 Comercial, Clientes que solo piden suministro de equipo
 Comercial
 Clientes que solo piden suministro de equipo
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 4 tareas, 0 traslados, 0 van tarde
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
 Operativo
 Lo interno: tareas, traslados y lo administrativo, sin cliente
-4
-tareas
-0
-traslados
-0
-van tarde
 Módulos
 Resumen
 Actividades
@@ -66,8 +54,8 @@ Desempeño
 NEXARA, ir a Inicio
 NEXARA
 Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
 Cambiar a tema oscuro
 Notificaciones, 7 sin leer
 7
 Mi perfil
-Abrir Nexi y tus chats

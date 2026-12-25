@@ -1,0 +1,96 @@
+Proyectos, Obra, instalaciones, CCTV, planeación, cronología y cierre, 1 en obra, 0 por cerrar, 0 en riesgo
+Proyectos
+Obra, instalaciones, CCTV, planeación, cronología y cierre
+1
+en obra
+0
+por cerrar
+0
+en riesgo
+Servicios, Clientes de servicio y sus sucursales, 0 clientes, 0 tickets abiertos, 0 anteriores
+Servicios
+Clientes de servicio y sus sucursales
+0
+clientes
+0
+tickets abiertos
+0
+anteriores
+Comercial, Clientes que solo piden suministro de equipo
+Comercial
+Clientes que solo piden suministro de equipo
+Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente, 9 tareas, 0 traslados, 0 van tarde
+Operativo
+Lo interno: tareas, traslados y lo administrativo, sin cliente
+9
+tareas
+0
+traslados
+0
+van tarde
+Módulos
+Resumen
+Resumen
+Tu día y tu equipo
+Actividades
+Actividades
+Qué hace cada quien
+Asistencia
+Asistencia
+Entradas y salidas
+Cotizaciones
+Cotizaciones
+Borradores y envíos
+Ventas
+Ventas
+CRM de vendedores
+Documentos
+Documentos
+Con portada Nexara
+Aprobaciones
+Aprobaciones
+Lo que esperas decidir
+Supervisión
+Supervisión
+Plan y cierre del día
+Desempeño
+Desempeño
+Rendimiento por rango
+Almacén
+Almacén
+Inventario y salidas
+Herramientas
+Herramientas
+Lo que traes y lo que hay
+Vehículos
+Vehículos
+Estado y préstamos
+Reuniones
+Reuniones
+Internas y con clientes
+Gastos
+Gastos
+Gastos de campo
+Nómina
+Nómina
+Pagos al personal
+Viáticos
+Viáticos
+Dinero para salir
+Facturación
+Facturación
+Emitidas y por emitir
+Usuarios
+Usuarios
+Perfiles y permisos
+Centro de control
+Centro de control
+Parámetros
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 6 sin leer
+6
+Mi perfil
