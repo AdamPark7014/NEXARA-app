@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 25-12-2026 · 04:05 México (10:05 UTC) · claude-code (nube, hilo «Crear roles con IA por voz») · alta con IA probada en los dos teléfonos
+
+- Con el perfil de Recursos Humanos, tocando la app real: pedir «un arquitecto sin cámaras», formulario lleno y cuenta creada, en
+  Android y en iPhone (`docs/perfiles-capturas/*-tareas/tere.garcia-1.jpg`). CI de 0477d4a1 en verde completo.
+- iPhone: las hojas de Usuarios tenían el margen dos veces (`NxSheet` ya lo pone y el contenido lo repetía); quedan como en Android.
+  Hay otros archivos con `NxSheet` y `.padding(.horizontal, NxSpacing.screenH)`: revisar si repiten el margen.
+- Android, web y API → sin cambios. Sin desplegar ni publicar. La IA real y el dictado se prueban al desplegar.
+
 ## 2026-12-25 03:25 México (09:25 UTC) · Claude (nube, «Igualar la app con la web»): vuelta 2 de fallos en Android y 1 en iPhone
 
 - **Lo que no se pudo leer se vuelve a leer solo** al regresar la señal, y un «Reintentar» lee todo lo que falló en la pantalla: `NxReintento.kt/.swift`, ya dentro de `NxErrorBlock`, `NxErrorState` y `NxRefreshErrorBanner`. Para lo que cuesta o abre algo (minuta con IA, PDF): `solo = false`.

@@ -112,8 +112,6 @@ struct HojaPersona: View {
                     }
                 }
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 12)
         }
     }
 
@@ -173,8 +171,6 @@ struct HojaPersona: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 12)
         }
     }
 
@@ -224,7 +220,8 @@ private struct FotoDePersona: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            NxAvatar(nombre: nombre, url: url, size: 64, estilo: .persona, imagen: foto)
+            // Sin nombre todavía no es nadie: el verde suave de la marca, como en Android.
+            NxAvatar(nombre: nombre, url: url, size: 64, estilo: nombre.trimmingCharacters(in: .whitespaces).isEmpty ? .suave : .persona, imagen: foto)
             VStack(alignment: .leading, spacing: 0) {
                 NxTextButton("Tomar foto") { pedirCamara() }
                 PhotosPicker(selection: $elegido, matching: .images) {
@@ -311,8 +308,6 @@ struct HojaBaja: View {
                     CampoDelineado(etiqueta: "Quién la autorizó y cuándo", texto: $justificacion, multilinea: true, minLineas: 2)
                 }
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 12)
         }
     }
 
@@ -510,8 +505,6 @@ private struct HojaPasarCotizaciones: View {
                     ForEach(personas) { p in Button(p.nombre ?? "") { heredero = p.id } }
                 }
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 12)
         }
     }
 }
