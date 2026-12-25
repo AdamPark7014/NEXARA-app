@@ -1,0 +1,21 @@
+Asa de la hoja
+Agregar al plan
+Cancelar
+¿Quién lo hace?
+?
+¿Quién lo hace?
+Proyecto
+Servicio
+Interna
+Di de qué es: así las horas caen donde deben.
+Desde: sin hora
+ 
+Desde
+Hasta: sin hora
+ 
+Hasta
+Prioridad alta
+Prioridad media
+Prioridad baja
+Falta la persona, qué va a hacer y de qué es
+Agregar

@@ -1,0 +1,16 @@
+Asa de la hoja
+Gasto
+Cancelar
+Papelería
+$850.00
+Por aprobar
+Fecha del gasto
+25 dic
+Categoría
+Otro
+De quién
+Carmen Ibarra
+Comprobante
+Rechazar
+Eliminar gasto
+Aprobar

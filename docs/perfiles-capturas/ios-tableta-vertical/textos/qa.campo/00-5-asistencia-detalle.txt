@@ -1,0 +1,18 @@
+Asa de la hoja
+Tu salida
+Cancelar
+Buscando ubicación…
+Buscando ubicación…
+Entrada, 07:02
+Entrada
+07:02
+Salida, 07:11
+Salida
+07:11
+Trabajadas, 0:09 h
+Trabajadas
+0:09 h
+Es tu salida del día. Tu actividad sigue abierta.
+Si sigues: AN-0002 queda «No cumplida» porque vence hoy y no la has entregado.
+Mejor terminar la actividad
+Cerrar jornada

@@ -1,0 +1,42 @@
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona
+Buscar módulo, cliente, folio o persona…
+Nexi y tus chats
+Cambiar a tema oscuro
+Notificaciones, 6 sin leer
+6
+Mi perfil
+AV
+Módulos
+Facturación
+Facturación
+Nueva factura
+Todas, 0
+Todas
+0
+Por timbrar, 0
+Por timbrar
+0
+Por cobrar, 0
+Por cobrar
+0
+Vencidas, 0
+Vencidas
+0
+Pagadas, 0
+Pagadas
+0
+Notas de crédito, 0
+Notas de crédito
+0
+Egresos, 0
+Egresos
+0
+Canceladas, 0
+Canceladas
+0
+Timbrado de prueba: las facturas no son fiscales
+Sin facturas
+Crea la primera: queda en borrador hasta que la timbres.
+Nueva factura
