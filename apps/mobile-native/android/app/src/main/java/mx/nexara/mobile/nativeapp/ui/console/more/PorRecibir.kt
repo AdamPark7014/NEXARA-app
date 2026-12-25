@@ -281,6 +281,7 @@ private fun HojaRecibir(
                 if (captura != inicial || nota.isNotBlank()) preguntaSalir = true else onCerrar()
             }
         },
+        protegida = captura != inicial || nota.isNotBlank(),
         titulo = o.folio ?: "Recibir",
         subtitulo = o.proveedor,
         fraccionDeAlto = 0.88f,

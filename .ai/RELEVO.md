@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 00:43 México (06:43 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo»)
+
+- Android: la hoja para registrar lo que llegó (`PorRecibir.kt`) también lleva `protegida`: pregunta una sola vez y ya no queda invisible al tocar «Seguir». Falta compilar en GitHub. iOS ya estaba bien; web y API no aplica.
+
 ## 2026-12-25 00:41 México (06:41 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Lo escrito en una hoja ya no se pierde por jalarla o tocar afuera: `NxSheet` lo detecta sola en las dos apps y «Cancelar» pregunta «¿Salir sin guardar?». Vale para todas las hojas con botón de guardar; las que ya preguntaban siguen igual. En Android, los campos de `ui/console` importan `ui.enterprise.OutlinedTextField` (no el de Material): úsalo también en pantallas nuevas.
