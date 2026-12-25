@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 02:26 México (08:26 UTC) · Claude (nube, «Igualar la app con la web»): compilaciones y fallos
+
+- CI 51746207803 (0477d4a1) en verde completo: Android, iPhone (compilar y pruebas unitarias), web, API. Cubre las hojas que preguntan antes de cerrarse y la checada en cola.
+- Primera vuelta de fallos en Android terminada en los 11 perfiles; la captura confirma lo de «Deshacer»: la salida quedó registrada y la tarjeta seguía «En jornada». Corregido en b45eb4fa.
+- Con este registro se lanza la verificación completa de main, que incluye lo de iPad y lo de b45eb4fa.
+
 ## 2026-12-25 02:20 México (08:20 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
 
 - iPad: visto en capturas, el detalle de un módulo se abría encima de la lista y la lista perdía su barra (título, flecha y «+»). El panel derecho ahora lo pinta `CoreShellView` al lado de la pestaña, con su propia pila (`NxPanelDerecho` en `NxShellChrome`). Quien use `nxDetalle` no cambia nada.
