@@ -43,7 +43,11 @@ data class ReglaVigilanteDto(
     val hayMas: Boolean? = null,
     val abiertos: Int? = null,
     val desde: String? = null,
+    /** Hasta diez registros rotos, para abrirlos aquí mismo. */
+    val muestra: List<RegistroRotoDto>? = null,
 )
+
+data class RegistroRotoDto(val id: Long? = null, val ruta: String? = null)
 
 data class RevisionVigilanteDto(
     val modo: String? = null,
@@ -71,6 +75,8 @@ data class ResumenReglasDto(val todasApagadas: Boolean? = null, val reglas: List
 data class CosaAtoradaDto(
     val fuente: String? = null,
     val id: Long? = null,
+    val titulo: String? = null,
+    val ruta: String? = null,
     val horasHabiles: Double? = null,
     val alertas: List<String>? = null,
 )

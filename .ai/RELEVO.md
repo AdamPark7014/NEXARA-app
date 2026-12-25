@@ -5,6 +5,11 @@
 
 
 
+- **2026-12-25 17:40 México (23:40 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Centro de control embebido en las dos apps.** SIN DESPLEGAR. Sin migración.
+  - Cada fila se abre ahí mismo y enseña sus casos (`atoradas[].titulo/ruta` y `muestra`, que la API ya mandaba); el caso con pantalla en la app lleva a ella. Se quitó «Abrir en la web»: servidor y funciones automáticas se leen en la misma pantalla. Encender o apagar funciones sigue en la web a propósito.
+  - Ligas `/erp/finance/expenses` y `/erp/finance/employee-payments` abren Gastos y Nómina (antes caían en Actividades); `viatics?id=` abre ese viático.
+  - iPhone usa ya las mismas palabras que Android en este centro. Web, API: no aplica. Android: tipos revisados sin SDK; iOS: solo estructura; compila el CI.
+
 - **2026-12-25 17:10 México (23:10 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Que no sea botón en botones» (Adam, 22:15 UTC): web.** SIN DESPLEGAR. Sin migración.
   - Regla nueva: una opción elegible nunca va dentro de otra caja. `Segmented` son fichas sueltas; `FranjaVertiente` y `PestanasPersonas`, pestañas subrayadas (comparten hoja). El área ya no se repite sobre el título cuando hay pestañas.
   - `ModulePage`: vacía, su acción sale una sola vez (en el centro). En teléfono las acciones de la cabecera van en un renglón que se desliza, la principal primero.

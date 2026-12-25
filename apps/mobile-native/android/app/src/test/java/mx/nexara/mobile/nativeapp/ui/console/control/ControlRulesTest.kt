@@ -25,7 +25,7 @@ class ControlRulesTest {
       "generadoAt": "2026-11-30T15:00:00Z",
       "hallazgos": {"ok": true, "datos": {"modo": "activo", "revisadoAt": "2026-11-30T13:40:00Z", "sinDato": 1, "reglas": [
         {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "pasa": "3 jornadas no coinciden con sus checadas", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00Z"},
-        {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null},
+        {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null, "muestra": [{"id": 41, "ruta": "/erp/finance/expenses?highlight=41"}, {"id": 7, "ruta": "/erp/hr/7"}, {"id": 5, "ruta": null}]},
         {"id": "R3", "area": "ventas", "debe": "Toda cotización tiene cliente", "importante": true, "estado": "ok", "rotos": 0}
       ]}},
       "reglas": {"ok": true, "datos": {"todasApagadas": false, "reglas": [
@@ -36,9 +36,9 @@ class ControlRulesTest {
       "escalacion": {"ok": true, "datos": {"modo": "observar", "config": {"horasAviso": 8, "horasSuperior": 24},
         "fuentes": [{"fuente": "evidencia", "avisa": true}, {"fuente": "pago", "avisa": false}],
         "atoradas": [
-          {"fuente": "evidencia", "id": 1, "horasHabiles": 30.04, "alertas": ["sin_aprobador"]},
+          {"fuente": "evidencia", "id": 1, "titulo": "Evidencia de la actividad #812", "ruta": "/erp/pizarra?vista=revision", "horasHabiles": 30.04, "alertas": ["sin_aprobador"]},
           {"fuente": "evidencia", "id": 2, "horasHabiles": 3},
-          {"fuente": "pago", "id": 9, "horasHabiles": 12}
+          {"fuente": "pago", "id": 9, "titulo": "Pago #9", "ruta": "/erp/finance/employee-payments", "horasHabiles": 12}
         ]}},
       "salud": {"ok": true, "datos": {"ia": {"estado": "rojo", "detalle": "la llave da 401"}, "disco": {"estado": "ok", "detalle": "81 % usado"}, "nuevo": {"estado": "aviso"}}},
       "funciones": {"ok": true, "datos": {"botonRojo": false, "funciones": [{"clave": "piloto.reglas_conteos", "titulo": "Contar reglas", "posicion": "activo"}]}},
@@ -110,6 +110,26 @@ class ControlRulesTest {
         assertEquals("12 h 28 min", ControlRules.horasTexto(12.46))
         assertEquals("27 h 54 min", ControlRules.horasTexto(27.9))
         assertEquals("8 h", ControlRules.horasTexto(8.0))
+    }
+
+    @Test
+    fun cadaFilaEnsenaSusCasosYSoloAbreLoQueLaAppTiene() {
+        val a = ControlRules.atoradas((ControlRules.bloque(r.escalacion) as ControlRules.Bloque.Listo).datos)
+        // La evidencia 2 no trae título (API anterior): no se inventa.
+        assertEquals(listOf("Evidencia de la actividad #812"), a.grupos[0].casos.map { it.titulo })
+        assertEquals("Lleva más de 1 día", a.grupos[0].casos[0].detalle)
+        assertEquals("/erp/actividades/812/evidencias", a.grupos[0].casos[0].ruta)
+        assertEquals("/erp/finance/employee-payments", a.grupos[1].casos[0].ruta)
+        val h = ControlRules.hallazgos((ControlRules.bloque(r.hallazgos) as ControlRules.Bloque.Listo).datos, ahora, zona)
+        assertEquals(listOf("Gasto #41", "Persona #7", "Registro #5"), h.filas[0].casos.map { it.titulo })
+        assertEquals(listOf("/erp/finance/expenses?highlight=41", null, null), h.filas[0].casos.map { it.ruta })
+        assertTrue(h.filas[1].casos.isEmpty())
+        val salud = ControlRules.salud((ControlRules.bloque(r.salud) as ControlRules.Bloque.Listo).datos)
+        assertEquals("1 con falla" to true, ControlRules.resumenSalud(salud))
+        val auto = ControlRules.automaticas(r, ahora, zona)
+        assertEquals("Contar reglas", auto[0].titulo)
+        assertEquals("Activo", auto[0].detalle)
+        assertEquals("En prueba · 1 de 14 días · todavía no hay nada contado", auto[1].detalle)
     }
 
     @Test

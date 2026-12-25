@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.control
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,12 +9,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +25,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
+import mx.nexara.mobile.nativeapp.access.DeepLinkParser
+import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.data.api.ResumenControlDto
-import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -63,9 +71,8 @@ private const val NARANJA = 0xFF9A5B06L
  * Centro de control en el teléfono, para dirección: lo que Nexara encontró, hizo sola y espera tu decisión.
  *
  * Solo LECTURA, a propósito (ver `ControlRepository`): mover una función, activar una regla o soltar el
- * botón rojo se hace en la web, y el botón del pie la abre. La app enseña únicamente lo que una persona de
- * dirección puede decidir o corregir; el detalle de ingeniería (salud del servidor, reglas en prueba,
- * funciones automáticas y los pendientes técnicos) se queda en la web.
+ * botón rojo se hace en la web. Todo lo demás se ve aquí: cada fila se abre y enseña sus casos, el servidor
+ * y las funciones automáticas (Adam, 25-12-2026: nada que solo sirva para mandar a otro lado).
  *
  * API (`GET /api/control/resumen`): el bloque `pendientes` mezcla pendientes de ingeniería con decisiones de
  * dirección y no trae un campo para distinguirlos; mientras no exista `audiencia` ('direccion' | 'ingenieria')
@@ -75,8 +82,6 @@ private const val NARANJA = 0xFF9A5B06L
 fun ControlScreen(vm: ControlViewModel = viewModel()) {
     val st by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.arrancar() }
-    val uri = LocalUriHandler.current
-    val abrirWeb = { runCatching { uri.openUri(CoreMenu.CORE_WEB_BASE + "/erp/control") } }
 
     NxScreenScaffold(isRefreshing = st.refrescando, onRefresh = { vm.refrescar() }) {
         val r = st.resumen
@@ -92,17 +97,20 @@ fun ControlScreen(vm: ControlViewModel = viewModel()) {
             r == null -> Column(Modifier.padding(NxMedidas.MargenLateral)) {
                 NxErrorBlock(st.error ?: "No pudimos leer el estado de Nexara.", onRetry = { vm.refrescar() })
             }
-            else -> Contenido(r, st.avisoRefresco, onDescartarAviso = vm::descartarAviso, onAbrirWeb = { abrirWeb() })
+            else -> Contenido(r, st.avisoRefresco, onDescartarAviso = vm::descartarAviso)
         }
     }
 }
 
 @Composable
-private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: () -> Unit, onAbrirWeb: () -> Unit) {
+private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: () -> Unit) {
     val generado = ControlRules.instante(r.generadoAt)
     val ahora = generado ?: NxReloj.ahora()
     val tres = ControlRules.tres(r, ahora)
     val rojo = ControlRules.botonRojo(r)
+    // Una fila abierta a la vez: enseña sus casos debajo, sin salir de aquí.
+    var abierta by rememberSaveable { mutableStateOf<String?>(null) }
+    val alternar = { clave: String -> abierta = if (abierta == clave) null else clave }
     LazyColumn(
         contentPadding = PaddingValues(
             start = NxMedidas.MargenLateral,
@@ -156,7 +164,9 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                                     },
                                     detalle = if (g.soloSeCuenta) "${g.nota} · de pagos y nómina no se avisa a nadie" else g.nota,
                                     separador = i > 0,
-                                    onClick = onAbrirWeb,
+                                    casos = g.casos,
+                                    abierta = abierta == "espera-${g.fuente}",
+                                    onAlternar = { alternar("espera-${g.fuente}") },
                                 )
                             }
                         }
@@ -187,7 +197,9 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                                     tinta = if (f.importante) NxColors.WarningText else NxColors.Muted,
                                     detalle = listOf(f.area, cuanto, f.hace).filter { it.isNotBlank() }.joinToString(" · "),
                                     separador = i > 0,
-                                    onClick = onAbrirWeb,
+                                    casos = f.casos,
+                                    abierta = abierta == "dato-${f.id}",
+                                    onAlternar = { alternar("dato-${f.id}") },
                                 )
                             }
                         }
@@ -197,28 +209,66 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
         }
 
         item {
-            NxGrupo(
-                pie = "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
-                    "Borrar datos y publicar las apps siempre pide tu aprobación.",
-                vidrio = true,
-            ) {
-                NxFilaMaqueta(
-                    titulo = "Abrir en la web",
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onAbrirWeb),
-                    subtitulo = "Servidor y funciones automáticas",
-                    derecha = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(18.dp)) },
-                )
+            NxSeccionMaqueta("Cómo está Nexara") {
+                NxGrupo(
+                    pie = "Las funciones se encienden y apagan en la computadora. Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. " +
+                        "Borrar datos y publicar las apps siempre pide tu aprobación.",
+                    vidrio = true,
+                ) {
+                    val salud = (ControlRules.bloque(r.salud) as? ControlRules.Bloque.Listo)?.let { ControlRules.salud(it.datos) }.orEmpty()
+                    val (comoEsta, ver) = ControlRules.resumenSalud(salud)
+                    FilaDeControl(
+                        titulo = "Servidor y servicios",
+                        estado = comoEsta,
+                        tinta = if (ver) NxColors.WarningText else NxColors.Muted,
+                        detalle = "",
+                        separador = false,
+                        casos = salud.map { ControlRules.Caso(it.id, it.titulo, listOf(it.palabra, it.detalle).filter(String::isNotBlank).joinToString(" · "), null) },
+                        abierta = abierta == "salud",
+                        onAlternar = { alternar("salud") },
+                    )
+                    val automaticas = ControlRules.automaticas(r, ahora)
+                    FilaDeControl(
+                        titulo = "Funciones automáticas",
+                        estado = if (rojo) "En pausa" else tres.hizo?.let { "${it.cifra} ${it.unidad}" } ?: "Sin datos",
+                        tinta = if (rojo) NxColors.WarningText else NxColors.Muted,
+                        detalle = tres.hizo?.detalle?.takeIf { !rojo }.orEmpty(),
+                        separador = true,
+                        casos = automaticas,
+                        abierta = abierta == "automaticas",
+                        onAlternar = { alternar("automaticas") },
+                    )
+                }
             }
         }
     }
 }
 
-/** Una fila de este centro, igual que en iPhone: qué es (hasta tres líneas) y, abajo, su estado en color con el detalle. Tocarla abre la web. */
+/**
+ * Una fila de este centro, igual que en iPhone: qué es (hasta tres líneas) y, abajo, su estado en color con el detalle.
+ * Tocarla abre sus casos ahí mismo; cada caso con pantalla en la app lleva a ella. Sin casos, la fila solo se lee.
+ */
 @Composable
-private fun FilaDeControl(titulo: String, estado: String, tinta: Color, detalle: String, separador: Boolean, onClick: () -> Unit) {
+private fun FilaDeControl(
+    titulo: String,
+    estado: String,
+    tinta: Color,
+    detalle: String,
+    separador: Boolean,
+    casos: List<ControlRules.Caso>,
+    abierta: Boolean,
+    onAlternar: () -> Unit,
+) {
     if (separador) HorizontalDivider(Modifier.padding(start = 14.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+    val toque = if (casos.isEmpty()) {
+        Modifier
+    } else {
+        Modifier
+            .clickable(role = Role.Button, onClickLabel = if (abierta) "Cerrar" else "Ver cada uno", onClick = onAlternar)
+            .semantics { stateDescription = if (abierta) "Abierta" else "Cerrada" }
+    }
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(toque).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -235,7 +285,40 @@ private fun FilaDeControl(titulo: String, estado: String, tinta: Color, detalle:
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
+        if (casos.isNotEmpty()) {
+            Icon(
+                if (abierta) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                contentDescription = null,
+                tint = NxColors.Muted,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+    AnimatedVisibility(abierta && casos.isNotEmpty()) {
+        Column(Modifier.padding(bottom = 6.dp)) { casos.forEach { CasoDeControl(it) } }
+    }
+}
+
+/** Un caso dentro de su fila: más pequeño y sangrado, para que se lea como parte de ella. */
+@Composable
+private fun CasoDeControl(caso: ControlRules.Caso) {
+    val abrir = caso.ruta?.let { ruta -> { DeepLinkParser.parseWebPath(ruta)?.let(PendingDeepLink::publish); Unit } }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (abrir != null) Modifier.clickable(role = Role.Button, onClick = abrir) else Modifier)
+            .heightIn(min = 48.dp)
+            .padding(start = 28.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(caso.titulo, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = NxColors.Slate, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (caso.detalle.isNotBlank()) {
+                Text(caso.detalle, fontSize = 13.sp, color = NxColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (abrir != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(20.dp))
     }
 }
 

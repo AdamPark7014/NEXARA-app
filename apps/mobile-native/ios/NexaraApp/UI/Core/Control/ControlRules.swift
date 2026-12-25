@@ -83,6 +83,46 @@ enum ControlRules {
         return calendario(zona).date(from: DateComponents(year: partes[0], month: partes[1], day: partes[2], hour: 12))
     }
 
+    // MARK: Los casos de cada fila
+
+    /// Un registro concreto dentro de una fila: con `ruta`, tocarlo lo abre en su módulo de la app.
+    struct Caso: Identifiable, Equatable {
+        let id: String
+        let titulo: String
+        let detalle: String
+        let ruta: String?
+    }
+
+    /// Lo que la app sí tiene como pantalla; lo demás se lee aquí y no se ofrece abrirlo.
+    private static let rutasEnApp = [
+        "/erp/actividades/", "/erp/cotizaciones/", "/erp/proyectos/", "/erp/vehiculos/", "/erp/finance/viatics",
+        "/erp/finance/expenses", "/erp/finance/employee-payments", "/erp/approvals", "/erp/almacen/herramientas",
+    ]
+
+    static func rutaEnApp(_ ruta: String?) -> String? {
+        guard let r = ruta?.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+        return rutasEnApp.contains { r.hasPrefix($0) } ? r : nil
+    }
+
+    private static let nombresDeRegistro: [(String, String)] = [
+        ("/erp/actividades/", "Actividad"), ("/erp/cotizaciones/", "Cotización"), ("/erp/proyectos/", "Proyecto"),
+        ("/erp/vehiculos/", "Vehículo"), ("/erp/finance/viatics", "Viático"), ("/erp/finance/expenses", "Gasto"), ("/erp/hr/", "Persona"),
+    ]
+
+    static func nombreDeRegistro(_ id: Int, ruta: String?) -> String {
+        let nombre = nombresDeRegistro.first { ruta?.hasPrefix($0.0) == true }?.1 ?? "Registro"
+        return "\(nombre) #\(id)"
+    }
+
+    /// Una evidencia se revisa en su actividad: la API liga a la lista completa y su título trae el número.
+    static func rutaDeAtorada(fuente: String?, titulo: String?, ruta: String?) -> String? {
+        if fuente == "evidencia", let titulo,
+           let r = titulo.range(of: "actividad #[0-9]+", options: [.regularExpression, .caseInsensitive]) {
+            return "/erp/actividades/\(titulo[r].filter(\.isNumber))/evidencias"
+        }
+        return rutaEnApp(ruta)
+    }
+
     // MARK: Lo que está mal en los datos
 
     private static let areas = [
@@ -99,6 +139,7 @@ enum ControlRules {
         let registros: String
         let desde: String
         let hace: String
+        let casos: [Caso]
     }
 
     struct Hallazgos: Equatable {
@@ -132,7 +173,10 @@ enum ControlRules {
                 // La frase ya trae el número: no se dice dos veces.
                 registros: !pasa.isEmpty ? "" : g.hayMas == true ? "\(n)+" : "\(n)",
                 desde: desde != nil ? diaCorto(desde, ahora: ahora, zona: zona) : "",
-                hace: desde != nil ? "sin corregir \(haceDias(diasDesde(desde, ahora: ahora, zona: zona)))" : ""
+                hace: desde != nil ? "sin corregir \(haceDias(diasDesde(desde, ahora: ahora, zona: zona)))" : "",
+                casos: (g.muestra ?? []).compactMap { m in
+                    m.id.map { Caso(id: "\(id)-\($0)", titulo: nombreDeRegistro($0, ruta: m.ruta), detalle: "", ruta: rutaEnApp(m.ruta)) }
+                }
             )
         }.sorted { a, b in
             if a.importante != b.importante { return a.importante }
@@ -232,23 +276,26 @@ enum ControlRules {
 
     private static let nombres: [String: (String, String)] = [
         "evidencia": ("Una evidencia espera revisión", "evidencias esperan revisión"),
-        "viatico": ("Un viático espera respuesta", "viáticos esperan respuesta"),
-        "flujo": ("Una firma de flujo espera", "firmas de flujo esperan"),
-        "rh": ("Un cambio de personal espera", "cambios de personal esperan"),
-        "herramienta": ("Una solicitud de herramienta espera", "solicitudes de herramienta esperan"),
+        "viatico": ("Un viático espera aprobación", "viáticos esperan aprobación"),
+        "flujo": ("Una aprobación espera tu respuesta", "aprobaciones esperan tu respuesta"),
+        "rh": ("Un cambio de personal espera aprobación", "cambios de personal esperan aprobación"),
+        "herramienta": ("Una solicitud de herramienta espera aprobación", "solicitudes de herramienta esperan aprobación"),
         "baja": ("Una baja espera aprobación", "bajas esperan aprobación"),
         "gasto": ("Un gasto espera aprobación", "gastos esperan aprobación"),
-        "horas_extra": ("Una solicitud de horas extra espera", "solicitudes de horas extra esperan"),
-        "multa": ("Una multa espera autorización", "multas esperan autorización"),
-        "pago": ("Un pago sigue en borrador", "pagos siguen en borrador"),
+        "horas_extra": ("Una solicitud de horas extra espera aprobación", "solicitudes de horas extra esperan aprobación"),
+        "multa": ("Una multa espera aprobación", "multas esperan aprobación"),
+        "pago": ("Un pago sigue sin aprobar", "pagos siguen sin aprobar"),
     ]
 
     private static func unDecimal(_ h: Double) -> Double { (h * 10).rounded() / 10 }
 
-    static func horasTexto(_ h: Double) -> String {
-        let r = unDecimal(h)
-        let texto = r.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(r))" : "\(r)"
-        return "\(texto) h de jornada"
+    /// Cuánto lleva algo detenido, en palabras de dirección, igual que en Android: «menos de 1 h», «12 h», «más de 3 días».
+    static func llevaTexto(_ horas: Double) -> String {
+        let h = max(0, horas)
+        if h < 1 { return "menos de 1 h" }
+        if h < 24 { return "\(Int(h)) h" }
+        let dias = Int(h / 24)
+        return "más de \(dias) \(dias == 1 ? "día" : "días")"
     }
 
     struct Grupo: Identifiable, Equatable {
@@ -258,6 +305,7 @@ enum ControlRules {
         let masVieja: Double
         let nota: String
         let soloSeCuenta: Bool
+        let casos: [Caso]
         var id: String { fuente }
     }
 
@@ -292,8 +340,14 @@ enum ControlRules {
                 titulo: lista.count == 1 ? una : "\(lista.count) \(varias)",
                 horas: horas,
                 masVieja: vieja,
-                nota: "\(lista.count == 1 ? "Lleva" : "La más vieja lleva") \(horasTexto(vieja))\(sinQuien ? " · nadie tiene asignado decidirla" : "")",
-                soloSeCuenta: avisa[fuente] == false
+                nota: "\(lista.count == 1 ? "Lleva" : "La más vieja lleva") \(llevaTexto(vieja))\(sinQuien ? " · nadie tiene asignado aprobarla" : "")",
+                soloSeCuenta: avisa[fuente] == false,
+                // Una API anterior no manda el título: sin él no hay nada que enseñar al abrir la fila.
+                casos: lista.sorted { ($0.horasHabiles ?? 0) > ($1.horasHabiles ?? 0) }.compactMap { c -> Caso? in
+                    guard let t = c.titulo, !t.isEmpty else { return nil }
+                    return Caso(id: "\(fuente)-\(c.id ?? 0)", titulo: t, detalle: "Lleva \(llevaTexto(c.horasHabiles ?? 0))",
+                                ruta: rutaDeAtorada(fuente: fuente, titulo: t, ruta: c.ruta))
+                }
             )
         }.sorted { $0.masVieja > $1.masVieja }
         return Atoradas(
@@ -338,6 +392,28 @@ enum ControlRules {
         }.map(\.element)
     }
 
+    /// Lo que dice la fila «Servidor y servicios» cerrada. `alerta`: ¿hay algo que ver?
+    static func resumenSalud(_ s: [Salud]) -> (texto: String, alerta: Bool) {
+        let mal = s.filter { $0.estado == "rojo" }.count
+        let revisar = s.filter { $0.estado == "aviso" }.count
+        if s.isEmpty { return ("Sin datos", false) }
+        if mal > 0 { return ("\(mal) con falla", true) }
+        if revisar > 0 { return ("\(revisar) por revisar", true) }
+        return ("Todo bien", false)
+    }
+
+    /// Funciones de Nexara y reglas en prueba, en una sola lista: su nombre y cómo van.
+    static func automaticas(_ r: ResumenControl, ahora: Date, zona: TimeZone = ControlRules.zonaMexico) -> [Caso] {
+        let funciones = (bloque(r.funciones).datos?.funciones ?? []).map {
+            Caso(id: "f-\($0.clave ?? "")", titulo: $0.titulo ?? "", detalle: palabraPosicion($0.posicion), ruta: nil)
+        }
+        let enPrueba = (bloque(r.reglas).datos.map { reglas($0, ahora: ahora, zona: zona).filas } ?? []).map { g in
+            Caso(id: "r-\(g.clave)", titulo: g.titulo,
+                 detalle: [g.modo == "aprendizaje" ? "En prueba" : "", g.avance, g.cuenta].filter { !$0.isEmpty }.joined(separator: " · "), ruta: nil)
+        }
+        return (funciones + enPrueba).filter { !$0.titulo.isEmpty }
+    }
+
     // MARK: Las tres preguntas
 
     struct Respuesta: Equatable {
@@ -359,48 +435,37 @@ enum ControlRules {
         let a = bloque(r.escalacion).datos.map { atoradas($0) }
         let activas = g?.filas.filter { $0.modo == "activa" }.count ?? 0
 
+        func cuenta(_ n: Int, _ uno: String, _ varios: String) -> String { "\(n) \(n == 1 ? uno : varios)" }
+
         let encontro = h.map { it in
             Respuesta(
                 cifra: "\(it.filas.count)",
-                unidad: it.filas.count == 1 ? "regla rota" : "reglas rotas",
-                detalle: it.filas.isEmpty
-                    ? "Las \(it.reglas) reglas se cumplen"
-                    : "\(it.importantes) \(it.importantes == 1 ? "importante" : "importantes") · de \(it.reglas) reglas",
+                unidad: it.filas.count == 1 ? "dato por corregir" : "datos por corregir",
+                detalle: it.filas.isEmpty ? "todo en orden" : (it.importantes == 0 ? "ninguno importante" : cuenta(it.importantes, "importante", "importantes")),
                 alerta: it.importantes > 0
             )
         }
         let hizo = g.map { it -> Respuesta in
             let detalle: String
             if it.botonRojo {
-                detalle = "Las reglas nuevas están apagadas"
-            } else if it.aprendiendo == 0 {
-                detalle = "Ninguna regla aprendiendo"
+                detalle = "en pausa"
+            } else if it.listas > 0 {
+                detalle = cuenta(it.listas, "lista para activar", "listas para activar")
+            } else if it.aprendiendo > 0 {
+                detalle = "\(it.aprendiendo) en prueba"
             } else {
-                let listas: String
-                switch it.listas {
-                case 0: listas = "ninguna lista"
-                case 1: listas = "1 lista para decidir"
-                default: listas = "\(it.listas) listas para decidir"
-                }
-                detalle = "\(it.aprendiendo) \(it.aprendiendo == 1 ? "regla aprendiendo" : "reglas aprendiendo"), \(listas)"
+                detalle = "nada en prueba"
             }
-            return Respuesta(cifra: "\(activas)", unidad: activas == 1 ? "regla activa" : "reglas activas", detalle: detalle, alerta: false)
+            return Respuesta(cifra: "\(activas)", unidad: activas == 1 ? "función activa" : "funciones activas", detalle: detalle, alerta: false)
         }
-        var espera: Respuesta?
         // Solo lo que se decide desde el teléfono (aprobaciones detenidas), igual que en Android: los pendientes de ingeniería
         // que manda la API (`pendientes`) ni se cuentan ni se enseñan aquí.
-        if let a {
-            let detalle: String
-            if a.total > 0 {
-                detalle = "\(a.total) \(a.total == 1 ? "atorada" : "atoradas") en aprobaciones · la más vieja, \(horasTexto(a.masVieja))"
-            } else {
-                detalle = "Nada espera tu aprobación"
-            }
-            espera = Respuesta(
-                cifra: "\(a.total)",
-                unidad: a.total == 1 ? "pendiente" : "pendientes",
-                detalle: detalle,
-                alerta: a.total > 0
+        let espera = a.map { it in
+            Respuesta(
+                cifra: "\(it.total)",
+                unidad: it.total == 1 ? "aprobación detenida" : "aprobaciones detenidas",
+                detalle: it.total == 0 ? "nada detenido" : cuenta(it.total, "detenida", "detenidas"),
+                alerta: it.total > 0
             )
         }
         return Tres(encontro: encontro, hizo: hizo, espera: espera)

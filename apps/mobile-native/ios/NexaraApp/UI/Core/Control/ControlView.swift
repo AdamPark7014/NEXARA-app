@@ -47,11 +47,12 @@ final class ControlModelo: ObservableObject {
 
 /// Centro de control en el teléfono: lo que Nexara encontró, lo que hizo sola y lo que espera decisión.
 ///
-/// Solo LECTURA, a propósito (ver `ControlRepository.swift`): el servidor, las funciones y las reglas en prueba se ven y se
-/// cambian en la web, y la última fila la abre. Mismas secciones y palabras que Android (`ControlScreen.kt`).
+/// Solo LECTURA, a propósito (ver `ControlRepository.swift`): las funciones se encienden y apagan en la web. Todo lo demás se
+/// ve aquí: cada fila se abre y enseña sus casos, el servidor y las funciones (Adam, 25-12-2026). Mismas secciones y palabras que Android (`ControlScreen.kt`).
 struct ControlView: View {
     @StateObject private var modelo = ControlModelo()
-    @Environment(\.openURL) private var openURL
+    /// Una fila abierta a la vez: enseña sus casos debajo, sin salir de aquí.
+    @State private var abierta: String?
 
     var body: some View {
         ScrollView {
@@ -119,26 +120,39 @@ struct ControlView: View {
             case .listo(let datos): hallazgos(ControlRules.hallazgos(datos, ahora: ahora), apagado: datos.modo == "apagado")
             }
         }
-        NxAgrupada(
-            pie: "Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.",
-            vidrio: true
-        ) {
-            Button(action: abrirWeb) {
-                NxFilaMaqueta(.ninguna, titulo: "Abrir en la web", subtitulo: "Servidor y funciones automáticas") {
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(NxPressableStyle())
-        }
+        NxSeccionMaqueta("Cómo está Nexara") { comoEsta(r, ahora: ahora, hizo: tres.hizo) }
     }
 
     // MARK: Piezas
 
-    private func abrirWeb() {
-        if let url = URL(string: ChatLigas.webBase + CoreExtraModule.control.webPath) { openURL(url) }
+    private func comoEsta(_ r: ResumenControl, ahora: Date, hizo: ControlRules.Respuesta?) -> some View {
+        let salud = ControlRules.bloque(r.salud).datos.map { ControlRules.salud($0) } ?? []
+        let resumen = ControlRules.resumenSalud(salud)
+        let rojo = ControlRules.botonRojo(r)
+        return NxAgrupada(
+            pie: "Las funciones se encienden y apagan en la computadora. Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.",
+            vidrio: true
+        ) {
+            fila(
+                "Servidor y servicios",
+                estado: resumen.texto,
+                tinta: resumen.alerta ? NxColors.warningText : NxColors.muted,
+                detalle: "",
+                clave: "salud",
+                casos: salud.map {
+                    ControlRules.Caso(id: $0.id, titulo: $0.titulo, detalle: [$0.palabra, $0.detalle].filter { !$0.isEmpty }.joined(separator: " · "), ruta: nil)
+                }
+            )
+            NxAgrupadaDivisor()
+            fila(
+                "Funciones automáticas",
+                estado: rojo ? "En pausa" : (hizo.map { "\($0.cifra) \($0.unidad)" } ?? "Sin datos"),
+                tinta: rojo ? NxColors.warningText : NxColors.muted,
+                detalle: rojo ? "" : (hizo?.detalle ?? ""),
+                clave: "automaticas",
+                casos: ControlRules.automaticas(r, ahora: ahora)
+            )
+        }
     }
 
     private func atoradas(_ a: ControlRules.Atoradas) -> some View {
@@ -151,7 +165,9 @@ struct ControlView: View {
                     g.titulo,
                     estado: plazo.texto,
                     tinta: plazo.nivel == .vencido ? NxColors.dangerText : (plazo.nivel == .aviso ? NxColors.warningText : NxColors.muted),
-                    detalle: g.soloSeCuenta ? "\(g.nota) · de pagos y nómina no se avisa a nadie" : g.nota
+                    detalle: g.soloSeCuenta ? "\(g.nota) · de pagos y nómina no se avisa a nadie" : g.nota,
+                    clave: "espera-\(g.fuente)",
+                    casos: g.casos
                 )
             }
         }
@@ -174,35 +190,104 @@ struct ControlView: View {
                     f.titulo,
                     estado: f.importante ? "Importante" : "Por revisar",
                     tinta: f.importante ? NxColors.warningText : NxColors.muted,
-                    detalle: [f.area, f.registros.isEmpty ? "" : "\(f.registros) \(f.registros == "1" ? "registro" : "registros")", f.hace].filter { !$0.isEmpty }.joined(separator: " · ")
+                    detalle: [f.area, f.registros.isEmpty ? "" : "\(f.registros) \(f.registros == "1" ? "registro" : "registros")", f.hace].filter { !$0.isEmpty }.joined(separator: " · "),
+                    clave: "dato-\(f.id)",
+                    casos: f.casos
                 )
             }
         }
     }
 
     /// Una fila de este centro, igual que en Android: qué es (hasta tres líneas) y, abajo, su estado en color con el detalle.
-    /// Tocarla abre la web, que es donde se corrige.
-    private func fila(_ titulo: String, estado: String, tinta: Color, detalle: String) -> some View {
-        Button(action: abrirWeb) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(3)
-                    (Text(estado).foregroundColor(tinta).fontWeight(.medium) + Text(detalle.isEmpty ? "" : " · \(detalle)").foregroundColor(NxColors.muted))
-                        .font(.system(size: 13))
-                        .lineLimit(2)
+    /// Tocarla abre sus casos ahí mismo; cada caso con pantalla en la app lleva a ella. Sin casos, la fila solo se lee.
+    @ViewBuilder
+    private func fila(_ titulo: String, estado: String, tinta: Color, detalle: String, clave: String, casos: [ControlRules.Caso]) -> some View {
+        let desplegada = abierta == clave
+        VStack(spacing: 0) {
+            if casos.isEmpty {
+                renglon(titulo, estado: estado, tinta: tinta, detalle: detalle, flecha: nil)
+                    .accessibilityElement(children: .combine)
+            } else {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { abierta = desplegada ? nil : clave }
+                } label: {
+                    renglon(titulo, estado: estado, tinta: tinta, detalle: detalle, flecha: desplegada ? "chevron.up" : "chevron.down")
                 }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                NxChevronMaqueta()
+                .buttonStyle(NxPressableStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(desplegada ? "Abierta" : "Cerrada")
+                if desplegada {
+                    VStack(spacing: 0) { ForEach(casos) { caso($0) } }
+                        .padding(.bottom, 6)
+                }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(NxPressableStyle())
-        .accessibilityElement(children: .combine)
+    }
+
+    private func renglon(_ titulo: String, estado: String, tinta: Color, detalle: String, flecha: String?) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(3)
+                (Text(estado).foregroundColor(tinta).fontWeight(.medium) + Text(detalle.isEmpty ? "" : " · \(detalle)").foregroundColor(NxColors.muted))
+                    .font(.system(size: 13))
+                    .lineLimit(2)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let flecha {
+                Image(systemName: flecha)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+
+    /// Un caso dentro de su fila: más pequeño y sangrado, para que se lea como parte de ella.
+    @ViewBuilder
+    private func caso(_ c: ControlRules.Caso) -> some View {
+        if let ruta = c.ruta {
+            Button {
+                if let destino = DeepLinkParser.parseWebPath(ruta) { DeepLinkCoordinator.shared.ingest(destination: destino) }
+            } label: {
+                renglonDeCaso(c, abre: true)
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityElement(children: .combine)
+        } else {
+            renglonDeCaso(c, abre: false)
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func renglonDeCaso(_ c: ControlRules.Caso, abre: Bool) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(c.titulo)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                if !c.detalle.isEmpty {
+                    Text(c.detalle)
+                        .font(.system(size: 13))
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(3)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if abre { NxChevronMaqueta() }
+        }
+        .padding(.leading, 28)
+        .padding(.trailing, 14)
+        .padding(.vertical, 6)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 }

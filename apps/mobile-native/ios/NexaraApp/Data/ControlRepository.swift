@@ -58,6 +58,13 @@ struct ReglaVigilante: Decodable {
     var hayMas: Bool?
     var abiertos: Int?
     var desde: String?
+    /// Hasta diez registros rotos, para abrirlos aquí mismo.
+    var muestra: [RegistroRoto]?
+}
+
+struct RegistroRoto: Decodable {
+    var id: Int?
+    var ruta: String?
 }
 
 struct RevisionVigilante: Decodable {
@@ -93,6 +100,8 @@ struct ResumenReglas: Decodable {
 struct CosaAtorada: Decodable {
     var fuente: String?
     var id: Int?
+    var titulo: String?
+    var ruta: String?
     var horasHabiles: Double?
     var alertas: [String]?
 }

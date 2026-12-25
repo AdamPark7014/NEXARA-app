@@ -231,9 +231,12 @@ enum DeepLinkParser {
         case "finance":
             // Donde la web tiene los viáticos: `/erp/finance/viatics[/:id]`. La web resalta
             // uno con `?highlight=:id` (así liga el chat un viático): es el mismo id.
+            // Gastos y nómina: antes caían en Actividades aunque la app sí tiene esas pantallas.
+            if second == "expenses" || second == "gastos" { return .core(extraLink(.gastos)) }
+            if second == "employee-payments" || second == "pagos-empleados" { return .core(extraLink(.pagosEmpleados)) }
             guard let second, viaticHeads.contains(second) else { return .core(CoreLink.home) }
             let idRuta = positiveInt64(parts.count >= 3 ? parts[2] : nil)
-            return .core(extraLink(.viaticos, entityId: idRuta ?? positiveInt64(params["highlight"])))
+            return .core(extraLink(.viaticos, entityId: idRuta ?? positiveInt64(params["highlight"] ?? params["id"])))
         case "viatics", "viaticos", "my-viatics", "mis-viaticos":
             return .core(extraLink(.viaticos, entityId: positiveInt64(second) ?? positiveInt64(params["highlight"])))
         case "hr":

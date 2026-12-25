@@ -63,6 +63,35 @@ object ControlRules {
         else -> "hace $n días"
     }
 
+    // ───────────────────────── Los casos de cada fila ─────────────────────────
+
+    /** Un registro concreto dentro de una fila: con [ruta], tocarlo lo abre en su módulo de la app. */
+    data class Caso(val id: String, val titulo: String, val detalle: String, val ruta: String?)
+
+    /** Lo que la app sí tiene como pantalla; lo demás se lee aquí y no se ofrece abrirlo. */
+    private val RUTAS_EN_APP = listOf(
+        "/erp/actividades/", "/erp/cotizaciones/", "/erp/proyectos/", "/erp/vehiculos/", "/erp/finance/viatics",
+        "/erp/finance/expenses", "/erp/finance/employee-payments", "/erp/approvals", "/erp/almacen/herramientas",
+    )
+
+    fun rutaEnApp(ruta: String?): String? = ruta?.trim()?.takeIf { r -> RUTAS_EN_APP.any { r.startsWith(it) } }
+
+    private val NOMBRE_DE_REGISTRO = listOf(
+        "/erp/actividades/" to "Actividad", "/erp/cotizaciones/" to "Cotización", "/erp/proyectos/" to "Proyecto",
+        "/erp/vehiculos/" to "Vehículo", "/erp/finance/viatics" to "Viático", "/erp/finance/expenses" to "Gasto", "/erp/hr/" to "Persona",
+    )
+
+    fun nombreDeRegistro(id: Long, ruta: String?): String =
+        "${NOMBRE_DE_REGISTRO.firstOrNull { ruta?.startsWith(it.first) == true }?.second ?: "Registro"} #$id"
+
+    private val ACTIVIDAD_EN_TITULO = Regex("actividad #(\\d+)", RegexOption.IGNORE_CASE)
+
+    /** Una evidencia se revisa en su actividad: la API liga a la lista completa y su título trae el número. */
+    fun rutaDeAtorada(fuente: String?, titulo: String?, ruta: String?): String? {
+        val actividad = if (fuente == "evidencia") ACTIVIDAD_EN_TITULO.find(titulo.orEmpty())?.groupValues?.get(1) else null
+        return rutaEnApp(actividad?.let { "/erp/actividades/$it/evidencias" } ?: ruta)
+    }
+
     // ───────────────────────── Lo que está mal en los datos ─────────────────────────
 
     private val AREAS = mapOf(
@@ -79,6 +108,7 @@ object ControlRules {
         val registros: String,
         val desde: String,
         val hace: String,
+        val casos: List<Caso> = emptyList(),
     )
 
     data class Hallazgos(val filas: List<Hallazgo>, val reglas: Int, val importantes: Int, val sinDato: Int)
@@ -103,6 +133,9 @@ object ControlRules {
                 // Sin fecha de inicio no se dice nada (nada de «todavía no se guarda desde cuándo»).
                 desde = if (desde != null) diaCorto(desde, ahora, zona) else "",
                 hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "",
+                casos = g.muestra.orEmpty().mapNotNull { m ->
+                    m.id?.let { Caso("$id-$it", nombreDeRegistro(it, m.ruta), "", rutaEnApp(m.ruta)) }
+                },
             )
         }.sortedWith(compareByDescending<Hallazgo> { it.importante }.thenBy { it.id.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.id })
         return Hallazgos(filas, todas.size, filas.count { it.importante }, r.sinDato ?: 0)
@@ -191,7 +224,7 @@ object ControlRules {
         }
     }
 
-    data class Grupo(val fuente: String, val titulo: String, val horas: List<Double>, val masVieja: Double, val nota: String, val soloSeCuenta: Boolean)
+    data class Grupo(val fuente: String, val titulo: String, val horas: List<Double>, val masVieja: Double, val nota: String, val soloSeCuenta: Boolean, val casos: List<Caso> = emptyList())
     data class Atoradas(val grupos: List<Grupo>, val total: Int, val masVieja: Double, val avisa: Boolean, val horasAviso: Double, val horasSuperior: Double)
 
     fun atoradas(e: ResumenEscalacionDto): Atoradas {
@@ -208,6 +241,12 @@ object ControlRules {
                 masVieja = vieja,
                 nota = "${if (cosas.size == 1) "Lleva" else "La más vieja lleva"} ${llevaTexto(vieja)}${if (sinQuien) " · nadie tiene asignado aprobarla" else ""}",
                 soloSeCuenta = avisa[fuente] == false,
+                // Una API anterior no manda el título: sin él no hay nada que enseñar al abrir la fila.
+                casos = cosas.sortedByDescending { it.horasHabiles ?: 0.0 }.mapNotNull { c ->
+                    c.titulo?.takeIf { it.isNotBlank() }?.let { t ->
+                        Caso("$fuente-${c.id}", t, "Lleva ${llevaTexto(c.horasHabiles ?: 0.0)}", rutaDeAtorada(fuente, t, c.ruta))
+                    }
+                },
             )
         }.sortedByDescending { it.masVieja }
         return Atoradas(
@@ -238,6 +277,29 @@ object ControlRules {
             Salud(id, titulo, estado, when (estado) { "rojo" -> "Mal"; "aviso" -> "Revisar"; else -> "Bien" },
                 if (d.isEmpty()) "" else d.replaceFirstChar { it.uppercase() } + ".")
         }.sortedBy { peso[it.estado] }
+    }
+
+    /** Lo que dice la fila «Servidor y servicios» cerrada. El segundo valor: ¿hay algo que ver? */
+    fun resumenSalud(s: List<Salud>): Pair<String, Boolean> {
+        val mal = s.count { it.estado == "rojo" }
+        val revisar = s.count { it.estado == "aviso" }
+        return when {
+            s.isEmpty() -> "Sin datos" to false
+            mal > 0 -> "$mal con falla" to true
+            revisar > 0 -> "$revisar por revisar" to true
+            else -> "Todo bien" to false
+        }
+    }
+
+    /** Funciones de Nexara y reglas en prueba, en una sola lista: su nombre y cómo van. */
+    fun automaticas(r: ResumenControlDto, ahora: Instant, zona: ZoneId = ZONA): List<Caso> {
+        val funciones = (bloque(r.funciones) as? Bloque.Listo)?.datos?.funciones.orEmpty().map {
+            Caso("f-${it.clave}", it.titulo.orEmpty(), palabraPosicion(it.posicion), null)
+        }
+        val enPrueba = (bloque(r.reglas) as? Bloque.Listo)?.let { reglas(it.datos, ahora, zona).filas }.orEmpty().map {
+            Caso("r-${it.clave}", it.titulo, listOf(if (it.modo == "aprendizaje") "En prueba" else "", it.avance, it.cuenta).filter(String::isNotBlank).joinToString(" · "), null)
+        }
+        return (funciones + enPrueba).filter { it.titulo.isNotBlank() }
     }
 
     // ───────────────────────── Las tres preguntas ─────────────────────────

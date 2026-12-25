@@ -142,6 +142,9 @@ object DeepLinkParser {
      */
     private val VIATIC_SEGMENTS = setOf("viatics", "viaticos", "my-viatics", "mis-viaticos")
 
+    private val EXPENSE_SEGMENTS = setOf("expenses", "gastos")
+    private val PAYMENT_SEGMENTS = setOf("employee-payments", "pagos-empleados")
+
     private fun coreDestination(parts: List<String>, params: Map<String, String>): DeepLinkDestination {
         val extra = params.filterKeys { it !in ENTITY_ID_QUERY_KEYS }
         val first = parts.firstOrNull() ?: return CORE_HOME
@@ -208,9 +211,12 @@ object DeepLinkParser {
                 module(
                     CoreKeys.VIATICOS,
                     entityId = parts.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0L }
-                        ?: params.longParam("highlight"),
+                        ?: params.longParam("highlight") ?: params.longParam("id"),
                     params = extra,
                 )
+            // Gastos y nómina: antes caían en Actividades aunque la app sí tiene esas pantallas.
+            first == "finance" && second in EXPENSE_SEGMENTS -> module(CoreKeys.GASTOS, params = extra)
+            first == "finance" && second in PAYMENT_SEGMENTS -> module(CoreKeys.PAGOS_EMPLEADOS, params = extra)
             first in VIATIC_SEGMENTS ->
                 module(
                     CoreKeys.VIATICOS,

@@ -17,7 +17,7 @@ final class ControlRulesTests: XCTestCase {
       "generadoAt": "2026-11-30T15:00:00Z",
       "hallazgos": {"ok": true, "datos": {"modo": "activo", "revisadoAt": "2026-11-30T13:40:00Z", "sinDato": 1, "reglas": [
         {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "pasa": "3 jornadas no coinciden con sus checadas", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00.000Z"},
-        {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null},
+        {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null, "muestra": [{"id": 41, "ruta": "/erp/finance/expenses?highlight=41"}, {"id": 7, "ruta": "/erp/hr/7"}, {"id": 5, "ruta": null}]},
         {"id": "R3", "area": "ventas", "debe": "Toda cotización tiene cliente", "importante": true, "estado": "ok", "rotos": 0}
       ]}},
       "reglas": {"ok": true, "datos": {"todasApagadas": false, "reglas": [
@@ -28,9 +28,9 @@ final class ControlRulesTests: XCTestCase {
       "escalacion": {"ok": true, "datos": {"modo": "observar", "config": {"horasAviso": 8, "horasSuperior": 24},
         "fuentes": [{"fuente": "evidencia", "avisa": true}, {"fuente": "pago", "avisa": false}],
         "atoradas": [
-          {"fuente": "evidencia", "id": 1, "horasHabiles": 30.04, "alertas": ["sin_aprobador"]},
+          {"fuente": "evidencia", "id": 1, "titulo": "Evidencia de la actividad #812", "ruta": "/erp/pizarra?vista=revision", "horasHabiles": 30.04, "alertas": ["sin_aprobador"]},
           {"fuente": "evidencia", "id": 2, "horasHabiles": 3},
-          {"fuente": "pago", "id": 9, "horasHabiles": 12}
+          {"fuente": "pago", "id": 9, "titulo": "Pago #9", "ruta": "/erp/finance/employee-payments", "horasHabiles": 12}
         ]}},
       "salud": {"ok": true, "datos": {"ia": {"estado": "rojo", "detalle": "la llave da 401"}, "disco": {"estado": "ok", "detalle": "81 % usado"}, "nuevo": {"estado": "aviso"}}},
       "funciones": {"ok": true, "datos": {"botonRojo": false, "funciones": [{"clave": "piloto.reglas_conteos", "titulo": "Contar reglas", "posicion": "activo"}]}},
@@ -86,13 +86,41 @@ final class ControlRulesTests: XCTestCase {
         let a = ControlRules.atoradas(try XCTUnwrap(ControlRules.bloque(try leer().escalacion).datos))
         XCTAssertEqual(a.grupos.map(\.fuente), ["evidencia", "pago"])
         XCTAssertEqual(a.grupos[0].titulo, "2 evidencias esperan revisión")
-        XCTAssertEqual(a.grupos[0].nota, "La más vieja lleva 30 h de jornada · nadie tiene asignado decidirla")
+        XCTAssertEqual(a.grupos[0].nota, "La más vieja lleva más de 1 día · nadie tiene asignado aprobarla")
         XCTAssertEqual(a.grupos[0].horas, [3.0, 30.0])
         XCTAssertTrue(a.grupos[1].soloSeCuenta)
-        XCTAssertEqual(a.grupos[1].titulo, "Un pago sigue en borrador")
+        XCTAssertEqual(a.grupos[1].titulo, "Un pago sigue sin aprobar")
         XCTAssertFalse(a.avisa)
         XCTAssertEqual(a.total, 3)
-        XCTAssertEqual(ControlRules.horasTexto(12.46), "12.5 h de jornada")
+        XCTAssertEqual(ControlRules.llevaTexto(0.4), "menos de 1 h")
+        XCTAssertEqual(ControlRules.llevaTexto(12.46), "12 h")
+        XCTAssertEqual(ControlRules.llevaTexto(75), "más de 3 días")
+    }
+
+    func testCadaFilaEnsenaSusCasosYSoloAbreLoQueLaAppTiene() throws {
+        let r = try leer()
+        let a = ControlRules.atoradas(try XCTUnwrap(ControlRules.bloque(r.escalacion).datos))
+        // La evidencia 2 no trae título (API anterior): no se inventa.
+        XCTAssertEqual(a.grupos[0].casos.map(\.titulo), ["Evidencia de la actividad #812"])
+        XCTAssertEqual(a.grupos[0].casos.first?.detalle, "Lleva más de 1 día")
+        XCTAssertEqual(a.grupos[0].casos.first?.ruta, "/erp/actividades/812/evidencias")
+        XCTAssertEqual(a.grupos[1].casos.first?.ruta, "/erp/finance/employee-payments")
+        let h = ControlRules.hallazgos(try XCTUnwrap(ControlRules.bloque(r.hallazgos).datos), ahora: ahora, zona: zona)
+        XCTAssertEqual(h.filas[0].casos.map(\.titulo), ["Gasto #41", "Persona #7", "Registro #5"])
+        XCTAssertEqual(h.filas[0].casos.map(\.ruta), ["/erp/finance/expenses?highlight=41", nil, nil])
+        XCTAssertTrue(h.filas[1].casos.isEmpty)
+        let salud = ControlRules.resumenSalud(ControlRules.salud(try XCTUnwrap(ControlRules.bloque(r.salud).datos)))
+        XCTAssertEqual(salud.texto, "1 con falla")
+        XCTAssertTrue(salud.alerta)
+        let auto = ControlRules.automaticas(r, ahora: ahora, zona: zona)
+        XCTAssertEqual(auto.first?.titulo, "Contar reglas")
+        XCTAssertEqual(auto.first?.detalle, "Activo")
+        XCTAssertEqual(auto[1].detalle, "En prueba · 1 de 14 días · todavía no hay nada contado")
+    }
+
+    func testLasLigasDeGastosYNominaAbrenSuModulo() {
+        XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/finance/expenses?highlight=1"), .core(CoreLink(module: .actividades, extra: .gastos)))
+        XCTAssertEqual(DeepLinkParser.parseWebPath("/erp/finance/employee-payments"), .core(CoreLink(module: .actividades, extra: .pagosEmpleados)))
     }
 
     func testSaludPoneLoMaloArribaYSoloLoConocido() throws {
@@ -106,13 +134,13 @@ final class ControlRulesTests: XCTestCase {
     func testTresPreguntasConUnBloqueCaido() throws {
         let t = ControlRules.tres(try leer(), ahora: ahora, zona: zona)
         XCTAssertEqual(t.encontro?.cifra, "2")
-        XCTAssertEqual(t.encontro?.detalle, "1 importante · de 3 reglas")
+        XCTAssertEqual(t.encontro?.detalle, "1 importante")
         XCTAssertEqual(t.encontro?.alerta, true)
         XCTAssertEqual(t.hizo?.cifra, "1")
-        XCTAssertEqual(t.hizo?.detalle, "2 reglas aprendiendo, 1 lista para decidir")
+        XCTAssertEqual(t.hizo?.detalle, "1 lista para activar")
         // Pendientes no llegó: cuenta solo las atoradas.
         XCTAssertEqual(t.espera?.cifra, "3")
-        XCTAssertEqual(t.espera?.detalle, "3 atoradas en aprobaciones · la más vieja, 30 h de jornada")
+        XCTAssertEqual(t.espera?.detalle, "3 detenidas")
     }
 
     func testFechasYPalabras() throws {
