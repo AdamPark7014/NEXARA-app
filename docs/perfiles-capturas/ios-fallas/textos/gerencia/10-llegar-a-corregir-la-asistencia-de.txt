@@ -5,9 +5,9 @@ Pablo Nieto · Hoy, viernes 25 de diciembre
 Poner salida, No checó su salida
 Poner salida
 No checó su salida
-Cambiar hora de la entrada, Ahora dice 12:46
+Cambiar hora de la entrada, Ahora dice 13:50
 Cambiar hora de la entrada
-Ahora dice 12:46
+Ahora dice 13:50
 Quitar entrada, Ese día queda sin jornada
 Quitar entrada
 Ese día queda sin jornada
