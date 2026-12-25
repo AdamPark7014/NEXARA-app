@@ -602,27 +602,45 @@ function escribirHoja(
   // ── Totales con fórmulas reales ──────────────────────────────────────────────
   const conTotal = columnas.some((c) => c.total);
   if (hayDatos && conTotal && hoja.totales !== false) {
-    const fila = ws.getRow(ultimaFilaDatos + 1);
-    fila.height = 20;
-    columnas.forEach((columna, i) => {
-      const celda = fila.getCell(i + 1);
-      const letra = ws.getColumn(i + 1).letter;
-      celda.font = { name: FUENTE, size: 10, bold: true, color: { argb: EXCEL_COLORES.navy } };
-      celda.border = { top: { style: 'medium', color: { argb: EXCEL_COLORES.teal } } };
-      celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORES.tealTenue } };
-      if (columna.total) {
-        const fn = columna.total === 'promedio' ? 'AVERAGE' : columna.total === 'cuenta' ? 'COUNTA' : 'SUM';
-        celda.value = {
-          formula: `${fn}(${letra}${primeraFilaDatos}:${letra}${ultimaFilaDatos})`,
-        } as ExcelJS.CellFormulaValue;
-        const muestra = prepararCelda(columna, hoja.filas[0]);
-        if (columna.total === 'cuenta') celda.numFmt = FORMATO.entero;
-        else if (muestra.formato) celda.numFmt = muestra.formato;
-        celda.alignment = { vertical: 'middle', horizontal: 'right' };
-      } else if (i === 0) {
-        celda.value = hoja.etiquetaTotales ?? 'Total';
-        celda.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-      }
+    // Con dos monedas en la misma columna una sola suma mentiría: va un renglón de total por moneda.
+    const claveMoneda = columnas.find((c) => c.total === 'suma' && c.monedaDe)?.monedaDe;
+    const colMoneda = claveMoneda ? columnas.findIndex((c) => c.clave === claveMoneda) : -1;
+    const monedas =
+      colMoneda >= 0
+        ? [...new Set(hoja.filas.map((f) => String((f as any)?.[claveMoneda!] ?? '').trim().toUpperCase()).filter(Boolean))].sort()
+        : [];
+    const renglones: Array<string | null> = monedas.length > 1 ? monedas : [null];
+    renglones.forEach((moneda, n) => {
+      const fila = ws.getRow(ultimaFilaDatos + 1 + n);
+      fila.height = 20;
+      columnas.forEach((columna, i) => {
+        const celda = fila.getCell(i + 1);
+        const letra = ws.getColumn(i + 1).letter;
+        celda.font = { name: FUENTE, size: 10, bold: true, color: { argb: EXCEL_COLORES.navy } };
+        if (n === 0) celda.border = { top: { style: 'medium', color: { argb: EXCEL_COLORES.teal } } };
+        celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORES.tealTenue } };
+        const porMoneda = moneda !== null && columna.total === 'suma' && columna.monedaDe === claveMoneda;
+        if (porMoneda) {
+          const m = ws.getColumn(colMoneda + 1).letter;
+          const rango = (l: string) => `${l}${primeraFilaDatos}:${l}${ultimaFilaDatos}`;
+          celda.value = { formula: `SUMIF(${rango(m)},"${moneda}",${rango(letra)})` } as ExcelJS.CellFormulaValue;
+          celda.numFmt = formatoDinero(moneda);
+          celda.alignment = { vertical: 'middle', horizontal: 'right' };
+        } else if (columna.total && n === 0) {
+          const fn = columna.total === 'promedio' ? 'AVERAGE' : columna.total === 'cuenta' ? 'COUNTA' : 'SUM';
+          celda.value = {
+            formula: `${fn}(${letra}${primeraFilaDatos}:${letra}${ultimaFilaDatos})`,
+          } as ExcelJS.CellFormulaValue;
+          const muestra = prepararCelda(columna, hoja.filas[0]);
+          if (columna.total === 'cuenta') celda.numFmt = FORMATO.entero;
+          else if (muestra.formato) celda.numFmt = muestra.formato;
+          celda.alignment = { vertical: 'middle', horizontal: 'right' };
+        } else if (i === 0) {
+          const etiqueta = hoja.etiquetaTotales ?? 'Total';
+          celda.value = moneda ? `${etiqueta} ${moneda}` : etiqueta;
+          celda.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        }
+      });
     });
   }
 

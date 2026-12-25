@@ -40,8 +40,8 @@ export const COLUMNAS_BUZON_SAT: ColumnaReporte<any>[] = [
   { clave: 'lista69B', titulo: 'Lista 69-B', etiquetas: ETIQUETA_LISTA_69B, ancho: 14 },
   // Los importes al final, juntos y a la derecha, como en cualquier hoja contable.
   { clave: 'currency', titulo: 'Moneda', ancho: 10 },
-  { clave: 'totalAmount', titulo: 'Total', tipo: 'dinero', total: 'suma' },
-  { clave: 'taxAmount', titulo: 'IVA', tipo: 'dinero', total: 'suma' },
+  { clave: 'totalAmount', titulo: 'Total', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+  { clave: 'taxAmount', titulo: 'IVA', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
 ];
 
 @Injectable()

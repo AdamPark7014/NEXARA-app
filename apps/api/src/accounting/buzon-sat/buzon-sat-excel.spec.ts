@@ -86,11 +86,22 @@ describe('Excel del buzón SAT', () => {
     expect(ws.getColumn(5).width).toBeGreaterThanOrEqual(38);
   });
 
-  it('total e IVA se suman con fórmulas', () => {
-    const total = ENCABEZADO + ITEMS.length + 1;
-    expect(ws.getCell(total, 1).value).toBe('Total');
-    expect((ws.getCell(total, 9).value as ExcelJS.CellFormulaValue).formula).toBe(`SUM(I${ENCABEZADO + 1}:I${total - 1})`);
-    expect((ws.getCell(total, 10).value as ExcelJS.CellFormulaValue).formula).toBe(`SUM(J${ENCABEZADO + 1}:J${total - 1})`);
+  it('con dos monedas va un total por moneda: los dólares no se suman con los pesos', () => {
+    const [de, a] = [ENCABEZADO + 1, ENCABEZADO + ITEMS.length];
+    const formula = (f: number, c: number) => (ws.getCell(f, c).value as ExcelJS.CellFormulaValue).formula;
+    expect(ws.getCell(a + 1, 1).value).toBe('Total MXN');
+    expect(formula(a + 1, 9)).toBe(`SUMIF(H${de}:H${a},"MXN",I${de}:I${a})`);
+    expect(ws.getCell(a + 2, 1).value).toBe('Total USD');
+    expect(formula(a + 2, 10)).toBe(`SUMIF(H${de}:H${a},"USD",J${de}:J${a})`);
+    expect(ws.getCell(a + 2, 9).numFmt).toBe('"$" #,##0.00 "USD"');
+  });
+
+  it('con una sola moneda, total e IVA se suman como siempre', async () => {
+    const pesos = await excel({ pestana: 'recibidos', desde: null, hasta: null, items: [ITEMS[0], ITEMS[0]] });
+    const total = ENCABEZADO + 3;
+    expect(pesos.getCell(total, 1).value).toBe('Total');
+    expect((pesos.getCell(total, 9).value as ExcelJS.CellFormulaValue).formula).toBe(`SUM(I${ENCABEZADO + 1}:I${total - 1})`);
+    expect(pesos.getCell(total + 1, 1).value).toBeNull();
   });
 
   it('sin rango dice «Todas las fechas» y sin CFDI lo avisa en la hoja', async () => {
