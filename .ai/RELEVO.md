@@ -4,6 +4,12 @@
 
 
 
+## 2026-12-25 08:12 México (14:12 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»): iPad comprobado en capturas
+
+- 1637adeb visto en iPad acostado (ecb76b35) y parado (47787d87): barra de módulos sin recuadro, entrada de orilla a orilla, lista y detalle juntos. El recorrido ya no se va al chat de Nexi.
+- Pendiente de Adam: si el iPad entra a App Store. Hasta entonces, las versiones de tienda siguen con `soloIphone=true`.
+- Web y API: no aplica. Android e iOS: hecho; iOS compila y pasa sus pruebas (CI 51781126642). Falta ver en capturas de Android el logo alineado al entrar, y probar en tabletas reales. Tiendas: sin publicar.
+
 ## 25-12-2026 08:00 México (14:00 UTC) · Claude Code (nube) · CI en verde otra vez y lámina 02 de App Store
 
 - Web: `ChatSidebar.spec.tsx` usaba fechas fijas del 4-12 y hoy cumplieron tres semanas («Anteriores»); ahora fija el reloj.
