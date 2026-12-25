@@ -166,11 +166,12 @@ struct NxSheet<Content: View>: View {
     @ViewBuilder
     private var pieDeAccion: some View {
         if let actionLabel, let onAction {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .center, spacing: 8) {
                 if let motivo = motivoVisible {
                     Text(motivo)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.fg2)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 NxPrimaryButton(actionLabel, loading: actionLoading, enabled: actionEnabled, action: onAction)
