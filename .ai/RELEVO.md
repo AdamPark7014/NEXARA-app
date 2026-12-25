@@ -4,6 +4,15 @@
 
 
 
+## 2026-12-25 10:27 (México) / 16:27 UTC · Igualar la app con la web: lo que quedaba de la prueba de fallos
+
+- Android, vuelta 2 (los 11 perfiles y repetición de Lizeth y gerencia): sin fallas. iPhone, vuelta 0: sin cierres; cinco avisos, uno de ellos paso mal escrito de la prueba.
+- iPhone: el botón fijo de una hoja baja el teclado antes de mandar, y el aviso de error se busca otra vez cuando el teclado ya se fue («Pedir herramienta» no lo enseñaba).
+- Viáticos, las dos apps: «Reintentar» del aviso de la lista relee también la mesa de tickets.
+- iPhone, detalle de actividad: un error se queda 8 segundos.
+- Por confirmar: Vehículos de Dirección en iPhone se quedó cargando una vez, con la sesión recién vencida. La prueba ya anota lo que tarda más de 3 segundos.
+- Web: no aplica. API: no aplica. Android: hecho. iOS: hecho, falta compilar.
+
 ## 25-12-2026 · 10:25 México (16:25 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · Android en verde y prueba del chat con fecha
 
 - `NxSheetAltoTest` pasa y Android queda en verde completo (CI 51805212846). Corre solo en debug, como las otras de Compose.

@@ -158,7 +158,7 @@ jobs:
           "$RUNNER_TEMP/py/bin/python" scripts/perfiles/hojas.py build/perfiles build/hojas
           PRIMERA="${TOCAN%% *}"
           for c in $TOCAN; do mkdir -p "build/hojas/textos/$c"; cp "build/perfiles/$c/"*.txt "build/hojas/textos/$c/" || true; done
-          { cat build/perfiles/avisos-*.txt; echo; echo "Un día de trabajo por la API:"; cat "$RUNNER_TEMP/dia.txt"
+          { cat build/perfiles/avisos-*.txt; echo; echo "Lo que tardó más de 3 segundos:"; cat "$RUNNER_TEMP/averias/lentas.txt" 2>/dev/null; echo; echo "Un día de trabajo por la API:"; cat "$RUNNER_TEMP/dia.txt"
             echo; echo "Respuestas con error que recibió la app:"; grep -a '^{' "$RUNNER_TEMP/api.log" | jq -rR 'fromjson? | select(.status >= 400) | "\(.status) \(.method) \(.path) · usuario \(.user.id? // .user? // "-" | tostring | .[0:40]) · \(.message | tostring | .[0:160])"' | sort | uniq -c | sort -rn | head -60
           } > "build/hojas/avisos-$PRIMERA.txt" || true
 

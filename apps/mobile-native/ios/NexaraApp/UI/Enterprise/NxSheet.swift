@@ -188,7 +188,11 @@ struct NxSheet<Content: View>: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                NxPrimaryButton(actionLabel, loading: actionLoading, enabled: actionEnabled, action: onAction)
+                NxPrimaryButton(actionLabel, loading: actionLoading, enabled: actionEnabled, action: {
+                    // Con el teclado arriba, el campo enfocado se quedaba con la vista y el aviso de error no se veía.
+                    cerrarTeclado()
+                    onAction()
+                })
                     .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
             }
             .padding(.horizontal, NxSpacing.screenH)

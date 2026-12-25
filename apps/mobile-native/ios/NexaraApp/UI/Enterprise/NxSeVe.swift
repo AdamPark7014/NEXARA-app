@@ -27,6 +27,9 @@ private struct NxSeVe: ViewModifier {
                 // Un instante, para que ya tenga su lugar en la pantalla.
                 try? await Task.sleep(nanoseconds: 80_000_000)
                 if !Task.isCancelled { mostrar?(id) }
+                // Otra vez cuando el teclado ya se fue: al irse, mueve la hoja.
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                if !Task.isCancelled { mostrar?(id) }
             }
     }
 }

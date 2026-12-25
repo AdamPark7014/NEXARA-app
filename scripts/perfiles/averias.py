@@ -103,6 +103,17 @@ class Paso(BaseHTTPRequestHandler):
             pass
 
     def atender(self):
+        """Lo que tarda más de 3 segundos se anota: dice si una pantalla que no acaba de abrir espera al servidor o se quedó sola."""
+        inicio = time.time()
+        try:
+            self.pasar()
+        finally:
+            tardo = time.time() - inicio
+            if tardo > 3 and (self.headers.get("Upgrade") or "").lower() != "websocket":
+                with candado, (self.estado.envios.parent / "lentas.txt").open("a", encoding="utf-8") as f:
+                    f.write(f"{time.strftime('%H:%M:%S')} {tardo:.1f} s {self.estado.modo} {self.command} {self.path.split('?')[0]}\n")
+
+    def pasar(self):
         sesion = self.headers.get("Authorization")
         modo = self.estado.leer(sesion)
         ruta = self.path.split("?")[0]

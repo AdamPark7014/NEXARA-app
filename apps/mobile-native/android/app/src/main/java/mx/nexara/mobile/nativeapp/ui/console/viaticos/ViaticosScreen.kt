@@ -185,7 +185,11 @@ fun ViaticosScreen(
                                 subtitle = if (state.vacio) null else "Abajo sigue lo último que se pudo leer.",
                                 tone = NxTone.Danger,
                                 actionLabel = "Reintentar",
-                                onAction = { vm.cargar(refresh = true) },
+                                onAction = {
+                                    vm.cargar(refresh = true)
+                                    // Su aviso todavía no está en pantalla si la lista no se pudo leer.
+                                    if (state.mesaError != null) vm.cargarMesa()
+                                },
                             ),
                         )
                     }

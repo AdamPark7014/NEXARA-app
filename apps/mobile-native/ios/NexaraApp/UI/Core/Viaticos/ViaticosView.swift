@@ -157,7 +157,8 @@ struct ViaticosView: View {
                                 tone: .danger
                             ),
                             actionLabel: "Reintentar",
-                            onAction: { Task { await cargar() } }
+                            // También la mesa: su aviso todavía no está en pantalla si la lista no se pudo leer.
+                            onAction: { Task { await recargarTodo() } }
                         )
                     }
 

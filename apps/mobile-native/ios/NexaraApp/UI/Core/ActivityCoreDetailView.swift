@@ -433,7 +433,8 @@ struct ActivityCoreDetailView: View {
         .task(id: "\(recarga)-\(puedeVerCosto)") { await cargarCosto() }
         .task(id: snack) {
             guard snack != nil else { return }
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            // Un error se queda más: hay que alcanzar a leerlo.
+            try? await Task.sleep(nanoseconds: snack == dockError ? 8_000_000_000 : 4_000_000_000)
             if !Task.isCancelled { snack = nil }
         }
         // Al volver a Detalle, la lista de pasos refleja lo capturado en Evidencias.
