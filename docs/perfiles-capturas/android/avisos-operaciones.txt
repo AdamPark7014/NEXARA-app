@@ -1,6 +1,17 @@
 
 
 Un día de trabajo por la API:
+ok    foto de perfil (gerencia) 
+FALLA foto de perfil (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (operaciones) 409 Registra tu entrada para empezar a trabajar
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+FALLA foto de perfil (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (finanzas) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.arquitecto) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.soporte) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.diseno) 409 Registra tu entrada para empezar a trabajar
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -52,10 +63,26 @@ ok    registrar gasto (lizeth.antonio)
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
-Todo salió.
+8 no salieron:
+- foto de perfil (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (operaciones): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (finanzas): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.arquitecto): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.soporte): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.diseno): 409 Registra tu entrada para empezar a trabajar
 
 Respuestas con error que recibió la app:
      17 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
+      1 409 POST /api/me/foto · usuario 8 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 7 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 28 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 27 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 24 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 23 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 10 · Registra tu entrada para empezar a trabajar
       1 403 GET /api/tool-requests/kits/users · usuario 24 · Tu rol (arquitecto) no puede acceder a GET /api/tool-requests/kits/users
       1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
       1 403 GET /api/stock/por-recibir · usuario 24 · No tienes permisos para esta acción

@@ -8,10 +8,8 @@ Supervisión
 Equipo
 Desempeño
 Equipo
-Herramientas
-Recursos
-Vehículos
-Recursos
+Viáticos
+Dinero
 Personas
 Hugo Paredes
 Persona

@@ -5,7 +5,7 @@ Notificaciones, 17 sin leer
 Por empezar · en tiempo
 Plan de trabajo de mañana
 AN-0006
-Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar
 Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
@@ -20,6 +20,8 @@ Mapa del equipo: 6 en campo. Toca para abrir el mapa.
 en sitio
 Tu día
 Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy
+0 %
 Inicio
 Inicio
 Actividades, 1 pendientes

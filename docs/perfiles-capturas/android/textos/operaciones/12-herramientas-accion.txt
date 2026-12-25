@@ -2,9 +2,8 @@ Cerrar hoja
 Controlador de arrastre
 Pedir préstamo
 Cancelar
-¿Qué herramienta?
+Buscar herramienta
+Buscar herramienta
 Escribe el nombre, el modelo o la serie. Solo salen las que están libres.
-Buscar herramienta
-Buscar herramienta
 Elige la herramienta.
 Pedir préstamo

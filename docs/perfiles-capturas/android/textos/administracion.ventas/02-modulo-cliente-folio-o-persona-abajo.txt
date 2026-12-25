@@ -8,8 +8,6 @@ Supervisión
 Equipo
 Desempeño
 Equipo
-Vehículos
-Recursos
 Viáticos
 Dinero
 Módulos

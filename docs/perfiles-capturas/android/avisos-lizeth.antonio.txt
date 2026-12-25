@@ -1,6 +1,17 @@
 
 
 Un día de trabajo por la API:
+ok    foto de perfil (gerencia) 
+FALLA foto de perfil (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (operaciones) 409 Registra tu entrada para empezar a trabajar
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+FALLA foto de perfil (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (finanzas) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.arquitecto) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.campo) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.soporte) 409 Registra tu entrada para empezar a trabajar
+FALLA foto de perfil (qa.diseno) 409 Registra tu entrada para empezar a trabajar
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -52,14 +63,32 @@ ok    registrar gasto (lizeth.antonio)
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
-Todo salió.
+8 no salieron:
+- foto de perfil (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (operaciones): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (finanzas): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.arquitecto): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.campo): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.soporte): 409 Registra tu entrada para empezar a trabajar
+- foto de perfil (qa.diseno): 409 Registra tu entrada para empezar a trabajar
 
 Respuestas con error que recibió la app:
+     34 404 GET /uploads/users/1798160253894-a9e69f9471.jpg · usuario - · Cannot GET /uploads/users/1798160253894-a9e69f9471.jpg
+     26 404 GET /uploads/users/1798160253925-d0825c0c02.jpg · usuario - · Cannot GET /uploads/users/1798160253925-d0825c0c02.jpg
      20 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
      16 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
       2 403 GET /api/users/assignable · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
       2 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
       2 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.
+      1 409 POST /api/me/foto · usuario 8 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 7 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 28 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 27 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 25 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 24 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 23 · Registra tu entrada para empezar a trabajar
+      1 409 POST /api/me/foto · usuario 10 · Registra tu entrada para empezar a trabajar
       1 403 GET /api/users · usuario 10 · No tienes permisos para esta acción
       1 403 GET /api/servicios/opciones · usuario 21 · Tu rol (rh) no puede acceder a GET /api/servicios/opciones
       1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción

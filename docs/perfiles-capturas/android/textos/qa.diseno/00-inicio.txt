@@ -5,7 +5,7 @@ Notificaciones, 1 sin leer
 Por empezar · en tiempo
 Lámina de accesos para el cliente
 AN-0007
-Evidencia: 0 de 4 pasos, Sigue: Foto de inicio
+Evidencia: 0 de 4 pasos, Sigue: Empezar
 Iniciar
 Tu lugar, Administración y mandos · esta semana. Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
@@ -17,22 +17,18 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 17:24, GPS activo, llevas 21 min
-En jornada desde 17:24
+En jornada desde 18:57, GPS activo, llevas 20 min
+En jornada desde 18:57
 GPS activo
-21 min
+20 min
 hoy
 Comida
 Terminar jornada
 Accesos rápidos
 Editar
 Pedir herramienta
-Pedir herramienta
-Registrar viático
 Registrar viático
 Cargar gasolina
-Cargar gasolina
-Sacar vehículo
 Sacar vehículo
 Inicio
 Inicio
