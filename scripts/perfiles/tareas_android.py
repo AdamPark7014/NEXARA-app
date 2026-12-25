@@ -3,13 +3,62 @@
 El recorrido (`recorrer_android.py`) dice si una pantalla abre; esto dice si el trabajo se termina.
     PERFILES_CLAVE=… python tareas_android.py <salida> <cuenta> [<cuenta> …]
 Deja una lámina por tarea y `tareas-<cuenta>.txt`. Una tarea atorada es un hallazgo, no una falla de la corrida.
+Con MODO=fallas hace las de `fallas.py`: las mismas, con el servidor caído, la respuesta perdida, la señal cortada y el doble toque.
 """
+import json
+import os
 import re
 import sys
 import time
+from collections import Counter
+from pathlib import Path
 
 import recorrer_android as r
-from tareas import TAREAS
+
+CON_FALLAS = os.environ.get("MODO") == "fallas"
+if CON_FALLAS:
+    from fallas import FALLAS as TAREAS
+else:
+    from tareas import TAREAS
+
+# Lo mismo que busca el iPhone (`TareasUITests.swift`).
+SE_ENTIENDE = re.compile(r"no se pud|no pudimos|sin conexi|sin señal|sin internet|intenta|vuelve a|en (el|tu) teléfono|se enviar|por enviar|no respond|no contest", re.I)
+SE_LEE_FEO = re.compile(r"HTTP|\b50\d\b|Gateway|<html|Exception|JSON|Unexpected|\bnull\b|undefined|failed|timeout|Internal|Unauthorized|stream", re.I)
+
+
+class Averia:
+    """Le dice a `averias.py` qué falla toca y recuerda lo que había en pantalla antes de ella."""
+    carpeta = Path(os.environ.get("AVERIAS") or ".")
+    numero, modo, antes, hallazgos = 0, "bien", set(), []
+
+    @classmethod
+    def poner(cls, modo):
+        if modo in ("caido", "lecturas"):
+            cls.antes = set(r.textos(r.arbol())) if modo == "caido" else set()
+        cls.numero, cls.modo = cls.numero + 1, modo
+        (cls.carpeta / "averia").write_text(f"{cls.numero} {modo}")
+
+    @classmethod
+    def dice(cls):
+        nuevos = [t for t in dict.fromkeys(r.textos(r.arbol())) if t not in cls.antes]
+        if not r.sh(f"pidof {r.APP}").strip():
+            cls.hallazgos.append(f"SE CERRÓ con {cls.modo}")
+        elif feos := [t for t in nuevos if SE_LEE_FEO.search(t)]:
+            cls.hallazgos.append(f"SE LEE FEO con {cls.modo}: {feos[0][:140]}")
+        elif not any(SE_ENTIENDE.search(t) for t in nuevos):
+            cls.hallazgos.append(f"NO AVISA con {cls.modo}: {[t[:60] for t in nuevos][:9]}")
+
+    @classmethod
+    def dobles(cls, desde):
+        archivo = cls.carpeta / "envios.jsonl"
+        envios = [json.loads(x) for x in archivo.read_text(encoding="utf-8").splitlines()[desde:]] if archivo.exists() else []
+        hechos = Counter((e["metodo"], e["ruta"], e["huella"]) for e in envios if e["estado"] < 300 and not e["repetida"])
+        return [f"SALIÓ {n} VECES: {m} {ruta}" for (m, ruta, _), n in hechos.items() if n > 1 and m == "POST"]
+
+    @classmethod
+    def cuantos(cls):
+        archivo = cls.carpeta / "envios.jsonl"
+        return len(archivo.read_text(encoding="utf-8").splitlines()) if archivo.exists() else 0
 
 
 def hallar(patron, ultimo=False, vueltas=9):
@@ -36,6 +85,22 @@ def hallar(patron, ultimo=False, vueltas=9):
 def hacer(paso):
     """Devuelve si el paso se pudo."""
     que, patron = paso[0], paso[1]
+    if que == "averia":
+        Averia.poner(patron)
+        return True
+    if que == "dice":
+        Averia.dice()
+        return True
+    if que == "espera":
+        time.sleep(int(patron))
+        return True
+    if que == "repuesta":
+        quedan = [t for t in r.textos(r.arbol()) if SE_LEE_FEO.search(t) or re.search(r"no se pud|reintentar|volver a intentar", t, re.I)]
+        if quedan:
+            Averia.hallazgos.append(f"NO SE REPONE al volver el servidor: {quedan[0][:140]}")
+        return True
+    if que == "otra":
+        return r.buscar(r.arbol(), patron) is None or hacer(paso[2:])
     if que == "si":
         nodo = r.buscar(r.arbol(), patron)
         if nodo is not None:
@@ -50,14 +115,43 @@ def hacer(paso):
             if r.buscar(r.arbol(), patron) is None:
                 return True
         return False
+    doble = que == "doble"
+    if doble:
+        que, patron = paso[1], paso[2]
     nodo = hallar(patron, ultimo=que == "abajo")
     if nodo is None:
         return False
-    r.tocar(nodo, 3)
+    if doble:
+        x1, y1, x2, y2 = r.caja(nodo)
+        toque = f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}"
+        r.sh(f"{toque} & {toque}")
+    else:
+        # Un aviso de error dura poco: con una falla puesta se mira enseguida.
+        r.tocar(nodo, 1.2 if Averia.modo in ("caido", "perdida", "corte") else 3)
     if que == "escribe":
         r.sh("input text '" + paso[2].replace(" ", "%s") + "'")
         time.sleep(1.5)
     return True
+
+
+def intentar(pasos):
+    """El número del paso donde se atoró, o nada. En «verifica», si no se ve a la primera, vuelve a entrar a la pantalla."""
+    for i, paso in enumerate(pasos, start=1):
+        if paso[0] == "verifica":
+            comprueba = pasos[i:]
+            if all(hacer(p) for p in comprueba):
+                return None
+            llegar = [p for p in pasos if p[0] != "averia"][:int(paso[1])]
+            r.abrir()
+            for p in llegar:
+                hacer(p)
+            mal = next((n for n, p in enumerate(comprueba, start=i + 1) if not hacer(p)), None)
+            if mal is None:
+                Averia.hallazgos.append("solo se ve al volver a entrar")
+            return mal
+        if not hacer(paso):
+            return i
+    return None
 
 
 def tareas(cuenta):
@@ -67,11 +161,16 @@ def tareas(cuenta):
     renglones = []
     for n, (nombre, pasos) in enumerate(TAREAS.get(cuenta, []), start=1):
         r.abrir()
-        atorado = next((i for i, p in enumerate(pasos, start=1) if not hacer(p)), None)
+        Averia.hallazgos, desde = [], Averia.cuantos()
+        atorado = intentar(pasos)
+        if CON_FALLAS:
+            Averia.poner("bien")
+            Averia.hallazgos += Averia.dobles(desde)
         limpio = re.sub(r"[^a-z0-9]+", "-", nombre.lower().translate(str.maketrans("áéíóúñ", "aeioun"))).strip("-")[:34]
         r.capturar(carpeta, f"{n:02d}-{limpio}")
         renglones.append(f"LISTA     {cuenta} · {nombre}" if atorado is None else f"ATORADA   {cuenta} · {nombre} · paso {atorado} de {len(pasos)}: {pasos[atorado - 1]}")
-        print(renglones[-1], flush=True)
+        renglones += [f"          · {h}" for h in Averia.hallazgos]
+        print(*renglones[-1 - len(Averia.hallazgos):], sep="\n", flush=True)
     return renglones
 
 

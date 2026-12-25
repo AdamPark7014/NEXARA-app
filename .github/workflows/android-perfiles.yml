@@ -13,15 +13,20 @@ on:
         required: false
         default: ""
       modo:
-        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día tocando la app"
+        description: "recorrido: abre cada pantalla · tareas: completa el trabajo del día tocando la app · fallas: lo mismo con el servidor caído, sin señal y doble toque"
         type: choice
-        options: [recorrido, tareas]
+        options: [recorrido, tareas, fallas]
         default: recorrido
       pantalla:
         description: "En qué se recorre (las tareas, solo en teléfono)"
         type: choice
         options: [telefono, tableta, tableta-vertical]
         default: telefono
+      vuelta:
+        description: "En «fallas»: 0, 1 o 2 reparte distinto las fallas entre las tareas"
+        type: choice
+        options: ["0", "1", "2"]
+        default: "0"
 
 concurrency:
   group: android-perfiles-${{ inputs.modo }}-${{ inputs.pantalla }}
@@ -59,6 +64,7 @@ jobs:
       API: http://localhost:4000/api
       TZ: America/Mexico_City
       PANTALLA: ${{ inputs.pantalla }}
+      FALLAS_VUELTA: ${{ inputs.vuelta }}
     steps:
       - uses: actions/checkout@v4
 
@@ -173,9 +179,14 @@ jobs:
           for _ in $(seq 60); do adb shell pm path android > /dev/null 2>&1 && break; sleep 3; done
           sleep 15
           # La API rechaza un host que no conoce (10.0.2.2): el emulador llega a ella como «localhost».
-          adb reverse tcp:4000 tcp:4000
+          # En «fallas» pasa por `averias.py`, que provoca cada una.
+          export AVERIAS="$RUNNER_TEMP/averias"
+          if [ "$MODO" = fallas ]; then
+            nohup python3 scripts/perfiles/averias.py 4001 4000 "$AVERIAS" > "$RUNNER_TEMP/averias.log" 2>&1 &
+          fi
+          adb reverse tcp:4000 "tcp:$([ "$MODO" = fallas ] && echo 4001 || echo 4000)"
           adb install -r "$RUNNER_TEMP/perfiles.apk"
-          python3 "scripts/perfiles/$([ "$MODO" = tareas ] && echo tareas || echo recorrer)_android.py" build/perfiles $TOCAN
+          python3 "scripts/perfiles/$([ "$MODO" = recorrido ] && echo recorrer || echo tareas)_android.py" build/perfiles $TOCAN
 
       - name: Láminas
         if: always() && env.TOCAN != ''
@@ -208,7 +219,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: hojas-*
-          path: docs/perfiles-capturas/${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo == 'tareas' && 'android-tareas' || 'android' }}
+          path: docs/perfiles-capturas/${{ inputs.pantalla != 'telefono' && format('android-{0}', inputs.pantalla) || inputs.modo != 'recorrido' && format('android-{0}', inputs.modo) || 'android' }}
           merge-multiple: true
 
       - name: Guardar en main

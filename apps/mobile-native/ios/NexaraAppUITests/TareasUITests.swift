@@ -38,12 +38,19 @@ extension PerfilesUITests {
                 continue
             }
             abrir()
-            let atorado = tarea.pasos.firstIndex { !hacer($0) }
+            Averia.hallazgos = []
+            let desde = Averia.envios().count
+            let atorado = intentar(tarea.pasos)
+            if Averia.carpeta != nil {
+                Averia.poner("bien")
+                Averia.hallazgos += Averia.dobles(desde: desde)
+            }
             capturar(String(format: "%02d-%@", n + 1, Self.archivo(tarea.nombre)))
             let renglon = atorado.map { "ATORADA   \(cuenta) · \(tarea.nombre) · paso \($0 + 1) de \(tarea.pasos.count): \(tarea.pasos[$0])" }
                 ?? "LISTA     \(cuenta) · \(tarea.nombre)"
             avisos.append(renglon)
-            print(renglon)
+            avisos += Averia.hallazgos.map { "          · \($0)" }
+            print(renglon, Averia.hallazgos)
         }
     }
 
@@ -52,11 +59,53 @@ extension PerfilesUITests {
         return String(plano.map { $0.isLetter || $0.isNumber ? $0 : "-" }.prefix(34))
     }
 
-    /// Devuelve si el paso se pudo. Los pasos se explican en `scripts/perfiles/tareas.py`.
+    /// El paso donde se atoró, o nada. En «verifica», si no se ve a la primera, vuelve a entrar a la pantalla.
+    private func intentar(_ pasos: [[String]]) -> Int? {
+        for (i, paso) in pasos.enumerated() {
+            guard paso.first == "verifica" else {
+                if hacer(paso) { continue }
+                return i
+            }
+            let comprueba = pasos.indices.filter { $0 > i }
+            if comprueba.allSatisfy({ hacer(pasos[$0]) }) { return nil }
+            let llegar = pasos.filter { $0.first != "averia" }.prefix(Int(paso[1]) ?? 1)
+            abrir()
+            for p in llegar { _ = hacer(p) }
+            let mal = comprueba.first { !hacer(pasos[$0]) }
+            if mal == nil { Averia.hallazgos.append("solo se ve al volver a entrar") }
+            return mal
+        }
+        return nil
+    }
+
+    /// Devuelve si el paso se pudo. Los pasos se explican en `scripts/perfiles/tareas.py` y `fallas.py`.
     private func hacer(_ paso: [String]) -> Bool {
         guard paso.count > 1 else { return false }
         let que = paso[0], patron = paso[1]
         switch que {
+        case "averia":
+            Averia.antes = patron == "caido" ? Set(visibles().flatMap(\.rotulos)) : patron == "lecturas" ? [] : Averia.antes
+            Averia.poner(patron)
+            return true
+        case "dice":
+            permitir()
+            Averia.dice(visibles().flatMap(\.rotulos), viva: app.state == .runningForeground)
+            return true
+        case "espera":
+            Thread.sleep(forTimeInterval: Double(patron) ?? 1)
+            return true
+        case "repuesta":
+            if let queda = visibles().flatMap(\.rotulos).first(where: { Averia.feo($0) || Averia.hay("no se pud|reintentar|volver a intentar", $0) }) {
+                Averia.hallazgos.append("NO SE REPONE al volver el servidor: \(queda.prefix(140))")
+            }
+            return true
+        case "otra":
+            return elegir(visibles(), patron) == nil || hacer(Array(paso.dropFirst(2)))
+        case "doble":
+            guard paso.count > 2, let nodo = hallar(paso[2], ultimo: patron == "abajo") else { return false }
+            punto(nodo.marco.midX, nodo.marco.midY).doubleTap()
+            Thread.sleep(forTimeInterval: 1)
+            return true
         case "si":
             if let nodo = elegir(visibles(), patron) { tocar(nodo) }
             return true
@@ -151,7 +200,8 @@ extension PerfilesUITests {
 
     private func tocar(_ nodo: Nodo) {
         punto(nodo.marco.midX, nodo.marco.midY).tap()
-        Thread.sleep(forTimeInterval: 2.5)
+        // Un aviso de error dura poco: con una falla puesta se mira enseguida.
+        Thread.sleep(forTimeInterval: ["caido", "perdida", "corte"].contains(Averia.modo) ? 1.2 : 2.5)
         permitir()
     }
 
@@ -164,5 +214,60 @@ extension PerfilesUITests {
         let ancho = app.frame.width, alto = app.frame.height
         punto(ancho * 0.5, alto * 0.52).press(forDuration: 0.05, thenDragTo: punto(ancho * 0.5, alto * 0.18))
         Thread.sleep(forTimeInterval: 1)
+    }
+}
+
+/// Le dice a `scripts/perfiles/averias.py` qué falla toca y anota lo que se vio mal. Gemelo de `Averia` en `tareas_android.py`.
+private enum Averia {
+    static let carpeta = ProcessInfo.processInfo.environment["PERFILES_AVERIAS"].map { URL(fileURLWithPath: $0) }
+    static var numero = 0
+    static var modo = "bien"
+    static var antes: Set<String> = []
+    static var hallazgos: [String] = []
+
+    struct Envio: Decodable {
+        let metodo: String
+        let ruta: String
+        let huella: String
+        let estado: Int
+        let repetida: Bool
+    }
+
+    static func poner(_ nuevo: String) {
+        numero += 1
+        modo = nuevo
+        // Cada cuenta es otra corrida: la hora evita que se repita el número.
+        try? "\(Int(Date().timeIntervalSince1970))-\(numero) \(nuevo)".write(to: carpeta!.appendingPathComponent("averia"), atomically: true, encoding: .utf8)
+    }
+
+    static func hay(_ patron: String, _ texto: String) -> Bool {
+        texto.range(of: patron, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    static func feo(_ t: String) -> Bool {
+        hay(#"HTTP|\b50\d\b|Gateway|<html|Exception|JSON|Unexpected|\bnull\b|undefined|failed|timeout|Internal|Unauthorized|stream"#, t)
+    }
+
+    static func dice(_ textos: [String], viva: Bool) {
+        var vistos = antes
+        let nuevos = textos.filter { vistos.insert($0).inserted }
+        if !viva {
+            hallazgos.append("SE CERRÓ con \(modo)")
+        } else if let malo = nuevos.first(where: feo) {
+            hallazgos.append("SE LEE FEO con \(modo): \(malo.prefix(140))")
+        } else if !nuevos.contains(where: { hay("no se pud|no pudimos|sin conexi|sin señal|sin internet|intenta|vuelve a|en (el|tu) teléfono|se enviar|por enviar|no respond|no contest", $0) }) {
+            hallazgos.append("NO AVISA con \(modo): \(nuevos.prefix(9).map { String($0.prefix(60)) })")
+        }
+    }
+
+    static func envios() -> [Envio] {
+        guard let carpeta, let texto = try? String(contentsOf: carpeta.appendingPathComponent("envios.jsonl"), encoding: .utf8) else { return [] }
+        return texto.split(separator: "\n").compactMap { try? JSONDecoder().decode(Envio.self, from: Data($0.utf8)) }
+    }
+
+    static func dobles(desde: Int) -> [String] {
+        let hechos = envios().dropFirst(desde).filter { $0.metodo == "POST" && $0.estado < 300 && !$0.repetida }
+        return Dictionary(grouping: hechos) { $0.ruta + " " + $0.huella }.values.filter { $0.count > 1 }
+            .map { "SALIÓ \($0.count) VECES: POST \($0[0].ruta)" }
     }
 }
