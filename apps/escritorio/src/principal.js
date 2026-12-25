@@ -11,6 +11,8 @@ const ALTO_BARRA = 40;
 const WINDOWS = process.platform === 'win32';
 const MAC = process.platform === 'darwin';
 const ORIGEN = (!app.isPackaged && process.env.NEXARA_ORIGEN) || reglas.ORIGEN;
+// Mismo nombre que escribe el instalador (instalador/Instalacion.cs).
+const ALENCENDER = { name: 'Nexara', args: ['--oculto'] };
 const PAGINAS = path.join(__dirname, 'paginas');
 const COLORES = {
   claro: { fondo: '#f6f8fa', barra: '#ffffff', simbolo: '#5b6675' },
@@ -401,8 +403,8 @@ function plantilla() {
     { type: 'separator' },
     { label: 'Abrir la carpeta de descargas', click: () => void shell.openPath(app.getPath('downloads')) },
     ...(app.isPackaged ? [{
-      label: 'Abrir Nexara al encender la computadora', type: 'checkbox', checked: app.getLoginItemSettings({ args: ['--oculto'] }).openAtLogin,
-      click: (m) => app.setLoginItemSettings({ openAtLogin: m.checked, args: ['--oculto'] }),
+      label: 'Abrir Nexara al encender la computadora', type: 'checkbox', checked: app.getLoginItemSettings(ALENCENDER).openAtLogin,
+      click: (m) => app.setLoginItemSettings({ ...ALENCENDER, openAtLogin: m.checked }),
     }] : []),
     ...(MAC ? [] : [{
       label: 'Seguir recibiendo avisos al cerrar la ventana', type: 'checkbox', checked: ajustes.seguirAlCerrar,

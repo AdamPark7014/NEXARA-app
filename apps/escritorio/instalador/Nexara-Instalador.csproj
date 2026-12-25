@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- .NET Framework 4.8 ya viene en Windows 10 y 11: el instalador no pide descargar nada. -->
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Nexara-Instalador</AssemblyName>
+    <RootNamespace>Nexara</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>Instalador de Nexara</AssemblyTitle>
+    <Product>Nexara</Product>
+    <Company>NEXARA</Company>
+    <Copyright>© NEXARA</Copyright>
+    <ApplicationIcon>../build/icono.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
+    <Paquete Condition="'$(Paquete)' == ''"></Paquete>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="Ventana.xaml" LogicalName="Ventana.xaml" />
+    <EmbeddedResource Include="recursos/emblema.txt" LogicalName="emblema.txt" />
+    <EmbeddedResource Include="recursos/*.ttf" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Paquete)" LogicalName="paquete.exe" Condition="'$(Paquete)' != ''" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

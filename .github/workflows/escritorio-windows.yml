@@ -5,20 +5,46 @@ name: Escritorio · Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      solo_diseno:
+        description: "Solo dibujar los pasos del instalador (2 minutos)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['apps/escritorio/**', '.github/workflows/escritorio-windows.yml']
 
 concurrency:
-  group: escritorio-windows
+  group: escritorio-windows-${{ inputs.solo_diseno }}
   cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
+  diseno:
+    name: Dibujar los pasos del instalador
+    if: inputs.solo_diseno
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: apps/escritorio
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build instalador -c Release -o salida/instalador
+      - run: Start-Process salida/instalador/Nexara-Instalador.exe -ArgumentList '--capturas', 'capturas' -Wait; Get-Content $env:TEMP/nexara-instalador.log -ErrorAction SilentlyContinue; Get-ChildItem capturas
+      - run: |
+          $r = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=50" | ConvertFrom-Json
+          $r | Where-Object { $_.draft -and $_.tag_name -eq 'escritorio-diseno' } | ForEach-Object { gh api -X DELETE "repos/$env:GITHUB_REPOSITORY/releases/$($_.id)" }
+          gh release create escritorio-diseno @(Get-ChildItem capturas/*.png | ForEach-Object FullName) --draft --title "Diseño del instalador" --notes "Capturas para revisar; no se publica."
+
   windows:
     name: Instalador
+    if: ${{ !inputs.solo_diseno }}
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
