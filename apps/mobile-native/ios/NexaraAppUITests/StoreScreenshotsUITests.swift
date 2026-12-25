@@ -110,8 +110,21 @@ final class StoreScreenshotsUITests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
         ]
-        if let boton = buscar(asignar, timeout: 10) { dejarALaVista(boton) }
-        if tocarSiExiste(asignar, timeout: 2) {
+        // La fila es de lado a lado y el Inicio sigue cargando: si algo la empuja mientras se toca, el toque cae en la pestaña de
+        // Chat. Se captura solo con la hoja abierta; si no abrió, se vuelve al Inicio y se intenta otra vez.
+        let hoja = app.buttons.matching(NSPredicate(format: "label == %@", "Cancelar")).firstMatch
+        var abierta = false
+        for _ in 0..<3 where !abierta {
+            if let boton = buscar(asignar, timeout: 10) {
+                dejarALaVista(boton)
+                Thread.sleep(forTimeInterval: 1.5)
+                dejarALaVista(boton)
+            }
+            _ = tocarSiExiste(asignar, timeout: 2)
+            abierta = hoja.waitForExistence(timeout: 5)
+            if !abierta { _ = irAPestana(.inicio) }
+        }
+        if abierta {
             Thread.sleep(forTimeInterval: 2.5)
             capturar(2, "asignar-con-ia")
         } else {

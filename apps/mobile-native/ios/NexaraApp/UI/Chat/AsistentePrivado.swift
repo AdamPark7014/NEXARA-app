@@ -283,7 +283,6 @@ struct AsistentePrivadoView: View {
             .disabled(store.turnos.isEmpty || store.borrando || esperando)
         } label: {
             Image(systemName: "ellipsis")
-                .rotationEffect(.degrees(90))
                 .foregroundStyle(NxColors.fg)
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())
