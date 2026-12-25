@@ -1,40 +1,28 @@
-LISTA     administracion.ventas · Iniciar una cotización asignada
-LISTA     administracion.ventas · Aprobar una herramienta
-LISTA     administracion.ventas · Dar de alta un cliente final
-LISTA     administracion.ventas · Pedir una compra
-LISTA     administracion.ventas · Empezar una cotización
-LISTA     administracion.ventas · Guardar una factura en borrador
-LISTA     administracion.ventas · Sin servidor: Actividades
-LISTA     administracion.ventas · Sin servidor: Asistencia
-LISTA     administracion.ventas · Sin servidor: Chat
-LISTA     administracion.ventas · Sin servidor: Comercial
-LISTA     administracion.ventas · Sin servidor: Cotizaciones
-LISTA     administracion.ventas · Sin servidor: Aprobaciones
-LISTA     administracion.ventas · Sin servidor: Facturación
-LISTA     administracion.ventas · Sin servidor: Gastos
-ATORADA   lizeth.antonio · Asignar un vehículo · paso 6 de 24: ["toca", "^Elige a la persona"]
+LISTA     lizeth.antonio · Asignar un vehículo
 LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
 LISTA     lizeth.antonio · Sin servidor: Chat
 LISTA     lizeth.antonio · Sin servidor: Aprobaciones
 LISTA     lizeth.antonio · Sin servidor: Vehículos
-lizeth.antonio/08-sin-servidor--viaticos: ["Reintentar", "Error del servidor, intenta más tarde.", "Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos."]
 LISTA     lizeth.antonio · Sin servidor: Viáticos
-          · NO SE REPONE al volver el servidor: Reintentar
 LISTA     lizeth.antonio · Sin servidor: Almacén
-LISTA     tere.garcia · Aprobar un permiso
-LISTA     tere.garcia · Rechazar vacaciones con motivo
-LISTA     tere.garcia · Convocar una reunión
-LISTA     tere.garcia · Registrar una incidencia
-LISTA     tere.garcia · Pedir un perfil a la IA
-LISTA     tere.garcia · Dar de alta a una persona
-LISTA     tere.garcia · Sin servidor: Chat
-LISTA     tere.garcia · Sin servidor: Aprobaciones
-LISTA     tere.garcia · Sin servidor: Supervisión
-LISTA     tere.garcia · Sin servidor: Desempeño
-LISTA     tere.garcia · Sin servidor: Nómina
-LISTA     tere.garcia · Sin servidor: Usuarios
+
+Lo que tardó más de 3 segundos:
+11:00:34 9.5 s bien GET /api/company/mine
+11:00:35 3.5 s bien GET /api/company/mine
+11:00:35 4.1 s bien GET /api/gps/me
+11:00:40 3.2 s bien GET /api/me/activities
+11:00:40 3.4 s bien GET /api/auth/profile
+11:00:40 3.8 s bien GET /api/chat/asistente/estado
+11:00:40 3.8 s bien GET /api/festivos/mio
+11:00:41 4.0 s bien GET /api/attendance/estado-jornada
+11:00:41 4.6 s bien GET /api/me/decisiones
+11:03:17 4.4 s lento PATCH /api/vehicles/1/approve
+11:08:29 3.4 s bien GET /api/festivos/mio
+11:08:29 3.7 s bien GET /api/gps/me
+11:08:29 3.8 s bien GET /api/company/mine
+11:08:29 3.9 s bien GET /api/chat/asistente/estado
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -106,7 +94,5 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  38 403 GET /api/gps/me · usuario 21 · Tu rol (rh) no puede acceder a GET /api/gps/me
-  15 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-   9 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+  10 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error

@@ -2,10 +2,6 @@ Módulos
 Viáticos
 Viáticos
 Asignar viático
-Error del servidor, intenta más tarde., Los tickets por revisar pueden no estar completos.
-Error del servidor, intenta más tarde.
-Los tickets por revisar pueden no estar completos.
-Reintentar
 Paso 1, Por autorizar: 2. $830.00. Project manager y luego Dirección
 1, Por autorizar, Project manager y luego Dirección, 2, $830.00
 1

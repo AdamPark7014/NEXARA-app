@@ -1,59 +1,9 @@
-LISTA     finanzas · Iniciar una actividad
-          · NO AVISA con caido: ["¿Vas al sitio?", "«Iniciar trayecto» mide el camino; se cierra solo al iniciar", "Transporte", "Auto", "Ver la ruta y el pasaje", "Mostrar Mapa", "Iniciar trayecto", "Automóvil", "Empezar, Sigue, Estado: Sigue"]
-LISTA     finanzas · Pedir un viático
-LISTA     finanzas · Sin servidor: Actividades
-LISTA     finanzas · Sin servidor: Asistencia
-LISTA     finanzas · Sin servidor: Chat
-LISTA     finanzas · Sin servidor: Facturación
-LISTA     finanzas · Sin servidor: Gastos
-LISTA     finanzas · Sin servidor: Viáticos
-LISTA     gerencia · Registrar un prospecto
-ATORADA   gerencia · Asignar un vehículo · paso 4 de 21: ["toca", "^(Agregar|Asignar vehículo)$"]
-LISTA     gerencia · Asignar una herramienta
-LISTA     gerencia · Asignar un viático
-LISTA     gerencia · Asignar material desde la actividad
-ATORADA   gerencia · Ver en Almacén el material asignado · paso 9 de 16: ["toca", "^Material para el personal"]
-          · NO AVISA con caido: ["Herramientas", "Asignar material", "Filtro: Por atender", "Por atender", "Bajar", "Jorge Luna, Levantamiento del Plantel Norte · para el 25 dic", "JL", "Jorge Luna", "Levantamiento del Plantel Norte · para el 25 dic"]
-LISTA     gerencia · Autorizar un gasto
-LISTA     gerencia · Rechazar un viático con motivo
-LISTA     gerencia · Convocar una reunión
-LISTA     gerencia · Llegar a corregir la asistencia de alguien
-LISTA     gerencia · Sin servidor: Actividades
-LISTA     gerencia · Sin servidor: Asistencia
-LISTA     gerencia · Sin servidor: Chat
-LISTA     gerencia · Sin servidor: Ventas
-LISTA     gerencia · Sin servidor: Aprobaciones
-LISTA     gerencia · Sin servidor: Nómina
-LISTA     gerencia · Sin servidor: Gastos
-LISTA     gerencia · Sin servidor: Facturación
-LISTA     gerencia · Sin servidor: Usuarios
-LISTA     gerencia · Sin servidor: Control
-LISTA     qa.arquitecto · Iniciar una actividad
-LISTA     qa.arquitecto · Pedir un viático
-LISTA     qa.arquitecto · Sin servidor: Actividades
-LISTA     qa.arquitecto · Sin servidor: Asistencia
-LISTA     qa.arquitecto · Sin servidor: Chat
-LISTA     qa.arquitecto · Sin servidor: Proyectos
-LISTA     qa.arquitecto · Sin servidor: Operativo
-LISTA     qa.arquitecto · Sin servidor: Documentos
-LISTA     qa.arquitecto · Sin servidor: Cotizaciones
-LISTA     qa.diseno · Iniciar una actividad
-LISTA     qa.diseno · Pedir un viático
-LISTA     qa.diseno · Sin servidor: Actividades
-LISTA     qa.diseno · Sin servidor: Asistencia
-LISTA     qa.diseno · Sin servidor: Chat
-LISTA     qa.diseno · Sin servidor: Desempeño
-LISTA     qa.diseno · Sin servidor: Herramientas
-LISTA     qa.diseno · Sin servidor: Vehículos
-LISTA     qa.soporte · Pedir un viático
-LISTA     qa.soporte · Llegar a comprobar un viático
-LISTA     qa.soporte · Asignarse una actividad
-LISTA     qa.soporte · Sin servidor: Actividades
-LISTA     qa.soporte · Sin servidor: Asistencia
-LISTA     qa.soporte · Sin servidor: Chat
-LISTA     qa.soporte · Sin servidor: Servicios
-LISTA     qa.soporte · Sin servidor: Herramientas
-LISTA     qa.soporte · Sin servidor: Viáticos
+
+Lo que tardó más de 3 segundos:
+11:10:39 6.3 s bien POST /api/auth/login
+11:11:00 5.3 s bien GET /api/company/mine
+11:11:00 5.3 s bien GET /api/gps/me
+11:11:00 5.2 s bien GET /api/company/mine
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -125,12 +75,4 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  19 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-  10 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-   9 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-   9 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-   9 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-   2 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti
    1 503 GET /api/health · usuario - · Internal server error
-   1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
-   1 400 PATCH /api/expenses/1/approve · usuario 1 · Solo se pueden autorizar gastos pendientes

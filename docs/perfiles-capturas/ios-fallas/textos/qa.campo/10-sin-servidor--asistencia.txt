@@ -5,9 +5,9 @@ Semana
 Comidas
 Horario
 Ver otro día
-En jornada, Desde las 09:12 · 10 min, Al terminar se guardan tu foto y el lugar
+En jornada, Desde las 10:44 · 8 min, Al terminar se guardan tu foto y el lugar
 En jornada
-Desde las 09:12 · 10 min
+Desde las 10:44 · 8 min
 Al terminar se guardan tu foto y el lugar
 Comida
 Comida
@@ -15,13 +15,13 @@ Terminar jornada
 No puedo iniciar una actividad: dejar motivo
 No puedo iniciar una actividad: dejar motivo
 Entrada
-09:12
+10:44
 Fuera de sitio · 8362 m de Oficina
 Hoy
-Entrada, Registrada a las 09:12, 09:12
+Entrada, Registrada a las 10:44, 10:44
 Entrada
-Registrada a las 09:12
-09:12
+Registrada a las 10:44
+10:44
 Comida, Te toca de 15:00 a 16:00, —
 Comida
 Te toca de 15:00 a 16:00
@@ -41,18 +41,18 @@ Pedir permiso o vacaciones
 Salir antes, unas horas o varios días
 Esta semana
 Ver historial
-Horas trabajadas, De 40 h de la semana, 0.2 h
+Horas trabajadas, De 40 h de la semana, 0.1 h
 Horas trabajadas
 De 40 h de la semana
-0.2 h
+0.1 h
 Días con jornada, De 5 días que van, 1 de 5
 Días con jornada
 De 5 días que van
 1 de 5
-Entrada promedio, Tu hora media de llegada, 09:12
+Entrada promedio, Tu hora media de llegada, 10:44
 Entrada promedio
 Tu hora media de llegada
-09:12
+10:44
 Inicio
 Inicio
 Inicio

@@ -1,44 +1,6 @@
-LISTA     direccion.operaciones · Iniciar una actividad
-LISTA     direccion.operaciones · Pedir una compra
-LISTA     direccion.operaciones · Convocar una reunión
-LISTA     direccion.operaciones · Sin servidor: Actividades
-LISTA     direccion.operaciones · Sin servidor: Asistencia
-LISTA     direccion.operaciones · Sin servidor: Chat
-LISTA     direccion.operaciones · Sin servidor: Proyectos
-LISTA     direccion.operaciones · Sin servidor: Aprobaciones
-LISTA     direccion.operaciones · Sin servidor: Supervisión
-LISTA     direccion.operaciones · Sin servidor: Desempeño
-LISTA     operaciones · Iniciar una actividad
-LISTA     operaciones · Autorizar un viático
-LISTA     operaciones · Aprobar una evidencia
-LISTA     operaciones · Agregar al plan de mañana
-LISTA     operaciones · Dar de alta un cliente final
-LISTA     operaciones · Pedir una compra
-LISTA     operaciones · Abrir un proyecto
-LISTA     operaciones · Convocar una reunión
-LISTA     operaciones · Dar de alta un cliente de servicio
-LISTA     operaciones · Levantar un ticket
-LISTA     operaciones · Sin servidor: Actividades
-LISTA     operaciones · Sin servidor: Asistencia
-LISTA     operaciones · Sin servidor: Chat
-LISTA     operaciones · Sin servidor: Proyectos
-LISTA     operaciones · Sin servidor: Servicios
-LISTA     operaciones · Sin servidor: Comercial
-LISTA     operaciones · Sin servidor: Cotizaciones
-LISTA     operaciones · Sin servidor: Documentos
-LISTA     operaciones · Sin servidor: Aprobaciones
-LISTA     operaciones · Sin servidor: Supervisión
-LISTA     operaciones · Sin servidor: Desempeño
-LISTA     operaciones · Sin servidor: Almacén
-LISTA     operaciones · Sin servidor: Herramientas
-LISTA     operaciones · Sin servidor: Vehículos
-LISTA     operaciones · Sin servidor: Reuniones
-LISTA     operaciones · Sin servidor: Viáticos
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
 LISTA     qa.campo · Pedir una herramienta
-          · NO AVISA con caido: ["75%"]
-          · NO AVISA con corte: ["78%", "“canaleta”"]
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 SIN CAMARA qa.campo · Subir la evidencia de una actividad
@@ -54,6 +16,20 @@ LISTA     qa.campo · Sin servidor: Herramientas
 LISTA     qa.campo · Sin servidor: Vehículos
 LISTA     qa.campo · Sin servidor: Reuniones
 LISTA     qa.campo · Sin servidor: Viáticos
+
+Lo que tardó más de 3 segundos:
+10:46:44 6.5 s bien GET /api/company/mine
+10:46:44 3.4 s bien GET /api/gps/me
+10:46:45 3.8 s bien GET /api/company/mine
+10:46:51 4.6 s bien GET /api/auth/profile
+10:46:51 4.9 s bien GET /api/attendance/estado-jornada
+10:46:51 4.6 s bien GET /uploads/users/1798217097954-36070cdefa.jpg
+10:46:52 5.0 s bien GET /api/me/activities
+10:46:52 5.0 s bien GET /api/festivos/mio
+10:46:52 5.8 s bien GET /api/me/decisiones
+10:46:53 5.8 s bien GET /api/chat/asistente/estado
+10:49:07 4.2 s lento POST /api/viatics
+10:57:07 3.3 s bien GET /api/servicios/panel
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -125,7 +101,6 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-  15 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
+  16 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
-   1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
    1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

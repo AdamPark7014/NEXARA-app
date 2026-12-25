@@ -7,14 +7,18 @@ Revisión
 Nada por revisar
 Prestados
 Asignar
-Nissan NP300 blanca, Ana Solís · regresa hoy, 12:31, Estado: Por salir
+Nissan NP300 blanca, Ana Solís · regresa hoy, 14:54, Estado: Por salir
 Nissan NP300 blanca
-Ana Solís · regresa hoy, 12:31
+Ana Solís · regresa hoy, 14:54
+Por salir
+Toyota Hilux gris, Marco Ruiz · regresa hoy, 18:00, Estado: Por salir
+Toyota Hilux gris
+Marco Ruiz · regresa hoy, 18:00
 Por salir
 Mantenimiento y papeles, Servicios, seguro, verificación y datos de la unidad
 Mantenimiento y papeles
 Servicios, seguro, verificación y datos de la unidad
-Disponibles · 3
+Disponibles · 2
 Toca una para sacarla o pedirla
 Chevrolet Tornado, TSK-77-20
 Chevrolet Tornado
@@ -22,9 +26,6 @@ TSK-77-20
 Ford Ranger gris, TRX-10-22
 Ford Ranger gris
 TRX-10-22
-Toyota Hilux gris, TPD-52-31
-Toyota Hilux gris
-TPD-52-31
 Inicio
 Inicio
 Inicio
