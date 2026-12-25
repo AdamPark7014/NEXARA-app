@@ -5,7 +5,7 @@
 
 
 
-## 25-12-2026 14:10 México (20:10 UTC) · Camino a la 1.5.9: hojas y listas (hilo «Retomar donde quedó la otra sesión», claude-code)
+## 25-12-2026 13:22 México (19:22 UTC) · Camino a la 1.5.9: hojas y listas (hilo «Retomar donde quedó la otra sesión», claude-code)
 
 - Aprobaciones usa los renglones de «Te toca decidir» en las dos apps (`RenglonDeDecision`): se aprueba de un toque y el renglón se abre
   para leer o rechazar. El encabezado dice cuántas; web `BandejaUnica` ya no repite «Uno espera tu respuesta».
