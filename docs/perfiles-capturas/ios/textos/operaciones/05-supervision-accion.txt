@@ -8,7 +8,12 @@ Proyecto
 Servicio
 Interna
 Di de qué es: así las horas caen donde deben.
-Poner hora
+Desde: sin hora
+ 
+Desde
+Hasta: sin hora
+ 
+Hasta
 Prioridad alta
 Prioridad media
 Prioridad baja
