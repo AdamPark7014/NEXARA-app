@@ -11,10 +11,10 @@ Tu meta de hoy: 0 de 2 actividades hechas
 Tu meta de hoy
 0 de 2 actividades hechas
 0 %
-En jornada desde 01:53, GPS activo, llevas 22 min
-En jornada desde 01:53
+En jornada desde 03:28, GPS activo, llevas 19 min
+En jornada desde 03:28
 GPS activo
-22 min
+19 min
 hoy
 Comida
 Terminar jornada
@@ -22,7 +22,7 @@ Tu jornada sigue abierta · se toma tu ubicación cada 30 min hasta tu salida
 Siguen hoy
 Ver todas
 Configurar el grabador
-02:02 · 1 h
+03:35 · 1 h
 Accesos rápidos
 Editar
 Pedir herramienta

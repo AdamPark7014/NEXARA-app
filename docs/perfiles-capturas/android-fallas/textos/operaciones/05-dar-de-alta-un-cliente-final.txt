@@ -1,26 +1,12 @@
-Clientes
-1
-Ventas
-Prospectos
-Vigentes
-Ver archivados
+Cerrar hoja
 Taller Roble
-Sin contacto ni ventas todavía
-1 cliente
-Volver
-Comercial
-Nuevo cliente final
-En curso: Revisar material de la semana, llevas 6 minutos. Toca para abrir.
-Revisar material de la semana
-Pausar
-Inicio
-Inicio
-Actividades, 1 pendientes
-1
-Actividades
-Chat
-Chat
-Asistencia
-Asistencia
-Módulos
-Módulos
+Cerrar
+Cliente final desde diciembre
+Sin contacto, teléfono ni correo. Agrégalos en «Editar datos».
+Nueva venta
+Ventas · 0
+Todavía no hay ventas.
+Cotizaciones · 0
+Aquí aparecen las que mandes a este cliente final.
+Editar datos
+Archivar

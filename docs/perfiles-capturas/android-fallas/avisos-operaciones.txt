@@ -3,7 +3,6 @@ LISTA     operaciones · Autorizar un viático
 LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
-          · solo se ve al volver a entrar; antes se veía: Nuevo cliente final | Cancelar | Quien compra algo suelto, sin proyecto ni póliza de servicio | ¿Es este cliente? | Taller Roble | Es el mismo nombre | Usar este | Nombre o razón social | Contacto (opcional) | Teléfono (opcional) | Correo (opcional) | RFC, solo si pide factura (opcional) | Notas (opcional) | Di primero si es alguno de estos
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
@@ -44,7 +43,6 @@ LISTA     qa.arquitecto · Sin servidor: Proyectos
 LISTA     qa.arquitecto · Sin servidor: Operativo
 LISTA     qa.arquitecto · Sin servidor: Documentos
 LISTA     qa.arquitecto · Sin servidor: Cotizaciones
-operaciones/02-autorizar-un-viatico: ['Sin conexión, revisa tu red e intenta de nuevo.']
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 

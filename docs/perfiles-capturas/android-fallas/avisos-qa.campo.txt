@@ -5,7 +5,7 @@ LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 LISTA     qa.campo · Subir la evidencia de una actividad
 LISTA     qa.campo · Mandar la actividad a revisión
-          · solo se ve al volver a entrar; antes se veía: Configurar el grabador | En curso | Actividad · Folio AN-0002 | Detalle | Evidencias | Historial | Indicaciones generales | Dejar el área limpia y tomar foto de cada equipo. | Sin conexión: se enviará solo en cuanto vuelva la red. | Evidencias enviadas a revisión | Tus pasos están guardados y tu superior la aprueba o te la devuelve con observaciones. | Hecho | Empezar | Evidencia de lo que hiciste | Formulario | 4 | Terminar | Evidencias del equipo | Actualizar | Diego Santillán › Pablo Nieto | Ves a toda la cadena. Solo lectura: puedes ver todo, no revisar. | Enviaron 0 de 1 · aprobadas 0 de 1 | Pablo Nieto | La ejecuta | Volver | Detalle de actividad
+          · solo se ve al volver a entrar; antes se veía: Configurar el grabador | En curso | Actividad · Folio AN-0002 | Detalle | Evidencias | Historial | Indicaciones generales | Dejar el área limpia y tomar foto de cada equipo. | Evidencias enviadas a revisión | Tus pasos están guardados y tu superior la aprueba o te la devuelve con observaciones. | Hecho | Empezar | Evidencia de lo que hiciste | Formulario | Terminar | Evidencias del equipo | Actualizar | Diego Santillán › Pablo Nieto | Ves a toda la cadena. Solo lectura: puedes ver todo, no revisar. | Enviaron 1 de 1 · aprobadas 0 de 1 | Por validar | Pablo Nieto | La ejecuta | Por revisar | Volver | Detalle de actividad
 LISTA     qa.campo · Cerrar la jornada y reabrirla
 LISTA     qa.campo · Sin servidor: Actividades
 LISTA     qa.campo · Sin servidor: Asistencia
@@ -34,7 +34,6 @@ LISTA     qa.diseno · Sin servidor: Chat
 LISTA     qa.diseno · Sin servidor: Desempeño
 LISTA     qa.diseno · Sin servidor: Herramientas
 LISTA     qa.diseno · Sin servidor: Vehículos
-qa.campo/06-subir-la-evidencia-de-una-activida: ['Sin conexión: se enviará sola en cuanto vuelva la red.']
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 

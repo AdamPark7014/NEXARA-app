@@ -6,7 +6,6 @@ Evidencias
 Historial
 Indicaciones generales
 Dejar el área limpia y tomar foto de cada equipo.
-Sin conexión: se enviará sola en cuanto vuelva la red.
 Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto.
 Hecho
 Empezar
@@ -18,6 +17,8 @@ Opcional: PowerPoint, Excel, Word o PDF
 Aún no hay archivos
 Adjuntar archivo
 Evidencia 1
+Quitar foto
+Evidencia 2
 Quitar foto
 Siguiente paso
 Tomar otra
