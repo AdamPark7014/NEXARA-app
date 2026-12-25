@@ -1,4 +1,5 @@
-
+lizeth.antonio: no volví a encontrar «Operativo, Actividades y traslados»
+administracion.ventas: no volví a encontrar «Operativo, Actividades y traslados»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -66,8 +67,8 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     20 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-     16 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
+     21 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     17 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
       2 403 GET /api/users/assignable · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/users/assignable
       2 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
       2 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.

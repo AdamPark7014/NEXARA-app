@@ -1,23 +1,2 @@
-Cerrar hoja
-Controlador de arrastre
 Pedir vehículo
-Cancelar
-¿Para qué es?
-Proyecto
-Servicio
-Operativo
-Proyecto
-Elegir
-24 dic, 13:30
-Sale
-Limpiar
-Seleccionar fecha
-Sale
-24 dic, 18:00
-Regresa
-Limpiar
-Seleccionar fecha
-Regresa
-Nota (opcional)
-Elige el vehículo.
-Enviar solicitud
+Dar de alta unidad

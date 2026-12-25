@@ -8,8 +8,8 @@ Proyecto
 Servicio
 Interna
 Di de qué es: así las horas caen donde deben.
-Desde (opcional): . Toca para cambiar
-Hasta (opcional): . Toca para cambiar
+Desde: . Toca para cambiar
+Hasta: . Toca para cambiar
 Prioridad alta
 Prioridad media
 Prioridad baja

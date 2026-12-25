@@ -1,0 +1,58 @@
+Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
+Toca un módulo para marcarlo o quitarlo. Máximo 4 favoritos.
+Todos
+Cotizaciones, favorito
+Cotizaciones
+Proyectos
+Proyectos
+Servicios
+Servicios
+Operativo
+Operativo
+Documentos
+Documentos
+Aprobaciones, favorito
+Aprobaciones
+Supervisión
+Supervisión
+Desempeño
+Desempeño
+Almacén
+Almacén
+Herramientas
+Herramientas
+Vehículos
+Vehículos
+Reuniones
+Reuniones
+Gastos
+Gastos
+Viáticos
+Viáticos
+Facturación
+Facturación
+Favoritos
+Listo
+Aprobaciones, 1 por aprobar, favorito
+Aprobaciones
+1
+por aprobar
+Cotizaciones, favorito
+Cotizaciones
+Propuestas y seguimiento
+Módulos
+Notificaciones, 2 sin leer
+2
+Mi perfil
+Inicio
+Inicio
+Actividades, 2 pendientes
+2
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

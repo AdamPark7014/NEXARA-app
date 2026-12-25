@@ -11,4 +11,5 @@ Seleccionar fecha
 ¿Para cuándo? (opcional)
 Es urgente
 Algo más que deban saber (opcional)
+Escribe para qué es la compra
 Mandar pedido

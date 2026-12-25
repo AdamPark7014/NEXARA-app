@@ -1,17 +1,17 @@
 Tipo de reunión
 Reunión diaria
 Todos los días · 10:00
-Elegido
 Planeación semanal
 Lunes
 Revisión de avances
 Miércoles
 Junta de cierre
 Viernes
+Elegido
 Extraordinaria
 Cuando haga falta
 Título (opcional)
-Día: jue 24 dic 2026. Toca para cambiar
+Día: 25 dic 2026. Toca para cambiar
 Hora: 10:00. Toca para cambiar
 ¿De qué es?
 Interna

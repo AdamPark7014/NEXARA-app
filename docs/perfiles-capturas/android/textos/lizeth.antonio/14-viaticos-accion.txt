@@ -1,21 +1,14 @@
-$
-¿Cuánto?
-Lo que necesitas, con centavos.
-¿De qué es?
-Proyecto
-Servicio
-Operativo
-Fuera de la ciudad
-Abre hospedaje y casetas.
-¿En qué?
-Comidas
-Gasolina
-Herramienta y material
-Transporte
-Otros
-¿Para qué es?
-Foto del ticket (opcional)
-Solo si ya gastaste. Si no, súbelo cuando compruebes.
-Tomar foto del ticket
+¿A quién?
+Buscar persona
+Buscar persona
+Ana Solís
+Diego Santillán
+Elena Castro
+Fernando Lara
+Hugo Paredes
+Jorge Luna
+Marco Ruiz
+Pablo Nieto
+Sofía Vega
 Volver
-Pedir viático
+Asignar viático

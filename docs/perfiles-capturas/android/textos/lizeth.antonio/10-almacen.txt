@@ -1,11 +1,9 @@
 Bajo mínimo
 Inventario
 Movimientos
-Escanear artículo o herramienta
-Lee el código de barras o la etiqueta (o escríbelo): de un artículo ves existencias y registras entradas, salidas y traspasos; de una herramienta, quién la tiene.
-Escanear con la cámara
 Código de barras o etiqueta
-Buscar
+Código de barras o etiqueta
+Escanear con la cámara
 Pedir compra
 Dirección la aprueba y te avisamos
 Nueva orden de compra
@@ -24,7 +22,5 @@ Actividades
 Actividades
 Chat
 Chat
-Asistencia
-Asistencia
 Módulos
 Módulos

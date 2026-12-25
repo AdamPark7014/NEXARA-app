@@ -4,26 +4,34 @@ Periodo anterior
 Esta semana · 21 – 27 dic
 Periodo siguiente, no disponible: Es la semana más reciente
 Administración y mandos
-· contra lo planeado
 ¿Cómo se calcula?
-Sin actividades terminadas en este periodo
-Para entrar al ranking hacen falta 3 actividades terminadas con horas planeadas.
-Ver la semana pasada
-Sin lugar todavía (menos de 3 actividades medidas)
-Diego Santillán · 0
-Elena Castro · 0
-Fernando Lara · 0
-Atención a solicitudes · últimos 30 días
+Sin lugar todavía
+Diego Santillán
+0 actividades
+0 de 3
+Elena Castro
+0 actividades
+0 de 3
+Fernando Lara
+0 actividades
+0 de 3
+Hugo Paredes
+0 actividades
+0 de 3
+Jorge Luna
+0 actividades
+0 de 3
+Sofía Vega
+0 actividades
+0 de 3
+Hacen falta 3 actividades medidas para entrar al ranking.
+Atención a solicitudes
 Carmen Ibarra
-Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
-A tiempo
+Últimos 30 días
 100 %
+a tiempo
 Responde en
 0 min
-Atendidas
-1
-Esperando
-2
 Volver
 Desempeño
 Inicio
@@ -32,7 +40,5 @@ Actividades
 Actividades
 Chat
 Chat
-Asistencia
-Asistencia
 Módulos
 Módulos

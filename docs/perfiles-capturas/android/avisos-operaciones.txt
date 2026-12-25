@@ -1,4 +1,5 @@
-
+operaciones: no volví a encontrar «Operativo, Actividades y traslados»
+direccion.operaciones: no volví a encontrar «Operativo, Actividades y traslados»
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 

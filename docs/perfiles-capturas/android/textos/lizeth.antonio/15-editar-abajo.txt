@@ -1,5 +1,6 @@
-Buscar
 Módulo, cliente, folio o persona
+Módulo, cliente, folio o persona
+Toca un módulo para marcarlo o quitarlo. Máximo 4 favoritos.
 Todos
 Proyectos
 Proyectos
@@ -11,8 +12,6 @@ Documentos
 Documentos
 Aprobaciones, favorito
 Aprobaciones
-Supervisión
-Supervisión
 Desempeño
 Desempeño
 Almacén
@@ -32,8 +31,8 @@ Aprobaciones
 2
 por aprobar
 Módulos
-Notificaciones, 4 sin leer
-4
+Notificaciones, 3 sin leer
+3
 Mi perfil
 Inicio
 Inicio
@@ -41,7 +40,5 @@ Actividades
 Actividades
 Chat
 Chat
-Asistencia
-Asistencia
 Módulos
 Módulos

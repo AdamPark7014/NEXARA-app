@@ -1,0 +1,31 @@
+Tipo
+Carta
+Oficio
+Informe técnico
+Constancia
+Contrato
+Otro
+Asunto
+Va ligado a
+Proyecto
+Servicio
+Cliente
+Interno
+Para (empresa o persona, opcional)
+Atención (opcional)
+Contenido
+Guardar borrador
+Vista previa
+Volver
+Nuevo documento
+Inicio
+Inicio
+Actividades, 2 pendientes
+2
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

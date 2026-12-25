@@ -11,10 +11,10 @@ Semana
 Mes
 Mes
 Tu día
-En jornada desde 21:50, GPS activo, llevas 14 min
-En jornada desde 21:50
+En jornada desde 23:08, GPS activo, llevas 12 min
+En jornada desde 23:08
 GPS activo
-14 min
+12 min
 hoy
 Comida
 Terminar jornada

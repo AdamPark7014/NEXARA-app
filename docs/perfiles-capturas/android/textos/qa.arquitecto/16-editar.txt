@@ -1,5 +1,6 @@
 Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
+Toca un módulo para marcarlo o quitarlo. Máximo 4 favoritos.
 Todos
 Cotizaciones, favorito
 Cotizaciones
