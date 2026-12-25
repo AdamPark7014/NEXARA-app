@@ -1,7 +1,7 @@
 Viernes 25 de diciembre
 Hola, Andrés
-Notificaciones, 6 sin leer
-6
+Notificaciones, 21 sin leer
+21
 Proyectos, 1 en obra
 Proyectos
 1
@@ -13,9 +13,6 @@ Operativo, 9 tareas
 Operativo
 9
 tareas
-Navidad · festivo trabajado
-Hoy te toca tu jornada completa
-Se paga doble, como festivo trabajado.
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo. Toca para abrir el mapa.
@@ -27,8 +24,17 @@ sin actividad
 Te toca decidir
 Ver las 6
 Papelería
+Carmen Ibarra · $850.00 · Gastos por autorizar
 Autorizar Papelería
 Autorizar
+Comida del equipo
+Marco Ruiz · $480.00 · Viáticos por autorizar
+Autorizar Comida del equipo
+Autorizar
+Chevrolet Tornado · TSK-77-20
+Pablo Nieto · Préstamos de vehículo
+Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar
 Inicio
 Inicio
 Actividades

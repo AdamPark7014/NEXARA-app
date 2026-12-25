@@ -1,24 +1,12 @@
 Bajo mínimo
 Inventario
-Movimientos
-Código de barras o etiqueta
-Código de barras o etiqueta
-Escanear con la cámara
 Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
 Dirección la aprueba y te avisamos
-Nueva orden de compra
-Con proveedor y precios
-Comparar proveedores
-Pide precio a varios y elige
-Proveedores
-0 registrados
-Hace falta un conteo
-Nunca se ha contado
-Programar
 Nada bajo mínimo
 Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
 Volver
 Almacén
 Inicio

@@ -1,23 +1,22 @@
 Tipo de reunión
 Reunión diaria
-Todos los días · 10:00
 Planeación semanal
-Lunes
 Revisión de avances
-Miércoles
 Junta de cierre
-Viernes
-Elegido
 Extraordinaria
-Cuando haga falta
 Título (opcional)
 Día: 25 dic
-Hora: 10:00
+Hora: 16:00
 ¿De qué es?
 Interna
-Elegido
-De un proyecto
-De un cliente de servicio
+Proyecto
+Servicio
+Comercial
+Convocados
+Elegir personas
+Invitados de fuera
+Alguien de otra empresa. No necesita cuenta.
+Agregar invitado de fuera
 Convocar
 Volver
 Nueva reunión

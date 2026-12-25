@@ -1,8 +1,13 @@
 Cerrar hoja
-Programar conteo
+Pedir compra
 Cancelar
-Almacén
-Almacén central
-¿Qué día se cuenta?: 25 dic
-Notas (opcional)
-Programar
+¿Para qué es?
+1
+Cant.
+Material
+Otro material
+¿Para cuándo? (opcional): sin fecha
+Es urgente
+Algo más que deban saber (opcional)
+Escribe para qué es la compra
+Mandar pedido

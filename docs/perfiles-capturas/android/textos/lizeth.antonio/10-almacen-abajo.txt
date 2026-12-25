@@ -1,6 +1,7 @@
 Bajo mínimo
 Inventario
 Movimientos
+Material para el personal
 Pedir, asignar, entregar y comprobar
 Pedir compra
 Dirección la aprueba y te avisamos

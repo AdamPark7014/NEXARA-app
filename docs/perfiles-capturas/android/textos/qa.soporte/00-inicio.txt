@@ -14,18 +14,22 @@ Tu día
 Navidad · festivo trabajado
 Hoy te toca tu jornada completa
 Se paga doble, como festivo trabajado.
-En jornada desde 05:56, GPS activo, llevas 15 min
-En jornada desde 05:56
+En jornada desde 14:38, GPS activo, llevas 16 min
+En jornada desde 14:38
 GPS activo
-15 min
+16 min
 hoy
 Comida
 Terminar jornada
 Accesos rápidos
 Editar
 Pedir herramienta
+Pedir herramienta
+Registrar viático
 Registrar viático
 Cargar gasolina
+Cargar gasolina
+Sacar vehículo
 Sacar vehículo
 Inicio
 Inicio
