@@ -20,6 +20,8 @@ vi.mock("@/lib/inicio-asistencia", () => ({
 vi.mock("@/lib/proyectos-api", () => ({ listarProyectos: (...a: unknown[]) => listarProyectos(...a) }));
 vi.mock("@/lib/servicios-api", () => ({ serviciosApi: { panel: (...a: unknown[]) => panel(...a) } }));
 vi.mock("@/lib/team-board-api", () => ({ fetchTeamBoard: (...a: unknown[]) => fetchTeamBoard(...a) }));
+// Sin esto la página espera a la red de verdad y las cifras llegan tarde (o nunca) en el CI.
+vi.mock("@/lib/revisiones-api", () => ({ fetchRevisiones: async () => ({ pendientes: [], revisadas: [] }) }));
 vi.mock("@/lib/operativo-api", () => ({ resumenOperativo: (...a: unknown[]) => resumenOperativo(...a) }));
 vi.mock("@/lib/realtime-socket", () => ({ createRealtimeSocket: () => ({ on: vi.fn(), disconnect: vi.fn() }) }));
 vi.mock("@/lib/workflow-api", () => ({ listMyPendingApprovals: (...a: unknown[]) => listMyPendingApprovals(...a) }));

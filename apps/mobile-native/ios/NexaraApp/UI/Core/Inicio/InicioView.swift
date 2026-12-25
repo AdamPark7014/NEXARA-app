@@ -461,7 +461,8 @@ struct InicioView: View {
             if let error = store.error {
                 NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
             }
-        } else {
+        } else if DecisionesRules.cuantas(decidir.grupos, sin: []) == 0 {
+            // Con algo por decidir no está «al día»: esa lista ocupa el lugar (decía «Todo al día» sobre 3 por aprobar).
             InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
         }
     }

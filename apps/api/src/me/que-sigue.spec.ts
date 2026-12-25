@@ -49,6 +49,7 @@ describe('a qué área le toca qué', () => {
     [{ roleKey: 'administrativo', puesto: 'Encargada comercial' }, 'comercial'],
     [{ roleKey: 'administrativo', puesto: 'Administrativo' }, 'comercial'],
     [{ roleKey: 'administrativo', puesto: 'Contador(a) General' }, 'contabilidad'],
+    [{ roleKey: 'administrativo', puesto: 'Contabilidad' }, 'contabilidad'],
     [{ roleKey: 'administrativo', puesto: 'Auxiliar Administrativa' }, 'oficina'],
     [{ roleKey: 'ing_soporte', puesto: 'Ingeniero de Campo / Técnico de Campo' }, 'soporte'],
     [{ roleKey: 'ing_campo', puesto: 'Técnico Instalador' }, 'instalacion'],

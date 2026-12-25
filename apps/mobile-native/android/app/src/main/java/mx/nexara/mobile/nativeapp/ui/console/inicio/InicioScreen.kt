@@ -405,7 +405,8 @@ fun InicioScreen(
                     state.error != null && state.open.isEmpty() -> item(key = "error") {
                         NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
                     }
-                    actual == null -> item(key = "vacio") {
+                    // Con algo por decidir no está «al día»: esa lista ocupa el lugar (decía «Todo al día» sobre 3 por aprobar).
+                    actual == null -> if (!hayQueDecidir) item(key = "vacio") {
                         TodoAlDiaCard(hechasHoy = state.hechasHoy, onVerTodas = onOpenActividades)
                     }
                     else -> {

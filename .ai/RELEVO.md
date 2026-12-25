@@ -5,6 +5,12 @@
 
 
 
+- **2026-12-25 16:05 México (22:05 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Repaso de Android con los 11 perfiles.** SIN DESPLEGAR. Sin migración.
+  - Apps, Inicio: con algo por aprobar ya no sale «Todo al día» encima de «Te toca decidir» (Android y iOS).
+  - API: «¿Qué sigue?» le sugería buscar prospectos a quien tiene el puesto «Contabilidad»; ahora le toca la lista de contabilidad.
+  - Web: la prueba de Inicio salía a la red por `me/revisiones` y fallaba en el CI; ya va simulada.
+  - Web: no aplica (ya decía otra cosa). API, Android, iOS: hecho, falta CI.
+
 - **2026-12-25 15:08 México (21:08 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · «Ahora» y «por revisar» decían lo que no era.** SIN DESPLEGAR. Sin migración.
   - «Ahora» de Inicio se quedaba en la actividad ya enviada a revisión y escondía la siguiente. Ahora las enviadas van al final; si se la devuelven, vuelve a ser lo primero. Misma regla en web (`AhoraTuActividad`), Android y iOS (`InicioRules`), con prueba en las tres.
   - «Evidencias por revisar» contaba también las propias (al técnico le salía lo que él mismo mandó) y las de otros jefes. Ahora sale de `me/revisiones`, como Aprobaciones y la pizarra: Inicio en web, Android y iOS, y Operativo en web.
