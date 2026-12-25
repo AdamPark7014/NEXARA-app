@@ -3,6 +3,9 @@ import { AttendanceService } from './attendance.service.js';
 import { MOTIVO_RECHAZO, MOTIVO_VALIDACION, ventanaWebCheckin } from './asistencia-confiable.js';
 import { PETICION_APP } from './peticion-de-app.testing.js';
 
+// Estas pruebas usan la hora de verdad: en un festivo como Navidad la entrada se rechaza antes de llegar a lo que se prueba.
+jest.mock('../festivos/festivos-datos.js', () => ({ ...jest.requireActual('../festivos/festivos-datos.js'), festivoSinLaborar: async () => null }));
+
 /**
  * Excepción temporal a «nadie checa desde el navegador»: la ventana que dirección abre por empresa
  * (`attendance.web_checkin_until`). Fuera de la ventana todo sigue igual; dentro, la web puede checar y

@@ -64,4 +64,12 @@ final class NuevoProyectoTests: XCTestCase {
         XCTAssertEqual(NuevoProyectoReglas.faltaRapido(titulo: "Cámaras norte", cliente: nil), "Elige el cliente.")
         XCTAssertNil(NuevoProyectoReglas.faltaRapido(titulo: "Cámaras norte", cliente: cliente))
     }
+
+    func testLaEtiquetaDescansaCuandoElVacioNoDiceMas() {
+        XCTAssertTrue(ElegirEnMenuReglas.descansa("Elige el vehículo"))
+        XCTAssertTrue(ElegirEnMenuReglas.descansa("Sin actividad"))
+        XCTAssertFalse(ElegirEnMenuReglas.descansa("Cargando…"))
+        XCTAssertFalse(ElegirEnMenuReglas.descansa("Agregar actividad"))
+        XCTAssertFalse(ElegirEnMenuReglas.descansa("Sin cambio"))
+    }
 }

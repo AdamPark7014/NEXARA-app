@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -1766,7 +1766,7 @@ internal fun <T> PickerField(
             readOnly = true,
             label = { Text(label) },
             placeholder = { Text(placeholder) },
-            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+            trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

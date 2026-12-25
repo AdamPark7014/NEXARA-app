@@ -35,6 +35,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'Warehouse',
   'CycleCount',
   'StockReservation',
+  'MaterialSolicitud',
   'PurchaseOrder',
   'PurchaseRFQ',
   'MaintenanceContract',

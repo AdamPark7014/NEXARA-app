@@ -41,6 +41,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
@@ -186,6 +187,18 @@ internal fun AhoraTarjeta(
     // Con evidencia incompleta el botón está apagado y DICE por qué (cuántos pasos faltan): no se puede cerrar a medias.
     val motivo = if (conTerminar) InicioRules.motivoNoTerminar(a) else null
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosColumnas()
+    var anotando by remember(a.id) { mutableStateOf(false) }
+    if (anotando) {
+        // El historial de la actividad con su campo de nota, como en iPhone; el API decide si esta persona puede escribir.
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet(onDismiss = { anotando = false }, titulo = "Nota", desplazable = false) {
+            mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen(
+                tipo = mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_ACTIVIDAD,
+                registroId = a.id,
+                referencia = InicioRules.titulo(a),
+                sujeto = "esta actividad",
+            )
+        }
+    }
     val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             val linea = mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.lineaAhora(a, segundos)
             val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
@@ -221,7 +234,7 @@ internal fun AhoraTarjeta(
                         Text(secundaria, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (conTerminar || destino != null || lugar != null) {
+                run {
                     var abierto by remember { mutableStateOf(false) }
                     Box(
                         Modifier
@@ -256,6 +269,11 @@ internal fun AhoraTarjeta(
                                     },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text("Agregar nota") },
+                                leadingIcon = { Icon(Icons.Outlined.EditNote, contentDescription = null) },
+                                onClick = { abierto = false; anotando = true },
+                            )
                             DropdownMenuItem(
                                 text = { Text("Abrir la actividad") },
                                 leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },

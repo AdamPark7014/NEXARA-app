@@ -81,7 +81,7 @@ export const appUrls = {
     const qs = params.toString();
     return qs ? `/erp/vehiculos?${qs}` : `/erp/vehiculos`;
   },
-  erpHerramientas: (id?: number, tab?: "requests" | "renewals" | "inventory" | "kits") => {
+  erpHerramientas: (id?: number, tab?: "requests" | "renewals" | "inventory" | "kits" | "material") => {
     const params = new URLSearchParams();
     if (tab) params.set("tab", tab);
     if (id != null) params.set("highlight", String(id));

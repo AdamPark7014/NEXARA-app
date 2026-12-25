@@ -158,13 +158,16 @@ struct ElegirEnMenu<Opciones: View>: View {
     var fondoEtiqueta: Color = NxColors.elevada
     @ViewBuilder let opciones: () -> Opciones
 
+    /// Sin elegir, la etiqueta descansa dentro de la caja, como en los campos de texto y en Android.
+    private var descansa: Bool { valor == nil && ElegirEnMenuReglas.descansa(vacio) }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             Menu(content: opciones) {
                 HStack {
-                    Text(valor ?? vacio).font(NxType.bodyLarge).foregroundStyle(valor == nil ? NxColors.muted : NxColors.fg).lineLimit(1)
+                    Text(descansa ? etiqueta : valor ?? vacio).font(NxType.bodyLarge).foregroundStyle(valor == nil ? NxColors.muted : NxColors.fg).lineLimit(1)
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.up.chevron.down").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                    Image(systemName: "chevron.down").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                 }
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, minHeight: 56)
@@ -172,18 +175,27 @@ struct ElegirEnMenu<Opciones: View>: View {
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("\(etiqueta): \(valor ?? vacio)")
-            // La etiqueta va sobre el contorno, como en los demás campos.
-            Text(etiqueta)
-                .font(.system(size: 12))
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(1)
-                .padding(.horizontal, 4)
-                .background(fondoEtiqueta)
-                .padding(.leading, 12)
-                .offset(y: -8)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            // Con algo elegido, la etiqueta va sobre el contorno, como en los demás campos.
+            if !descansa {
+                Text(etiqueta)
+                    .font(.system(size: 12))
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+                    .background(fondoEtiqueta)
+                    .padding(.leading, 12)
+                    .offset(y: -8)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
+    }
+}
+
+enum ElegirEnMenuReglas {
+    /// «Elige el vehículo» o «Sin actividad» no dicen más que la etiqueta; «Cargando…», «Agregar actividad» o «Sin cambio» sí.
+    static func descansa(_ vacio: String) -> Bool {
+        vacio != "Sin cambio" && ["Elige", "Elegir", "Sin ", "Del 1"].contains { vacio.hasPrefix($0) }
     }
 }
 
