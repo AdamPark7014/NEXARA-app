@@ -49,7 +49,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -1149,7 +1149,7 @@ internal fun ActualCard(
             BandaBoton(
                 text = InicioRules.etiquetaCorta(accion),
                 icon = when (accion.kind) {
-                    InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
+                    InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Filled.PlayArrow
                     InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> NxGlyph.PHOTO.icon
                     InicioRules.AccionKind.REPARTIR -> NxGlyph.DISPATCH.icon
                     else -> Icons.Outlined.Info

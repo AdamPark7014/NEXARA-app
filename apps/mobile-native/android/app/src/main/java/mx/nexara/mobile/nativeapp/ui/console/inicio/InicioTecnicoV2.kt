@@ -31,7 +31,7 @@ import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Checkbox
 import mx.nexara.mobile.nativeapp.ui.console.activities.BotonPausar
@@ -316,7 +316,7 @@ internal fun AhoraTarjeta(
                     onClick = { onPrimary(accion) },
                     loading = accionEnCurso,
                     icon = when (accion.kind) {
-                        InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
+                        InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Filled.PlayArrow
                         InicioRules.AccionKind.CONTINUAR, InicioRules.AccionKind.CORREGIR -> Icons.Outlined.PhotoCamera
                         InicioRules.AccionKind.VER -> Icons.Outlined.PhotoLibrary
                         else -> null

@@ -33,6 +33,9 @@ enum NxIconoColor {
         // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
         "tab-inicio": "inicio", "tab-actividades": "actividades", "tab-chat": "chat",
         "tab-asistencia": "asistencia", "tab-modulos": "modulos",
+        // Los nombres sin prefijo que también acepta Android (`NxIconoColor.DE_CLAVE`).
+        "viaticos": "maleta", "gastos": "tarjeta", "vehiculos": "vehiculo", "facturas": "factura",
+        "pagos-empleados": "pagos",
     ]
 
     /// Los dibujos por su nombre (filas de lista de la maqueta 21-12: «actividades», «desempeno», «pagos»…).
@@ -43,6 +46,7 @@ enum NxIconoColor {
     ]
 
     static func tiene(_ clave: String?) -> Bool { clave.map { dibujo($0) != nil } ?? false }
+    /// Una clave sin dibujo deja la fila sin icono y sin su hueco: toda clave nueva va en `NxIconoColorTests`.
     static func dibujo(_ clave: String) -> String? { deClave[clave] ?? (nombres.contains(clave) ? clave : nil) }
 
     static func pintar(_ nombre: String, en ctx: inout GraphicsContext, tam: CGSize) {

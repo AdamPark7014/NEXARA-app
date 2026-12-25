@@ -14,7 +14,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -345,8 +345,8 @@ fun ActivityDetailScreen(
                         hint = d.hint,
                         error = iniciarError,
                         icon = when (d.kind) {
-                            ActivityDockRules.Kind.INICIAR -> Icons.Outlined.PlayArrow
-                            ActivityDockRules.Kind.REANUDAR -> Icons.Outlined.PlayArrow
+                            ActivityDockRules.Kind.INICIAR -> Icons.Filled.PlayArrow
+                            ActivityDockRules.Kind.REANUDAR -> Icons.Filled.PlayArrow
                             ActivityDockRules.Kind.EVIDENCIAS -> NxGlyph.PHOTO.icon
                             ActivityDockRules.Kind.VER -> null
                         },

@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+
+## 25-12-2026 07:17 México (13:17 UTC) · Claude Code (nube) · Apps: el dibujo que faltaba en «Viáticos»
+
+- iPhone: la fila de un viático propio salía sin su maleta. La clave `viaticos` no estaba en `NxIconoColor` y una clave sin
+  dibujo no avisa: la fila pierde el icono y su hueco. Ya acepta los mismos nombres que Android (prueba `NxIconoColorTests`).
+- Android: el triángulo de «Iniciar» y «Reanudar» va relleno, como en iPhone.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho. Sin publicar en tiendas (1.5.8 espera el OK de Adam).
+
 ## 2026-12-25 07:05 (México) · 13:05 UTC · claude-code (nube, hilo «Igualar la app con la web»)
 
 - Fallas, Android vuelta 1 (51773336727, ec464448): los 11 perfiles sin atorones; el único detalle (alta de cliente repetida) quedó corregido en 219bf3b3.
