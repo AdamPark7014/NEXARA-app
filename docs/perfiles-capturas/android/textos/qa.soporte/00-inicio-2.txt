@@ -1,9 +1,9 @@
 Hoy te toca tu jornada completa
-Se paga como festivo trabajado (doble).
-En jornada desde 00:53, GPS activo, llevas 14 min
-En jornada desde 00:53
+Se paga doble, como festivo trabajado.
+En jornada desde 05:03, GPS activo, llevas 11 min
+En jornada desde 05:03
 GPS activo
-14 min
+11 min
 hoy
 Comida
 Terminar jornada

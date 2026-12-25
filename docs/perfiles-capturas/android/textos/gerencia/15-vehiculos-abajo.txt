@@ -1,5 +1,7 @@
+Solicitudes por aprobar · 1
+Chevrolet Tornado · TSK-77-20
 Pablo Nieto
-25 dic, 00:59 → 25 dic, 05:53
+25 dic, 05:10 → 25 dic, 10:04
 «Llevar cámaras y escalera»
 Rechazar
 Aprobar
@@ -13,15 +15,13 @@ Por kilómetro
 Gastos generales
 La parte del costo que no es de un proyecto: oficina y vehículos parados.
 $0.00
-Por atender · 2
+Por atender · 3
 Chevrolet Tornado: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Nissan NP300 blanca: sin ficha
 Súbele el manual y sus datos para sacarle costo y programa de servicio.
-Flotilla
-2 en total, 0 afuera
-Chevrolet Tornado · TSK-77-20
-Disponible
+Toyota Hilux gris: sin ficha
+Súbele el manual y sus datos para sacarle costo y programa de servicio.
 Volver
 Vehículos
 Asignar vehículo

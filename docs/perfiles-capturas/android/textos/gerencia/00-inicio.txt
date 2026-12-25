@@ -15,7 +15,7 @@ Operativo
 tareas
 Navidad · festivo trabajado
 Hoy te toca tu jornada completa
-Se paga como festivo trabajado (doble).
+Se paga doble, como festivo trabajado.
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo. Toca para abrir el mapa.
@@ -26,9 +26,6 @@ en sitio
 sin actividad
 Te toca decidir
 Ver las 6
-Papelería
-Autorizar Papelería
-Autorizar
 Inicio
 Inicio
 Actividades
