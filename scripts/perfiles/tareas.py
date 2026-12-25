@@ -20,11 +20,11 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
-    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartado para Marco")]
+    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^A quién$"), ("ve", r"queda apartado para Marco|^Marco Ruiz · regresa")]
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Listo$"),
-    ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartada para Marco")]
+    ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^Para qué la necesitas$"), ("ve", r"^Marco Ruiz · DCD771")]
 ASIGNAR_VIATICO = MODULO("Viáticos") + [
     ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), ("toca", r"^Operativo$"),
     ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("ve", r"1 viático asignado")]
@@ -122,7 +122,7 @@ TAREAS = {
         ("Asignar un vehículo", ASIGNAR_VEHICULO),
         ("Asignar una herramienta", ASIGNAR_HERRAMIENTA),
         ("Asignar un viático", ASIGNAR_VIATICO),
-        ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"Lámina de accesos")),
+        ("Asignar material desde la actividad", ASIGNAR_EN_ACTIVIDAD(r"^Levantamiento del Plantel")),
         ("Autorizar un gasto", MODULO("Aprobaciones") + [("toca", r"^Autorizar Papelería"), ("no", r"^Autorizar Papelería")]),
         ("Rechazar un viático con motivo", MODULO("Aprobaciones") + [("toca", r"^Rechazar Comida"), ("escribe", r"[Mm]otivo|[Pp]or qué", "Falta el ticket"), ("abajo", r"^Rechazar"), ("no", r"^Rechazar Comida")]),
         ("Convocar una reunión", REUNION("Revision de cartera")),

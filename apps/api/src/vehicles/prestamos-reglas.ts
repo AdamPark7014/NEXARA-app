@@ -101,8 +101,10 @@ export type LecturaSolicitud = { tono: 'ok' | 'aviso'; texto: string };
 const FMT = new Intl.DateTimeFormat('es-MX', {
   day: 'numeric',
   month: 'short',
-  hour: 'numeric',
+  hour: '2-digit',
   minute: '2-digit',
+  // Como en las apps; con «a.m.» la frase terminaba en dos puntos.
+  hourCycle: 'h23',
   timeZone: 'America/Mexico_City',
 });
 

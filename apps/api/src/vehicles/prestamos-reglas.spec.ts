@@ -53,7 +53,7 @@ describe('lo que se lee bajo la solicitud', () => {
   it('el choque gana a todo lo demás y dice quién lo trae y hasta cuándo', () => {
     const r = lecturaDeSolicitud({ ...libre, taller: 'frenos', choque: { persona: 'Ana', hasta: h(23) } });
     expect(r.tono).toBe('aviso');
-    expect(r.texto).toMatch(/^En esas fechas lo trae Ana, hasta el 24 dic.*5:00/);
+    expect(r.texto).toMatch(/^En esas fechas lo trae Ana, hasta el 24 dic, 17:00\.$/);
   });
 
   it('avisa del seguro que vence antes de regresar', () => {
