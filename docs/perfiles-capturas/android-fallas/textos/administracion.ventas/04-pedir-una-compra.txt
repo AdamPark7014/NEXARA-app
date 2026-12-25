@@ -1,0 +1,27 @@
+Bajo mínimo
+Inventario
+Movimientos
+Código de barras o etiqueta
+Código de barras o etiqueta
+Escanear con la cámara
+REQ-000002 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+Pedir compra
+Dirección la aprueba y te avisamos
+Mis pedidos
+1 por aprobar
+Sin existencias
+Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Volver
+Almacén
+Inicio
+Inicio
+Actividades, 2 pendientes
+2
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

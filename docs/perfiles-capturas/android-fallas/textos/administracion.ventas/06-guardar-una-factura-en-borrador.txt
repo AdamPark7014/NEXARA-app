@@ -1,0 +1,14 @@
+Cerrar hoja
+Agregar concepto
+Cancelar
+Descripción
+1
+Cantidad
+Precio sin IVA
+IVA
+16 %
+8 % (frontera)
+0 %
+Clave SAT 80101500 · E48: cambiar
+Importe con impuestos: $0.00
+Listo

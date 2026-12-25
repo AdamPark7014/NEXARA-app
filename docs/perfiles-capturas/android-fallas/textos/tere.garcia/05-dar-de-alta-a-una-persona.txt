@@ -1,0 +1,16 @@
+Cerrar hoja
+Dar de alta
+Cancelar
+Tomar foto
+Elegir foto
+Nombre completo
+Correo
+Teléfono
+Tipo de usuario: Elige el tipo
+Área: La del tipo de usuario
+Jefe directo: Tú
+Número de empleado (opcional)
+M3zu2BPZaNYKHA
+Contraseña
+Escribe el nombre completo
+Crear cuenta

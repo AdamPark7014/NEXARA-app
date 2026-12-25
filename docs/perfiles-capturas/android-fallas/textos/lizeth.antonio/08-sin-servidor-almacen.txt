@@ -1,0 +1,18 @@
+Bajo mínimo
+Inventario
+Movimientos
+Código de barras o etiqueta
+Código de barras o etiqueta
+Escanear con la cámara
+Sin existencias
+Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Volver
+Almacén
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Módulos
+Módulos
