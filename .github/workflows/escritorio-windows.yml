@@ -63,13 +63,31 @@ jobs:
           cache-dependency-path: apps/escritorio/package-lock.json
       - run: npm ci
       - run: npm test
-      - run: npm run windows
-
-      - name: Instalar, revisar y desinstalar
+      - name: Paquete de la app
         run: |
-          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Write-Host "Resolución de fábrica: $_" }
-          $exe = Get-ChildItem salida/Nexara-Instalador-*.exe | Select-Object -First 1
-          powershell -ExecutionPolicy Bypass -File scripts/probar-instalador.ps1 -Instalador $exe.FullName
+          npm run windows
+          if ($LASTEXITCODE) { exit 1 }
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          "V=$v" >> $env:GITHUB_ENV
+
+      - name: Instalador
+        run: |
+          dotnet build instalador -c Release -o salida/instalador "-p:Version=$env:V" "-p:Paquete=$((Resolve-Path "salida/Nexara-$env:V-paquete.exe").Path)"
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item salida/instalador/Nexara-Instalador.exe salida/Nexara-Instalador.exe
+
+      # La misma app con el número siguiente: solo sirve para probar que una instalada se actualiza sola.
+      - name: Versión de prueba para la actualización
+        run: |
+          $p = [version]$env:V; $n = "$($p.Major).$($p.Minor).$($p.Build + 1)"
+          npx electron-builder --win --publish never "-c.extraMetadata.version=$n" -c.directories.output=salida-siguiente
+          if ($LASTEXITCODE) { exit 1 }
+          "SIGUIENTE=$n" >> $env:GITHUB_ENV
+
+      - name: Instalar, actualizar, revisar y desinstalar
+        run: |
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force | Out-Null } catch { Write-Host "Resolución de fábrica: $_" }
+          powershell -ExecutionPolicy Bypass -File scripts/probar-instalador.ps1 -Instalador (Resolve-Path salida/Nexara-Instalador.exe).Path -Actualizacion (Resolve-Path salida-siguiente).Path -VersionNueva $env:SIGUIENTE
           exit $LASTEXITCODE
 
       - name: Dejar el borrador de la versión
@@ -82,9 +100,7 @@ jobs:
           if ($ya | Where-Object { -not $_.draft }) { Write-Host "::notice::La $v ya está publicada; sube la versión para sacar otra."; exit 0 }
           $ya | ForEach-Object { gh api -X DELETE "repos/$env:GITHUB_REPOSITORY/releases/$($_.id)" }
           $archivos = @(Get-ChildItem capturas/*.png -ErrorAction SilentlyContinue | ForEach-Object FullName)
-          $exe = Get-ChildItem salida/Nexara-Instalador-*.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($exe) {
-            Copy-Item $exe.FullName salida/Nexara-Instalador.exe
-            $archivos += $exe.FullName, "$($exe.FullName).blockmap", (Resolve-Path salida/latest.yml).Path, (Resolve-Path salida/Nexara-Instalador.exe).Path
+          foreach ($f in "Nexara-$v-paquete.exe", "Nexara-$v-paquete.exe.blockmap", 'latest.yml', 'Nexara-Instalador.exe') {
+            if (Test-Path "salida/$f") { $archivos += (Resolve-Path "salida/$f").Path }
           }
           gh release create $tag @archivos --draft --target $env:GITHUB_SHA --title "Nexara para computadora $v" --notes "Instalador de Windows."

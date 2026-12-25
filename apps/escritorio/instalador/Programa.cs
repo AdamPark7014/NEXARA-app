@@ -93,7 +93,7 @@ namespace Nexara
             if (ya != null)
             {
                 var nueva = Version();
-                Texto("BienvenidaTitulo", ya.Version == nueva ? "Nexara ya está en esta computadora" : "Hay una Nexara nueva para ti");
+                Texto("BienvenidaTitulo", ya.Version == nueva ? "Nexara ya está en esta computadora" : "Hay una versión nueva de Nexara");
                 Texto("BienvenidaTexto", ya.Version == nueva
                     ? "Puedes volver a instalarla si algo no funciona bien. Tu cuenta y tus ajustes se quedan."
                     : "Pasas de la " + ya.Version + " a la " + nueva + ". Tu cuenta y tus ajustes se quedan.");
@@ -231,7 +231,7 @@ namespace Nexara
                 Tuple.Create("3-instalando-12", "Instalando", .12, -1.0), Tuple.Create("4-instalando-58", "Instalando", .58, -1.0),
                 Tuple.Create("5-listo", "Listo", 1.0, .35), Tuple.Create("6-falla", "Falla", .4, -1.0),
             };
-            Texto("FallaTexto", "El disco C: no tiene espacio suficiente. Libera al menos 1 GB y vuelve a intentar.");
+            Texto("FallaTexto", "El disco C: no tiene espacio suficiente. Libera al menos 1\u00a0GB y vuelve a intentar.");
             foreach (var c in casos)
             {
                 Ir(c.Item2);
