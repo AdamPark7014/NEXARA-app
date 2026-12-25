@@ -1,21 +1,15 @@
-LISTA     finanzas · Iniciar una actividad
-LISTA     finanzas · Pedir un viático
 LISTA     gerencia · Registrar un prospecto
-ATORADA   gerencia · Asignar un vehículo · paso 5 de 13: ["toca", "^Elige a la persona"]
+LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
 LISTA     gerencia · Asignar material desde la actividad
+LISTA     gerencia · Ver en Almacén el material asignado
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
-LISTA     gerencia · Llegar a corregir la asistencia de alguien
-LISTA     qa.arquitecto · Iniciar una actividad
-LISTA     qa.arquitecto · Pedir un viático
-LISTA     qa.diseno · Iniciar una actividad
-LISTA     qa.diseno · Pedir un viático
-LISTA     qa.soporte · Pedir un viático
-LISTA     qa.soporte · Llegar a comprobar un viático
-LISTA     qa.soporte · Asignarse una actividad
+ATORADA   gerencia · Llegar a corregir la asistencia de alguien · paso 3 de 5: ["toca", "^Pablo Nieto"]
+
+Lo que tardó más de 3 segundos:
 
 Un día de trabajo por la API:
 ok    trabajar hoy, que es festivo (gerencia) 
@@ -88,10 +82,5 @@ Todo salió.
 
 Respuestas con error que recibió la app:
   11 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
-   4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
-   3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
    2 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti
-   2 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
-   2 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
-   1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones
