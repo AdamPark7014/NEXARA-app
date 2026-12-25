@@ -38,6 +38,44 @@ export function aleatorio(bytes = 32): string {
   return b64url(randomBytes(bytes));
 }
 
+/**
+ * Nexara para computadora: Google y Microsoft se abren en el navegador de la persona (no aceptan ventanas
+ * embebidas), que no tiene la cookie `nx_sso`; esa vive en la app. El `state` lleva esta marca para que el
+ * regreso se le pase a la app, que lo completa con su propia cookie. Sin ella, el código no sirve (PKCE).
+ */
+const MARCA_ESCRITORIO = 'esc.';
+
+export function esEscritorio(userAgent: unknown): boolean {
+  return /\bNexaraEscritorio\//.test(String(userAgent ?? ''));
+}
+
+export function stateNuevo(escritorio: boolean): string {
+  return `${escritorio ? MARCA_ESCRITORIO : ''}${aleatorio(24)}`;
+}
+
+/** Enlace que devuelve el regreso a la app, o `null` si ese regreso no es de ella (o ya está en ella). */
+export function regresoAEscritorio(
+  q: { code?: unknown; state?: unknown; error?: unknown },
+  userAgent: unknown,
+): string | null {
+  if (typeof q.state !== 'string' || !q.state.startsWith(MARCA_ESCRITORIO) || esEscritorio(userAgent)) return null;
+  const params = new URLSearchParams({ state: q.state });
+  if (typeof q.code === 'string') params.set('code', q.code);
+  if (typeof q.error === 'string') params.set('error', q.error);
+  return `nexara://api/auth/oidc/callback?${params.toString()}`;
+}
+
+/** Lo que ve la persona en el navegador mientras se abre la app. */
+export function paginaRegresoAEscritorio(enlace: string): string {
+  const href = enlace.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=${href}"><title>Vuelve a Nexara</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;background:#f6f8fa;color:#101828;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}p{margin:0 0 24px;color:#5b6675;max-width:360px}a{background:#168570;color:#fff;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:10px}
+@media(prefers-color-scheme:dark){body{background:#0a0f1a;color:#e6ebf2}p{color:#a8b3c3}}</style></head>
+<body><h1>Vuelve a Nexara</h1><p>Si el navegador pregunta, elige abrir Nexara. Después puedes cerrar esta pestaña.</p><a href="${href}">Abrir Nexara</a></body></html>`;
+}
+
 /** PKCE S256: el `verifier` se queda en la cookie; el `challenge` va al proveedor. */
 export function pkce(): { verifier: string; challenge: string } {
   const verifier = aleatorio(48);

@@ -25,12 +25,12 @@ Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 6 en campo
 6 en campo · tu equipo, 6, en sitio
-MR
 JL
+PN
 DS
 AS
-PN
 HP
+MR
 6 en campo · tu equipo
 6
 en sitio
@@ -38,9 +38,9 @@ Tu día
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 22:02
+En jornada desde 23:34
 GPS activo
-18 min
+24 min
 hoy
 Comida
 Comida

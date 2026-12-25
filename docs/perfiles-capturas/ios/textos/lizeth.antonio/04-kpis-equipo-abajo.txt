@@ -2,7 +2,6 @@ Módulos
 Desempeño
 Desempeño
 Administración y mandos
-· contra lo planeado
 ¿Cómo se calcula?
 Sin lugar todavía
 Diego Santillán, 0 actividades, 0 de 3
@@ -49,9 +48,9 @@ Atendidas, 1 aprobada · 0 rechazadas, 1
 Atendidas
 1 aprobada · 0 rechazadas
 1
-Esperando, la más vieja 6 min, 2
+Esperando, la más vieja 12 min, 2
 Esperando
-la más vieja 6 min
+la más vieja 12 min
 2
 Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: 4 h.
 Semana

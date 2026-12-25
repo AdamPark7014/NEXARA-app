@@ -7,12 +7,11 @@ Administrativo
 Operaciones
 Perfil completo al 0 %
 Cambiar foto
-En jornada · 22:10
 Mis números
 Mes anterior
 Mes: diciembre
 Mes siguiente
-0.3 h
+9 h
 horas
 de 176 h del mes
 0%
@@ -20,11 +19,12 @@ puntualidad
 0 de 18 días
 0
 actividades
-sin plazos este mes
+de 1 con plazo
+1 sin entregar
 Lo mío
-Asistencia y horas. 19 min esta semana
+Asistencia y horas. 27 min esta semana
 Asistencia y horas
-19 min esta semana
+27 min esta semana
 Mis viáticos. Pide y comprueba tus gastos
 Mis viáticos
 Pide y comprueba tus gastos
@@ -55,11 +55,11 @@ L
 M
 —
 M
-19 min
+27 min
 J
 —
 V
-19 min esta semana
+27 min esta semana
 Cuando no esté
 No hay nadie cubriéndote. Cuando salgas de viaje, delega tus aprobaciones.
 Delegar mis aprobaciones

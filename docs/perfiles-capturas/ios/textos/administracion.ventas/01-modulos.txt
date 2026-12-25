@@ -14,9 +14,10 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, Actividades y traslados
+Operativo, 1 van tarde
 Operativo
-Actividades y traslados
+1
+van tarde
 Todos
 Cotizaciones, favorito
 Cotizaciones

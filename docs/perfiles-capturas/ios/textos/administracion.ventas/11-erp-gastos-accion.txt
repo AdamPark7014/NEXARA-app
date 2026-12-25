@@ -16,8 +16,8 @@ Otro
 ¿Cuándo?
 Hoy
 Ayer
+23 dic
 22 dic
-21 dic
 Otra fecha
 Selector de fecha
 Se repite cada mes

@@ -27,8 +27,11 @@ import {
 import {
   COOKIE_SSO,
   VIGENCIA_ESTADO_MS,
+  esEscritorio,
   leerCookie,
   leerEstado,
+  paginaRegresoAEscritorio,
+  regresoAEscritorio,
   vueltaSegura,
   type EstadoSso,
 } from './sso-reglas.js';
@@ -113,6 +116,7 @@ export class AuthController {
         recordar: recordar === '1' || recordar === 'true',
         next,
         vuelta: origenPedido,
+        escritorio: esEscritorio(req.headers?.['user-agent']),
       });
       res.cookie(COOKIE_SSO, inicio.cookie, sessionCookieOptions(VIGENCIA_ESTADO_MS));
       return res.redirect(inicio.url);
@@ -135,6 +139,13 @@ export class AuthController {
       estado = leerEstado(leerCookie(req.headers?.cookie, COOKIE_SSO), state, this.oidc.secretoEstado());
     } catch {
       estado = null;
+    }
+    if (!estado) {
+      const enlace = regresoAEscritorio({ code, state, error }, req.headers?.['user-agent']);
+      if (enlace) {
+        res.setHeader('Cache-Control', 'no-store');
+        return res.type('html').send(paginaRegresoAEscritorio(enlace));
+      }
     }
     const { maxAge: _sinVigencia, ...opcionesCookie } = sessionCookieOptions(0);
     res.clearCookie(COOKIE_SSO, opcionesCookie);

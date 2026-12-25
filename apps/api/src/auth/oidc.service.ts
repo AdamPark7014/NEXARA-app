@@ -16,6 +16,7 @@ import {
   idTokenValido,
   nextSeguro,
   pkce,
+  stateNuevo,
   tenantDeIssuer,
   vueltaSegura,
   type EstadoSso,
@@ -145,6 +146,7 @@ export class OidcService {
     recordar: boolean;
     next: unknown;
     vuelta: unknown;
+    escritorio?: boolean;
   }): Promise<{ url: string; cookie: string; vuelta: string }> {
     const proveedor: ProveedorSso = esProveedorSso(opts.proveedor) ? opts.proveedor : 'oidc';
     const cfg = this.configDe(proveedor);
@@ -156,7 +158,7 @@ export class OidcService {
     const vuelta = vueltaSegura(opts.vuelta, this.webPredeterminada(), !PRODUCCION());
     const estado: EstadoSso = {
       proveedor,
-      state: aleatorio(24),
+      state: stateNuevo(opts.escritorio === true),
       nonce: aleatorio(24),
       verifier,
       recordar: opts.recordar === true,

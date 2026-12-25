@@ -1,0 +1,6 @@
+Asa de la hoja
+Pedir préstamo
+Cancelar
+Escribe el nombre, el modelo o la serie. Solo salen las que están libres.
+Elige la herramienta.
+Pedir préstamo
