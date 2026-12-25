@@ -79,6 +79,7 @@ model Product {
   maintenanceParts    MaintenanceOrderPart[]
   cycleCountItems     CycleCountItem[]
   stockReservations   StockReservation[]
+  materialSolicitado  MaterialSolicitudItem[]
   rfqLines            PurchaseRFQLine[]
   supplierPriceBreaks SupplierPriceBreak[]
 
@@ -362,6 +363,7 @@ model OperationalProject {
   viaticosDestino    Viatico[]        @relation("ViaticoProyecto")
   prestamosVehiculo  VehicleControl[] @relation("PrestamoVehiculoProyecto")
   prestamosHerramienta ToolRequest[] @relation("HerramientaProyecto")
+  materialSolicitado   MaterialSolicitud[]
   facturas           Invoice[]        @relation("FacturaProyecto")
 
   @@map("operational_projects")
@@ -1087,6 +1089,11 @@ model User {
   toolRequestsRecogidas ToolRequest[]         @relation("ToolRequestPickedUpBy")
   toolRequestsEntregadas ToolRequest[]        @relation("ToolRequestDeliveredBy")
   toolRequestsRecibidas ToolRequest[]         @relation("ToolRequestReceivedBy")
+  toolRequestsAsignadas ToolRequest[]         @relation("ToolRequestAsignadoPor")
+  materialSolicitado    MaterialSolicitud[]   @relation("MaterialUsuario")
+  materialAsignado      MaterialSolicitud[]   @relation("MaterialAsignadoPor")
+  materialDecidido      MaterialSolicitud[]   @relation("MaterialDecididoPor")
+  materialEntregado     MaterialSolicitud[]   @relation("MaterialEntregadoPor")
   stockMovementsRecibidos StockMovement[]     @relation("StockMovementReceiver")
   activityToolChecks    ActivityToolCheck[]   @relation("ActivityToolCheckUser")
   toolKitInspections    ToolKitInspection[]   @relation("ToolKitInspectionInspector")
@@ -1418,6 +1425,7 @@ model Activity {
   toolRequirements        ActivityToolRequirement[] @relation("ActivityToolRequirements")
   /// Préstamos de herramienta pedidos para esta OT.
   toolRequests            ToolRequest[]             @relation("ActivityToolRequests")
+  materialSolicitado      MaterialSolicitud[]
   /// Solicitudes entre pares que, al aceptarse, crearon esta actividad.
   peerRequestsOriginated  ActivityPeerRequest[]
   @@unique([companyId, anNumber])
@@ -3844,6 +3852,10 @@ enum NotificationType {
   PURCHASE_ORDER_REJECTED
   GOODS_RECEIPT_POSTED
   STOCK_MOVEMENT_POSTED
+  /// Material de almacén (Adam, 25-12-2026): pedido, apartado para la persona, rechazado.
+  MATERIAL_REQUESTED
+  MATERIAL_APPROVED
+  MATERIAL_REJECTED
   QUALITY_NCR_CREATED
 
   // Manufactura / contabilidad / mantenimiento
@@ -4075,6 +4087,12 @@ model ToolRequest {
   /// Nota de quien recibe cuando no hubo daño (p. ej. desgaste normal).
   returnNotes            String?           @db.Text
   receivedById           Int?
+  /// Quien la asignó sin que la pidieran (Adam, 25-12-2026). null = la pidió la persona.
+  asignadoPorId          Int?
+  /// Comprobación de uso de quien la trae: [{ url }], una nota y cuándo.
+  comprobacionFotos      Json?
+  comprobacionNota       String?           @db.Text
+  comprobadoAt           DateTime?
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
 
@@ -4087,6 +4105,7 @@ model ToolRequest {
   pickedUpBy    User?                     @relation("ToolRequestPickedUpBy", fields: [pickedUpById], references: [id], onDelete: SetNull)
   deliveredBy   User?                     @relation("ToolRequestDeliveredBy", fields: [deliveredById], references: [id], onDelete: SetNull)
   receivedBy    User?                     @relation("ToolRequestReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
+  asignadoPor   User?                     @relation("ToolRequestAsignadoPor", fields: [asignadoPorId], references: [id], onDelete: SetNull)
   renewals      ToolRenewal[]             @relation("ToolRequestRenewals")
   notifications ToolRequestNotification[] @relation("ToolRequestNotifications")
   companyId     Int
@@ -5239,6 +5258,76 @@ model LotStock {
 
   @@unique([lotId, stockLevelId])
   @@map("lot_stocks")
+}
+
+/// Material de almacén para una persona (Adam, 25-12-2026): lo pide y se lo aprueban, o se lo asignan ya apartado.
+/// PENDIENTE → APARTADO → ENTREGADO → POR_DEVOLVER → CERRADO; RECHAZADO y CANCELADO lo terminan antes.
+model MaterialSolicitud {
+  id                Int       @id @default(autoincrement())
+  companyId         Int
+  usuarioId         Int
+  estatus           String    @default("PENDIENTE") @db.VarChar(20)
+  /// A qué trabajo se carga: la actividad, o el mismo «para qué» de herramienta, vehículo y viático.
+  activityId        Int?
+  destino           String?   @db.VarChar(12)
+  proyectoId        Int?
+  servicioClienteId Int?
+  /// Para qué día lo necesita.
+  paraCuando        DateTime?
+  nota              String?   @db.Text
+  /// Quien lo asignó sin que lo pidieran. null = lo pidió la persona.
+  asignadoPorId     Int?
+  decididoPorId     Int?
+  decididoAt        DateTime?
+  motivoRechazo     String?   @db.Text
+  entregadoPorId    Int?
+  entregadoAt       DateTime?
+  /// [{ url }]
+  entregaFotos      Json?
+  comprobacionFotos Json?
+  comprobacionNota  String?   @db.Text
+  comprobadoAt      DateTime?
+  cerradoAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  company         CompanyProfile          @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  usuario         User                    @relation("MaterialUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+  asignadoPor     User?                   @relation("MaterialAsignadoPor", fields: [asignadoPorId], references: [id], onDelete: SetNull)
+  decididoPor     User?                   @relation("MaterialDecididoPor", fields: [decididoPorId], references: [id], onDelete: SetNull)
+  entregadoPor    User?                   @relation("MaterialEntregadoPor", fields: [entregadoPorId], references: [id], onDelete: SetNull)
+  activity        Activity?               @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  proyecto        OperationalProject?     @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  servicioCliente ServicioCliente?        @relation(fields: [servicioClienteId], references: [id], onDelete: SetNull)
+  items           MaterialSolicitudItem[]
+
+  @@index([companyId, estatus])
+  @@index([usuarioId, estatus])
+  @@index([activityId])
+  @@map("material_solicitudes")
+}
+
+model MaterialSolicitudItem {
+  id              Int      @id @default(autoincrement())
+  solicitudId     Int
+  productId       Int
+  pedida          Decimal  @db.Decimal(14, 4)
+  /// Lo que se aparta y se entrega; 0 = no se surtió.
+  apartada        Decimal? @db.Decimal(14, 4)
+  usada           Decimal? @db.Decimal(14, 4)
+  devuelta        Decimal? @db.Decimal(14, 4)
+  warehouseId     Int?
+  /// `StockReservation`, `StockMovement` de la salida y del regreso de lo que sobró.
+  reservaId       Int?
+  salidaId        Int?
+  devolucionId    Int?
+
+  solicitud MaterialSolicitud @relation(fields: [solicitudId], references: [id], onDelete: Cascade)
+  product   Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([solicitudId, productId])
+  @@index([productId])
+  @@map("material_solicitud_items")
 }
 
 enum CycleCountStatus {
@@ -6990,6 +7079,7 @@ model CompanyProfile {
   orderTemplates             OrderTemplate[]
   fines                      Fine[]
   toolRequests               ToolRequest[]
+  materialSolicitado         MaterialSolicitud[]
   toolInventoryItems         ToolInventoryItem[]
   documentCategories         DocumentCategory[]
   managedDocuments           ManagedDocument[]
@@ -10477,6 +10567,7 @@ model ServicioCliente {
   viaticos           Viatico[]
   prestamosVehiculo  VehicleControl[]   @relation("PrestamoVehiculoServicio")
   prestamosHerramienta ToolRequest[]    @relation("HerramientaServicio")
+  materialSolicitado MaterialSolicitud[]
   cotizaciones       Cotizacion[]
   documentos         Documento[]
 

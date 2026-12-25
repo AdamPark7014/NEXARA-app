@@ -14,7 +14,7 @@ import {
   type PortalTicketClientAction,
 } from './portal-ticket-notify.js';
 import { fechaAviso, horaAviso, nombreCorto } from './notification-push-meta.js';
-import { CEO_EQUIVALENT_EMAILS, DIRECCION_GENERAL_EMAIL, isDeveloperSuperAdminEmail, PLATFORM_DEVELOPER_EMAIL, PLATFORM_OWNER_EMAIL, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
+import { CEO_EQUIVALENT_EMAILS, DIRECCION_GENERAL_EMAIL, ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL, isDeveloperSuperAdminEmail, PLATFORM_DEVELOPER_EMAIL, PLATFORM_OWNER_EMAIL, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { RADIO_ACTIVIDAD_M } from '../activities/geofence/geocerca.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
 import { destinatariosAvisoGasto, textoAvisoGasto, TIPO_AVISO_GASTO, type DecisionGasto, type GastoParaAviso } from './aviso-gasto.js';
@@ -2252,6 +2252,96 @@ export class NotificationHierarchyService {
       }
     } catch (error) {
       this.logger.error('notifyToolPickupReady', error);
+    }
+  }
+
+  /** Le asignaron herramienta sin pedirla: qué es, quién la asignó y el código para recogerla. */
+  async notifyToolAssigned(p: {
+    userId: number;
+    toolRequestId: number;
+    herramientas: string;
+    cuantas: number;
+    quien: string | null;
+    pickupCode: string;
+    pickupExpiresAt: Date;
+  }) {
+    try {
+      const vence = p.pickupExpiresAt.toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'short', timeStyle: 'short' });
+      await this.notificationsService.createNotification({
+        userId: p.userId,
+        type: 'TOOL_APPROVED',
+        category: 'tools',
+        title: p.cuantas === 1 ? 'Te asignaron una herramienta' : `Te asignaron ${p.cuantas} herramientas`,
+        message: `${p.quien ? `${p.quien} te apartó` : 'Tienes apartado'}: ${p.herramientas}. Recoge con el código ${p.pickupCode}, vence el ${vence}.`,
+        relatedEntityId: p.toolRequestId,
+        entityType: 'ToolRequest',
+        relatedUrl: appUrls.erpHerramientas(p.toolRequestId, 'requests'),
+        priority: 'high',
+      });
+    } catch (error) {
+      this.logger.error('notifyToolAssigned', error);
+    }
+  }
+
+  /** Material de almacén: quien opera el almacén (Iván) y dirección se enteran de lo que se pide. */
+  async notifyMaterialRequested(p: { userId: number; solicitudId: number; persona: string; que: string }) {
+    try {
+      const personas = await this.prisma.user.findMany({
+        where: { email: { in: [ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL, PLATFORM_OWNER_EMAIL] }, isActive: true, NOT: { id: p.userId }, ...this.companyScope() },
+        select: { id: true },
+      });
+      for (const { id } of personas) {
+        await this.notificationsService.createNotification({
+          userId: id,
+          type: 'MATERIAL_REQUESTED',
+          category: 'tools',
+          title: 'Solicitud de material',
+          message: `${p.persona} pidió ${p.que}.`,
+          relatedEntityId: p.solicitudId,
+          entityType: 'MaterialSolicitud',
+          relatedUrl: appUrls.erpHerramientas(p.solicitudId, 'material'),
+          priority: 'high',
+        });
+      }
+    } catch (error) {
+      this.logger.error('notifyMaterialRequested', error);
+    }
+  }
+
+  /** Lo que pasa con el material de una persona, dicho a quien le toca saberlo. */
+  async notifyMaterial(p: { userId: number; solicitudId: number; type: 'MATERIAL_APPROVED' | 'MATERIAL_REJECTED' | 'USER_ACTION_CONFIRMED'; title: string; message: string }) {
+    try {
+      await this.notificationsService.createNotification({
+        userId: p.userId,
+        type: p.type,
+        category: p.type === 'USER_ACTION_CONFIRMED' ? 'confirmations' : 'tools',
+        title: p.title,
+        message: p.message,
+        relatedEntityId: p.solicitudId,
+        entityType: 'MaterialSolicitud',
+        relatedUrl: appUrls.erpHerramientas(p.solicitudId, 'material'),
+        priority: p.type === 'USER_ACTION_CONFIRMED' ? 'normal' : 'high',
+      });
+    } catch (error) {
+      this.logger.error('notifyMaterial', error);
+    }
+  }
+
+  /** A quien la asignó o la aprobó: la persona ya comprobó que la usa. */
+  async notifyToolProved(p: { userId: number; toolRequestId: number; toolName: string; persona: string }) {
+    try {
+      await this.notificationsService.createNotification({
+        userId: p.userId,
+        type: 'USER_ACTION_CONFIRMED',
+        category: 'confirmations',
+        title: 'Uso comprobado',
+        message: `${p.persona} subió la comprobación de "${p.toolName}".`,
+        relatedEntityId: p.toolRequestId,
+        entityType: 'ToolRequest',
+        relatedUrl: appUrls.erpHerramientas(p.toolRequestId, 'requests'),
+      });
+    } catch (error) {
+      this.logger.error('notifyToolProved', error);
     }
   }
 

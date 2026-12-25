@@ -330,6 +330,7 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   // que sea lo propio; aprobar, entregar y dar de alta siguen aparte.
   { path: '/api/tool-requests', methods: ['POST'], scope: 'write' },
   { path: '/api/tool-requests/*/renewal-request', methods: ['POST'], scope: 'write' },
+  { path: '/api/tool-requests/*/comprobar', methods: ['POST'], scope: 'write' },
   { path: '/api/tool-requests/kits/*/report', methods: ['POST'], scope: 'write' },
   { path: '/api/tool-requests/kits/my', methods: ['GET'], scope: 'read' },
   { path: '/api/tool-requests/my-requests', methods: ['GET'], scope: 'read' },
@@ -380,6 +381,13 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/asignaciones/**', methods: ['GET'], scope: 'read' },
   // Asignar herramienta: solo dirección e Iván (`assertCanManageTools`), que comparte rol con todo campo.
   { path: '/api/tool-requests/asignar', methods: ['POST'], scope: 'write' },
+  // Material de almacén (25-12-2026): todos piden, ven lo suyo, lo cancelan y comprueban en qué se usó. El catálogo va
+  // sin precios. Aprobar, asignar, entregar y recibir siguen siendo de quien opera el almacén.
+  { path: '/api/stock/material', methods: ['POST'], scope: 'write' },
+  { path: '/api/stock/material/catalogo', methods: ['GET'], scope: 'read' },
+  { path: '/api/stock/material/mio', methods: ['GET'], scope: 'read' },
+  { path: '/api/stock/material/*/comprobar', methods: ['POST'], scope: 'write' },
+  { path: '/api/stock/material/*/cancelar', methods: ['POST'], scope: 'write' },
   ...GESTION_VIATICOS_SELF_URL_RULES,
 ];
 

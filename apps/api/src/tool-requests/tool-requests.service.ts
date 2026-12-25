@@ -318,7 +318,7 @@ export class ToolRequestsService {
    * (`limpiarDestino`). El proyecto y el cliente de servicio se buscan en la empresa: no se puede
    * cargar un préstamo a algo ajeno ni a un cliente archivado. Sin destino devuelve null.
    */
-  private async resolverPropositoDeSolicitud(
+  async resolverPropositoDeSolicitud(
     data: Pick<CreateToolRequestDto, 'destino' | 'proyectoId' | 'servicioClienteId'>,
     tenantId: number,
   ) {
@@ -451,6 +451,7 @@ export class ToolRequestsService {
       deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
       receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
+      asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
     };
 
     let where: any = { ...companyWhere(tenantId) };
@@ -499,6 +500,7 @@ export class ToolRequestsService {
         deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
         receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: {
         requestDate: 'desc',
@@ -533,6 +535,7 @@ export class ToolRequestsService {
         deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
         receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: {
         requestDate: 'desc',
@@ -564,6 +567,7 @@ export class ToolRequestsService {
         deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
         receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: {
         requestDate: 'desc',
@@ -604,6 +608,7 @@ export class ToolRequestsService {
         deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
         receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     if (companyId != null && Number(companyId) > 0) {
@@ -657,6 +662,7 @@ export class ToolRequestsService {
         deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
         receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -1027,6 +1033,9 @@ export class ToolRequestsService {
             pickedUpById: null,
             deliveredById: null,
             deliveryPhotos: Prisma.DbNull,
+            comprobacionFotos: Prisma.DbNull,
+            comprobacionNota: null,
+            comprobadoAt: null,
             // El código de recogida vuelve a servir: quizá ya venció mientras estuvo «entregada».
             ...(request.pickupCode ? { pickupExpiresAt: vencimientoPickup(new Date()) } : {}),
           }

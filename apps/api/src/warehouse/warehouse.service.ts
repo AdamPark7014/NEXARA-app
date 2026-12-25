@@ -523,7 +523,12 @@ export class WarehouseService {
     series?: unknown;
     recibidoPorId?: number | null;
     fotos?: unknown;
-  }, userId: number, companyId?: number | null) {
+  }, userId: number, companyId?: number | null, extra: {
+    /** Reserva que esta salida consume: se libera y se descuenta en la misma transacción. */
+    reservaId?: number | null;
+    /** Lo que debe quedar guardado junto con el movimiento, o ninguno de los dos. */
+    alGuardar?: (tx: Prisma.TransactionClient, movimientoId: number) => Promise<unknown>;
+  } = {}) {
     const tenantId = requireCompanyId(companyId);
     const normalizedType = dto.type === 'IN' ? 'RECEIPT'
       : dto.type === 'OUT' ? 'DISPATCH'
@@ -633,6 +638,7 @@ export class WarehouseService {
     // registro del folio — corre en una sola transacción para que nunca quede
     // un StockMovement sin su contraparte en StockLevel (o viceversa).
     const movement = await this.prisma.$transaction(async (tx) => {
+      if (extra.reservaId) await this.releaseReservation(extra.reservaId, tenantId, { tx, consumida: true });
       let unitCost = Number(dto.unitCost) > 0 ? Number(dto.unitCost) : 0;
       // WAC desde StockLevel origen si el despacho no trae costo explícito
       if (unitCost <= 0 && dto.fromWarehouseId && COGS_MOVEMENT_TYPES.has(normalizedType)) {
@@ -666,7 +672,7 @@ export class WarehouseService {
       }
 
       const movementNumber = await this.generateMovementNumber(tenantId);
-      return tx.stockMovement.create({
+      const creado = await tx.stockMovement.create({
         data: {
           movementNumber,
           type: normalizedType as any,
@@ -709,6 +715,8 @@ export class WarehouseService {
           recibidoPor: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       });
+      await extra.alGuardar?.(tx, creado.id);
+      return creado;
     });
 
     const productLabel = movement.product?.name?.trim() || movement.product?.sku?.trim() || `Producto #${dto.productId}`;
@@ -1871,6 +1879,8 @@ export class WarehouseService {
       expiresAt?: string;
     },
     userId: number,
+    /** Con ella la reserva entra en una transacción ya abierta: apartar varios artículos es todo o nada. */
+    abierta?: Prisma.TransactionClient,
   ) {
     const quantity = Number(dto.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -1880,7 +1890,7 @@ export class WarehouseService {
       throw new BadRequestException('La reserva requiere un motivo');
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const reservar = async (tx: Prisma.TransactionClient) => {
       const warehouse = await tx.warehouse.findUnique({ where: { id: dto.warehouseId }, select: { companyId: true } });
       if (!warehouse?.companyId) {
         throw new BadRequestException('Almacén inválido o sin empresa');
@@ -1929,7 +1939,8 @@ export class WarehouseService {
       }
 
       return reservation;
-    });
+    };
+    return abierta ? reservar(abierta) : this.prisma.$transaction(reservar);
   }
 
   /**
@@ -1945,9 +1956,13 @@ export class WarehouseService {
    * quien consigue pasarla de ACTIVE a RELEASED puede descontar, y el descuento
    * es relativo, no absoluto.
    */
-  async releaseReservation(id: number, companyId?: number | null) {
+  async releaseReservation(
+    id: number,
+    companyId?: number | null,
+    { tx: abierta, consumida = false }: { tx?: Prisma.TransactionClient; consumida?: boolean } = {},
+  ) {
     const tenantId = requireCompanyId(companyId);
-    return this.prisma.$transaction(async (tx) => {
+    const liberar = async (tx: Prisma.TransactionClient) => {
       const reservation = await tx.stockReservation.findFirst({
         where: { id, ...companyWhere(tenantId) },
       });
@@ -1955,7 +1970,7 @@ export class WarehouseService {
 
       const reclamada = await tx.stockReservation.updateMany({
         where: { id, status: 'ACTIVE', ...companyWhere(tenantId) },
-        data: { status: 'RELEASED', releasedAt: new Date() },
+        data: { status: consumida ? 'CONSUMED' : 'RELEASED', releasedAt: new Date() },
       });
       if (reclamada.count === 0) {
         throw new BadRequestException('La reserva ya fue liberada o consumida');
@@ -1979,7 +1994,8 @@ export class WarehouseService {
       }
 
       return tx.stockReservation.findFirstOrThrow({ where: { id } });
-    });
+    };
+    return abierta ? liberar(abierta) : this.prisma.$transaction(liberar);
   }
 
   async listReservations(filters?: { productId?: number; warehouseId?: number; status?: string; companyId?: number | null }) {

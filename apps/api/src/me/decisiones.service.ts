@@ -17,6 +17,7 @@ import { TICKETS_DE_LIQUIDACION } from '../viaticos/viatico-reparto.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { PERMISOS_DECIDIR_FLUJO } from '../workflow/delegacion-aprobaciones.js';
 import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
+import { puedeAsignar } from '../asignaciones/acceso-asignar.js';
 import { papelEnIncidencias } from '../hr/incidencias/incidencias-reglas.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import {
@@ -26,6 +27,7 @@ import {
   deIncidencias,
   deEvidencias,
   deFirmas,
+  deMateriales,
   deMotivos,
   deMultas,
   deOrdenesCompra,
@@ -69,6 +71,7 @@ export type GrupoDecision = {
     | 'gastos'
     | 'vehiculos'
     | 'herramientas'
+    | 'materiales'
     | 'cotizaciones'
     | 'viaticos'
     | 'ticketsViaticos'
@@ -99,7 +102,7 @@ export type GrupoDecision = {
 
 /** Lo que esta respuesta ya junta: quien también lo lee de su módulo (la bandeja) sabe que no debe sumarlo otra vez. */
 export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
-  'gastos', 'vehiculos', 'herramientas', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
+  'gastos', 'vehiculos', 'herramientas', 'materiales', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
   'solicitudes', 'renovaciones', 'requisiciones', 'ordenesCompra', 'motivos', 'correcciones', 'evidencias', 'cargos', 'incidencias',
 ];
 
@@ -141,6 +144,8 @@ export function puedeDecidirExtra(actor: any) {
     multas: !externo && alguno(PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.ACTIVITIES_MANAGE),
     firmas: !externo && alguno(...PERMISOS_DECIDIR_FLUJO),
     renovaciones: !externo && alguno(PERMISSIONS.TOOLS_MANAGE) && canManageTools(actor?.email),
+    // Quien puede asignar material es quien lo aprueba: mismo permiso y misma puerta.
+    materiales: !externo && puedeAsignar(actor).material,
     // La matriz de rutas le niega compras a dirección de operaciones: no se le ofrece lo que daría error.
     requisiciones: !externo && alguno(PERMISSIONS.PROCUREMENT_APPROVE) && (sa || rol !== 'dir_operaciones'),
     bajas: !externo && esDireccionDeBajas(actor, PLATFORM_OWNER_EMAIL),
@@ -316,7 +321,7 @@ export class DecisionesService {
     const usuario = { select: { nombre: true } };
     const si = <T>(cuando: boolean, que: string, fn: () => Promise<T[]>) => (cuando ? this.leer(que, fn) : Promise.resolve([] as T[]));
 
-    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, renovaciones, bajas, cargos, incidencias, motivos, correcciones, solicitudes, evidencias] = await Promise.all([
+    const [viaticos, tickets, rh, multas, firmas, requisiciones, ordenes, materiales, renovaciones, bajas, cargos, incidencias, motivos, correcciones, solicitudes, evidencias] = await Promise.all([
       si(puede.viaticos, 'viáticos', () => this.viaticosMios(actor, yo, companyId)),
       si(puede.ticketsViaticos, 'tickets de viáticos', () =>
         db.viatico.findMany({
@@ -346,6 +351,14 @@ export class DecisionesService {
           orderBy: { createdAt: 'asc' },
           take: 100,
           select: { id: true, poNumber: true, notes: true, totalAmount: true, createdAt: true, supplier: { select: { name: true } }, createdBy: usuario, _count: { select: { items: true } } },
+        }),
+      ),
+      si(puede.materiales, 'material de almacén', () =>
+        db.materialSolicitud.findMany({
+          where: { ...empresa, estatus: 'PENDIENTE', NOT: { usuarioId: yo } },
+          orderBy: { createdAt: 'asc' },
+          take: 100,
+          select: { id: true, createdAt: true, nota: true, usuario, activity: { select: { titulo: true } }, items: { select: { pedida: true, product: { select: { name: true } } } } },
         }),
       ),
       si(puede.renovaciones, 'renovaciones de herramienta', () =>
@@ -400,6 +413,7 @@ export class DecisionesService {
       deFirmas(firmas as any[]),
       deRequisiciones(requisiciones as any[]),
       deOrdenesCompra(ordenes as any[]),
+      deMateriales(materiales as any[]),
       deRenovaciones(renovaciones as any[]),
       deBajas(bajas as any[]),
       deCargos(cargos as any[]),

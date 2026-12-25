@@ -37,6 +37,7 @@ import { assertCanCreateToolLoan, assertCanManageTools, hasToolsManageAccess } f
 import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 import { BusquedaRapidaService } from './busqueda-rapida.service.js';
 import { ResumenHerramientasService } from './resumen-herramientas.service.js';
+import { AsignarHerramientaService, type AsignarHerramientaDto } from './asignar-herramienta.service.js';
 import { MAX_FOTOS_EVIDENCIA, fotosDelCuerpo } from './evidencia-prestamo.js';
 
 interface MulterFile {
@@ -58,6 +59,7 @@ export class ToolRequestsController {
     private readonly toolRequestsService: ToolRequestsService,
     private readonly busquedaRapidaService: BusquedaRapidaService,
     private readonly resumenHerramientas: ResumenHerramientasService,
+    private readonly asignarHerramienta: AsignarHerramientaService,
   ) {}
 
   // ===== INVENTARIO INTELIGENTE =====
@@ -523,6 +525,27 @@ export class ToolRequestsController {
       throw new UnauthorizedException('No puedes crear solicitudes para otros usuarios');
     }
     return this.toolRequestsService.create(data, companyId, user);
+  }
+
+  /** Asignar una o varias sin que las pidan: nacen aprobadas, con código para recogerlas. */
+  @Post('asignar')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
+  async asignar(@CurrentUser() user: any, @Body() data: AsignarHerramientaDto, @CurrentCompanyId() companyId: number | null) {
+    return this.asignarHerramienta.asignar(data ?? {}, { id: user.id, nombre: user.nombre, email: user.email }, companyId);
+  }
+
+  /** Quien la trae comprueba que la usó: fotos (`fotos`) y una nota opcional. */
+  @Post(':id/comprobar')
+  @RBAC({ permissions: [PERMISSIONS.TOOLS_VIEW] })
+  @UseInterceptors(FilesInterceptor('fotos', MAX_FOTOS_EVIDENCIA, { dest: 'uploads/tools' }))
+  async comprobar(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: { nota?: string; fotos?: unknown } | undefined,
+    @CurrentCompanyId() companyId: number | null,
+    @UploadedFiles() archivos?: MulterFile[],
+  ) {
+    return this.asignarHerramienta.comprobar(id, user.id, { nota: data?.nota, fotos: [...fotosDelCuerpo(data?.fotos), ...fotosSubidas(archivos)] }, companyId);
   }
 
   // Obtener todas las solicitudes (admin/superadmin)

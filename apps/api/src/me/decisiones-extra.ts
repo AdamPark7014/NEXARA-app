@@ -42,6 +42,11 @@ export const COMO_SE_DECIDE: Partial<Record<GrupoDecision['clave'], { accion: st
     aprobar: { metodo: 'POST', ruta: 'tool-requests/{id}/approve', cuerpo: {} },
     rechazar: { metodo: 'POST', ruta: 'tool-requests/{id}/reject', cuerpo: {}, campoMotivo: 'adminNotes' },
   },
+  materiales: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'POST', ruta: 'stock/material/{id}/aprobar', cuerpo: {} },
+    rechazar: { metodo: 'POST', ruta: 'stock/material/{id}/rechazar', cuerpo: {}, campoMotivo: 'motivo' },
+  },
   renovaciones: {
     accion: 'Aprobar',
     aprobar: { metodo: 'POST', ruta: 'tool-requests/renewals/{id}/approve', cuerpo: {} },
@@ -308,6 +313,27 @@ export function deRenovaciones(filas: any[]): GrupoExtra {
       href: '/erp/almacen/herramientas',
       aprobable: true,
     })),
+  ];
+}
+
+/** Material pedido al almacén: qué y cuánto en el título, para decidir sin abrirlo. */
+export function deMateriales(filas: any[]): GrupoExtra {
+  const href = '/erp/almacen/herramientas?tab=material';
+  return [
+    { clave: 'materiales', titulo: 'Material por aprobar', importe: null, href },
+    filas.map((m) => {
+      const cosas = (m.items ?? []).map((i: any) => `${Number(i.pedida)} ${i.product?.name ?? ''}`.trim());
+      return {
+        id: m.id,
+        titulo: cosas.length > 2 ? `${cosas.slice(0, 2).join(', ')} y ${cosas.length - 2} más` : cosas.join(' y ') || `Material ${m.id}`,
+        detalle: juntar(m.activity?.titulo, m.nota),
+        persona: nombre(m.usuario),
+        monto: null,
+        fecha: iso(m.createdAt),
+        href: `${href}&highlight=${m.id}`,
+        aprobable: true,
+      };
+    }),
   ];
 }
 
