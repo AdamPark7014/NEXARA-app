@@ -48,6 +48,11 @@ final class NuevaCotizacionModelo: ObservableObject {
     @Published var pensandoIa = false
     @Published var resumenIa: String?
     @Published var errorIa: String?
+    /// El audio que no pasó por la señal: se manda otra vez sin volver a hablar.
+    @Published private(set) var audioPendiente = false
+    private var audio: URL?
+    /// No hubo permiso: se ofrece ir a Ajustes.
+    @Published var sinMicrofono = false
     /// El cliente dicho se parece a alguno del padrón: se pregunta «¿Es …?» en vez de elegirlo solo.
     @Published var clientesParecidosIa: [R.Cliente] = []
     /// El cliente dicho no está en el padrón: se ofrece darlo de alta (un toque; nada se crea solo).
@@ -479,12 +484,15 @@ final class NuevaCotizacionModelo: ObservableObject {
     func tocarMicrofono() async {
         if grabando { await terminarDeGrabar(); return }
         guard !pensandoIa, !transcribiendo else { return }
+        sinMicrofono = false
         switch GrabadorVoz.permiso() {
         case .negado:
+            sinMicrofono = true
             errorIa = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes."
             return
         case .noPreguntado:
             guard await GrabadorVoz.pedirPermiso() else {
+                sinMicrofono = true
                 errorIa = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes."
                 return
             }
@@ -495,6 +503,7 @@ final class NuevaCotizacionModelo: ObservableObject {
             errorIa = "No se pudo usar el micrófono. Escribe lo que necesitas."
             return
         }
+        tirarAudio()
         errorIa = nil
         msGrabados = 0
         grabando = true
@@ -520,6 +529,29 @@ final class NuevaCotizacionModelo: ObservableObject {
             errorIa = "Fue muy corto. Mantén el micrófono abierto mientras hablas."
             return
         }
+        await transcribir(archivo)
+    }
+
+    /// El mismo audio, otra vez.
+    func reintentarAudio() async {
+        guard !pensandoIa, !transcribiendo, !grabando, let archivo = audio else { return }
+        errorIa = nil
+        await transcribir(archivo)
+    }
+
+    private func tirarAudio() {
+        if let audio { try? FileManager.default.removeItem(at: audio) }
+        audio = nil
+        audioPendiente = false
+    }
+
+    deinit {
+        if let audio { try? FileManager.default.removeItem(at: audio) }
+    }
+
+    private func transcribir(_ archivo: URL) async {
+        audio = nil
+        audioPendiente = false
         transcribiendo = true
         defer { transcribiendo = false }
         do {
@@ -533,6 +565,8 @@ final class NuevaCotizacionModelo: ObservableObject {
             await cotizarConIa()
         } catch {
             errorIa = error.toUserMessage(fallback: "No se pudo pasar el audio a texto")
+            audio = FileManager.default.fileExists(atPath: archivo.path) ? archivo : nil
+            audioPendiente = audio != nil
         }
     }
 
@@ -871,7 +905,7 @@ struct NuevaCotizacionView: View {
                         HStack(alignment: .top, spacing: 12) {
                             NxOutlinedCampo(
                                 label: "Ej.: 6 cámaras bala 4 MP, NVR de 8 canales y 300 m de cable para Bodega Norte",
-                                text: Binding(get: { m.textoIa }, set: { m.textoIa = String($0.prefix(R.maxTextoIa)); m.errorIa = nil }),
+                                text: Binding(get: { m.textoIa }, set: { m.textoIa = String($0.prefix(R.maxTextoIa)); m.errorIa = nil; m.sinMicrofono = false }),
                                 multiline: true,
                                 minLines: 2
                             )
@@ -903,6 +937,11 @@ struct NuevaCotizacionView: View {
                     if let e = m.errorIa {
                         Text(e).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                             .fixedSize(horizontal: false, vertical: true)
+                        if m.sinMicrofono {
+                            NxTextButton("Abrir Ajustes") { GrabadorVoz.abrirAjustes() }
+                        } else if m.audioPendiente {
+                            NxTextButton("Mandar el audio otra vez") { Task { await m.reintentarAudio() } }
+                        }
                     }
                 }
                 .padding(16)

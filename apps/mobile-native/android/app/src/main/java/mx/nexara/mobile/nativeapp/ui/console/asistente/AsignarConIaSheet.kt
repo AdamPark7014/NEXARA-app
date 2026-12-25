@@ -409,7 +409,7 @@ internal fun EntradaCampo(state: AsistenteUiState, vm: AsistenteControl, microfo
             state.fase == FaseAsistente.PENSANDO && respondiendo -> Trabajando("Pensando…", "Corrigiendo las propuestas con lo que dijiste")
             state.fase == FaseAsistente.PENSANDO -> Pensando()
         }
-        state.mensajeFalla?.let { Falla(state, onAjustes = { abrirAjustes(context) }) }
+        state.mensajeFalla?.let { Falla(state, onAjustes = { abrirAjustes(context) }, onReintentarAudio = { vm.reintentarAudio() }) }
     }
 }
 
@@ -485,7 +485,7 @@ private fun ExplicacionMicrofono(onPermitir: () -> Unit, onAhoraNo: () -> Unit) 
 }
 
 @Composable
-private fun Falla(state: AsistenteUiState, onAjustes: () -> Unit) {
+private fun Falla(state: AsistenteUiState, onAjustes: () -> Unit, onReintentarAudio: () -> Unit) {
     val sinMic = state.falla == AsistenteIaRules.Falla.SIN_MICROFONO
     val sinRed = state.falla == AsistenteIaRules.Falla.SIN_CONEXION
     NxCard(
@@ -510,6 +510,9 @@ private fun Falla(state: AsistenteUiState, onAjustes: () -> Unit) {
                     TextButton(onClick = onAjustes, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                         Text("Abrir ajustes", color = NxColors.WarningText, style = MaterialTheme.typography.labelLarge)
                     }
+                }
+                if (state.audioPendiente) {
+                    TextButton(onClick = onReintentarAudio, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Mandar el audio otra vez") }
                 }
             }
         }

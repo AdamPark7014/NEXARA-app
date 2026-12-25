@@ -93,6 +93,10 @@ data class CotizarIaState(
     val fase: FaseIa = FaseIa.REPOSO,
     val msGrabados: Long = 0L,
     val error: String? = null,
+    /** Quedó un audio que no pasó por la señal: se puede mandar otra vez. */
+    val audioPendiente: Boolean = false,
+    /** No hubo permiso: se ofrece ir a Ajustes. */
+    val sinMicrofono: Boolean = false,
     /** Lo que la API avisa de la propuesta («No encontré precio para…»). */
     val avisos: List<String> = emptyList(),
     /** «Ya cotizaste casi lo mismo…» y el id para abrirla. */
@@ -610,9 +614,11 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun ia(cambio: (CotizarIaState) -> CotizarIaState) = _state.update { it.copy(ia = cambio(it.ia)) }
 
-    fun escribirIa(texto: String) = ia { it.copy(texto = texto.take(6_000), error = null) }
+    fun escribirIa(texto: String) = ia { it.copy(texto = texto.take(6_000), error = null, sinMicrofono = false) }
 
-    fun microfonoNegado() = ia { it.copy(error = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes.") }
+    fun microfonoNegado() = ia { it.copy(error = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes.", sinMicrofono = true) }
+
+    private var audioPendiente: java.io.File? = null
 
     /** Toca el micrófono: empieza a grabar. Se detiene con otro toque o solo a los 2 minutos. */
     fun empezarAGrabar() {
@@ -621,7 +627,8 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
             ia { it.copy(error = "No se pudo usar el micrófono. Ciérralo en otra app o escribe lo que necesitas.") }
             return
         }
-        ia { it.copy(fase = FaseIa.GRABANDO, msGrabados = 0L, error = null) }
+        tirarAudio()
+        ia { it.copy(fase = FaseIa.GRABANDO, msGrabados = 0L, error = null, sinMicrofono = false) }
         jobReloj?.cancel()
         jobReloj = viewModelScope.launch {
             while (true) {
@@ -642,7 +649,25 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
             ia { it.copy(fase = FaseIa.REPOSO, error = "Fue muy corto. Mantén el micrófono abierto mientras hablas.") }
             return
         }
-        ia { it.copy(fase = FaseIa.TRANSCRIBIENDO) }
+        transcribir(archivo)
+    }
+
+    /** El audio que no pasó por la señal, otra vez y sin volver a hablar. */
+    fun reintentarAudio() {
+        val archivo = audioPendiente ?: return
+        if (_state.value.ia.ocupada) return
+        transcribir(archivo)
+    }
+
+    private fun tirarAudio() {
+        audioPendiente?.delete()
+        audioPendiente = null
+        ia { it.copy(audioPendiente = false) }
+    }
+
+    private fun transcribir(archivo: java.io.File) {
+        audioPendiente = null
+        ia { it.copy(fase = FaseIa.TRANSCRIBIENDO, error = null, audioPendiente = false) }
         jobIa = viewModelScope.launch {
             try {
                 val dictado = asistenteRepo.transcribir(archivo)
@@ -655,7 +680,8 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                ia { it.copy(fase = FaseIa.REPOSO, error = mensajeIa(e, "No se pudo pasar el audio a texto")) }
+                audioPendiente = archivo.takeIf { it.exists() }
+                ia { it.copy(fase = FaseIa.REPOSO, error = mensajeIa(e, "No se pudo pasar el audio a texto"), audioPendiente = audioPendiente != null) }
             }
         }
     }
@@ -755,6 +781,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         jobReloj?.cancel()
         grabador.cancelar()
+        audioPendiente?.delete()
         super.onCleared()
     }
 

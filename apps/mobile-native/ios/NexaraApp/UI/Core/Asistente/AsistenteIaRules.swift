@@ -1433,6 +1433,9 @@ enum AsistenteIaRules {
         limpio(mensaje).lowercased().hasPrefix("la ia no está disponible") ? "Sin IA por ahora" : "La IA no está disponible"
     }
 
+    /// El servidor no pudo ahora, no es que el audio esté mal: mandarlo otra vez puede servir (gemela en Android).
+    static func sirveOtroIntento(_ codigo: Int) -> Bool { codigo >= 500 || codigo == 408 || codigo == 429 }
+
     /// Qué falla es y qué se le dice a la persona. `transcribiendo`: un 503 del dictado no es «la IA no está»,
     /// es que el transcriptor no respondió: se queda en la hoja y se puede escribir.
     static func clasificar(_ error: Error, transcribiendo: Bool = false) -> (falla: Falla, mensaje: String) {

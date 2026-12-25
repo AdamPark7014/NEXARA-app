@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 04:50 (México) · 10:50 UTC · claude-code (nube, hilo «Igualar la app con la web»)
+
+- Vuelta de fallas 0 en Android (51762636825): 11 perfiles, sin cerrarse. Salieron dos cosas: el encabezado de la actividad seguía «En curso» cuando la última evidencia salía de la cola (corregido en las dos), y «Asignar material desde la actividad» (la hoja escondida que corrigió 7a60d6a7; en la vuelta de tareas ya pasa de ahí).
+- Dictar a la IA sin señal perdía el audio. Ahora se queda en el teléfono y sale «Mandar el audio otra vez» en Asignar con IA, Cotizar con IA y el alta con IA de Usuarios; se borra al contestar el servidor, al grabar otro o al cerrar. Sin permiso de micrófono, el alta y la cotización ofrecen «Abrir Ajustes».
+- Android: `NxAvisoDeAccion` (asignar vehículo, material y otros) se desplaza hasta el error, como `ErrorEnHoja` en iPhone.
+- Pruebas: «Dar de alta a una persona» se completa con fallas, ya no solo llega; asignar viático y material comprueban que la hoja se cerró, porque el aviso se va a los segundos.
+- Web: no aplica (son fallas del teléfono). API: sin cambios. Android: hecho. iOS: hecho, falta compilar en GitHub.
+
 ## 25-12-2026 · 04:05 México (10:05 UTC) · claude-code (nube, hilo «Crear roles con IA por voz») · alta con IA probada en los dos teléfonos
 
 - Con el perfil de Recursos Humanos, tocando la app real: pedir «un arquitecto sin cámaras», formulario lleno y cuenta creada, en

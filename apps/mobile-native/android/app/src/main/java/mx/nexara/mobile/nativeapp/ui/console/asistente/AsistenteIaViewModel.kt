@@ -57,6 +57,8 @@ data class AsistenteUiState(
     /** Mensaje de la API cuando la IA no está (se enseña tal cual). */
     val mensajeNoDisponible: String? = null,
     val microfonoNegado: Boolean = false,
+    /** Quedó un audio que no pasó por la señal: se puede mandar otra vez. */
+    val audioPendiente: Boolean = false,
     val creadas: Int = 0,
     /** Autoasignación con IA (3.17): todo sale a nombre de quien escribe y se crea como actividad propia. */
     val paraMi: Boolean = false,
@@ -83,6 +85,7 @@ interface AsistenteControl {
     fun cancelarGrabacion()
     fun microfonoNegado()
     fun microfonoPermitido()
+    fun reintentarAudio() {}
     fun volverAEscribir()
     fun editar(indice: Int, cambio: (AsistenteIaRules.Propuesta) -> AsistenteIaRules.Propuesta)
     fun elegirPersona(indice: Int, persona: PersonaAsignableDto)
@@ -150,6 +153,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     }
 
     fun cerrar() {
+        tirarAudio()
         jobInterpretar?.cancel()
         detenerOndas()
         grabador.cancelar()
@@ -169,6 +173,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         val s = _state.value
         if (s.fase != FaseAsistente.REPOSO && !(s.fase == FaseAsistente.PROPUESTAS && s.respondiendo)) return
         val ok = grabador.iniciar(alLlegarAlTope = { terminarDeGrabar() })
+        tirarAudio()
         if (!ok) {
             _state.update { it.copy(falla = AsistenteIaRules.Falla.GRABACION, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.GRABACION)) }
             return
@@ -201,7 +206,28 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
             _state.update { it.copy(fase = it.faseQuieta, bloqueado = false) }
             return
         }
-        _state.update { it.copy(fase = FaseAsistente.TRANSCRIBIENDO, bloqueado = false) }
+        transcribir(archivo)
+    }
+
+    private var audio: java.io.File? = null
+
+    /** El audio que no pasó por la señal, otra vez y sin volver a hablar. */
+    override fun reintentarAudio() {
+        val archivo = audio ?: return
+        val s = _state.value
+        if (s.fase != s.faseQuieta) return
+        transcribir(archivo)
+    }
+
+    private fun tirarAudio() {
+        audio?.delete()
+        audio = null
+        _state.update { it.copy(audioPendiente = false) }
+    }
+
+    private fun transcribir(archivo: java.io.File) {
+        audio = null
+        _state.update { it.copy(fase = FaseAsistente.TRANSCRIBIENDO, bloqueado = false, falla = null, mensajeFalla = null, audioPendiente = false) }
         viewModelScope.launch {
             try {
                 val dictado = repo.transcribir(archivo)
@@ -219,7 +245,8 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 throw e
             } catch (e: Exception) {
                 val (falla, msg) = clasificar(e)
-                _state.update { it.copy(fase = it.faseQuieta, falla = falla, mensajeFalla = msg) }
+                audio = archivo.takeIf { it.exists() }
+                _state.update { it.copy(fase = it.faseQuieta, falla = falla, mensajeFalla = msg, audioPendiente = audio != null) }
             }
         }
     }
@@ -535,6 +562,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     override fun onCleared() {
         detenerOndas()
         grabador.cancelar()
+        audio?.delete()
         super.onCleared()
     }
 

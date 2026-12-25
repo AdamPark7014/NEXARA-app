@@ -389,7 +389,21 @@ final class AsistenteIaRepository {
     /// Sube el audio grabado (multipart `audio`) y devuelve el texto. El archivo temporal se borra siempre:
     /// el audio no se guarda en el servidor ni en el teléfono.
     func transcribir(archivo: URL) async throws -> String {
-        defer { try? FileManager.default.removeItem(at: archivo) }
+        var sirve = false
+        defer { if !sirve { try? FileManager.default.removeItem(at: archivo) } }
+        do {
+            return try await subirDictado(archivo)
+        } catch let ApiError.http(codigo, cuerpo) {
+            sirve = AsistenteIaRules.sirveOtroIntento(codigo)
+            throw ApiError.http(codigo, cuerpo)
+        } catch {
+            // Sin respuesta (señal, tiempo): el audio se queda para mandarlo otra vez sin volver a hablar.
+            sirve = !Task.isCancelled
+            throw error
+        }
+    }
+
+    private func subirDictado(_ archivo: URL) async throws -> String {
         try await exigirConexion()
         let datos = try Data(contentsOf: archivo)
         let data = try await api.uploadMultipart(

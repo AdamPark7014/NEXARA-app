@@ -360,6 +360,9 @@ struct EvidenceCaptureFlowView: View {
         // Se revisa cada vez que cambia el paso: solo aplica a la foto de entrada
         // de un alta, nunca a una corrección.
         .task(id: "\(currentStep)|\(isCorrection)") { await revisarOrdenDePrioridad() }
+        // Ya salió lo guardado sin señal: se quita el aviso y se lee lo que quedó en el servidor. Con algo todavía en la cola
+        // se espera: el servidor iría un paso atrás de lo que la persona ya hizo.
+        .nxAlSalirLaCola { quedan in await yaSalio(quedan) }
         // El detalle solo repinta el dock cuando cambia lo que se ve (`look`).
         .onAppear { dockHost?(dockAction) }
         .onChange(of: dockAction?.look) { _, _ in dockHost?(dockAction) }
@@ -1138,6 +1141,16 @@ struct EvidenceCaptureFlowView: View {
     }
 
     // MARK: Envíos
+
+    @MainActor
+    private func yaSalio(_ quedan: Int) async {
+        guard quedan == 0, message == CoreError.queuedOffline.errorDescription else { return }
+        message = nil
+        await load()
+        onChanged?()
+        // Pudo salir el último paso: el encabezado de la actividad también cambia de estado.
+        onEnviada?()
+    }
 
     @MainActor
     private func load() async {

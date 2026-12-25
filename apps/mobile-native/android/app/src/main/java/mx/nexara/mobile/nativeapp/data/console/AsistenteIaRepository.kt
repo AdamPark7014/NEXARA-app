@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.data.console
 
 import android.content.Context
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -16,6 +17,7 @@ import mx.nexara.mobile.nativeapp.data.api.PerfilPropuestoDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.ProponerPerfilBody
 import mx.nexara.mobile.nativeapp.data.api.RespuestaAsistenteIaDto
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -72,13 +74,23 @@ class AsistenteIaRepository(context: Context) {
             }
         }
 
-    /** Sube el audio grabado y devuelve el texto. El archivo se borra después: el audio no se guarda en ningún lado. */
+    /**
+     * Sube el audio grabado y devuelve el texto. El archivo se borra al llegar la respuesta: el audio no se guarda en ningún lado. Si lo que
+     * falló fue la señal o el servidor, se queda para mandarlo otra vez sin volver a hablar; quien llama lo borra si ya no se usa.
+     */
     suspend fun transcribir(audio: File, mime: String = "audio/mp4"): String = withContext(Dispatchers.IO) {
+        var sirve = false
         try {
             val parte = MultipartBody.Part.createFormData("audio", audio.name, audio.asRequestBody(mime.toMediaType()))
             apiIa.transcribir(parte).texto.orEmpty().trim()
+        } catch (e: IOException) {
+            sirve = true
+            throw e
+        } catch (e: HttpException) {
+            sirve = AsistenteIaRules.sirveOtroIntento(e.code())
+            throw e
         } finally {
-            runCatching { audio.delete() }
+            if (!sirve) runCatching { audio.delete() }
         }
     }
 

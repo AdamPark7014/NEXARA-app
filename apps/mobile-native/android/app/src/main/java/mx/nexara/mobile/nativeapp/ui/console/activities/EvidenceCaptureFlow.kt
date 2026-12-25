@@ -204,6 +204,8 @@ fun EvidenceCaptureFlow(
             success = null
             reloadKey++
             onFlowChanged()
+            // Pudo salir el último paso: el encabezado de la actividad también cambia de estado.
+            onEnviada()
         }
     }
 

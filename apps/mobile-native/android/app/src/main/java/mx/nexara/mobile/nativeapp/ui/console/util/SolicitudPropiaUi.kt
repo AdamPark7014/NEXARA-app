@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -83,7 +84,7 @@ fun NxAvisoDeAccion(mensaje: String, modifier: Modifier = Modifier) {
         mensaje,
         style = MaterialTheme.typography.bodySmall,
         color = NxColors.DangerText,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().nxSeVe(mensaje),
     )
 }
 

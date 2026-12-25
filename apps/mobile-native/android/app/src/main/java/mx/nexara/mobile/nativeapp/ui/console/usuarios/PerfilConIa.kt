@@ -77,6 +77,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
+import mx.nexara.mobile.nativeapp.ui.common.abrirAjustesDeLaApp
+import java.io.File
 
 internal enum class PasoPerfil { REPOSO, GRABANDO, TRANSCRIBIENDO, PENSANDO }
 
@@ -98,11 +101,36 @@ internal class PerfilIaEstado(context: Context, private val alcance: CoroutineSc
     var hecho by mutableStateOf<PerfilPropuestoDto?>(null)
         private set
 
+    /** No hubo permiso: se ofrece ir a Ajustes. */
+    var sinMicrofono by mutableStateOf(false)
+        private set
+    /** El audio que no se pudo pasar a texto por la señal: se manda otra vez sin volver a hablar. */
+    var pendiente by mutableStateOf<File?>(null)
+        private set
+
     val ocupada: Boolean get() = paso != PasoPerfil.REPOSO
     val armado: Boolean get() = hecho?.roleKey != null
 
+    fun microfonoNegado() {
+        sinMicrofono = true
+        error = "Sin permiso del micrófono. Escríbelo o actívalo en Ajustes."
+    }
+
+    fun escribir(nuevo: String) {
+        texto = nuevo.take(PersonalRules.MAX_PEDIDO)
+        error = null
+        sinMicrofono = false
+    }
+
+    private fun tirarPendiente() {
+        pendiente?.delete()
+        pendiente = null
+    }
+
     fun grabar(alTerminar: () -> Unit) {
         if (ocupada) return
+        tirarPendiente()
+        sinMicrofono = false
         if (!grabador.iniciar(alLlegarAlTope = alTerminar)) {
             error = "No se pudo usar el micrófono. Ciérralo en otra app o escríbelo."
             return
@@ -125,6 +153,11 @@ internal class PerfilIaEstado(context: Context, private val alcance: CoroutineSc
         if (paso == PasoPerfil.GRABANDO) paso = PasoPerfil.REPOSO
     }
 
+    fun cerrar() {
+        cancelarGrabacion()
+        tirarPendiente()
+    }
+
     /** Se transcribe y, si se entendió algo, el formulario se llena solo. */
     fun terminar(actual: PerfilActualBody?, onPerfil: (PerfilPropuestoDto) -> Unit) {
         if (paso != PasoPerfil.GRABANDO) return
@@ -137,7 +170,20 @@ internal class PerfilIaEstado(context: Context, private val alcance: CoroutineSc
             error = "Fue muy corto. Mantén el micrófono abierto mientras hablas."
             return
         }
+        transcribir(archivo, actual, onPerfil)
+    }
+
+    /** El mismo audio, otra vez. */
+    fun reintentarAudio(actual: PerfilActualBody?, onPerfil: (PerfilPropuestoDto) -> Unit) {
+        val archivo = pendiente ?: return
+        if (ocupada) return
+        transcribir(archivo, actual, onPerfil)
+    }
+
+    private fun transcribir(archivo: File, actual: PerfilActualBody?, onPerfil: (PerfilPropuestoDto) -> Unit) {
         paso = PasoPerfil.TRANSCRIBIENDO
+        error = null
+        pendiente = null
         alcance.launch {
             val dictado = try {
                 repo.transcribir(archivo)
@@ -146,6 +192,7 @@ internal class PerfilIaEstado(context: Context, private val alcance: CoroutineSc
             } catch (e: Exception) {
                 paso = PasoPerfil.REPOSO
                 error = e.toUserMessage("No se pudo pasar el audio a texto")
+                pendiente = archivo.takeIf { it.exists() }
                 return@launch
             }
             paso = PasoPerfil.REPOSO
@@ -187,7 +234,7 @@ internal fun recordarPerfilConIa(): PerfilIaEstado {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
     val estado = remember { PerfilIaEstado(context, alcance) }
-    DisposableEffect(Unit) { onDispose { estado.cancelarGrabacion() } }
+    DisposableEffect(Unit) { onDispose { estado.cerrar() } }
     return estado
 }
 
@@ -199,7 +246,7 @@ internal fun PerfilConIa(ia: PerfilIaEstado, actual: PerfilActualBody?, onPerfil
     val alLlenar by rememberUpdatedState(onPerfil)
     val terminar = { ia.terminar(ahora) { alLlenar(it) } }
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
-        if (concedido) ia.grabar(terminar) else ia.error = "Sin permiso del micrófono. Escríbelo o actívalo en Ajustes."
+        if (concedido) ia.grabar(terminar) else ia.microfonoNegado()
     }
     NxGrupo {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -235,7 +282,7 @@ internal fun PerfilConIa(ia: PerfilIaEstado, actual: PerfilActualBody?, onPerfil
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = ia.texto,
-                        onValueChange = { ia.texto = it.take(PersonalRules.MAX_PEDIDO); ia.error = null },
+                        onValueChange = ia::escribir,
                         enabled = !ia.ocupada,
                         minLines = 2,
                         modifier = Modifier.weight(1f).semantics { contentDescription = "Qué perfil necesitas" },
@@ -284,7 +331,11 @@ internal fun PerfilConIa(ia: PerfilIaEstado, actual: PerfilActualBody?, onPerfil
                 )
             }
             ia.error?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.nxSeVe(it).semantics { liveRegion = LiveRegionMode.Polite })
+                when {
+                    ia.sinMicrofono -> TextButton(onClick = { abrirAjustesDeLaApp(context) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Abrir Ajustes") }
+                    ia.pendiente != null -> TextButton(onClick = { ia.reintentarAudio(ahora) { alLlenar(it) } }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Mandar el audio otra vez") }
+                }
             }
             ia.hecho?.takeIf { !ia.ocupada }?.let { p ->
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {

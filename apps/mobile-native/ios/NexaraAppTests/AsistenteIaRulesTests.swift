@@ -831,6 +831,11 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertTrue(AsistenteIaRules.grabacionUtil(ms: 700))
     }
 
+    func testElAudioSoloSeGuardaSiMandarloOtraVezPuedeServir() {
+        for codigo in [500, 502, 503, 504, 408, 429] { XCTAssertTrue(AsistenteIaRules.sirveOtroIntento(codigo), "\(codigo)") }
+        for codigo in [400, 401, 403, 413, 415] { XCTAssertFalse(AsistenteIaRules.sirveOtroIntento(codigo), "\(codigo)") }
+    }
+
     func testElTextoSeCompactaYElDictadoSeSumaAlEscrito() {
         XCTAssertEqual(AsistenteIaRules.textoParaInterpretar("  Pon   a\nDiego  "), "Pon a Diego")
         XCTAssertNil(AsistenteIaRules.textoParaInterpretar("ab"))

@@ -35,6 +35,8 @@ import androidx.compose.material3.RadioButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.Switch
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.common.abrirAjustesDeLaApp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -91,8 +93,10 @@ internal fun SeccionCotizarIa(
     onMicrofono: () -> Unit,
     onCancelarGrabacion: () -> Unit,
     onCotizar: () -> Unit,
+    onReintentarAudio: () -> Unit = {},
 ) {
     val c = NxTheme.colors
+    val context = LocalContext.current
     val grabando = ia.fase == FaseIa.GRABANDO
     val trabajando = ia.fase == FaseIa.TRANSCRIBIENDO || ia.fase == FaseIa.PENSANDO
     NxGrupo(
@@ -139,6 +143,10 @@ internal fun SeccionCotizarIa(
             }
             ia.error?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                when {
+                    ia.sinMicrofono -> TextButton(onClick = { abrirAjustesDeLaApp(context) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Abrir Ajustes") }
+                    ia.audioPendiente -> TextButton(onClick = onReintentarAudio, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Mandar el audio otra vez") }
+                }
             }
             if (!grabando) {
                 NxPrimaryButton(

@@ -182,6 +182,12 @@ class AsistenteIaRulesTest {
     }
 
     @Test
+    fun elAudioSoloSeGuardaSiMandarloOtraVezPuedeServir() {
+        listOf(500, 502, 503, 504, 408, 429).forEach { assertTrue("$it", AsistenteIaRules.sirveOtroIntento(it)) }
+        listOf(400, 401, 403, 413, 415).forEach { assertFalse("$it", AsistenteIaRules.sirveOtroIntento(it)) }
+    }
+
+    @Test
     fun elDictadoSeSumaAlTextoYNoLoBorra() {
         assertEquals("Asigna a Diego", AsistenteIaRules.unirDictado("", "Asigna a Diego"))
         assertEquals("Hola mundo", AsistenteIaRules.unirDictado("Hola ", " mundo"))

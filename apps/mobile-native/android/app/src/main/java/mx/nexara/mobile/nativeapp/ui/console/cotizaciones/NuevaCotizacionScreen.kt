@@ -177,6 +177,7 @@ fun NuevaCotizacionScreen(
             onMicrofono = onMicrofono,
             onCancelarGrabacion = vm::cancelarGrabacion,
             onCotizarIa = { haptics.tick(); vm.cotizarConIa() },
+            onReintentarAudio = { haptics.tick(); vm.reintentarAudio() },
             onConfirmarClienteIa = { haptics.tick(); vm.confirmarClienteIa(it) },
             onDarDeAltaIa = { nombre -> altaInicial = nombre; hoja = Hoja.CLIENTE; vm.cargarClientes() },
             onComplemento = { haptics.tick(); vm.agregarComplemento(it) },
@@ -355,6 +356,7 @@ internal fun NuevaCotizacionContenido(
     onMicrofono: () -> Unit = {},
     onCancelarGrabacion: () -> Unit = {},
     onCotizarIa: () -> Unit = {},
+    onReintentarAudio: () -> Unit = {},
     onConfirmarClienteIa: (NuevaCotizacionRules.Cliente?) -> Unit = {},
     /** null = esta sesión no da de alta clientes (no se ofrece). */
     onDarDeAltaIa: ((String) -> Unit)? = null,
@@ -394,6 +396,7 @@ internal fun NuevaCotizacionContenido(
                         onMicrofono = onMicrofono,
                         onCancelarGrabacion = onCancelarGrabacion,
                         onCotizar = onCotizarIa,
+                        onReintentarAudio = onReintentarAudio,
                     )
                 }
                 item(key = "ia-resultado") {

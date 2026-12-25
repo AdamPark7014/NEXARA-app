@@ -36,6 +36,9 @@ object AsistenteIaRules {
     /** Menos de esto no es un encargo, es un toque sin querer. */
     const val MIN_GRABACION_MS = 700L
 
+    /** El servidor no pudo ahora, no es que el audio esté mal: mandarlo otra vez puede servir (gemela en iOS). */
+    fun sirveOtroIntento(codigo: Int): Boolean = codigo >= 500 || codigo == 408 || codigo == 429
+
     /** Cuántas barras de onda se muestran. */
     const val BARRAS_ONDA = 28
 

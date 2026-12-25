@@ -13,6 +13,11 @@ final class PerfilIaModelo: ObservableObject {
     @Published var error: String?
     @Published private(set) var hecho: PerfilPropuesto?
 
+    /// No hubo permiso: se ofrece ir a Ajustes.
+    @Published private(set) var sinMicrofono = false
+    /// El audio que no se pudo pasar a texto por la señal: se manda otra vez sin volver a hablar.
+    @Published private(set) var pendiente: URL?
+
     private let grabador = GrabadorVoz()
     private var reloj: Task<Void, Never>?
 
@@ -22,13 +27,14 @@ final class PerfilIaModelo: ObservableObject {
     /// `alCortarse`: llegó al tope de dos minutos o el sistema la cortó (una llamada).
     func grabar(alCortarse: @escaping () -> Void) async {
         guard !ocupada else { return }
+        sinMicrofono = false
         switch GrabadorVoz.permiso() {
         case .negado:
-            error = "Sin permiso del micrófono. Escríbelo o actívalo en Ajustes."
+            microfonoNegado()
             return
         case .noPreguntado:
             guard await GrabadorVoz.pedirPermiso() else {
-                error = "Sin permiso del micrófono. Escríbelo o actívalo en Ajustes."
+                microfonoNegado()
                 return
             }
         case .concedido:
@@ -39,6 +45,7 @@ final class PerfilIaModelo: ObservableObject {
             error = "No se pudo usar el micrófono. Ciérralo en otra app o escríbelo."
             return
         }
+        tirarPendiente()
         error = nil
         ms = 0
         paso = .grabando
@@ -52,6 +59,27 @@ final class PerfilIaModelo: ObservableObject {
                 if !self.grabador.sigueGrabando { alCortarse(); return }
             }
         }
+    }
+
+    private func microfonoNegado() {
+        sinMicrofono = true
+        error = "Sin permiso del micrófono. Escríbelo o actívalo en Ajustes."
+    }
+
+    func escribir(_ nuevo: String) {
+        texto = String(nuevo.prefix(PersonalRules.maxPedido))
+        error = nil
+        sinMicrofono = false
+    }
+
+    private func tirarPendiente() {
+        if let pendiente { try? FileManager.default.removeItem(at: pendiente) }
+        pendiente = nil
+    }
+
+    func cerrar() {
+        cancelarGrabacion()
+        tirarPendiente()
     }
 
     func cancelarGrabacion() {
@@ -76,7 +104,19 @@ final class PerfilIaModelo: ObservableObject {
             error = "Fue muy corto. Mantén el micrófono abierto mientras hablas."
             return
         }
+        await transcribir(archivo, actual: actual, onPerfil: onPerfil)
+    }
+
+    /// El mismo audio, otra vez.
+    func reintentarAudio(actual: PerfilActual?, onPerfil: @escaping (PerfilPropuesto) -> Void) async {
+        guard !ocupada, let archivo = pendiente else { return }
+        await transcribir(archivo, actual: actual, onPerfil: onPerfil)
+    }
+
+    private func transcribir(_ archivo: URL, actual: PerfilActual?, onPerfil: @escaping (PerfilPropuesto) -> Void) async {
         paso = .transcribiendo
+        error = nil
+        pendiente = nil
         do {
             let dictado = try await AsistenteIaRepository.shared.transcribir(archivo: archivo)
             paso = .reposo
@@ -89,6 +129,7 @@ final class PerfilIaModelo: ObservableObject {
         } catch {
             paso = .reposo
             self.error = error.toUserMessage(fallback: "No se pudo pasar el audio a texto")
+            pendiente = FileManager.default.fileExists(atPath: archivo.path) ? archivo : nil
         }
     }
 
@@ -135,12 +176,17 @@ struct PerfilConIa: View {
                 if ia.paso == .grabando { grabando } else { entrada }
                 if let error = ia.error {
                     Text(error).nxSeVe(error).font(NxType.bodyMedium).foregroundStyle(NxColors.dangerText).fixedSize(horizontal: false, vertical: true)
+                    if ia.sinMicrofono {
+                        NxTextButton("Abrir Ajustes") { GrabadorVoz.abrirAjustes() }
+                    } else if ia.pendiente != nil {
+                        NxTextButton("Mandar el audio otra vez") { Task { await ia.reintentarAudio(actual: actual, onPerfil: onPerfil) } }
+                    }
                 }
                 if let hecho = ia.hecho, !ia.ocupada { respuesta(hecho) }
             }
             .padding(16)
         }
-        .onDisappear { ia.cancelarGrabacion() }
+        .onDisappear { ia.cerrar() }
     }
 
     private var entrada: some View {
@@ -148,7 +194,7 @@ struct PerfilConIa: View {
             HStack(alignment: .top, spacing: 12) {
                 TextField(
                     "",
-                    text: Binding(get: { ia.texto }, set: { ia.texto = String($0.prefix(PersonalRules.maxPedido)); ia.error = nil }),
+                    text: Binding(get: { ia.texto }, set: { ia.escribir($0) }),
                     prompt: Text(ia.armado ? "Ej.: que tampoco vea costos" : "Ej.: un arquitecto, pero que no vea el diseño de cámaras").foregroundColor(NxColors.muted),
                     axis: .vertical
                 )

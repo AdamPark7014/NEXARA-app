@@ -27,12 +27,12 @@ ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("no", r"^Para qué la necesitas$"), ("ve", r"^Marco Ruiz · DCD771")]
 ASIGNAR_VIATICO = MODULO("Viáticos") + [
     ("abajo", r"^Asignar viático$"), ("toca", r"^Marco Ruiz"), ("toca", r"^Seguir con 1 persona$"), ("toca", r"^Operativo$"),
-    ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("ve", r"1 viático asignado")]
-# En el tablero se entra a la persona y de ahí a su actividad. La persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
+    ("escribe", r"^¿Cuánto\?$", "150"), ("abajo", r"^Asignar$"), ("no", r"^Cancelar$")]
+# El aviso se va a los segundos: aquí y en el viático cuenta que la hoja se cerró. En el tablero se entra a la persona y de ahí a su actividad. La persona y el trabajo ya vienen puestos, así que solo se dice qué y cuánto.
 ASIGNAR_EN_ACTIVIDAD = lambda titulo: [
     ("toca", r"^Actividades(,|$)"), ("toca", titulo), ("toca", r"^Abrir actividad$"), ("toca", r"^Asignar material$"), ("toca", r"^Elige el material"),
     ("escribe", r"^Nombre o código$", "Cable"), ("toca", r"^Cable UTP"), ("toca", r"^Listo$"), ("escribe", r"^Cantidad", "15"),
-    ("abajo", r"^Asignar$"), ("ve", r"Material apartado para")]
+    ("abajo", r"^Asignar$"), ("no", r"^Cancelar$"), ("ve", titulo)]
 # Usuarios: el perfil se pide con una frase y el formulario queda lleno.
 PERFIL = MODULO("Usuarios") + [
     ("toca", r"^Dar de alta$"), ("escribe", r"^Qué perfil necesitas$", "Un arquitecto sin camaras"), ("toca", r"^Llenar formulario$"), ("ve", r"^¿Le cambiamos algo")]

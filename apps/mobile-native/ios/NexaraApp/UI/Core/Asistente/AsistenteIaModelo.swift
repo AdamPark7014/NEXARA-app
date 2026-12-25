@@ -79,6 +79,8 @@ final class AsistenteIaModelo: ObservableObject {
     /// La frase de la API cuando la IA no está (se enseña tal cual).
     @Published private(set) var mensajeNoDisponible: String?
     @Published private(set) var microfonoNegado = false
+    /// El audio que no pasó por la señal: se manda otra vez sin volver a hablar.
+    @Published private(set) var audioPendiente: URL?
     /// El primer toque al micrófono explica para qué se pide; el sistema pregunta después.
     @Published var explicandoMicrofono = false
     /// Falso si la API dice que no hay transcriptor: se escribe.
@@ -208,6 +210,7 @@ final class AsistenteIaModelo: ObservableObject {
     /// Al cerrarse la hoja: nada queda grabando ni pensando.
     func cerrar() {
         detenerTodo()
+        tirarAudio()
     }
 
     /// Antes de cerrar con actividades ya creadas, vuelve a ofrecer «Deshacer» (la hoja tapaba el aviso).
@@ -355,6 +358,7 @@ final class AsistenteIaModelo: ObservableObject {
             mensajeFalla = AsistenteIaRules.mensaje(.grabacion)
             return
         }
+        tirarAudio()
         falla = nil
         mensajeFalla = nil
         msGrabados = 0
@@ -413,6 +417,24 @@ final class AsistenteIaModelo: ObservableObject {
         NxHaptics.rechazo()
     }
 
+    /// El audio que no pasó por la señal, otra vez y sin volver a hablar.
+    func reintentarAudio() {
+        guard fase == .reposo, let archivo = audioPendiente else { return }
+        audioPendiente = nil
+        falla = nil
+        mensajeFalla = nil
+        fase = .transcribiendo
+        tareaTranscribir?.cancel()
+        tareaTranscribir = Task { [weak self] in
+            await self?.transcribir(archivo)
+        }
+    }
+
+    private func tirarAudio() {
+        if let audioPendiente { try? FileManager.default.removeItem(at: audioPendiente) }
+        audioPendiente = nil
+    }
+
     private func transcribir(_ archivo: URL) async {
         do {
             let dictado = try await repositorio.transcribir(archivo: archivo)
@@ -428,6 +450,7 @@ final class AsistenteIaModelo: ObservableObject {
         } catch {
             guard !Task.isCancelled else { return }
             let resultado = AsistenteIaRules.clasificar(error, transcribiendo: true)
+            audioPendiente = FileManager.default.fileExists(atPath: archivo.path) ? archivo : nil
             fase = .reposo
             falla = resultado.falla
             mensajeFalla = resultado.mensaje

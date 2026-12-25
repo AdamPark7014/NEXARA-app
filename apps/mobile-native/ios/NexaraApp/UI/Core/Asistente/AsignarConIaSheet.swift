@@ -578,6 +578,9 @@ struct AsignarConIaSheet: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("asistente-abrir-ajustes")
                 }
+                if modelo.audioPendiente != nil {
+                    NxTextButton("Mandar el audio otra vez") { modelo.reintentarAudio() }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
