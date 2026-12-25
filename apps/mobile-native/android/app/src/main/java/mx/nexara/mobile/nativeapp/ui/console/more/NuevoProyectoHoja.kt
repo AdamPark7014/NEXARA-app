@@ -203,6 +203,8 @@ internal fun ElegirClienteDeProyecto(
     var parecidos by remember { mutableStateOf<List<ClienteParecidoDto>>(emptyList()) }
     var ocupado by remember { mutableStateOf(false) }
     var errorDeAlta by remember { mutableStateOf<String?>(null) }
+    // Se mandó y no se supo si quedó: al repetirla no se revisa, o saldría como «parecido» el que acaba de guardar.
+    var sinRespuesta by remember { mutableStateOf<String?>(null) }
 
     fun alta(nombre: String, usar: Long? = null, esOtro: Boolean = false) {
         if (ocupado) return
@@ -210,10 +212,11 @@ internal fun ElegirClienteDeProyecto(
         errorDeAlta = null
         scope.launch {
             // Si la revisión falla no se detiene a nadie: el servidor rechaza lo casi seguro repetido.
-            val iguales = if (usar == null && !esOtro) runCatching { repo.parecidos(nombre) }.getOrDefault(emptyList()) else emptyList()
+            val iguales = if (usar == null && !esOtro && nombre != sinRespuesta) runCatching { repo.parecidos(nombre) }.getOrDefault(emptyList()) else emptyList()
             if (iguales.isNotEmpty()) {
                 parecidos = iguales
             } else {
+                if (usar == null && !esOtro) sinRespuesta = nombre
                 runCatching { repo.altaDeCliente(nombre, usar, esOtro) }
                     .onSuccess(onElegir)
                     .onFailure { errorDeAlta = it.toUserMessage("No se pudo dar de alta al cliente") }

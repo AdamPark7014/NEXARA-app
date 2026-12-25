@@ -201,6 +201,9 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     fun olvidarParecidos() = _state.update { if (it.parecidos.isEmpty()) it else it.copy(parecidos = emptyList()) }
 
     /** Al dar de alta primero se revisa si ya existe; `aunque` = «No, es otro». */
+    /** El alta que se mandó y no se supo si quedó: si se repite igual, el servidor contesta la que ya guardó. */
+    private var altaSinRespuesta: ClienteFinalBody? = null
+
     fun guardarCliente(datos: ClienteFinalBody, aunque: Boolean = false) {
         val hoja = _state.value.hoja as? HojaOperativo.Cliente ?: return
         guardar(if (hoja.cliente != null) "No se pudo guardar" else "No se pudo dar de alta el cliente") {
@@ -211,7 +214,8 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
                 abrirCliente(hoja.cliente.id)
                 return@guardar
             }
-            if (!aunque) {
+            // Sin saltarla, la revisión encontraría como «parecido» al cliente que esta misma alta acaba de guardar.
+            if (!aunque && datos != altaSinRespuesta) {
                 // Si la revisión falla no se detiene a nadie: el servidor rechaza el mismo nombre.
                 val hay = try {
                     repo.parecidos(datos.nombre, datos.rfc)
@@ -225,7 +229,9 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
                     return@guardar
                 }
             }
+            altaSinRespuesta = datos
             val c = repo.crearCliente(datos)
+            altaSinRespuesta = null
             _state.update { it.copy(listo = "${c.nombre.orEmpty()} quedó en clientes finales.") }
             quedo(c.id ?: 0L, c.nombre, hoja.paraVenta)
         }

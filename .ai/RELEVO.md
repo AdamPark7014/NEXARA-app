@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 05:45 (México) · 11:45 UTC · claude-code (nube, hilo «Igualar la app con la web»)
+
+- Vuelta de fallas 1 en Android (51773336727, ec464448): 8 de 11 perfiles terminados sin atorones, con el alta con IA y las asignaciones directas de vehículo, herramienta, viático y material. Faltan operaciones, dirección de operaciones y arquitecto.
+- Alta de cliente (cliente final y cliente de proyecto): si se perdía la respuesta, al repetirla la app preguntaba «¿Es este cliente?» por el que acababa de guardar. Ahora repite el mismo envío y el servidor contesta el que ya guardó.
+- CI 51774240813: «Android · assembleDebug» falló porque Maven contestó 429 al bajar robolectric, después de compilar; se repite al terminar la corrida.
+- Web: no aplica. API: sin cambios. Android: hecho. iOS: hecho, falta compilar en GitHub.
+
 ## 25-12-2026 · 04:59 México (10:59 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · iPhone y Android: hojas, Aprobaciones, Ventas y «Corregir asistencia»
 
 - Android: el apoyo de toda hoja (`NxSheet(subtitulo)`) es la primera línea del contenido, a la izquierda, como en iPhone; antes iba centrado bajo el título en unas 90 hojas. Aprobaciones: ícono a la altura del título y botones debajo. «Corregir asistencia» dice qué falta sobre el botón apagado.

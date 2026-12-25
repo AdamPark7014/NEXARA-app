@@ -177,6 +177,9 @@ final class OperativoModelo: ObservableObject {
     func olvidarParecidos() { if !parecidos.isEmpty { parecidos = [] } }
 
     /// Al dar de alta primero se revisa si ya existe; `aunque` = «No, es otro».
+    /// El alta que se mandó y no se supo si quedó: si se repite igual, el servidor contesta la que ya guardó.
+    private var altaSinRespuesta: DatosDeClienteFinal?
+
     func guardarCliente(_ escrito: DatosDeClienteFinal, aunque: Bool = false) {
         guard case .cliente(let actual, let paraVenta) = hoja else { return }
         let datos = OperativoRules.limpios(escrito)
@@ -188,7 +191,8 @@ final class OperativoModelo: ObservableObject {
                 abrirCliente(actual.id)
                 return
             }
-            if !aunque {
+            // Sin saltarla, la revisión encontraría como «parecido» al cliente que esta misma alta acaba de guardar.
+            if !aunque, datos != altaSinRespuesta {
                 // Si la revisión falla no se detiene a nadie: el servidor rechaza el mismo nombre.
                 let hay = (try? await repo.parecidos(nombre: datos.nombre, rfc: datos.rfc)) ?? []
                 if !hay.isEmpty {
@@ -196,7 +200,9 @@ final class OperativoModelo: ObservableObject {
                     return
                 }
             }
+            altaSinRespuesta = datos
             let c = try await repo.crearCliente(datos)
+            altaSinRespuesta = nil
             listo = "\(c.nombre ?? datos.nombre) quedó en clientes finales."
             quedo(c.id ?? 0, c.nombre ?? datos.nombre, paraVenta: paraVenta)
         }

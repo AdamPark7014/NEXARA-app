@@ -213,6 +213,7 @@ struct ElegirClienteDeProyecto: View {
     @State private var parecidos: [NuevoProyectoRepository.Parecido] = []
     @State private var ocupado = false
     @State private var errorDeAlta: String?
+    @State private var sinRespuesta: String?
 
     var body: some View {
         let nuevo = Reglas.nombreDeAlta(clientes ?? [], consulta)
@@ -281,17 +282,19 @@ struct ElegirClienteDeProyecto: View {
         return r
     }
 
+    // `sinRespuesta`: se mandó y no se supo si quedó; al repetirla no se revisa, o saldría como «parecido» el que acaba de guardar.
     private func alta(_ nombre: String, usar: Int? = nil, esOtro: Bool = false) {
         guard !ocupado else { return }
         ocupado = true
         errorDeAlta = nil
         Task {
             defer { ocupado = false }
-            if usar == nil, !esOtro {
+            if usar == nil, !esOtro, nombre != sinRespuesta {
                 // Si la revisión falla no se detiene a nadie: el servidor rechaza lo casi seguro repetido.
                 parecidos = (try? await NuevoProyectoRepository.parecidos(nombre)) ?? []
                 if !parecidos.isEmpty { return }
             }
+            if usar == nil, !esOtro { sinRespuesta = nombre }
             do {
                 onElegir(try await NuevoProyectoRepository.altaDeCliente(nombre, usar: usar, esOtro: esOtro))
             } catch {
