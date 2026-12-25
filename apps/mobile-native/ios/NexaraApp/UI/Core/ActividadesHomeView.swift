@@ -78,11 +78,12 @@ struct ActividadesHomeView: View {
     @State private var ruta: ActividadesRuta?
 
     private var myId: Int? { session.currentUser.flatMap { Int($0.id) } }
-    /// En demo la persona ve «Mis actividades» y «Mi equipo» (no solo la pizarra de dirección).
+    /// En demo la persona ve «Mis actividades» y «Mi equipo», salvo con el Inicio de dirección.
     /// Dirección, o una externa con equipo (Tere supervisa a todos «tipo Christian», Adam 18-12; web
     /// `pestanasDePizarra`): solo el tablero, sin «Mis actividades» ni auto-asignarse.
     private var isCeo: Bool {
-        guard !DemoMode.isActive, let u = session.currentUser else { return false }
+        if DemoMode.isActive { return DemoMode.inicioDireccion }
+        guard let u = session.currentUser else { return false }
         if CoreOrg.esDireccion(email: u.email, roleKey: u.roleKey) { return true }
         return CoreOrg.esExterna(email: u.email, roleKey: u.roleKey) && (board?.users ?? []).contains { $0.id != myId }
     }

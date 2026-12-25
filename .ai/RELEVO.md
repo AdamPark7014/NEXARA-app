@@ -7,6 +7,7 @@
 - Android: los `NxGrupo` con fondo `Surface` no se veían (las hojas y las pantallas ya son de ese gris); ahora son tarjeta blanca como en iPhone (Incidencias, Recomendaciones, hojas de factura, supervisión, clientes finales y otras). La barra de avance de evidencias es la misma de iPhone, con «0 %».
 - iPhone: «Adjuntar archivo», «Ver fotos, PDF y formularios» y los demás botones de contorno de Evidencias son el botón suave de siempre.
 - El rojo de «Android · assembleDebug» en 426bd517 fue una descarga rechazada por Maven (429), no el código: compiló y no llegó a correr pruebas.
+- iPhone: los tres puntos del chat también van horizontales; en el demo de dirección Actividades ya no trae «Mías», como en la cuenta real y en Android; la lámina «Asigna con inteligencia artificial» de App Store salía con el Chat (el toque caía en la barra) y ahora solo se captura con la hoja abierta.
 - Web y API: no aplica. Android: tipos revisados. iOS: revisión estática limpia. Falta compilar en GitHub.
 
 ## 25-12-2026 · 05:55 México (11:55 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud») · hojas que se escondían y Material desde Almacén
