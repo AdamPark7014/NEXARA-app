@@ -7,6 +7,7 @@ Elegir cliente
 Rellena los datos de su constancia
 Conceptos
 Agregar concepto
+Agregar concepto
 Emisión: 24 dic
 24 dic
 Emisión

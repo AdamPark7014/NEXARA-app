@@ -4,9 +4,9 @@ Notificaciones, 2 sin leer
 2
 Tu perfil
 PN
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Pólizas y tickets
 Servicios
-Clientes de servicio y sus sucursales
+Pólizas y tickets
 Operativo, 2 tareas
 Operativo
 2

@@ -23,14 +23,14 @@ Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
 DS
-MR
-FL
-HP
-PN
-EC
 AS
+PN
+FL
+MR
 SV
 JL
+EC
+HP
 9 en campo · todos
 8
 en sitio

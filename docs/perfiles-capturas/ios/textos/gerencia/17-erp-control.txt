@@ -1,8 +1,8 @@
 Módulos
 Centro de control
 Centro de control
-Actualizado 24 dic, 17:17
-4
+Actualizado 24 dic, 22:18
+5
 por corregir
 Esperan tu aprobación
 Nada está detenido
@@ -14,6 +14,9 @@ Importante · Personal · 9 registros
 La clave de rol de cada persona es la misma que la clave de organización de su rol., Importante · Personal · 6 registros
 La clave de rol de cada persona es la misma que la clave de organización de su rol.
 Importante · Personal · 6 registros
+Toda actividad abierta creada desde el 20-11 es de un solo día y cabe en una jornada., Por revisar · Actividades · 1 registro
+Toda actividad abierta creada desde el 20-11 es de un solo día y cabe en una jornada.
+Por revisar · Actividades · 1 registro
 Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta., Por revisar · Actividades · 1 registro
 Toda actividad Finalizada tiene aprobada la evidencia de cada persona que la ejecuta.
 Por revisar · Actividades · 1 registro

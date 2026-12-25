@@ -4,12 +4,12 @@ Notificaciones, 3 sin leer
 3
 Tu perfil
 AS
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Pólizas y tickets
 Servicios
-Clientes de servicio y sus sucursales
-Operativo, Lo interno: tareas, traslados y lo administrativo, sin cliente
+Pólizas y tickets
+Operativo, Actividades y traslados
 Operativo
-Lo interno: tareas, traslados y lo administrativo, sin cliente
+Actividades y traslados
 Todos
 Desempeño
 Desempeño

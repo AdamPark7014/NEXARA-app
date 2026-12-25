@@ -1,5 +1,5 @@
 Asa de la hoja
-Registrar gasto
+Registrar un gasto
 Cancelar
 Pesos, con IVA incluido.
 ¿En qué se gastó?
@@ -27,4 +27,4 @@ Tomar foto del ticket
 Obligatoria: sin ella el gasto no se puede deducir.
 Sin señal se guarda en la cola con su foto y sale solo al volver la red.
 Captura cuánto se gastó
-Registrar
+Registrar gasto

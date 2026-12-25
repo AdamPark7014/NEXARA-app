@@ -4,8 +4,8 @@ Notificaciones, 3 sin leer
 3
 Tu perfil
 AS
-Hoy no tienes actividades
-Cuando te asignen algo aparecerá aquí.
+Todo al día
+Lo que te asignen aparece aquí.
 Ver todas mis actividades
 Tu lugar, Campo y soporte, esta semana: Sin lugar aún. Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Tu lugar esta semana, Sin lugar aún
@@ -15,9 +15,9 @@ Llevas 0 de 3 actividades medidas esta semana; con 3 entras al ranking.
 Semana
 Mes
 Tu día
-En jornada desde 20:51
+En jornada desde 22:06
 GPS activo
-38 min
+35 min
 hoy
 Comida
 Comida

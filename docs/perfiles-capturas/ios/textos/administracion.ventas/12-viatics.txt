@@ -1,9 +1,10 @@
 Módulos
 Viáticos
 Viáticos
+Pedir viático
 Todavía no pides viáticos
 Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.
-Pedir un viático
+Pedir viático
 Inicio
 Inicio
 Inicio

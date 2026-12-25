@@ -6,4 +6,5 @@ Otro artículo
  
 ¿Cuándo llega? (opcional)
 Total $0.00
-Crear
+Escribe el proveedor
+Crear orden
