@@ -88,12 +88,19 @@ extension PerfilesUITests {
     /// Busca en lo que se ve y, si no está, baja. Con `ultimo`, el que quede más abajo (el botón que repite el título de su hoja).
     private func hallar(_ patron: String, ultimo: Bool = false, campo: Bool = false) -> Nodo? {
         var antes: [String] = []
-        for _ in 0..<9 {
+        // Si nada cambió puede ser que siga cargando: se espera dos veces antes de darlo por perdido.
+        var esperas = 2
+        for _ in 0..<12 {
             permitir()
             let nodos = visibles()
             if let nodo = elegir(nodos, patron, ultimo: ultimo, campo: campo) { return nodo }
             let ahora = nodos.flatMap(\.rotulos)
-            if ahora == antes { return nil }
+            if ahora == antes {
+                guard esperas > 0 else { return nil }
+                esperas -= 1
+                Thread.sleep(forTimeInterval: 3)
+                continue
+            }
             antes = ahora
             bajar()
         }

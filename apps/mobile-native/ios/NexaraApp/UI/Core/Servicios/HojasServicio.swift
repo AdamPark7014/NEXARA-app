@@ -139,7 +139,7 @@ struct NuevoTicketDeServicioView: View {
     }
 
     var body: some View {
-        HojaDeForma(titulo: "Nuevo ticket", accion: "Levantar", falta: falta, envio: envio, onCerrar: { dismiss() }, onEnviar: levantar) {
+        HojaDeForma(titulo: "Nuevo ticket", accion: "Levantar ticket", falta: falta, envio: envio, onCerrar: { dismiss() }, onEnviar: levantar) {
             if clienteFijo == nil {
                 ElegirEnMenu(etiqueta: "Cliente", valor: clientes.first { $0.id == clienteId }?.nombre, vacio: "Elige el cliente") {
                     ForEach(clientes, id: \.self) { c in

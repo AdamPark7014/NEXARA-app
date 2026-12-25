@@ -490,7 +490,11 @@ struct HerramientasView: View {
             PedirPrestamoView(
                 usuarioId: SessionStore.shared.currentUser.flatMap { Int($0.id) },
                 hoy: vm.hoy,
-                onCreado: { vm.alCrear("Préstamo pedido: queda pendiente de que lo aprueben.") }
+                onCreado: {
+                    // Donde se ve lo que se acaba de pedir, igual que en Android.
+                    vm.cambiarVista(.prestamos)
+                    vm.alCrear("Préstamo pedido: queda pendiente de que lo aprueben.")
+                }
             )
         case .nueva:
             NuevaHerramientaView(onCreada: { nombre in vm.alCrear("Herramienta dada de alta: \(nombre).") })

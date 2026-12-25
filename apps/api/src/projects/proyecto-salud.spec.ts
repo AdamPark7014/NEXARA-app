@@ -48,6 +48,14 @@ describe('avance del proyecto', () => {
 });
 
 describe('salud del proyecto', () => {
+  it('un proyecto que termina hoy no sale retrasado en la tarde de México, cuando en UTC ya es mañana', () => {
+    const proyecto = { status: 'PLANNED', endDate: '2026-09-17' };
+    const tarde = calcularSalud(proyecto, new Date('2026-09-18T00:56:00.000Z')); // 17 de septiembre, 18:56 en México
+    expect(tarde.diasDeRetraso).toBe(0);
+    expect(tarde.salud).not.toBe('RETRASADO');
+    expect(calcularSalud(proyecto, new Date('2026-09-18T07:00:00.000Z')).diasDeRetraso).toBe(1);
+  });
+
   it('lo que pidió dirección: fin planeado pasado con actividades abiertas es retraso', () => {
     const salud = calcularSalud(
       {

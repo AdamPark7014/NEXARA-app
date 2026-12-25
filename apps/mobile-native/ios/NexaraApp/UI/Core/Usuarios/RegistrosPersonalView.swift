@@ -91,6 +91,8 @@ struct ElegirEmpleado: View {
     @State private var eligiendo = false
 
     var body: some View {
+        // Se lee aquí y no dentro de la hoja: abierta antes de que llegue la lista, se quedaba en los renglones grises.
+        let opciones = personas?.map { OpcionDestino(id: $0.id, nombre: nombre($0)) }
         VStack(alignment: .leading, spacing: 8) {
             NxFormGroup {
                 NxFormRow("Persona", detalle: persona.map { nombre($0) } ?? "Elige a la persona", onClick: { eligiendo = true }) {
@@ -103,7 +105,7 @@ struct ElegirEmpleado: View {
         .sheet(isPresented: $eligiendo) {
             HojaElegirDestino(
                 titulo: "Persona",
-                opciones: personas?.map { OpcionDestino(id: $0.id, nombre: nombre($0)) },
+                opciones: opciones,
                 textoVacio: "No hay personas activas."
             ) { op in
                 persona = personas?.first { $0.id == op.id }

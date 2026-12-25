@@ -7,10 +7,11 @@
  * proyecto y el retraso de comparar el fin planeado contra hoy. Si el dato es
  * incómodo, es porque es verdad.
  *
- * Módulo puro: sin Prisma, sin fechas implícitas (`hoy` siempre entra por parámetro),
+ * Módulo puro: sin Prisma, sin fechas implícitas (el instante siempre entra por parámetro),
  * para poder probarlo entero.
  */
 import { isClosedStatus, isFinishedStatus } from '../activities/activity-status.js';
+import { workDateKey } from '../common/time/workday.js';
 import { esEstadoCerrado, type ProyectoEstado } from './proyecto-estado.js';
 
 export type SaludProyecto =
@@ -169,8 +170,11 @@ export type ResumenSalud = {
  * y todavía hay actividades abiertas**. Se le suman dos matices que no cambian esa
  * regla, solo la hacen útil antes de que sea tarde: un hito vencido también enciende
  * el aviso, y la semana previa al cierre avisa en vez de esperar al día siguiente.
+ *
+ * El día se cuenta en México: con el de UTC, desde las 6 de la tarde un proyecto que termina hoy ya salía «Retrasado 1 día».
  */
-export function calcularSalud(entrada: EntradaSalud, hoy: Date = new Date()): ResumenSalud {
+export function calcularSalud(entrada: EntradaSalud, ahora: Date = new Date()): ResumenSalud {
+  const hoy = new Date(`${workDateKey(ahora)}T00:00:00.000Z`);
   let avance = calcularAvance(entrada.actividades ?? [], entrada.hitos ?? []);
   const status = entrada.status as ProyectoEstado | null | undefined;
   const finPlaneado = aFecha(entrada.endDate);

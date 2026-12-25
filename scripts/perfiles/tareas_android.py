@@ -14,7 +14,7 @@ from tareas import TAREAS
 
 def hallar(patron, ultimo=False, vueltas=9):
     """Busca en lo que se ve y, si no está, baja. Con `ultimo`, el que quede más abajo en la pantalla."""
-    antes = None
+    antes, esperas = None, 1
     for _ in range(vueltas):
         raiz = r.arbol()
         hay = [n for n in raiz.iter("node") if r.letrero(n) and re.search(patron, r.letrero(n)) and r.caja(n)[3] > r.caja(n)[1]]
@@ -22,7 +22,12 @@ def hallar(patron, ultimo=False, vueltas=9):
             return max(hay, key=lambda n: r.caja(n)[1]) if ultimo else r.buscar(raiz, patron)
         ahora = r.textos(raiz)
         if ahora == antes:
-            break
+            if not esperas:
+                break
+            # Puede seguir cargando: una espera antes de darlo por perdido.
+            esperas -= 1
+            time.sleep(4)
+            continue
         antes = ahora
         r.bajar()
     return None
