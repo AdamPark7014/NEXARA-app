@@ -7,7 +7,7 @@ LISTA     gerencia · Ver en Almacén el material asignado
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
-ATORADA   gerencia · Llegar a corregir la asistencia de alguien · paso 3 de 5: ["toca", "^Pablo Nieto"]
+LISTA     gerencia · Llegar a corregir la asistencia de alguien
 
 Lo que tardó más de 3 segundos:
 

@@ -1,63 +1,13 @@
-Asistencia
-Asistencia
-Equipo
-Comidas
-Horarios
-Guardias
-Festivos
-Trayectoria
-Ver otro día
-Con entrada, 9
-9, con entrada
-9
-con entrada
-Sin entrada, 0
-0, sin entrada
-0
-sin entrada
-En comida, 0
-0, en comida
-0
-en comida
-En jornada
-Ver los 9
-Ana Solís, Entrada 14:52 · Operaciones, 13 min
-AS
-Ana Solís
-Entrada 14:52 · Operaciones
-13 min
-Diego Santillán, Entrada 14:52 · Operaciones, 13 min
-DS
-Diego Santillán
-Entrada 14:52 · Operaciones
-13 min
-Elena Castro, Entrada 14:52 · Operaciones, 13 min
-EC
-Elena Castro
-Entrada 14:52 · Operaciones
-13 min
-Fernando Lara, Entrada 14:52 · Operaciones, 13 min
-FL
-Fernando Lara
-Entrada 14:52 · Operaciones
-13 min
-Hugo Paredes, Entrada 14:52 · Operaciones, 13 min
-HP
-Hugo Paredes
-Entrada 14:52 · Operaciones
-13 min
-Inicio
-Inicio
-Inicio
-Actividades
-Actividades
-Actividades
-Chat
-Chat
-Chat
-Asistencia
-Asistencia
-Asistencia
-Módulos
-Módulos
-Módulos
+Asa de la hoja
+Corregir asistencia
+Cancelar
+Pablo Nieto · Hoy, viernes 25 de diciembre
+Poner salida, No checó su salida
+Poner salida
+No checó su salida
+Cambiar hora de la entrada, Ahora dice 15:55
+Cambiar hora de la entrada
+Ahora dice 15:55
+Quitar entrada, Ese día queda sin jornada
+Quitar entrada
+Ese día queda sin jornada
