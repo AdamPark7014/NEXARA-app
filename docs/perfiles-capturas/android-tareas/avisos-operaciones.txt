@@ -1,6 +1,6 @@
 LISTA     operaciones · Iniciar una actividad
 LISTA     operaciones · Autorizar un viático
-ATORADA   operaciones · Aprobar una evidencia · paso 7 de 7: ('no', '^(AN-0001 · )?Instalar 4 cámaras')
+LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
 LISTA     operaciones · Pedir una compra

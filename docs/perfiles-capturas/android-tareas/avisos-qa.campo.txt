@@ -4,21 +4,10 @@ LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 LISTA     qa.campo · Subir la evidencia de una actividad
-LISTA     qa.campo · Mandar la actividad a revisión
+ATORADA   qa.campo · Mandar la actividad a revisión · paso 11 de 12: ('ve', 'enviada a revisión')
 LISTA     qa.campo · Cerrar la jornada y reabrirla
 
 Un día de trabajo por la API:
-ok    foto de perfil (gerencia) 
-FALLA foto de perfil (direccion.operaciones) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (operaciones) 409 Registra tu entrada para empezar a trabajar
-ok    foto de perfil (lizeth.antonio) 
-ok    foto de perfil (tere.garcia) 
-FALLA foto de perfil (administracion.ventas) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (finanzas) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.arquitecto) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.campo) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.soporte) 409 Registra tu entrada para empezar a trabajar
-FALLA foto de perfil (qa.diseno) 409 Registra tu entrada para empezar a trabajar
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -28,6 +17,17 @@ ok    checar entrada (qa.diseno)
 ok    checar entrada (administracion.ventas) 
 ok    checar entrada (finanzas) 
 ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
 ok    alta de cliente (administracion.ventas) 
 ok    alta rápida de proyecto (operaciones) 
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
@@ -70,24 +70,8 @@ ok    registrar gasto (lizeth.antonio)
 ok    crear cotización (administracion.ventas) 
 ok    agendar reunión (tere.garcia) 
 
-8 no salieron:
-- foto de perfil (direccion.operaciones): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (operaciones): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (administracion.ventas): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (finanzas): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.arquitecto): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.campo): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.soporte): 409 Registra tu entrada para empezar a trabajar
-- foto de perfil (qa.diseno): 409 Registra tu entrada para empezar a trabajar
+Todo salió.
 
 Respuestas con error que recibió la app:
       9 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
-      1 409 POST /api/me/foto · usuario 8 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 7 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 28 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 27 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 25 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 24 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 23 · Registra tu entrada para empezar a trabajar
-      1 409 POST /api/me/foto · usuario 10 · Registra tu entrada para empezar a trabajar
       1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
