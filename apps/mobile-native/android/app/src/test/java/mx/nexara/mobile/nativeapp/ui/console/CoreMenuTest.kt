@@ -210,6 +210,13 @@ class CoreMenuTest {
         assertTrue(CoreMenu.extraModulesFor(ceo).contains(CoreExtraModule.VIATICOS))
     }
 
+    /** Tere (rh) no hace salidas propias: sin Viáticos aunque la navegación los nombre. Igual que `ExternasTests.swift`. */
+    @Test
+    fun rhNoTieneViaticos() {
+        val tere = user(roleKey = "rh", navModuleKeys = listOf("activities", "attendance", "chat", "viatics"))
+        assertFalse(CoreMenu.extraModulesFor(tere).contains(CoreExtraModule.VIATICOS))
+    }
+
     /** Adam (13-12-2026): Usuarios en el teléfono, solo consulta, para los mismos roles que la web (`ADMIN_PLUS`). */
     @Test
     fun usuariosLeSaleALosRolesDeLaWeb() {

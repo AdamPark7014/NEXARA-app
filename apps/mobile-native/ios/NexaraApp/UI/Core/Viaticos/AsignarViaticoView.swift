@@ -171,7 +171,7 @@ struct AsignarViaticoView: View {
                             NxFila(
                                 titulo: persona.nombre,
                                 onClick: { elegidas = AsignarViaticoRules.alternar(elegidas, persona.id) },
-                                leading: { NxAvatar(nombre: persona.nombre, url: nil, size: 36, estilo: .persona) },
+                                leading: { NxAvatar(nombre: persona.nombre, url: persona.foto, size: 36, estilo: .persona) },
                                 trailing: {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 17, weight: .semibold))

@@ -318,6 +318,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit 
                 val puedeAvanzar = !lunes.plusWeeks(1).isAfter(HorariosRules.hoy())
                 NxPeriodNavigator(
                     etiqueta = PagoSemanalRules.titulo(lunes),
+                    detalle = PagoSemanalRules.cualEs(lunes),
                     onAnterior = { vm.mover(-1) },
                     onSiguiente = { vm.mover(1) },
                     siguienteHabilitado = puedeAvanzar,

@@ -203,7 +203,6 @@ struct ClientesHomeView: View {
                     subtitle: "Da de alta el primer cliente del sector.",
                     systemImage: "building.2",
                     actionLabel: "Crear el primero",
-                    accionPrimaria: true,
                     onAction: { showNuevo = true }
                 )
             } else {

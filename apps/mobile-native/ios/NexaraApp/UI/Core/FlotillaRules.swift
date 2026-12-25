@@ -229,11 +229,11 @@ enum FlotillaRules {
         let tono: Tono
     }
 
-    /// El vehículo que traigo: «En uso» si ya salió y falta regresarlo; «Lista para salir» si
+    /// El vehículo que traigo: «En uso» si ya salió y falta regresarlo; «Por recoger» si
     /// todavía falta la salida.
     static func estadoDeAsignacion(requiereSalida: Bool, requiereDevolucion: Bool) -> EstadoMostrado {
         if requiereDevolucion { return EstadoMostrado(texto: textoEnUso, tono: .marca) }
-        if requiereSalida { return EstadoMostrado(texto: "Lista para salir", tono: .marca) }
+        if requiereSalida { return EstadoMostrado(texto: "Por recoger", tono: .marca) }
         return EstadoMostrado(texto: "Asignado", tono: .neutro)
     }
 

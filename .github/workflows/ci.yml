@@ -167,6 +167,15 @@ jobs:
           ( yes | "$SDKM" --licenses ) >/dev/null 2>&1 || true
           "$SDKM" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
+      # Robolectric baja Android 15 (200 MB) de Maven Central en cada corrida y a veces Maven contesta 429: las pruebas
+      # caían en rojo sin que el código tuviera nada. Guardado, solo se baja la primera vez.
+      - name: Guardar lo que baja Robolectric
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('apps/mobile-native/android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - name: Assemble debug + unit tests
         working-directory: apps/mobile-native/android
         run: |

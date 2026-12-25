@@ -46,11 +46,12 @@ fun NxAvatar(
     // El color sale del NOMBRE: la misma persona se ve igual en la cabecera, el perfil, el chat y las listas. La
     // semilla (id) solo desempata cuando no hay nombre que dar.
     val tinta = remember(nombre, semilla, oscuro) { NxTintas.dePersona((nombre?.trim()?.takeIf { it.isNotBlank() } ?: semilla).orEmpty().ifBlank { "?" }, oscuro) }
+    val sinPersona = nombre.isNullOrBlank() && semilla.isNullOrBlank()
     Box(modifier.size(lado).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         // Las iniciales sobre el color de la persona van SIEMPRE debajo; la foto, si hay, se pinta encima cuando llega. Así, mientras carga, sin señal o si el
         // archivo ya no existe, se ve la persona (no un círculo gris con un ícono roto).
-        Box(Modifier.size(lado).clip(CircleShape).background(tinta), contentAlignment = Alignment.Center) {
-            Text(iniciales, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (lado.value * 0.38f).sp)
+        Box(Modifier.size(lado).clip(CircleShape).background(if (sinPersona) c.brandSoft else tinta), contentAlignment = Alignment.Center) {
+            Text(iniciales, color = if (sinPersona) c.brandText else Color.White, fontWeight = FontWeight.SemiBold, fontSize = (lado.value * 0.38f).sp)
         }
         if (!fotoUrl.isNullOrBlank()) {
             AvatarFoto(url = fotoUrl, modifier = Modifier.size(lado).clip(CircleShape))

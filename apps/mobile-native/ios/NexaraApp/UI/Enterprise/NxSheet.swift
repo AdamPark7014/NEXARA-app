@@ -98,8 +98,8 @@ struct NxSheet<Content: View>: View {
     /// Barra (44), filo, indicador de arrastre y el margen de abajo del iPhone: lo que la hoja suma a su contenido.
     private static var marcoDeHoja: CGFloat { 104 }
 
-    /// `.ajustada` y `.corta` (con scroll propio de la hoja) abren al alto de su contenido; el resto, a su detent fijo.
-    private var midePorSuCuenta: Bool { size == .ajustada || (size == .corta && scrolls) }
+    /// `.ajustada`, `.corta` y `.alta` (con scroll propio de la hoja) abren al alto de su contenido, como en Android; el resto, a su detent fijo.
+    private var midePorSuCuenta: Bool { size == .ajustada || ((size == .corta || size == .alta) && scrolls) }
 
     private var detentes: Set<PresentationDetent> {
         guard midePorSuCuenta else { return size.detents }

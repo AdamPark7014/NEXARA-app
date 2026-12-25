@@ -226,7 +226,6 @@ struct ChatView: View {
                 subtitle: "Escríbele a alguien del equipo o crea un canal para hablar de un tema.",
                 systemImage: "bubble.left.and.bubble.right",
                 actionLabel: "Nueva conversación",
-                accionPrimaria: true,
                 onAction: { showNewConversation = true }
             )
         } else if !store.channels.isEmpty && visibleChannels.isEmpty && !filaAsistente {

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioVertientesRules
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
@@ -429,7 +430,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultados(
                         },
                         inicio = {
                             if (r.tipo == ModulosRules.TipoResultado.PERSONA) {
-                                NxAvatar(r.titulo, lado = 40.dp, semilla = r.id.toString())
+                                NxAvatar(r.titulo, fotoUrl = r.foto, lado = 40.dp, semilla = r.id.toString())
                             } else if (r.tipo == ModulosRules.TipoResultado.MODULO) {
                                 ModulosRules.porClave(r.clave)?.let { m ->
                                     NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp, clave = m.clave)
@@ -646,7 +647,7 @@ private fun TarjetaArea(
             .background(c.card)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
-                contentDescription = "${cuadro.vertiente.titulo}, " + (cifra?.let { "${it.valor} ${it.etiqueta}" } ?: cuadro.vertiente.frase)
+                contentDescription = "${cuadro.vertiente.titulo}, " + (cifra?.let { "${it.valor} ${it.etiqueta}" } ?: InicioVertientesRules.frase(cuadro.vertiente))
             }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -664,7 +665,7 @@ private fun TarjetaArea(
             Text(cifra.valor.toString(), style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum"), color = tinta, maxLines = 1)
             Text(cifra.etiqueta, fontSize = 13.sp, color = c.muted, maxLines = 1)
         } else {
-            Text(cuadro.vertiente.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)
+            Text(InicioVertientesRules.frase(cuadro.vertiente), fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)
         }
     }
 }

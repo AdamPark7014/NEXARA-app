@@ -354,19 +354,19 @@ enum InicioTecnicoV2Rules {
         let systemImage: String
     }
 
-    /// Sin actividades: con ícono propio (un calendario, no la bandeja de todas). Si ya terminó algo hoy, lo dice.
+    /// Sin actividades: un renglón con las mismas palabras que Android. Si ya terminó algo hoy, lo dice.
     static func textoVacio(hechasHoy: Int) -> TextoVacio {
         if hechasHoy <= 0 {
             return TextoVacio(
-                titulo: "Hoy no tienes actividades",
-                detalle: "Cuando te asignen algo aparecerá aquí.",
-                systemImage: "calendar"
+                titulo: "Todo al día",
+                detalle: "Lo que te asignen aparece aquí.",
+                systemImage: "checkmark.circle"
             )
         }
         let hechas = hechasHoy == 1 ? "Terminaste 1 actividad hoy." : "Terminaste \(hechasHoy) actividades hoy."
         return TextoVacio(
-            titulo: "Terminaste lo de hoy",
-            detalle: "\(hechas) Cuando te asignen algo aparecerá aquí.",
+            titulo: "Todo al día",
+            detalle: hechas,
             systemImage: "checkmark.circle"
         )
     }

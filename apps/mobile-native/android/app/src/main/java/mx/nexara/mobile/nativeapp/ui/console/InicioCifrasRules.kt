@@ -87,9 +87,10 @@ object InicioCifrasRules {
         }
         // Como la web desde el 18-12: lo interno cuenta tareas y traslados, no todas las actividades del equipo.
         ModulosRules.Vertiente.OPERATIVO -> o?.let {
+            val tareas = r?.tareasAbiertas ?: it.porTipo["TAREA"] ?: 0
             listOf(
-                Cifra(r?.tareasAbiertas ?: it.porTipo["TAREA"] ?: 0, "tareas"),
-                Cifra(it.trasladosInternos, "traslados"),
+                Cifra(tareas, if (tareas == 1) "tarea" else "tareas"),
+                Cifra(it.trasladosInternos, if (it.trasladosInternos == 1) "traslado" else "traslados"),
                 Cifra(it.vanTarde, "van tarde", if (it.vanTarde > 0) Tono.PELIGRO else Tono.NORMAL),
             )
         }

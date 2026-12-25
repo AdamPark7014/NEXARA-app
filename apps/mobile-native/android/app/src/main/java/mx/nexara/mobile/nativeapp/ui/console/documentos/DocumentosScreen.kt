@@ -3,10 +3,11 @@ package mx.nexara.mobile.nativeapp.ui.console.documentos
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -273,6 +274,7 @@ private fun FilaDocumento(f: DocumentoFilaDto, onClick: () -> Unit) {
  * Editor de un borrador. [id] null = nuevo, en blanco o copiado de [copiaDe]. [onCerrar] dice si algo cambió para
  * recargar; [onAbrir] pasa a la hoja del recién creado o emitido.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditorDocumento(
     repo: DocumentosRepository,
@@ -377,7 +379,7 @@ private fun EditorDocumento(
                 Text(DocumentosRules.pista(ficha!!, false), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             } else {
                 NxSectionTitle(title = "Tipo")
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tipo.entries.forEach { t ->
                         NxFilterChip(
                             selected = datos.tipo == t,

@@ -68,11 +68,6 @@ struct QueSigueSection: View {
         }
     }
 
-    /// Botón compacto de las filas: contorno, radio 12 y 44 pt (el mismo del sistema).
-    private static var estiloCompacto: NxPillButtonStyle {
-        NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong)
-    }
-
     private func tarjetaSugerencias(_ d: QueSigueRespuesta) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("¿Qué sigue?")
@@ -120,21 +115,13 @@ struct QueSigueSection: View {
     private func botonSugerencia(_ s: SugerenciaQueSigue) -> some View {
         switch QueSigueRules.boton(de: s) {
         case .empezar:
-            // Los dos «Empezar» (fija o sugerida) se ven igual: botón compacto de contorno. Una sola
-            // acción primaria por pantalla, y aquí no es ninguna de estas.
-            Button("Empezar") { arrancar { try await QueSigueRepository.shared.empezar(clave: s.clave) } }
-                .buttonStyle(Self.estiloCompacto)
-                .disabled(ocupado)
+            NxBotonDeFila(titulo: "Empezar", habilitado: !ocupado) { arrancar { try await QueSigueRepository.shared.empezar(clave: s.clave) } }
         case .abrirActividad:
-            Button("Abrir") {
+            NxBotonDeFila(titulo: "Abrir", habilitado: !ocupado) {
                 if let id = QueSigueRules.actividadDe(s.href) { onOpenActivity(id) }
             }
-            .buttonStyle(Self.estiloCompacto)
-            .disabled(ocupado)
         case .abrirActividades:
-            Button("Abrir") { onOpenActividades() }
-                .buttonStyle(Self.estiloCompacto)
-                .disabled(ocupado)
+            NxBotonDeFila(titulo: "Abrir", habilitado: !ocupado) { onOpenActividades() }
         case .ninguno:
             EmptyView()
         }
@@ -224,9 +211,7 @@ struct QueSigueSection: View {
                 .foregroundStyle(NxColors.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Empezar") { arrancar { try await QueSigueRepository.shared.empezarPendiente(id: p.id) } }
-                .buttonStyle(Self.estiloCompacto)
-                .disabled(ocupado)
+            NxBotonDeFila(titulo: "Empezar", habilitado: !ocupado) { arrancar { try await QueSigueRepository.shared.empezarPendiente(id: p.id) } }
             Button {
                 correr(porDefecto: "No se pudo borrar") { try await QueSigueRepository.shared.borrar(id: p.id) }
             } label: {

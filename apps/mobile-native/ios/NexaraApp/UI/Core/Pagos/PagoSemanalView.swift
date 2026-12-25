@@ -118,7 +118,7 @@ struct PagoSemanalView: View {
         }
     }
 
-    /// «‹ lun 30 nov – dom 6 dic ›» y, debajo, qué semana es («Semana pasada»): así la semana anterior
+    /// «‹ 30 nov al 6 dic ›» y, junto, qué semana es («Semana pasada»): así la semana anterior
     /// nunca dice «esta semana». Es el navegador de periodo ÚNICO: flechas de 44, la de adelante se queda
     /// visible en gris cuando no hay más semanas y dice por qué.
     private var selectorDeSemana: some View {
@@ -144,7 +144,7 @@ struct PagoSemanalView: View {
             NxEmptyState(
                 title: "Montos ocultos",
                 subtitle: "Los montos los ven dirección y contabilidad.",
-                systemImage: "lock"
+                systemImage: "banknote"
             )
         } else if todas.isEmpty {
             NxEmptyState(

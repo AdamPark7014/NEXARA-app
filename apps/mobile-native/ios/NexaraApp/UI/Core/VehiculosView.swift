@@ -277,7 +277,6 @@ struct VehiculosView: View {
                         subtitle: FlotillaRules.vacioSinVehiculos(daDeAlta: daDeAltaUnidades),
                         systemImage: "car",
                         actionLabel: daDeAltaUnidades ? "Dar de alta unidad" : nil,
-                        accionPrimaria: true,
                         onAction: altaDeUnidad
                     )
                 }

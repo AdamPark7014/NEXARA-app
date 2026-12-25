@@ -769,44 +769,44 @@ struct InicioMetaDeHoyFila: View {
 
 // MARK: - Estados
 
-/// Sin actividades: ícono propio (un calendario, no la bandeja de todas), título, una frase y, si se puede, un
-/// enlace a la pizarra. Si ya terminó algo hoy, lo dice.
+/// Sin actividades: un renglón (como `TodoAlDiaCard` de Android), no una tarjeta grande y vacía. Si ya terminó algo
+/// hoy, lo dice.
 struct InicioTecnicoVacio: View {
     let hechasHoy: Int
     var onVerTodas: (() -> Void)? = nil
 
     var body: some View {
         let texto = InicioTecnicoV2Rules.textoVacio(hechasHoy: hechasHoy)
-        VStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 14) {
             Image(systemName: texto.systemImage)
-                .font(.system(size: 26, weight: .regular))
-                .foregroundStyle(NxColors.brandText)
-                .frame(width: 64, height: 64)
-                .background(NxColors.brandSoft, in: Circle())
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(NxColors.successText)
+                .frame(width: 44, height: 44)
+                .background(NxColors.successSoft, in: Circle())
                 .accessibilityHidden(true)
-            Text(texto.titulo)
-                .font(NxV2Type.seccion)
-                .foregroundStyle(NxColors.fg)
-                .multilineTextAlignment(.center)
-            Text(texto.detalle)
-                .font(NxV2Type.secundario)
-                .foregroundStyle(NxColors.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(texto.titulo)
+                    .font(NxV2Type.seccion)
+                    .foregroundStyle(NxColors.fg)
+                Text(texto.detalle)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let onVerTodas {
                 Button(action: onVerTodas) {
-                    Text("Ver todas mis actividades")
+                    Text("Ver todas")
                         .font(NxV2Type.secundarioFuerte)
                         .foregroundStyle(NxColors.brandText)
                         .frame(minHeight: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Ver todas mis actividades")
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
-        .padding(.horizontal, 20)
+        .padding(16)
         .nxVidrio()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-vacio")

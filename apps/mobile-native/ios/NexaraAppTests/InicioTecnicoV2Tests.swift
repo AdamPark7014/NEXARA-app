@@ -469,21 +469,20 @@ final class InicioTecnicoV2Tests: XCTestCase {
 
     // MARK: Estados
 
-    func testElVacioTieneIconoPropioYDiceLoQueYaTermino() {
+    func testElVacioDiceLoQueYaTermino() {
         let nada = Reglas.textoVacio(hechasHoy: 0)
-        XCTAssertEqual(nada.titulo, "Hoy no tienes actividades")
-        XCTAssertEqual(nada.detalle, "Cuando te asignen algo aparecerá aquí.")
-        XCTAssertEqual(nada.systemImage, "calendar")
+        XCTAssertEqual(nada.titulo, "Todo al día")
+        XCTAssertEqual(nada.detalle, "Lo que te asignen aparece aquí.")
+        XCTAssertEqual(nada.systemImage, "checkmark.circle")
         XCTAssertEqual(Reglas.textoVacio(hechasHoy: -2), nada)
 
         let una = Reglas.textoVacio(hechasHoy: 1)
-        XCTAssertEqual(una.titulo, "Terminaste lo de hoy")
-        XCTAssertEqual(una.detalle, "Terminaste 1 actividad hoy. Cuando te asignen algo aparecerá aquí.")
+        XCTAssertEqual(una.titulo, "Todo al día")
+        XCTAssertEqual(una.detalle, "Terminaste 1 actividad hoy.")
         XCTAssertEqual(una.systemImage, "checkmark.circle")
 
         let tres = Reglas.textoVacio(hechasHoy: 3)
-        XCTAssertEqual(tres.detalle, "Terminaste 3 actividades hoy. Cuando te asignen algo aparecerá aquí.")
-        XCTAssertNotEqual(tres.systemImage, nada.systemImage)
+        XCTAssertEqual(tres.detalle, "Terminaste 3 actividades hoy.")
     }
 
     func testLaFranjaDeConexionDiceLaColaOLaHora() {

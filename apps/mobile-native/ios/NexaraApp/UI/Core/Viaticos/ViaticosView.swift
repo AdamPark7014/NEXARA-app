@@ -140,10 +140,6 @@ struct ViaticosView: View {
 
     private var vacio: Bool { todos.isEmpty }
 
-    /// Con la lista vacía el propio estado vacío ya ofrece «Pedir un viático»:
-    /// dos primarios para la misma acción sobran (Android, regla 4).
-    private var vacioYaInvita: Bool { !cargando && mios.isEmpty && !enEquipo && textoBusqueda.isEmpty }
-
     var body: some View {
         Group {
             if actual == .reporte {
@@ -233,7 +229,6 @@ struct ViaticosView: View {
                                 subtitle: "Pídelo antes de gastar: di cuánto y para qué. El ticket se sube después, cuando ya gastaste.",
                                 systemImage: "banknote",
                                 actionLabel: "Pedir viático",
-                                accionPrimaria: true,
                                 onAction: { pidiendo = true }
                             )
                         }
@@ -255,8 +250,8 @@ struct ViaticosView: View {
         }
         .nxScreenBackground()
         // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
-        // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
-        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || actual == .mios || actual == .equipo)) {
+        // la última tarjeta. Está siempre en el mismo lugar, también con la lista vacía (igual que Android).
+        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: asignar || actual == .mios || actual == .equipo) {
             if asignar { asignando = true } else { pidiendo = true }
         }
         .avisoSnackbar($mensaje, abajo: NxSpacing.screenH)
@@ -459,7 +454,7 @@ private struct TarjetaViatico: View {
             HStack(alignment: .center, spacing: 12) {
                 let persona = ViaticoTextos.persona(viatico)
                 if mostrarPersona, !persona.isEmpty {
-                    NxAvatar(nombre: persona, url: nil, size: 36, estilo: .persona)
+                    NxAvatar(nombre: persona, url: viatico.usuario?.avatarUrl, size: 36, estilo: .persona)
                 } else {
                     NxIconoTintado(clave: "viaticos")
                 }

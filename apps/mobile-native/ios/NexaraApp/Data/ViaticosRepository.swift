@@ -198,13 +198,15 @@ struct ViaticoLiquidacion: Decodable, Hashable {
 struct ViaticoPersonaRef: Decodable, Hashable {
     var id: Int = 0
     var nombre: String = ""
+    var avatarUrl: String?
 
-    private enum CodingKeys: String, CodingKey { case id, nombre }
+    private enum CodingKeys: String, CodingKey { case id, nombre, avatarUrl }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         nombre = (try? c.decode(String.self, forKey: .nombre)) ?? ""
+        avatarUrl = try? c.decode(String.self, forKey: .avatarUrl)
     }
 }
 

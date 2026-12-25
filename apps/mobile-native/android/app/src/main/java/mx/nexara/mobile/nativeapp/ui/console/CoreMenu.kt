@@ -169,6 +169,8 @@ object CoreMenu {
                 !PorRol.esDireccion(user) &&
                 canonicalRole(user) != RoleKeys.RH
             ) return@filter false
+            // Tere (rh) no hace salidas propias: sin Viáticos aunque sea «para todo el personal» (API 7adeb41), como en iPhone.
+            if (modulo == CoreExtraModule.VIATICOS && canonicalRole(user) == RoleKeys.RH && !PorRol.esDireccion(user)) return@filter false
             modulo.paraTodoElPersonal || modulo.claves.any { it in keys } ||
                 (modulo == CoreExtraModule.APROBACIONES && canonicalRole(user) in REVISAN_EVIDENCIAS)
         }

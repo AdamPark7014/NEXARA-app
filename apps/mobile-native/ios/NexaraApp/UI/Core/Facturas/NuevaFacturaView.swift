@@ -142,7 +142,7 @@ struct NuevaFacturaView: View {
                 filaDeConcepto(c)
                 NxInsetDivider()
             }
-            NxFila(titulo: modelo.borrador.conceptos.isEmpty ? "Agregar concepto" : "Agregar otro", tituloColor: NxColors.brandText, onClick: {
+            NxFila(titulo: modelo.borrador.conceptos.isEmpty ? "Agregar concepto" : "Agregar otro", chevron: true, onClick: {
                 hoja = .concepto(modelo.conceptoNuevo)
             })
         }
@@ -163,8 +163,10 @@ struct NuevaFacturaView: View {
 
     @ViewBuilder
     private var condiciones: some View {
-        NxFechaCampo(label: "Emisión", value: $modelo.borrador.emision, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
-        NxFechaCampo(label: "Vence", value: $modelo.borrador.vencimiento, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
+        HStack(alignment: .top, spacing: 10) {
+            NxFechaCampo(label: "Emisión", value: $modelo.borrador.emision, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
+            NxFechaCampo(label: "Vence", value: $modelo.borrador.vencimiento, permitirLimpiar: false, fondoEtiqueta: NxColors.surface)
+        }
         OpcionesDeFactura(titulo: "Cómo se paga", opciones: R.metodosSat, elegida: modelo.borrador.metodo) { modelo.borrador.metodo = $0 }
         if modelo.borrador.metodo == "PUE" {
             OpcionesDeFactura(titulo: "Forma de pago", opciones: R.formasSat, elegida: modelo.borrador.forma) { modelo.borrador.forma = $0 }

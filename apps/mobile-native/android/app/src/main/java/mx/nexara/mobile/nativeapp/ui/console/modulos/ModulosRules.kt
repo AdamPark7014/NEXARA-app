@@ -146,6 +146,8 @@ object ModulosRules {
         val clave: String,
         val titulo: String,
         val detalle: String?,
+        /** El retrato, solo en personas. */
+        val foto: String? = null,
     )
 
     /** Agrupa los resultados en el orden de [TipoResultado] y con un máximo por grupo. */

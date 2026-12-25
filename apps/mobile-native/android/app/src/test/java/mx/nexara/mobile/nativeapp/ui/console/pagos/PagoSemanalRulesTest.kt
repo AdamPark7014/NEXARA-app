@@ -11,6 +11,9 @@ class PagoSemanalRulesTest {
         assertEquals(LocalDate.of(2026, 11, 16), PagoSemanalRules.lunes(LocalDate.of(2026, 11, 22)))
         // Fechas abreviadas como en toda la app («23 al 29 nov»), con año solo si no es el actual.
         val hoy = LocalDate.of(2026, 12, 3)
+        assertEquals("Esta semana", PagoSemanalRules.cualEs(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 6)))
+        assertEquals("Semana pasada", PagoSemanalRules.cualEs(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 7)))
+        assertEquals("Hace 3 semanas", PagoSemanalRules.cualEs(LocalDate.of(2026, 11, 9), LocalDate.of(2026, 12, 2)))
         assertEquals("16 al 22 nov", PagoSemanalRules.titulo(LocalDate.of(2026, 11, 16), hoy))
         assertEquals("30 nov al 6 dic", PagoSemanalRules.titulo(LocalDate.of(2026, 11, 30), hoy))
         assertEquals("28 dic al 3 ene 2027", PagoSemanalRules.titulo(LocalDate.of(2026, 12, 28), hoy))

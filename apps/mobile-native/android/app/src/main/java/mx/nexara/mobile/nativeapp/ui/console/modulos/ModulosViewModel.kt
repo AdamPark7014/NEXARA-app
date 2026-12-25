@@ -47,7 +47,7 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<ModulosUiState> = _state
 
     private var jobBusqueda: Job? = null
-    private var personas: List<Pair<Long, String>>? = null
+    private var personas: List<mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto>? = null
     private var clientes: List<Pair<Long, String>>? = null
     private var cotizacionesCache: List<mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto>? = null
 
@@ -97,9 +97,9 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     coroutineScope {
                         val p = async {
-                            if (personas == null) personas = runCatching { personasRepo.personas().map { it.id to it.nombre } }.getOrNull()
-                            personas.orEmpty().filter { ModulosRules.normalizar(it.second).contains(q) }.map { (id, n) ->
-                                ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, id, "persona-$id", n, "Persona")
+                            if (personas == null) personas = runCatching { personasRepo.personas() }.getOrNull()
+                            personas.orEmpty().filter { ModulosRules.normalizar(it.nombre).contains(q) }.map { p ->
+                                ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, p.id, "persona-${p.id}", p.nombre, "Persona", p.avatarUrl)
                             }
                         }
                         val c = async {

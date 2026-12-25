@@ -528,7 +528,7 @@ internal fun TarjetaViatico(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (mostrarPersona && persona.isNotEmpty()) {
-            NxAvatar(persona, lado = 36.dp, semilla = viatico.usuarioId?.toString())
+            NxAvatar(persona, fotoUrl = viatico.usuario?.avatarUrl, lado = 36.dp, semilla = viatico.usuarioId?.toString())
         } else {
             NxIconoTintado("viaticos")
         }

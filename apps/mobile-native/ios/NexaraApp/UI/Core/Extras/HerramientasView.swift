@@ -449,7 +449,6 @@ struct HerramientasView: View {
                         + "Aquí verás si te la aprueban, su fecha de devolución y su código para recogerla.",
                     systemImage: "wrench.and.screwdriver",
                     actionLabel: puedePedir ? HerramientasReglas.BotonPrincipal.pedirPrestamo.etiqueta : nil,
-                    accionPrimaria: true,
                     onAction: accionPedir
                 )
             }

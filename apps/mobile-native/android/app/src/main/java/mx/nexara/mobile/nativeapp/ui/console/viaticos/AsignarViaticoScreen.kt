@@ -56,6 +56,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 data class AsignarViaticoUiState(
     val personas: List<Pair<Long, String>> = emptyList(),
+    /** El retrato de cada quien, por id. */
+    val fotos: Map<Long, String> = emptyMap(),
     /** Nulo mientras carga: proyectos activos y clientes de servicio. */
     val opciones: OpcionesDestino? = null,
     val vehiculos: List<Pair<Long, String>> = emptyList(),
@@ -75,7 +77,12 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val lista = withContext(Dispatchers.IO) { usuarios.usersFetch() }
-                _state.update { s -> s.copy(personas = lista.map { it.id to it.nombre }.sortedBy { it.second }) }
+                _state.update { s ->
+                    s.copy(
+                        personas = lista.map { it.id to it.nombre }.sortedBy { it.second },
+                        fotos = lista.mapNotNull { p -> p.avatarUrl?.let { p.id to it } }.toMap(),
+                    )
+                }
             } catch (e: Throwable) {
                 _state.update { it.copy(error = e.toUserMessage("No se pudo cargar al personal")) }
             }
@@ -183,7 +190,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                             lista.forEachIndexed { i, (id, nombre) ->
                                 NxFila(
                                     principal = nombre,
-                                    inicio = { NxAvatar(nombre, lado = 36.dp) },
+                                    inicio = { NxAvatar(nombre, fotoUrl = state.fotos[id], lado = 36.dp) },
                                     flecha = false,
                                     fin = if (id in personas) ({ Icon(Icons.Default.Check, contentDescription = "Elegida", tint = NxTheme.colors.brandText) }) else null,
                                     onClick = { personas = AsignarViaticoRules.alternar(personas, id) },

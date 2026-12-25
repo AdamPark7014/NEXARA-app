@@ -272,6 +272,8 @@ enum ModulosRules {
         let clave: String
         let titulo: String
         let detalle: String?
+        /// El retrato, solo en personas.
+        var foto: String? = nil
 
         var id: String { clave }
     }
@@ -306,7 +308,7 @@ enum ModulosRules {
             let nombre = persona.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !nombre.isEmpty, normalizar(nombre).contains(q) else { continue }
             salida.append(
-                Resultado(tipo: .persona, idNumero: persona.id, clave: "persona-\(persona.id)", titulo: nombre, detalle: nil)
+                Resultado(tipo: .persona, idNumero: persona.id, clave: "persona-\(persona.id)", titulo: nombre, detalle: nil, foto: persona.foto)
             )
         }
         return salida

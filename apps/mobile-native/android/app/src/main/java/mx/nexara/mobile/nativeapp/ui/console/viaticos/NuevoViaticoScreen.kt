@@ -191,12 +191,11 @@ fun NuevoViaticoScreen(
             BarraDeCaptura(
                 texto = "Pedir viático",
                 motivo = when {
-                    intentado && centavos <= 0L -> "Captura cuánto necesitas"
-                    intentado && motivo.isBlank() -> "Di para qué es"
-                    intentado -> DestinoGastoRules.falta(destino, proyectoId, clienteId)
-                    else -> null
+                    centavos <= 0L -> "Captura cuánto necesitas"
+                    motivo.isBlank() -> "Di para qué es"
+                    else -> DestinoGastoRules.falta(destino, proyectoId, clienteId)
                 },
-                habilitado = !state.enviando,
+                habilitado = completo && !state.enviando,
                 enviando = state.enviando,
             ) {
                 intentado = true

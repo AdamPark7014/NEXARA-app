@@ -397,12 +397,14 @@ data class UpdateActivityRecommendationRequest(
 data class SimpleUserDto(
     val id: Long? = null,
     val nombre: String,
+    val avatarUrl: String? = null,
 )
 
 data class VisibleUserDto(
     val id: Long,
     val nombre: String,
     val email: String? = null,
+    val avatarUrl: String? = null,
 )
 
 data class AttendanceDayDto(

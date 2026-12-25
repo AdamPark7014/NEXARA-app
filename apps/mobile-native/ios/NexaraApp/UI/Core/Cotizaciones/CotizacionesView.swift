@@ -70,7 +70,7 @@ struct CotizacionesView: View {
         let grupos = CotizacionesRules.porSemana(visibles, hoy: hoy)
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap, pinnedViews: [.sectionHeaders]) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if let aviso = avisoRefresco {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
                         .padding(.horizontal, NxSpacing.screenH)
@@ -437,7 +437,6 @@ private struct CabeceraDePeriodo: View {
             .padding(.horizontal, NxSpacing.screenH + NxSpacing.xs)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.surface)
     }
 }
 

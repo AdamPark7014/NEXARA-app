@@ -322,7 +322,6 @@ struct GastosView: View {
                             subtitle: GastosRules.vacioCaptura,
                             systemImage: GastosRules.iconoVacio,
                             actionLabel: "Registrar un gasto",
-                            accionPrimaria: true,
                             onAction: { altaAbierta = true }
                         )
                     }
@@ -338,8 +337,8 @@ struct GastosView: View {
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
-        // última fila. Con la lista vacía, el aviso ya lo ofrece.
-        .nxAddButton("Registrar gasto", visible: !modelo.esDireccion && estado != .vacio) { altaAbierta = true }
+        // última fila. Está siempre en el mismo lugar, también con la lista vacía (igual que Android).
+        .nxAddButton("Registrar gasto", visible: !modelo.esDireccion) { altaAbierta = true }
         .overlay(alignment: .bottom) {
             if let snackbar {
                 FinanzasSnackbar(mensaje: snackbar)

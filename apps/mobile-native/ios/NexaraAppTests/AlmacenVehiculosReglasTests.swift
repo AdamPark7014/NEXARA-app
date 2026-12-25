@@ -161,7 +161,7 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         )
         XCTAssertEqual(
             FlotillaRules.estadoDeAsignacion(requiereSalida: true, requiereDevolucion: false).texto,
-            "Lista para salir"
+            "Por recoger"
         )
     }
 

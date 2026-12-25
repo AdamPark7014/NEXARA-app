@@ -33,6 +33,18 @@ object PagoSemanalRules {
         }
     }
 
+    /** Qué semana es, en palabras: «Esta semana», «Semana pasada», «Hace 3 semanas». Mismas palabras que en iPhone. */
+    fun cualEs(lunes: LocalDate, hoy: LocalDate = NxFormat.hoyMexico()): String {
+        val semanas = java.time.temporal.ChronoUnit.WEEKS.between(lunes(hoy), lunes(lunes))
+        return when {
+            semanas == 0L -> "Esta semana"
+            semanas == -1L -> "Semana pasada"
+            semanas == 1L -> "Próxima semana"
+            semanas < 0 -> "Hace ${-semanas} semanas"
+            else -> "Dentro de $semanas semanas"
+        }
+    }
+
     /**
      * El título del vacío según la semana elegida: la de hoy dice «esta semana»; cualquier otra dice
      * qué días fueron («Nadie cobró del 23 al 29 nov»), no «esta semana» en una semana pasada.

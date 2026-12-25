@@ -293,15 +293,13 @@ extension NxStatusChip {
 
 /// Estado vacío ÚNICO (SISTEMA-APPS): icono PROPIO del módulo (pásalo en `systemImage`; no la misma
 /// bandeja en todas), título claro, UNA frase de por qué y una acción coherente, o ninguna. Va
-/// centrado hacia el ~35 % de la altura. La acción es secundaria (contorno) salvo que sea LA acción
-/// de la pantalla (`accionPrimaria: true`, p. ej. «Crear cliente»); «Volver a revisar» nunca es
-/// primaria.
+/// centrado hacia el ~35 % de la altura. La acción es siempre secundaria (contorno), igual que en
+/// Android: la principal de la pantalla es el «+» de la barra.
 struct NxEmptyState: View {
     let title: String
     let subtitle: String
     var systemImage: String? = nil
     var actionLabel: String? = nil
-    var accionPrimaria: Bool = false
     var onAction: (() -> Void)? = nil
 
     var body: some View {
@@ -318,13 +316,8 @@ struct NxEmptyState: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if let actionLabel, let onAction {
-                if accionPrimaria {
-                    NxPrimaryButton(actionLabel, fullWidth: false, action: onAction)
-                        .padding(.top, 6)
-                } else {
-                    NxSecondaryButton(actionLabel, action: onAction)
-                        .padding(.top, 6)
-                }
+                NxSecondaryButton(actionLabel, action: onAction)
+                    .padding(.top, 6)
             }
         }
         // Ola 1: 72 → 40 de aire arriba; el vacío no se empuja bajo el pliegue.

@@ -208,7 +208,7 @@ struct ModulosView: View {
         let primera = partes.first
         let corte = primera?.firstIndex(of: " ")
         let valor = corte.map { String(primera![..<$0]) }
-        let etiqueta = corte.map { String(primera![primera!.index(after: $0)...]) } ?? cuadro.vertiente.frase
+        let etiqueta = corte.map { String(primera![primera!.index(after: $0)...]) } ?? InicioVertientesRules.frase(cuadro.vertiente)
         let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
         return Button {
             abrirArea(cuadro)
@@ -244,7 +244,7 @@ struct ModulosView: View {
         .disabled(editando)
         .opacity(editando ? 0.4 : 1)
         .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
-        .accessibilityLabel("\(cuadro.vertiente.titulo), \(primera ?? cuadro.vertiente.frase)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(primera ?? InicioVertientesRules.frase(cuadro.vertiente))")
         .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
     }
 
@@ -729,7 +729,7 @@ struct ModulosView: View {
                 ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40, clave: modulo.extra?.rawValue)
             }
         case .persona:
-            NxAvatar(nombre: resultado.titulo, size: 40, estilo: .persona)
+            NxAvatar(nombre: resultado.titulo, url: resultado.foto, size: 40, estilo: .persona)
         case .cliente:
             ModulosMosaico(tinta: ModulosRules.tintaDe(ModulosRules.claveClientes), simbolo: "person.2", lado: 40)
         case .cotizacion:

@@ -75,7 +75,6 @@ struct PagosEmpleadosView: View {
                         subtitle: PagosRules.vacioSinPagos,
                         systemImage: PagosRules.iconoVacio,
                         actionLabel: "Registrar pago",
-                        accionPrimaria: true,
                         onAction: { registrando = true }
                     )
                 case .contenido:

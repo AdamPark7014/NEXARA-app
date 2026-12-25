@@ -192,7 +192,6 @@ enum PagosRules {
     }()
 
     /// Abreviaturas de día fijas (es-MX), de domingo (1) a sábado (7): «lun», «mié», «sáb».
-    private static let diasSemana = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
 
     private static func fecha(_ dia: Dia) -> Date? {
         calendarioUtc.date(from: DateComponents(year: dia.anio, month: dia.mes, day: dia.dia, hour: 12))
@@ -225,16 +224,12 @@ enum PagosRules {
         return calendarioUtc.dateComponents([.day], from: inicio, to: fin).day ?? 0
     }
 
-    private static func conDiaDeSemana(_ dia: Dia) -> String {
-        "\(diasSemana[numeroDeSemana(dia) - 1]) \(corto(dia))"
-    }
-
-    /// La semana como se lee en el teléfono: «lun 30 nov – dom 6 dic». El año solo si la semana no
-    /// cae entera en el año en curso («lun 28 dic – dom 3 ene 2027»). `lunes` y `hoy` son `AAAA-MM-DD`.
+    /// La semana como se lee en los dos teléfonos: «23 al 29 nov», «30 nov al 6 dic». El año solo si la semana no
+    /// cae entera en el año en curso («28 dic al 3 ene 2027»). `lunes` y `hoy` son `AAAA-MM-DD`.
     static func tituloSemana(lunes: String, hoy: String) -> String {
         guard let inicio = dia(lunes) else { return lunes }
         let fin = sumar(inicio, dias: 6)
-        let texto = "\(conDiaDeSemana(inicio)) – \(conDiaDeSemana(fin))"
+        let texto = inicio.mes == fin.mes ? "\(inicio.dia) al \(corto(fin))" : "\(corto(inicio)) al \(corto(fin))"
         let actual = dia(hoy)?.anio ?? inicio.anio
         return inicio.anio == actual && fin.anio == actual ? texto : "\(texto) \(fin.anio)"
     }

@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
@@ -36,6 +34,7 @@ import mx.nexara.mobile.nativeapp.data.api.QueSigueDto
 import mx.nexara.mobile.nativeapp.data.api.SugerenciaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.QueSigueRepository
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 
@@ -123,7 +122,7 @@ internal fun QueSigueSection(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("¿Qué sigue?", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+            Text("¿Qué sigue?", style = MaterialTheme.typography.titleMedium, color = c.fg)
             error?.let { Text(it, fontSize = 13.sp, color = c.danger) }
             d.sugerencias.forEach { s ->
                 SugerenciaFila(
@@ -142,7 +141,7 @@ internal fun QueSigueSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Mis pendientes", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, modifier = Modifier.weight(1f))
+                Text("Mis pendientes", style = MaterialTheme.typography.titleMedium, color = c.fg, modifier = Modifier.weight(1f))
                 if (!anotando) TextButton(onClick = { anotando = true }) { Text("+ Anotar") }
             }
             if (hayAgenda) error?.let { Text(it, fontSize = 13.sp, color = c.danger) }
@@ -174,10 +173,7 @@ internal fun QueSigueSection(
                         onCheckedChange = { correr("hecho:${p.id}", "No se pudo palomear") { repo.palomear(p.id) } },
                     )
                     Text(p.texto, fontSize = 15.sp, color = c.fg, modifier = Modifier.weight(1f))
-                    TextButton(
-                        enabled = !trabado,
-                        onClick = { arrancar("empezar:${p.id}") { repo.empezarPendiente(p.id) } },
-                    ) { Text("Empezar") }
+                    NxBotonDeFila("Empezar", { arrancar("empezar:${p.id}") { repo.empezarPendiente(p.id) } }, habilitado = !trabado)
                     TextButton(
                         enabled = !trabado,
                         onClick = { correr("borrar:${p.id}", "No se pudo borrar") { repo.borrar(p.id) } },
@@ -207,18 +203,9 @@ private fun SugerenciaFila(
             s.detalle?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
         when (QueSigueRules.botonDe(s)) {
-            QueSigueRules.Boton.EMPEZAR ->
-                if (s.tipo == "fija") {
-                    OutlinedButton(enabled = enabled, onClick = onEmpezar) { Text("Empezar") }
-                } else {
-                    Button(
-                        enabled = enabled,
-                        onClick = onEmpezar,
-                        colors = ButtonDefaults.buttonColors(containerColor = c.brand),
-                    ) { Text("Empezar") }
-                }
-            QueSigueRules.Boton.ABRIR_ACTIVIDAD -> TextButton(enabled = enabled, onClick = onActividad) { Text("Abrir") }
-            QueSigueRules.Boton.ABRIR_ACTIVIDADES -> TextButton(enabled = enabled, onClick = onActividades) { Text("Abrir") }
+            QueSigueRules.Boton.EMPEZAR -> NxBotonDeFila("Empezar", onEmpezar, habilitado = enabled)
+            QueSigueRules.Boton.ABRIR_ACTIVIDAD -> NxBotonDeFila("Abrir", onActividad, habilitado = enabled)
+            QueSigueRules.Boton.ABRIR_ACTIVIDADES -> NxBotonDeFila("Abrir", onActividades, habilitado = enabled)
             QueSigueRules.Boton.NINGUNO -> Unit
         }
     }

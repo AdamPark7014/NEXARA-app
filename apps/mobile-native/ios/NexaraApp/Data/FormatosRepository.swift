@@ -206,6 +206,8 @@ struct ProcesoTiempoBody: Encodable {
 struct PersonaAsignable: Identifiable, Hashable {
     let id: Int
     let nombre: String
+    /// Su retrato, cuando la lista lo trae.
+    var foto: String? = nil
 }
 
 extension CoreRepository {
@@ -248,7 +250,7 @@ extension CoreRepository {
         return ApiClient.decodeMapList(data).compactMap { fila -> PersonaAsignable? in
             guard let id = ActivityParse.int(fila["id"]),
                   !CoreOrg.isNonEmployee(ActivityParse.str(fila["email"])) else { return nil }
-            return PersonaAsignable(id: id, nombre: ActivityParse.str(fila["nombre"]))
+            return PersonaAsignable(id: id, nombre: ActivityParse.str(fila["nombre"]), foto: fila["avatarUrl"] as? String)
         }
     }
 }

@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 22:05 México (04:05 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · los demás perfiles, comparados uno por uno
+Adam (21:38 México): «Continúa». Se compararon las capturas de los otros perfiles en los dos teléfonos y se igualó lo distinto:
+- **iPhone:** Inicio sin actividades es un renglón («Todo al día · Ver todas»), no una tarjeta grande; las hojas largas abren al alto de su contenido; sin franja gris en Cotizaciones; el botón de los vacíos es suave y el «+» no desaparece (Viáticos, Gastos); fechas de Nueva factura lado a lado; «Por recoger» en vehículos.
+- **Android:** botones de «¿Qué sigue?» como en iPhone; «1 tarea» en singular; Pedir viático apagado con su motivo hasta estar completo; tipos de documento en renglones; Tere sin Viáticos (como ya decían API e iPhone); Nómina dice qué semana es.
+- **Los dos:** foto de la persona en Viáticos, Asignar viático y el buscador; frases cortas en las áreas de Módulos; la semana de Nómina se escribe igual («14 al 20 dic · Semana pasada»).
+- **CI:** se guarda lo que baja Robolectric; el rojo de 49e0dd8d fue Maven (429), no código.
+- Web y API: sin cambios. Sin desplegar, 1.5.8 sin publicar.
+- **Sigue:** CI verde, recorridos por perfil de los dos, capturas de tienda.
+
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
 ## 24-12-2026 · 21:40 México (03:40 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Lo último que difería entre iPhone y Android

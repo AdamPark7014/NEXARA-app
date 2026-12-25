@@ -391,8 +391,8 @@ struct HojaDeAltaDeGasto: View {
     var body: some View {
         let enviando = modelo.enviando
         NxSheet(
-            title: "Registrar gasto",
-            actionLabel: "Registrar",
+            title: "Registrar un gasto",
+            actionLabel: "Registrar gasto",
             actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
             disabledReason: falta,

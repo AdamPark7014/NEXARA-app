@@ -13,20 +13,20 @@ final class PagosTextoTests: XCTestCase {
 
     // MARK: La semana
 
-    func testElTituloDeLaSemanaTraeDiaDeLaSemanaYMes() {
-        XCTAssertEqual(PagosRules.tituloSemana(lunes: "2026-11-30", hoy: "2026-12-02"), "lun 30 nov – dom 6 dic")
-        XCTAssertEqual(PagosRules.tituloSemana(lunes: "2026-11-23", hoy: "2026-12-02"), "lun 23 nov – dom 29 nov")
+    func testElTituloDeLaSemanaTraeLosDiasYElMes() {
+        XCTAssertEqual(PagosRules.tituloSemana(lunes: "2026-11-30", hoy: "2026-12-02"), "30 nov al 6 dic")
+        XCTAssertEqual(PagosRules.tituloSemana(lunes: "2026-11-23", hoy: "2026-12-02"), "23 al 29 nov")
     }
 
     func testElAnioSoloApareceSiLaSemanaCruzaDeAnio() {
         XCTAssertEqual(
             PagosRules.tituloSemana(lunes: "2026-12-28", hoy: "2026-12-30"),
-            "lun 28 dic – dom 3 ene 2027"
+            "28 dic al 3 ene 2027"
         )
         // Una semana del año pasado vista desde este también lleva el año.
         XCTAssertEqual(
             PagosRules.tituloSemana(lunes: "2025-12-29", hoy: "2026-01-07"),
-            "lun 29 dic – dom 4 ene 2026"
+            "29 dic al 4 ene 2026"
         )
     }
 
