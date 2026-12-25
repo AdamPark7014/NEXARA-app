@@ -733,6 +733,12 @@ fun ConsoleNavHost(
                     proyectoResaltado = link.entityId
                     ConsoleRoutes.forExtra(extra)
                 }
+                // Los avisos de material abren esa pestaña.
+                extra == CoreExtraModule.HERRAMIENTAS -> {
+                    val reglas = mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasRules
+                    reglas.vistaPedida.value = reglas.vistaDeEnlace(link.params["tab"])
+                    ConsoleRoutes.forExtra(extra)
+                }
                 else -> ConsoleRoutes.forExtra(extra)
             }
             navController.navigate(ruta) { launchSingleTop = true }

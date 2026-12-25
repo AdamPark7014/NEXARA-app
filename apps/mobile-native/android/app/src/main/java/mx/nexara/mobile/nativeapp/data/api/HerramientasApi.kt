@@ -54,6 +54,8 @@ data class KitPiezaDto(
     val poseedor: PoseedorDto? = null,
     /** Está en almacén, pero alguien ya la pidió. Solo en `inventory/search`. */
     val yaPedida: Boolean? = null,
+    val panoramicPhotoUrl: String? = null,
+    val serialPhotoUrl: String? = null,
 )
 
 /** Para qué se pidió: `PROYECTO` | `SERVICIO` | `OPERATIVO` | `ACTIVIDAD`, con el nombre de lo suyo. */
@@ -224,6 +226,12 @@ data class PrestamoHerramientaDto(
     val returnNotes: String? = null,
     val deliveredBy: HerramientaPersonaDto? = null,
     val receivedBy: HerramientaPersonaDto? = null,
+    /** Quien se la asignó sin que la pidiera; `null` si la pidió. */
+    val asignadoPor: HerramientaPersonaDto? = null,
+    /** Con qué comprobó que la usa: fotos y una nota. */
+    val comprobacionFotos: List<String>? = null,
+    val comprobacionNota: String? = null,
+    val comprobadoAt: String? = null,
 )
 
 /**
@@ -241,7 +249,8 @@ data class PedirRenovacionBody(
 data class PedirPrestamoBody(
     val usuarioId: Long,
     val inventoryItemId: Long,
-    val reason: String,
+    /** Con actividad no hace falta: el motivo es ese trabajo. */
+    val reason: String? = null,
     val startDate: String,
     val expectedReturnDate: String,
     val activityId: Long? = null,
@@ -250,6 +259,21 @@ data class PedirPrestamoBody(
     val proyectoId: Long? = null,
     val servicioClienteId: Long? = null,
 )
+
+/** `POST tool-requests/asignar`: varias piezas para una persona, ya aprobadas y con un solo código de recolección. */
+data class AsignarHerramientasBody(
+    val usuarioId: Long,
+    val inventoryItemIds: List<Long>,
+    val startDate: String,
+    val expectedReturnDate: String,
+    val actividadId: Long? = null,
+    val destino: String? = null,
+    val proyectoId: Long? = null,
+    val servicioClienteId: Long? = null,
+    val reason: String? = null,
+)
+
+data class HerramientasAsignadasDto(val ids: List<Long>? = null, val persona: String? = null, val pickupCode: String? = null)
 
 /** `GET tool-requests/destinos`: lo que se ofrece en «¿Para qué es?». */
 data class DestinosHerramientaDto(
@@ -323,6 +347,19 @@ interface HerramientasApi {
     /** `POST tool-requests`: queda `PENDING` hasta que Iván la apruebe. */
     @POST("tool-requests")
     suspend fun pedirPrestamo(@Body body: PedirPrestamoBody): PrestamoHerramientaDto
+
+    /** Asignar sin que la pidan (Iván y dirección). */
+    @POST("tool-requests/asignar")
+    suspend fun asignar(@Body body: AsignarHerramientasBody): HerramientasAsignadasDto
+
+    /** La persona comprueba el uso de lo que trae. Las fotos se suman a las que ya mandó. */
+    @Multipart
+    @POST("tool-requests/{id}/comprobar")
+    suspend fun comprobarUso(
+        @Path("id") id: Long,
+        @Part("nota") nota: RequestBody?,
+        @Part fotos: List<MultipartBody.Part>,
+    ): ResponseBody
 
     /** `GET tool-requests` (`tools.manage`): de toda la empresa, con quién la pidió. Trae también lo cerrado, para «Historial» (como iOS). */
     @GET("tool-requests")

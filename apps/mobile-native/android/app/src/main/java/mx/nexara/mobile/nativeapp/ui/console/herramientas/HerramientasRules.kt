@@ -6,11 +6,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
@@ -31,6 +31,19 @@ object HerramientasRules {
     /** «Pedir herramienta» desde Inicio: el módulo abre con la hoja puesta. Se apaga al usarse. */
     var pedirAlAbrir: Boolean = false
 
+    /** La pestaña que pide un aviso o un enlace (`?tab=`). La pantalla la toma y la apaga. */
+    val vistaPedida = MutableStateFlow<Vista?>(null)
+
+    /** Los nombres de pestaña de la web. */
+    fun vistaDeEnlace(tab: String?): Vista? = when (tab?.trim()?.lowercase(Locale.ROOT)) {
+        "material" -> Vista.MATERIAL
+        "requests", "approvals", "renewals" -> Vista.EMPRESA
+        "inventory" -> Vista.INVENTARIO
+        "kits" -> Vista.KITS
+        "mykit" -> Vista.KIT
+        "myloans", "myrequests" -> Vista.PRESTAMOS
+        else -> null
+    }
 
     /** La zona en la que trabaja la gente; con ella se decide qué día es «hoy». */
     val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
@@ -67,14 +80,15 @@ object HerramientasRules {
         KITS("Kits"),
         KIT("Mi kit"),
         PRESTAMOS("Mis préstamos"),
+        MATERIAL("Material"),
     }
 
     fun vistas(perfil: Perfil): List<Vista> = when (perfil) {
-        Perfil.DIRECCION -> listOf(Vista.EMPRESA, Vista.INVENTARIO)
+        Perfil.DIRECCION -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.MATERIAL)
         // «Por aprobar» no es una pestaña: vive arriba de «Préstamos», como en iPhone.
-        Perfil.ADMINISTRA -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KITS, Vista.KIT, Vista.PRESTAMOS)
-        Perfil.CONSULTA -> listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS)
-        Perfil.PERSONAL -> listOf(Vista.KIT, Vista.PRESTAMOS)
+        Perfil.ADMINISTRA -> listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KITS, Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL)
+        Perfil.CONSULTA -> listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL)
+        Perfil.PERSONAL -> listOf(Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL)
     }
 
     /** Solo quien entrega y recibe con la herramienta en la mano. */
@@ -82,14 +96,36 @@ object HerramientasRules {
 
     /** El único botón principal de cada pestaña; `null` donde solo se consulta. */
     enum class BotonPrincipal(val etiqueta: String) {
-        PEDIR_PRESTAMO("Pedir préstamo"),
+        PEDIR_PRESTAMO("Pedir herramienta"),
+        ASIGNAR("Asignar herramienta"),
         NUEVA_HERRAMIENTA("Nueva herramienta"),
-        ASIGNAR_KIT("Asignar herramienta"),
+        AGREGAR_AL_KIT("Agregar al kit"),
+        PEDIR_MATERIAL("Pedir material"),
+        ASIGNAR_MATERIAL("Asignar material"),
     }
 
-    fun botonPrincipal(perfil: Perfil, vista: Vista): BotonPrincipal? = when {
+    /** Dirección no pide para sí: asigna. */
+    fun puedePedir(perfil: Perfil): Boolean = perfil != Perfil.DIRECCION
+
+    /**
+     * [asigna] y [asignaMaterial] los dice la API (`asignaciones/opciones`), no el perfil: Liz asigna material y Tere no asigna nada.
+     * [loMio]: en «Material» se está viendo lo propio.
+     */
+    fun botonPrincipal(
+        perfil: Perfil,
+        vista: Vista,
+        asigna: Boolean = false,
+        asignaMaterial: Boolean = false,
+        loMio: Boolean = true,
+    ): BotonPrincipal? = when {
+        vista == Vista.MATERIAL -> when {
+            asignaMaterial && !loMio -> BotonPrincipal.ASIGNAR_MATERIAL
+            puedePedir(perfil) -> BotonPrincipal.PEDIR_MATERIAL
+            else -> null
+        }
+        vista == Vista.EMPRESA && asigna -> BotonPrincipal.ASIGNAR
         perfil == Perfil.ADMINISTRA && vista == Vista.INVENTARIO -> BotonPrincipal.NUEVA_HERRAMIENTA
-        perfil == Perfil.ADMINISTRA && vista == Vista.KITS -> BotonPrincipal.ASIGNAR_KIT
+        perfil == Perfil.ADMINISTRA && vista == Vista.KITS -> BotonPrincipal.AGREGAR_AL_KIT
         perfil == Perfil.PERSONAL || perfil == Perfil.CONSULTA || (perfil == Perfil.ADMINISTRA && vista == Vista.PRESTAMOS) -> BotonPrincipal.PEDIR_PRESTAMO
         else -> null
     }
@@ -550,34 +586,42 @@ object HerramientasRules {
 
     fun motivoValido(texto: String): Boolean = texto.trim().length >= MIN_MOTIVO
 
-    /** Los plazos de un toque al pedir (iOS `plazosParaPedir`); otra fecha se elige en el calendario. */
-    fun plazosParaPedir(hoy: LocalDate): List<Pair<String, LocalDate>> = listOf(
-        "Mañana" to hoy.plusDays(1),
-        "3 días" to hoy.plusDays(3),
-        "1 semana" to hoy.plusDays(7),
-        "2 semanas" to hoy.plusDays(14),
-        "1 mes" to hoy.plusDays(30),
-    )
+    /** Las que caben al asignar; pedir es una a la vez, porque cada una se aprueba por separado. */
+    const val MAX_AL_ASIGNAR = 20
 
-    /** Qué le falta a «Pedir préstamo»; `null` si ya se puede mandar. */
-    fun faltaParaPedir(piezaId: Long?, regreso: LocalDate?, motivo: String, hoy: LocalDate): String? = when {
-        piezaId == null -> "Elige la herramienta."
-        regreso == null -> "Di cuándo la regresas."
-        regreso.isBefore(hoy) -> "La fecha de regreso ya pasó."
-        motivo.isBlank() -> "Escribe por qué la necesitas."
+    private const val MOTIVO_AL_PEDIR = 10
+
+    /** Con actividad el motivo es ese trabajo. Sin ella, quien pide cuenta para qué: es lo que lee quien aprueba. */
+    fun pideMotivo(asigna: Boolean, conActividad: Boolean): Boolean = !asigna && !conActividad
+
+    /** Lo que falta de fechas y motivo, después de elegir a quién, qué y para qué trabajo. */
+    fun faltaDeUso(sale: LocalDate?, regreso: LocalDate?, pideMotivo: Boolean, motivo: String): String? = when {
+        sale == null || regreso == null -> "Elige las fechas."
+        regreso.isBefore(sale) -> "Se devuelve después de recogerla."
+        pideMotivo && motivo.trim().length < MOTIVO_AL_PEDIR -> "Cuenta para qué la necesitas."
         else -> null
     }
 
-    /**
-     * Propósito del préstamo (reestructura 10.5), con los textos de la web (`propositoParaEnviar`).
-     * La API lo deja opcional por las apps viejas, pero la web y esta app ya no dejan pedir sin él.
-     */
-    fun faltaProposito(destino: DestinoGasto?, proyectoId: Long?, clienteId: Long?): String? = when {
-        destino == null -> "Elige para qué es: proyecto, servicio u operativo."
-        destino == DestinoGasto.PROYECTO && proyectoId == null -> "Elige el proyecto."
-        destino == DestinoGasto.SERVICIO && clienteId == null -> "Elige el cliente de servicio."
+    /** El día en que toca la actividad, o [hoy] si ya pasó o no tiene. */
+    fun diaUtil(dia: String?, hoy: LocalDate): LocalDate = fecha(dia)?.takeIf { !it.isBefore(hoy) } ?: hoy
+
+    /** Por qué no se puede elegir una pieza libre; `null` si se puede. */
+    fun bloqueoDe(pieza: KitPiezaDto): String? = when {
+        pieza.yaPedida == true -> "Ya la pidieron"
+        pieza.panoramicPhotoUrl.isNullOrBlank() || pieza.serialPhotoUrl.isNullOrBlank() -> "Sin fotos en inventario"
         else -> null
     }
+
+    fun avisoAsignada(piezas: Int, primera: String, persona: String): String =
+        "${if (piezas == 1) "$primera queda apartada" else "$piezas herramientas quedan apartadas"} para $persona. Ya tiene su código para recoger."
+
+    fun quienAsigno(prestamo: PrestamoHerramientaDto): String? = prestamo.asignadoPor?.nombre?.trim()?.ifEmpty { null }
+
+    /** Solo se comprueba lo que se trae, y hasta seis fotos en total. */
+    fun sePuedeComprobar(prestamo: PrestamoHerramientaDto): Boolean =
+        clave(prestamo.status) == "IN_USE" && fotosDeUso(prestamo).size < EvidenciaPrestamoRules.MAX_FOTOS
+
+    fun fotosDeUso(prestamo: PrestamoHerramientaDto): List<String> = prestamo.comprobacionFotos.orEmpty().filter { it.isNotBlank() }
 
     /** Qué le falta a «Nueva herramienta». El servidor exige las dos fotos. */
     fun faltaParaAlta(
@@ -595,7 +639,7 @@ object HerramientasRules {
         else -> null
     }
 
-    const val AVISO_PRESTAMO_PEDIDO = "Préstamo pedido: cuando lo aprueben aquí sale tu código para recogerla."
+    const val AVISO_PRESTAMO_PEDIDO = "Solicitud enviada. Te avisamos cuando contesten."
 
     const val AVISO_DANIO = "Daño reportado: almacén lo va a revisar."
 
@@ -611,8 +655,6 @@ object HerramientasRules {
         texto = "Con «${consulta.trim()}» no encontramos ninguna disponible. Prueba con otra palabra o " +
             "pregunta a quien opera el almacén: él las da de alta, y la que buscas puede estar prestada.",
     )
-
-    const val AYUDA_BUSQUEDA = "Escribe el nombre, el modelo o la serie. Solo salen las que están libres."
 
     fun vacioInventario(perfil: Perfil): Vacio = Vacio(
         titulo = "Todavía no hay herramientas",

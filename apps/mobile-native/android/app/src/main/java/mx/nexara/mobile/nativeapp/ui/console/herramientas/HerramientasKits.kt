@@ -591,7 +591,7 @@ private fun HojaEditarHerramienta(
     }
 }
 
-/** «Asignar herramienta»: qué pieza, a quién y cada cuánto se revisa. */
+/** «Agregar al kit»: qué pieza, a quién y cada cuánto se revisa. */
 @Composable
 private fun HojaAsignarKit(
     enviando: Boolean,
@@ -644,7 +644,7 @@ private fun HojaAsignarKit(
 
     NxSheet(
         onDismiss = { if (!enviando) onCerrar() },
-        titulo = "Asignar herramienta",
+        titulo = "Agregar al kit",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = if (enviando) "Asignando…" else "Asignar",
         onAccion = {

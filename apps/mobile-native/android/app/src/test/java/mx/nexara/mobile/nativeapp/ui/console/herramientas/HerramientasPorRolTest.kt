@@ -62,12 +62,12 @@ class HerramientasPorRolTest {
 
     @Test
     fun `cada quien abre lo suyo`() {
-        assertEquals(listOf(Vista.EMPRESA, Vista.INVENTARIO), HerramientasRules.vistas(Perfil.DIRECCION))
+        assertEquals(listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.MATERIAL), HerramientasRules.vistas(Perfil.DIRECCION))
         assertEquals(
-            listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KITS, Vista.KIT, Vista.PRESTAMOS),
+            listOf(Vista.EMPRESA, Vista.INVENTARIO, Vista.KITS, Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL),
             HerramientasRules.vistas(Perfil.ADMINISTRA),
         )
-        assertEquals(listOf(Vista.KIT, Vista.PRESTAMOS), HerramientasRules.vistas(Perfil.PERSONAL))
+        assertEquals(listOf(Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL), HerramientasRules.vistas(Perfil.PERSONAL))
     }
 
     @Test
@@ -75,10 +75,10 @@ class HerramientasPorRolTest {
         assertEquals(Perfil.CONSULTA, HerramientasRules.perfil(esDireccion = false, administra = false, consulta = true))
         assertEquals(Perfil.ADMINISTRA, HerramientasRules.perfil(esDireccion = false, administra = true, consulta = true))
         assertEquals(
-            listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS),
+            listOf(Vista.INVENTARIO, Vista.EMPRESA, Vista.KIT, Vista.PRESTAMOS, Vista.MATERIAL),
             HerramientasRules.vistas(Perfil.CONSULTA),
         )
-        Vista.entries.forEach { assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.CONSULTA, it)) }
+        (Vista.entries - Vista.MATERIAL).forEach { assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.CONSULTA, it)) }
         assertFalse(HerramientasRules.puedeOperar(Perfil.CONSULTA))
         assertFalse(HerramientasRules.muestraEscaner(Perfil.CONSULTA))
     }
@@ -91,17 +91,36 @@ class HerramientasPorRolTest {
     }
 
     @Test
-    fun `un solo boton principal por pestana, y direccion no tiene ninguno`() {
+    fun `un solo boton principal por pestana, y direccion no pide`() {
         Vista.entries.forEach { assertNull(HerramientasRules.botonPrincipal(Perfil.DIRECCION, it)) }
 
         assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.PERSONAL, Vista.KIT))
         assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.PERSONAL, Vista.PRESTAMOS))
 
         assertEquals(BotonPrincipal.NUEVA_HERRAMIENTA, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.INVENTARIO))
-        assertEquals(BotonPrincipal.ASIGNAR_KIT, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.KITS))
+        assertEquals(BotonPrincipal.AGREGAR_AL_KIT, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.KITS))
         assertEquals(BotonPrincipal.PEDIR_PRESTAMO, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.PRESTAMOS))
         assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.KIT))
         assertNull(HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.EMPRESA))
+    }
+
+    @Test
+    fun `asignar sale en prestamos y en material a quien la api se lo permite`() {
+        assertEquals(BotonPrincipal.ASIGNAR, HerramientasRules.botonPrincipal(Perfil.DIRECCION, Vista.EMPRESA, asigna = true))
+        assertEquals(BotonPrincipal.ASIGNAR, HerramientasRules.botonPrincipal(Perfil.ADMINISTRA, Vista.EMPRESA, asigna = true))
+        assertEquals(BotonPrincipal.ASIGNAR_MATERIAL, HerramientasRules.botonPrincipal(Perfil.PERSONAL, Vista.MATERIAL, asignaMaterial = true, loMio = false))
+        assertEquals(BotonPrincipal.PEDIR_MATERIAL, HerramientasRules.botonPrincipal(Perfil.PERSONAL, Vista.MATERIAL, asignaMaterial = true, loMio = true))
+        assertEquals(BotonPrincipal.PEDIR_MATERIAL, HerramientasRules.botonPrincipal(Perfil.PERSONAL, Vista.MATERIAL))
+        assertNull(HerramientasRules.botonPrincipal(Perfil.DIRECCION, Vista.MATERIAL))
+    }
+
+    @Test
+    fun `los enlaces de la web abren su pestana`() {
+        assertEquals(Vista.MATERIAL, HerramientasRules.vistaDeEnlace("material"))
+        assertEquals(Vista.EMPRESA, HerramientasRules.vistaDeEnlace("approvals"))
+        assertEquals(Vista.PRESTAMOS, HerramientasRules.vistaDeEnlace(" MyLoans "))
+        assertNull(HerramientasRules.vistaDeEnlace(null))
+        assertNull(HerramientasRules.vistaDeEnlace("otra"))
     }
 
     @Test
@@ -231,15 +250,42 @@ class HerramientasPorRolTest {
     // ── Formularios ──────────────────────────────────────────────────────────
 
     @Test
-    fun `pedir prestamo dice que falta`() {
-        val manana = hoy.plusDays(1)
-        assertEquals("Elige la herramienta.", HerramientasRules.faltaParaPedir(null, manana, "obra", hoy))
-        assertEquals("Di cuándo la regresas.", HerramientasRules.faltaParaPedir(1L, null, "obra", hoy))
-        assertEquals("La fecha de regreso ya pasó.", HerramientasRules.faltaParaPedir(1L, hoy.minusDays(1), "obra", hoy))
-        assertEquals("Escribe por qué la necesitas.", HerramientasRules.faltaParaPedir(1L, manana, "  ", hoy))
-        assertNull(HerramientasRules.faltaParaPedir(1L, manana, "obra", hoy))
-        // Regresarla el mismo día es válido.
-        assertNull(HerramientasRules.faltaParaPedir(1L, hoy, "obra", hoy))
+    fun `quien pide sin actividad cuenta para que, y nadie mas`() {
+        assertTrue(HerramientasRules.pideMotivo(asigna = false, conActividad = false))
+        assertFalse(HerramientasRules.pideMotivo(asigna = false, conActividad = true))
+        assertFalse(HerramientasRules.pideMotivo(asigna = true, conActividad = false))
+        assertEquals("Elige las fechas.", HerramientasRules.faltaDeUso(hoy, null, false, ""))
+        assertEquals("Se devuelve después de recogerla.", HerramientasRules.faltaDeUso(hoy, hoy.minusDays(1), false, ""))
+        assertEquals("Cuenta para qué la necesitas.", HerramientasRules.faltaDeUso(hoy, hoy, true, " obra "))
+        assertNull(HerramientasRules.faltaDeUso(hoy, hoy, true, "Fijar las cámaras"))
+        assertNull(HerramientasRules.faltaDeUso(hoy, hoy, false, ""))
+    }
+
+    @Test
+    fun `la actividad propone su dia si todavia no pasa`() {
+        assertEquals(hoy.plusDays(4), HerramientasRules.diaUtil(hoy.plusDays(4).toString(), hoy))
+        assertEquals(hoy, HerramientasRules.diaUtil(hoy.minusDays(2).toString(), hoy))
+        assertEquals(hoy, HerramientasRules.diaUtil(null, hoy))
+    }
+
+    @Test
+    fun `una pieza sin fotos o ya pedida no se elige`() {
+        val lista = pieza(1).copy(panoramicPhotoUrl = "/a.jpg", serialPhotoUrl = "/b.jpg")
+        assertNull(HerramientasRules.bloqueoDe(lista))
+        assertEquals("Ya la pidieron", HerramientasRules.bloqueoDe(lista.copy(yaPedida = true)))
+        assertEquals("Sin fotos en inventario", HerramientasRules.bloqueoDe(lista.copy(serialPhotoUrl = " ")))
+    }
+
+    @Test
+    fun `se comprueba solo lo que se trae y hasta seis fotos`() {
+        val mia = PrestamoHerramientaDto(id = 1, status = "IN_USE")
+        assertTrue(HerramientasRules.sePuedeComprobar(mia))
+        assertFalse(HerramientasRules.sePuedeComprobar(mia.copy(status = "APPROVED")))
+        assertFalse(HerramientasRules.sePuedeComprobar(mia.copy(comprobacionFotos = List(6) { "/f$it.jpg" })))
+        assertEquals("Iván", HerramientasRules.quienAsigno(mia.copy(asignadoPor = HerramientaPersonaDto(nombre = " Iván "))))
+        assertNull(HerramientasRules.quienAsigno(mia))
+        assertEquals("Taladro queda apartada para Ana. Ya tiene su código para recoger.", HerramientasRules.avisoAsignada(1, "Taladro", "Ana"))
+        assertEquals("3 herramientas quedan apartadas para Ana. Ya tiene su código para recoger.", HerramientasRules.avisoAsignada(3, "Taladro", "Ana"))
     }
 
     @Test

@@ -6,8 +6,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.AsignarHerramientasBody
 import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
 import mx.nexara.mobile.nativeapp.data.api.HerramientasApi
+import mx.nexara.mobile.nativeapp.data.api.HerramientasAsignadasDto
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.MoverDevolucionBody
@@ -130,19 +132,19 @@ class HerramientasRepository(context: Context) {
 
     suspend fun pedirPrestamo(
         piezaId: Long,
+        sale: LocalDate,
         regreso: LocalDate,
         motivo: String,
         actividadId: Long?,
-        hoy: LocalDate,
-        destino: DestinoElegido? = null,
+        destino: DestinoElegido?,
     ): PrestamoHerramientaDto {
         val yo = authRepo.loadSession()?.id ?: error("Sesión expirada, inicia sesión de nuevo.")
         return apiSinCola.pedirPrestamo(
             PedirPrestamoBody(
                 usuarioId = yo,
                 inventoryItemId = piezaId,
-                reason = motivo.trim(),
-                startDate = HerramientasRules.fechaParaApi(hoy),
+                reason = motivo.trim().ifEmpty { null },
+                startDate = HerramientasRules.fechaParaApi(sale),
                 expectedReturnDate = HerramientasRules.fechaParaApi(regreso),
                 activityId = actividadId,
                 destino = destino?.destino?.clave,
@@ -150,6 +152,36 @@ class HerramientasRepository(context: Context) {
                 servicioClienteId = destino?.servicioClienteId,
             ),
         )
+    }
+
+    suspend fun asignar(
+        usuarioId: Long,
+        piezas: List<Long>,
+        sale: LocalDate,
+        regreso: LocalDate,
+        nota: String,
+        actividadId: Long?,
+        destino: DestinoElegido?,
+    ): HerramientasAsignadasDto = apiSinCola.asignar(
+        AsignarHerramientasBody(
+            usuarioId = usuarioId,
+            inventoryItemIds = piezas,
+            startDate = HerramientasRules.fechaParaApi(sale),
+            expectedReturnDate = HerramientasRules.fechaParaApi(regreso),
+            actividadId = actividadId,
+            destino = destino?.destino?.clave,
+            proyectoId = destino?.proyectoId,
+            servicioClienteId = destino?.servicioClienteId,
+            reason = nota.trim().ifEmpty { null },
+        ),
+    )
+
+    suspend fun comprobarUso(prestamoId: Long, fotos: List<GeoPhoto>, nota: String) {
+        apiSinCola.comprobarUso(
+            prestamoId,
+            nota.trim().ifEmpty { null }?.let(::textoMultipart),
+            fotos.mapIndexed { i, foto -> foto.parteJpeg("fotos", "uso-${i + 1}.jpg") },
+        ).close()
     }
 
     // ── Dirección e Iván ─────────────────────────────────────────────────────

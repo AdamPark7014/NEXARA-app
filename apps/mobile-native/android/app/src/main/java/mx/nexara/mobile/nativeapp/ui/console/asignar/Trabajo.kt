@@ -1,0 +1,131 @@
+package mx.nexara.mobile.nativeapp.ui.console.asignar
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import mx.nexara.mobile.nativeapp.data.api.ActividadAsignableDto
+import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.SeccionDestinoGasto
+
+/** Para qué es cuando no hay actividad, con lo que se elige de proyectos y clientes. */
+internal class ParaQue {
+    var destino by mutableStateOf<DestinoGasto?>(DestinoGasto.PROYECTO)
+    var eleccion by mutableStateOf<Pair<Long, String>?>(null)
+
+    val elegido: DestinoElegido?
+        get() = DestinoGastoRules.elegido(
+            destino,
+            proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO },
+            clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO },
+            foraneo = false,
+        )
+
+    val falta: String?
+        get() = when {
+            elegido != null -> null
+            destino == DestinoGasto.SERVICIO -> "Elige el cliente o la actividad."
+            else -> "Elige el proyecto o la actividad."
+        }
+}
+
+@Composable
+internal fun SeccionParaQue(para: ParaQue, opciones: OpcionesDestino?, habilitado: Boolean) = SeccionDestinoGasto(
+    destino = para.destino,
+    onDestino = { para.destino = it },
+    eleccion = para.eleccion,
+    onEleccion = { para.eleccion = it },
+    foraneo = false,
+    onForaneo = {},
+    opciones = opciones,
+    error = null,
+    habilitado = habilitado,
+    conForaneo = false,
+    titulo = "¿Para qué es?",
+)
+
+/**
+ * A quién, a qué actividad o para qué: lo que comparten pedir y asignar herramienta o material. Con actividad, lo elegido se carga a ese
+ * trabajo y ya no se pregunta para qué. Web: `Trabajo.tsx`; espejo iOS: `Trabajo.swift`.
+ */
+internal class Trabajo(
+    /** Solo existe al asignar. */
+    val quien: ParaQuien?,
+) {
+    val para = ParaQue()
+    var misActividades by mutableStateOf<List<ActividadAsignableDto>>(emptyList())
+    var destinos by mutableStateOf<OpcionesDestino?>(null)
+    private var miActividad by mutableStateOf<ActividadAsignableDto?>(null)
+
+    val asigna: Boolean get() = quien != null
+    val actividad: ActividadAsignableDto? get() = if (quien != null) quien.actividad else miActividad
+    val faltaQuien: String? get() = "Elige a quién.".takeIf { quien != null && quien.persona == null }
+    val falta: String? get() = para.falta.takeIf { actividad == null }
+
+    /** `null` con actividad: el destino sale de ella. */
+    val destino: DestinoElegido? get() = para.elegido.takeIf { actividad == null }
+
+    val tocado: Boolean get() = para.eleccion != null || miActividad != null || (quien != null && quien.fija == null && quien.personaId != null)
+
+    fun elegirActividad(a: ActividadAsignableDto?) {
+        if (quien != null) quien.elegirActividad(a) else miActividad = a
+    }
+}
+
+@Composable
+internal fun rememberTrabajo(asigna: Boolean, fija: ActividadFija? = null): Trabajo {
+    val contexto = LocalContext.current
+    val quien = rememberParaQuien(fija, activo = asigna)
+    val trabajo = remember(quien) { Trabajo(quien.takeIf { asigna }) }
+    LaunchedEffect(trabajo) {
+        val repo = HerramientasRepository(contexto.applicationContext)
+        // Si algo no llega se puede seguir: «Operativo» no necesita proyectos y la actividad es opcional.
+        trabajo.destinos = sinTumbar(OpcionesDestino()) { repo.destinos() }
+        if (!asigna) {
+            trabajo.misActividades = sinTumbar(emptyList()) {
+                repo.misActividades().mapNotNull { a ->
+                    a.id?.let { ActividadAsignableDto(id = it, folio = a.anNumber, titulo = a.titulo, fecha = a.fechaMaxima, de = a.client?.name) }
+                }
+            }
+        }
+    }
+    return trabajo
+}
+
+private suspend fun <T> sinTumbar(omision: T, leer: suspend () -> T): T = try {
+    withContext(Dispatchers.IO) { leer() }
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Throwable) {
+    omision
+}
+
+/** [onActividad] recibe el día de la elegida, para proponer las fechas. */
+@Composable
+internal fun CamposTrabajo(t: Trabajo, habilitado: Boolean, onActividad: (String?) -> Unit) {
+    val quien = t.quien
+    if (quien != null || t.misActividades.isNotEmpty()) {
+        CampoActividad(
+            actividades = if (quien != null) quien.actividades else t.misActividades,
+            elegida = t.actividad,
+            onElegir = {
+                t.elegirActividad(it)
+                onActividad(it?.fecha)
+            },
+            habilitado = habilitado,
+            fija = quien?.fija != null,
+            esperaPersona = quien != null && quien.personaId == null,
+        )
+    }
+    if (t.actividad == null) SeccionParaQue(t.para, t.destinos, habilitado)
+}

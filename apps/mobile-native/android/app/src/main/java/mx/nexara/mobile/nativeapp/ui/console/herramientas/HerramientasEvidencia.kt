@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,15 +37,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
+import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
+import mx.nexara.mobile.nativeapp.ui.console.vehiculos.intentar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -304,6 +309,75 @@ internal fun HojaRecibirHerramienta(
     }
 }
 
+/** La persona comprueba que usa lo que trae: foto y, si quiere, una nota. Las fotos se suman a las que ya mandó. */
+@Composable
+internal fun HojaComprobarUso(prestamo: PrestamoHerramientaDto, onListo: (String) -> Unit, onCerrar: () -> Unit) {
+    val contexto = LocalContext.current
+    val repo = remember(contexto) { HerramientasRepository(contexto.applicationContext) }
+    val alcance = rememberCoroutineScope()
+    val quedan = EvidenciaPrestamoRules.MAX_FOTOS - HerramientasRules.fotosDeUso(prestamo).size
+    var fotos by remember { mutableStateOf<List<GeoPhoto>>(emptyList()) }
+    var nota by remember { mutableStateOf(prestamo.comprobacionNota.orEmpty()) }
+    var camara by remember { mutableStateOf(false) }
+    var enviando by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val falta = "Falta una foto.".takeIf { fotos.isEmpty() }
+    val nombre = HerramientasRules.tituloPrestamo(prestamo)
+
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Comprobar uso",
+        subtitulo = nombre,
+        fraccionDeAlto = 0.92f,
+        etiquetaAccion = "Comprobar",
+        accionHabilitada = falta == null && !enviando,
+        accionCargando = enviando,
+        motivoDeshabilitada = falta,
+        onAccion = {
+            if (falta == null && !enviando) {
+                alcance.intentar(
+                    fallo = "No se pudo guardar",
+                    alEmpezar = { enviando = true; error = null },
+                    alFallar = { texto, _ -> enviando = false; error = texto },
+                    alTerminar = { onListo("Listo, quedó comprobado el uso de $nombre.") },
+                ) { repo.comprobarUso(prestamo.id, fotos, nota) }
+            }
+        },
+    ) {
+        error?.let { NxAvisoDeAccion(it) }
+        FotosDeEvidencia(
+            titulo = "Foto de la herramienta en uso",
+            fotos = fotos,
+            maximo = quedan,
+            enabled = !enviando,
+            onTomar = { camara = true },
+            onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
+        )
+        NxFormTextField(
+            value = nota,
+            onValueChange = { nota = it.take(500) },
+            label = "Nota (opcional)",
+            singleLine = false,
+            minLines = 2,
+            readOnly = enviando,
+            imeAction = ImeAction.Done,
+        )
+    }
+    if (camara) {
+        LiveCameraCaptureDialog(
+            title = "Herramienta en uso",
+            requireLocation = false,
+            captureLocation = false,
+            subtitle = "Que se vea en qué trabajo la estás usando.",
+            onCaptured = { foto ->
+                fotos = (fotos + foto).take(quedan)
+                camara = false
+            },
+            onDismiss = { camara = false },
+        )
+    }
+}
+
 /**
  * Antes y después de un préstamo, dentro de su tarjeta: cómo salió, cómo volvió, en qué
  * condición y quién firmó cada paso. Lo que falta se dice («Salió sin foto»). No pinta nada en
@@ -316,12 +390,20 @@ internal fun EvidenciaDelPrestamo(prestamo: PrestamoHerramientaDto) {
     val falta = EvidenciaPrestamoRules.faltaEvidencia(prestamo)
     val condicion = EvidenciaPrestamoRules.etiquetaCondicion(prestamo)
     val firmas = EvidenciaPrestamoRules.quienesFirmaron(prestamo)
-    if (salida.isEmpty() && entrada.isEmpty() && falta == null && condicion == null && firmas.isEmpty()) return
+    val uso = HerramientasRules.fotosDeUso(prestamo)
+    if (salida.isEmpty() && entrada.isEmpty() && uso.isEmpty() && falta == null && condicion == null && firmas.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (salida.isNotEmpty()) {
             Text("Cómo salió", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
             MiniaturasProtegidas(urls = salida, descripcion = "Cómo salió")
+        }
+        if (uso.isNotEmpty()) {
+            Text("En uso", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+            MiniaturasProtegidas(urls = uso, descripcion = "En uso")
+            prestamo.comprobacionNota?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Slate)
+            }
         }
         if (entrada.isNotEmpty() || condicion != null) {
             Text(

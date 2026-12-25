@@ -236,6 +236,7 @@ internal fun TarjetaPrestamo(
     hoy: LocalDate,
     ahora: Instant,
     onRenovar: () -> Unit,
+    onComprobar: () -> Unit,
     onCorregido: (() -> Unit)? = null,
 ) {
     val titulo = HerramientasRules.tituloPrestamo(prestamo)
@@ -251,6 +252,7 @@ internal fun TarjetaPrestamo(
         append("$titulo. $identificacion. $estado. ")
         if (devolver.isNotEmpty()) append("Devolver el $devolver. ")
         plazo?.let { append("$it. ") }
+        HerramientasRules.quienAsigno(prestamo)?.let { append("Te la asignó $it. ") }
         if (codigoVigente) append("Código de recolección $codigo. ")
     }
 
@@ -297,6 +299,10 @@ internal fun TarjetaPrestamo(
                 CodigoDeRecoleccion(codigo, HerramientasRules.fechaCorta(prestamo.pickupExpiresAt))
             }
 
+            HerramientasRules.quienAsigno(prestamo)?.let {
+                Text("Te la asignó $it", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+
             prestamo.reason?.trim()?.takeIf { it.isNotEmpty() }?.let { motivo ->
                 Text(
                     motivo,
@@ -328,6 +334,18 @@ internal fun TarjetaPrestamo(
         // Fuera de la columna de arriba: esa se lee de corrido y aquí cada foto se abre con un toque.
         EvidenciaDelPrestamo(prestamo)
 
+        if (HerramientasRules.sePuedeComprobar(prestamo)) {
+            MoreBotonContorno(
+                onClick = onComprobar,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) {
+                Text(
+                    if (HerramientasRules.fotosDeUso(prestamo).isEmpty()) "Comprobar uso" else "Agregar foto",
+                    color = NxColors.BrandDark,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
         if (HerramientasRules.sePuedeRenovar(prestamo)) {
             MoreBotonContorno(
                 onClick = onRenovar,

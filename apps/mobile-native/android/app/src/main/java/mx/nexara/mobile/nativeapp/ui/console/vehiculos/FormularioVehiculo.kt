@@ -28,14 +28,13 @@ import mx.nexara.mobile.nativeapp.ui.console.asignar.ActividadFija
 import mx.nexara.mobile.nativeapp.ui.console.asignar.AsignarRules
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoActividad
 import mx.nexara.mobile.nativeapp.ui.console.asignar.CampoAQuien
+import mx.nexara.mobile.nativeapp.ui.console.asignar.ParaQue
 import mx.nexara.mobile.nativeapp.ui.console.asignar.ParaQuien
+import mx.nexara.mobile.nativeapp.ui.console.asignar.SeccionParaQue
 import mx.nexara.mobile.nativeapp.ui.console.asignar.rememberParaQuien
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAvisoDeAccion
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.SeccionDestinoGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
@@ -259,39 +258,3 @@ private fun FormularioVehiculo(
         )
     }
 }
-
-/** Para qué es la unidad cuando no hay actividad, con lo que se elige de proyectos y clientes. */
-private class ParaQue {
-    var destino by mutableStateOf<DestinoGasto?>(DestinoGasto.PROYECTO)
-    var eleccion by mutableStateOf<Pair<Long, String>?>(null)
-
-    val elegido: DestinoElegido?
-        get() = DestinoGastoRules.elegido(
-            destino,
-            proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO },
-            clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO },
-            foraneo = false,
-        )
-
-    val falta: String?
-        get() = when {
-            elegido != null -> null
-            destino == DestinoGasto.SERVICIO -> "Elige el cliente de servicio."
-            else -> "Elige el proyecto."
-        }
-}
-
-@Composable
-private fun SeccionParaQue(para: ParaQue, opciones: OpcionesDestino?, habilitado: Boolean) = SeccionDestinoGasto(
-    destino = para.destino,
-    onDestino = { para.destino = it },
-    eleccion = para.eleccion,
-    onEleccion = { para.eleccion = it },
-    foraneo = false,
-    onForaneo = {},
-    opciones = opciones,
-    error = null,
-    habilitado = habilitado,
-    conForaneo = false,
-    titulo = "¿Para qué es?",
-)

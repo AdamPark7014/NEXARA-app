@@ -62,6 +62,10 @@ object DecisionesRules {
             "herramientas", "Aprobar", "Herramienta por aprobar",
             "Herramienta aprobada.", "Herramienta rechazada. Se le avisa con tu motivo.",
         ),
+        MATERIALES(
+            "materiales", "Aprobar", "Material por aprobar",
+            "Material aprobado y apartado.", "Material rechazado. Se le avisa con tu motivo.",
+        ),
         COTIZACIONES("cotizaciones", null, "Cotizaciones por revisar"),
         VIATICOS("viaticos", "Autorizar", "Viáticos por autorizar"),
         MULTAS("multas", "Aprobar", "Multas por aprobar"),

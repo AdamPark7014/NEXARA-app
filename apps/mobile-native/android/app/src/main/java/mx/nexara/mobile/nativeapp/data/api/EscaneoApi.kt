@@ -264,7 +264,11 @@ data class HerramientaActividadDto(
     val id: Long? = null,
     val anNumber: String? = null,
     val titulo: String? = null,
+    val fechaMaxima: String? = null,
+    val client: ClienteDeActividadDto? = null,
 )
+
+data class ClienteDeActividadDto(val name: String? = null)
 
 data class HerramientaEscaneadaDto(
     val id: Long? = null,

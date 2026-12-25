@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
-import mx.nexara.mobile.nativeapp.data.api.HerramientaActividadDto
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaParaKitDto
@@ -24,8 +23,6 @@ import mx.nexara.mobile.nativeapp.data.console.EscaneoRepository
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
-import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
@@ -292,37 +289,15 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── Personal ─────────────────────────────────────────────────────────────
 
-    /** La búsqueda de «Pedir préstamo»: la hoja se encarga del fallo. */
+    /** La búsqueda de «Agregar al kit»: la hoja se encarga del fallo. */
     suspend fun buscarInventario(consulta: String): List<KitPiezaDto> =
         withContext(Dispatchers.IO) { repo.buscarInventario(consulta) }
 
-    /** Sin actividades se puede pedir igual: es un préstamo suelto. */
-    suspend fun misActividades(): List<HerramientaActividadDto> = withContext(Dispatchers.IO) {
-        runCatching { repo.misActividades() }.getOrDefault(emptyList())
-    }
-
-    /** Si falla, listas vacías: «Operativo» sigue sirviendo (igual que la web). */
-    suspend fun destinos(): OpcionesDestino = withContext(Dispatchers.IO) {
-        runCatching { repo.destinos() }.getOrDefault(OpcionesDestino())
-    }
-
-    fun pedirPrestamo(
-        piezaId: Long,
-        regreso: LocalDate,
-        motivo: String,
-        actividadId: Long?,
-        destino: DestinoElegido?,
-        onListo: () -> Unit,
-    ) = accion(
-        fallo = "No se pudo pedir el préstamo",
-        enDialogo = true,
-        onListo = {
-            _vista.value = HerramientasRules.Vista.PRESTAMOS
-            onListo()
-        },
-    ) {
-        repo.pedirPrestamo(piezaId, regreso, motivo, actividadId, hoy, destino)
-        HerramientasRules.AVISO_PRESTAMO_PEDIDO
+    /** Una hoja que guardó por su cuenta: su aviso y la lista al día. */
+    fun hecho(mensaje: String, vista: HerramientasRules.Vista? = null) {
+        vista?.let { _vista.value = it }
+        _state.update { it.copy(mensaje = mensaje) }
+        cargar(refresco = true)
     }
 
     fun reportarDanio(asignacion: KitAsignacionDto, descripcion: String, onListo: () -> Unit) = accion(

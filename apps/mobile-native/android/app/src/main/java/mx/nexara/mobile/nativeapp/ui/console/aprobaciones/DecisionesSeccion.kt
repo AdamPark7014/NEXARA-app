@@ -242,7 +242,7 @@ internal fun dibujoDeDecision(clave: DecisionesRules.Clave): String = when (clav
     DecisionesRules.Clave.HERRAMIENTAS, DecisionesRules.Clave.RENOVACIONES, DecisionesRules.Clave.CARGOS -> "herramientas"
     DecisionesRules.Clave.COTIZACIONES -> "cotizaciones"
     DecisionesRules.Clave.VIATICOS -> "viaticos"
-    DecisionesRules.Clave.REQUISICIONES -> "almacen"
+    DecisionesRules.Clave.REQUISICIONES, DecisionesRules.Clave.MATERIALES -> "almacen"
     DecisionesRules.Clave.MULTAS -> "pagos"
     DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS, DecisionesRules.Clave.INCIDENCIAS -> "usuarios"
     DecisionesRules.Clave.SOLICITUDES, DecisionesRules.Clave.EVIDENCIAS -> "actividades"
@@ -253,6 +253,7 @@ private fun tintaEIconoDeDecision(clave: DecisionesRules.Clave, oscuro: Boolean)
     DecisionesRules.Clave.GASTOS -> tintaEIconoDe(InicioV2Rules.Clase.GASTO, oscuro)
     DecisionesRules.Clave.VEHICULOS -> ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, oscuro) to IconosModulo.Vehiculos
     DecisionesRules.Clave.HERRAMIENTAS -> ModulosRules.tintaDe(CoreExtraModule.HERRAMIENTAS.key, oscuro) to IconosModulo.Herramientas
+    DecisionesRules.Clave.MATERIALES -> ModulosRules.tintaDe(CoreExtraModule.ALMACEN.key, oscuro) to IconosModulo.Almacen
     DecisionesRules.Clave.COTIZACIONES -> tintaEIconoDe(InicioV2Rules.Clase.COTIZACION, oscuro)
     DecisionesRules.Clave.VIATICOS -> tintaEIconoDe(InicioV2Rules.Clase.VIATICO, oscuro)
     DecisionesRules.Clave.REQUISICIONES -> tintaEIconoDe(InicioV2Rules.Clase.COMPRA, oscuro)

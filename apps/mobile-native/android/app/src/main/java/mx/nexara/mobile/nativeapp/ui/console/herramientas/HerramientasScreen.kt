@@ -24,6 +24,15 @@ import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
+import mx.nexara.mobile.nativeapp.data.api.SolicitudMaterialDto
+import mx.nexara.mobile.nativeapp.ui.console.material.DialogoCancelarMaterial
+import mx.nexara.mobile.nativeapp.ui.console.material.HojaAsignarMaterial
+import mx.nexara.mobile.nativeapp.ui.console.material.HojaDePaso
+import mx.nexara.mobile.nativeapp.ui.console.material.HojaPedirMaterial
+import mx.nexara.mobile.nativeapp.ui.console.material.HojaRechazarMaterial
+import mx.nexara.mobile.nativeapp.ui.console.material.MaterialRules
+import mx.nexara.mobile.nativeapp.ui.console.material.MaterialViewModel
+import mx.nexara.mobile.nativeapp.ui.console.material.seccionMaterial
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
@@ -50,10 +59,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
  * Herramientas (`/erp/almacen/herramientas`) en el teléfono. La misma pantalla, con lo que le toca a
  * cada quien ([HerramientasRules.Perfil]):
  *
- * - **Dirección:** préstamos de toda la empresa e inventario. Solo lectura y sin escáner.
+ * - **Dirección:** préstamos de toda la empresa e inventario. Asigna herramienta; no la entrega ni la recibe.
  * - **Iván:** escáner arriba, por aprobar, préstamos (entregar y recibir), inventario con alta, y
  *   lo suyo: mi kit y mis préstamos.
- * - **Personal:** mi kit, mis préstamos y pedir préstamo. Abre en «Mi kit» a propósito: es lo que la
+ * - **Todos:** «Material», lo que se pide o se asigna del almacén ([seccionMaterial]).
+ * - **Personal:** mi kit, mis préstamos y pedir herramienta. Abre en «Mi kit» a propósito: es lo que la
  *   persona trae encima ahora mismo y de lo que responde.
  *
  * Error y vacío nunca salen juntos: mientras la primera carga esté fallando se ve el bloque de error
@@ -62,8 +72,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
  * Las cuentas viven en [HerramientasRules], que se prueba sin Android.
  */
 @Composable
-fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
+fun HerramientasScreen(vm: HerramientasViewModel = viewModel(), materialVm: MaterialViewModel = viewModel()) {
     val state by vm.state.collectAsState()
+    val material by materialVm.state.collectAsState()
+    val vistaPedida by HerramientasRules.vistaPedida.collectAsState()
     val vista by vm.vista.collectAsState()
     val filtro by vm.filtro.collectAsState()
     val filtroEmpresa by vm.filtroEmpresa.collectAsState()
@@ -74,17 +86,20 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
     var renovando by remember { mutableStateOf<PrestamoHerramientaDto?>(null) }
     var reportando by remember { mutableStateOf<KitAsignacionDto?>(null) }
     var dialogoAlmacen by remember { mutableStateOf<DialogoDeAlmacen?>(null) }
-    var pidiendo by remember { mutableStateOf(false) }
+    var formulario by remember { mutableStateOf<HerramientasRules.BotonPrincipal?>(null) }
+    var comprobando by remember { mutableStateOf<PrestamoHerramientaDto?>(null) }
+    var enMaterial by remember { mutableStateOf<Pair<MaterialRules.Accion, SolicitudMaterialDto>?>(null) }
     var dandoDeAlta by remember { mutableStateOf(false) }
     var enKits by remember { mutableStateOf<HojaDeKits?>(null) }
     var porBorrar by remember { mutableStateOf<KitPiezaDto?>(null) }
 
     LaunchedEffect(Unit) {
         vm.arrancar()
+        materialVm.arrancar()
         // «Pedir herramienta» desde Inicio. Dirección administra, no pide: el servidor se lo rechaza.
         if (HerramientasRules.pedirAlAbrir) {
             HerramientasRules.pedirAlAbrir = false
-            if (vm.perfil != HerramientasRules.Perfil.DIRECCION) pidiendo = true
+            if (HerramientasRules.puedePedir(vm.perfil)) formulario = HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO
         }
     }
 
@@ -92,6 +107,20 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
         val msg = state.mensaje ?: return@LaunchedEffect
         vm.limpiarMensaje()
         snackbar.showSnackbar(msg)
+    }
+
+    LaunchedEffect(material.mensaje) {
+        val msg = material.mensaje ?: return@LaunchedEffect
+        materialVm.limpiarMensaje()
+        snackbar.showSnackbar(msg)
+    }
+
+    // Un aviso de material o un enlace piden su pestaña.
+    LaunchedEffect(vistaPedida) {
+        val pedida = vistaPedida ?: return@LaunchedEffect
+        HerramientasRules.vistaPedida.value = null
+        if (pedida in HerramientasRules.vistas(vm.perfil)) vm.cambiarVista(pedida)
+        if (pedida == HerramientasRules.Vista.MATERIAL) materialVm.refrescar()
     }
 
     val perfil = vm.perfil
@@ -135,11 +164,18 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
 
     /** Primera carga fallida: no hay nada que enseñar y el vacío no aplica. */
     val soloError = state.error != null && !state.cargado
-    val principal = HerramientasRules.botonPrincipal(perfil, vista).takeIf { state.cargado }
+    val enVistaMaterial = vista == HerramientasRules.Vista.MATERIAL
+    val principal = HerramientasRules.botonPrincipal(
+        perfil,
+        vista,
+        asigna = material.puede?.herramienta == true,
+        asignaMaterial = material.opera,
+        loMio = material.vista == MaterialRules.Vista.MIO,
+    ).takeIf { if (enVistaMaterial) material.vista != null else state.cargado }
 
     NxScreenScaffold(
-        isRefreshing = state.refrescando,
-        onRefresh = vm::refrescar,
+        isRefreshing = if (enVistaMaterial) material.refrescando else state.refrescando,
+        onRefresh = { if (enVistaMaterial) materialVm.refrescar() else vm.refrescar() },
         // Las vistas del módulo: pestañas (con más de cuatro, el carrusel de pastillas). Lo único fijo
         // además de la barra; el escáner, el aviso y la lista se desplazan.
         cabeceraFija = {
@@ -165,6 +201,21 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
             ),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
+            // El material se lee aparte: que fallen los préstamos no lo tapa, ni al revés.
+            if (enVistaMaterial) {
+                seccionMaterial(
+                    estado = material,
+                    miId = materialVm.miId,
+                    pide = HerramientasRules.puedePedir(perfil),
+                    onVista = materialVm::cambiarVista,
+                    onReintentar = materialVm::refrescar,
+                    onPedir = { formulario = HerramientasRules.BotonPrincipal.PEDIR_MATERIAL },
+                    onAsignar = { formulario = HerramientasRules.BotonPrincipal.ASIGNAR_MATERIAL },
+                    onAccion = { accion, solicitud -> enMaterial = accion to solicitud },
+                )
+                return@LazyColumn
+            }
+
             if (HerramientasRules.muestraEscaner(perfil)) {
                 item(key = "escaner") { EscanerDeHerramientas(onMovimiento = vm::refrescar) }
             }
@@ -216,13 +267,11 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         hoy = hoy,
                         ahora = ahora,
                         hayVencidos = state.prestamos.any { HerramientasRules.estaVencido(it, hoy) },
-                        onPedir = {
-                            vm.limpiarAccionError()
-                            pidiendo = true
-                        },
+                        onPedir = { formulario = HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO },
                         onFiltro = vm::cambiarFiltro,
                         onBuscar = vm::buscar,
                         onRenovar = { renovando = it },
+                        onComprobar = { comprobando = it },
                         onCorregido = { vm.refrescar() },
                     )
 
@@ -285,6 +334,9 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         },
                     )
 
+                    // Se dibuja arriba, con su propia lectura.
+                    HerramientasRules.Vista.MATERIAL -> Unit
+
                     HerramientasRules.Vista.INVENTARIO -> seccionInventario(
                         piezas = inventarioVisible,
                         total = state.inventario.size,
@@ -312,9 +364,9 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                 onClick = {
                     vm.limpiarAccionError()
                     when (boton) {
-                        HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO -> pidiendo = true
                         HerramientasRules.BotonPrincipal.NUEVA_HERRAMIENTA -> dandoDeAlta = true
-                        HerramientasRules.BotonPrincipal.ASIGNAR_KIT -> enKits = HojaDeKits.Asignar
+                        HerramientasRules.BotonPrincipal.AGREGAR_AL_KIT -> enKits = HojaDeKits.Asignar
+                        else -> formulario = boton
                     }
                 },
             )
@@ -402,22 +454,61 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
         )
     }
 
-    if (pidiendo) {
-        HojaPedirPrestamo(
-            hoy = hoy,
-            enviando = state.enviando,
-            error = state.accionError,
-            buscar = vm::buscarInventario,
-            cargarActividades = vm::misActividades,
-            cargarDestinos = vm::destinos,
-            onPedir = { pieza, regreso, motivo, actividad, destino ->
-                vm.pedirPrestamo(pieza, regreso, motivo, actividad, destino) { pidiendo = false }
+    val cerrarFormulario = { formulario = null }
+    val materialListo = { aviso: String ->
+        formulario = null
+        materialVm.hecho(aviso)
+    }
+    when (formulario) {
+        HerramientasRules.BotonPrincipal.PEDIR_PRESTAMO -> HojaPedirHerramienta(
+            onListo = {
+                formulario = null
+                vm.hecho(it, HerramientasRules.Vista.PRESTAMOS)
             },
-            onCerrar = {
-                pidiendo = false
-                vm.limpiarAccionError()
-            },
+            onCerrar = cerrarFormulario,
         )
+        HerramientasRules.BotonPrincipal.ASIGNAR -> HojaAsignarHerramienta(
+            onListo = {
+                formulario = null
+                vm.hecho(it)
+            },
+            onCerrar = cerrarFormulario,
+        )
+        HerramientasRules.BotonPrincipal.PEDIR_MATERIAL -> HojaPedirMaterial(onListo = materialListo, onCerrar = cerrarFormulario)
+        HerramientasRules.BotonPrincipal.ASIGNAR_MATERIAL -> HojaAsignarMaterial(onListo = materialListo, onCerrar = cerrarFormulario)
+        else -> Unit
+    }
+
+    comprobando?.let { prestamo ->
+        HojaComprobarUso(
+            prestamo = prestamo,
+            onListo = {
+                comprobando = null
+                vm.hecho(it)
+            },
+            onCerrar = { comprobando = null },
+        )
+    }
+
+    enMaterial?.let { (accion, solicitud) ->
+        val cerrar = { enMaterial = null }
+        val listo = { aviso: String ->
+            enMaterial = null
+            materialVm.hecho(aviso)
+        }
+        val paso = MaterialRules.paso(accion)
+        when {
+            paso != null -> HojaDePaso(paso, solicitud, onListo = listo, onCerrar = cerrar)
+            accion == MaterialRules.Accion.RECHAZAR -> HojaRechazarMaterial(solicitud, onListo = listo, onCerrar = cerrar)
+            else -> DialogoCancelarMaterial(
+                solicitud,
+                onCancelar = {
+                    enMaterial = null
+                    materialVm.cancelar(solicitud)
+                },
+                onCerrar = cerrar,
+            )
+        }
     }
 
     if (dandoDeAlta) {
@@ -509,6 +600,7 @@ private fun LazyListScope.seccionPrestamos(
     onFiltro: (HerramientasRules.FiltroPrestamo) -> Unit,
     onBuscar: (String) -> Unit,
     onRenovar: (PrestamoHerramientaDto) -> Unit,
+    onComprobar: (PrestamoHerramientaDto) -> Unit,
     onCorregido: (() -> Unit)? = null,
 ) {
     // Solo si algo se pasó de fecha: la cuenta sola repetía el filtro y la lista de abajo.
@@ -575,6 +667,7 @@ private fun LazyListScope.seccionPrestamos(
                 hoy = hoy,
                 ahora = ahora,
                 onRenovar = { onRenovar(prestamo) },
+                onComprobar = { onComprobar(prestamo) },
                 onCorregido = onCorregido,
             )
         }
