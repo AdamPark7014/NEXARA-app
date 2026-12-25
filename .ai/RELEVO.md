@@ -2,7 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
-## 2026-12-25 01:40 México (07:40 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
+## 2026-12-25 01:25 México (07:25 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
 
 - Tableta: el orbe de Nexi deja la esquina y va en la barra de arriba, igual en Android y iPad; flotando tapaba «Desempeño» y botones fijos. Sin mensajes pendientes abre a Nexi; con pendientes, la lista del chat.
 - El pie fijo con el botón principal ya no se ve como una franja blanca cortada: en la columna centrada es una tarjeta redondeada (`NxLosaInferior` en las dos apps). Úsala en pies nuevos.
