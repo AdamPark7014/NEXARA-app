@@ -48,7 +48,8 @@ struct LoginView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let corto = geo.size.height < NxAcceso.altoCorto
+            // En el iPad con el teclado arriba la marca se achica y «Entrar» queda a la vista (igual que Android).
+            let corto = geo.size.height < NxAcceso.altoCorto || (geo.size.width >= 540 && focus != nil)
             let inset = geo.safeAreaInsets.top
             ScrollView {
                 VStack(spacing: 0) {

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -142,8 +144,10 @@ fun LoginContenido(
     insetSuperior: Dp = NxAcceso.insetSuperior(),
 ) {
     val c = NxTheme.colors
-    val corto = nxAccesoCorto()
     val ancha = LocalConfiguration.current.screenWidthDp >= 600
+    // Tableta acostada con el teclado arriba: la marca se achica y «Entrar» queda a la vista.
+    val conTeclado = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val corto = nxAccesoCorto() || (ancha && conTeclado)
     val camposActivos = !state.isLoading && !state.isBiometricLoading
     val altoPanel = (if (corto) NxAcceso.AltoPanelCorto else NxAcceso.AltoPanel) + insetSuperior
 
