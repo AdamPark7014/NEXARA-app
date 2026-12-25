@@ -779,7 +779,7 @@ struct CapturaGuiadaView: View {
                             .foregroundStyle(actividades.isEmpty ? NxColors.muted : NxColors.brandText)
                             .lineLimit(2)
                             .multilineTextAlignment(.trailing)
-                        Image(systemName: "chevron.up.chevron.down")
+                        Image(systemName: "chevron.down")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(NxColors.muted)
                             .accessibilityHidden(true)

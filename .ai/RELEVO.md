@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 25-12-2026 · 00:26 México (06:26 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Diferencias vistas al comparar láminas
+
+- Ícono aprobado por Adam (25-12 05:52 UTC); sale con la 1.5.8.
+- iPhone: los menús sin elegir enseñan su etiqueta dentro de la caja, como Android. Las dos: la misma flecha hacia abajo.
+- Android: «…» de «Ahora» siempre a la vista y con «Agregar nota» (hoja con el historial), como iPhone; «Anotar» con su ícono.
+- Recorridos de teléfono lanzados 06:21 UTC (Android 51738845362, iOS 51738847885), aún sin estos cambios. Web y API: no aplica.
+
 ## 2026-12-25 00:15 México (06:15 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 Lo que encontró la primera vuelta de la prueba de fallos (Android, gerencia y finanzas): 22 de 22 tareas terminan, sin duplicados ni cierres, pero algunos errores no se veían.

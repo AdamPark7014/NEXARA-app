@@ -258,7 +258,7 @@ struct FormatosView: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down")
+                Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(NxColors.muted)
                     .accessibilityHidden(true)

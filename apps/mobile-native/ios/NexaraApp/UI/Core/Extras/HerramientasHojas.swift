@@ -613,7 +613,7 @@ struct PedirPrestamoView: View {
                                 .font(NxType.bodyMedium)
                                 .foregroundStyle(NxColors.brandText)
                                 .lineLimit(1)
-                            Image(systemName: "chevron.up.chevron.down")
+                            Image(systemName: "chevron.down")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(NxColors.muted)
                                 .accessibilityHidden(true)

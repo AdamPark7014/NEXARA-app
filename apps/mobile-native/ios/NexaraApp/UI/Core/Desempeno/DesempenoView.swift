@@ -117,7 +117,7 @@ struct DesempenoView: View {
                 HStack(spacing: 4) {
                     Text(titulo)
                         .font(NxV2Type.notaFuerte)
-                    Image(systemName: "chevron.up.chevron.down")
+                    Image(systemName: "chevron.down")
                         .font(.system(size: 10, weight: .semibold))
                         .accessibilityHidden(true)
                 }

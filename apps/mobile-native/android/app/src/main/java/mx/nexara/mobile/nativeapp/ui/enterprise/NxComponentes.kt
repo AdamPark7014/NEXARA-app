@@ -27,7 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -200,7 +200,7 @@ fun NxPeriodNavigator(
                 // Si el periodo se puede elegir, lo dice un triangulito junto al rótulo (como un menú).
                 if (onEtiqueta != null) {
                     Icon(
-                        Icons.Outlined.ArrowDropDown,
+                        Icons.Outlined.KeyboardArrowDown,
                         contentDescription = null,
                         tint = NxColors.BrandDark,
                         modifier = Modifier.size(20.dp),
