@@ -118,15 +118,30 @@ export function cuerpoDemasiadoGrande(contentLength: unknown): boolean {
 /**
  * La huella de lo que pidió la petición: la cadena de consulta y el cuerpo ya leído. Dos envíos con la misma clave
  * pero distinta huella son una clave reutilizada para otra cosa.
+ *
+ * `offline: true` no cuenta: es la marca que la cola sin conexión de Android le agrega al mismo envío
+ * (`OfflineQueueBody.markOffline`). Contarla haría que una checada y su reenvío parecieran dos.
  */
 export function huellaDePeticion(consulta: string, cuerpo: unknown): string {
   let texto: string;
   try {
-    texto = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo ?? {});
+    texto = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(sinMarcaDeCola(cuerpo) ?? {}, enOrden);
   } catch {
     texto = '[no serializable]';
   }
   return huella(`${consulta}\n${texto ?? ''}`);
+}
+
+function sinMarcaDeCola(cuerpo: unknown): unknown {
+  if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo) || (cuerpo as Record<string, unknown>)['offline'] !== true) return cuerpo;
+  const { offline: _marca, ...resto } = cuerpo as Record<string, unknown>;
+  return resto;
+}
+
+/** Las llaves en orden: el iPhone no promete escribir un mismo cuerpo dos veces en el mismo orden. */
+function enOrden(_llave: string, valor: unknown): unknown {
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return valor;
+  return Object.fromEntries(Object.entries(valor).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
 /** Llaves que delatan un secreto: si la respuesta trae alguna, no se guarda. */

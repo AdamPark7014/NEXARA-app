@@ -24,18 +24,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Un dato por renglón. La cola y el momento de sincronizar no cambian. */
-internal fun lineasOfflineBanner(isOffline: Boolean, pendingMutations: Int): List<String> = when {
+/** Un dato por renglón. Lo que el servidor negó va antes que lo que está por salir: eso no se arregla solo. */
+internal fun lineasOfflineBanner(isOffline: Boolean, pendingMutations: Int, rechazadas: Int = 0): List<String> = when {
     isOffline && pendingMutations > 0 ->
         listOf("Sin conexión", "$pendingMutations por enviar (con fotos)")
     isOffline ->
         listOf("Sin conexión", "tus cambios y fotos se enviarán al volver la señal")
+    rechazadas > 0 ->
+        listOf(if (rechazadas == 1) "Un cambio no se pudo enviar" else "$rechazadas cambios no se pudieron enviar", "siguen guardados en tu teléfono")
     pendingMutations > 0 ->
         listOf("Pendientes de enviar: $pendingMutations")
     else -> emptyList()
 }
 
 internal const val ACCION_REINTENTAR_OFFLINE = "Reintentar"
+internal const val ACCION_REVISAR_OFFLINE = "Revisar"
 
 /**
  * Reintentar solo con señal y algo en cola, como antes: sin red, `replay` no sale y el botón
@@ -49,15 +52,19 @@ fun OfflineBanner(
     isOffline: Boolean,
     pendingMutations: Int,
     onSyncNow: (() -> Unit)? = null,
+    rechazadas: Int = 0,
+    onRevisar: (() -> Unit)? = null,
 ) {
-    val lineas = lineasOfflineBanner(isOffline, pendingMutations)
+    val lineas = lineasOfflineBanner(isOffline, pendingMutations, rechazadas)
     if (lineas.isEmpty()) return
     // Banda suave con ícono, no un bloque café de letras blancas: avisa sin gritar y se lee igual en claro y oscuro.
     // El primer renglón dice qué pasa (en el color del tono) y el segundo qué sigue (en gris de apoyo).
-    val fondo = if (isOffline) NxColors.WarningSoft else NxColors.InfoSoft
-    val tinta = if (isOffline) NxColors.WarningText else NxColors.InfoText
-    val icono = if (isOffline) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload
-    val sync = onSyncNow?.takeIf { ofreceReintentarOffline(isOffline, pendingMutations) }
+    val revisar = !isOffline && rechazadas > 0 && onRevisar != null
+    val fondo = if (isOffline || revisar) NxColors.WarningSoft else NxColors.InfoSoft
+    val tinta = if (isOffline || revisar) NxColors.WarningText else NxColors.InfoText
+    val icono = if (isOffline || revisar) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload
+    val sync = if (revisar) onRevisar else onSyncNow?.takeIf { ofreceReintentarOffline(isOffline, pendingMutations) }
+    val accion = if (revisar) ACCION_REVISAR_OFFLINE else ACCION_REINTENTAR_OFFLINE
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -66,7 +73,7 @@ fun OfflineBanner(
             // Toda la banda es el botón, como antes: el área táctil no se encoge al renglón «Reintentar».
             .then(
                 if (sync != null) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = ACCION_REINTENTAR_OFFLINE) { sync() }
+                    Modifier.clickable(role = Role.Button, onClickLabel = accion) { sync() }
                 } else {
                     Modifier
                 },
@@ -92,7 +99,7 @@ fun OfflineBanner(
             }
             if (sync != null) {
                 Text(
-                    text = ACCION_REINTENTAR_OFFLINE,
+                    text = accion,
                     color = tinta,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,

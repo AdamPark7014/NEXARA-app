@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.GpsFixed
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sync
@@ -98,12 +99,19 @@ enum class OfflineMutationKind(
     Chat("Chat", Icons.AutoMirrored.Outlined.Chat, NxFamilia.MORADO),
     Attendance("Asistencia", Icons.AutoMirrored.Outlined.Assignment, NxFamilia.MARCA),
     Gps("GPS", Icons.Outlined.GpsFixed, NxFamilia.MARCA),
+    Viatico("Viático", Icons.Outlined.Payments, NxFamilia.AMBAR),
+    Gasto("Gasto", Icons.Outlined.Payments, NxFamilia.AMBAR),
+    Nota("Nota del historial", Icons.AutoMirrored.Outlined.Chat, NxFamilia.MARCA),
     Generic("Cambio pendiente", Icons.Outlined.CloudSync, NxFamilia.GRIS),
 }
 
 fun classifyOfflineMutation(item: QueuedMutation): OfflineMutationKind {
     val path = runCatching { URI(item.url).path }.getOrNull()?.lowercase() ?: item.url.lowercase()
     return when {
+        // Primero la nota: la de una actividad también dice «activity» en la ruta.
+        "/expediente/" in path && path.endsWith("/notas") -> OfflineMutationKind.Nota
+        "viatic" in path || "viatico" in path -> OfflineMutationKind.Viatico
+        "expense" in path || "gasto" in path -> OfflineMutationKind.Gasto
         "evidencia" in path || "evidence" in path -> OfflineMutationKind.Evidence
         "actividad" in path || "activity" in path || "activities" in path -> OfflineMutationKind.Activity
         "chat" in path || "message" in path -> OfflineMutationKind.Chat
@@ -139,7 +147,8 @@ fun OfflineQueueScreen(
         items = queue.load()
     }
 
-    val withErrors = items.count { it.attempts > 0 }
+    val rechazadas = items.count { it.rechazo != null }
+    val porEnviar = items.size - rechazadas
     val isSyncing = syncing || syncStatus.isSyncing
 
     DisposableEffect(queue) {
@@ -190,8 +199,8 @@ fun OfflineQueueScreen(
 
         item {
             SyncStatusCard(
-                pending = items.size,
-                withErrors = withErrors,
+                pending = porEnviar,
+                rechazadas = rechazadas,
                 isOnline = isOnline,
                 syncStatus = syncStatus,
             )
@@ -204,21 +213,20 @@ fun OfflineQueueScreen(
                         scope.launch {
                             syncing = true
                             message = null
-                            OfflineSyncCoordinator.replay(queue, auth.token())
+                            OfflineSyncCoordinator.replay(queue, auth.token(), forzar = true)
                             refresh()
-                            val remaining = queue.load().size
+                            val faltan = queue.load().count { it.rechazo == null }
                             messageError = false
-                            message = if (remaining == 0) "Todo sincronizado"
-                            else "Quedan $remaining pendientes"
+                            message = if (faltan == 0) null else "Quedan $faltan por enviar. Se vuelve a intentar solo."
                             syncing = false
                         }
                     },
-                    enabled = !isSyncing && isOnline && items.isNotEmpty(),
+                    enabled = !isSyncing && isOnline && porEnviar > 0,
                 ) {
-                    Text(if (isSyncing) "Sincronizando…" else "Sincronizar ahora")
+                    Text(if (isSyncing) "Enviando…" else "Enviar ahora")
                 }
                 if (items.isNotEmpty()) {
-                    OutlinedButton(onClick = { confirmarVaciar = true }) { Text("Vaciar cola") }
+                    OutlinedButton(onClick = { confirmarVaciar = true }) { Text("Descartar todo") }
                 }
             }
         }
@@ -226,14 +234,14 @@ fun OfflineQueueScreen(
         if (items.isEmpty()) {
             item {
                 NxEmptyState(
-                    title = "Todo sincronizado",
+                    title = "Todo está enviado",
                     subtitle = "",
                 )
             }
         } else {
             item {
                 Text(
-                    "Desliza → reintentar · ← descartar",
+                    "Desliza a la derecha para reintentar, a la izquierda para descartar",
                     style = MaterialTheme.typography.labelSmall,
                     color = NxColors.Muted,
                 )
@@ -250,7 +258,7 @@ fun OfflineQueueScreen(
                             val ok = OfflineSyncCoordinator.replaySingle(queue, auth.token(), item.id)
                             refresh()
                             messageError = !ok
-                            message = if (ok) "Enviado" else "No se pudo enviar — revisa el error"
+                            message = if (ok) "Enviado" else "No se pudo enviar. Abajo dice por qué."
                         }
                     },
                 )
@@ -263,10 +271,10 @@ fun OfflineQueueScreen(
     if (confirmarVaciar) {
         AlertDialog(
             onDismissRequest = { confirmarVaciar = false },
-            title = { Text("¿Vaciar la cola?", fontWeight = FontWeight.Bold) },
+            title = { Text("¿Descartar todo?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Se pierden las ${items.size} mutaciones sin sincronizar de tu cuenta en este aparato " +
+                    "Se pierden los ${items.size} cambios que no se han enviado desde este teléfono " +
                         "(fotos, cambios de actividad) y no se pueden recuperar.",
                     fontSize = 13.sp,
                     color = NxColors.Muted,
@@ -277,9 +285,9 @@ fun OfflineQueueScreen(
                     items.forEach { NexaraOffline.mediaStore().purgeRefsInBody(it.body) }
                     queue.clear()
                     refresh()
-                    message = "Cola descartada"
+                    message = "Cambios descartados"
                     confirmarVaciar = false
-                }) { Text("Vaciar cola") }
+                }) { Text("Descartar todo") }
             },
             dismissButton = {
                 OutlinedButton(onClick = { confirmarVaciar = false }) { Text("Cancelar") }
@@ -294,7 +302,7 @@ fun OfflineQueueScreen(
             title = { Text("¿Descartar este cambio?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "El cambio de $tipo nunca llegará al servidor y no se puede recuperar.",
+                    "No se va a enviar ($tipo) y no se puede recuperar.",
                     fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
@@ -328,7 +336,7 @@ private fun AutoSyncIndicator() {
     ) {
         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = NxColors.Brand, strokeWidth = 2.dp)
         Text(
-            "Sincronizando al recuperar conexión…",
+            "Volvió la señal: enviando…",
             style = MaterialTheme.typography.labelMedium,
             color = NxColors.Brand,
             fontWeight = FontWeight.SemiBold,
@@ -339,7 +347,7 @@ private fun AutoSyncIndicator() {
 @Composable
 private fun SyncStatusCard(
     pending: Int,
-    withErrors: Int,
+    rechazadas: Int,
     isOnline: Boolean,
     syncStatus: OfflineSyncStatus,
 ) {
@@ -347,21 +355,19 @@ private fun SyncStatusCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (pending == 0) NxColors.SuccessSoft else NxColors.WarningSoft,
+            containerColor = if (pending + rechazadas == 0) NxColors.SuccessSoft else NxColors.WarningSoft,
         ),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DatoCola("Pendientes", "$pending")
-            DatoCola("Con reintentos", "$withErrors", NxColors.Warning)
+            DatoCola("Por enviar", "$pending")
+            if (rechazadas > 0) DatoCola("No se pudieron enviar", "$rechazadas", NxColors.DangerText)
             DatoCola(
-                "Red",
-                if (isOnline) "Online" else "Offline",
+                "Señal",
+                if (isOnline) "Con conexión" else "Sin conexión",
                 if (isOnline) NxColors.Success else NxColors.Warning,
             )
             if (lastSyncLabel != null) {
-                DatoCola("Última sync", lastSyncLabel)
-                DatoCola("Enviadas", "${syncStatus.lastReplayed}")
-                DatoCola("Restantes", "${syncStatus.lastPending}")
+                DatoCola("Último intento", lastSyncLabel)
             }
         }
     }
@@ -396,9 +402,6 @@ private fun OfflineTimelineItem(
     onRetry: () -> Unit,
 ) {
     val kind = remember(item.url) { classifyOfflineMutation(item) }
-    val path = remember(item.url) {
-        runCatching { URI(item.url).path }.getOrNull()?.removePrefix("/api/") ?: item.url
-    }
     val whenCreated = remember(item.createdAt) { formatoCola(item.createdAt) }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -487,18 +490,11 @@ private fun OfflineTimelineItem(
                 NxPanelShell(contentPadding = PaddingValues(12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(kind.label, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                                Text(
-                                    item.method,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NxColors.Brand,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                            Text(path, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                            Text(kind.label, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                             Text(whenCreated, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
-                            if (item.attempts > 0) {
+                            if (item.rechazo != null) {
+                                Text(item.rechazo, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
+                            } else if (item.attempts > 0) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -510,7 +506,7 @@ private fun OfflineTimelineItem(
                                         tint = NxColors.Warning,
                                     )
                                     Text(
-                                        "Intentos: ${item.attempts}" + (item.lastError?.let { " · $it" } ?: ""),
+                                        if (item.attempts == 1) "Se intentó una vez. Se vuelve a intentar solo." else "Se intentó ${item.attempts} veces. Se vuelve a intentar solo.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = NxColors.Warning,
                                         maxLines = 2,
@@ -518,8 +514,8 @@ private fun OfflineTimelineItem(
                                     )
                                 }
                             }
-                            if (item.body?.contains("nexara-media://") == true) {
-                                Text("Incluye media local", style = MaterialTheme.typography.labelSmall, color = NxColors.Info)
+                            if (item.body?.contains("nexara-media") == true) {
+                                Text("Con foto o archivo", style = MaterialTheme.typography.labelSmall, color = NxColors.Info)
                             }
                         }
                         if (isOnline) {

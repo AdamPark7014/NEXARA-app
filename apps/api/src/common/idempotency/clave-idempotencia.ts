@@ -28,6 +28,17 @@ export function validarClaveIdempotencia(cruda: unknown): string | null {
   return limpia;
 }
 
+/**
+ * Con este prefijo empiezan las claves que las apps mandan DESDE EL PRIMER ENVÍO (`ClavesDeEnvio` en Android e iOS): la
+ * misma para el mismo envío repetido a mano o desde la cola. Las apps anteriores no lo mandan.
+ */
+export const PREFIJO_PRIMER_ENVIO = 'envio-';
+
+/** ¿La clave viene del primer envío? Entonces repetir es seguro y se contesta lo guardado (ver el interceptor). */
+export function esDePrimerEnvio(clave: string): boolean {
+  return clave.startsWith(PREFIJO_PRIMER_ENVIO);
+}
+
 /** SHA-256 en hexadecimal de un texto. */
 export function huella(texto: string): string {
   return createHash('sha256').update(texto).digest('hex');

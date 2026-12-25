@@ -4,6 +4,8 @@ import android.os.Build
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import mx.nexara.mobile.nativeapp.BuildConfig
+import mx.nexara.mobile.nativeapp.data.offline.ClavesDeEnvio
+import mx.nexara.mobile.nativeapp.data.offline.EnvioUnicoInterceptor
 import mx.nexara.mobile.nativeapp.data.offline.NexaraOffline
 import mx.nexara.mobile.nativeapp.data.session.SessionEvents
 import mx.nexara.mobile.nativeapp.data.session.SessionRefreshPolicy
@@ -75,6 +77,9 @@ object ApiClient {
             .build()
     }
 
+    /** Uno para toda la app: el mismo envío repetido desde cualquier pantalla lleva la misma clave. */
+    private val envioUnico = EnvioUnicoInterceptor(ClavesDeEnvio())
+
     private fun httpClient(
         tokenProvider: (() -> String?)? = null,
         companyIdProvider: (() -> Long?)? = null,
@@ -106,6 +111,7 @@ object ApiClient {
                 if (response.code != 401) return@addInterceptor response
                 recoverFrom401(chain, authedRequest, response, sentToken = token)
             }
+            .addInterceptor(envioUnico)
             .apply {
                 if (withOffline) NexaraOffline.httpInterceptor()?.let { addInterceptor(it) }
             }

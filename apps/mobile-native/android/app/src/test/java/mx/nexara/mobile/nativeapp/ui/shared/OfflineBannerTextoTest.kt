@@ -23,6 +23,13 @@ class OfflineBannerTextoTest {
     }
 
     @Test
+    fun loQueElServidorNegoVaAntesQueLoQueEstaPorSalir() {
+        assertEquals("Un cambio no se pudo enviar", lineasOfflineBanner(false, 3, rechazadas = 1).first())
+        assertEquals("2 cambios no se pudieron enviar", lineasOfflineBanner(false, 0, rechazadas = 2).first())
+        assertEquals("Sin conexión", lineasOfflineBanner(true, 0, rechazadas = 2).first())
+    }
+
+    @Test
     fun reintentarSoloConSenalYCola() {
         assertTrue(ofreceReintentarOffline(isOffline = false, pendingMutations = 3))
         assertFalse(ofreceReintentarOffline(isOffline = true, pendingMutations = 3))

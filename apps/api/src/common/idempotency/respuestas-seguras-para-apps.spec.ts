@@ -1,20 +1,16 @@
 /**
- * Contrato entre el interceptor de `Idempotency-Key` y las dos apps: ninguna respuesta que el interceptor pueda dar por
- * su cuenta debe ser un código que Android o iOS traten como definitivo, porque entonces sacarían de su cola (y
- * perderían) una mutación que el servidor no procesó. Es el riesgo que anotaron los revisores antes de pasar
- * `piloto.idempotencia` a `activo`: en `activo`, la misma clave con otro cuerpo daba 409, y una app descarta un 409.
- * Con las apps de hoy la checada NO llega con la misma clave y otro cuerpo (la clave nace al encolar, junto con
- * `"offline": true`; ver el último bloque), pero llegaría cuando las apps manden la clave desde el primer envío: por eso
- * la defensa del servidor es preventiva.
- *
- * Esta prueba LEE el código de las dos apps (no las compila): saca la lista de códigos definitivos y el tope de
- * intentos de `OfflineSyncCoordinator` de cada una, y de dónde sale la `Idempotency-Key`. Si una app cambia su lista, su
- * tope o el origen de la clave, esta prueba falla y obliga a revisar el interceptor y la guía. Si el repo se abre sin
- * las apps (por ejemplo, solo `apps/api`), las pruebas que las leen se saltan y se dice.
+ * Contrato entre el interceptor de `Idempotency-Key` y las dos apps, leído de su código (no se compilan):
+ *   - ninguna respuesta propia del interceptor puede ser un código que una app trate como definitivo: dejaría de reenviar
+ *     algo que el servidor no procesó (lo enseña como «no se pudo enviar»);
+ *   - la clave sale desde el primer envío con el prefijo que el servidor reconoce (25-12-2026), así que un envío repetido
+ *     tras un corte recibe lo ya guardado.
+ * Si una app cambia su lista o de dónde sale la clave, esta prueba falla y obliga a revisar el interceptor y docs/PILOTO.md
+ * (7.6). Sin las apps en el repo, se saltan las que las leen.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
-import { CODIGOS_QUE_LAS_APPS_DESCARTAN, CODIGO_EN_CURSO, VIDA_EN_CURSO_SEG, esEstadoDeExito } from './idempotencia-reglas';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { PREFIJO_PRIMER_ENVIO } from './clave-idempotencia';
+import { CODIGOS_QUE_LAS_APPS_DESCARTAN, CODIGO_EN_CURSO, esEstadoDeExito } from './idempotencia-reglas';
 
 const RAIZ = resolve(__dirname, '../../../../..');
 const ANDROID_MAIN = resolve(RAIZ, 'apps/mobile-native/android/app/src/main/java');
@@ -36,89 +32,54 @@ function leer(ruta: string): string {
   return readFileSync(ruta, 'utf8');
 }
 
-/** Todos los archivos con esa extensión bajo `dir`. */
-function archivos(dir: string, extension: string): string[] {
-  const salida: string[] = [];
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const ruta = join(dir, e.name);
-    if (e.isDirectory()) salida.push(...archivos(ruta, extension));
-    else if (e.name.endsWith(extension)) salida.push(ruta);
-  }
-  return salida;
+function definitivos(ruta: string, lista: RegExp): number[] {
+  const l = lista.exec(readFileSync(ruta, 'utf8'));
+  if (!l) throw new Error(`No se pudo leer la lista de códigos en ${ruta}: ¿cambió su forma?`);
+  return numeros(l[1]!);
 }
 
-function leerApp(ruta: string, lista: RegExp, tope: RegExp): { definitivos: number[]; intentos: number } {
-  const fuente = readFileSync(ruta, 'utf8');
-  const l = lista.exec(fuente);
-  const t = tope.exec(fuente);
-  if (!l || !t) throw new Error(`No se pudo leer la lista de códigos o el tope de intentos en ${ruta}: ¿cambió su forma?`);
-  return { definitivos: numeros(l[1]!), intentos: Number(t[1]) };
-}
+const android = () => definitivos(ANDROID, /PERMANENT_CLIENT\s*=\s*setOf\(([^)]*)\)/);
+const ios = () => definitivos(IOS, /permanentClient\s*:\s*Set<Int>\s*=\s*\[([^\]]*)\]/);
 
-const android = () => leerApp(ANDROID, /PERMANENT_CLIENT\s*=\s*setOf\(([^)]*)\)/, /MAX_ATTEMPTS\s*=\s*(\d+)/);
-const ios = () => leerApp(IOS, /permanentClient\s*:\s*Set<Int>\s*=\s*\[([^\]]*)\]/, /maxAttempts\s*=\s*(\d+)/);
-
-describe('lo que las apps descartan (leído de su código)', () => {
+describe('lo que las apps dejan de reintentar (leído de su código)', () => {
   itConApps('Android e iOS no descartan nada que esta lista no conozca (si crece la lista de una app, hay que revisar el interceptor)', () => {
     for (const app of [android(), ios()]) {
-      expect(app.definitivos.length).toBeGreaterThan(0);
-      for (const codigo of app.definitivos) expect(CODIGOS_QUE_LAS_APPS_DESCARTAN).toContain(codigo);
+      expect(app.length).toBeGreaterThan(0);
+      for (const codigo of app) expect(CODIGOS_QUE_LAS_APPS_DESCARTAN).toContain(codigo);
     }
   });
 
   itConApps('el 409 y el resto de los códigos definitivos siguen siendo definitivos en las dos apps (por eso el interceptor ya no los usa)', () => {
     // Si una app dejara de descartar el 409, la lista de arriba lo seguiría tratando como peligroso: más seguro, no menos.
-    for (const app of [android(), ios()]) expect(app.definitivos).toContain(409);
+    for (const app of [android(), ios()]) expect(app).toContain(409);
   });
 
   itConApps('el 425 «sigue en curso» no es definitivo en ninguna app: se reintenta', () => {
-    expect(android().definitivos).not.toContain(CODIGO_EN_CURSO);
-    expect(ios().definitivos).not.toContain(CODIGO_EN_CURSO);
+    expect(android()).not.toContain(CODIGO_EN_CURSO);
+    expect(ios()).not.toContain(CODIGO_EN_CURSO);
   });
 
-  itConApps('los intentos de las apps alcanzan: el último llega cuando una clave «en curso» ya venció, así que un 425 no agota la cola', () => {
-    // Mismo cálculo que las dos apps: tras el intento n esperan min(300, 2^n) s; el intento MAX es el último y, si falla, descarta.
-    for (const app of [android(), ios()]) {
-      let esperaAcumulada = 0;
-      for (let n = 1; n < app.intentos; n += 1) esperaAcumulada += Math.min(300, 2 ** Math.min(n, 8));
-      expect(esperaAcumulada).toBeGreaterThan(VIDA_EN_CURSO_SEG);
-    }
+  itConApps('lo que falla por algo pasajero nunca se da por perdido: ninguna app tiene un tope de intentos', () => {
+    for (const ruta of [ANDROID, IOS]) expect(leer(ruta)).not.toMatch(/max_?attempts/i);
   });
 });
 
-describe('la premisa de la guía: de dónde sale la Idempotency-Key de una checada (leído del código de las apps)', () => {
-  const AVISO =
-    'Cambió el origen de la Idempotency-Key en las apps. Si ya la mandan desde el primer envío, una checada en línea y su reenvío ' +
-    'encolado (con `offline: true`) comparten clave con cuerpos distintos: el interceptor ya no da 409 (corre y cuenta), pero hay que ' +
-    'decidir si se activa `idempotencia_checada` o se excluye `offline` de la huella, actualizar docs/PILOTO.md (7.6) y esta prueba.';
-
-  const comprobar = (real: unknown, esperado: unknown): void => {
-    if (JSON.stringify(real) !== JSON.stringify(esperado)) {
-      throw new Error(`${AVISO}\nSe esperaba ${JSON.stringify(esperado)} y se encontró ${JSON.stringify(real)}.`);
-    }
-  };
-
-  itConApps('Android: la clave se inventa al encolar, en el mismo paso que `markOffline`; solo las notas la mandan desde el primer envío', () => {
-    const cola = leer(ANDROID_COLA);
-    expect(cola).toContain('OfflineQueueBody.markOffline(');
-    expect(cola).toMatch(/idempotencyKey\s*=\s*claveDeIdempotencia\(request\.header\("Idempotency-Key"\)\)/);
-    const fuentes = archivos(ANDROID_MAIN, '.kt').map((ruta) => ({ nombre: basename(ruta), texto: leer(ruta) }));
-    // Quién declara la cabecera en una llamada de Retrofit (primer envío) y quién la pone en una petición armada a mano.
-    const declaran = fuentes.filter((f) => /@Header\(\s*"Idempotency-Key"\s*\)/.test(f.texto)).map((f) => f.nombre);
-    const ponen = fuentes.filter((f) => /\.(?:add)?[Hh]eader\(\s*"Idempotency-Key"\s*,/.test(f.texto)).map((f) => f.nombre);
-    comprobar({ declaran, ponen }, { declaran: ['ExpedienteApi.kt'], ponen: ['OfflineSyncCoordinator.kt'] });
+describe('de dónde sale la Idempotency-Key (leído del código de las apps)', () => {
+  itConApps('las dos apps la mandan desde el primer envío, con el prefijo que el servidor reconoce', () => {
+    const claves = [resolve(ANDROID_OFFLINE, 'ClavesDeEnvio.kt'), resolve(IOS_RAIZ, 'Offline/ClavesDeEnvio.swift')].map(leer);
+    for (const fuente of claves) expect(/prefijo\s*=\s*"([^"]+)"/i.exec(fuente)?.[1]).toBe(PREFIJO_PRIMER_ENVIO);
   });
 
-  itConApps('iOS: la cola guarda el cuerpo tal cual y la clave solo viene de quien la manda (las notas); ninguna otra pantalla la manda', () => {
-    const api = leer(IOS_API);
-    expect(api).toMatch(/idempotencyKey:\s*Self\.claveDeIdempotencia\(req\.value\(forHTTPHeaderField:\s*Self\.cabeceraDeIdempotencia\)\)/);
-    // `enqueueOffline` no reescribe el cuerpo (no hay equivalente de `markOffline`): guarda el que ya salió.
-    expect(api).not.toMatch(/markOffline/);
-    const conClave = archivos(IOS_RAIZ, '.swift')
-      .filter((ruta) => /\bidempotencyKey\s*:/.test(leer(ruta)))
-      .map((ruta) => basename(ruta))
-      .sort();
-    comprobar(conClave, ['ApiClient.swift', 'ExpedienteRepository.swift', 'OfflineMutationQueue.swift']);
+  itConApps('Android: la clave se pone antes de la cola, y lo encolado conserva la del primer intento', () => {
+    const cliente = leer(resolve(ANDROID_MAIN, 'mx/nexara/mobile/nativeapp/data/api/ApiClient.kt'));
+    expect(cliente.indexOf('addInterceptor(envioUnico)')).toBeGreaterThan(0);
+    expect(cliente.indexOf('addInterceptor(envioUnico)')).toBeLessThan(cliente.indexOf('NexaraOffline.httpInterceptor()'));
+    // La cola agrega `offline: true` al cuerpo: `huellaDePeticion` no lo cuenta.
+    expect(leer(ANDROID_COLA)).toMatch(/idempotencyKey\s*=\s*claveDeIdempotencia\(request\.header\("Idempotency-Key"\)\)/);
+  });
+
+  itConApps('iOS: la cola guarda la clave con la que salió el primer intento', () => {
+    expect(leer(IOS_API)).toMatch(/idempotencyKey:\s*Self\.claveDeIdempotencia\(req\.value\(forHTTPHeaderField:\s*Self\.cabeceraDeIdempotencia\)\)/);
   });
 });
 

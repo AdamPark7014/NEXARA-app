@@ -10,6 +10,8 @@ struct OfflineBanner: View {
     /// La banda vive en `RootView` y no se recrea al cambiar de cuenta: se mira la sesión para recontar.
     @ObservedObject private var session = SessionStore.shared
     @State private var pending = 0
+    @State private var rechazadas = 0
+    @State private var revisando = false
     @State private var syncing = false
 
     private static let ambar = NxColors.warningText
@@ -20,7 +22,7 @@ struct OfflineBanner: View {
             if DemoMode.isActive {
                 // Modo demostración: nada sale del teléfono, no hay banda de conexión.
                 EmptyView()
-            } else if !network.isOnline || pending > 0 {
+            } else if !network.isOnline || pending > 0 || rechazadas > 0 {
                 banda(
                     lineas(online: network.isOnline, pending: pending),
                     online: network.isOnline,
@@ -28,42 +30,76 @@ struct OfflineBanner: View {
                 )
             }
         }
-        .task {
-            pending = OfflineMutationQueue.shared.pendingCount
+        // Mientras quede algo por enviar y haya señal, se vuelve a intentar: antes solo salía al cambiar la conexión, y con señal
+        // débil (o al abrir la app con pendientes) un cambio se quedaba en el teléfono hasta que alguien tocara «Reintentar».
+        .task(id: "\(network.isOnline)-\(pending > 0)-\(DuenoDeCola.clave(session.currentUser) ?? "")") {
+            contar()
+            while !Task.isCancelled, network.isOnline, pending > 0 {
+                // Suelta de esta tarea: si la vista cambia a media cola, el envío que va en camino no se corta.
+                await Task { await OfflineSyncCoordinator.shared.replay() }.value
+                contar()
+                try? await Task.sleep(nanoseconds: ReglasDeCola.revisarCadaSeg * 1_000_000_000)
+            }
+        }
+        .sheet(isPresented: $revisando) {
+            NavigationStack {
+                OfflineQueueView()
+                    .navigationTitle("Cambios por enviar")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Cerrar") { revisando = false }
+                        }
+                    }
+            }
         }
         // La cola avisa desde donde la toque el reenvío (fuera del hilo principal): se recibe en el principal.
         .onReceive(
             NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
                 .receive(on: DispatchQueue.main)
         ) { _ in
-            pending = OfflineMutationQueue.shared.pendingCount
+            contar()
         }
         // `pendingCount` cuenta lo de la cuenta en sesión. Al entrar otra cuenta (o al salir) ese número
         // cambia aunque la cola no se haya movido, y la banda no se entera por el aviso de la cola.
         .onChange(of: DuenoDeCola.clave(session.currentUser)) { _, _ in
-            pending = OfflineMutationQueue.shared.pendingCount
+            contar()
         }
+    }
+
+    private func contar() {
+        pending = OfflineMutationQueue.shared.pendingCount
+        rechazadas = OfflineMutationQueue.shared.rechazadas
     }
 
     private func lineas(online: Bool, pending: Int) -> [String] {
         if !online && pending > 0 {
-            return ["Sin conexión", "\(pending) en cola (incl. fotos)"]
+            return ["Sin conexión", "\(pending) por enviar (con fotos)"]
         }
         if !online {
-            return ["Sin conexión", "cambios y fotos se encolan localmente"]
+            return ["Sin conexión", "tus cambios y fotos se enviarán al volver la señal"]
+        }
+        // Lo que el servidor negó va antes que lo que está por salir: eso no se arregla solo.
+        if rechazadas > 0 {
+            return [
+                rechazadas == 1 ? "Un cambio no se pudo enviar" : "\(rechazadas) cambios no se pudieron enviar",
+                "siguen guardados en tu teléfono"
+            ]
         }
         if pending > 0 {
-            return ["Pendientes de sync: \(pending)"]
+            return ["Pendientes de enviar: \(pending)"]
         }
         return []
     }
 
     @ViewBuilder
     private func banda(_ lineas: [String], online: Bool, reintentar: Bool) -> some View {
-        let tono = online ? Self.azul : Self.ambar
+        let revisar = online && rechazadas > 0
+        let suave = online && !revisar
+        let tono = suave ? Self.azul : Self.ambar
         let contenido = VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 10) {
-                Image(systemName: online ? "icloud.and.arrow.up" : "icloud.slash")
+                Image(systemName: suave ? "icloud.and.arrow.up" : "icloud.slash")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(tono)
                     .accessibilityHidden(true)
@@ -76,7 +112,12 @@ struct OfflineBanner: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if reintentar {
+                if revisar {
+                    Text("Revisar")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(tono)
+                        .fixedSize()
+                } else if reintentar {
                     Text(syncing ? "Enviando…" : "Reintentar")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(tono)
@@ -87,15 +128,21 @@ struct OfflineBanner: View {
             .padding(.vertical, 8)
             Rectangle().fill(NxColors.border).frame(height: 0.5)
         }
-        .background((online ? NxColors.infoSoft : NxColors.warningSoft).ignoresSafeArea(edges: .top))
-        if reintentar {
+        .background((suave ? NxColors.infoSoft : NxColors.warningSoft).ignoresSafeArea(edges: .top))
+        if revisar {
+            Button { revisando = true } label: {
+                contenido.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Abre los cambios que no se pudieron enviar")
+        } else if reintentar {
             // Toda la banda es el botón, como antes: el área táctil no se encoge al renglón «Reintentar».
             Button {
                 guard !syncing else { return }
                 Task {
                     syncing = true
-                    await OfflineSyncCoordinator.shared.replay()
-                    pending = OfflineMutationQueue.shared.pendingCount
+                    await OfflineSyncCoordinator.shared.replay(forzar: true)
+                    contar()
                     syncing = false
                 }
             } label: {

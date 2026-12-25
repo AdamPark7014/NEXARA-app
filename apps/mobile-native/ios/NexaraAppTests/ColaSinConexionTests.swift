@@ -35,14 +35,14 @@ final class ColaSinConexionTests: XCTestCase {
 
     /// Si ya se renovó y el token nuevo tampoco sirve, el 401 es definitivo.
     func testVeredicto_401ConElTokenYaRenovado_esDefinitivo() {
-        XCTAssertEqual(OfflineSyncCoordinator.veredicto(estado: 401, renovacion: .renovada), .descartar)
+        XCTAssertEqual(OfflineSyncCoordinator.veredicto(estado: 401, renovacion: .renovada), .rechazada)
     }
 
     func testVeredicto_losRechazosDelServidorSonDefinitivos() {
         for estado in [400, 403, 404, 409, 410, 422] {
             XCTAssertEqual(
                 OfflineSyncCoordinator.veredicto(estado: estado, renovacion: .noHizoFalta),
-                .descartar,
+                .rechazada,
                 "HTTP \(estado)"
             )
         }
@@ -88,6 +88,13 @@ final class ColaSinConexionTests: XCTestCase {
         XCTAssertEqual(leidaVieja.first?.attempts, 2)
         XCTAssertNil(leidaVieja.first?.ownerKey)
         XCTAssertNil(leidaVieja.first?.idempotencyKey)
+        XCTAssertNil(leidaVieja.first?.rechazo)
+
+        // Lo que el servidor negó conserva su motivo al cerrar y abrir la app.
+        var negada = nueva
+        negada.rechazo = "Ya se decidió."
+        let otraVez = try JSONDecoder().decode([QueuedMutation].self, from: JSONEncoder().encode([negada]))
+        XCTAssertEqual(otraVez.first?.rechazo, "Ya se decidió.")
     }
 
     // MARK: De quién es lo que espera en la cola

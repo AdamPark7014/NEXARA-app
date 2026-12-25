@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:22 México (05:22 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Lo hecho sin señal ya no se pierde ni sale doble
+
+- Adam: «siento que en funcionalidades va a tronarse en muchas cosas». Primero, lo que más pasa en obra: mala señal.
+- **Ya no se borra nada en silencio.** Lo que el servidor niega se queda en el teléfono con su motivo («Un cambio no se pudo enviar», «Revisar»); lo pasajero se reintenta solo cada tanto, sin tope de intentos. Antes se borraba, con sus fotos, tras un rechazo u 8 fallas.
+- **Ya no sale doble.** Cada envío (salvo archivos) lleva una clave desde la primera vez; si la respuesta se perdió y se vuelve a pulsar, el servidor contesta lo que ya había guardado. Se apaga con `piloto.idempotencia` en `apagado`. Detalle: docs/PILOTO.md 7.6.
+- Con la sesión vencida, la cola la renueva antes de rendirse. Los pasos de una misma actividad salen en orden.
+- Verificado: tipos del API y pruebas de idempotencia (Jest), reglas de la cola en Kotlin y Swift, revisión de tipos de Android. Falta la compilación de GitHub.
+- Web: no aplica (no tiene cola con fotos) · API: hecho, sin migraciones · Android: hecho · iOS: hecho. Sin desplegar ni publicar.
+- Sigue: prueba de fallos (servidor caído, respuesta perdida, doble toque, sesión vencida) con los 11 perfiles en los dos teléfonos.
+
 ## 24-12-2026 · 23:10 México (05:10 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · galería por perfil para Adam
 
 - CI de 1270c334 en verde completo. Recorridos de los 11 perfiles listos en las dos apps (docs/perfiles-capturas).
@@ -25,11 +35,6 @@
 
 ## 24-12-2026 · 22:05 México (04:05 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · los demás perfiles, comparados uno por uno
 Adam (21:38 México): «Continúa». Se compararon las capturas de los otros perfiles en los dos teléfonos y se igualó lo distinto:
-## 24-12-2026 · 22:00 México (04:00 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Android conserva el aviso «enviada a revisión»
-
-- La compilación 444a0db4 salió verde en todo. En Android, ese cambio borraba el aviso «¡Listo! Tu actividad quedó enviada a revisión» porque la pestaña se volvía a dibujar. Ahora el estado se actualiza sin quitar la pantalla. iPhone ya lo hacía así.
-- Verificado: revisión de tipos de Android. Falta la compilación de GitHub y repetir «Mandar la actividad a revisión».
-- Web: no aplica · API: no aplica · Android: hecho · iOS: no aplica (no tenía el fallo).
 - **24-12 23:12 México / 25-12 05:12 UTC (claude-code, nube, hilo «Resolver quejas del grupo de WhatsApp»). Web pública: la sucursal de la CDMX se lee completa junto a la de Puebla. En main, SIN DESPLEGAR. Sin migración.**
   - Adam (25-12 05:06 UTC): los mismos datos de Puebla para la CDMX, con su dirección. La dirección ya estaba en producción desde 303301d1; faltaba que el teléfono y el horario se leyeran para las dos sedes.
   - Contacto (Ubicación): dirección completa de cada sede con liga a Maps, teléfono y horario de las dos; la pregunta «¿Puedo visitar sus oficinas?» nombra ambas. Pie: segunda dirección. El mapa dibujado sigue siendo solo el de Puebla.
@@ -41,6 +46,12 @@ Adam (21:38 México): «Continúa». Se compararon las capturas de los otros per
 - **CI:** se guarda lo que baja Robolectric; el rojo de 49e0dd8d fue Maven (429), no código.
 - Web y API: sin cambios. Sin desplegar, 1.5.8 sin publicar.
 - **Sigue:** CI verde, recorridos por perfil de los dos, capturas de tienda.
+
+## 24-12-2026 · 22:00 México (04:00 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Android conserva el aviso «enviada a revisión»
+
+- La compilación 444a0db4 salió verde en todo. En Android, ese cambio borraba el aviso «¡Listo! Tu actividad quedó enviada a revisión» porque la pestaña se volvía a dibujar. Ahora el estado se actualiza sin quitar la pantalla. iPhone ya lo hacía así.
+- Verificado: revisión de tipos de Android. Falta la compilación de GitHub y repetir «Mandar la actividad a revisión».
+- Web: no aplica · API: no aplica · Android: hecho · iOS: no aplica (no tenía el fallo).
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 

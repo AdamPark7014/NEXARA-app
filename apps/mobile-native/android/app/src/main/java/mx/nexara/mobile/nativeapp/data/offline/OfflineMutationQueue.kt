@@ -29,6 +29,8 @@ data class QueuedMutation(
      * de la app, que no lo anotaba).
      */
     val ownerKey: String? = null,
+    /** El servidor lo negó y por qué. Ya no se reintenta solo: espera a que la persona lo revise; `null` = por enviar. */
+    val rechazo: String? = null,
 )
 
 /**
@@ -134,6 +136,12 @@ class OfflineMutationQueue(
     }
 
     private fun save(items: List<QueuedMutation>) {
-        file.writeText(adapter.toJson(items))
+        // Primero a un lado y luego se cambia el nombre: si la app se cierra a media escritura, la cola anterior sigue entera.
+        val nuevo = File(file.parentFile, file.name + ".nuevo")
+        nuevo.writeText(adapter.toJson(items))
+        if (!nuevo.renameTo(file)) {
+            file.writeText(nuevo.readText())
+            nuevo.delete()
+        }
     }
 }

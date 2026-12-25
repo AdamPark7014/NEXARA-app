@@ -298,9 +298,8 @@ describeSiHayBase('IdempotencyInterceptor con la tabla real', () => {
     await enviar(armar(a, 'observar'), peticion(), async () => ({ id: 1 }));
     reiniciarCachePiloto();
     let corrio = 0;
-    // El cuerpo que Android le deja a una checada al encolarla: el mismo texto y `offline: true` (con las apps de hoy no
-    // vuelve con la misma clave que otro envío; lo haría si las apps mandaran la clave desde el primer envío).
-    const cuerpo = igual ? { nota: 'hola' } : { offline: true, nota: 'hola' };
+    // La marca `offline: true` que Android agrega al encolar no cuenta: sigue siendo el mismo envío.
+    const cuerpo = igual ? { offline: true, nota: 'hola' } : { nota: 'otra cosa' };
     const salida = await enviar(armar(b, modo), peticion({ body: cuerpo }), async () => {
       corrio += 1;
       return { id: 2 };
@@ -320,7 +319,7 @@ describeSiHayBase('IdempotencyInterceptor con la tabla real', () => {
     const salida = { 'idempotency-key': 'salida-bbbb-1111-2222-3333' };
     await enviar(interceptor, peticion({ originalUrl: '/api/attendance', headers: checada }), async () => ({ id: 1 }));
     await enviar(interceptor, peticion({ originalUrl: '/api/attendance', headers: checada }), async () => ({ id: 2 }));
-    await enviar(interceptor, peticion({ originalUrl: '/api/attendance', headers: checada, body: { offline: true, nota: 'hola' } }), async () => ({ id: 3 }));
+    await enviar(interceptor, peticion({ originalUrl: '/api/attendance', headers: checada, body: { nota: 'otra cosa' } }), async () => ({ id: 3 }));
     await enviar(interceptor, peticion({ originalUrl: '/api/attendance/salida', headers: salida }), async () => ({ id: 4 }));
 
     const [total] = (await a.$queryRawUnsafe(`select count(*) n, max("createdAt") ultima from idempotency_keys`)) as Fila[];
@@ -353,12 +352,12 @@ from idempotency_keys group by 1,2 order by claves desc limit 30`)) as Fila[];
     // Sin tiempo de espera: 425, el código que las apps reintentan.
     const impaciente = armar(b, 'activo');
     impaciente.esperaEnCursoMs = 60;
-    const error = await enviar(impaciente, peticion({ body: { offline: true, nota: 'hola' } }), async () => ({ id: 9 })).catch((e) => e);
+    const error = await enviar(impaciente, peticion({ body: { nota: 'otra cosa' } }), async () => ({ id: 9 })).catch((e) => e);
     expect(error).toBeInstanceOf(HttpException);
     expect((error as HttpException).getStatus()).toBe(425);
 
     // Con tiempo: la primera termina mientras la segunda espera, y la segunda corre como una normal.
-    const paciente = enviar(armar(b, 'activo'), peticion({ body: { offline: true, nota: 'hola' } }), async () => ({ id: 2 }));
+    const paciente = enviar(armar(b, 'activo'), peticion({ body: { nota: 'otra cosa' } }), async () => ({ id: 2 }));
     setTimeout(soltar, 150);
     const [uno, dos] = await Promise.all([primera, paciente]);
     expect(uno.cuerpo).toEqual({ id: 1 });

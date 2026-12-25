@@ -13,7 +13,7 @@ import { CompanyService } from '../../company/company.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { leerModoPiloto, type ModoPiloto } from '../piloto/interruptor-piloto.js';
 import { ALMACEN_CLAVES, AlmacenPrisma, type AlmacenClaves } from './almacen-claves.js';
-import { huellaDeClave, validarClaveIdempotencia } from './clave-idempotencia.js';
+import { esDePrimerEnvio, huellaDeClave, validarClaveIdempotencia } from './clave-idempotencia.js';
 import {
   CLAVE_PILOTO_IDEMPOTENCIA,
   CODIGO_EN_CURSO,
@@ -58,6 +58,11 @@ type Decision =
  *                 cuando la clave y el cuerpo son los mismos. Con la misma clave y OTRO cuerpo no contesta lo guardado ni
  *                 rechaza: la petición corre como una normal y se cuenta en `cuerposDistintos` (igual que en `observar`).
  *
+ * CLAVES DEL PRIMER ENVÍO (25-12-2026): las apps nuevas mandan `envio-<uuid>` desde el primer intento y la repiten si el
+ * mismo envío se vuelve a mandar tras un corte. Con ellas, `observar` se comporta como `activo`: si la respuesta se perdió,
+ * tocar «Enviar» otra vez no pide dos viáticos. `apagado` sigue apagando todo. Las claves de las apps anteriores siguen
+ * el interruptor como antes.
+ *
  * UNA RESPUESTA DE ESTE INTERCEPTOR NUNCA DEBE HACER QUE UNA APP TIRE UNA MUTACIÓN QUE EL SERVIDOR NO PROCESÓ
  * ---------------------------------------------------------------------------------------------------------
  * Android e iOS sacan de su cola y descartan para siempre lo que reciba 400, 403, 404, 409, 410 o 422 (iOS, además, 401
@@ -78,9 +83,8 @@ type Decision =
  * de cada ruta (`idempotencia_checada`, `idempotencia_comida`, `idempotencia_evidencia`) CUANDO SE ACTIVE; hoy las tres
  * están en aprendizaje (solo cuentan, no frenan nada).
  *
- * Hueco que este interceptor NO cierra (las apps): solo mandan `Idempotency-Key` al REENVIAR desde la cola (Android la
- * inventa al encolar; iOS no manda ninguna salvo en las notas), así que un primer envío que sí llegó pero cuya respuesta
- * se perdió no se reconoce: el reenvío llega con una clave que el servidor nunca vio y corre como una petición nueva.
+ * Con las apps anteriores a `envio-` sigue abierto un hueco: solo mandan clave al REENVIAR desde la cola, así que un primer
+ * envío que sí llegó pero cuya respuesta se perdió no se reconoce y el reenvío corre como una petición nueva.
  *
  * POR QUÉ NO HACÍA NADA ANTES (léelo antes de moverlo)
  * ----------------------------------------------------
@@ -161,8 +165,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const modo = await leerModoPiloto(this.prisma as any, CLAVE_PILOTO_IDEMPOTENCIA, 'observar');
-    if (modo === 'apagado') return next.handle();
+    const elegido = await leerModoPiloto(this.prisma as any, CLAVE_PILOTO_IDEMPOTENCIA, 'observar');
+    if (elegido === 'apagado') return next.handle();
+    // Una clave del primer envío dice con certeza «es el mismo envío»: se contesta lo guardado aunque el piloto observe.
+    const modo: ModoPiloto = esDePrimerEnvio(key) ? 'activo' : elegido;
 
     let decision: Decision;
     try {

@@ -319,6 +319,28 @@ describe('modo observar (sin fila del interruptor es el modo por omisión): guar
   });
 });
 
+describe('claves del primer envío (`envio-`, las apps desde el 25-12-2026)', () => {
+  const nueva = { headers: { 'idempotency-key': 'envio-3f1c2d4a-5b6e-4f70-8a91-0b2c3d4e5f60' } };
+
+  it.each([[null], ['observar'], ['activo']])('con el interruptor en %p: si la respuesta se perdió, el segundo toque recibe lo ya guardado y no se hace dos veces', async (modo) => {
+    const { interceptor } = armarInterceptor({ modo });
+    await enviar(interceptor, peticion(nueva), contador({ id: 1 }));
+    const otra = contador({ id: 2 });
+    // La cola de Android le agrega `offline: true` al mismo cuerpo.
+    const r = await enviar(interceptor, peticion({ ...nueva, body: { ...peticion()['body'], offline: true } }), otra);
+    expect(otra).not.toHaveBeenCalled();
+    expect(r.cuerpo).toEqual({ id: 1 });
+  });
+
+  it('apagado sigue apagando todo', async () => {
+    const { interceptor, almacen } = armarInterceptor({ modo: 'apagado' });
+    await enviar(interceptor, peticion(nueva), contador({ id: 1 }));
+    const r = await enviar(interceptor, peticion(nueva), contador({ id: 2 }));
+    expect(r.cuerpo).toEqual({ id: 2 });
+    expect(almacen.todas()).toHaveLength(0);
+  });
+});
+
 describe('modo activo: contesta lo guardado', () => {
   it('la repetición recibe el mismo cuerpo y el mismo código, sin correr la petición', async () => {
     const { interceptor } = armarInterceptor({ modo: 'activo' });
@@ -358,18 +380,17 @@ describe('modo activo: contesta lo guardado', () => {
     expect(almacen.todas()[0]!['responseBody']).toEqual({ v: 1, vacio: false, cuerpo: { id: 1 }, cuerposDistintos: 1 });
   });
 
-  it('la checada con `offline: true` y la misma clave que otra sin él (la combinación que antes daba 409) NO se pierde: corre y se cuenta', async () => {
-    // Defensa preventiva: con las apps de hoy esta combinación no llega (la clave nace al encolar, junto con `offline`),
-    // pero llegaría cuando las apps manden la clave desde el primer envío. Ver el encabezado del interceptor.
+  it('la checada con `offline: true` y la misma clave que otra sin él es la misma: contesta lo guardado y no checa dos veces', async () => {
+    // Android agrega `offline: true` al encolar lo que ya había intentado con la misma clave.
     const { interceptor, almacen } = armarInterceptor({ modo: 'activo' });
     const ruta = '/api/attendance';
     const checada = { type: 'ENTRADA', latitude: 19.04, longitude: -98.2 };
     await enviar(interceptor, peticion({ originalUrl: ruta, body: checada }), contador({ id: 10 }));
     const corre = contador({ id: 11 });
     const r = await enviar(interceptor, peticion({ originalUrl: ruta, body: { offline: true, ...checada } }), corre);
-    expect(corre).toHaveBeenCalledTimes(1);
-    expect(r.cuerpo).toEqual({ id: 11 });
-    expect(almacen.todas()[0]!['responseBody']['cuerposDistintos']).toBe(1);
+    expect(corre).not.toHaveBeenCalled();
+    expect(r.cuerpo).toEqual({ id: 10 });
+    expect(almacen.todas()[0]!['responseBody']['cuerposDistintos']).toBeUndefined();
   });
 
   it('tras una con otro cuerpo, un reenvío idéntico al primero sigue recibiendo lo guardado', async () => {
@@ -450,7 +471,7 @@ describe('los tres modos, con la misma clave y el cuerpo igual o distinto: ningu
     await enviar(interceptor, peticion(), primera);
     const segunda = contador({ id: 2 });
     const res = respuesta(201);
-    const salida = await enviar(interceptor, peticion(igual ? {} : { body: { offline: true, nota: 'Llegan el lunes.' } }), segunda, res);
+    const salida = await enviar(interceptor, peticion(igual ? {} : { body: { nota: 'Llegan el martes.' } }), segunda, res);
 
     expect(segunda).toHaveBeenCalledTimes(correLaSegunda ? 1 : 0);
     expect(salida.cuerpo).toEqual(contesta ? { id: 1 } : { id: 2 });

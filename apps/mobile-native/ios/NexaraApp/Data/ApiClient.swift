@@ -158,7 +158,10 @@ final class ApiClient {
         Self.aplicarClave(idempotencyKey, a: &req)
         if soloEnLinea { Self.marcarSoloEnLinea(&req) }
         do {
-            req.httpBody = try JSONEncoder().encode(body)
+            // Siempre en el mismo orden: así el mismo envío repetido se reconoce como el mismo.
+            let codificador = JSONEncoder()
+            codificador.outputFormatting = [.sortedKeys]
+            req.httpBody = try codificador.encode(body)
         } catch {
             throw ApiError.decoding(error)
         }
@@ -489,7 +492,35 @@ final class ApiClient {
     /// (una sola renovación para todas las peticiones que fallen a la vez) y se
     /// reintenta UNA vez. Solo `SessionRefresher` cierra sesión, y solo si el
     /// servidor responde 401 a la renovación.
-    private func perform(_ req: URLRequest) async throws -> Data {
+    /// El mismo envío repetido desde cualquier pantalla lleva la misma clave (Android `EnvioUnicoInterceptor`).
+    private let claves = ClavesDeEnvio()
+
+    private func perform(_ original: URLRequest) async throws -> Data {
+        guard !DemoMode.isActive, original.value(forHTTPHeaderField: Self.cabeceraDeIdempotencia) == nil,
+              let envio = ClavesDeEnvio.envio(
+                metodo: original.httpMethod ?? "GET",
+                url: original.url?.absoluteString ?? "",
+                ruta: original.url?.path ?? "",
+                contentType: original.value(forHTTPHeaderField: "Content-Type"),
+                quien: SessionStore.shared.currentUser?.id ?? "",
+                cuerpo: original.httpBody
+              ) else {
+            return try await performConSesion(original)
+        }
+        var req = original
+        Self.aplicarClave(claves.para(envio), a: &req)
+        do {
+            let datos = try await performConSesion(req)
+            claves.contesto(envio, estado: 200)
+            return datos
+        } catch let error as ApiError {
+            // Si tronó la red, la clave se queda: el siguiente toque la vuelve a usar.
+            if case .http(let estado, _) = error, estado > 0 { claves.contesto(envio, estado: estado) }
+            throw error
+        }
+    }
+
+    private func performConSesion(_ req: URLRequest) async throws -> Data {
         do {
             return try await performOnce(req)
         } catch let error as ApiError {

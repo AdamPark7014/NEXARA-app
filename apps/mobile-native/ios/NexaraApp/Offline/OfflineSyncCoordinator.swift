@@ -4,10 +4,10 @@ import Foundation
 enum OfflineReplayVeredicto: Equatable {
     /// El servidor la recibió: sale de la cola.
     case enviada
-    /// El servidor la rechazó para siempre (400, 403, 404…): sale de la cola y se avisa.
-    case descartar
-    /// Falló por algo pasajero (sin señal, 5xx, una renovación de sesión que no salió): se queda
-    /// en la cola y se cuenta un intento.
+    /// El servidor la negó (400, 403, 404…). No se borra: se queda con el motivo para que la persona decida.
+    case rechazada
+    /// Falló por algo pasajero (sin señal, 5xx, una renovación de sesión que no salió): espera otro
+    /// turno. Nunca se da por perdida por cansancio.
     case reintentar
     /// El servidor revocó la sesión: se deja de reenviar y la cola no se toca.
     case detener
@@ -31,7 +31,6 @@ final class OfflineSyncCoordinator {
 
     private let lock = NSLock()
     private var isReplaying = false
-    private let maxAttempts = 8
     private static let permanentClient: Set<Int> = [400, 401, 403, 404, 409, 410, 422]
 
     private init() {}
@@ -48,13 +47,15 @@ final class OfflineSyncCoordinator {
             switch renovacion {
             case .revocada: return .detener
             case .fallida: return .reintentar
-            case .noHizoFalta, .renovada: return .descartar
+            case .noHizoFalta, .renovada: return .rechazada
             }
         }
-        return permanentClient.contains(estado) ? .descartar : .reintentar
+        return permanentClient.contains(estado) ? .rechazada : .reintentar
     }
 
-    func replay() async {
+    /// Manda lo que espera, de lo más viejo a lo más nuevo. Lo que el servidor negó no se reintenta solo.
+    /// `forzar`: la persona tocó «Reintentar», sale ya, sin esperar el compás entre intentos.
+    func replay(forzar: Bool = false) async {
         lock.lock()
         if isReplaying { lock.unlock(); return }
         isReplaying = true
@@ -75,22 +76,29 @@ final class OfflineSyncCoordinator {
         // Un acceso encolado (contraseña en claro) no se reenvía: se descarta.
         let stale = Set(allPending.filter { OfflineMutationQueue.isSensitive(url: $0.url) }.map(\.id))
         if !stale.isEmpty { OfflineMutationQueue.shared.removeIds(stale) }
-        let pending = allPending.filter { !stale.contains($0.id) }
+        let pending = allPending.filter { !stale.contains($0.id) && $0.rechazo == nil }
         guard !pending.isEmpty else { return }
 
         var done = Set<String>()
-        // Lo que se dejó de intentar sin que el servidor lo recibiera (para avisar antes de sacarlo de la cola).
+        // Notas del Historial que el servidor negó: su pantalla avisa y devuelve el texto al campo antes de sacarlas de la cola.
         var descartadas: [QueuedMutation] = []
-        let now = Date().timeIntervalSince1970
+        // Los asuntos con un envío que todavía no sale: lo que sigue de ese mismo asunto espera su turno.
+        var detenidos = Set<String>()
         bucle: for item in pending {
             // Lo que encoló otra cuenta del mismo teléfono no se manda con el token de esta: saldría
             // a nombre de otra persona. Se queda en la cola hasta que esa cuenta vuelva a entrar.
             if !DuenoDeCola.esDe(item, clave: duenoActual) { continue }
-            if let last = item.lastAttemptAt, item.attempts > 0 {
-                let wait = min(300.0, pow(2.0, Double(min(item.attempts, 8))))
-                if now - last < wait { continue }
+            let asunto = ReglasDeCola.asunto(item.url)
+            if detenidos.contains(asunto) { continue }
+            if !forzar, !ReglasDeCola.leToca(intentos: item.attempts, ultimo: item.lastAttemptAt, ahora: Date().timeIntervalSince1970) {
+                detenidos.insert(asunto)
+                continue
             }
-            var req = URLRequest(url: URL(string: item.url)!)
+            guard let destino = URL(string: item.url) else {
+                done.insert(item.id)
+                continue
+            }
+            var req = URLRequest(url: destino)
             req.httpMethod = item.method
             // La misma identidad que `ApiClient`: una checada que esperó en la cola tiene que
             // llegar como de la app, no como «CFNetwork» (el servidor la tomaría por navegador).
@@ -101,11 +109,17 @@ final class OfflineSyncCoordinator {
             ApiClient.aplicarClave(item.idempotencyKey, a: &req)
             if let binario = OfflineMediaStore.shared.cuerpoBinario(item.body) {
                 req.httpBody = binario
+            } else if (item.body ?? "").hasPrefix("nexara-media-bin://") {
+                // La foto ya no está en el disco: sin ella el envío saldría vacío.
+                var perdida = item
+                perdida.rechazo = "La foto ya no está en el teléfono. Tómala otra vez y descarta este cambio."
+                OfflineMutationQueue.shared.upsert(perdida)
+                continue
             } else if let body = OfflineMediaStore.shared.expandMediaRefs(item.body) {
                 req.httpBody = body.data(using: .utf8)
             }
             do {
-                var (_, res) = try await URLSession.shared.data(for: req)
+                var (cuerpo, res) = try await URLSession.shared.data(for: req)
                 var renovacion = OfflineReplayRenovacion.noHizoFalta
                 // Token vencido mientras la mutación esperaba en cola: se renueva la
                 // sesión y se reintenta una vez, en vez de descartarla como 401 permanente.
@@ -114,7 +128,7 @@ final class OfflineSyncCoordinator {
                     case .refreshed(let fresh):
                         token = fresh
                         req.setValue("Bearer \(fresh)", forHTTPHeaderField: "Authorization")
-                        (_, res) = try await URLSession.shared.data(for: req)
+                        (cuerpo, res) = try await URLSession.shared.data(for: req)
                         renovacion = .renovada
                     case .revoked:
                         renovacion = .revocada
@@ -125,41 +139,31 @@ final class OfflineSyncCoordinator {
                 guard let http = res as? HTTPURLResponse else { continue }
                 switch Self.veredicto(estado: http.statusCode, renovacion: renovacion) {
                 case .enviada:
-                    done.insert(item.id)
+                    // En el momento, no al final: si la app se cierra a media cola, lo ya enviado no vuelve a salir.
+                    OfflineMutationQueue.shared.removeIds([item.id])
                     OfflineMediaStore.shared.purgeRefs(in: item.body)
-                case .descartar:
-                    done.insert(item.id)
-                    descartadas.append(item)
-                    OfflineMediaStore.shared.purgeRefs(in: item.body)
-                case .detener:
-                    break bucle
-                case .reintentar:
-                    let next = item.attempts + 1
-                    if next >= maxAttempts {
+                case .rechazada:
+                    if ReglasDeCola.avisaPorSuCuenta(item.url) {
                         done.insert(item.id)
                         descartadas.append(item)
                         OfflineMediaStore.shared.purgeRefs(in: item.body)
                     } else {
-                        var updated = item
-                        updated.attempts = next
-                        updated.lastAttemptAt = Date().timeIntervalSince1970
-                        updated.lastError = "HTTP \(http.statusCode)"
-                        OfflineMutationQueue.shared.upsert(updated)
+                        var negada = item
+                        negada.attempts += 1
+                        negada.lastAttemptAt = Date().timeIntervalSince1970
+                        negada.lastError = "HTTP \(http.statusCode)"
+                        negada.rechazo = ReglasDeCola.motivo(estado: http.statusCode, cuerpo: cuerpo)
+                        OfflineMutationQueue.shared.upsert(negada)
                     }
+                case .detener:
+                    break bucle
+                case .reintentar:
+                    detenidos.insert(asunto)
+                    Self.aplazar(item, error: "HTTP \(http.statusCode)")
                 }
             } catch {
-                let next = item.attempts + 1
-                if next >= maxAttempts {
-                    done.insert(item.id)
-                    descartadas.append(item)
-                    OfflineMediaStore.shared.purgeRefs(in: item.body)
-                } else {
-                    var updated = item
-                    updated.attempts = next
-                    updated.lastAttemptAt = Date().timeIntervalSince1970
-                    updated.lastError = error.localizedDescription
-                    OfflineMutationQueue.shared.upsert(updated)
-                }
+                detenidos.insert(asunto)
+                Self.aplazar(item, error: error.localizedDescription)
             }
             try? await Task.sleep(nanoseconds: 80_000_000)
         }
@@ -175,5 +179,14 @@ final class OfflineSyncCoordinator {
         if !done.isEmpty {
             OfflineMutationQueue.shared.removeIds(done)
         }
+    }
+
+    private static func aplazar(_ item: QueuedMutation, error: String) {
+        var otra = item
+        otra.attempts += 1
+        otra.lastAttemptAt = Date().timeIntervalSince1970
+        otra.lastError = error
+        otra.rechazo = nil
+        OfflineMutationQueue.shared.upsert(otra)
     }
 }

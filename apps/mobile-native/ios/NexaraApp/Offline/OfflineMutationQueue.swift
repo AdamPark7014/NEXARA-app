@@ -17,6 +17,8 @@ struct QueuedMutation: Codable, Identifiable {
     /// servidor y solo se perdió la respuesta, el reenvío lleva la misma clave y el servidor contesta
     /// lo que ya guardó en vez de crearlo otra vez. `nil` si quien llamó no mandó una.
     let idempotencyKey: String?
+    /// El servidor lo negó y por qué. Ya no se reintenta solo: espera a que la persona lo revise; `nil` = por enviar.
+    var rechazo: String?
 
     init(
         id: String,
@@ -28,7 +30,8 @@ struct QueuedMutation: Codable, Identifiable {
         lastAttemptAt: Double? = nil,
         lastError: String? = nil,
         ownerKey: String? = nil,
-        idempotencyKey: String? = nil
+        idempotencyKey: String? = nil,
+        rechazo: String? = nil
     ) {
         self.id = id
         self.method = method
@@ -40,10 +43,11 @@ struct QueuedMutation: Codable, Identifiable {
         self.lastError = lastError
         self.ownerKey = ownerKey
         self.idempotencyKey = idempotencyKey
+        self.rechazo = rechazo
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, method, url, body, contentType, attempts, lastAttemptAt, lastError, ownerKey, idempotencyKey
+        case id, method, url, body, contentType, attempts, lastAttemptAt, lastError, ownerKey, idempotencyKey, rechazo
     }
 
     init(from decoder: Decoder) throws {
@@ -58,6 +62,7 @@ struct QueuedMutation: Codable, Identifiable {
         lastError = try c.decodeIfPresent(String.self, forKey: .lastError)
         ownerKey = try c.decodeIfPresent(String.self, forKey: .ownerKey)
         idempotencyKey = try c.decodeIfPresent(String.self, forKey: .idempotencyKey)
+        rechazo = try c.decodeIfPresent(String.self, forKey: .rechazo)
     }
 }
 
@@ -164,7 +169,9 @@ final class OfflineMutationQueue {
         return load().filter { DuenoDeCola.esDe($0, clave: clave) }
     }
 
-    var pendingCount: Int { loadDeLaSesion().count }
+    /// Lo que está por salir. Lo que el servidor negó se cuenta aparte (`rechazadas`): eso no se va a ir solo.
+    var pendingCount: Int { loadDeLaSesion().filter { $0.rechazo == nil }.count }
+    var rechazadas: Int { loadDeLaSesion().filter { $0.rechazo != nil }.count }
 
     private func loadUnlocked() -> [QueuedMutation] {
         guard let data = try? Data(contentsOf: file) else { return [] }

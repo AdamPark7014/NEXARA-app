@@ -102,8 +102,8 @@ object HistorialCola {
     const val GUARDADA = "Guardado en el teléfono. Se enviará al volver la señal, con la app abierta."
 
     /**
-     * Con señal y sin haberse intentado (por ejemplo, la señal se cortó a media petición): nada la
-     * manda sola hasta que cambie la conexión o se abra la app. Lo que sí hace es el botón.
+     * Con señal y sin haberse intentado (por ejemplo, la señal se cortó a media petición): la cola la
+     * reintenta cada tanto con la app abierta; el botón la manda ya.
      */
     const val GUARDADA_CON_SENAL = "Guardado en el teléfono. Toca «Enviar ahora» para mandarla."
 
@@ -118,18 +118,17 @@ object HistorialCola {
     const val MENSAJE_PERDIDA =
         "Puede que el registro ya no exista o que ya no tengas permiso para escribir aquí. Tu texto sigue aquí."
 
-    /** Lo que se dice cuando hay señal y la nota no salió: la cola no reintenta sola por tiempo, solo este botón. */
+    /** Lo que se dice cuando hay señal y la nota no salió: este botón no espera al siguiente intento de la cola. */
     const val REINTENTAR = "No se pudo enviar. Toca «Enviar ahora» para intentarlo de nuevo."
 
     /**
-     * Lo que se dice debajo de una nota que espera. Solo promete lo que la cola de verdad hace:
-     * reenviar al volver la conexión (con la app abierta), al abrir la app, con el botón del aviso
-     * global o con «Enviar ahora». **Nunca** reintenta por tiempo.
+     * Lo que se dice debajo de una nota que espera. La cola reenvía al volver la conexión, al abrir la
+     * app y cada tanto mientras está abierta; aquí se dice lo que la persona puede hacer ya.
      *
      * - Sin señal y sin intentos: «se enviará al volver la señal».
      * - Sin señal y con un intento fallido: la cola espera entre intentos y puede saltarse la nota
      *   al volver la señal; se dice que toque el botón.
-     * - Con señal: nada la manda sola. Se dice la causa en palabras (sin «HTTP 401») y qué tocar.
+     * - Con señal: se dice la causa en palabras (sin «HTTP 401») y qué tocar.
      */
     fun aviso(n: NotaPendiente, enLinea: Boolean = true): String {
         val error = n.ultimoError?.trim().orEmpty()

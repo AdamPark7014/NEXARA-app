@@ -106,6 +106,12 @@ describe('huella de la petición', () => {
     expect(huellaDePeticion('?a=1', { nota: 'hola' })).toBe(base);
     expect(huellaDePeticion('?a=2', { nota: 'hola' })).not.toBe(base);
     expect(huellaDePeticion('?a=1', { nota: 'hola!' })).not.toBe(base);
+    // El mismo cuerpo con las llaves en otro orden es el mismo envío, también por dentro.
+    expect(huellaDePeticion('', { a: 1, b: { c: 2, d: [1, 2] } })).toBe(huellaDePeticion('', { b: { d: [1, 2], c: 2 }, a: 1 }));
+    expect(huellaDePeticion('', { d: [1, 2] })).not.toBe(huellaDePeticion('', { d: [2, 1] }));
+    // La marca que la cola le agrega al mismo envío no lo vuelve otro; cualquier otro valor sí cuenta.
+    expect(huellaDePeticion('?a=1', { nota: 'hola', offline: true })).toBe(base);
+    expect(huellaDePeticion('?a=1', { nota: 'hola', offline: false })).not.toBe(base);
     expect(huellaDePeticion('', undefined)).toBe(huellaDePeticion('', {}));
     expect(huellaDePeticion('', 'texto')).toMatch(/^[0-9a-f]{64}$/);
   });
