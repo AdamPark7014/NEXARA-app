@@ -17,7 +17,7 @@ $850.00
 Volver
 Gastos
 Registrar gasto
-En curso: Conciliar gastos de la semana, llevas 4 minutos. Toca para abrir.
+En curso: Conciliar gastos de la semana, llevas 5 minutos. Toca para abrir.
 Conciliar gastos de la semana
 Pausar
 Inicio

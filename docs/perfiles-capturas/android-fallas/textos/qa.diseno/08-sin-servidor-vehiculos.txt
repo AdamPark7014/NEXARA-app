@@ -7,7 +7,7 @@ TPD-52-31
 Volver
 Vehículos
 Pedir vehículo
-En curso: Lámina de accesos para el cliente, llevas 5 minutos. Toca para abrir.
+En curso: Lámina de accesos para el cliente, llevas 6 minutos. Toca para abrir.
 Lámina de accesos para el cliente
 Pausar
 Inicio

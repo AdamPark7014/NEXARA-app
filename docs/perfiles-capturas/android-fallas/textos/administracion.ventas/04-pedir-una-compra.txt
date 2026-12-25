@@ -4,6 +4,8 @@ Movimientos
 Código de barras o etiqueta
 Código de barras o etiqueta
 Escanear con la cámara
+Material para el personal
+Pedir, asignar, entregar y comprobar
 REQ-000002 enviado. Te avisamos cuando lo decidan.
 Ocultar el aviso
 Pedir compra
@@ -15,7 +17,6 @@ Nunca se ha contado
 Programar
 Nada bajo mínimo
 Ningún producto con punto de reorden está por acabarse.
-Ver el inventario
 Volver
 Almacén
 En curso: Cotizar accesos del Colegio Montebello, llevas 4 minutos. Toca para abrir.

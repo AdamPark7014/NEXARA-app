@@ -1,0 +1,42 @@
+Equipo
+Comidas
+Horarios
+Guardias
+Ver otro día
+Con entrada, 9
+9
+con entrada
+Sin entrada, 0
+0
+sin entrada
+Ya salieron, 0
+0
+ya salieron
+En jornada
+Ver los 9
+Ana Solís
+Entrada 07:08 · Operaciones
+24 min
+Diego Santillán
+Entrada 07:08 · Operaciones
+24 min
+Elena Castro
+Entrada 07:08 · Operaciones
+24 min
+Fernando Lara
+Entrada 07:08 · Operaciones
+24 min
+Hugo Paredes
+Entrada 07:08 · Operaciones
+24 min
+Asistencia
+Inicio
+Inicio
+Actividades
+Actividades
+Chat
+Chat
+Asistencia
+Asistencia
+Módulos
+Módulos

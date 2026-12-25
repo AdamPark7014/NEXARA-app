@@ -3,6 +3,10 @@ LISTA     gerencia · Asignar un vehículo
 LISTA     gerencia · Asignar una herramienta
 LISTA     gerencia · Asignar un viático
 LISTA     gerencia · Asignar material desde la actividad
+ATORADA   gerencia · Ver en Almacén el material asignado · paso 9 de 13: ('doble', 'toca', '^Material para el personal')
+          · NO AVISA con caido: ['Préstamos', 'Kits', 'Mi kit', 'Mis préstamos', 'Filtro: Por atender', 'Por atender', 'Jorge Luna', 'Levantamiento del Plantel Norte · para el 25 dic', 'Apartado']
+          · mandó: nada
+          · se veía: Préstamos | Inventario | Kits | Mi kit | Mis préstamos | Jorge Luna | Levantamiento del Plantel Norte · para el 25 dic | Apartado | Cable UTP Cat 6 | 15 m | Lo asignó Andrés Villalba | Cancelar | Entregar | Marco Ruiz | Canalizar el pasillo B | Tubo conduit 3/4 | 12 pz | Lo asignó Hugo Paredes | Pablo Nieto | Cámaras Plantel Norte | Por aprobar | 80 m | Conector RJ45 Cat 6 | 20 pz | Para el acceso | Rechazar | Aprobar | Volver | Herramientas | Asignar material | Inicio | Actividades | Chat | Asistencia | Módulos
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
@@ -97,6 +101,5 @@ Todo salió.
 
 Respuestas con error que recibió la app:
       9 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
-      5 400 PATCH /api/expenses/1/approve · usuario 1 · Solo se pueden autorizar gastos pendientes
       2 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
       1 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti

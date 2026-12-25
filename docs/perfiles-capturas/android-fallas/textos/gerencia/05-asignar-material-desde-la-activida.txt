@@ -5,11 +5,8 @@ Acciones
 Detalle
 Evidencias
 Historial
-Tiempo por omisión 1 h · Supuesto: sin historial del tipo: 1 h
-Tipo
-Preventivo
 Asignación
-25 dic, 04:56
+25 dic, 07:08
 Entrega esperada
 25 dic
 ¿De qué es?
@@ -28,5 +25,7 @@ Adjuntar archivo
 Evidencias del equipo
 En curso
 Aprobadas 0 de 1
+Fernando Lara › Jorge Luna
+Jorge Luna
 Volver
 Detalle de actividad

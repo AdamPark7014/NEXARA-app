@@ -1,4 +1,6 @@
-LISTA     lizeth.antonio · Asignar un vehículo
+ATORADA   lizeth.antonio · Asignar un vehículo · paso 6 de 24: ('toca', '^Elige a la persona')
+          · mandó: nada
+          · se veía: Revisión de vehículos | Revisión | Nada por revisar | Prestados | Asignar | Nissan NP300 blanca | Ana Solís · regresa hoy, 11:08 | Por salir | Mantenimiento y papeles | Servicios, seguro, verificación y datos de la unidad | Disponibles · 2 | Toca una para sacarla o pedirla | Chevrolet Tornado | TSK-77-20 | Toyota Hilux gris | TPD-52-31 | Volver | Vehículos | Agregar | Inicio | Actividades | Chat | Módulos
 LISTA     lizeth.antonio · Aprobar un vehículo
 LISTA     lizeth.antonio · Rechazar una compra con motivo
 LISTA     lizeth.antonio · Dar de alta una unidad
@@ -22,7 +24,6 @@ LISTA     tere.garcia · Sin servidor: Usuarios
 LISTA     administracion.ventas · Iniciar una cotización asignada
 LISTA     administracion.ventas · Aprobar una herramienta
 LISTA     administracion.ventas · Dar de alta un cliente final
-          · solo se ve al volver a entrar; antes se veía: Cerrar hoja | Nuevo cliente final | Cancelar | Quien compra algo suelto, sin proyecto ni póliza de servicio | ¿Es este cliente? | Papeleria Sol | Es el mismo nombre | Usar este | Nombre o razón social | Contacto (opcional) | Teléfono (opcional) | Correo (opcional) | RFC, solo si pide factura (opcional) | Notas (opcional) | Di primero si es alguno de estos | Guardar
 LISTA     administracion.ventas · Pedir una compra
 LISTA     administracion.ventas · Empezar una cotización
 LISTA     administracion.ventas · Guardar una factura en borrador
@@ -105,6 +106,6 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-     31 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+     29 403 GET /api/gps/team · usuario 10 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
      10 403 GET /api/gps/team · usuario 20 · Tu rol (coord_admin) no puede acceder a GET /api/gps/team
       1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción
