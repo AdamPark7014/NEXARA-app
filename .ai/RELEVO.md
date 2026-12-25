@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 24-12-2026 · 23:25 México (05:25 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Prueba de fallos por perfil
+
+- Nuevo modo «fallas» en los recorridos de Android e iPhone (`android-perfiles.yml`, `ios-perfiles.yml`): las mismas tareas del día, con la sesión vencida, el servidor caído y una de tres: respuesta perdida, señal cortada o doble toque. Además abre cada módulo con el servidor caído y revisa que lo diga claro y se reponga.
+- `scripts/perfiles/averias.py` se pone entre la app y el servidor de prueba; `fallas.py` arma los pasos. Dice si algo salió dos veces, si la app no avisa, si el aviso se lee feo o si se cierra.
+- Resultados en docs/perfiles-capturas/{android,ios}-fallas. No toca producción.
+- Web y API: no aplica · Android e iOS: es la prueba, sin cambios en la app.
+
 ## 24-12-2026 · 23:22 México (05:22 UTC del 25) · claude-code (nube, hilo «Igualar la app con la web») · Lo hecho sin señal ya no se pierde ni sale doble
 
 - Adam: «siento que en funcionalidades va a tronarse en muchas cosas». Primero, lo que más pasa en obra: mala señal.
