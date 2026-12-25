@@ -9,7 +9,7 @@ Lo que encontró la primera vuelta de la prueba de fallos (Android, gerencia y f
 - El bloque de error dice «No se pudo completar» cuando lo que falló fue un envío, no una lectura.
 - Aprobaciones en Android: una decisión que no pasó sale en una alerta, como en iPhone.
 - Asistencia: si no se pudo leer la jornada lo dice y ofrece reintentar, en vez de afirmar «Aún no registras tu entrada». En Android un fallo ya no borra la jornada que se veía.
-- Plataformas: Web no aplica · API sin cambios · Android hecho · iOS hecho. Pendiente: compilación en CI y repetir la prueba en las dos.
+- Plataformas: Web no aplica · API sin cambios · Android hecho · iOS hecho. Pendiente: compilación en CI y repetir la prueba en Android e iPhone.
 
 ## 24-12-2026 · 23:55 México (05:55 UTC del 25) · claude-code (nube, hilo «Crear roles con IA por voz») · Usuarios: pedir un perfil por voz
 
