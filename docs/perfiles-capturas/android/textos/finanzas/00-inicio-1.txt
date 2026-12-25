@@ -9,8 +9,8 @@ Tu meta de hoy: 0 de 1 actividades hechas
 Tu meta de hoy
 0 de 1 actividades hechas
 0 %
-En jornada desde 19:51, GPS activo, llevas 22 min
-En jornada desde 19:51
+En jornada desde 21:50, GPS activo, llevas 22 min
+En jornada desde 21:50
 GPS activo
 22 min
 hoy
@@ -34,6 +34,7 @@ Buscar 5 prospectos nuevos
 Comercial · 1 hora
 Empezar
 Llamar a clientes sin contacto en 60 días
+Empezar
 Inicio
 Inicio
 Actividades, 1 pendientes

@@ -1,9 +1,11 @@
 Tu meta de hoy: 0 de 1 actividades hechas
+Tu meta de hoy
 0 de 1 actividades hechas
-En jornada desde 19:50, GPS activo, llevas 28 min
-En jornada desde 19:50
+0 %
+En jornada desde 21:50, GPS activo, llevas 29 min
+En jornada desde 21:50
 GPS activo
-28 min
+29 min
 hoy
 Comida
 Terminar jornada
@@ -33,10 +35,10 @@ Proyectos, 1 en obra
 Proyectos
 1
 en obra
-Operativo, 1 tareas
+Operativo, 1 tarea
 Operativo
 1
-tareas
+tarea
 Inicio
 Inicio
 Actividades, 1 pendientes

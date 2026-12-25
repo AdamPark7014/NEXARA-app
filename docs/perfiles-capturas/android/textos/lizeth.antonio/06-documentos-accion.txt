@@ -3,6 +3,8 @@ Carta
 Oficio
 Informe técnico
 Constancia
+Contrato
+Otro
 Asunto
 Va ligado a
 Proyecto

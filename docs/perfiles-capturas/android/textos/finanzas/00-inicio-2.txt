@@ -1,5 +1,7 @@
-En jornada desde 19:51, GPS activo, llevas 22 min
+En jornada desde 21:50, GPS activo, llevas 22 min
+En jornada desde 21:50
 GPS activo
+22 min
 hoy
 Comida
 Terminar jornada
@@ -35,10 +37,10 @@ en obra
 Servicios, Pólizas y tickets
 Servicios
 Pólizas y tickets
-Operativo, 1 tareas
+Operativo, 1 tarea
 Operativo
 1
-tareas
+tarea
 Inicio
 Inicio
 Actividades, 1 pendientes

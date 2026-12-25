@@ -4,12 +4,12 @@ Proyectos, 1 en obra
 Proyectos
 1
 en obra
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Pólizas y tickets
 Servicios
-Clientes de servicio y sus sucursales
-Comercial, Clientes que solo piden suministro de equipo
+Pólizas y tickets
+Comercial, Ventas y entregas
 Comercial
-Clientes que solo piden suministro de equipo
+Ventas y entregas
 Todos
 Cotizaciones, favorito
 Cotizaciones

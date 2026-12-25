@@ -1,4 +1,4 @@
-Actualizado 24 dic, 20:11
+Actualizado 24 dic, 22:11
 por corregir: 4
 4
 por corregir
@@ -17,6 +17,7 @@ Por revisar · Actividades · 1 registro
 Datos que Nexara encontró mal.
 Abrir en la web
 Servidor y funciones automáticas
+Nexara nunca cambia sola pagos, nómina, horas trabajadas ni facturas, y nunca escribe a clientes. Borrar datos y publicar las apps siempre pide tu aprobación.
 Volver
 Centro de control
 Inicio

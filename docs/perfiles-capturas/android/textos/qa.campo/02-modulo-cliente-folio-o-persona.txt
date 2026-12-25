@@ -1,8 +1,8 @@
 Módulo, cliente, folio o persona
 Módulo, cliente, folio o persona
-Servicios, Clientes de servicio y sus sucursales
+Servicios, Pólizas y tickets
 Servicios
-Clientes de servicio y sus sucursales
+Pólizas y tickets
 Operativo, 2 tareas
 Operativo
 2

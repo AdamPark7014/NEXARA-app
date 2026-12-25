@@ -49,8 +49,8 @@ Cotizaciones, favorito
 Cotizaciones
 Propuestas y su aprobación
 Módulos
-Notificaciones, 20 sin leer
-20
+Notificaciones, 5 sin leer
+5
 Mi perfil
 Inicio
 Inicio

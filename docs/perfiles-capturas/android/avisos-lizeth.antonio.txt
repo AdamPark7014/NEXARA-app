@@ -72,5 +72,4 @@ Respuestas con error que recibió la app:
       2 403 GET /api/gestion-viaticos/por-facturar · usuario 10 · Solo la contadora o la gestora ven la lista por facturar.
       2 403 GET /api/gestion-viaticos/bandeja · usuario 10 · Solo la gestora de viáticos, dirección o la contadora ven esta bandeja.
       1 403 GET /api/users · usuario 10 · No tienes permisos para esta acción
-      1 403 GET /api/servicios/opciones · usuario 21 · Tu rol (rh) no puede acceder a GET /api/servicios/opciones
       1 403 GET /api/employee-payments/control-semanal/recibos?semana=2026-12-14 · usuario 21 · No tienes permisos para esta acción
