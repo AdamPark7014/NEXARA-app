@@ -1123,7 +1123,7 @@ class CapturasV2Test {
                 ),
                 onAccion = {}, onGasolina = { _, _, _ -> },
             )
-            NxSectionHeader(title = "Disponibles · ${unidades.size}", subtitle = "Toca una para sacarla o pedirla")
+            NxSectionHeader(title = "Disponibles · 2", subtitle = "Toca una para sacarla o pedirla")
             listOf(
                 mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 4, nombre = "RAM 700", placas = "TYB-55-10", estatus = "Disponible", odometroUltimo = 31_870, combustibleUltimoPct = 60),
                 mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 5, nombre = "Nissan NP300", placas = "TXC-90-22", estatus = "Disponible", odometroUltimo = 77_420, combustibleUltimoPct = 40),

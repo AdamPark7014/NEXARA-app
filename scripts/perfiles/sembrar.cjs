@@ -110,6 +110,15 @@ async function imagen() {
   return sharp({ create: { width: 480, height: 360, channels: 3, background: { r: c(), g: c(), b: c() }, noise: { type: 'gaussian', mean: 128, sigma: 30 } } }).jpeg().toBuffer();
 }
 const foto = async () => `data:image/jpeg;base64,${(await imagen()).toString('base64')}`;
+// Retratos FICTICIOS (generados, nadie real), los mismos de las capturas de Android. Marco se queda con sus iniciales a propósito.
+const CARAS = {
+  gerencia: 10, 'direccion.operaciones': 4, operaciones: 2, 'lizeth.antonio': 1, 'tere.garcia': 3, 'administracion.ventas': 12,
+  finanzas: 9, 'qa.arquitecto': 6, 'qa.campo': 7, 'qa.soporte': 11, 'qa.diseno': 8,
+};
+const cara = (cuenta) => CARAS[cuenta] && require('fs').readFileSync(require('path').join(
+  __dirname, '../../apps/mobile-native/android/app/src/test/resources/caras', `cara-${String(CARAS[cuenta]).padStart(2, '0')}.jpg`,
+));
+const selfie = async (cuenta) => (cara(cuenta) ? `data:image/jpeg;base64,${cara(cuenta).toString('base64')}` : foto());
 async function forma(campos, archivos = {}) {
   const f = new FormData();
   for (const [k, v] of Object.entries(campos)) if (v != null) f.append(k, String(v));
@@ -123,9 +132,14 @@ async function jornada() {
   for (const [cuenta] of PERSONAS) await sesion(cuenta);
   const id = numero;
   if (!id.gerencia) throw new Error('No pude leer a las personas');
+  for (const c of Object.keys(CARAS)) {
+    const f = new FormData();
+    f.append('foto', new Blob([cara(c)], { type: 'image/jpeg' }), 'foto.jpg');
+    await pide(c, 'POST', '/me/foto', f, 'foto de perfil');
+  }
 
   for (const c of ['operaciones', 'qa.arquitecto', 'qa.campo', 'qa.campo2', 'qa.soporte', 'qa.diseno', 'administracion.ventas', 'finanzas', 'direccion.operaciones']) {
-    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await foto() }, 'checar entrada');
+    await pide(c, 'POST', '/attendance', { type: 'entrada', capturedAt: hora(0), ...LUGAR, accuracyM: 12, fixAgeMs: 900, mockLocation: false, photoBase64: await selfie(c) }, 'checar entrada');
   }
 
   const cliente = await pide('administracion.ventas', 'POST', '/ventas/clientes', { name: 'Colegio Montebello', sectors: ['COMERCIAL'], billingEmail: 'compras@montebello.example' }, 'alta de cliente');
