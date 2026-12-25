@@ -5,6 +5,13 @@
 
 
 
+## 2026-12-25 12:28 México (18:28 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»): láminas de iPad para App Store
+
+- Adam eligió «Sí, iPhone y iPad» (10:55 México): la próxima versión de App Store va con `soloIphone=false`. La publica el hilo «Retomar donde quedó la otra sesión».
+- Las 8 láminas de `docs/store/app-store/ipad-13` son nuevas (app de f142f083), con el diseño de tableta: lista y detalle juntos en Actividades, Chat y Cotizaciones. Las vi una por una.
+- `StoreScreenshotsUITests` abre un renglón al lado en iPad, y el registro de la corrida dice «LAMINA OMITIDA» con el motivo.
+- Web, API y Android: no aplica. iOS: solo pruebas y láminas; CI de 24e32e3d en verde. Subir láminas de iPad a Apple con `asc_publicar.py` nunca se ha probado.
+
 ## 25-12-2026 11:08 México (17:08 UTC) · Claude Code (nube) · DESPLEGADO 89c8dc88: servidor y web en producción
 
 - OK escrito de Adam (10:56 y 11:01 México), sin el 10/10 del capataz por esta vez. En vivo desde 11:07 México, sin corte.
