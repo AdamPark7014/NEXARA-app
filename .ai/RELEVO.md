@@ -4,10 +4,13 @@
 
 ## 2026-12-25 00:45 México (06:45 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
-- La API ya ocupa 3.0 GB al compilarse y su tope era de 3 GB: una de cuatro compilaciones de la prueba se quedó sin memoria. El tope sube a 4 GB en `apps/api/package.json` y `deploy/docker/Dockerfile.api`. **Antes del siguiente despliegue: el servidor necesita unos 3.5 GB de memoria libre para compilar la API.**
+- La API ya ocupa 3.0 GB al compilarse y su tope era de 3 GB: las cuatro compilaciones de la última prueba se quedaron sin memoria. El tope sube a 4 GB en `apps/api/package.json` y `deploy/docker/Dockerfile.api`. **Antes del siguiente despliegue: el servidor necesita unos 3.5 GB de memoria libre para compilar la API.**
 - CI 51739451251: Android compila; sus 3 pruebas en rojo eran de `CamposDeFechaTest`, que ya no está en main. Tipos y tests, y la web, en verde.
 - Asistencia (Android) ya no exige la cola instalada: las capturas de prueba la abren sin ella.
 - Plataformas: Android → hecho. iOS, web → no aplica. API → solo su compilación.
+## 2026-12-25 00:43 México (06:43 UTC) · claude-code (nube, hilo «Corregir errores desde cada módulo»)
+
+- Android: la hoja para registrar lo que llegó (`PorRecibir.kt`) también lleva `protegida`: pregunta una sola vez y ya no queda invisible al tocar «Seguir». Falta compilar en GitHub. iOS ya estaba bien; web y API no aplica.
 
 ## 2026-12-25 00:41 México (06:41 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
