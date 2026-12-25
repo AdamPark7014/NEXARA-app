@@ -89,7 +89,7 @@ import { tintaDeModulo } from "@/lib/tintas-modulo";
 import { useAlcanceAsignar } from "./useAsignarDisponible";
 import { useRecibosPendientes } from "@/lib/use-recibos-pendientes";
 import { pestañasInferiores } from "./barra-inferior";
-import { MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
+import { FlechaDeLaBarraContext, MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
 import { INICIO_DE_CUADROS, esInicioDeCuadros, regresoDeCuadros } from "@/lib/inicio-cuadros";
 import { useAreaActiva } from "@/lib/area-activa";
 import { vaEnColumna } from "@/lib/ancho-de-ruta";
@@ -1688,7 +1688,9 @@ export default function AppShell({ panel, children }: AppShellProps) {
           {sinAcceso ? (
             <ModuloSinAcceso nombre={sinAcceso.label} rol={roleLabel} inicio={homeUrl} />
           ) : (
-            <MenuDeCuadrosContext.Provider value={menuDeCuadros}>{children}</MenuDeCuadrosContext.Provider>
+            <MenuDeCuadrosContext.Provider value={menuDeCuadros}>
+              <FlechaDeLaBarraContext.Provider value={cuadros && !enInicioDeCuadros ? regreso.href : null}>{children}</FlechaDeLaBarraContext.Provider>
+            </MenuDeCuadrosContext.Provider>
           )}
         </div>
       </main>
@@ -1857,7 +1859,10 @@ function Breadcrumbs({
   // Título de la pestaña del navegador con la miga actual («Pizarra · NEXARA»): todas las
   // pantallas decían el título del sitio público (auditoría 29-10).
   const ultimoSegmento = segments[segments.length - 1];
-  const tituloPestana = ultimoSegmento
+  // «Resumen»: el Inicio es la pantalla de cuadros, y las cifras de la empresa no se llaman igual.
+  const tituloPestana = cuadros && ultimoSegmento === "executive"
+    ? "Resumen"
+    : ultimoSegmento
     ? MODULES_BY_URL.get(`/${panel}/${segments.join("/")}`)?.label ||
       (/^\d+$/.test(ultimoSegmento) ? "Detalle" : humanize(ultimoSegmento))
     : PANEL_META[panel].name;

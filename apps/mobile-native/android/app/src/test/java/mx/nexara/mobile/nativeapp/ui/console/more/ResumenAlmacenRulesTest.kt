@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 import mx.nexara.mobile.nativeapp.data.api.ConteoQueTocaDto
 import mx.nexara.mobile.nativeapp.data.api.FaltanteDto
 import mx.nexara.mobile.nativeapp.data.api.PedidoDelArticuloDto
+import mx.nexara.mobile.nativeapp.data.api.PuedeEnAlmacenDto
 import mx.nexara.mobile.nativeapp.data.api.RenglonConteoDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenAlmacenDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenConteoDto
@@ -23,7 +24,8 @@ class ResumenAlmacenRulesTest {
     private fun renglon(id: Long, nombre: String, sistema: String, contado: String? = null) =
         RenglonConteoDto(id = id, productId = id, expectedQty = sistema, countedQty = contado, product = StockProductoDto(name = nombre))
 
-    private fun resumen(conteo: ResumenConteoDto) = ResumenAlmacenDto(hoy = "2026-12-24", articulos = 40, conteo = conteo)
+    private fun resumen(conteo: ResumenConteoDto, mover: Boolean = true) =
+        ResumenAlmacenDto(hoy = "2026-12-24", articulos = 40, conteo = conteo, puede = PuedeEnAlmacenDto(mover))
 
     @Test
     fun `dice cuanto queda y si ya se pidio`() {
@@ -68,6 +70,8 @@ class ResumenAlmacenRulesTest {
         assertEquals("1 artículo · el último fue ayer", amedias?.detalle)
         assertEquals("Nunca se ha contado", ResumenAlmacenRules.avisoDeConteo(resumen(ResumenConteoDto(0, null, null)))?.detalle)
         assertNull(ResumenAlmacenRules.avisoDeConteo(resumen(ResumenConteoDto(0, 10, null))))
+        // A quien no puede programarlo no se le dice.
+        assertNull(ResumenAlmacenRules.avisoDeConteo(resumen(ResumenConteoDto(0, null, null), mover = false)))
     }
 
     @Test

@@ -151,6 +151,14 @@ struct HojaAsignarPaso: View {
     private var pideTipo: Bool { paso == nil && !tipos.isEmpty }
     private var pideSistema: Bool { tipo?.pideSistema == true }
     private var valorSistema: String { sistemaEsOtro ? SistemasActividadRules.deOtro(otroSistema) : sistema }
+    /// Qué falta para poder asignar, en el orden de la hoja.
+    private var falta: String? {
+        if completa { return nil }
+        if pideTipo && tipo == nil { return "Elige qué tipo de trabajo es" }
+        if titulo.trimmingCharacters(in: .whitespaces).count < 3 { return "Escribe qué hay que hacer" }
+        if responsable == nil { return "Elige a la persona responsable" }
+        return "Revisa el sistema"
+    }
     private var completa: Bool {
         responsable != nil
             && titulo.trimmingCharacters(in: .whitespaces).count >= 3
@@ -159,41 +167,39 @@ struct HojaAsignarPaso: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if paso == nil && !proyecto.isEmpty {
-                        Text("Para el proyecto \(proyecto)").font(.system(size: 13)).foregroundStyle(NxColors.muted)
-                    }
-                    if pideTipo { campoTipo }
-                    NxOutlinedCampo(label: paso == nil ? "¿Qué hay que hacer? *" : "Título", text: $titulo)
-                    etiqueta("Responsable *")
-                    Menu {
-                        ForEach(personas) { p in
-                            Button(p.nombre) {
-                                responsable = p
-                                vanTambien.removeAll { $0.id == p.id }
-                            }
-                        }
-                    } label: { caja(responsable?.nombre ?? "Elige a la persona") }
-                    NxFechaCampo(label: "¿Cuándo? (opcional)", value: $fecha)
-                    if pideSistema { campoSistema }
-                    if pasoVigente != nil { camposDelPaso }
-                    if let fallo {
-                        Text(fallo).font(.system(size: 13)).foregroundStyle(NxColors.dangerText)
-                    }
-                    NxPrimaryButton(paso == nil ? "Crear actividad" : "Asignar", loading: enviando, enabled: !enviando && completa) {
-                        Task { await asignar() }
-                    }
+        NxSheet(
+            title: tituloHoja,
+            actionLabel: paso == nil ? "Crear actividad" : "Asignar",
+            actionEnabled: completa && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: { Task { await asignar() } }
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                if paso == nil && !proyecto.isEmpty {
+                    Text("Para el proyecto \(proyecto)").font(.system(size: 13)).foregroundStyle(NxColors.muted)
                 }
-                .padding(16)
+                if pideTipo { campoTipo }
+                NxOutlinedCampo(label: paso == nil ? "¿Qué hay que hacer? *" : "Título", text: $titulo)
+                etiqueta("Responsable *")
+                Menu {
+                    ForEach(personas) { p in
+                        Button(p.nombre) {
+                            responsable = p
+                            vanTambien.removeAll { $0.id == p.id }
+                        }
+                    }
+                } label: { caja(responsable?.nombre ?? "Elige a la persona") }
+                NxFechaCampo(label: "¿Cuándo? (opcional)", value: $fecha)
+                if pideSistema { campoSistema }
+                if pasoVigente != nil { camposDelPaso }
+                if let fallo {
+                    Text(fallo).font(.system(size: 13)).foregroundStyle(NxColors.dangerText)
+                }
             }
-            .navigationTitle(tituloHoja)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
-            }
-            .nxScreenBackground()
         }
         .task {
             if let paso, titulo.isEmpty { titulo = PasoAsignableRules.tituloInicial(paso, proyecto: proyecto) }

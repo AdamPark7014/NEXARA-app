@@ -22,7 +22,7 @@
 
 .search {
   position: relative;
-  flex: 1 1 240px;
+  flex: 1 1 300px;
   max-width: 360px;
   min-width: 0;
 }

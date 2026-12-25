@@ -27,8 +27,8 @@ final class ResumenAlmacenTests: XCTestCase {
         RenglonConteo(id: id, productId: id, esperado: sistema, contado: contado, product: .init(name: nombre))
     }
 
-    private func resumen(_ dias: Int?, _ toca: ResumenDeConteo.Toca? = nil) -> ResumenAlmacen {
-        ResumenAlmacen(hoy: "2026-12-24", articulos: 40, conteo: ResumenDeConteo(abiertos: 0, diasDesdeElUltimo: dias, toca: toca))
+    private func resumen(_ dias: Int?, _ toca: ResumenDeConteo.Toca? = nil, mover: Bool = true) -> ResumenAlmacen {
+        ResumenAlmacen(hoy: "2026-12-24", articulos: 40, conteo: ResumenDeConteo(abiertos: 0, diasDesdeElUltimo: dias, toca: toca), puede: .init(mover: mover))
     }
 
     func testDiceCuantoQuedaYSiYaSePidio() {
@@ -75,6 +75,8 @@ final class ResumenAlmacenTests: XCTestCase {
         )
         XCTAssertEqual(R.avisoDeConteo(resumen(nil))?.detalle, "Nunca se ha contado")
         XCTAssertNil(R.avisoDeConteo(resumen(10)))
+        // A quien no puede programarlo no se le dice.
+        XCTAssertNil(R.avisoDeConteo(resumen(nil, mover: false)))
     }
 
     func testElDiaSeDiceComoSeHabla() {

@@ -11,7 +11,8 @@ import DataTable, { type Column } from "@/components/ui/DataTable";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/Toast";
-import { DashCol, DashGrid, DashHero, DashPage, DashPanel, DashSkeleton, ListRow, StatStrip } from "@/components/dashboard/DashKit";
+import { DashCol, DashEmpty, DashGrid, DashPage, DashPanel, DashSkeleton, ListRow, StatStrip } from "@/components/dashboard/DashKit";
+import { PageHead } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { fetchObra, horasCortas, ligarObra, type ObraResponse } from "@/lib/direccion-api";
 import { formatApiError } from "@/lib/erp-api";
@@ -81,12 +82,7 @@ export default function ObraPage() {
 
   return (
     <DashPage>
-      <DashHero
-        eyebrow={regreso.label}
-        title="Tiempos de obra"
-        subtitle="Lo que de verdad tomó cada trabajo contra lo que se calculó"
-        actions={<Button variant="ghost" onClick={() => window.location.assign(regreso.href)}>← {regreso.label}</Button>}
-      />
+      <PageHead back={regreso} title="Tiempos de obra" description="Lo que de verdad tomó cada trabajo contra lo que se calculó" />
       {error ? <InlineAlert variant="danger" message={error} /> : null}
       {!datos && !error ? (
         <DashPanel title="Por tipo de trabajo">
@@ -111,6 +107,7 @@ export default function ObraPage() {
             </DashCol>
             <DashCol span={5}>
               <DashPanel title="Por sitio" subtitle="Sale del título mientras no estén ligadas a un proyecto" flush>
+                {datos.porSitio.length ? null : <DashEmpty title="Sin sitios todavía" description="Aparecen al terminar la primera actividad de obra." />}
                 {datos.porSitio.map((f) => (
                   <ListRow
                     key={f.sitio}

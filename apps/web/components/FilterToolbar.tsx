@@ -113,7 +113,7 @@ export default function FilterToolbar({
       {search && (
         <span
           className="nx-ft-search"
-          style={{ position: "relative", display: "inline-flex", flex: "1 1 220px", minWidth: 180, maxWidth: 360 }}
+          style={{ position: "relative", display: "inline-flex", flex: "1 1 280px", minWidth: "min(280px, 100%)", maxWidth: 360 }}
         >
           <svg
             width="14"

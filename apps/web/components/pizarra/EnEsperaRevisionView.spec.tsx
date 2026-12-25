@@ -158,7 +158,7 @@ describe("En espera de revisión", () => {
   it("si solo quedan de otros jefes, explica que se suben solas a las 24 h", () => {
     const conOtros: RevisionesResponse = { ...data, pendientes: [{ ...data.pendientes[1], paraTi: false }] };
     pintar({ data: conOtros });
-    expect(screen.getByText(/las revisan sus jefes/)).toBeInTheDocument();
+    expect(screen.getByText(/revisa(n)? su(s)? jefe/)).toBeInTheDocument();
   });
 
   it("sin pendientes lo dice, sin tabla vacía", () => {

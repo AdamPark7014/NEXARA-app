@@ -18,6 +18,9 @@ const VACIO: MenuDeCuadros = { modulos: [], nombre: "", listo: false };
 /** El Inicio de cuadros (`/erp/inicio`) lee de aquí; el AppShell es el único que decide qué módulos hay. */
 export const MenuDeCuadrosContext = createContext<MenuDeCuadros>(VACIO);
 
+/** A dónde lleva la flecha de la barra de arriba; null donde no hay. Así el encabezado de la página no la repite. */
+export const FlechaDeLaBarraContext = createContext<string | null>(null);
+
 export function useMenuDeCuadros(): MenuDeCuadros {
   return useContext(MenuDeCuadrosContext);
 }

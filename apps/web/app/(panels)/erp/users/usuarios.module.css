@@ -89,6 +89,8 @@
 .casilla input {
   width: 18px;
   height: 18px;
+  /* El alto mínimo de los campos la empujaba debajo de su renglón. */
+  min-height: 0;
   margin: 0;
 }
 

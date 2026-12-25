@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -8,15 +9,11 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DocumentScanner
@@ -70,7 +67,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 
 data class ComprobarTicketsUiState(
     val cargando: Boolean = true,
@@ -318,132 +314,126 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
 
     LaunchedEffect(viaticoId) { vm.cargar(viaticoId) }
 
-    NxModalSheet(onDismissRequest = { if (!st.subiendo) onCerrar() }) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text("Comprobar con tickets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            val d = st.datos
-            if (d == null) {
-                if (st.cargando) NxLoadingBlock("Leyendo cuánto llevas…")
-                st.error?.let { NxErrorBlock(it) }
-                return@Column
-            }
-            val a = d.avance
-            // Verde solo si cuadra: con tickets de más hay algo que revisar.
-            val cuadra = ComprobacionTicketsRules.cuadra(a)
-            Row(verticalAlignment = Alignment.Bottom) {
-                NxDineroText(ComprobacionTicketsRules.pesos(a?.comprobado), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                Spacer(Modifier.size(6.dp))
-                Text("de ${ComprobacionTicketsRules.pesos(a?.entregado)}", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
-            }
-            LinearProgressIndicator(
-                progress = { ((a?.porcentaje ?: 0) / 100f).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = if (cuadra) NxColors.Success else MaterialTheme.colorScheme.primary,
-                drawStopIndicator = {},
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (cuadra) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NxColors.Success, modifier = Modifier.size(20.dp))
-                Text(
-                    a?.mensaje.orEmpty(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = if (cuadra) NxColors.SuccessText else NxColors.Slate,
-                )
-            }
-            // Sin red no hay avance nuevo: se dice que el ticket sale al volver la señal.
-            st.mensaje?.takeIf { it != a?.mensaje && !it.startsWith("Ticket de") && it != a?.mensaje }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
-            }
-            st.cambio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.SuccessText) }
-            if (st.ultimasDudas.isNotEmpty()) {
-                Text("Lo revisará administración: ${st.ultimasDudas.joinToString(" ")}", style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText)
-            }
+    NxSheet(onDismiss = onCerrar, titulo = "Comprobar con tickets", accionCargando = st.subiendo) {
+        val d = st.datos
+        if (d == null) {
+            if (st.cargando) NxLoadingBlock("Leyendo cuánto llevas…")
             st.error?.let { NxErrorBlock(it) }
-            errorGaleria?.let { NxErrorBlock(it) }
+            return@NxSheet
+        }
+        val a = d.avance
+        // Verde solo si cuadra: con tickets de más hay algo que revisar.
+        val cuadra = ComprobacionTicketsRules.cuadra(a)
+        Row(verticalAlignment = Alignment.Bottom) {
+            NxDineroText(ComprobacionTicketsRules.pesos(a?.comprobado), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Spacer(Modifier.size(6.dp))
+            Text("de ${ComprobacionTicketsRules.pesos(a?.entregado)}", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+        }
+        LinearProgressIndicator(
+            progress = { ((a?.porcentaje ?: 0) / 100f).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (cuadra) NxColors.Success else MaterialTheme.colorScheme.primary,
+            drawStopIndicator = {},
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (cuadra) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NxColors.Success, modifier = Modifier.size(20.dp))
+            Text(
+                a?.mensaje.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = if (cuadra) NxColors.SuccessText else NxColors.Slate,
+            )
+        }
+        // Sin red no hay avance nuevo: se dice que el ticket sale al volver la señal.
+        st.mensaje?.takeIf { it != a?.mensaje && !it.startsWith("Ticket de") && it != a?.mensaje }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+        }
+        st.cambio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.SuccessText) }
+        if (st.ultimasDudas.isNotEmpty()) {
+            Text("Lo revisará administración: ${st.ultimasDudas.joinToString(" ")}", style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText)
+        }
+        st.error?.let { NxErrorBlock(it) }
+        errorGaleria?.let { NxErrorBlock(it) }
 
-            val pendiente = st.pendiente
-            if (pendiente != null) {
-                Text(st.avisoPendiente ?: "Escribe el total del ticket.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-                // Cuál ticket es: con varios escaneados, se enseña el que espera su total.
-                val vista = remember(pendiente) {
-                    if (pendiente.esPdf) null
-                    else runCatching { android.graphics.BitmapFactory.decodeByteArray(pendiente.bytes, 0, pendiente.bytes.size)?.asImageBitmap() }.getOrNull()
+        val pendiente = st.pendiente
+        if (pendiente != null) {
+            Text(st.avisoPendiente ?: "Escribe el total del ticket.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+            // Cuál ticket es: con varios escaneados, se enseña el que espera su total.
+            val vista = remember(pendiente) {
+                if (pendiente.esPdf) null
+                else runCatching { android.graphics.BitmapFactory.decodeByteArray(pendiente.bytes, 0, pendiente.bytes.size)?.asImageBitmap() }.getOrNull()
+            }
+            if (vista != null) {
+                Image(vista, contentDescription = "Ticket sin total leído", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp))
+            } else if (pendiente.esPdf) {
+                Text("PDF: ${pendiente.nombre}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+            if (st.cola.isNotEmpty()) {
+                Text("Después de este, ${st.cola.size} más esperan su total.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+            CampoImporte(valor = total, onValorChange = { total = it }, label = "Total del ticket", enabled = !st.subiendo, imeAction = ImeAction.Done)
+            val centavos = Dinero.parsearCentavos(total)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MoreBotonContorno(onClick = { vm.cancelarPendiente() }, enabled = !st.subiendo, modifier = Modifier.weight(1f).heightIn(min = AlturaToque)) {
+                    Text("Cancelar")
                 }
-                if (vista != null) {
-                    Image(vista, contentDescription = "Ticket sin total leído", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp))
-                } else if (pendiente.esPdf) {
-                    Text("PDF: ${pendiente.nombre}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                }
-                if (st.cola.isNotEmpty()) {
-                    Text("Después de este, ${st.cola.size} más esperan su total.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                }
-                CampoImporte(valor = total, onValorChange = { total = it }, label = "Total del ticket", enabled = !st.subiendo, imeAction = ImeAction.Done)
-                val centavos = Dinero.parsearCentavos(total)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MoreBotonContorno(onClick = { vm.cancelarPendiente() }, enabled = !st.subiendo, modifier = Modifier.weight(1f).heightIn(min = AlturaToque)) {
-                        Text("Cancelar")
-                    }
-                    MoreBoton(
-                        onClick = { centavos?.let { vm.guardarPendiente(it, onCambio); total = "" } },
-                        enabled = !st.subiendo && centavos != null && centavos > 0,
-                        modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
-                    ) { Text("Guardar", fontWeight = FontWeight.SemiBold) }
-                }
-            } else if (d.puedeSubir == true) {
                 MoreBoton(
-                    onClick = escanear,
-                    enabled = !st.subiendo,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) {
-                    if (st.subiendo) {
-                        CircularProgressIndicator(color = LocalContentColor.current, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.size(8.dp))
-                        Text(st.progreso ?: "Leyendo el ticket…")
-                    } else {
-                        Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(8.dp))
-                        Text(if ((a?.tickets ?: 0) > 0) "Escanear otro ticket" else "Escanear ticket", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                MoreBotonContorno(
-                    onClick = {
-                        galeria.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
-                            ),
-                        )
-                    },
-                    enabled = !st.subiendo,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                    onClick = { centavos?.let { vm.guardarPendiente(it, onCambio); total = "" } },
+                    enabled = !st.subiendo && centavos != null && centavos > 0,
+                    modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
+                ) { Text("Guardar", fontWeight = FontWeight.SemiBold) }
+            }
+        } else if (d.puedeSubir == true) {
+            MoreBoton(
+                onClick = escanear,
+                enabled = !st.subiendo,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                if (st.subiendo) {
+                    CircularProgressIndicator(color = LocalContentColor.current, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text("Elegir de la galería")
-                }
-                MoreBotonContorno(
-                    onClick = { pdf.launch(arrayOf(ArchivoTicket.MIME_PDF)) },
-                    enabled = !st.subiendo,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(st.progreso ?: "Leyendo el ticket…")
+                } else {
+                    Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
-                    Text("Subir PDF (factura o banco)")
-                }
-                Text(
-                    "Puedes escanear varios seguidos. Si un gasto trae voucher y nota, sube los dos: cuentan una sola vez.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Muted,
-                )
-                if (d.iaDisponible == false) {
-                    Text("La lectura automática no está disponible: te pediremos el total.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                    Text(if ((a?.tickets ?: 0) > 0) "Escanear otro ticket" else "Escanear ticket", fontWeight = FontWeight.SemiBold)
                 }
             }
-
-            ListaDeComprobantes(datos = d, ocupado = st.subiendo || st.cambiando, vm = vm, onCambio = onCambio)
+            MoreBotonContorno(
+                onClick = {
+                    galeria.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ),
+                    )
+                },
+                enabled = !st.subiendo,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) {
+                Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Elegir de la galería")
+            }
+            MoreBotonContorno(
+                onClick = { pdf.launch(arrayOf(ArchivoTicket.MIME_PDF)) },
+                enabled = !st.subiendo,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Subir PDF (factura o banco)")
+            }
+            Text(
+                "Puedes escanear varios seguidos. Si un gasto trae voucher y nota, sube los dos: cuentan una sola vez.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+            )
+            if (d.iaDisponible == false) {
+                Text("La lectura automática no está disponible: te pediremos el total.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
         }
+
+        ListaDeComprobantes(datos = d, ocupado = st.subiendo || st.cambiando, vm = vm, onCambio = onCambio)
     }
 
     if (camara) {

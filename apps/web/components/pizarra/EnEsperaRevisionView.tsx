@@ -579,7 +579,9 @@ export default function EnEsperaRevisionView({
         title="Nada espera tu revisión"
         description={
           deOtros.length > 0
-            ? `Las ${deOtros.length} que siguen pendientes las revisan sus jefes. Si pasan de 24 horas, te aparecen aquí.`
+            ? deOtros.length === 1
+              ? "La que sigue pendiente la revisa su jefe. Si pasa de 24 horas, te aparece aquí."
+              : `Las ${deOtros.length} que siguen pendientes las revisan sus jefes. Si pasan de 24 horas, te aparecen aquí.`
             : 'Cuando alguien de tu equipo envíe su evidencia, aparece aquí para que la apruebes o la devuelvas.'
         }
       />

@@ -55,6 +55,7 @@ const RoleAccessMatrix = dynamic(() => import("@/components/RoleAccessMatrix"), 
 
 /* ─── tipos ─────────────────────────────────────────────────────────── */
 interface ApiUser {
+  avatarUrl?: string | null;
   moduleAccess?: Record<string, string> | null;
   id: number;
   nombre: string;
@@ -1125,7 +1126,7 @@ export default function UsersPage() {
       key: "nombre", label: "Persona",
       render: (u) => (
         <div className={styles.persona}>
-          <Avatar name={u.nombre} size={28} />
+          <Avatar name={u.nombre} avatarUrl={u.avatarUrl} size={28} />
           <div className={styles.personaTexto}>
             <button type="button" className={styles.nombre} onClick={() => void openDrawer(u)} title={`${u.nombre} · ${u.email}`}>
               {u.nombre}
@@ -1310,7 +1311,7 @@ export default function UsersPage() {
 
       <div style={{ marginTop: 16 }}>
         <FilterToolbar
-          search={{ value: userSearch, onChange: setUserSearch, placeholder: "Buscar por nombre, correo, rol, área o nº de empleado…", ariaLabel: "Buscar usuarios" }}
+          search={{ value: userSearch, onChange: setUserSearch, placeholder: "Nombre, correo, puesto o área", ariaLabel: "Buscar usuarios" }}
           selects={[
             {
               label: "Estado",
@@ -1619,7 +1620,7 @@ export default function UsersPage() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
               <div style={{ display: "flex", gap: 12, minWidth: 0 }}>
-                <Avatar name={drawerUser.nombre} size={44} />
+                <Avatar name={drawerUser.nombre} avatarUrl={drawerUser.avatarUrl} size={44} />
                 <div style={{ minWidth: 0 }}>
                   <h2 id="users-drawer-title" style={{ margin: 0, fontSize: 18, fontFamily: "var(--nx-font-display)" }}>{drawerUser.nombre}</h2>
                   <p style={{ margin: "2px 0 0", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all" }}>{drawerUser.email}</p>

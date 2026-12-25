@@ -1,34 +1,27 @@
 package mx.nexara.mobile.nativeapp.ui.console.historial
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.parseServerErrorBody
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import retrofit2.HttpException
@@ -165,51 +158,38 @@ internal fun PieDeshacer(
 }
 
 /** Hoja de abajo: qué datos vuelven a como estaban (lo de hoy tachado → lo de antes) y la confirmación, a una mano. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HojaDeshacer(entrada: EntradaHistorial, ocupado: Boolean, onConfirmar: () -> Unit, onCancelar: () -> Unit) {
     val c = NxTheme.colors
-    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val vista = HistorialRules.vista(entrada)
-    ModalBottomSheet(onDismissRequest = { if (!ocupado) onCancelar() }, sheetState = estado, containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja()) {
+    NxSheet(
+        onDismiss = { if (!ocupado) onCancelar() },
+        titulo = "Deshacer cambio",
+        subtitulo = "¿Deshacer este cambio de ${entrada.autorNombre ?: "Nexara"}?",
+        etiquetaAccion = "Deshacer",
+        onAccion = onConfirmar,
+        accionCargando = ocupado,
+    ) {
+        Text(
+            if (vista.hora.isBlank()) "Estos datos vuelven a como estaban." else "Estos datos vuelven a como estaban antes de las ${vista.hora}.",
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+            color = c.fg2,
+        )
         Column(
             Modifier
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxWidth()
+                .border(1.dp, c.borderSubtle, RoundedCornerShape(12.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                "¿Deshacer este cambio de ${entrada.autorNombre ?: "Nexara"}?",
-                modifier = Modifier.semantics { heading() },
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = c.fg,
-            )
-            Text(
-                if (vista.hora.isBlank()) "Estos datos vuelven a como estaban." else "Estos datos vuelven a como estaban antes de las ${vista.hora}.",
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
-                color = c.fg2,
-            )
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, c.borderSubtle, RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                entrada.campos.forEachIndexed { i, campo ->
-                    if (i > 0) HorizontalDivider(color = c.borderSubtle)
-                    // Al revés que en la lista: lo de hoy se va (tachado) y lo de antes vuelve.
-                    CampoQueVuelve(etiqueta = campo.etiqueta, hoy = campo.despues, vuelve = campo.antes)
-                }
+            entrada.campos.forEachIndexed { i, campo ->
+                if (i > 0) HorizontalDivider(color = c.borderSubtle)
+                // Al revés que en la lista: lo de hoy se va (tachado) y lo de antes vuelve.
+                CampoQueVuelve(etiqueta = campo.etiqueta, hoy = campo.despues, vuelve = campo.antes)
             }
-            Text("Queda en el historial que tú lo deshiciste.", fontSize = 13.sp, lineHeight = 18.sp, color = c.muted)
-            NxPrimaryButton(text = "Deshacer cambio", onClick = onConfirmar, loading = ocupado, enabled = !ocupado)
-            NxSecondaryButton(text = "Cancelar", onClick = onCancelar, enabled = !ocupado, modifier = Modifier.fillMaxWidth())
         }
+        Text("Queda en el historial que tú lo deshiciste.", fontSize = 13.sp, lineHeight = 18.sp, color = c.muted)
     }
 }
 

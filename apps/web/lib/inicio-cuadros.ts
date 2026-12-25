@@ -158,6 +158,11 @@ export function regresoDeCuadros(
   // El Centro de control se abre desde Parámetros; no lleva cuadro propio.
   if (ruta === "/erp/control") return { href: "/erp/settings", label: "Parámetros", alInicio: false };
   if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
+  // Una actividad se abre desde Actividades; quien solo ve lo suyo, desde su lista.
+  if (/^\/erp\/(actividades|mis-actividades)\/.+/.test(ruta)) {
+    const lista = modulos.find((m) => m.url === "/erp/pizarra") ?? modulos.find((m) => m.url === "/erp/mis-actividades");
+    if (lista) return { href: lista.url, label: "Actividades", alInicio: false };
+  }
   const padre = modulos
     .filter((m) => m.url && ruta.startsWith(`${m.url}/`))
     .sort((a, b) => b.url.length - a.url.length)[0];

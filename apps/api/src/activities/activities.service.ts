@@ -1,7 +1,7 @@
 import { normalizarCampos } from './evidence/evidence-fields.helpers.js';
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { completarClientesDeServicios, EN_SERVICIOS } from '../servicios/clientes-de-servicios.js';
-import { tipoParaGuardar, tipoPorClave, tipoTrasMover } from './tipos-actividad.js';
+import { esDeEscritorio, tipoParaGuardar, tipoPorClave, tipoTrasMover } from './tipos-actividad.js';
 import { leerSistema } from './sistemas-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { lugarDelCliente, porQueNoVa, seccionIndicada, seccionesDelCliente, porQueNoCuadra } from './seccion-del-cliente.js';
@@ -1083,6 +1083,8 @@ export class ActivitiesService {
       }),
       /** «Día 3 de 10 · termina vie 25 sep»; null si es de un solo momento. */
       periodo: periodoDto(activity, ahora, esCerrada(activity.estatus)),
+      /** Se hace en escritorio: no lleva llegada al sitio ni fotos de entrada y salida. */
+      deEscritorio: esDeEscritorio(activity),
     };
   }
 

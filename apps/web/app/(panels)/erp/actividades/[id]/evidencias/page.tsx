@@ -9,7 +9,6 @@ import { buildApiUrl } from "@/lib/api-base";
 import EquipoEvidencias from "@/components/ops/EquipoEvidencias";
 import EvidenciaPorCampos from "@/components/ops/EvidenciaPorCampos";
 import { puedeSubirFotoDePunto } from "@/lib/evidencia-campos";
-import { esActividadComercial } from "@/lib/evidence-flow-helpers";
 import { quienMira, useActivityDetail } from "@/components/ops/ActivityDetailShell";
 import { useUser } from "@/components/UserContext";
 import { Alert, Button, EmptyState, RecordSection, SkeletonRows, Stat, StatRow, buttonClass } from "@/components/base";
@@ -99,14 +98,7 @@ export default function ActivityEvidencesPage() {
       )}
       {canUpload && (
         <div id="captura" className={s.ancla}>
-          <RecordSection
-            title="Captura de evidencias"
-            subtitle={
-              esActividadComercial(activity.coreKind)
-                ? "Inicio de actividad, evidencias, cotización y conclusión de actividad."
-                : "Foto de entrada, evidencias en sitio, hoja de servicio y foto de salida."
-            }
-          >
+          <RecordSection title="Captura de evidencias">
             <ActivityEvidenceFlow />
           </RecordSection>
         </div>

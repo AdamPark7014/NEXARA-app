@@ -25,6 +25,8 @@ export type ActivityDetail = {
   workType?: string | null;
   /** Tipo Core (tarea|proyecto|obra|servicio|comercial). */
   coreKind?: string | null;
+  /** Se hace en escritorio: sin llegada al sitio ni fotos de entrada y salida. */
+  deEscritorio?: boolean;
   /** Encargo: ejecucion | despacho (en despacho el LEAD solo reparte). */
   assignmentCharge?: string | null;
   /** BASICA | ESTANDAR | COMPLEJA | CRITICA (al asignar) y la que sugirió la IA. */

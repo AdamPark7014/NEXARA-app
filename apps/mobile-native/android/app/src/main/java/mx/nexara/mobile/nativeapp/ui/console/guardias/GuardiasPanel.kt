@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.guardias
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import android.app.Application
 import androidx.compose.foundation.clickable
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EventAvailable
@@ -28,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,8 +65,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -389,94 +385,84 @@ private fun HojaProgramar(datos: GuardiasRangoDto, hoy: LocalDate, vm: GuardiasV
     }
     val falta = GuardiasRules.falta(personaId, elegido)
 
-    NxModalSheet(
-        onDismissRequest = { if (!enviando) onCerrar() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = "Programar guardia",
+        etiquetaAccion = "Programar",
+        onAccion = { if (persona != null && elegido != null) vm.programar(persona, elegido, nota, onCerrar) },
+        accionHabilitada = falta == null,
+        accionCargando = enviando,
+        motivoDeshabilitada = falta,
     ) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text("Programar guardia", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
-            Text("Día", style = MaterialTheme.typography.labelLarge, color = NxColors.Muted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                dias.forEach { d ->
-                    NxFilterChip(
-                        selected = elegido == d,
-                        onClick = { dia = d.toString() },
-                        enabled = !enviando,
-                        label = { Text(GuardiasRules.etiquetaDia(d, hoy).replaceFirstChar { it.titlecase() }) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-            }
-            Text("Persona", style = MaterialTheme.typography.labelLarge, color = NxColors.Muted)
-            if (personas.size > 8) {
-                NxFormTextField(value = buscar, onValueChange = { buscar = it.take(60) }, label = "Buscar por nombre")
-            }
-            NxCard(contentPadding = PaddingValues(0.dp)) {
-                visibles.forEachIndexed { i, p ->
-                    if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
-                    val yaTiene = p.id in ocupados
-                    val marcado = p.id == personaId
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = marcado,
-                                enabled = !yaTiene && !enviando,
-                                role = Role.RadioButton,
-                                onClick = { personaId = p.id },
-                            )
-                            .heightIn(min = 56.dp)
-                            .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        NxAvatar(nombre = p.nombre, fotoUrl = p.avatarUrl, lado = 36.dp, semilla = p.id?.toString())
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                p.nombre.orEmpty(),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (marcado) FontWeight.SemiBold else FontWeight.Normal),
-                                color = if (yaTiene) NxColors.Muted else NxColors.Slate,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val sub = if (yaTiene) "Ya tiene guardia ese día" else p.puesto
-                            sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1) }
-                        }
-                        if (marcado) Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = NxColors.Brand)
-                    }
-                }
-                if (visibles.isEmpty()) {
-                    Text(
-                        "Nadie con ese nombre",
-                        color = NxColors.Muted,
-                        modifier = Modifier.padding(NxMedidas.MargenLateral),
-                    )
-                }
-            }
-            NxFormTextField(
-                value = nota,
-                onValueChange = { nota = it.take(GuardiasRules.NOTA_MAX) },
-                label = "Nota (opcional)",
-                imeAction = ImeAction.Done,
-            )
-            error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
-            NxPrimaryButton(
-                text = if (persona != null && elegido != null) "Programar a ${persona.nombre.orEmpty().substringBefore(' ')}" else "Programar guardia",
-                loading = enviando,
-                enabled = falta == null,
-                onClick = { if (persona != null && elegido != null) vm.programar(persona, elegido, nota, onCerrar) },
-            )
-            Text(
-                falta ?: "Le llega el aviso «Tienes guardia» al programarla y ese día a su hora de entrada.",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (falta != null) NxColors.WarningText else NxColors.Muted,
-            )
-            TextButton(onClick = onCerrar, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Cancelar")
+        Text("Día", style = MaterialTheme.typography.labelLarge, color = NxColors.Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            dias.forEach { d ->
+                NxFilterChip(
+                    selected = elegido == d,
+                    onClick = { dia = d.toString() },
+                    enabled = !enviando,
+                    label = { Text(GuardiasRules.etiquetaDia(d, hoy).replaceFirstChar { it.titlecase() }) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
             }
         }
+        Text("Persona", style = MaterialTheme.typography.labelLarge, color = NxColors.Muted)
+        if (personas.size > 8) {
+            NxFormTextField(value = buscar, onValueChange = { buscar = it.take(60) }, label = "Buscar por nombre")
+        }
+        NxCard(contentPadding = PaddingValues(0.dp)) {
+            visibles.forEachIndexed { i, p ->
+                if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
+                val yaTiene = p.id in ocupados
+                val marcado = p.id == personaId
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = marcado,
+                            enabled = !yaTiene && !enviando,
+                            role = Role.RadioButton,
+                            onClick = { personaId = p.id },
+                        )
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NxAvatar(nombre = p.nombre, fotoUrl = p.avatarUrl, lado = 36.dp, semilla = p.id?.toString())
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            p.nombre.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (marcado) FontWeight.SemiBold else FontWeight.Normal),
+                            color = if (yaTiene) NxColors.Muted else NxColors.Slate,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val sub = if (yaTiene) "Ya tiene guardia ese día" else p.puesto
+                        sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1) }
+                    }
+                    if (marcado) Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = NxColors.Brand)
+                }
+            }
+            if (visibles.isEmpty()) {
+                Text(
+                    "Nadie con ese nombre",
+                    color = NxColors.Muted,
+                    modifier = Modifier.padding(NxMedidas.MargenLateral),
+                )
+            }
+        }
+        NxFormTextField(
+            value = nota,
+            onValueChange = { nota = it.take(GuardiasRules.NOTA_MAX) },
+            label = "Nota (opcional)",
+            imeAction = ImeAction.Done,
+        )
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        Text(
+            "Le llega el aviso «Tienes guardia» al programarla y ese día a su hora de entrada.",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
     }
 }

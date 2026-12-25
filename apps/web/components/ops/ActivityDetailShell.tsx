@@ -139,7 +139,7 @@ export function pasosDeActividad(activity: ActivityDetail): RecordStep[] {
   const enRevision = /validar|validaci|finaliz|complet|aprobad/i.test(estatus);
   const completada = /finaliz|complet|aprobad/i.test(estatus);
   const iniciada = Boolean(inicioReal) || /proceso|curso|rechaz/i.test(estatus) || enRevision;
-  const enSitio = Boolean(llegada) || enRevision;
+  const enSitio = Boolean(llegada) || enRevision || (activity.deEscritorio === true && iniciada);
   const cancelada = /cancel/i.test(estatus);
   const noCumplida = /no cumplida|incumplida/i.test(estatus);
 
@@ -152,7 +152,10 @@ export function pasosDeActividad(activity: ActivityDetail): RecordStep[] {
   const base: Array<{ id: string; label: string; hint: string | null }> = [
     { id: "asignada", label: "Asignada", hint: corta(activity.fechaAsignacion) },
     { id: "inicio", label: "Inicio", hint: corta(inicioReal) ?? (iniciada ? "Iniciada" : "Por iniciar") },
-    { id: "sitio", label: "En sitio", hint: llegada ? `Desde ${corta(llegada)}` : enSitio ? "Llegó" : "Sin llegada" },
+    // En escritorio no hay a dónde llegar: se empieza y ya se está trabajando.
+    activity.deEscritorio
+      ? { id: "sitio", label: "En curso", hint: iniciada ? "Trabajando" : "Sin empezar" }
+      : { id: "sitio", label: "En sitio", hint: llegada ? `Desde ${corta(llegada)}` : enSitio ? "Llegó" : "Sin llegada" },
     {
       id: "revision",
       label: "En revisión",

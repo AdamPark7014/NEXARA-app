@@ -1,12 +1,11 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -20,20 +19,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,7 +111,6 @@ internal fun HojaDeGasto(
     /** El «no» del servidor a borrar. */
     errorPropio: String? = null,
 ) {
-    val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val id = gasto.id
     val estado = GastosRules.estadoDe(gasto)
     val faltaTicket = GastosRules.sinComprobante(gasto)
@@ -127,145 +120,151 @@ internal fun HojaDeGasto(
     var pidiendoMotivo by remember { mutableStateOf(false) }
     var motivo by remember { mutableStateOf("") }
 
-    NxModalSheet(onDismissRequest = onCerrar, sheetState = estadoHoja) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Opcional: con el comprobante del pago (foto, PDF o imagen) queda en la póliza y en el gasto.
+    var comprobante by remember(id) { mutableStateOf<ComprobanteAdjunto?>(null) }
+
+    // Una sola acción fija abajo, la que el estado permite ahora mismo: enseñar una que el servidor va a rechazar es prometer lo que no se puede.
+    val decide = puedeDecidir && id != null
+    val rechaza = decide && pidiendoMotivo
+    val (etiqueta, accion) = when {
+        !decide || id == null -> null to null
+        pidiendoMotivo -> "Rechazar" to { onRechazar(id, motivo) }
+        GastosRules.puedeAutorizar(gasto) -> if (motivoNoAutorizar == null) "Aprobar" to { onAutorizar(id) } else null to null
+        GastosRules.puedePagar(gasto) -> "Marcar pagado" to { onMarcarPagado(id, comprobante) }
+        else -> null to null
+    }
+
+    NxSheet(
+        onDismiss = { if (!enviando) onCerrar() },
+        titulo = if (rechaza) "Rechazar gasto" else "Gasto",
+        etiquetaCancelar = if (etiqueta == null) "Cerrar" else "Cancelar",
+        etiquetaAccion = etiqueta,
+        onAccion = accion,
+        accionHabilitada = !rechaza || motivo.isNotBlank(),
+        accionCargando = enviando,
+        motivoDeshabilitada = "Escribe por qué se rechaza",
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                GastosRules.conceptoTexto(gasto),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = NxColors.Slate,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    GastosRules.conceptoTexto(gasto),
-                    fontSize = 16.sp,
+                    GastosRules.montoTexto(gasto),
+                    style = CIFRAS_TABULARES,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        GastosRules.montoTexto(gasto),
-                        style = CIFRAS_TABULARES,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = NxColors.Slate,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                    )
-                    NxStatusChip(GastosRules.etiquetaEstado(gasto), nxTonoDeColor(GastosRules.colorEstado(estado)))
-                }
+                NxStatusChip(GastosRules.etiquetaEstado(gasto), nxTonoDeColor(GastosRules.colorEstado(estado)))
             }
+        }
 
-            Column(Modifier.fillMaxWidth()) {
-                DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
-                DatoDeGasto("Categoría", GastosRules.categoriaTexto(gasto))
-                DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
-                DatoDeGasto("Se repite cada mes", if (gasto.esRecurrente == true) "Sí" else null)
-                // El folio de la póliza solo existe cuando el API ya lo escribió.
-                DatoDeGasto("Folio contable", gasto.contabilidadRef?.trim()?.ifEmpty { null })
-            }
+        Column(Modifier.fillMaxWidth()) {
+            DatoDeGasto("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?: gasto.fechaSolicitud))
+            DatoDeGasto("Categoría", GastosRules.categoriaTexto(gasto))
+            DatoDeGasto("De quién", GastosRules.solicitanteTexto(gasto))
+            DatoDeGasto("Se repite cada mes", if (gasto.esRecurrente == true) "Sí" else null)
+            // El folio de la póliza solo existe cuando el API ya lo escribió.
+            DatoDeGasto("Folio contable", gasto.contabilidadRef?.trim()?.ifEmpty { null })
+        }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxDenseSectionHeader(
-                    title = "Comprobante",
-                    hint = if (faltaTicket) "Sin él, el gasto no se puede deducir" else null,
-                )
-                if (faltaTicket) {
-                    NxStatusDot(
-                        "Este gasto no tiene comprobante",
-                        color = GastosRules.colorEstado(GastosRules.Estado.RECHAZADO),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                    )
-                } else {
-                    ProtectedImage(
-                        url = gasto.ticketEvidenciaUrl,
-                        contentDescription = "Comprobante del gasto",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(240.dp)
-                            .clip(RoundedCornerShape(NxUi.RadiusLg)),
-                    )
-                }
-            }
-
-            if (puedeDecidir && id != null) {
-                AccionesDeGasto(
-                    id = id,
-                    gasto = gasto,
-                    enviando = enviando,
-                    pidiendoMotivo = pidiendoMotivo,
-                    motivo = motivo,
-                    onMotivoChange = { motivo = it },
-                    onPedirMotivo = { pidiendoMotivo = true },
-                    onCancelarMotivo = {
-                        pidiendoMotivo = false
-                        motivo = ""
-                    },
-                    onAutorizar = onAutorizar,
-                    onRechazar = onRechazar,
-                    onMarcarPagado = onMarcarPagado,
-                    motivoNoAutorizar = motivoNoAutorizar,
-                )
-            } else if (id != null) {
-                Text(
-                    "Aprobar y pagar los hace contabilidad.",
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxDenseSectionHeader(
+                title = "Comprobante",
+                hint = if (faltaTicket) "Sin él, el gasto no se puede deducir" else null,
+            )
+            if (faltaTicket) {
+                NxStatusDot(
+                    "Este gasto no tiene comprobante",
+                    color = GastosRules.colorEstado(GastosRules.Estado.RECHAZADO),
                     fontSize = 13.sp,
-                    color = NxColors.Muted,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                )
+            } else {
+                ProtectedImage(
+                    url = gasto.ticketEvidenciaUrl,
+                    contentDescription = "Comprobante del gasto",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                        .clip(RoundedCornerShape(NxUi.RadiusLg)),
                 )
             }
+        }
 
-            if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null) {
-                MoreBotonContorno(
-                    onClick = onRegresar,
-                    enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) { Text(RegresarDecisionRules.boton(RegresarDecisionRules.esReabrirPago(gasto.puedeRegresar))) }
-            }
+        if (puedeDecidir && id != null) {
+            AccionesDeGasto(
+                gasto = gasto,
+                enviando = enviando,
+                pidiendoMotivo = pidiendoMotivo,
+                motivo = motivo,
+                onMotivoChange = { motivo = it },
+                onPedirMotivo = { pidiendoMotivo = true },
+                onCancelarMotivo = {
+                    pidiendoMotivo = false
+                    motivo = ""
+                },
+                comprobante = comprobante,
+                onComprobante = { comprobante = it },
+                motivoNoAutorizar = motivoNoAutorizar,
+            )
+        } else if (id != null) {
+            Text(
+                "Aprobar y pagar los hace contabilidad.",
+                fontSize = 13.sp,
+                color = NxColors.Muted,
+            )
+        }
 
-            if (id != null && !puedeCancelarOEditar && GastosRules.puedeBorrar(gasto, puedeDecidir)) {
-                var confirmar by remember(id) { mutableStateOf(false) }
-                TextButton(
-                    onClick = { if (confirmar) onBorrar(id) else confirmar = true },
-                    enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) { Text(if (confirmar) "Confirmar: eliminar gasto" else "Eliminar gasto", color = NxColors.DangerText) }
-                if (confirmar) Text("Sale de la lista y no se puede deshacer.", fontSize = 13.sp, color = NxColors.Muted)
-                errorPropio?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
-            }
+        if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null) {
+            MoreBotonContorno(
+                onClick = onRegresar,
+                enabled = !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) { Text(RegresarDecisionRules.boton(RegresarDecisionRules.esReabrirPago(gasto.puedeRegresar))) }
+        }
 
-            // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).
-            if (puedeCancelarOEditar && id != null) {
-                NxAccionesSolicitudPropia(
-                    puedeEditar = true,
-                    puedeCancelar = true,
-                    enviando = enviando,
-                    onEditar = onEditar,
-                    onCancelar = onCancelarSolicitud,
-                )
-            }
+        if (id != null && !puedeCancelarOEditar && GastosRules.puedeBorrar(gasto, puedeDecidir)) {
+            var confirmar by remember(id) { mutableStateOf(false) }
+            TextButton(
+                onClick = { if (confirmar) onBorrar(id) else confirmar = true },
+                enabled = !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) { Text(if (confirmar) "Confirmar: eliminar gasto" else "Eliminar gasto", color = NxColors.DangerText) }
+            if (confirmar) Text("Sale de la lista y no se puede deshacer.", fontSize = 13.sp, color = NxColors.Muted)
+            errorPropio?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
+        }
+
+        // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).
+        if (puedeCancelarOEditar && id != null) {
+            NxAccionesSolicitudPropia(
+                puedeEditar = true,
+                puedeCancelar = true,
+                enviando = enviando,
+                onEditar = onEditar,
+                onCancelar = onCancelarSolicitud,
+            )
         }
     }
 }
 
-/**
- * Los botones de decidir, uno por lo que el estado permite ahora mismo.
- *
- * Nunca se enseñan los cuatro a la vez: sobre un pendiente se autoriza o se
- * rechaza, sobre un autorizado se paga, y un pagado o un rechazado ya no admite
- * nada. Enseñar un botón que el servidor va a rechazar con un 400 es prometer
- * algo que no se puede cumplir.
- */
+/** Lo secundario de decidir (rechazar, su motivo, el comprobante del pago) y las explicaciones; la acción va fija abajo en la hoja. */
 @Composable
 private fun AccionesDeGasto(
-    id: Long,
     gasto: GastoDto,
     enviando: Boolean,
     pidiendoMotivo: Boolean,
@@ -273,10 +272,9 @@ private fun AccionesDeGasto(
     onMotivoChange: (String) -> Unit,
     onPedirMotivo: () -> Unit,
     onCancelarMotivo: () -> Unit,
-    onAutorizar: (Long) -> Unit,
-    onRechazar: (Long, String) -> Unit,
-    onMarcarPagado: (Long, ComprobanteAdjunto?) -> Unit,
-    motivoNoAutorizar: String? = null,
+    comprobante: ComprobanteAdjunto?,
+    onComprobante: (ComprobanteAdjunto?) -> Unit,
+    motivoNoAutorizar: String?,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when {
@@ -285,17 +283,11 @@ private fun AccionesDeGasto(
                     value = motivo,
                     onValueChange = onMotivoChange,
                     label = "¿Por qué se rechaza?",
-                    error = if (motivo.isBlank()) "Sin motivo, quien lo pidió tendrá que preguntarlo" else null,
                     singleLine = false,
                     minLines = 2,
                     imeAction = ImeAction.Done,
                 )
-                BotonDeAccion(
-                    texto = "Rechazar el gasto",
-                    enviando = enviando,
-                    habilitado = motivo.isNotBlank(),
-                    onClick = { onRechazar(id, motivo) },
-                )
+                Text("Sin motivo, quien lo pidió tendrá que preguntarlo.", fontSize = 13.sp, color = NxColors.Muted)
                 TextButton(
                     onClick = onCancelarMotivo,
                     enabled = !enviando,
@@ -304,73 +296,23 @@ private fun AccionesDeGasto(
             }
 
             GastosRules.puedeAutorizar(gasto) -> {
-                if (motivoNoAutorizar == null) {
-                    BotonDeAccion(
-                        texto = "Aprobar",
-                        enviando = enviando,
-                        habilitado = true,
-                        onClick = { onAutorizar(id) },
-                    )
-                } else {
-                    // El servidor negaría esta aprobación (FIN-08): se dice por qué en vez de ofrecer un botón que falla.
-                    Text(motivoNoAutorizar, fontSize = 13.sp, color = NxColors.WarningText)
-                }
-                MoreBotonContorno(
+                // El servidor negaría esta aprobación (FIN-08): se dice por qué en vez de ofrecer un botón que falla.
+                motivoNoAutorizar?.let { Text(it, fontSize = 13.sp, color = NxColors.WarningText) }
+                NxSecondaryButton(
+                    "Rechazar",
                     onClick = onPedirMotivo,
                     enabled = !enviando,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                ) { Text("Rechazar") }
+                    modifier = Modifier.fillMaxWidth(),
+                    contentColor = NxColors.DangerText,
+                )
             }
 
             GastosRules.puedePagar(gasto) -> {
-                // Opcional: con el comprobante del pago (foto, PDF o imagen) queda en la póliza y en el gasto.
-                var comprobante by remember(id) { mutableStateOf<ComprobanteAdjunto?>(null) }
-                CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = { comprobante = it })
-                BotonDeAccion(
-                    texto = "Marcar como pagado",
-                    enviando = enviando,
-                    habilitado = true,
-                    onClick = { onMarcarPagado(id, comprobante) },
-                )
-                Text(
-                    "Al marcarlo, el sistema levanta la póliza contable con su folio.",
-                    fontSize = 13.sp,
-                    color = NxColors.Muted,
-                )
+                CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = onComprobante)
+                Text("Al marcarlo, queda registrado en contabilidad con su folio.", fontSize = 13.sp, color = NxColors.Muted)
             }
 
-            else -> Text(
-                "Este gasto ya está cerrado; no queda nada por decidir.",
-                fontSize = 13.sp,
-                color = NxColors.Muted,
-            )
-        }
-    }
-}
-
-/** El botón principal de una hoja, con su estado de «enviando» a la vista. */
-@Composable
-private fun BotonDeAccion(
-    texto: String,
-    enviando: Boolean,
-    habilitado: Boolean,
-    onClick: () -> Unit,
-) {
-    MoreBoton(
-        onClick = onClick,
-        enabled = habilitado && !enviando,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) {
-        if (enviando) {
-            CircularProgressIndicator(
-                color = LocalContentColor.current,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.size(10.dp))
-            Text("Enviando…")
-        } else {
-            Text(texto, fontWeight = FontWeight.SemiBold)
+            else -> Text("Este gasto ya está cerrado; no queda nada por decidir.", fontSize = 13.sp, color = NxColors.Muted)
         }
     }
 }

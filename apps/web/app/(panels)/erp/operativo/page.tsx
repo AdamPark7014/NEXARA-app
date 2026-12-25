@@ -45,7 +45,7 @@ const VISTAS_DE_AREA: Record<Area, readonly Vista[]> = {
 /** En la franja de Comercial, cada sección con la vista que abre aquí. */
 const VISTA_DE_COMERCIAL: Record<SeccionComercial, Vista> = { prospectos: "prospectos", ventas: "comercial", clientes: "clientes" };
 const SECCION_DE_VISTA: Partial<Record<Vista, SeccionComercial>> = { prospectos: "prospectos", comercial: "ventas", clientes: "clientes" };
-const TITULO: Partial<Record<Vista, string>> = { comercial: "Ventas", clientes: "Clientes finales", prospectos: "Prospectos" };
+const TITULO: Partial<Record<Vista, string>> = { comercial: "Ventas", clientes: "Clientes finales", prospectos: "Prospectos", traslados: "Traslados", tarea: "Tareas" };
 const areaDeVista = (v: Vista): Area => (VISTAS_DE_AREA.comercial.includes(v) ? "comercial" : "interna");
 
 const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAbiertas: string; vacioTerminadas: string }> = {
@@ -204,7 +204,7 @@ export default function OperativoPage() {
       <ModulePage
         franja={franja}
         title={TITULO[vista] ?? "Operativo"}
-        area={area === "comercial" ? `Comercial · ${TITULO[vista]}` : "Operativo · Interno"}
+        area={area === "comercial" ? `Comercial · ${TITULO[vista]}` : TITULO[vista] ? `Operativo · ${TITULO[vista]}` : "Operativo · Interno"}
         description={
           area === "comercial"
             ? "Clientes que solo piden suministro de equipo: sus ventas, cotizaciones y prospectos"

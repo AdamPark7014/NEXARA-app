@@ -1,9 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxSeVe
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxVentanaCompleta
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.BorderStroke
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -34,22 +32,16 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Star
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,8 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -111,7 +101,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.IconButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
@@ -898,7 +887,6 @@ private fun ReviewSheet(
     val context = LocalContext.current
     val repo = remember(context) { CoreActivitiesRepository(context) }
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pasos = CoreActivityRules.evidenceStepsForKind(coreKind)
     var aprobar by remember { mutableStateOf(inicial.aprobar) }
     var todo by remember { mutableStateOf(false) }
@@ -910,12 +898,9 @@ private fun ReviewSheet(
     var error by remember { mutableStateOf<String?>(null) }
     val nombre = CoreActivityRules.shortName(m.nombre)
 
+    val faltan = CoreActivityRules.revisionFaltantes(aprobar, todo, marcados.size, calificacion, observaciones)
     val enviar: () -> Unit = enviar@{
-        val faltan = CoreActivityRules.revisionFaltantes(aprobar, todo, marcados.size, calificacion, observaciones)
-        if (faltan.isNotEmpty()) {
-            error = "Falta: ${faltan.joinToString(", ")}."
-            return@enviar
-        }
+        if (faltan.isNotEmpty()) return@enviar
         scope.launch {
             saving = true
             error = null
@@ -948,150 +933,120 @@ private fun ReviewSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() },
-        sheetState = sheetState,
-        containerColor = mx.nexara.mobile.nativeapp.ui.enterprise.nxColorDeHoja(),
+    val n = marcados.size
+    NxSheet(
+        onDismiss = { if (!saving) onDismiss() },
+        titulo = "Revisar a $nombre",
+        etiquetaAccion = when {
+            aprobar -> "Aprobar"
+            todo -> "Devolver todo"
+            n > 0 -> "Devolver $n paso${if (n == 1) "" else "s"}"
+            else -> "Devolver"
+        },
+        onAccion = enviar,
+        accionHabilitada = faltan.isEmpty(),
+        accionCargando = saving,
+        motivoDeshabilitada = "Falta: ${faltan.joinToString(", ")}.",
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = NxMedidas.MargenLateral)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
-                Column(Modifier.weight(1f)) {
-                    Text("Revisar a $nombre", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-                    Text(
-                        "Tu aprobación, la calificación y tus observaciones le llegan y quedan en el historial.",
-                        fontSize = 13.sp,
-                        color = NxColors.Muted,
-                    )
-                }
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
+            Text(
+                "Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.",
+                fontSize = 13.sp,
+                color = NxColors.Muted,
+                modifier = Modifier.weight(1f),
+            )
+        }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DecisionToggle("Aprobar", aprobar, VERDE, Modifier.weight(1f), NxGlyph.APPROVED.icon) { aprobar = true }
-                DecisionToggle("Devolver", !aprobar, NARANJA, Modifier.weight(1f), NxGlyph.RETURNED.icon) { aprobar = false }
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DecisionToggle("Aprobar", aprobar, VERDE, Modifier.weight(1f), NxGlyph.APPROVED.icon) { aprobar = true }
+            DecisionToggle("Devolver", !aprobar, NARANJA, Modifier.weight(1f), NxGlyph.RETURNED.icon) { aprobar = false }
+        }
 
-            if (!aprobar) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("¿Qué debe rehacer?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-                    ScopeOption(
-                        selected = !todo,
-                        color = NARANJA,
-                        title = "Solo algunos pasos",
-                        subtitle = "Corrige únicamente lo que marques; lo demás se queda.",
-                    ) { todo = false }
-                    if (!todo) {
-                        Column(Modifier.padding(start = 12.dp)) {
-                            pasos.forEach { step ->
-                                val checked = step in marcados
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = NxMedidas.Tactil)
-                                        .clickable { marcados = if (checked) marcados - step else marcados + step },
-                                ) {
-                                    Checkbox(
-                                        checked = checked,
-                                        onCheckedChange = { on -> marcados = if (on) marcados + step else marcados - step },
-                                    )
-                                    Text(CoreActivityRules.stepLabel(step, coreKind), fontSize = 15.sp, color = NxColors.Slate)
-                                }
+        if (!aprobar) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("¿Qué debe rehacer?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                ScopeOption(
+                    selected = !todo,
+                    color = NARANJA,
+                    title = "Solo algunos pasos",
+                    subtitle = "Corrige únicamente lo que marques; lo demás se queda.",
+                ) { todo = false }
+                if (!todo) {
+                    Column(Modifier.padding(start = 12.dp)) {
+                        pasos.forEach { step ->
+                            val checked = step in marcados
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = NxMedidas.Tactil)
+                                    .clickable { marcados = if (checked) marcados - step else marcados + step },
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { on -> marcados = if (on) marcados + step else marcados - step },
+                                )
+                                Text(CoreActivityRules.stepLabel(step, coreKind), fontSize = 15.sp, color = NxColors.Slate)
                             }
                         }
                     }
-                    ScopeOption(
-                        selected = todo,
-                        color = ROJO,
-                        title = "Toda la actividad",
-                        subtitle = "Sus evidencias se vacían y las vuelve a subir desde cero. " +
-                            "Lo que había queda guardado en el historial.",
-                    ) { todo = true }
                 }
+                ScopeOption(
+                    selected = todo,
+                    color = ROJO,
+                    title = "Toda la actividad",
+                    subtitle = "Sus evidencias se vacían y las vuelve a subir desde cero. " +
+                        "Lo que había queda guardado en el historial.",
+                ) { todo = true }
             }
+        }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Eficiencia de $nombre", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    (1..5).forEach { n ->
-                        Box(
-                            modifier = Modifier.size(NxMedidas.Tactil).clickable { calificacion = n },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = if (n <= calificacion) NxColors.WarningText else NxColors.BorderStrong,
-                                modifier = Modifier.size(30.dp),
-                            )
-                        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Eficiencia de $nombre", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                (1..5).forEach { n ->
+                    Box(
+                        modifier = Modifier.size(NxMedidas.Tactil).clickable { calificacion = n },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = if (n <= calificacion) NxColors.WarningText else NxColors.BorderStrong,
+                            modifier = Modifier.size(30.dp),
+                        )
                     }
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        if (calificacion > 0) CoreActivityRules.califLabel(calificacion) else "Toca una estrella",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (calificacion > 0) NxColors.Slate else NxColors.Muted,
-                    )
                 }
-            }
-
-            OutlinedTextField(
-                value = observaciones,
-                onValueChange = { observaciones = it.take(2000) },
-                label = { Text(if (aprobar) "Nota (opcional)" else "¿Qué debe corregir y por qué?") },
-                placeholder = {
-                    Text(
-                        if (aprobar) {
-                            "Ej. Fotos claras, hoja firmada por el gerente y dejó el sitio limpio."
-                        } else {
-                            "Ej. La foto de salida no muestra el equipo instalado; tómala de frente."
-                        },
-                    )
-                },
-                minLines = 4,
-                enabled = !saving,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
-
-            val n = marcados.size
-            val confirmar = when {
-                aprobar -> "Aprobar"
-                todo -> "Devolver todo"
-                else -> "Devolver${if (n > 0) " $n" else ""} paso${if (n == 1) "" else "s"}"
-            }
-            val confirmarIcon = if (aprobar) NxGlyph.APPROVED.icon else NxGlyph.RETURNED.icon
-            val colorConfirmar = when {
-                aprobar -> VERDE
-                todo -> ROJO
-                else -> NARANJA
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                NxSecondaryButton(
-                    text = "Cancelar",
-                    onClick = onDismiss,
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f),
-                )
-                NxPrimaryButton(
-                    text = if (saving) "Guardando…" else confirmar,
-                    onClick = enviar,
-                    enabled = !saving,
-                    icon = if (saving) null else confirmarIcon,
-                    containerColor = nxTinta(colorConfirmar),
-                    modifier = Modifier.weight(1f),
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    if (calificacion > 0) CoreActivityRules.califLabel(calificacion) else "Toca una estrella",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (calificacion > 0) NxColors.Slate else NxColors.Muted,
                 )
             }
         }
+
+        OutlinedTextField(
+            value = observaciones,
+            onValueChange = { observaciones = it.take(2000) },
+            label = { Text(if (aprobar) "Nota (opcional)" else "¿Qué debe corregir y por qué?") },
+            placeholder = {
+                Text(
+                    if (aprobar) {
+                        "Ej. Fotos claras, hoja firmada por el gerente y dejó el sitio limpio."
+                    } else {
+                        "Ej. La foto de salida no muestra el equipo instalado; tómala de frente."
+                    },
+                )
+            },
+            minLines = 4,
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        error?.let { Text(it, modifier = Modifier.nxSeVe(it), fontSize = 13.sp, color = NxColors.DangerText) }
     }
 }
 

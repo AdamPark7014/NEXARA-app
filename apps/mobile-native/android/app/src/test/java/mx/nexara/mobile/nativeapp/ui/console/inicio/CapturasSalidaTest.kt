@@ -151,8 +151,6 @@ class CapturasSalidaTest {
                         riesgo = RiesgoSalidaDto(listOf(a), listOf(a)),
                         cargando = false,
                         onTerminarActividad = {},
-                        onConfirmar = {},
-                        onCancelar = {},
                     )
                 }
             }
@@ -211,8 +209,6 @@ class CapturasSalidaTest {
                             riesgo = RiesgoSalidaDto(),
                             cargando = false,
                             onTerminarActividad = null,
-                            onConfirmar = {},
-                            onCancelar = {},
                         )
                     }
                 }

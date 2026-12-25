@@ -483,7 +483,7 @@ private fun DialogoRechazo(fila: FilaMesaDto, onCancelar: () -> Unit, onConfirma
 }
 
 /**
- * Un viático en su renglón (maqueta v4): quién (o la maleta, en lo propio), para qué, y a la derecha cuánto. Va dentro de un [NxGrupo].
+ * Un viático en su renglón (maqueta v4): quién (en lo de los demás), para qué, y a la derecha cuánto. Va dentro de un [NxGrupo].
  *
  * Todo el renglón es un solo objetivo de toque y se lee de una sola vez con
  * lector de pantalla; los chips sueltos sonarían a lista de palabras.
@@ -535,8 +535,6 @@ internal fun TarjetaViatico(
     ) {
         if (mostrarPersona && persona.isNotEmpty()) {
             NxAvatar(persona, fotoUrl = viatico.usuario?.avatarUrl, lado = 36.dp, semilla = viatico.usuarioId?.toString())
-        } else {
-            NxIconoTintado("viaticos")
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
