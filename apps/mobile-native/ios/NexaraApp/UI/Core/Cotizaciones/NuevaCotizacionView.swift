@@ -1248,8 +1248,7 @@ struct NuevaCotizacionView: View {
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(NxColors.card.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(NxColors.border).frame(height: 1) }
+        .background { NxLosaInferior() }
     }
 }
 

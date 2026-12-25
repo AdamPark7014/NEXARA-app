@@ -60,4 +60,17 @@ final class InicioEscritorioRulesTests: XCTestCase {
         XCTAssertEqual(c.map(\.tono), [.normal, .normal, .normal])
         XCTAssertEqual(InicioEscritorioRules.cifras(de: "Obra, planeación y cierre"), [])
     }
+
+    func testElOrbeAbreNexiSoloSinMensajesPendientes() {
+        XCTAssertTrue(InicioEscritorioRules.abreNexi(asistentePrivado: true, sinLeer: 0))
+        XCTAssertFalse(InicioEscritorioRules.abreNexi(asistentePrivado: true, sinLeer: 2))
+        XCTAssertFalse(InicioEscritorioRules.abreNexi(asistentePrivado: false, sinLeer: 0))
+    }
+
+    func testElPieEsTarjetaSoloEnLaColumnaCentrada() {
+        XCTAssertTrue(NxLosaInferior.enColumna(propio: 1000, total: 1376))
+        XCTAssertFalse(NxLosaInferior.enColumna(propio: 834, total: 834))
+        XCTAssertFalse(NxLosaInferior.enColumna(propio: 640, total: 1376), "una hoja")
+        XCTAssertFalse(NxLosaInferior.enColumna(propio: 440, total: nil), "un panel")
+    }
 }

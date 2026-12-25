@@ -416,12 +416,6 @@ struct DockDeFactura<Boton: View>: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            NxColors.card
-                .overlay(alignment: .top) {
-                    Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
-                }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .background { NxLosaInferior() }
     }
 }

@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 01:40 México (07:40 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
+
+- Tableta: el orbe de Nexi deja la esquina y va en la barra de arriba, igual en Android y iPad; flotando tapaba «Desempeño» y botones fijos. Sin mensajes pendientes abre a Nexi; con pendientes, la lista del chat.
+- El pie fijo con el botón principal ya no se ve como una franja blanca cortada: en la columna centrada es una tarjeta redondeada (`NxLosaInferior` en las dos apps). Úsala en pies nuevos.
+- «Asignar actividad» en Android ya no pinta un recuadro gris sobre el fondo.
+- Plataformas: Android y iOS → hecho, falta compilar en GitHub y verlo en capturas. Web y API → no aplica.
+
 ## 2026-12-25 01:17 México (07:17 UTC) · claude-code (nube, hilo «Asignar vehículos y recursos sin solicitud»)
 
 - Un solo patrón en vehículos, viáticos, herramientas y material (Adam, 25-12): **pedir y que aprueben**, o **asignar** ya apartado con el mismo formulario; en los dos caminos la persona comprueba el uso. Quién puede asignar qué vive en la API: `GET asignaciones/opciones` (`src/asignaciones`).

@@ -536,7 +536,7 @@ struct FormatosView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.card.ignoresSafeArea(edges: .bottom))
+            .background { NxLosaInferior() }
         }
     }
 

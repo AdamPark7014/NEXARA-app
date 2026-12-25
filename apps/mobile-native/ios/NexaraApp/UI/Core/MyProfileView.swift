@@ -766,13 +766,7 @@ struct MyProfileView: View {
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, NxSpacing.s)
         .frame(maxWidth: .infinity)
-        .background {
-            NxColors.card
-                .overlay(alignment: .top) {
-                    Rectangle().fill(NxColors.border).frame(height: 1)
-                }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .background { NxLosaInferior() }
     }
 
     private func cancelarEdicion() {

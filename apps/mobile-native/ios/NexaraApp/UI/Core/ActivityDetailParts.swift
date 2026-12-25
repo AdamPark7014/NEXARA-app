@@ -920,13 +920,7 @@ struct ActivityDockBar: View {
         .padding(.top, 10)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
-        .background {
-            NxColors.card
-                .overlay(alignment: .top) {
-                    Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
-                }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .background { NxLosaInferior() }
     }
 
     private var primario: some View {

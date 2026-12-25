@@ -101,6 +101,33 @@ struct NxFondoProfundo: View {
     }
 }
 
+/// El fondo del pie fijo de una pantalla (su botón principal). En el iPhone y en un panel va de orilla a orilla con una línea arriba;
+/// en iPad, con la pantalla en una columna centrada, es una tarjeta redondeada: una franja blanca se cortaría a media pantalla.
+struct NxLosaInferior: View {
+    @Environment(\.nxAnchoDelFondo) private var anchoDelFondo
+
+    /// ¿La pantalla va en la columna centrada, con fondo a los lados? Una hoja es más angosta que la columna y no cuenta.
+    static func enColumna(propio: CGFloat, total: CGFloat?) -> Bool {
+        guard let total else { return false }
+        return propio >= NxColumna.anchoContenido - 1 && total > propio + 1
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            if Self.enColumna(propio: geo.size.width, total: anchoDelFondo) {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(NxColors.card)
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
+            } else {
+                NxColors.card
+                    .overlay(alignment: .top) { Rectangle().fill(NxColors.border).frame(height: 1) }
+                    .ignoresSafeArea(edges: .bottom)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct NxAnchoDelFondoKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
 
 extension EnvironmentValues {

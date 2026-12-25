@@ -817,13 +817,7 @@ struct CotizacionDetalleView: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            NxColors.card
-                .overlay(alignment: .top) {
-                    Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
-                }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .background { NxLosaInferior() }
     }
 
     /// «$51,063.20» (22 negrita, centavos a 13) y a su lado «MXN · IVA incluido ($7,043.20)»; con letra de accesibilidad,

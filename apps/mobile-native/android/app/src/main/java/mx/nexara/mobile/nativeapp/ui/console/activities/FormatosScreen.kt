@@ -74,12 +74,14 @@ import mx.nexara.mobile.nativeapp.data.api.VisibleUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLosaInferior
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoDePantalla
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 
@@ -332,7 +334,7 @@ fun FormatosScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.surface)
+            .nxFondoDePantalla()
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -593,8 +595,9 @@ fun FormatosScreen(
             }
         }
         if (elegido != null) {
+            NxLosaInferior {
             Column(
-                modifier = Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
@@ -607,6 +610,7 @@ fun FormatosScreen(
                     onClick = { asignar() },
                     enabled = !enviando && resultado == null && renglones.isNotEmpty(),
                 )
+            }
             }
         }
     }

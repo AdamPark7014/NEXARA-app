@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -125,6 +130,33 @@ fun NxNadaAbierto(titulo: String, detalle: String, dibujo: String?) {
             if (NxIconoColor.tiene(dibujo)) NxIconoColorCuadro(dibujo.orEmpty(), lado = 72.dp, modifier = Modifier.padding(bottom = 14.dp))
             Text(titulo, style = MaterialTheme.typography.titleMedium, color = c.fg, textAlign = TextAlign.Center)
             Text(detalle, style = MaterialTheme.typography.bodyMedium, color = c.fg2, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/**
+ * El pie fijo de una pantalla (su botón principal). En el teléfono y en un panel va de orilla a orilla con una línea arriba; en la
+ * tableta con la pantalla en una columna centrada es una tarjeta redondeada, porque una franja blanca se cortaría a media pantalla.
+ */
+@Composable
+fun NxLosaInferior(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+    val c = NxTheme.colors
+    val enColumna = NxAdaptable.tope(LocalConfiguration.current.screenWidthDp) != null && !nxEnHoja()
+    if (enColumna) {
+        val forma = RoundedCornerShape(20.dp)
+        Box(
+            modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp)
+                .clip(forma)
+                .background(c.card)
+                .border(1.dp, c.border, forma),
+        ) { contenido() }
+    } else {
+        Column(modifier.fillMaxWidth().background(c.card).navigationBarsPadding()) {
+            HorizontalDivider(color = c.border)
+            contenido()
         }
     }
 }

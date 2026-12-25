@@ -12,6 +12,9 @@ struct ChatView: View {
     var initialDraft: String? = nil
     /// Se avisa al usarlo, para que no se vuelva a escribir si la pestaña se reconstruye.
     var onInitialDraftUsed: (() -> Void)? = nil
+    /// iPad: el orbe de la barra abre directo el chat privado con Nexi (si la persona lo tiene).
+    var abrirAsistente: Bool = false
+    var onAsistenteAbierto: (() -> Void)? = nil
 
     @StateObject private var store = ChatStore()
     @Environment(\.scenePhase) private var scenePhase
@@ -101,6 +104,11 @@ struct ChatView: View {
         }
         .task { await initialLoad() }
         .task { await store.refrescarEstadoAsistente() }
+        .onChange(of: abrirAsistente && store.asistenteEstado?.privado == true, initial: true) { _, toca in
+            guard toca else { return }
+            store.abrirChatPrivado()
+            onAsistenteAbierto?()
+        }
         .task(id: "\(store.selectedChannel?.id ?? 0)-\(screenActive)") { await pollLoop() }
         .task { await typingSweepLoop() }
         .modifier(ChatListSheets(

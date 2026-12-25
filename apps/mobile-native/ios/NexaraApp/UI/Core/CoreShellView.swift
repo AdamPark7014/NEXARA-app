@@ -145,6 +145,10 @@ struct CoreShellView: View {
     /// Texto que se deja escrito al abrir la conversación («Pedir más información»); `ChatView` lo usa una vez.
     @State private var chatBorrador: String?
     @State private var chatNonce = 0
+    /// El chat privado con Nexi está encendido: en iPad la barra lleva su orbe.
+    @State private var asistentePrivado = false
+    /// El orbe abre Chat directo en Nexi; `ChatView` lo usa una vez.
+    @State private var chatAbreNexi = false
     /// Mensajes de chat sin leer (suma de `unreadCount` de los canales), para la insignia.
     @State private var chatUnread = 0
     /// Con el teclado arriba lo que flota sobre la barra (mini-reproductor, aviso) se esconde: no sube pegado al teclado.
@@ -220,9 +224,10 @@ struct CoreShellView: View {
                         enInicio: selected == .inicio || chrome.traeSuFlecha,
                         chatSinLeer: chatUnread,
                         conChat: tabs.contains(.chat),
+                        conAsistente: asistentePrivado,
                         onInicio: { selected = .inicio },
                         onBuscar: { if tabs.contains(.mas) { selected = .mas } },
-                        onChat: { selected = .chat },
+                        onChat: abrirChatDeLaBarra,
                         onCampana: { present(.notifications) },
                         onPerfil: { present(.perfil) }
                     )
@@ -430,7 +435,9 @@ struct CoreShellView: View {
                 initialChannelId: chatChannelId,
                 initialMessageId: chatMessageId,
                 initialDraft: chatBorrador,
-                onInitialDraftUsed: { chatBorrador = nil }
+                onInitialDraftUsed: { chatBorrador = nil },
+                abrirAsistente: chatAbreNexi,
+                onAsistenteAbierto: { chatAbreNexi = false }
             )
             .id(chatNonce)
         case .actividades:
@@ -650,6 +657,12 @@ struct CoreShellView: View {
     }
 
     /// «Chat» en una persona del equipo (Inicio de dirección): abre su mensaje directo en la pestaña de Chat.
+    /// El orbe de la barra abre directo a Nexi; con mensajes sin leer abre la lista, que es lo que espera.
+    private func abrirChatDeLaBarra() {
+        chatAbreNexi = InicioEscritorioRules.abreNexi(asistentePrivado: asistentePrivado, sinLeer: chatUnread)
+        selected = .chat
+    }
+
     private func abrirChatDirecto(userId: Int) {
         guard modules.contains(.chat) else { return }
         Task { @MainActor in
@@ -771,6 +784,9 @@ struct CoreShellView: View {
     /// releen las insignias de Actividades (lo pendiente) y de Chat (sin leer).
     @MainActor
     private func pollUnread() async {
+        if modules.contains(.chat) {
+            asistentePrivado = (try? await ChatRepository.shared.estadoAsistente())?.privado == true
+        }
         while !Task.isCancelled {
             await NotificationsBadgeStore.shared.refresh()
             if modules.contains(.actividades) {

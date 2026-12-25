@@ -48,9 +48,10 @@ class InicioEscritorioRulesTest {
     }
 
     @Test
-    fun burbujaSoloSiSobraMargen() {
-        assertTrue(r.burbujaFlotante(1280, 1000))
-        assertFalse(r.burbujaFlotante(1100, 1000))
+    fun elOrbeAbreNexiSoloSinMensajesPendientes() {
+        assertTrue(r.abreNexi(asistentePrivado = true, sinLeer = 0))
+        assertFalse(r.abreNexi(asistentePrivado = true, sinLeer = 2))
+        assertFalse(r.abreNexi(asistentePrivado = false, sinLeer = 0))
     }
 
     @Test

@@ -85,7 +85,6 @@ import mx.nexara.mobile.nativeapp.ui.chat.ChatMessageCard
 import mx.nexara.mobile.nativeapp.ui.chat.FilaCanal
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.ConsoleRoutes
-import mx.nexara.mobile.nativeapp.ui.console.NxBurbujaChat
 import mx.nexara.mobile.nativeapp.ui.console.NxBarraSuperiorEscritorio
 import mx.nexara.mobile.nativeapp.ui.console.DatosDeInicio
 import mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules
@@ -219,13 +218,10 @@ class CapturasV2Test {
                                 NxBarraSuperiorEscritorio(
                                     onInicio = {}, onBack = null, onBuscar = {}, onAsignar = {}, unreadCount = 3, onCampana = {},
                                     nombre = persona, fotoUrl = DatosDeCaptura.foto(persona), semilla = null, onAvatar = {},
-                                    onChat = null, chatSinLeer = 0,
+                                    onChat = {}, chatSinLeer = chatSinLeer(tecnico), conAsistente = true,
                                 )
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
                                     Column(Modifier.fillMaxSize().nxTopeLegible()) { contenido() }
-                                    if (pestana != "chat") {
-                                        NxBurbujaChat(sinLeer = chatSinLeer(tecnico), onClick = {}, quieta = true, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(24.dp))
-                                    }
                                 }
                             } else if (nxUsaRiel()) {
                                 // Acostado o pantalla ancha: riel a la izquierda (como ConsoleNavHost), la pantalla sin

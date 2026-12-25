@@ -59,7 +59,6 @@ import mx.nexara.mobile.nativeapp.data.console.ServiciosRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -96,7 +95,7 @@ import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
  * Tableta y pantalla grande como la web (Adam, 16-12-2026, con la captura de `app.nexara.com.mx/erp/inicio`: «o sea
  * así mira»). Sin barra lateral ni barra inferior: arriba la barra de la web (logo, buscar, Asignar, campana y tu
  * foto); Inicio con saludo, los tres cuadros grandes (Proyectos, Servicios, Operativo) y abajo la cuadrícula de
- * módulos; el chat en la burbuja de la esquina. Mismas reglas que `apps/web/lib/inicio-cuadros.ts`.
+ * módulos; el chat, en el orbe de Nexi de la barra. Mismas reglas que `apps/web/lib/inicio-cuadros.ts`.
  * Sin Android: `InicioEscritorioRulesTest`.
  */
 object InicioEscritorioRules {
@@ -108,9 +107,6 @@ object InicioEscritorioRules {
     const val ANCHO_CUATRO_EN_FILA = 960
     /** Con menos (tableta parada) lo que te espera hoy va bajo el saludo, no a su lado. */
     const val ANCHO_CHIPS_AL_LADO = 900
-
-    /** Desde este margen lateral (dp) la burbuja del chat cabe a la orilla sin tapar los botones de la pantalla. */
-    const val MARGEN_BURBUJA = 96
 
     /** «Buenos días», «Buenas tardes» o «Buenas noches», igual que la web. */
     fun saludo(hora: Int): String = when (hora) {
@@ -162,8 +158,8 @@ object InicioEscritorioRules {
         CoreExtraModule.CONTROL.key to "Parámetros",
     )
 
-    /** ¿La burbuja flota en la esquina (sobra margen junto al contenido centrado) o va como ícono en la barra? */
-    fun burbujaFlotante(anchoDp: Int, tope: Int): Boolean = (anchoDp - tope) / 2 >= MARGEN_BURBUJA
+    /** El orbe de la barra abre directo a Nexi; con mensajes sin leer abre la lista, que es lo que espera. */
+    fun abreNexi(asistentePrivado: Boolean, sinLeer: Int): Boolean = asistentePrivado && sinLeer <= 0
 
     /** «Miércoles, 16 de diciembre». */
     fun fecha(dia: java.time.LocalDate): String {
@@ -197,9 +193,11 @@ internal fun NxBarraSuperiorEscritorio(
     fotoUrl: String?,
     semilla: String?,
     onAvatar: () -> Unit,
-    /** Con la burbuja sin lugar en la esquina, el chat va aquí. null = no lleva chat o ya flota. */
+    /** El chat. null = la cuenta no lo lleva. */
     onChat: (() -> Unit)?,
     chatSinLeer: Int,
+    /** Con el chat privado de Nexi encendido va su orbe (Adam, 16-12-2026: «en lugar del ícono de mensajes»); sin él, el ícono. */
+    conAsistente: Boolean = false,
 ) {
     val c = NxTheme.colors
     Row(
@@ -266,7 +264,7 @@ internal fun NxBarraSuperiorEscritorio(
                 Icon(Icons.Outlined.Mic, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
             }
         }
-        if (onChat != null) IconoChat(chatSinLeer, onChat)
+        if (onChat != null) IconoChat(chatSinLeer, conAsistente, onChat)
         // Tema claro / oscuro, como el botón de la web. Lo mismo que «Mi perfil › Tema».
         IconButton(onClick = { NxPreferencias.cambiarTema(if (c.isDark) NxTema.CLARO else NxTema.OSCURO) }) {
             Icon(
@@ -283,11 +281,16 @@ internal fun NxBarraSuperiorEscritorio(
 }
 
 @Composable
-private fun IconoChat(sinLeer: Int, onClick: () -> Unit) {
+private fun IconoChat(sinLeer: Int, conAsistente: Boolean, onClick: () -> Unit) {
     val c = NxTheme.colors
     Box(contentAlignment = Alignment.TopEnd) {
-        IconButton(onClick = onClick) {
-            Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = if (sinLeer > 0) "Chat, $sinLeer sin leer" else "Chat", tint = c.fg)
+        val nombre = if (conAsistente) "Nexi y tus chats" else "Chat"
+        IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = if (sinLeer > 0) "$nombre, $sinLeer sin leer" else nombre }) {
+            if (conAsistente) {
+                mx.nexara.mobile.nativeapp.ui.chat.PresenciaAsistente(talla = 32.dp, quieta = LocalInspectionMode.current)
+            } else {
+                Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = c.fg)
+            }
         }
         if (sinLeer > 0) Insignia(sinLeer, Modifier.padding(top = 6.dp, end = 6.dp))
     }
@@ -299,52 +302,6 @@ private fun Insignia(cuenta: Int, modifier: Modifier = Modifier) {
     Box(
         modifier.clip(RoundedCornerShape(50)).background(c.danger).border(1.5.dp, c.card, RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 1.dp),
     ) { Text(if (cuenta > 99) "99+" else cuenta.toString(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
-}
-
-/**
- * La burbuja de la esquina: el orbe de Nexi (Adam, 16-12-2026: «que se vea la burbuja de IA en lugar del
- * ícono de mensajes»), con los mensajes sin leer en la insignia. Una sola burbuja, como la web.
- */
-@Composable
-internal fun NxBurbujaChat(
-    sinLeer: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    quieta: Boolean = false,
-    /** Con el chat privado del Asistente encendido va el orbe; sin él (o si el estado no llega), el ícono de mensajes. */
-    conAsistente: Boolean = true,
-) {
-    val c = NxTheme.colors
-    if (!conAsistente) {
-        Box(modifier, contentAlignment = Alignment.TopEnd) {
-            Box(
-                Modifier
-                    .size(60.dp)
-                    .shadow(8.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(c.brand)
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .semantics { contentDescription = if (sinLeer > 0) "Abrir el chat, $sinLeer sin leer" else "Abrir el chat" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp)) }
-            if (sinLeer > 0) Insignia(sinLeer)
-        }
-        return
-    }
-    Box(modifier, contentAlignment = Alignment.TopEnd) {
-        Box(
-            Modifier
-                .size(64.dp)
-                .shadow(10.dp, CircleShape)
-                .clip(CircleShape)
-                .background(c.card)
-                .border(BorderStroke(1.dp, c.border), CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = if (sinLeer > 0) "Abrir Nexi y tus chats, $sinLeer sin leer" else "Abrir Nexi y tus chats" },
-            contentAlignment = Alignment.Center,
-        ) { mx.nexara.mobile.nativeapp.ui.chat.PresenciaAsistente(talla = 52.dp, quieta = quieta || LocalInspectionMode.current) }
-        if (sinLeer > 0) Insignia(sinLeer)
-    }
 }
 
 /** Un dato de «lo que te espera hoy» bajo el saludo (decisiones, asistencia, evidencias), como la web. */

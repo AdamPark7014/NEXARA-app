@@ -555,7 +555,7 @@ fun ConsoleNavHost(
     val authRepo = remember(context) { AuthRepository(context) }
     val notificationsRepo = remember(context) { NotificationsRepository(context) }
     val chatRepo = remember(context) { ChatRepository(context) }
-    // La burbuja de la esquina (escritorio) es el orbe del Asistente solo si su chat privado está encendido, como la web.
+    // El chat de la barra (escritorio) es el orbe de Nexi solo si su chat privado está encendido, como la web.
     var asistentePrivado by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         asistentePrivado = runCatching { chatRepo.asistenteEstado().privado == true }.getOrDefault(false)
@@ -828,14 +828,11 @@ fun ConsoleNavHost(
     // Acostado o pantalla ancha (tableta, pantallas Android de la oficina): la navegación pasa a un riel a la
     // izquierda; la barra inferior se comería 80 dp de alto o se estiraría de orilla a orilla.
     // Tableta y pantalla grande (≥ 740 × 500 dp): como la web, sin riel ni barra inferior; arriba la barra de la web
-    // y el chat en la burbuja de la esquina (Adam, 16-12-2026, con la captura de /erp/inicio).
+    // y ahí mismo el orbe de Nexi con los chats: flotando tapaba módulos y botones fijos.
     val escritorio = mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio()
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel() && !escritorio
-    val anchoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    // Lista y detalle lado a lado: cada panel lleva su barra, así que la de toda la pantalla no se pinta. El chat sube a la barra de
-    // arriba, porque la burbuja taparía el botón fijo del detalle.
+    // Lista y detalle lado a lado: cada panel lleva su barra, así que la de toda la pantalla no se pinta.
     val enPaneles = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosPaneles() && (currentRoute == ConsoleRoutes.Chat || currentRoute in ConsoleRoutes.CON_DETALLE_AL_LADO)
-    val burbujaFlotante = escritorio && !enPaneles && InicioEscritorioRules.burbujaFlotante(anchoPantalla, mx.nexara.mobile.nativeapp.ui.enterprise.NxAdaptable.TOPE_CONTENIDO)
     val tabsConInsignias = tabs.map { tab ->
         NxBottomTab(
             route = tab.route,
@@ -1145,8 +1142,16 @@ fun ConsoleNavHost(
                     fotoUrl = userAlDia?.avatarUrl,
                     semilla = userAlDia?.id?.toString(),
                     onAvatar = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
-                    onChat = if (!burbujaFlotante && tabs.any { it.route == ConsoleRoutes.Chat }) ({ selectTab(ConsoleRoutes.Chat) }) else null,
+                    onChat = if (tabs.any { it.route == ConsoleRoutes.Chat }) {
+                        {
+                            abrirAsistenteEnChat = InicioEscritorioRules.abreNexi(asistentePrivado, chatUnread)
+                            selectTab(ConsoleRoutes.Chat)
+                        }
+                    } else {
+                        null
+                    },
                     chatSinLeer = chatUnread,
+                    conAsistente = asistentePrivado,
                 )
             }
             if (conCabeceraGrande) {
@@ -1187,18 +1192,6 @@ fun ConsoleNavHost(
                 )
             }
           }
-        },
-        floatingActionButton = {
-            if (burbujaFlotante && currentRoute != ConsoleRoutes.Chat && tabs.any { it.route == ConsoleRoutes.Chat }) {
-                NxBurbujaChat(
-                    sinLeer = chatUnread,
-                    onClick = {
-                        abrirAsistenteEnChat = asistentePrivado
-                        selectTab(ConsoleRoutes.Chat)
-                    },
-                    conAsistente = asistentePrivado,
-                )
-            }
         },
         bottomBar = {
             if (conBarraInferior && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {

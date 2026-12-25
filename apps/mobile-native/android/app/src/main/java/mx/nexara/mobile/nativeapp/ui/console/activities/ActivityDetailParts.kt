@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -455,36 +453,37 @@ fun ActivityDock(
     // («Tomar fotos · 2 de 4») y necesita todo el ancho.
     val textoPrimario = label.replace("\n", " · ")
     val enFila = secondary.size == 1 && secondary.first().label.length <= 10 && textoPrimario.length <= 14
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = c.card,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-    ) {
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxLosaInferior(modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
+                .padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            HorizontalDivider(color = c.border)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // A1 «Obra»: el botón principal del dock lleva el degradado de marca, como el de Inicio.
-                    NxBotonMarca(
-                        text = textoPrimario,
-                        onClick = onPrimary,
-                        enabled = enabled,
-                        loading = loading,
-                        icon = icon,
-                        modifier = Modifier.weight(if (enFila) 1.5f else 1f),
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // A1 «Obra»: el botón principal del dock lleva el degradado de marca, como el de Inicio.
+                NxBotonMarca(
+                    text = textoPrimario,
+                    onClick = onPrimary,
+                    enabled = enabled,
+                    loading = loading,
+                    icon = icon,
+                    modifier = Modifier.weight(if (enFila) 1.5f else 1f),
+                )
+                if (enFila) {
+                    val s = secondary.first()
+                    NxSecondaryButton(
+                        text = s.label,
+                        onClick = s.onClick,
+                        enabled = s.enabled && !loading,
+                        icon = s.icon,
+                        modifier = Modifier.weight(1f),
                     )
-                    if (enFila) {
-                        val s = secondary.first()
+                }
+            }
+            if (!enFila && secondary.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    secondary.forEach { s ->
                         NxSecondaryButton(
                             text = s.label,
                             onClick = s.onClick,
@@ -494,41 +493,28 @@ fun ActivityDock(
                         )
                     }
                 }
-                if (!enFila && secondary.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        secondary.forEach { s ->
-                            NxSecondaryButton(
-                                text = s.label,
-                                onClick = s.onClick,
-                                enabled = s.enabled && !loading,
-                                icon = s.icon,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-                val nota = error ?: hint
-                if (!nota.isNullOrBlank()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        if (error == null) {
-                            Icon(
-                                Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = c.muted,
-                                modifier = Modifier.padding(top = 1.dp).size(14.dp),
-                            )
-                        }
-                        Text(
-                            nota,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (error != null) c.dangerText else c.muted,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+            }
+            val nota = error ?: hint
+            if (!nota.isNullOrBlank()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    if (error == null) {
+                        Icon(
+                            Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = c.muted,
+                            modifier = Modifier.padding(top = 1.dp).size(14.dp),
                         )
                     }
+                    Text(
+                        nota,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (error != null) c.dangerText else c.muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

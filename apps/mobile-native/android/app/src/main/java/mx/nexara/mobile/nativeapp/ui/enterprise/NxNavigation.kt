@@ -88,8 +88,8 @@ fun nxEsHorizontalCompacto(): Boolean {
  * - el riel lateral sustituye a la barra inferior en todo lo acostado y en todo lo que mida 600 dp o más (tableta,
  *   pantalla de la oficina), no solo en el teléfono acostado;
  * - desde 740 × 500 dp (toda tableta, parada o acostada; un teléfono acostado es más bajito) la app se ve como la web, sin barra
- *   lateral (Adam, 16-12-2026: «o sea así mira», con la captura de la web): barra de arriba, Inicio de cuadros y el
- *   chat en la burbuja (`InicioEscritorio.kt`);
+ *   lateral (Adam, 16-12-2026: «o sea así mira», con la captura de la web): barra de arriba, Inicio de cuadros y
+ *   el chat en el orbe de la barra (`InicioEscritorio.kt`);
  * - Inicio reparte en dos columnas con el teléfono acostado y en cualquier pantalla de 840 dp o más;
  * - la cabecera se compacta solo cuando falta alto (acostado y menos de 500 dp), no en una pantalla grande;
  * - cuando sobran más de 80 dp sobre el tope (1000 dp en módulos, 560 en formularios), el contenido no se estira

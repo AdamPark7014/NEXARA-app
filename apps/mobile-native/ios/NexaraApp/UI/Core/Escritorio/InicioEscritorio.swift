@@ -9,6 +9,9 @@ import UIKit
 // arriba de la lista), como el resto de la app.
 
 enum InicioEscritorioRules {
+    /// El orbe de la barra abre directo a Nexi; con mensajes sin leer abre la lista, que es lo que espera.
+    static func abreNexi(asistentePrivado: Bool, sinLeer: Int) -> Bool { asistentePrivado && sinLeer <= 0 }
+
     /// El mosaico más chico y el hueco entre mosaicos (`CUADRO_MIN` y gap de la web).
     static let cuadroMin: CGFloat = 128
     static let cuadroHueco: CGFloat = 12
@@ -137,6 +140,8 @@ struct NxBarraSuperiorEscritorio: View {
     let enInicio: Bool
     let chatSinLeer: Int
     let conChat: Bool
+    /// Con el chat privado de Nexi encendido va su orbe (Adam, 16-12-2026: «en lugar del ícono de mensajes»); sin él, el ícono.
+    let conAsistente: Bool
     let onInicio: () -> Void
     let onBuscar: () -> Void
     let onChat: () -> Void
@@ -209,9 +214,15 @@ struct NxBarraSuperiorEscritorio: View {
 
             if conChat {
                 Button(action: onChat) {
-                    Image(systemName: "bubble.left.and.bubble.right")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(NxColors.fg)
+                    Group {
+                        if conAsistente {
+                            PresenciaAsistente(talla: 32)
+                        } else {
+                            Image(systemName: "bubble.left.and.bubble.right")
+                                .font(.system(size: 17, weight: .regular))
+                                .foregroundStyle(NxColors.fg)
+                        }
+                    }
                         .frame(width: 44, height: 44)
                         .overlay(alignment: .topTrailing) {
                             if chatSinLeer > 0 {
@@ -221,7 +232,7 @@ struct NxBarraSuperiorEscritorio: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(chatSinLeer > 0 ? "Chat, \(chatSinLeer) sin leer" : "Chat")
+                .accessibilityLabel((conAsistente ? "Nexi y tus chats" : "Chat") + (chatSinLeer > 0 ? ", \(chatSinLeer) sin leer" : ""))
                 .accessibilityIdentifier("escritorio-chat")
             }
 
