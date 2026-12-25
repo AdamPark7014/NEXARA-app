@@ -1,19 +1,16 @@
-LISTA     direccion.operaciones · Iniciar una actividad
-LISTA     direccion.operaciones · Pedir una compra
-LISTA     direccion.operaciones · Convocar una reunión
 LISTA     operaciones · Iniciar una actividad
 LISTA     operaciones · Autorizar un viático
-LISTA     operaciones · Aprobar una evidencia
+ATORADA   operaciones · Aprobar una evidencia · paso 7 de 7: ["no", "^(AN-0001 · )?Instalar 4 cámaras"]
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
 LISTA     operaciones · Pedir una compra
 LISTA     operaciones · Abrir un proyecto
 LISTA     operaciones · Convocar una reunión
 LISTA     operaciones · Dar de alta un cliente de servicio
-ATORADA   operaciones · Levantar un ticket · paso 8 de 10: ["abajo", "^Levantar ticket$"]
+LISTA     operaciones · Levantar un ticket
 LISTA     qa.campo · Iniciar una actividad
 LISTA     qa.campo · Pedir un viático
-ATORADA   qa.campo · Pedir una herramienta · paso 12 de 12: ["ve", "Taladro"]
+LISTA     qa.campo · Pedir una herramienta
 LISTA     qa.campo · Cancelar un vehículo pedido
 LISTA     qa.campo · Pedir un permiso
 SIN CAMARA qa.campo · Subir la evidencia de una actividad
@@ -30,6 +27,17 @@ ok    checar entrada (qa.diseno)
 ok    checar entrada (administracion.ventas) 
 ok    checar entrada (finanzas) 
 ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
 ok    alta de cliente (administracion.ventas) 
 ok    alta rápida de proyecto (operaciones) 
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
@@ -78,4 +86,4 @@ Respuestas con error que recibió la app:
    6 403 GET /api/gps/team · usuario 25 · Tu rol (ing_campo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/stock/por-recibir · usuario 8 · No tienes permisos para esta acción
-   1 403 GET /api/ausencias/calendario?desde=2026-12-01&hasta=2026-12-31 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.
+   1 403 GET /api/ausencias/calendario?hasta=2026-12-31&desde=2026-12-01 · usuario 25 · Aquí solo entra quien tiene equipo a su cargo.

@@ -1,20 +1,108 @@
-Asa de la hoja
-Asa de la hoja
-Registrar incidencia
-Cancelar
-Persona, Elige a la persona
-Persona
-Elige a la persona
-Tipo: Retardo
-Retardo
-Fecha: 24 dic
-24 dic
-Fecha
-Dejarla por decidir
-Primero se lee qué pasó y luego se decide. Apagado, cuenta desde ya.
-Cuenta para la semana del 21 al 27 de diciembre. Los días y el monto, solo si aplican.
-Elige a la persona
+Módulos
+Usuarios
+Usuarios
+Cuentas
+Organigrama
+Incidencias
+Medidas
+Cargos
+Evaluaciones
+Filtro: Por decidir
+Por decidir
 Registrar
-Asa de la hoja
-Persona
-Cerrar
+Periodo anterior
+Diciembre
+Periodo siguiente
+Incidencia registrada.
+Te toca decidir
+Pablo Nieto, Llego tarde al sitio · Hoy, Estado: Por decidir
+PN
+Pablo Nieto
+Llego tarde al sitio · Hoy
+Por decidir
+Sofía Vega, Sin checada de entrada · Ayer, Estado: Por decidir
+SV
+Sofía Vega
+Sin checada de entrada · Ayer
+Por decidir
+Pablo Nieto, Sin checada de entrada · Ayer, Estado: Por decidir
+PN
+Pablo Nieto
+Sin checada de entrada · Ayer
+Por decidir
+Marco Ruiz, Sin checada de entrada · Ayer, Estado: Por decidir
+MR
+Marco Ruiz
+Sin checada de entrada · Ayer
+Por decidir
+Hugo Paredes, Sin checada de entrada · Ayer, Estado: Por decidir
+HP
+Hugo Paredes
+Sin checada de entrada · Ayer
+Por decidir
+Elena Castro, Sin checada de entrada · Ayer, Estado: Por decidir
+EC
+Elena Castro
+Sin checada de entrada · Ayer
+Por decidir
+Diego Santillán, Sin checada de entrada · Ayer, Estado: Por decidir
+DS
+Diego Santillán
+Sin checada de entrada · Ayer
+Por decidir
+Ana Solís, Sin checada de entrada · Ayer, Estado: Por decidir
+AS
+Ana Solís
+Sin checada de entrada · Ayer
+Por decidir
+Cerradas
+Sofía Vega, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+SV
+Sofía Vega
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Pablo Nieto, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+PN
+Pablo Nieto
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Marco Ruiz, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+MR
+Marco Ruiz
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Hugo Paredes, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+HP
+Hugo Paredes
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Elena Castro, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+EC
+Elena Castro
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Diego Santillán, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+DS
+Diego Santillán
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Ana Solís, Retardo de 10 h 19 min · Hoy, Estado: Solo registro
+AS
+Ana Solís
+Retardo de 10 h 19 min · Hoy
+Solo registro
+Inicio
+Inicio
+Inicio
+Actividades
+Actividades
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

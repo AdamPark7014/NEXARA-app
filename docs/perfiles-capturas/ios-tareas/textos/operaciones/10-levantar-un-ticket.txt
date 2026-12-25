@@ -1,15 +1,37 @@
-Asa de la hoja
-Nuevo ticket
-Cancelar
-Tipo: Que lo decida el sistema
-Que lo decida el sistema
-Prioridad: Que la decida el sistema
-Que la decida el sistema
-Quién lo atiende: Sin asignar
+Cliente
+Ticket
+Ticket
+No graba la camara 3
+Hotel Mirador
 Sin asignar
-Levantar
-mayúsculas
-intro
-Emoji
-Dictar
-Dictar
+Asignar
+Pedir viático
+Cancelar ticket
+Fotos
+Antes
+Sin foto
+Tomar foto
+Tomar foto
+Después
+Sin foto
+Tomar foto
+Tomar foto
+Historia
+Levantado
+Diego Santillán · hoy 8:38 p.m.
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos
