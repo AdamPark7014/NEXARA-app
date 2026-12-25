@@ -92,16 +92,8 @@ enum InicioRules {
         case .continuar:
             // Lo mismo se llama igual en todas partes: la salida de la actividad no es la de la jornada.
             let paso = a.evidenceStatus
-            if paso == CoreEvidence.serviceSheetData || paso == CoreEvidence.exitPhoto {
-                return Accion(kind: .continuar, label: "Terminar actividad", tab: p.tab, abreCamara: true)
-            }
-            if paso == CoreEvidence.evidencePhotos {
-                return Accion(kind: .continuar, label: "Tomar fotos", tab: p.tab, abreCamara: true)
-            }
-            if paso == nil || paso == CoreEvidence.entryPhoto {
-                return Accion(kind: .continuar, label: "Tomar foto de inicio", tab: p.tab, abreCamara: true)
-            }
-            return Accion(kind: .continuar, label: "Continuar evidencia", tab: p.tab)
+            // La hoja de servicio en PDF no abre la cámara: se carga un archivo.
+            return Accion(kind: .continuar, label: p.label, tab: p.tab, abreCamara: paso != CoreEvidence.serviceSheetPdf)
         case .corregir: return Accion(kind: .corregir, label: "Corregir evidencias", tab: p.tab)
         case .ver: return Accion(kind: .ver, label: "Ver evidencias", tab: p.tab)
         }
@@ -311,8 +303,12 @@ enum InicioRules {
     }
 
     /// Lo que aclara el mockup bajo el botón: terminar la actividad no toca la jornada.
-    static func notaAccion(_ accion: Accion) -> String? {
-        accion.label == "Terminar actividad" ? "Te pide la foto final. No toca tu jornada." : nil
+    static func notaAccion(_ accion: Accion, actividad: MyActivityItem? = nil) -> String? {
+        guard accion.label == "Terminar actividad" else { return nil }
+        guard actividad?.deEscritorio == true else { return "Te pide la foto final. No toca tu jornada." }
+        return actividad?.evidenceStatus == CoreEvidence.serviceSheetData
+            ? "Falta el formulario. Terminas sin foto."
+            : "Solo falta «Terminar», sin foto."
     }
 
     /// Pastilla de la banda: el semáforo («En tiempo», «Por vencer», «Atrasada») o nada.

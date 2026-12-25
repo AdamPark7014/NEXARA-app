@@ -191,6 +191,31 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertNotEqual(ActividadesUx.primaryAction(try empezada("EXIT_PHOTO")).label, "Continuar evidencias")
     }
 
+    func testDeEscritorioNoSeAnunciaNingunaFotoDeInicioNiDeSalida() throws {
+        func oficina(_ paso: String) throws -> MyActivityItem {
+            try actividad([
+                "estatus": "En Proceso", "coreKind": "tarea", "evidenceStatus": paso, "deEscritorio": true,
+                "aceptacion": "ACEPTADA", "inicioRealAt": "2026-12-04T15:00:00.000Z",
+            ])
+        }
+        XCTAssertEqual(InicioRules.accion(try oficina("ENTRY_PHOTO")).label, "Empezar")
+        XCTAssertEqual(InicioRules.accion(try oficina("EVIDENCE_PHOTOS")).label, "Adjuntar evidencia")
+        XCTAssertEqual(
+            ActividadesUx.pasosQueFaltan(try oficina("ENTRY_PHOTO")),
+            ["empezar", "evidencia de lo que hiciste", "formulario", "terminar"]
+        )
+        let salida = try oficina("EXIT_PHOTO")
+        XCTAssertEqual(InicioRules.notaAccion(InicioRules.accion(salida), actividad: salida), "Solo falta «Terminar», sin foto.")
+        let formulario = try oficina("SERVICE_SHEET_DATA")
+        XCTAssertEqual(
+            InicioRules.notaAccion(InicioRules.accion(formulario), actividad: formulario),
+            "Falta el formulario. Terminas sin foto."
+        )
+        // Una actividad de campo (o una API vieja, sin el dato) sigue igual.
+        let campo = try empezada("EXIT_PHOTO")
+        XCTAssertEqual(InicioRules.notaAccion(InicioRules.accion(campo), actividad: campo), "Te pide la foto final. No toca tu jornada.")
+    }
+
     func testTerminarSinLaEvidenciaCompletaDiceCuantoFalta() throws {
         XCTAssertEqual(
             ActividadesUx.motivoNoTerminar(try empezada("EVIDENCE_PHOTOS")),

@@ -189,9 +189,10 @@ enum InicioTecnicoV2Rules {
 
     /// El paso que falta («Formulario», «Foto de salida»); nil si ya se envió o si no empieza.
     static func siguientePaso(_ a: MyActivityItem) -> String? {
-        guard let paso = a.evidenceStatus, paso != CoreEvidence.completed else { return nil }
-        guard CoreEvidence.steps(for: a.coreKind).contains(paso) else { return nil }
-        return CoreEvidence.label(paso)
+        guard a.evidenceStatus != CoreEvidence.completed else { return nil }
+        // La misma palabra que la frase «Faltan…» (y que Android): «Foto de inicio», «Hoja de servicio»…
+        guard let frase = ActividadesUx.pasosQueFaltan(a).first else { return nil }
+        return frase.prefix(1).uppercased() + frase.dropFirst()
     }
 
     // MARK: La tarjeta «Ahora»

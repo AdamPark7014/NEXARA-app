@@ -280,7 +280,7 @@ class CapturasPerfilTest {
                 )
                 NxGrupo(vidrio = true) {
                     NxFila(
-                        principal = "Mis datos personales",
+                        principal = "Mis datos",
                         secundario = "Faltan 1: Ciudad",
                         inicio = { NxMosaico(tintaMod(CoreExtraModule.KPIS_EQUIPO.key), Icons.Outlined.Badge, lado = 40.dp) },
                         fin = { Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = NxColors.Muted) },

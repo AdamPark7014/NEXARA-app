@@ -305,6 +305,8 @@ private fun HojaNuevaOrden(estado: OrdenCompraEstado, vm: OrdenCompraViewModel, 
         titulo = "Nueva orden de compra",
         fraccionDeAlto = 0.88f,
         etiquetaAccion = "Crear orden",
+        accionHabilitada = OrdenCompraRules.falta(f) == null,
+        motivoDeshabilitada = OrdenCompraRules.falta(f),
         accionCargando = estado.enviando,
         onAccion = { vm.crear(f, onCerrar) },
     ) {

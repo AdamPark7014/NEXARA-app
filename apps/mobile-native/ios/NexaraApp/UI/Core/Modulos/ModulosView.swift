@@ -5,10 +5,10 @@ import UIKit
 //
 // La lanzadera que reemplaza al hub «Más» (quinta pestaña). Va dentro del `NavigationStack` de la pestaña con el título
 // grande NATIVO «Módulos» (el mismo de las demás pestañas; tu foto a la derecha, en la barra), así que NO lleva
-// `nxBrandNavBar` en el shell. La búsqueda es la del sistema (`.searchable`), bajo el título.
+// `nxBrandNavBar` en el shell. La búsqueda es el campo blanco de la app (`NxSearchField`), igual que en Android.
 //
 // De arriba abajo (Ola 2, 19-12-2026):
-//  1. Búsqueda global (módulo, cliente, folio o persona; campo del sistema). Con 2 letras o más consulta personas, clientes y
+//  1. Búsqueda global (módulo, cliente, folio o persona). Con 2 letras o más consulta personas, clientes y
 //     cotizaciones; el resultado sale agrupado Módulos · Personas · Clientes · Cotizaciones (máx. 5 cada uno).
 //  2. La REJILLA completa, en un solo lenguaje y arriba del pliegue: las cuatro áreas (Proyectos, Servicios, Comercial,
 //     Operativo) y luego todos los módulos del rol, como mosaicos de color con su nombre debajo (cuatro por fila, todos del
@@ -111,11 +111,6 @@ struct ModulosView: View {
             accesorio: { EmptyView() },
             content: { contenido }
         )
-        .searchable(
-            text: $consulta,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Módulo, cliente, folio o persona"
-        )
         .navigationDestination(item: $destino) { abierto in
             vistaDestino(abierto)
         }
@@ -144,6 +139,8 @@ struct ModulosView: View {
 
     private var contenido: some View {
         VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxSearchField(text: $consulta, placeholder: "Módulo, cliente, folio o persona")
+                .accessibilityIdentifier("modulos-buscar")
             if enBusqueda {
                 resultados
             } else {

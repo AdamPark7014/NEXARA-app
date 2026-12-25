@@ -293,7 +293,9 @@ object InicioRules {
     }
 
     /** Lo que aclara el mockup bajo el botón: terminar la actividad no toca la jornada. */
-    fun notaAccion(accion: Accion): String? = when {
+    fun notaAccion(accion: Accion, a: MyActivityItemDto? = null): String? = when {
+        accion.label == "Terminar actividad" && a?.deEscritorio == true ->
+            if (a.evidenceStatus == CoreActivityRules.STEP_DATA) "Falta el formulario. Terminas sin foto." else "Solo falta «Terminar», sin foto."
         accion.label == "Terminar actividad" -> "Te pide la foto final. No toca tu jornada."
         // Con la evidencia completa la actividad ya salió a revisión (la foto final la manda): se dice, no se pide nada más.
         accion.kind == AccionKind.VER -> "Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide."
@@ -309,12 +311,22 @@ object InicioRules {
         CoreActivityRules.STEP_EXIT to "foto de salida",
     )
 
+    /** De escritorio no hay foto de inicio ni de salida. */
+    private val PASO_DE_ESCRITORIO = mapOf(
+        CoreActivityRules.STEP_ENTRY to "empezar",
+        CoreActivityRules.STEP_PHOTOS to "evidencia de lo que hiciste",
+        CoreActivityRules.STEP_EXIT to "terminar",
+    )
+
+    private fun pasoEnFrase(paso: String, deEscritorio: Boolean): String? =
+        (if (deEscritorio) PASO_DE_ESCRITORIO[paso] else null) ?: PASO_EN_FRASE[paso]
+
     /** Los pasos de evidencia que faltan, empezando por el que está en curso; vacío si no se sabe en cuál va. */
     fun pasosQueFaltan(a: MyActivityItemDto): List<String> {
         val pasos = CoreActivityRules.evidenceStepsForKind(a.coreKind)
         val i = pasos.indexOf(a.evidenceStatus)
         if (i < 0) return emptyList()
-        return pasos.drop(i).mapNotNull { PASO_EN_FRASE[it] }
+        return pasos.drop(i).mapNotNull { pasoEnFrase(it, a.deEscritorio == true) }
     }
 
     /** «Falta la foto de salida.» · «Faltan fotos en sitio, formulario y foto de salida.»; null si no hay nada que decir. */

@@ -342,7 +342,7 @@ internal fun AhoraTarjeta(
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                 }
             }
-            InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+            InicioRules.notaAccion(accion, a)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
     }
     NxTarjetaVidrio(contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         if (horizontal) {

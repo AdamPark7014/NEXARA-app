@@ -269,8 +269,9 @@ final class InicioTecnicoV2Tests: XCTestCase {
         XCTAssertEqual(Reglas.siguientePaso(try actividad(["evidenceStatus": "EXIT_PHOTO"])), "Foto de salida")
         XCTAssertEqual(
             Reglas.siguientePaso(try actividad(["coreKind": "servicio", "evidenceStatus": "SERVICE_SHEET_PDF"])),
-            "Hoja de servicio (PDF)"
+            "Hoja de servicio"
         )
+        XCTAssertEqual(Reglas.siguientePaso(try actividad(["evidenceStatus": "ENTRY_PHOTO"])), "Foto de inicio")
         // Ya enviada, sin empezar o desconocido: no falta nada que decir.
         XCTAssertNil(Reglas.siguientePaso(try actividad(["evidenceStatus": "COMPLETED"])))
         XCTAssertNil(Reglas.siguientePaso(try actividad()))

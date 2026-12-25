@@ -207,9 +207,10 @@ private struct HojaNuevaOrden: View {
     var body: some View {
         NxSheet(
             title: "Nueva orden de compra",
-            actionLabel: "Crear",
-            actionEnabled: !modelo.enviando,
+            actionLabel: "Crear orden",
+            actionEnabled: !modelo.enviando && OrdenCompraReglas.falta(f) == nil,
             actionLoading: modelo.enviando,
+            disabledReason: OrdenCompraReglas.falta(f),
             size: .completa,
             dismissDisabled: modelo.enviando,
             swipeDisabled: f.sucio,

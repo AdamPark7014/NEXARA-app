@@ -1150,7 +1150,7 @@ internal fun ActualCard(
                 modifier = Modifier.weight(1.3f),
             )
         }
-        InicioRules.notaAccion(accion)?.let {
+        InicioRules.notaAccion(accion, a)?.let {
             Text(it, fontSize = 12.sp, color = tenue)
         }
     }

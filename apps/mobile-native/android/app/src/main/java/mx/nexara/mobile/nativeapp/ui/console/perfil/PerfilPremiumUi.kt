@@ -415,7 +415,8 @@ private fun NumeroColumna(n: PerfilPremiumRules.NumeroMes, modifier: Modifier = 
             fontFamily = InterTight,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = if (n.clave == "puntualidad") c.brandText else c.fg,
+            // Verde solo cuando va bien: un 0 % en verde decía lo contrario.
+            color = if (n.clave == "puntualidad" && n.fraccion >= 0.8f) c.brandText else c.fg,
             maxLines = 1,
             softWrap = false,
         )

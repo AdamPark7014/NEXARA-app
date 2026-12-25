@@ -118,7 +118,7 @@ object ActividadesUx {
                 ActivitySemaforo.puedeIniciar(a.aceptacion, a.inicioRealAt, a.despachador, a.estatus) ->
                 PrimaryAction(PrimaryKind.INICIAR, ActivitySemaforo.ACCION_INICIAR, TAB_EVIDENCIAS, marcaInicio = true)
             (step != null && step != CoreActivityRules.STEP_ENTRY) || estatus.contains("proceso") ->
-                PrimaryAction(PrimaryKind.CONTINUAR, etiquetaContinuar(step), TAB_EVIDENCIAS)
+                PrimaryAction(PrimaryKind.CONTINUAR, etiquetaContinuar(step, a.deEscritorio == true), TAB_EVIDENCIAS)
             else -> PrimaryAction(PrimaryKind.INICIAR, ActivitySemaforo.ACCION_INICIAR, TAB_EVIDENCIAS)
         }
     }
@@ -127,10 +127,11 @@ object ActividadesUx {
      * Lo que dice el botón de una actividad que ya empezó, según el paso en que va: la MISMA palabra en Inicio y en la lista
      * (antes Inicio decía «Tomar fotos» y la lista «Continuar evidencias» para el mismo botón).
      */
-    fun etiquetaContinuar(step: String?): String = when (step) {
+    fun etiquetaContinuar(step: String?, deEscritorio: Boolean = false): String = when (step) {
         CoreActivityRules.STEP_DATA, CoreActivityRules.STEP_EXIT -> "Terminar actividad"
-        CoreActivityRules.STEP_PHOTOS -> "Tomar fotos"
-        CoreActivityRules.STEP_ENTRY, null -> "Tomar foto de inicio"
+        // De escritorio la evidencia puede ser un archivo y no hay foto de inicio.
+        CoreActivityRules.STEP_PHOTOS -> if (deEscritorio) "Adjuntar evidencia" else "Tomar fotos"
+        CoreActivityRules.STEP_ENTRY, null -> if (deEscritorio) "Empezar" else "Tomar foto de inicio"
         else -> "Continuar evidencia"
     }
 

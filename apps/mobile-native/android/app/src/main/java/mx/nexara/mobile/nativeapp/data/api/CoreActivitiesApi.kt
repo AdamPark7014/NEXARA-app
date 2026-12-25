@@ -96,6 +96,8 @@ data class MyActivityItemDto(
     val proyecto: String? = null,
     val cliente: String? = null,
     val evidenceStatus: String? = null,
+    /** De escritorio no se pide foto de inicio ni de salida; null si la API todavía no lo manda. */
+    val deEscritorio: Boolean? = null,
     val orden: Double? = null,
     val ordenJustificacion: String? = null,
     val ordenActualizadoAt: String? = null,

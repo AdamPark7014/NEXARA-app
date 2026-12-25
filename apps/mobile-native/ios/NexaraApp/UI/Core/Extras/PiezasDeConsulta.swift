@@ -357,7 +357,7 @@ struct MarcoDelineado<Contenido: View>: View {
                         .foregroundStyle(error ? NxColors.dangerText : NxColors.muted)
                         .lineLimit(1)
                         .padding(.leading, inicioPista)
-                        .padding(.top, 17)
+                        .padding(.top, 17 + (minAlto - 56) / 2)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

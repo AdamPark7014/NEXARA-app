@@ -4,6 +4,16 @@
 
 ## 24-12-2026 12:50 México (18:50 UTC) · Apps: incidencias, actividad comercial y proyectos por papel (hilo «Igualar la app con la web»)
 
+## 24-12-2026 · 18:12 México (00:12 UTC del 25) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Escritorio sin foto en Inicio y repaso del iPhone
+
+- Adam (24-12, 13:37 México): «Continúa si aún no llega a 10».
+- Las dos apps leen `deEscritorio` de `me/activities`: Inicio y la lista dicen «Empezar», «Adjuntar evidencia», «Terminar» y «Solo falta «Terminar», sin foto.»; en campo todo sigue igual. Con pruebas en ambas.
+- iPhone: «Sigue: …» usa las mismas palabras que Android; el buscador de Módulos es el campo blanco de la app; Gastos y Viáticos capturan el dinero con el mismo campo.
+- Las dos apps: «Nueva orden de compra» dice qué falta y no se enciende vacía; «Mis datos» sale una sola vez en Mi perfil; la puntualidad solo va en verde desde 80 %.
+- Verificado: revisión de tipos de Android y estructura de iPhone. Falta la compilación de GitHub.
+- Web: no aplica · API: no aplica · Android: hecho · iOS: hecho. Nada desplegado ni enviado a tiendas.
+- Siguiente: con la compilación en verde, recorridos por perfil de las dos apps y láminas de antes y después para Adam.
+
 ## 24-12-2026 · 17:20 México (23:20 UTC) · claude-code (nube, hilo «Retomar donde quedó la otra sesión») · Vacíos con color y menos repetición
 
 - En las dos apps, una pantalla vacía dentro de un módulo lleva el dibujo de color del módulo (la lupa, el candado y el filtro conservan su símbolo).

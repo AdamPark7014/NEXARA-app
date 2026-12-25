@@ -662,6 +662,8 @@ struct MyActivityItem: Decodable, Identifiable, Hashable {
     let proyecto: String?
     let cliente: String?
     let evidenceStatus: String?
+    /// De escritorio no se pide foto de inicio ni de salida; `nil` si la API todavía no lo manda.
+    let deEscritorio: Bool?
     let orden: Int?
     let ordenJustificacion: String?
     let ordenActualizadoAt: String?

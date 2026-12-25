@@ -214,7 +214,7 @@ struct PerfilPremiumNumeros: View {
             Text(numero.clave == "horas" ? "\(numero.valor) h" : numero.valor)
                 .font(NxFont.titulo(26, relativeTo: .title2))
                 .monospacedDigit()
-                .foregroundStyle(numero.clave == "puntualidad" ? NxColors.brandText : NxColors.fg)
+                .foregroundStyle(numero.clave == "puntualidad" && numero.fraccion >= 0.8 ? NxColors.brandText : NxColors.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(numero.titulo.lowercased())

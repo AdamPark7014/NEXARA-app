@@ -345,7 +345,7 @@ private struct InicioAhoraContenido: View {
 
     @ViewBuilder
     private var notaFila: some View {
-        if let nota = InicioRules.notaAccion(acciones.principal.accion) {
+        if let nota = InicioRules.notaAccion(acciones.principal.accion, actividad: item) {
             Text(nota)
                 .font(NxV2Type.nota)
                 .foregroundStyle(NxColors.muted)

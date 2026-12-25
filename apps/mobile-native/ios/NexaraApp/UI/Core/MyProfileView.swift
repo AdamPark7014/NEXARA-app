@@ -284,20 +284,6 @@ struct MyProfileView: View {
                 )
             )
         }
-        lista.append(
-            PerfilAccesoDato(
-                id: "datos",
-                titulo: "Mis datos",
-                subtitulo: subtituloDeMisDatos(direccion: direccion),
-                simbolo: "person.text.rectangle.fill",
-                tinta: PerfilTintas.datos,
-                destino: .accion({
-                    datosAbiertos = true
-                    destinoDeScroll = Self.anclaMisDatos
-                }),
-                identificador: "perfil-acceso-datos"
-            )
-        )
         return lista
     }
 
@@ -553,7 +539,7 @@ struct MyProfileView: View {
         NxAgrupada {
             NxFila(
                 titulo: "Mis datos",
-                subtitulo: "Contacto, datos personales y trabajo",
+                subtitulo: subtituloDeMisDatos(direccion: direccion),
                 onClick: { alternarDatos() },
                 trailing: {
                     Image(systemName: abiertos ? "chevron.up" : "chevron.down")

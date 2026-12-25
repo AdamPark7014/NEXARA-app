@@ -652,7 +652,7 @@ class CapturasV2Test {
             )
             NxGrupo {
                 NxFila(
-                    principal = "Mis datos personales", secundario = if (direccion) "Todo al día" else "Faltan 3: teléfono, CURP y RFC",
+                    principal = "Mis datos", secundario = if (direccion) "Todo al día" else "Faltan 3: teléfono, CURP y RFC",
                     inicio = { NxMosaico(ModulosRules.tintaDe(CoreExtraModule.KPIS_EQUIPO.key, oscuroTema), Icons.Outlined.Edit, lado = 40.dp) },
                     onClick = {}, separador = false,
                 )

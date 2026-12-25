@@ -264,6 +264,25 @@ class InicioRulesTest {
         assertEquals("la unidad", InicioRules.unidadTexto(asignacion(nombre = null, placas = null)))
     }
 
+    @Test fun `de escritorio no se anuncia ninguna foto de inicio ni de salida`() {
+        fun oficina(paso: String?) =
+            act(1, estatus = "En Proceso", evidenceStatus = paso, enCurso = true, aceptacion = "ACEPTADA", inicioRealAt = "2026-12-04T15:00:00.000Z")
+                .copy(deEscritorio = true)
+        assertEquals("Empezar", InicioRules.accion(oficina(CoreActivityRules.STEP_ENTRY)).label)
+        assertEquals("Adjuntar evidencia", InicioRules.accion(oficina(CoreActivityRules.STEP_PHOTOS)).label)
+        assertEquals(
+            listOf("empezar", "evidencia de lo que hiciste", "formulario", "terminar"),
+            InicioRules.pasosQueFaltan(oficina(CoreActivityRules.STEP_ENTRY)),
+        )
+        val salida = oficina(CoreActivityRules.STEP_EXIT)
+        assertEquals("Solo falta «Terminar», sin foto.", InicioRules.notaAccion(InicioRules.accion(salida), salida))
+        val formulario = oficina(CoreActivityRules.STEP_DATA)
+        assertEquals("Falta el formulario. Terminas sin foto.", InicioRules.notaAccion(InicioRules.accion(formulario), formulario))
+        // Una actividad de campo (o una API vieja, sin el dato) sigue igual.
+        val campo = salida.copy(deEscritorio = null)
+        assertEquals("Te pide la foto final. No toca tu jornada.", InicioRules.notaAccion(InicioRules.accion(campo), campo))
+    }
+
     // ── «Terminar actividad» apagado, con su motivo ──────────────────────────
 
     @Test fun `con la evidencia a medias terminar dice cuantos pasos faltan y cuales`() {

@@ -423,7 +423,7 @@ enum ActividadesUx {
             return PrimaryAction(kind: .iniciar, label: ActividadesSemaforo.accionIniciar, tab: tabEvidencias, marcaInicio: true)
         }
         if (step != nil && step != CoreEvidence.entryPhoto) || estatus.contains("proceso") {
-            return PrimaryAction(kind: .continuar, label: etiquetaContinuar(step), tab: tabEvidencias)
+            return PrimaryAction(kind: .continuar, label: etiquetaContinuar(step, deEscritorio: a.deEscritorio == true), tab: tabEvidencias)
         }
         return PrimaryAction(kind: .iniciar, label: ActividadesSemaforo.accionIniciar, tab: tabEvidencias)
     }
@@ -432,18 +432,23 @@ enum ActividadesUx {
     /// (`InicioRules.accion`) y en la lista (antes la lista decía «Continuar evidencias» y Inicio «Tomar fotos» para
     /// el mismo botón): fotos en sitio → «Tomar fotos»; formulario o foto de salida → «Terminar actividad»; sin
     /// foto de inicio todavía → «Tomar foto de inicio».
-    static func etiquetaContinuar(_ paso: String?) -> String {
+    static func etiquetaContinuar(_ paso: String?, deEscritorio: Bool = false) -> String {
         if paso == CoreEvidence.serviceSheetData || paso == CoreEvidence.exitPhoto { return "Terminar actividad" }
-        if paso == CoreEvidence.evidencePhotos { return "Tomar fotos" }
-        if paso == nil || paso == CoreEvidence.entryPhoto { return "Tomar foto de inicio" }
+        // De escritorio la evidencia puede ser un archivo y no hay foto de inicio.
+        if paso == CoreEvidence.evidencePhotos { return deEscritorio ? "Adjuntar evidencia" : "Tomar fotos" }
+        if paso == nil || paso == CoreEvidence.entryPhoto { return deEscritorio ? "Empezar" : "Tomar foto de inicio" }
         return "Continuar evidencia"
     }
 
     static let accionTerminar = "Terminar actividad"
 
     /// Cómo se llama cada paso de evidencia dentro de una frase.
-    private static func pasoEnFrase(_ paso: String) -> String? {
+    private static func pasoEnFrase(_ paso: String, deEscritorio: Bool) -> String? {
         switch paso {
+        // De escritorio no hay foto de inicio ni de salida.
+        case CoreEvidence.entryPhoto where deEscritorio: return "empezar"
+        case CoreEvidence.evidencePhotos where deEscritorio: return "evidencia de lo que hiciste"
+        case CoreEvidence.exitPhoto where deEscritorio: return "terminar"
         case CoreEvidence.entryPhoto: return "foto de inicio"
         case CoreEvidence.evidencePhotos: return "fotos en sitio"
         case CoreEvidence.serviceSheetPdf: return "hoja de servicio"
@@ -466,7 +471,7 @@ enum ActividadesUx {
     static func pasosQueFaltan(_ a: MyActivityItem) -> [String] {
         let pasos = CoreEvidence.steps(for: a.coreKind)
         guard let paso = a.evidenceStatus, let indice = pasos.firstIndex(of: paso) else { return [] }
-        return pasos[indice...].compactMap { pasoEnFrase($0) }
+        return pasos[indice...].compactMap { pasoEnFrase($0, deEscritorio: a.deEscritorio == true) }
     }
 
     /// Por qué «Terminar actividad» todavía no se puede y cuánto falta: «Faltan 3 de 4 pasos: fotos en sitio,

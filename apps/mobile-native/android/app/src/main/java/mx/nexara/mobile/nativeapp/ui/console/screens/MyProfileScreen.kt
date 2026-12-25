@@ -551,7 +551,6 @@ fun MyProfileScreen(
 
         // ── Mis accesos: asistencia y horas, viáticos, recibos de nómina y datos (cada uno con la tinta de su módulo) ──
         bloque("accesos") {
-            val faltan = profileState.camposQueFaltan
             PerfilAccesosPremium(
                 listOfNotNull(
                     onOpenAsistencia?.let { PerfilTileUi("Asistencia y horas", diasDeLaSemana?.let { PerfilV2Rules.textoTotal(PerfilV2Rules.totalMinutos(PerfilV2Rules.semana(it, hoyMx))) } ?: "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
@@ -583,18 +582,6 @@ fun MyProfileScreen(
                     onOpenOrganigrama?.let {
                         PerfilTileUi("Organigrama", "Quién reporta a quién", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Usuarios, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.USUARIOS.key, oscuro), onClick = it)
                     },
-                    PerfilTileUi(
-                        titulo = "Mis datos",
-                        subtitulo = when {
-                            profileState.loading || cuentaDireccion || profileState.error != null -> "Contacto, datos personales y trabajo"
-                            faltan.isEmpty() -> "Todo al día"
-                            faltan.size == 1 -> "Te falta 1 dato"
-                            else -> "Te faltan ${faltan.size} datos"
-                        },
-                        icono = Icons.Outlined.Badge,
-                        tinta = mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro),
-                        onClick = irADatos,
-                    ),
                 ),
             )
         }
@@ -621,7 +608,7 @@ fun MyProfileScreen(
             Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                 NxGrupo(vidrio = true) {
                     NxFila(
-                        principal = if (cuentaDireccion) "Contacto" else "Mis datos personales",
+                        principal = "Mis datos",
                         secundario = when {
                             profileState.loading -> "Cargando…"
                             cuentaDireccion -> "Teléfono y contacto de emergencia"

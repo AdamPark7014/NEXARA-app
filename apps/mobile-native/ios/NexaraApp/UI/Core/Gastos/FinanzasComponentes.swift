@@ -132,71 +132,9 @@ struct FinanzasCampoImporte: View {
     var habilitado: Bool = true
     var fondo: Color = NxColors.card
 
-    @FocusState private var foco: Bool
-
-    private var texto: Binding<String> {
-        Binding(
-            get: { Dinero.formatearEntrada(crudo) },
-            set: { crudo = Dinero.sanitizarEntrada($0) }
-        )
-    }
-
-    private var colorBorde: Color {
-        if error != nil { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.campo
-    }
-
+    /// El mismo campo de importe que Viáticos y Nómina: un solo dibujo para capturar dinero.
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ZStack(alignment: .topLeading) {
-                HStack(spacing: 8) {
-                    Text("$")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
-                    TextField("", text: texto, prompt: Text("0.00").foregroundColor(NxColors.fg4))
-                        .keyboardType(.decimalPad)
-                        .font(.system(size: 22, weight: .bold).monospacedDigit())
-                        .foregroundStyle(NxColors.fg)
-                        .multilineTextAlignment(.trailing)
-                        .tint(NxColors.brand)
-                        .focused($foco)
-                        .disabled(!habilitado)
-                        .accessibilityLabel(etiqueta)
-                        .accessibilityValue(Dinero.parsearCentavos(crudo).map { Dinero.pesos($0) } ?? "sin capturar")
-                }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(
-                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                        .strokeBorder(colorBorde, lineWidth: foco || error != nil ? 2 : 1)
-                )
-
-                Text(etiqueta)
-                    .font(.system(size: 12))
-                    .foregroundStyle(error != nil ? NxColors.dangerText : (foco ? NxColors.brandText : NxColors.fg2))
-                    .padding(.horizontal, 4)
-                    .background(fondo)
-                    .offset(x: 12, y: -7)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture { if habilitado { foco = true } }
-            .opacity(habilitado ? 1 : 0.6)
-
-            if let error {
-                Text(error)
-                    .font(.system(size: 12))
-                    .foregroundStyle(NxColors.dangerText)
-                    .padding(.horizontal, 16)
-            } else if let ayuda, !ayuda.isEmpty {
-                Text(ayuda)
-                    .font(.system(size: 12))
-                    .foregroundStyle(NxColors.fg2)
-                    .padding(.horizontal, 16)
-            }
-        }
+        CampoImporte(titulo: etiqueta, crudo: $crudo, ayuda: ayuda, error: error, habilitado: habilitado, fondo: fondo)
     }
 }
 
