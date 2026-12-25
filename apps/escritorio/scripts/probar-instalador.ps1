@@ -12,12 +12,17 @@ function Capturar($nombre) {
   $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $img.Save((Join-Path $Capturas "$nombre.png")); $g.Dispose(); $img.Dispose()
 }
-function Buscar($raiz, $tipo, $patron) {
-  $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), $tipo
+Add-Type -Namespace Win -Name Api -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+'@
+# En este Windows los botones del asistente llegan sin su tipo: se buscan por clase y se presionan con BM_CLICK.
+function Buscar($raiz, $patron) {
+  $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ClassNameProperty), 'Button'
   $raiz.FindAll('Descendants', $c) | Where-Object { ($_.Current.Name -replace '&') -match $patron } | Select-Object -First 1
 }
+function Presionar($b) { [void][Win.Api]::PostMessage([IntPtr]$b.Current.NativeWindowHandle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) }
 function Exigir($bien, $que) { if (-not $bien) { throw "FALLA: $que" }; Write-Host "OK  $que" }
-$Boton = [System.Windows.Automation.ControlType]::Button
 $Raiz = [System.Windows.Automation.AutomationElement]::RootElement
 
 function Asistente {
@@ -25,15 +30,19 @@ function Asistente {
     Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -match 'Nexara' } | Select-Object -First 1
 }
 
+$Raiz.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) |
+  Where-Object { $_.Current.ClassName -eq 'CASCADIA_HOSTING_WINDOW_CLASS' } |
+  ForEach-Object { [void][Win.Api]::ShowWindow([IntPtr]$_.Current.NativeWindowHandle, 6) } # la consola de GitHub no sale en la foto
+
 Start-Process $Instalador
 for ($i = 0; $i -lt 60 -and -not (Asistente); $i++) { Start-Sleep 1 }
 Exigir (Asistente) 'abre el asistente'
 $fin = $false
 for ($paso = 1; $paso -le 8 -and -not $fin; $paso++) {
   $b = $null
-  for ($i = 0; $i -lt 90; $i++) {
+  for ($i = 0; $i -lt 60; $i++) {
     $v = Asistente
-    if ($v) { $b = Buscar $v $Boton '^(Siguiente|Instalar|Terminar)' }
+    if ($v) { $b = Buscar $v '^(Siguiente|Instalar|Terminar)' }
     if ($b -and $b.Current.IsEnabled) { break }
     Start-Sleep 1
   }
@@ -47,7 +56,7 @@ for ($paso = 1; $paso -le 8 -and -not $fin; $paso++) {
   Capturar "instalador-$paso"
   $fin = ($b.Current.Name -replace '&') -match 'Terminar'
   Write-Host "    botón: $($b.Current.Name)"
-  $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Presionar $b
   Start-Sleep 2
 }
 Exigir $fin 'el asistente termina'

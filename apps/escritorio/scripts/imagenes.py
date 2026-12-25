@@ -1,5 +1,5 @@
 """Genera los íconos y las imágenes del instalador a partir del isotipo de la plataforma y
-del ícono de las apps del teléfono (build/icono-app.png, que sale de scripts/gen-native-app-icons.py).
+del ícono de las apps del teléfono (apps/mobile-native/icono/cuadrado.png).
 Uso: python scripts/imagenes.py (desde apps/escritorio; pide Pillow)."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -22,10 +22,10 @@ def en_cuadro(lado, aire=0.02, fondo=None):
     return lienzo
 
 
-def placa(lado, radio=0.2):
-    """El ícono de las apps del teléfono (negro, el logo de lado a lado) con las esquinas redondeadas."""
+def placa(lado, radio=0.23):
+    """El ícono de las apps del teléfono con las esquinas redondeadas."""
     g = lado * (4 if lado <= 256 else 2)
-    app = Image.open(BUILD / "icono-app.png").convert("RGBA").resize((g, g), Image.LANCZOS)
+    app = Image.open(RAIZ.parent / "mobile-native/icono/cuadrado.png").convert("RGBA").resize((g, g), Image.LANCZOS)
     corte = Image.new("L", (g, g), 0)
     ImageDraw.Draw(corte).rounded_rectangle((0, 0, g - 1, g - 1), round(g * radio), fill=255)
     app.putalpha(corte)
