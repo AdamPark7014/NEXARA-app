@@ -1,14 +1,33 @@
-Asa de la hoja
+Módulos
+Almacén
+Almacén
+Escanear con la cámara
+REQ-000002 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+Pedir compra, Dirección la aprueba y te avisamos
 Pedir compra
-Cancelar
-Otro material
-¿Para cuándo? (opcional): sin fecha
- 
-¿Para cuándo? (opcional)
-Es urgente
-Mandar
-mayúsculas
-intro
-Emoji
-Dictar
-Dictar
+Dirección la aprueba y te avisamos
+Mis pedidos, 1 por aprobar
+Mis pedidos
+1 por aprobar
+Sin existencias
+Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Bajo mínimo
+Inventario
+Movimientos
+Inicio
+Inicio
+Inicio
+Actividades, 2 pendientes
+2, Actividades
+2
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

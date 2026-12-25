@@ -1,22 +1,65 @@
-Asa de la hoja
+Módulos
+Viáticos
+Viáticos
 Pedir viático
-Cancelar
-Lo que necesitas, con centavos.
-¿De qué es?
-Proyecto
-Servicio
-Operativo
-Fuera de la ciudad
-Abre hospedaje y casetas.
-¿En qué?
-Comidas
-Gasolina
-Herramienta y material
-Transporte
-Otros
-Foto del ticket (opcional)
-Tomar foto del ticket
-Tomar foto del ticket
-Solo si ya gastaste. Si no, súbelo cuando compruebes.
-Lo autorizan project manager y dirección; después administración te deposita. Sin señal, queda en la cola y sale solo.
-Pedir
+$260.00
+Tienes para gastar
+Paso 1, Por autorizar: 1. $120.00. Project manager y luego Dirección
+1, Por autorizar, Project manager y luego Dirección, 1, $120.00
+1
+Por autorizar
+Project manager y luego Dirección
+1
+$120.00
+Paso 2, Por depositar: 0. Administración
+2, Por depositar, Administración, 0
+2
+Por depositar
+Administración
+0
+Paso 3, Por comprobar: 1. $260.00. Te toca 1
+3, Por comprobar, Te toca 1, 1, $260.00
+3
+Por comprobar
+Te toca 1
+1
+$260.00
+Paso 4, Tickets por revisar: 0. Administración
+4, Tickets por revisar, Administración, 0
+4
+Tickets por revisar
+Administración
+0
+Paso 5, Cerrados: 0. Comprobados o rechazados
+5, Cerrados, Comprobados o rechazados, 0
+5
+Cerrados
+Comprobados o rechazados
+0
+Todos
+Pasaje a la bodega. $120.00. Operativo. Paso 1 de 5 · Por autorizar. Por aprobar
+Pasaje a la bodega
+Operativo · Comidas · 24 dic
+Paso 1 de 5 · Por autorizar
+$120.00
+Taxi con equipo. $260.00. Cámaras Plantel Norte. Paso 3 de 5 · Por comprobar. Pagado · falta comprobar. Aprobado $0.00 de $260.00 · Falta $260.00
+Taxi con equipo
+Cámaras Plantel Norte · Transporte · 24 dic
+Paso 3 de 5 · Por comprobar · Pagado · falta comprobar
+Aprobado $0.00 de $260.00 · Falta $260.00
+$260.00
+Inicio
+Inicio
+Inicio
+Actividades
+Actividades
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

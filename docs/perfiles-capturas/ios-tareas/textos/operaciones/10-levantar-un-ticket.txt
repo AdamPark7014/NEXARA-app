@@ -1,27 +1,15 @@
-Módulos
-Servicios
-Servicios
+Asa de la hoja
 Nuevo ticket
-Míos
-Abiertos
-Terminados
-Clientes
-Buscar
-No tienes tickets abiertos
-Cuando te asignen uno, aparece aquí.
-Inicio
-Inicio
-Inicio
-Actividades, 1 pendientes
-1, Actividades
-1
-Actividades
-Chat
-Chat
-Chat
-Asistencia
-Asistencia
-Asistencia
-Módulos
-Módulos
-Módulos
+Cancelar
+Tipo: Que lo decida el sistema
+Que lo decida el sistema
+Prioridad: Que la decida el sistema
+Que la decida el sistema
+Quién lo atiende: Sin asignar
+Sin asignar
+Levantar
+mayúsculas
+intro
+Emoji
+Dictar
+Dictar

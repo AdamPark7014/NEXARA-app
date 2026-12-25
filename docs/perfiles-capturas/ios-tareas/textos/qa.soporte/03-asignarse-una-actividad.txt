@@ -1,6 +1,14 @@
 Asa de la hoja
 Asignarme una actividad
 Cancelar
+Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; después la acomodas en tu cola.
+1 · ¿DE QUÉ ÁREA ES?
+Proyectos, Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
+Proyectos
+Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.
+Servicios, Clientes de servicio: preventivos, correctivos y emergencias.
+Servicios
+Clientes de servicio: preventivos, correctivos y emergencias.
 Comercial, Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
 Comercial
 Solo suministro: equipo, consumibles o licencias. Si se instala o hay que ir a levantar, va en Proyectos.
@@ -23,13 +31,3 @@ Instalar, cablear, reparar o dar mantenimiento en nuestras instalaciones.
 Soporte o configuración, Equipos, redes y sistemas internos, en la computadora o a distancia.
 Soporte o configuración
 Equipos, redes y sistemas internos, en la computadora o a distancia.
-Trámite, Gestión con gobierno, banco o proveedor.
-Trámite
-Gestión con gobierno, banco o proveedor.
-Capacitación o junta, Curso, capacitación o junta interna.
-Capacitación o junta
-Curso, capacitación o junta interna.
-Traslado interno, Mover gente, vehículo o material entre oficinas.
-Traslado interno
-Mover gente, vehículo o material entre oficinas.
-Elige el área y el tipo para continuar.

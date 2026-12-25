@@ -1,0 +1,36 @@
+Cancelar
+Nueva factura
+La emitimos
+Nos la dieron
+Elegir cliente, Rellena los datos de su constancia
+Elegir cliente
+Rellena los datos de su constancia
+Conceptos
+Agregar concepto
+Emisión: 24 dic
+24 dic
+Emisión
+Vence: 23 ene 2027
+23 ene 2027
+Vence
+Cómo se paga
+Pago en una sola exhibición
+Pago en parcialidades
+Forma de pago
+Transferencia
+Efectivo
+Cheque
+Tarjeta de crédito
+Tarjeta de débito
+Uso G03 y régimen 601: cambiar
+Emite NEXARA · XAXX010101000
+Total con IVA, $0.00
+Total con IVA
+$0.00
+Escribe el código postal fiscal (5 dígitos)
+Guardar borrador
+mayúsculas
+intro
+Emoji
+Dictar
+Dictar

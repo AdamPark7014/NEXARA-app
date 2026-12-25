@@ -1,14 +1,31 @@
-Asa de la hoja
+Módulos
+Almacén
+Almacén
+REQ-000002 enviado. Te avisamos cuando lo decidan.
+Ocultar el aviso
+Pedir compra, Dirección la aprueba y te avisamos
 Pedir compra
-Cancelar
-Otro material
-¿Para cuándo? (opcional): sin fecha
- 
-¿Para cuándo? (opcional)
-Es urgente
-Mandar
-mayúsculas
-intro
-Emoji
-Dictar
-Dictar
+Dirección la aprueba y te avisamos
+Mis pedidos, 1 por aprobar
+Mis pedidos
+1 por aprobar
+Sin existencias
+Todavía no hay productos con existencia. Cuando almacén los registre, aquí ves qué hay y en dónde.
+Bajo mínimo
+Inventario
+Inicio
+Inicio
+Inicio
+Actividades, 1 pendientes
+1, Actividades
+1
+Actividades
+Chat
+Chat
+Chat
+Asistencia
+Asistencia
+Asistencia
+Módulos
+Módulos
+Módulos

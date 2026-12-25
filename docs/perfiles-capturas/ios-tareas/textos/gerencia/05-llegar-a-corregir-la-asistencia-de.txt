@@ -1,0 +1,24 @@
+Asa de la hoja
+Corregir asistencia
+Cancelar
+Pablo Nieto, Hoy, jueves 24 de diciembre
+Pablo Nieto
+Hoy, jueves 24 de diciembre
+¿Qué quieres hacer?
+Poner salida, Olvidó o no pudo checar su salida
+Poner salida
+Olvidó o no pudo checar su salida
+Cambiar la hora de la entrada, Ahora dice 18:36
+Cambiar la hora de la entrada
+Ahora dice 18:36
+Quitar entrada, Ese día queda sin jornada
+Quitar entrada
+Ese día queda sin jornada
+Úsalo solo cuando la persona no pudo checar desde su teléfono. Queda registrado con tu nombre y el motivo, y la checada sale marcada para revisión: nadie midió su ubicación.
+Hora de la salida
+Hoy, jueves 24 de diciembre
+Selector de hora
+Ej. Se le descompuso el teléfono en la obra.
+0/10 caracteres mínimo
+Escribe el motivo: mínimo 10 caracteres.
+Registrar

@@ -1,16 +1,17 @@
-ATORADA   finanzas · Iniciar una actividad · paso 1 de 5: ["toca", "^Actividades$"]
-ATORADA   finanzas · Pedir un viático · paso 3 de 9: ["abajo", "^Pedir viático$"]
-ATORADA   gerencia · Autorizar un gasto · paso 3 de 4: ["toca", "^Autorizar Papelería"]
-ATORADA   gerencia · Rechazar un viático con motivo · paso 3 de 6: ["toca", "^Rechazar Comida"]
+LISTA     finanzas · Iniciar una actividad
+LISTA     finanzas · Pedir un viático
+LISTA     gerencia · Registrar un prospecto
+LISTA     gerencia · Autorizar un gasto
+LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
-ATORADA   gerencia · Llegar a corregir la asistencia de alguien · paso 2 de 4: ["toca", "^Pablo Nieto"]
-ATORADA   qa.arquitecto · Iniciar una actividad · paso 1 de 5: ["toca", "^Actividades$"]
+LISTA     gerencia · Llegar a corregir la asistencia de alguien
+LISTA     qa.arquitecto · Iniciar una actividad
 LISTA     qa.arquitecto · Pedir un viático
-ATORADA   qa.diseno · Iniciar una actividad · paso 1 de 5: ["toca", "^Actividades$"]
-ATORADA   qa.diseno · Pedir un viático · paso 3 de 9: ["abajo", "^Pedir viático$"]
+LISTA     qa.diseno · Iniciar una actividad
+LISTA     qa.diseno · Pedir un viático
 LISTA     qa.soporte · Pedir un viático
 LISTA     qa.soporte · Llegar a comprobar un viático
-ATORADA   qa.soporte · Asignarse una actividad · paso 4 de 4: ["ve", "Crear mi actividad|¿Qué"]
+LISTA     qa.soporte · Asignarse una actividad
 
 Un día de trabajo por la API:
 ok    checar entrada (operaciones) 
@@ -67,9 +68,10 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-   4 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+   5 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
    4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
    3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
    1 503 GET /api/health · usuario - · Internal server error
+   1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones

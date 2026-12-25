@@ -4,12 +4,13 @@ Vehículos
 Pedir vehículo
 Disponibles · 1
 Toca una para sacarla o pedirla
-Chevrolet Tornado · TSK-77-20
-Chevrolet Tornado · TSK-77-20
+Chevrolet Tornado, TSK-77-20
+Chevrolet Tornado
+TSK-77-20
 Anteriores
-Chevrolet Tornado · TSK-77-20, Hoy, de 16:57 a 21:51, Cancelada
+Chevrolet Tornado · TSK-77-20, Hoy, de 18:45 a 23:39, Cancelada
 Chevrolet Tornado · TSK-77-20
-Hoy, de 16:57 a 21:51
+Hoy, de 18:45 a 23:39
 Cancelada
 Inicio
 Inicio

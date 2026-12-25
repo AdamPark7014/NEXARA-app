@@ -1,14 +1,15 @@
-Módulos
 Servicios
-Servicios
+Cliente
+Cliente
 Nuevo ticket
-Míos
-Abiertos
-Terminados
-Clientes
-Buscar
-No tienes tickets abiertos
-Cuando te asignen uno, aparece aquí.
+Hotel Mirador
+HMI · lo lleva Diego Santillán
+Tickets
+Sucursales
+Viáticos
+Datos
+Sin tickets
+Levanta el primero con el «+» de arriba.
 Inicio
 Inicio
 Inicio
