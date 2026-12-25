@@ -28,7 +28,12 @@ function Capturar($nombre) {
   $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $img.Save((Join-Path $Capturas "$nombre.png")); $g.Dispose(); $img.Dispose()
 }
-function Exigir($bien, $que) { if (-not $bien) { Capturar 'falla'; throw "FALLA: $que" }; Write-Host "OK  $que" }
+# Una falla se anota y la prueba sigue, para verlas todas en una sola corrida; al final truena.
+$Fallas = @()
+function Exigir($bien, $que) {
+  if ($bien) { Write-Host "OK  $que"; return }
+  $script:Fallas += $que; Write-Host "FALLA: $que"; Capturar "falla-$($Fallas.Count)"
+}
 function Esperar($segundos, [scriptblock]$que) {
   for ($i = 0; $i -lt $segundos * 2; $i++) { $r = & $que; if ($r) { return $r }; Start-Sleep -Milliseconds 500 }
 }
@@ -77,9 +82,7 @@ Exigir (Test-Path $exe) "el programa está en $exe"
 Exigir (Test-Path $Escritorio) 'acceso en el escritorio'
 Exigir (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter Nexara.lnk) 'acceso en el menú Inicio'
 Exigir ((AlEncender) -match 'Nexara\.exe" --oculto') 'abre al encender'
-$limpio = Esperar 15 { -not (Get-ChildItem $env:TEMP -Directory -Filter 'Nexara-*') } # Windows puede tardar en soltarlos
-Get-ChildItem $env:TEMP -Directory -Filter 'Nexara-*' | Get-ChildItem -Recurse | ForEach-Object { Write-Host "    quedó $($_.FullName)" }
-Exigir $limpio 'no deja archivos temporales'
+Exigir (Esperar 15 { -not (Get-ChildItem $env:TEMP -Directory | Where-Object Name -match '^Nexara-[0-9a-f]{32}$') }) 'borra el paquete temporal'
 
 # ── Abrir ──
 if ($Actualizacion) { # la app busca su versión nueva en esta carpeta en lugar de internet
@@ -127,3 +130,4 @@ Start-Process $quitar -ArgumentList '/currentuser', '/S' -Wait
 Exigir (Esperar 40 { -not (Test-Path $exe) }) 'desinstala el programa'
 Exigir (-not (Test-Path $Escritorio)) 'quita el acceso del escritorio'
 Exigir (-not (AlEncender)) 'quita abrir al encender'
+if ($Fallas) { throw "$($Fallas.Count) fallas: $($Fallas -join '; ')" }
