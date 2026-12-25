@@ -1,6 +1,10 @@
 LISTA     finanzas · Iniciar una actividad
 LISTA     finanzas · Pedir un viático
 LISTA     gerencia · Registrar un prospecto
+ATORADA   gerencia · Asignar un vehículo · paso 5 de 13: ["toca", "^Elige a la persona"]
+LISTA     gerencia · Asignar una herramienta
+LISTA     gerencia · Asignar un viático
+ATORADA   gerencia · Asignar material desde la actividad · paso 11 de 11: ["ve", "Material apartado para"]
 LISTA     gerencia · Autorizar un gasto
 LISTA     gerencia · Rechazar un viático con motivo
 LISTA     gerencia · Convocar una reunión
@@ -14,6 +18,7 @@ LISTA     qa.soporte · Llegar a comprobar un viático
 LISTA     qa.soporte · Asignarse una actividad
 
 Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -23,6 +28,17 @@ ok    checar entrada (qa.diseno)
 ok    checar entrada (administracion.ventas) 
 ok    checar entrada (finanzas) 
 ok    checar entrada (direccion.operaciones) 
+ok    foto de perfil (direccion.operaciones) 
+ok    foto de perfil (operaciones) 
+ok    foto de perfil (lizeth.antonio) 
+ok    foto de perfil (tere.garcia) 
+ok    foto de perfil (administracion.ventas) 
+ok    foto de perfil (finanzas) 
+ok    foto de perfil (qa.arquitecto) 
+ok    foto de perfil (qa.campo) 
+ok    foto de perfil (qa.campo2) 
+ok    foto de perfil (qa.soporte) 
+ok    foto de perfil (qa.diseno) 
 ok    alta de cliente (administracion.ventas) 
 ok    alta rápida de proyecto (operaciones) 
 ok    asignar «Instalar 4 cámaras en el acceso» (operaciones) 
@@ -58,6 +74,9 @@ ok    alta de herramienta Taladro inalámbrico (administracion.ventas)
 ok    alta de herramienta Ponchadora de red (administracion.ventas) 
 ok    alta de herramienta Escalera de tijera (administracion.ventas) 
 ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
@@ -68,10 +87,11 @@ ok    agendar reunión (tere.garcia)
 Todo salió.
 
 Respuestas con error que recibió la app:
-   5 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
+  10 403 GET /api/me/activities · usuario 1 · Mis actividades no aplica a dirección general
    4 403 GET /api/gps/team · usuario 27 · Tu rol (ing_soporte) no puede acceder a GET /api/gps/team
    3 403 GET /api/gps/team · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/gps/team
-   3 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
    3 403 GET /api/gps/team · usuario 23 · Tu rol (administrativo) no puede acceder a GET /api/gps/team
+   2 403 GET /api/me/activities/5/herramientas · usuario 1 · Esta actividad no está asignada a ti
+   2 403 GET /api/gps/team · usuario 24 · La ubicación del equipo la ven dirección, Recursos Humanos y el jefe de cada quien
    1 503 GET /api/health · usuario - · Internal server error
    1 403 GET /api/servicios/opciones · usuario 28 · Tu rol (lider_diseno) no puede acceder a GET /api/servicios/opciones

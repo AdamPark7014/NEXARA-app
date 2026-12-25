@@ -1,6 +1,9 @@
+LISTA     direccion.operaciones · Iniciar una actividad
+LISTA     direccion.operaciones · Pedir una compra
+LISTA     direccion.operaciones · Convocar una reunión
 LISTA     operaciones · Iniciar una actividad
 LISTA     operaciones · Autorizar un viático
-ATORADA   operaciones · Aprobar una evidencia · paso 7 de 7: ["no", "^(AN-0001 · )?Instalar 4 cámaras"]
+LISTA     operaciones · Aprobar una evidencia
 LISTA     operaciones · Agregar al plan de mañana
 LISTA     operaciones · Dar de alta un cliente final
 LISTA     operaciones · Pedir una compra
@@ -18,6 +21,7 @@ SIN CAMARA qa.campo · Mandar la actividad a revisión
 SIN CAMARA qa.campo · Cerrar la jornada y reabrirla
 
 Un día de trabajo por la API:
+ok    trabajar hoy, que es festivo (gerencia) 
 ok    checar entrada (operaciones) 
 ok    checar entrada (qa.arquitecto) 
 ok    checar entrada (qa.campo) 
@@ -73,6 +77,9 @@ ok    alta de herramienta Taladro inalámbrico (administracion.ventas)
 ok    alta de herramienta Ponchadora de red (administracion.ventas) 
 ok    alta de herramienta Escalera de tijera (administracion.ventas) 
 ok    pedir herramienta (qa.campo) 
+ok    asignar herramienta (administracion.ventas) 
+ok    pedir material (qa.campo) 
+ok    asignar material (administracion.ventas) 
 ok    pedir permiso (qa.campo) 
 ok    pedir vacaciones (qa.soporte) 
 ok    pedir compra (administracion.ventas) 
