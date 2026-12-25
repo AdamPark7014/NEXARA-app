@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val c = NxTheme.colors
-    val pista by animateColorAsState(if (checked) c.brand else c.borderStrong, label = "pista")
+    val pista by animateColorAsState(if (checked) c.brand else if (c.isDark) Color(0xFF39393D) else Color(0xFFE3E4E8), label = "pista")
     val corrido by animateDpAsState(if (checked) 22.dp else 2.dp, label = "boton")
     val toque = if (onCheckedChange == null) Modifier else {
         Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange).padding(vertical = 8.dp)

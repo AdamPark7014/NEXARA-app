@@ -324,7 +324,7 @@ private fun EditorDocumento(repo: DocumentosRepository, id: Long?, copiaDe: Long
         }
     }
 
-    val falta = DocumentosRules.falta(datos)?.let { "Para guardar, $it" }
+    val falta = DocumentosRules.falta(datos)
     NxSheet(
         onDismiss = { if (ocupado == null) { if (cambios) confirmarSalida = true else onCerrar() } },
         titulo = if (id != null) "Editar borrador" else if (copiaDe != null) "Otro igual" else "Nuevo documento",

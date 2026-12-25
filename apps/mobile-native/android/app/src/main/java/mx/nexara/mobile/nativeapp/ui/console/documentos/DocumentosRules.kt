@@ -131,11 +131,11 @@ object DocumentosRules {
 
     /** Lo que falta para guardar, en palabras (null = listo). Igual que `faltaParaGuardar` de la web. */
     fun falta(d: Datos): String? = when {
-        d.titulo.trim().length < 4 -> "escribe el asunto"
-        d.destino == Destino.PROYECTO && d.proyecto == null -> "elige el proyecto"
-        d.destino == Destino.SERVICIO && d.servicioCliente == null -> "elige el cliente de servicio"
-        d.destino == Destino.OPERATIVO && d.clienteFinal == null -> "elige el cliente final"
-        d.cuerpo.trim().length < 10 -> "escribe el contenido"
+        d.titulo.trim().length < 4 -> "Escribe el asunto"
+        d.destino == Destino.PROYECTO && d.proyecto == null -> "Elige el proyecto"
+        d.destino == Destino.SERVICIO && d.servicioCliente == null -> "Elige el cliente de servicio"
+        d.destino == Destino.OPERATIVO && d.clienteFinal == null -> "Elige el cliente final"
+        d.cuerpo.trim().length < 10 -> "Escribe el contenido"
         else -> null
     }
 

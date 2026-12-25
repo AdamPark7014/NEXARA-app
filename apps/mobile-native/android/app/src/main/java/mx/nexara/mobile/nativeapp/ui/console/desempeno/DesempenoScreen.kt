@@ -29,7 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -286,7 +286,7 @@ private fun SelectorDeGrupo(d: DesempenoRankingDto, onGrupo: (String) -> Unit) {
                 color = NxTheme.colors.brandText,
                 modifier = Modifier.clearAndSetSemantics { },
             )
-            Icon(Icons.Outlined.UnfoldMore, contentDescription = null, tint = NxTheme.colors.brandText, modifier = Modifier.size(16.dp))
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = NxTheme.colors.brandText, modifier = Modifier.size(16.dp))
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             grupos.forEach { g ->

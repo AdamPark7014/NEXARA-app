@@ -18,13 +18,13 @@ class DocumentosRulesTest {
 
     @Test
     fun faltaDiceLoMismoQueLaWeb() {
-        assertEquals("escribe el asunto", DocumentosRules.falta(Datos(titulo = "abc")))
+        assertEquals("Escribe el asunto", DocumentosRules.falta(Datos(titulo = "abc")))
         val base = Datos(titulo = "Carta de entrega", cuerpo = "Por medio de la presente…")
         assertNull(DocumentosRules.falta(base))
-        assertEquals("elige el proyecto", DocumentosRules.falta(base.conDestino(Destino.PROYECTO)))
-        assertEquals("elige el cliente de servicio", DocumentosRules.falta(base.conDestino(Destino.SERVICIO)))
-        assertEquals("elige el cliente final", DocumentosRules.falta(base.conDestino(Destino.OPERATIVO)))
-        assertEquals("escribe el contenido", DocumentosRules.falta(base.copy(cuerpo = "corto")))
+        assertEquals("Elige el proyecto", DocumentosRules.falta(base.conDestino(Destino.PROYECTO)))
+        assertEquals("Elige el cliente de servicio", DocumentosRules.falta(base.conDestino(Destino.SERVICIO)))
+        assertEquals("Elige el cliente final", DocumentosRules.falta(base.conDestino(Destino.OPERATIVO)))
+        assertEquals("Escribe el contenido", DocumentosRules.falta(base.copy(cuerpo = "corto")))
     }
 
     @Test
