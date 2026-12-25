@@ -223,7 +223,7 @@ struct TrasladosEquipoView: View {
             .padding(.vertical, 12)
         }
         .nxRecargable { await cargar() }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .task {
             await cargar()
             while !Task.isCancelled {

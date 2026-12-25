@@ -135,6 +135,7 @@ struct CoreShellView: View {
     @State private var anchoDePaneles: CGFloat?
     /// Lo que mide el área de contenido, para que la luz del fondo siga de largo detrás de la columna centrada.
     @State private var anchoDeContenido: CGFloat?
+    @State private var marcoDelFondo: NxMarcoDelFondo?
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
     @StateObject private var chrome = NxShellChrome()
@@ -197,6 +198,12 @@ struct CoreShellView: View {
     private var anchoDePestana: CGFloat {
         if panelDerecho != nil, let anchoDePaneles { return NxPaneles.anchoLista(anchoDePaneles) }
         return sinTopeDeAncho ? .infinity : NxColumna.anchoContenido
+    }
+
+    /// Una cubierta tapa también el riel: su luz se mide con la pantalla entera.
+    private var anchoDeCubierta: CGFloat? {
+        guard conMenuLateral, let anchoDeContenido else { return nil }
+        return anchoDeContenido + (acomodo == .riel ? NxBarraLateral.anchoRiel : 0)
     }
 
     /// Los destinos, iguales en la barra inferior y en el riel.
@@ -288,6 +295,17 @@ struct CoreShellView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 }
+                .environment(\.nxMarcoDelFondo, esEscritorio ? marcoDelFondo : nil)
+                .background {
+                    GeometryReader { geo in
+                        let marco = geo.frame(in: .global)
+                        let nuevo = NxMarcoDelFondo(arriba: marco.minY, alto: marco.height)
+                        Color.clear
+                            .onAppear { marcoDelFondo = nuevo }
+                            .onChange(of: nuevo) { _, m in marcoDelFondo = m }
+                    }
+                    .ignoresSafeArea(edges: .bottom)
+                }
             }
         }
         .background(NxColors.surface.ignoresSafeArea())
@@ -306,8 +324,9 @@ struct CoreShellView: View {
             overlayScreen(item)
                 // En pantalla ancha la cubierta (detalle de actividad, avisos…) también va con tope, centrada.
                 .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
+                .environment(\.nxAnchoDelFondo, anchoDeCubierta)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(NxColors.surface.ignoresSafeArea())
+                .background(NxFondoProfundo().ignoresSafeArea())
                 .environment(\.nxOpenNotifications, abrirNotificaciones)
                 .environment(\.nxShellChrome, chrome)
         }

@@ -8,6 +8,13 @@
 - iPhone: «Corregir asistencia» en dos pasos (elegir y luego el formulario), con los textos de Android; Ventas trae la tira de cifras y ya no repite el conteo en el menú; la ficha del equipo no repite el departamento; «Acciones» de la actividad sin contorno y a la derecha.
 - Los dos: el menú de más acciones es siempre el de tres puntos horizontales.
 - Web y API: no aplica. Android: tipos revisados, falta compilar en GitHub. iOS: revisión estática limpia, falta compilar en GitHub.
+## 2026-12-25 05:03 México (11:03 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»): iPad revisado en capturas
+
+- La lista y su detalle ya salen lado a lado en iPad (835dc253, visto en 21582b05). CI 51755157385 en verde con las pruebas de las dos apps.
+- iPhone y iPad: la barra de un módulo y sus pestañas se cortaban como un recuadro gris en iPad; ahora pintan la misma luz del fondo (`nxMarcoDelFondo`). Documentos, Desempeño, Comidas, Anteriores, la persona, asignar y el detalle de actividad usan el fondo con luz de los demás módulos.
+- Entrar en tableta: en iPad la franja de marca va de orilla a orilla, y en las dos apps el logo se alinea con el formulario.
+- «Asignar» de la barra ya no existe para quien no puede usarlo: VoiceOver lo leía y el toque caía en Nexi.
+- Web y API: no aplica. Android: hecho. iOS: hecho, falta compilar y verlo en capturas. Tiendas: sin publicar.
 
 ## 2026-12-25 04:50 (México) · 10:50 UTC · claude-code (nube, hilo «Igualar la app con la web»)
 

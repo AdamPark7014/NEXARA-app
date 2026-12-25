@@ -129,12 +129,25 @@ struct NxLosaInferior: View {
 }
 
 private struct NxAnchoDelFondoKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
+private struct NxMarcoDelFondoKey: EnvironmentKey { static let defaultValue: NxMarcoDelFondo? = nil }
+
+/// Dónde empieza y cuánto mide de alto la luz del fondo: en iPad va debajo de la barra de la app, no desde la orilla de la pantalla.
+struct NxMarcoDelFondo: Equatable {
+    let arriba: CGFloat
+    let alto: CGFloat
+}
 
 extension EnvironmentValues {
     /// El ancho sobre el que se pinta la luz del fondo cuando la pantalla no llega a las orillas. Lo pone `CoreShellView`.
     var nxAnchoDelFondo: CGFloat? {
         get { self[NxAnchoDelFondoKey.self] }
         set { self[NxAnchoDelFondoKey.self] = newValue }
+    }
+
+    /// Con él, lo que va fijo arriba pinta exactamente el trozo de luz que le toca. Lo pone `CoreShellView`.
+    var nxMarcoDelFondo: NxMarcoDelFondo? {
+        get { self[NxMarcoDelFondoKey.self] }
+        set { self[NxMarcoDelFondoKey.self] = newValue }
     }
 }
 

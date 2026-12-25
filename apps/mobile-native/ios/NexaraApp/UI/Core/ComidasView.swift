@@ -196,7 +196,7 @@ struct ComidasView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         // Dentro de Asistencia (con `encabezado`) el título es el de la pestaña raíz: antes el título grande pasaba a
         // decir «Comidas» al cambiar de pestaña interna (revisión estricta 07-12).
         .modifier(ComidasTituloSiSuelta(suelta: encabezado == nil))

@@ -406,7 +406,7 @@ struct ActivityCoreDetailView: View {
         .animation(.easeOut(duration: 0.2), value: snack)
         // Dock inferior fijo: la acción principal al alcance del pulgar.
         .safeAreaInset(edge: .bottom, spacing: 0) { dockView }
-        .background(NxColors.surface.ignoresSafeArea())
+        .background(NxFondoProfundo().ignoresSafeArea())
         .nxBrandNavBar(title: "Detalle de actividad")
         // Android `conBarraInferior = false`: el detalle lleva su dock; la barra de pestañas estorba.
         .nxOcultaBarraInferior()

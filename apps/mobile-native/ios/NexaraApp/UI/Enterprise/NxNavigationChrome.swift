@@ -218,6 +218,10 @@ private struct NxBrandNavBarModifier: ViewModifier {
     @Environment(\.nxAcentoModulo) private var acentoHeredado
     @Environment(\.nxDibujoModulo) private var dibujoHeredado
     @State private var hayOtraDentro = false
+    @Environment(\.nxAnchoDelFondo) private var anchoDelFondo
+    /// iPad, pantalla en la columna centrada: la barra no lleva fondo ni filo propios (se cortarían a media pantalla); la tapa
+    /// el mismo trozo de luz que hay detrás.
+    @State private var enColumna = false
     /// «Comercial»: título propio del área; su dibujo es el del mismo nombre.
     @State private var area: String?
 
@@ -245,6 +249,17 @@ private struct NxBrandNavBarModifier: ViewModifier {
     func body(content: Content) -> some View {
         conTitulo(
             content
+                .overlay(alignment: .top) {
+                    if enColumna { NxFondoDeCabecera().frame(height: 0) }
+                }
+                .background {
+                    GeometryReader { geo in
+                        let ahora = estilo == .core && NxLosaInferior.enColumna(propio: geo.size.width, total: anchoDelFondo)
+                        Color.clear
+                            .onAppear { enColumna = ahora }
+                            .onChange(of: ahora) { _, nuevo in enColumna = nuevo }
+                    }
+                }
                 .onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
                 .onPreferenceChange(NxTituloDeAreaKey.self) { area = $0 }
                 .environment(\.nxAcentoModulo, tintaModulo?.relleno ?? acentoHeredado)
@@ -255,7 +270,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(fondoBarra, for: .navigationBar)
         // La raíz de un módulo deja ver la luz del fondo y se vuelve sólida al desplazar; el detalle va siempre sólido.
-        .toolbarBackground(tituloGrande ? Visibility.automatic : Visibility.visible, for: .navigationBar)
+        .toolbarBackground(enColumna ? Visibility.hidden : (tituloGrande ? Visibility.automatic : Visibility.visible), for: .navigationBar)
         // Core: la barra toma el tema de la app (clara de día, oscura de noche; la hora y la batería las pone
         // `NxStatusBar`). Portal: barra «oscura» para que la flecha y los botones salgan blancos.
         .toolbarColorScheme(estilo.esquema, for: .navigationBar)
@@ -277,7 +292,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         // 1 px (`border`). Si otra pantalla de adentro aplica la barra, la pinta ella y aquí no se
         // duplica. Con título grande el filo lo pone la propia barra.
         .safeAreaInset(edge: .top, spacing: 0) {
-            if estilo == .core && !hayOtraDentro && !tituloGrande {
+            if estilo == .core && !hayOtraDentro && !tituloGrande && !enColumna {
                 Rectangle()
                     .fill(NxColors.border)
                     .frame(height: 1)

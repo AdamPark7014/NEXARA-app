@@ -293,7 +293,7 @@ struct CoreAssignActivityView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .navigationTitle("Asignar actividad")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: targetId) { await load() }

@@ -51,9 +51,10 @@ struct LoginView: View {
             // En el iPad con el teclado arriba la marca se achica y «Entrar» queda a la vista (igual que Android).
             let corto = geo.size.height < NxAcceso.altoCorto || (geo.size.width >= 540 && focus != nil)
             let inset = geo.safeAreaInsets.top
+            let columna = min(NxColumna.anchoEntrar, geo.size.width)
             ScrollView {
                 VStack(spacing: 0) {
-                    NxPanelMarca(insetSuperior: inset, corto: corto)
+                    NxPanelMarca(insetSuperior: inset, corto: corto, margen: (geo.size.width - columna) / 2)
                     VStack(spacing: 0) {
                         hoja
                         demo
@@ -65,6 +66,7 @@ struct LoginView: View {
                             .padding(.top, NxSpacing.m)
                     }
                     .padding(.horizontal, NxSpacing.screenH)
+                    .frame(maxWidth: columna)
                     .padding(.bottom, NxSpacing.xl)
                     .padding(.top, -NxAcceso.solapeHoja)
                 }

@@ -21,11 +21,23 @@ enum NxColumna {
 }
 
 extension View {
-    /// Toda la interfaz en una columna centrada; el fondo de la app llena el resto.
-    func nxColumnaLegible(_ ancho: CGFloat = NxColumna.anchoMaximo) -> some View {
-        frame(maxWidth: ancho)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(NxColors.surface.ignoresSafeArea())
+    /// Toda la interfaz en una columna centrada; el fondo de la app llena el resto. `conLuz`: la pantalla lleva la luz de
+    /// `NxFondoProfundo` y sigue de largo a los lados.
+    @ViewBuilder
+    func nxColumnaLegible(_ ancho: CGFloat = NxColumna.anchoMaximo, conLuz: Bool = false) -> some View {
+        if conLuz {
+            GeometryReader { geo in
+                self
+                    .frame(maxWidth: ancho)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.nxAnchoDelFondo, geo.size.width > ancho ? geo.size.width : nil)
+                    .background(NxFondoProfundo().ignoresSafeArea())
+            }
+        } else {
+            frame(maxWidth: ancho)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(NxColors.surface.ignoresSafeArea())
+        }
     }
 }
 

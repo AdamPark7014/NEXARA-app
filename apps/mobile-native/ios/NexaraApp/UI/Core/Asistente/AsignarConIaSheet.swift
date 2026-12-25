@@ -35,17 +35,12 @@ struct AsignarConIaBoton: View {
     /// 3.17: quien solo se autoasigna ve «Asignarme».
     private var paraMi: Bool { acceso.estado == .paraMi }
 
-    private var ancho: CGFloat? { visible ? nil : 0 }
-
-    private var alto: CGFloat? { visible ? nil : 0 }
-
     var body: some View {
-        boton
-            .frame(width: ancho, height: alto)
-            .clipped()
-            .opacity(visible ? 1 : 0)
-            .allowsHitTesting(visible)
-            .accessibilityHidden(!visible)
+        // Sin permiso no existe: escondido con tamaño cero, VoiceOver lo seguía leyendo y el toque caía en Nexi.
+        ZStack {
+            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+            if visible { boton }
+        }
             .task { await acceso.refrescar() }
             .sheet(isPresented: $abierta) {
                 AsignarConIaSheet(onCreada: onCreada)

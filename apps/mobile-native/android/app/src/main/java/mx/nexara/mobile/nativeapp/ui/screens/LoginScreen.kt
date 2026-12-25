@@ -156,8 +156,10 @@ fun LoginContenido(
 
     BoxWithConstraints(modifier.fillMaxSize().background(c.card).imePadding()) {
         val alturaVisible = maxHeight
+        // La marca empieza donde el formulario, como en iPad.
+        val margenMarca = if (ancha) ((maxWidth - ANCHO_FORMULARIO) / 2 - 30.dp).coerceAtLeast(0.dp) else 0.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            NxPanelMarca(insetSuperior = insetSuperior, corto = corto)
+            NxPanelMarca(insetSuperior = insetSuperior, corto = corto, margen = margenMarca)
             // La hoja sube 70 dp sobre el panel (como en la maqueta) sin dejar un hueco abajo.
             Column(
                 Modifier

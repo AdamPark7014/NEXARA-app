@@ -92,6 +92,8 @@ struct NxBaldosaLogo: View {
 struct NxPanelMarca: View {
     var insetSuperior: CGFloat
     var corto: Bool = false
+    /// Pantalla ancha: el panel va de orilla a orilla y la marca se alinea con la columna del formulario.
+    var margen: CGFloat = 0
 
     var body: some View {
         let alto = (corto ? NxAcceso.altoPanelCorto : NxAcceso.altoPanel) + insetSuperior
@@ -107,7 +109,7 @@ struct NxPanelMarca: View {
                         .tracking(5)
                         .foregroundStyle(Color.white)
                 }
-                .padding(.leading, 30)
+                .padding(.leading, 30 + margen)
                 .padding(.top, insetSuperior + 16)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -122,7 +124,7 @@ struct NxPanelMarca: View {
                         .foregroundStyle(NxColors.rgb(NxAcceso.apoyoPanel))
                         .padding(.top, 10)
                 }
-                .padding(.leading, 30)
+                .padding(.leading, 30 + margen)
                 .padding(.top, insetSuperior + 24)
             }
         }

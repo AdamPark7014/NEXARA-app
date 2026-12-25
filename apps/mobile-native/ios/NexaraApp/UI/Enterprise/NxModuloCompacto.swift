@@ -279,12 +279,14 @@ extension View {
 /// Fondo de lo que va fijo arriba: tapa la lista que pasa por debajo y pinta el mismo trozo de luz que tiene la pantalla en ese
 /// lugar, así la cabecera y el contenido se ven de una pieza (con el color liso quedaba una raya).
 struct NxFondoDeCabecera: View {
+    @Environment(\.nxMarcoDelFondo) private var fondo
+
     var body: some View {
         GeometryReader { geo in
             let marco = geo.frame(in: .global)
             NxFondoProfundo()
-                .frame(width: marco.width, height: UIScreen.main.bounds.height)
-                .offset(y: -marco.minY)
+                .frame(width: marco.width, height: fondo?.alto ?? UIScreen.main.bounds.height)
+                .offset(y: (fondo?.arriba ?? 0) - marco.minY)
                 .frame(width: marco.width, height: marco.height, alignment: .top)
                 .clipped()
         }

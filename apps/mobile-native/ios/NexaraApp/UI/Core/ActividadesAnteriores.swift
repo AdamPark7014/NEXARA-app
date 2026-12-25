@@ -221,7 +221,7 @@ struct AnterioresActividadesView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .nxRecargable { await recargar() }
         .task { await primeraCarga() }
         .navigationDestination(item: $ruta) { destino in

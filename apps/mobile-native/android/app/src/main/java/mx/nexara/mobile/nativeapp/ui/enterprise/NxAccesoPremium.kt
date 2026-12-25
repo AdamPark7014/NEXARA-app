@@ -139,6 +139,8 @@ fun NxPanelMarca(
     insetSuperior: Dp,
     modifier: Modifier = Modifier,
     corto: Boolean = nxAccesoCorto(),
+    /** Pantalla ancha: la marca se alinea con la columna del formulario. */
+    margen: Dp = 0.dp,
 ) {
     val alto = (if (corto) NxAcceso.AltoPanelCorto else NxAcceso.AltoPanel) + insetSuperior
     Box(
@@ -150,7 +152,7 @@ fun NxPanelMarca(
     ) {
         if (corto) {
             Row(
-                Modifier.padding(start = 30.dp, top = insetSuperior + 16.dp),
+                Modifier.padding(start = 30.dp + margen, top = insetSuperior + 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NxBaldosaLogo(44.dp)
@@ -165,7 +167,7 @@ fun NxPanelMarca(
                 )
             }
         } else {
-            Column(Modifier.padding(start = 30.dp, top = insetSuperior + 24.dp)) {
+            Column(Modifier.padding(start = 30.dp + margen, top = insetSuperior + 24.dp)) {
                 NxBaldosaLogo(64.dp)
                 Spacer(Modifier.height(16.dp))
                 Text(

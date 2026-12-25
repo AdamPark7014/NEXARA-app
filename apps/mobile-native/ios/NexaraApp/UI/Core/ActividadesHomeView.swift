@@ -565,7 +565,7 @@ struct TeamMemberDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .navigationTitle(CoreFormat.shortName(member?.nombre ?? nombre))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: rango) {

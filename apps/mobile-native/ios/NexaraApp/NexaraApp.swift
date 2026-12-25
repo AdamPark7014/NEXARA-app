@@ -123,14 +123,13 @@ struct RootView: View {
                     LoginView(onLoggedIn: {
                         app.route = AppState.rutaTrasEntrar(user: session.currentUser)
                     })
-                    // iPad y horizontal (16-12-2026): columna centrada, sin estirarse de orilla a orilla.
-                    .nxColumnaLegible(NxColumna.anchoEntrar)
+                    // iPad y horizontal: el panel de marca va de orilla a orilla y `LoginView` centra su formulario.
                 case .activaBiometria:
                     // Paso 2 de 2, una sola vez (20-12-2026): al terminar sigue la bienvenida o la casa.
                     ActivaFaceIDView(onTerminar: {
                         app.route = AppState.landing(for: session.currentUser)
                     })
-                    .nxColumnaLegible(NxColumna.anchoEntrar)
+                    .nxColumnaLegible(NxColumna.anchoEntrar, conLuz: true)
                 case .onboarding:
                     OnboardingView(onFinish: {
                         OnboardingStore.markCompleted()

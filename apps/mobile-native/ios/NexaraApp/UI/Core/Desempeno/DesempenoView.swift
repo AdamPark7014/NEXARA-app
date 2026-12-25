@@ -39,7 +39,7 @@ struct DesempenoView: View {
         }
         .nxRecargable { await cargar() }
         .nxEncabezadoFijo { cabecera }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .navigationDestination(for: DesempenoPersona.self) { p in
             DesempenoPersonaView(persona: p, periodo: periodo, rango: rango)
         }
@@ -93,7 +93,6 @@ struct DesempenoView: View {
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.top, 4)
         .padding(.bottom, NxSpacing.xs)
-        .background(NxColors.surface)
     }
 
     /// «Campo y soporte ▾»: el grupo del ranking. Con un solo grupo es texto; con dos (dirección y RH) abre el menú.
@@ -466,7 +465,7 @@ struct DesempenoPersonaView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.s)
         }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .navigationTitle("Desempeño")
         .navigationBarTitleDisplayMode(.inline)
         .task { await cargar() }

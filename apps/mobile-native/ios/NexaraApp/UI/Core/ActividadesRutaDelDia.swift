@@ -183,7 +183,7 @@ struct ActividadesRutaDelDiaView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .task { await cargar() }
         .task { propia = InicioMapaReglas.posicionPropia(DeviceLocation.shared.ultimaConocida()) }
         .sheet(isPresented: $mostrarSinUbicacion) { hojaSinUbicacion }

@@ -384,7 +384,7 @@ struct DocumentosView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.s)
         }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .nxAddButton("Nuevo documento") { nuevo = true }
         .task(id: "\(cuales.rawValue)|\(filtro ?? "")|\(buscar)|\(limite)") {
             if !buscar.isEmpty { try? await Task.sleep(nanoseconds: 350_000_000) }
@@ -489,7 +489,7 @@ struct DocumentoDetalleView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.s)
         }
-        .background(NxColors.surface)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .navigationTitle(estado.datos?.folio.nilSiVacio ?? "Documento")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: id) { await cargar() }
