@@ -34,7 +34,7 @@ struct PortalServicesView: View {
                     }
                     .padding(NxSpacing.l)
                 }
-                .refreshable { await reload() }
+                .nxRecargable { await reload() }
             }
         }
         .nxScreenBackground()

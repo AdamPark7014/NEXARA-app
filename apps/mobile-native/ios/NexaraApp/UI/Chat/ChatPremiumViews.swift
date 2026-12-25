@@ -37,7 +37,7 @@ struct ChatPantallaPremium<Accesorio: View, Content: View>: View {
             .padding(.top, NxSpacing.s)
             .padding(.bottom, NxSpacing.sectionGap)
         }
-        .refreshable { await refrescar?() }
+        .nxRecargable { await refrescar?() }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NxFondoProfundo().ignoresSafeArea())
         .nxRaizGrande(titulo, conPerfil: false) { accesorio }

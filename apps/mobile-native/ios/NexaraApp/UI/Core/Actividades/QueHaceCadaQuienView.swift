@@ -104,7 +104,7 @@ struct QueHaceCadaQuienView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 12)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxScreenBackground()
         .task {
             // Se relee cada minuto mientras la pantalla está abierta (la tarea se cancela al salir).

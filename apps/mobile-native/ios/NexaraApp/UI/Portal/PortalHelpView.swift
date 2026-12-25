@@ -111,7 +111,7 @@ struct PortalHelpView: View {
             .padding(NxSpacing.l)
         }
         .nxScreenBackground()
-        .refreshable { vm.refresh(initial: false) }
+        .nxRecargable { vm.refresh(initial: false) }
     }
 
     @ViewBuilder

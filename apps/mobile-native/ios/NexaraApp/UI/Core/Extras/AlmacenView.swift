@@ -154,7 +154,7 @@ struct AlmacenView: View {
             }
             // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
             .scrollDismissesKeyboard(.interactively)
-            .refreshable {
+            .nxRecargable {
                 await recargarTodo()
                 await compras.cargar()
                 await porRecibir.cargar()

@@ -17,7 +17,7 @@ struct SupervisionView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxScreenBackground()
         .nxEncabezadoFijo {
             if veCierre {

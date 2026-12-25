@@ -679,15 +679,9 @@ class JornadaGpsService : Service() {
 
     /** `true`/`false` según el servidor; `null` si no se pudo saber (sin red, error). */
     private suspend fun jornadaEnServidor(): Boolean? = try {
-        repo.attendanceCurrent().isOpen == true
+        repo.attendanceCurrent()?.isOpen == true
     } catch (e: CancellationException) {
         throw e
-    } catch (_: NullPointerException) {
-        // `attendance/current` contesta null cuando no hay jornada abierta.
-        false
-    } catch (_: java.io.EOFException) {
-        // …o un cuerpo vacío, según cómo lo mande el servidor.
-        false
     } catch (_: Exception) {
         null
     }

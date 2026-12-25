@@ -291,7 +291,7 @@ struct ProyectoDetalleView: View {
                 .padding(NxSpacing.screenH)
             }
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxScreenBackground()
         // Visor de los documentos (PDF, imágenes…) y su aviso «Abriendo archivo…» / «No se pudo abrir».
         .modifier(ChatAttachmentPresenter(viewer: visorDeDocumentos, uploading: false))

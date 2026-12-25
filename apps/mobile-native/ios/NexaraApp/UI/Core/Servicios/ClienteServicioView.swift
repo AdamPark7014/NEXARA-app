@@ -54,7 +54,7 @@ struct ClienteServicioView: View {
             .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { if cliente == nil { await cargar() } }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

@@ -98,7 +98,7 @@ struct HerramientasView: View {
                 .padding(.top, NxSpacing.listGap)
                 .padding(.bottom, NxSpacing.screenH)
             }
-            .refreshable { if vm.vista == .material { await material.refrescar() } else { await vm.refrescar() } }
+            .nxRecargable { if vm.vista == .material { await material.refrescar() } else { await vm.refrescar() } }
         }
         // Ola 1 (19-12-2026): cabecera fija = solo las pestañas, FIJAS bajo la barra (no apiladas sobre el scroll) para que el
         // título grande se encoja; lo demás se desplaza con la lista. La búsqueda es la del sistema, bajo el título.

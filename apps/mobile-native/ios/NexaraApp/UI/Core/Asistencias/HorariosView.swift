@@ -37,7 +37,7 @@ struct HorariosView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task(id: dia) { await cargar() }
         .sheet(item: $cambiando) { persona in
             CambiarHorarioView(persona: persona, onListo: { Task { await cargar() } })

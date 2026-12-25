@@ -64,7 +64,7 @@ struct ReunionDetalleView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { abajo }
         .nxScreenBackground()
-        .refreshable { await modelo.refrescar() }
+        .nxRecargable { await modelo.refrescar() }
         .task { await modelo.cargar() }
         .onChange(of: modelo.grabacion) { _, g in arrancarSola(g) }
         // Si se fue a Ajustes a permitirlo y regresa, el aviso se quita solo.

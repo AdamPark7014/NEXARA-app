@@ -83,7 +83,7 @@ struct PagosEmpleadosView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await cargar(refresco: true) }
+        .nxRecargable { await cargar(refresco: true) }
         .nxScreenBackground()
         // Registrar es la acción de la pantalla: un «+» en la barra, sin botón flotante que tape la última
         // fila. En el vacío el botón ya está en el mensaje: uno solo por pantalla.

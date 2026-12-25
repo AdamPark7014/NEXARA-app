@@ -57,7 +57,7 @@ async function cuentas() {
   for (const [cuenta, , , , jefe] of PERSONAS) {
     if (jefe) await p.user.update({ where: { id: id[cuenta] }, data: { managerId: id[jefe] } });
   }
-  for (const [nombre, placas] of [['Nissan NP300 blanca', 'TRB-41-08'], ['Chevrolet Tornado', 'TSK-77-20']]) {
+  for (const [nombre, placas] of [['Nissan NP300 blanca', 'TRB-41-08'], ['Chevrolet Tornado', 'TSK-77-20'], ['Toyota Hilux gris', 'TPD-52-31']]) {
     if (!(await p.vehicleAsset.findFirst({ where: { placas } }))) await p.vehicleAsset.create({ data: { nombre, placas, companyId: empresa.id } });
   }
   const almacen = await p.warehouse.upsert({

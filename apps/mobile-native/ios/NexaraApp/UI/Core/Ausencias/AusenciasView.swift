@@ -23,7 +23,7 @@ struct AusenciasView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxScreenBackground()
         .nxEncabezadoFijo {
             if pide && !modelo.sinEquipo {

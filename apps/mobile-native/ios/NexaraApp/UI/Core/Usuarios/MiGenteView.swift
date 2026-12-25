@@ -24,7 +24,7 @@ struct MiGenteView: View {
             .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { if contexto == nil { await cargar() } }
         .sheet(isPresented: $alta) {
             if let contexto {

@@ -80,7 +80,7 @@ struct NotificationsCenterView: View {
                 .padding(.top, NxSpacing.m)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
-            .refreshable {
+            .nxRecargable {
                 // Deslizar para actualizar es mirar la lista: lo nuevo también queda visto.
                 if verFeed { await loadFeed() } else { await refresh(inicial: false, marcarVisto: true) }
             }

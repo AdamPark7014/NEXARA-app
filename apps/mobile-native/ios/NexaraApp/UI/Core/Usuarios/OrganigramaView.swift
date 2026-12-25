@@ -10,7 +10,7 @@ struct OrganigramaPantalla: View {
             OrganigramaView(editable: false, recarga: recarga).padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { recarga += 1 }
+        .nxRecargable { recarga += 1 }
     }
 }
 

@@ -374,6 +374,7 @@ fun NxPullToRefreshBox(
     LaunchedEffect(isRefreshing) {
         if (!isRefreshing) tiroLaPersona = false
     }
+    NxAlSalirLaCola(onRefresh)
     PullToRefreshBox(
         isRefreshing = isRefreshing && tiroLaPersona,
         onRefresh = {

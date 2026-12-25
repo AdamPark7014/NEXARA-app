@@ -46,7 +46,7 @@ struct UsuariosView: View {
         }
         .nxScreenBackground()
         .nxAddButton("Dar de alta", visible: pestana == .cuentas && contexto?.puede == true) { dandoDeAlta = true }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { if usuarios == nil { await cargar() } }
         .onChange(of: pestana) { _, _ in hecho = nil }
         .navigationDestination(item: $abierta) { u in

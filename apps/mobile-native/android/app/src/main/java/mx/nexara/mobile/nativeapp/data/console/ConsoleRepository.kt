@@ -9,6 +9,7 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ActivityAccionesDto
 import mx.nexara.mobile.nativeapp.data.api.ActivityMaterialesDto
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.AttendanceCurrentDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceJustificacionDto
 import mx.nexara.mobile.nativeapp.data.api.CancelActivityRequest
 import mx.nexara.mobile.nativeapp.data.api.DecirTiempoRequest
@@ -273,7 +274,12 @@ class ConsoleRepository(context: Context) {
         return raw.copy(users = raw.users?.filter { !PlatformAccounts.isNonEmployeeEmail(it.email) })
     }
 
-    suspend fun attendanceCurrent() = api.getAttendanceCurrent()
+    /** `null` sin jornada abierta: el servidor contesta un cuerpo vacío, y eso no es «sin conexión». */
+    suspend fun attendanceCurrent(): AttendanceCurrentDto? = try {
+        api.getAttendanceCurrent()
+    } catch (_: java.io.EOFException) {
+        null
+    }
 
     /** Checadas propias del día (`yyyy-MM-dd`); null = hoy. */
     suspend fun attendanceHistory(date: String? = null) = api.getAttendanceHistory(date = date)

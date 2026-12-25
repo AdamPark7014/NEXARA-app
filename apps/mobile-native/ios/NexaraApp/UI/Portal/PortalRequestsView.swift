@@ -163,7 +163,7 @@ struct PortalRequestsView: View {
             ScrollView {
                 NxErrorState(message: error) { Task { await vm.refresh(.initial) } }
             }
-            .refreshable { await vm.refresh(.pull) }
+            .nxRecargable { await vm.refresh(.pull) }
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -174,7 +174,7 @@ struct PortalRequestsView: View {
                 // Aire para que el botón flotante no tape la última tarjeta.
                 .padding(.bottom, 96)
             }
-            .refreshable { await vm.refresh(.pull) }
+            .nxRecargable { await vm.refresh(.pull) }
             .overlay(alignment: .top) { PortalRefreshIndicator(visible: vm.refreshingVisible) }
         }
     }
@@ -460,7 +460,7 @@ struct PortalRequestNewView: View {
                     form
                         .padding(.horizontal, NxSpacing.screenH)
                 }
-                .refreshable { await vm.refreshBranches(initial: false) }
+                .nxRecargable { await vm.refreshBranches(initial: false) }
             }
         }
         .nxScreenBackground()

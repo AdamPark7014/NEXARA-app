@@ -33,7 +33,7 @@ struct GuardiasView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { await cargar() }
         .sheet(isPresented: $programando) {
             if let datos {

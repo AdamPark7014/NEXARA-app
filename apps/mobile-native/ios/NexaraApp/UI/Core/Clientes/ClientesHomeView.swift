@@ -175,7 +175,7 @@ struct ClientesHomeView: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .scrollDismissesKeyboard(.interactively)
-        .refreshable {
+        .nxRecargable {
             await loadPermisos()
             await load(refresh: true)
         }

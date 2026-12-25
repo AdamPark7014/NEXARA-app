@@ -151,7 +151,7 @@ struct MisActividadesView: View {
             }
             .padding(.horizontal, NxSpacing.screenH)
         }
-        .refreshable {
+        .nxRecargable {
             vueltas += 1
             await load()
         }

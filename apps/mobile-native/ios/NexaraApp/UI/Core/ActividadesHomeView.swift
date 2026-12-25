@@ -322,7 +322,7 @@ struct TeamBoardView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.sectionGap)
         }
-        .refreshable { await onRefresh() }
+        .nxRecargable { await onRefresh() }
     }
 
     @ViewBuilder
@@ -626,7 +626,7 @@ struct TeamMemberDetailView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await load() }
+        .nxRecargable { await load() }
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in
             if nota.object as? String == DeshacerCentro.tipoActividad { Task { await load() } }
         }

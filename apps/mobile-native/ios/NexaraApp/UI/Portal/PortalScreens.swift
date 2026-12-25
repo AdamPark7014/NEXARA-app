@@ -104,7 +104,7 @@ struct PortalProfileView: View {
                     form
                         .padding(.horizontal, NxSpacing.screenH)
                 }
-                .refreshable { await vm.refresh(initial: false) }
+                .nxRecargable { await vm.refresh(initial: false) }
             }
         }
         .nxScreenBackground()
@@ -249,7 +249,7 @@ struct PortalBranchesView: View {
                     }
                     .padding(.horizontal, NxSpacing.screenH)
                 }
-                .refreshable { await vm.refresh(.pull) }
+                .nxRecargable { await vm.refresh(.pull) }
                 .overlay(alignment: .top) { PortalRefreshIndicator(visible: vm.refreshingVisible) }
             }
         }
@@ -500,7 +500,7 @@ struct PortalBranchEditView: View {
                     form
                         .padding(.horizontal, NxSpacing.screenH)
                 }
-                .refreshable { await vm.load(initial: false) }
+                .nxRecargable { await vm.load(initial: false) }
             }
         }
         .nxScreenBackground()

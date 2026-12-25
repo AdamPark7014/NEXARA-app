@@ -824,7 +824,7 @@ interface ConsoleApi {
     suspend fun postDeshacerSalida(): DeshacerSalidaResponse
 
     @GET("attendance/current")
-    suspend fun getAttendanceCurrent(): AttendanceCurrentDto
+    suspend fun getAttendanceCurrent(): AttendanceCurrentDto?
 
     @GET("attendance/estado-jornada")
     suspend fun getEstadoJornada(): EstadoJornadaDto

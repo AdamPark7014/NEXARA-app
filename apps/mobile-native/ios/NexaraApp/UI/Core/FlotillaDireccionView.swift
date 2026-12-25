@@ -110,7 +110,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { await cargar() }
         .navigationDestination(item: $abierto) { vehiculo in
             FichaDireccionView(vehiculo: vehiculo)
@@ -443,7 +443,7 @@ struct FichaDireccionView: View {
         .nxScreenBackground()
         // Volver = solo la flecha, sin el nombre de la pantalla anterior (`toolbarRole(.editor)` de la barra única).
         .nxBrandNavBar(title: "Ficha")
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { await cargar() }
         .avisoSnackbar($aviso)
         .sheet(isPresented: $unidad) {

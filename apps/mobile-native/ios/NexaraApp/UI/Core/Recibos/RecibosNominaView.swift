@@ -30,7 +30,7 @@ struct RecibosNominaView: View {
             .padding(.top, NxSpacing.m)
             .padding(.bottom, NxSpacing.sectionGap)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxScreenBackground()
         .task { await cargar() }
         // Al volver de un recibo (firmado, anulado…) la lista se pone al día.

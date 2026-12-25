@@ -74,7 +74,7 @@ struct ServiciosView: View {
             .padding(.vertical, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { if mios == nil { await cargar() } }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -355,7 +355,7 @@ struct ServicioTicketView: View {
             .padding(.vertical, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { if ticket == nil { await cargar() } }
         .fullScreenCover(item: Binding(get: { camara.map(MomentoFoto.init) }, set: { camara = $0?.id })) { m in
             GeoPhotoCaptureView(

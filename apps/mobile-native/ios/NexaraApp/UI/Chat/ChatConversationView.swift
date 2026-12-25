@@ -1172,7 +1172,7 @@ private struct ChatMessageList: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
-            .refreshable { await store.refreshMessages() }
+            .nxRecargable { await store.refreshMessages() }
             .onChange(of: store.messages.last?.id) { _, lastId in
                 guard store.jumpTargetId == nil, let lastId else { return }
                 withAnimation(.easeOut(duration: 0.2)) {

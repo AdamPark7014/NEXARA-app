@@ -794,7 +794,7 @@ struct ActivityCoreDetailView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable {
+        .nxRecargable {
             recarga += 1
             teamRefresh += 1
         }
@@ -982,7 +982,7 @@ struct ActivityCoreDetailView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable {
+        .nxRecargable {
             teamRefresh += 1
             recarga += 1
         }
@@ -1048,7 +1048,7 @@ struct ActivityCoreDetailView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await loadTimeline() }
+        .nxRecargable { await loadTimeline() }
     }
 
     // MARK: Dock

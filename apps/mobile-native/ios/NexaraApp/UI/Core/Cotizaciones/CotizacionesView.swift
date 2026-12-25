@@ -132,7 +132,7 @@ struct CotizacionesView: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .nxScreenBackground()
-        .refreshable { await cargar(refresco: true) }
+        .nxRecargable { await cargar(refresco: true) }
         .task {
             // La primera carga, una sola vez: volver del detalle no lo pide todo otra vez.
             guard !arrancado else { return }

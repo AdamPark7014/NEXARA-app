@@ -121,7 +121,7 @@ struct CotizacionDetalleView: View {
                 dock(cotizacion)
             }
         }
-        .refreshable {
+        .nxRecargable {
             await cargar(refresco: true)
             if vista == .historial { await cargarHistorial() }
         }

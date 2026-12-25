@@ -798,7 +798,7 @@ struct AttendanceView: View {
                 .padding(.top, NxSpacing.xs)
                 .padding(.bottom, NxSpacing.screenH)
             }
-            .refreshable { await vm.refresh(initial: false) }
+            .nxRecargable { await vm.refresh(initial: false) }
         case .comidas:
             ComidasView(
                 fecha: AttendanceClock.date(fromDay: vm.dateString),

@@ -366,7 +366,7 @@ struct InicioEscritorioView<Resumen: View>: View {
                 .padding(.bottom, 48)
             }
             .nxScreenBackground()
-            .refreshable {
+            .nxRecargable {
                 await modelo.cargarVertientes(vertientes.map(\.vertiente))
                 await modelo.cargarPorDecidir()
             }

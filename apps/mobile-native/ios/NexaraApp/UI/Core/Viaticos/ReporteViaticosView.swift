@@ -126,7 +126,7 @@ struct ReporteViaticosView: View {
             .padding(.top, NxSpacing.listGap)
             .padding(.bottom, NxSpacing.sectionGap)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task(id: clave) { await cargar() }
     }
 

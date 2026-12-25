@@ -222,7 +222,7 @@ struct TrasladosEquipoView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 12)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .background(NxColors.surface)
         .task {
             await cargar()

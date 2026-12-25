@@ -122,7 +122,7 @@ struct ProyectosView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable {
+        .nxRecargable {
             vueltaDeObra += 1
             await cargar()
         }

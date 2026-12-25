@@ -309,7 +309,7 @@ struct PortalDropdownField: View {
 enum PortalLoad {
     /// Primera carga: esqueleto en lugar del contenido.
     case initial
-    /// La pidió el dedo: el indicador lo pone `.refreshable`.
+    /// La pidió el dedo: el indicador lo pone `.nxRecargable`.
     case pull
     /// Recarga programática (filtro, tiempo real, tras una acción): el
     /// indicador redondo de Android arriba de la lista.

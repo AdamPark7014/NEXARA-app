@@ -178,7 +178,7 @@ struct PortalHomeView: View {
                     }
                     .padding(16)
                 }
-                .refreshable { await Task { await refresh(initial: false) }.value }
+                .nxRecargable { await Task { await refresh(initial: false) }.value }
             }
         }
         .nxScreenBackground()

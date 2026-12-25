@@ -141,6 +141,10 @@ def hacer(paso):
     return True
 
 
+def se_ve():
+    return " | ".join(dict.fromkeys(r.textos(r.arbol())))[:700]
+
+
 def intentar(pasos):
     """El número del paso donde se atoró, o nada. En «verifica», si no se ve a la primera, vuelve a entrar a la pantalla."""
     for i, paso in enumerate(pasos, start=1):
@@ -148,13 +152,14 @@ def intentar(pasos):
             comprueba = pasos[i:]
             if all(hacer(p) for p in comprueba):
                 return None
+            veia = se_ve()
             llegar = [p for p in pasos if p[0] != "averia"][:int(paso[1])]
             r.abrir()
             for p in llegar:
                 hacer(p)
             mal = next((n for n, p in enumerate(comprueba, start=i + 1) if not hacer(p)), None)
             if mal is None:
-                Averia.hallazgos.append("solo se ve al volver a entrar")
+                Averia.hallazgos.append(f"solo se ve al volver a entrar; antes se veía: {veia}")
             return mal
         if not hacer(paso):
             return i
@@ -174,7 +179,7 @@ def tareas(cuenta):
             Averia.poner("bien")
             Averia.hallazgos += Averia.dobles(desde)
             if atorado is not None:
-                Averia.hallazgos.append(Averia.enviado(desde))
+                Averia.hallazgos += [Averia.enviado(desde), f"se veía: {se_ve()}"]
         limpio = re.sub(r"[^a-z0-9]+", "-", nombre.lower().translate(str.maketrans("áéíóúñ", "aeioun"))).strip("-")[:34]
         r.capturar(carpeta, f"{n:02d}-{limpio}")
         renglones.append(f"LISTA     {cuenta} · {nombre}" if atorado is None else f"ATORADA   {cuenta} · {nombre} · paso {atorado} de {len(pasos)}: {pasos[atorado - 1]}")

@@ -564,7 +564,7 @@ struct AprobacionesView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await modelo.refrescar() }
+        .nxRecargable { await modelo.refrescar() }
         .nxScreenBackground()
         .task { await modelo.arrancar() }
         // El aviso de «Gasto autorizado.» dura lo que el «Short» de Material (4 s) y se va solo; si llega otro, reinicia.

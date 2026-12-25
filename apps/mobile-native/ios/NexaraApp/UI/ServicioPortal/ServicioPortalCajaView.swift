@@ -59,7 +59,7 @@ struct ServicioPortalCajaView: View {
             .padding(.vertical, NxSpacing.m)
         }
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await modelo.cargarCaja() }
+        .nxRecargable { await modelo.cargarCaja() }
         .onChange(of: abierta) { _, sigue in
             // Se acabaron los 5 minutos: se tapa todo y para ver algo hay que abrirla otra vez.
             if !sigue, modelo.cajaHasta != nil { modelo.cerrarCaja() }

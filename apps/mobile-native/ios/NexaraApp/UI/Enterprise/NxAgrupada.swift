@@ -345,7 +345,7 @@ private struct NxRefrescarOpcional: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if let accion {
-            content.refreshable { await accion() }
+            content.nxRecargable { await accion() }
         } else {
             content
         }

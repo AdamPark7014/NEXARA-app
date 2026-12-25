@@ -462,7 +462,7 @@ struct PerfilDispositivosView: View {
             .padding(.top, NxSpacing.m)
             .padding(.bottom, NxSpacing.sectionGap)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxScreenBackground()
         .task { await cargar() }
         .confirmationDialog(

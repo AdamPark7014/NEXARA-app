@@ -145,7 +145,7 @@ struct ViaticoDetalleView: View {
             .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { await cargar() }
         .avisoSnackbar($mensaje)
         .sheet(isPresented: $repartiendo) {

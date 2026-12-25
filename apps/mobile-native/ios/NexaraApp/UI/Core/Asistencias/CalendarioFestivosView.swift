@@ -29,7 +29,7 @@ struct CalendarioFestivosView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { await cargar() }
         .sheet(item: $borrador) { b in
             HojaFestivo(

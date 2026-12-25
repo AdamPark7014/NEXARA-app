@@ -72,7 +72,7 @@ struct ControlView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await modelo.refrescar() }
+        .nxRecargable { await modelo.refrescar() }
         .nxScreenBackground()
         .navigationTitle("Centro de control")
         .task { await modelo.arrancar() }

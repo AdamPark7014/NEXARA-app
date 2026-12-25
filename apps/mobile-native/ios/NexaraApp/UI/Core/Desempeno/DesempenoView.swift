@@ -37,7 +37,7 @@ struct DesempenoView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.s)
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .nxEncabezadoFijo { cabecera }
         .background(NxColors.surface)
         .navigationDestination(for: DesempenoPersona.self) { p in
@@ -470,7 +470,7 @@ struct DesempenoPersonaView: View {
         .navigationTitle("Desempeño")
         .navigationBarTitleDisplayMode(.inline)
         .task { await cargar() }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
     }
 
     private func cifras(_ d: DesempenoDetalle) -> [NxCifraCompacta] {

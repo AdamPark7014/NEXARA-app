@@ -165,7 +165,7 @@ struct InicioView: View {
         // (Fase 0: se quitó la franja plana de `NxColors.surface` de 0 pt que iba aquí: con el halo de marca arriba a la
         // derecha, una franja del color liso bajo la hora habría cortado el degradado.)
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable { await reload() }
+        .nxRecargable { await reload() }
         .task { await reload() }
         .onChange(of: scenePhase) { _, phase in
             // Al volver a la app desde segundo plano se relee todo, sin esperar al siguiente tic.

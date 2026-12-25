@@ -390,7 +390,7 @@ struct DocumentosView: View {
             if !buscar.isEmpty { try? await Task.sleep(nanoseconds: 350_000_000) }
             await cargar()
         }
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .navigationDestination(item: $abierto) { d in
             DocumentoDetalleView(id: d.id) { Task { await cargar() } }
                 .id(d.id)

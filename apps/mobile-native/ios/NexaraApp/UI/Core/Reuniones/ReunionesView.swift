@@ -88,7 +88,7 @@ struct ReunionesView: View {
                 }
             }
         }
-        .refreshable { await refrescar() }
+        .nxRecargable { await refrescar() }
         // Solo mientras se ve la pantalla: seguido si algo está pasando, de vez en cuando si no.
         .task(id: fase == .active) { if fase == .active { await modelo.vigilar() } }
         .task(id: "\(vista.rawValue) \(modelo.hoy)") { await cargarVista() }

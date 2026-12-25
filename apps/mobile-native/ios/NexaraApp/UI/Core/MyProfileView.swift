@@ -96,7 +96,7 @@ struct MyProfileView: View {
                 .padding(.top, NxSpacing.m)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
-            .refreshable { await recargar() }
+            .nxRecargable { await recargar() }
             .onChange(of: editando) { _, ahora in
                 guard ahora else { return }
                 withAnimation { proxy.scrollTo(Self.anclaDatos, anchor: .top) }

@@ -288,7 +288,7 @@ struct ChatMesaView: View {
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, 12)
             }
-            .refreshable { await mesa.refrescar() }
+            .nxRecargable { await mesa.refrescar() }
         }
     }
 }

@@ -20,7 +20,7 @@ VIATICO = lambda motivo: MODULO("Viáticos") + [
 # Asignar sin que lo pidan: el «+» abre el menú o, con una sola opción, directo el formulario.
 ASIGNAR_VEHICULO = MODULO("Vehículos") + [
     ("toca", r"^(Agregar|Asignar vehículo)$"), ("si", r"^Asignar vehículo$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
-    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Nissan"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartado para Marco")]
+    ("toca", r"^Vehículo(:|$)"), ("toca", r"^Toyota"), ("toca", r"^Operativo$"), ("abajo", r"^Asignar$"), ("ve", r"queda apartado para Marco")]
 ASIGNAR_HERRAMIENTA = MODULO("Herramientas") + [
     ("toca", r"^Asignar herramienta$"), ("toca", r"^Elige a la persona"), ("toca", r"^Marco Ruiz"), ("no", r"^¿A quién\?$"),
     ("toca", r"^Elige la herramienta"), ("escribe", r"^Nombre, modelo o serie$", "Taladro"), ("toca", r"^Taladro"), ("toca", r"^Listo$"),

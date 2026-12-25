@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+## 2026-12-25 01:40 México (07:40 UTC) · Claude (nube, «Igualar la app con la web»): segunda vuelta de fallos en Android
+
+- **Asistencia sin jornada abierta decía «Sin conexión»** y no ofrecía «Deshacer» tras la salida: `attendance/current` contesta un cuerpo vacío y Android lo leía como falta de red (entró con c9d8b054, nunca salió a tiendas). Ahora es «sin jornada abierta».
+- **Lo pedido sin señal aparece solo en su lista** cuando sale de la cola: `NxAlSalirLaCola` (dentro de `NxPullToRefreshBox`) en Android y `.nxRecargable` en iOS. En iOS usar `.nxRecargable`, no `.refreshable`.
+- Prueba: «Asignar un vehículo» chocaba con la Nissan ya prestada del sembrado (409 correcto); hay una Toyota libre. Lo que se atora ahora anota qué se veía.
+- Web/API: no aplica (la web no tiene cola sin señal). Android: hecho, falta compilar en CI. iOS: hecho, falta compilar en CI.
+
 ## 2026-12-25 01:25 México (07:25 UTC) · claude-code (nube, hilo «Adaptar la app a tabletas»)
 
 - Tableta: el orbe de Nexi deja la esquina y va en la barra de arriba, igual en Android y iPad; flotando tapaba «Desempeño» y botones fijos. Sin mensajes pendientes abre a Nexi; con pendientes, la lista del chat.
@@ -29,7 +36,7 @@
 ## 2026-12-25 00:45 México (06:45 UTC) · claude-code (nube, hilo «Igualar la app con la web»)
 
 - La API ya ocupa 3.0 GB al compilarse y su tope era de 3 GB: las cuatro compilaciones de la última prueba se quedaron sin memoria. El tope sube a 4 GB en `apps/api/package.json` y `deploy/docker/Dockerfile.api`. **Antes del siguiente despliegue: el servidor necesita unos 3.5 GB de memoria libre para compilar la API.**
-- CI 51739451251: Android compila; sus 3 pruebas en rojo eran de `CamposDeFechaTest`, que ya no está en main. Tipos y tests, y la web, en verde.
+- CI 51739451251: Android compila; sus 3 pruebas en rojo eran de `CamposDeFechaTest`, corregidas en 6c5e2238. Tipos y tests, y la web, en verde.
 - Asistencia (Android) ya no exige la cola instalada: las capturas de prueba la abren sin ella.
 - Plataformas: Android → hecho. iOS, web → no aplica. API → solo su compilación.
 - Con este registro se lanza la verificación completa de lo subido desde las 06:26 UTC.

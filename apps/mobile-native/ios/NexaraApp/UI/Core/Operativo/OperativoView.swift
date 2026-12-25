@@ -37,7 +37,7 @@ struct OperativoView: View {
             case .prospectos: break
             }
         }
-        .refreshable { await modelo.cargar() }
+        .nxRecargable { await modelo.cargar() }
         .avisoSnackbar($modelo.listo)
         .navigationDestination(item: $destino) { d in pantalla(d) }
         .task { await modelo.arrancar() }

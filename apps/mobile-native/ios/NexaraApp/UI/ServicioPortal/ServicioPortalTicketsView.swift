@@ -41,7 +41,7 @@ struct ServicioPortalTicketsLista: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.m)
         }
-        .refreshable { await modelo.cargarTickets() }
+        .nxRecargable { await modelo.cargarTickets() }
         .nxScreenBackground()
         .accessibilityIdentifier("portal-tickets")
     }
@@ -263,7 +263,7 @@ struct ServicioPortalTicketView: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.m)
         }
-        .refreshable { await modelo.abrirTicket(id) }
+        .nxRecargable { await modelo.abrirTicket(id) }
         .accessibilityIdentifier("portal-ficha")
     }
 

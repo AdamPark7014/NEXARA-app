@@ -44,7 +44,7 @@ struct PagoPeriodoView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task(id: periodo) { await cargar() }
         .avisoSnackbar($aviso, abajo: NxSpacing.screenH)
         .sheet(item: $hoja) { hoja in

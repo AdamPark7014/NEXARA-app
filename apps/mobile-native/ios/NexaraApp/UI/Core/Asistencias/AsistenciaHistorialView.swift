@@ -31,7 +31,7 @@ struct AsistenciaHistorialView: View {
             .padding(.top, NxSpacing.xs)
             .padding(.bottom, NxSpacing.screenH)
         }
-        .refreshable { await semana.cargar() }
+        .nxRecargable { await semana.cargar() }
         .background(NxFondoProfundo().ignoresSafeArea())
         .task { await semana.cargar() }
     }

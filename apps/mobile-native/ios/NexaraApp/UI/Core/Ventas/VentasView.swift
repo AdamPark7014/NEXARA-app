@@ -29,7 +29,7 @@ struct VentasView: View {
             }
             .padding(NxSpacing.screenH)
         }
-        .refreshable { await modelo.cargar() }
+        .nxRecargable { await modelo.cargar() }
         .nxScreenBackground()
         .nxEncabezadoFijo {
             NxSegmented(

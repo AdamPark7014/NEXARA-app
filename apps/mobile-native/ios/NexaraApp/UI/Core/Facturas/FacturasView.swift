@@ -42,7 +42,7 @@ struct FacturasView: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .nxScreenBackground()
-        .refreshable { await modelo.cargar() }
+        .nxRecargable { await modelo.cargar() }
         .task {
             // La primera carga, una sola vez: volver de la ficha no lo pide todo otra vez.
             guard !arrancado else { return }

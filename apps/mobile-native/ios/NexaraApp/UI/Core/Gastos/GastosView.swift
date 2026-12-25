@@ -334,7 +334,7 @@ struct GastosView: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .scrollDismissesKeyboard(.interactively)
-        .refreshable { await modelo.refrescar() }
+        .nxRecargable { await modelo.refrescar() }
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Está siempre en el mismo lugar, también con la lista vacía (igual que Android).

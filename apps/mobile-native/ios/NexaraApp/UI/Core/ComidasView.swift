@@ -202,7 +202,7 @@ struct ComidasView: View {
         .modifier(ComidasTituloSiSuelta(suelta: encabezado == nil))
         .task { await load() }
         .task { await tickEvery30s() }
-        .refreshable { await load() }
+        .nxRecargable { await load() }
         .onChange(of: fecha) { _, _ in
             Task { await loadTeam() }
         }

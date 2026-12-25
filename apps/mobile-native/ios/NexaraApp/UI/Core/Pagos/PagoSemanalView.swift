@@ -99,7 +99,7 @@ struct PagoSemanalView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task(id: lunes) { await cargar() }
         .sheet(isPresented: $prenomina) {
             PrenominaView(desde: lunes, hasta: min(HorariosReglas.sumar(lunes, 6), hoy), onCreados: { Task { await cargar() } })

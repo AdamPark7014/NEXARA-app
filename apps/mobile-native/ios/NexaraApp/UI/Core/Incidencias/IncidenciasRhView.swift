@@ -229,7 +229,7 @@ struct MisIncidenciasView: View {
             .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task(id: "\(mes)-\(recarga)") { await cargar() }
         .sheet(item: $abierta) { cual in
             HojaDeIncidenciaRh(id: cual.id) { texto in

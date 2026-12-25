@@ -43,7 +43,7 @@ struct ArchivoView: View {
             .padding(.vertical, 8)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .nxRecargable { await cargar() }
         .task { if filas == nil { await cargar() } }
         .navigationDestination(item: $abrir) { d in
             if tipo == .cotizaciones {

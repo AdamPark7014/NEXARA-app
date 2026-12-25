@@ -238,7 +238,7 @@ struct ViaticosView: View {
                 .padding(.top, NxSpacing.listGap)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
-            .refreshable { await recargarTodo() }
+            .nxRecargable { await recargarTodo() }
             }
         }
         // Ola 1 (19-12-2026): las pestañas van FIJAS bajo la barra y no apiladas sobre el scroll: así el título grande del

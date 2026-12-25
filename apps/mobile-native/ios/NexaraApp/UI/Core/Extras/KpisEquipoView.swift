@@ -97,7 +97,7 @@ struct KpisEquipoView: View {
                 }
                 .padding(NxSpacing.screenH)
             }
-            .refreshable { await cargar() }
+            .nxRecargable { await cargar() }
         }
         .nxScreenBackground()
         .sheet(item: $extra) { e in

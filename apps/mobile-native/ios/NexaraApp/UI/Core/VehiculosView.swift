@@ -295,7 +295,7 @@ struct VehiculosView: View {
         }
         .nxScreenBackground()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { mas } }
-        .refreshable {
+        .nxRecargable {
             await cargar()
             await cargarInterruptor(forzar: true)
         }

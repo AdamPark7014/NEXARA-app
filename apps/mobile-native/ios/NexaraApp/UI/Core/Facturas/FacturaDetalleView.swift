@@ -47,7 +47,7 @@ struct FacturaDetalleView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let f = modelo.factura { dock(f) }
         }
-        .refreshable { await modelo.cargar() }
+        .nxRecargable { await modelo.cargar() }
         .task { if modelo.factura == nil { await modelo.cargar() } }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

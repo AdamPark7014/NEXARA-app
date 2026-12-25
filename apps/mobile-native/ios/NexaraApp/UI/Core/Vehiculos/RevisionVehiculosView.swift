@@ -104,7 +104,7 @@ struct RevisionVehiculosView: View {
             .padding(.top, NxSpacing.listGap)
             .padding(.bottom, NxSpacing.screenH)
         }
-        .refreshable { await modelo.refrescar() }
+        .nxRecargable { await modelo.refrescar() }
     }
 
     /// Una frase, los recuentos y el segmentado de las dos vistas.

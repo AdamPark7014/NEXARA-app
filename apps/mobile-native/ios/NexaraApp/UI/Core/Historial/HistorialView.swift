@@ -149,7 +149,7 @@ struct ExpedienteHistorialView: View {
                 Color.clear.frame(height: NxSpacing.xl)
             }
         }
-        .refreshable { await store.cargar() }
+        .nxRecargable { await store.cargar() }
         .scrollDismissesKeyboard(.interactively)
         .avisoSnackbar($store.aviso)
         .avisoSnackbar($deshacer.listo)

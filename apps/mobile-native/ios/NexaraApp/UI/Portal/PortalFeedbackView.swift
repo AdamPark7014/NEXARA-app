@@ -116,7 +116,7 @@ struct PortalFeedbackView: View {
             ScrollView {
                 NxErrorState(message: error) { Task { await vm.refresh(.initial) } }
             }
-            .refreshable { await vm.refresh(.pull) }
+            .nxRecargable { await vm.refresh(.pull) }
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -125,7 +125,7 @@ struct PortalFeedbackView: View {
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, NxSpacing.m)
             }
-            .refreshable { await vm.refresh(.pull) }
+            .nxRecargable { await vm.refresh(.pull) }
             .overlay(alignment: .top) { PortalRefreshIndicator(visible: vm.refreshingVisible) }
         }
     }
