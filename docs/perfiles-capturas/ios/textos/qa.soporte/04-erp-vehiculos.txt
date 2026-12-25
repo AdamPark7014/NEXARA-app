@@ -2,16 +2,19 @@ Módulos
 Vehículos
 Vehículos
 Pedir vehículo
-Nissan NP300 blanca · TRB-41-08
+Chevrolet Tornado · TSK-77-20
 Por recoger
-24 dic, 23:26 → 25 dic, 03:20
+25 dic, 03:45 → 25 dic, 07:39
 Registrar salida
 Ya no lo ocupo
-Disponibles · 1
+Disponibles · 2
 Toca una para sacarla o pedirla
-Chevrolet Tornado, TSK-77-20
-Chevrolet Tornado
-TSK-77-20
+Nissan NP300 blanca, TRB-41-08
+Nissan NP300 blanca
+TRB-41-08
+Toyota Hilux gris, TPD-52-31
+Toyota Hilux gris
+TPD-52-31
 Inicio
 Inicio
 Inicio

@@ -14,8 +14,12 @@ Pide precio a varios y elige
 Proveedores, 0 registrados
 Proveedores
 0 registrados
-Sin existencias
-Todavía no hay productos con existencia. Escanea el primero, dalo de alta y registra su entrada.
+Hace falta un conteo
+Nunca se ha contado
+Programar
+Nada bajo mínimo
+Ningún producto con punto de reorden está por acabarse.
+Ver el inventario
 Bajo mínimo
 Inventario
 Movimientos

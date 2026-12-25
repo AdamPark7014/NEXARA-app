@@ -1,6 +1,7 @@
 Módulos
 Herramientas
 Herramientas
+Asignar herramienta
 Escanear con la cámara
 Por aprobar · 1
 1 préstamo. Primero el que lleva más tiempo esperando.
@@ -13,11 +14,18 @@ Otra fecha
 Revisar Escalera de tijera
 Filtro: Abiertos
 Abiertos
+Ponchadora de red
+Vence hoy
+Marco Ruiz · RJ45 Pro · Serie PN-0233
+Lista para recoger
+Otra fecha
+Entregar
 Préstamos
 Inventario
 Kits
 Mi kit
 Mis préstamos
+Material
 Inicio
 Inicio
 Inicio

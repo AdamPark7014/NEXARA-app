@@ -17,11 +17,12 @@ Viernes
 Extraordinaria, Cuando haga falta
 Extraordinaria
 Cuando haga falta
-Cuándo
+Día: 25 dic
+25 dic
 Día
-Selector de fecha
+Hora: 10:00
+10:00
 Hora
-Selector de hora
 ¿De qué es?
 Interna
 Interna

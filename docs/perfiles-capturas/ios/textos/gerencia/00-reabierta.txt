@@ -1,7 +1,7 @@
-Jueves 24 de diciembre
+Viernes 25 de diciembre
 Hola, Andrés
-Notificaciones, 5 sin leer
-5
+Notificaciones, 6 sin leer
+6
 Tu perfil
 AV
 Proyectos, 1 en obra
@@ -18,15 +18,18 @@ Operativo, 9, tareas
 Operativo
 9
 tareas
+Navidad · festivo trabajado
+Hoy te toca tu jornada completa
+Se paga doble, como festivo trabajado.
 Tu equipo en el mapa
 Ver a todos
 Mapa del equipo: 9 en campo
 9 en campo · todos, 8, en sitio, 1, sin actividad
-HP
-DS
 MR
+HP
 EC
 FL
+DS
 SV
 AS
 PN
@@ -37,7 +40,7 @@ en sitio
 1
 sin actividad
 Te toca decidir
-Ver las 5
+Ver las 6
 Papelería. Carmen Ibarra · $850.00 · Otro
 Papelería, Carmen Ibarra · $850.00 · Gastos por autorizar
 Papelería
@@ -48,11 +51,11 @@ Comida del equipo, Marco Ruiz · $480.00 · Viáticos por autorizar
 Comida del equipo
 Marco Ruiz · $480.00 · Viáticos por autorizar
 Autorizar Comida del equipo
-Chevrolet Tornado · TSK-77-20. Pablo Nieto · Llevar cámaras y escalera
-Chevrolet Tornado · TSK-77-20, Pablo Nieto · Préstamos de vehículo
-Chevrolet Tornado · TSK-77-20
+Toyota Hilux gris · TPD-52-31. Pablo Nieto · Llevar cámaras y escalera
+Toyota Hilux gris · TPD-52-31, Pablo Nieto · Préstamos de vehículo
+Toyota Hilux gris · TPD-52-31
 Pablo Nieto · Préstamos de vehículo
-Aprobar Chevrolet Tornado · TSK-77-20
+Aprobar Toyota Hilux gris · TPD-52-31
 Asignar con IA, Dilo o escríbelo y se arma la actividad
 Asignar con IA
 Dilo o escríbelo y se arma la actividad
@@ -69,20 +72,20 @@ En jornada
 Checaron entrada y siguen dentro
 9
 de 9
-Índice del equipo, Últimos 7 días, con pocas entregas, 80, de 100
+Índice del equipo, Últimos 7 días, con pocas entregas, 84, de 100
 Índice del equipo
 Últimos 7 días, con pocas entregas
-80
+84
 de 100
 Actividades a tiempo, 1 de 1 a tiempo, 100 %
 Actividades a tiempo
 1 de 1 a tiempo
 100 %
-Ana Solís, Sin actividad · 4 min
-Ana Solís, Sin actividad · 4 min
+Ana Solís, Sin actividad · 8 min
+Ana Solís, Sin actividad · 8 min
 AS
 Ana Solís
-Sin actividad · 4 min
+Sin actividad · 8 min
 Escribirle a Ana Solís
 Los 8 que van bien
 Los 8 que van bien

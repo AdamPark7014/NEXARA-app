@@ -18,8 +18,9 @@ Hoy
 Ayer
 23 dic
 22 dic
+Otra fecha: 25 dic
+25 dic
 Otra fecha
-Selector de fecha
 Se repite cada mes
 Foto del ticket
 Tomar foto del ticket

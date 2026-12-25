@@ -1,7 +1,7 @@
 Módulos
 Módulos
-Notificaciones, 2 sin leer
-2
+Notificaciones, 3 sin leer
+3
 Tu perfil
 HP
 Proyectos, 1 en obra
@@ -14,10 +14,9 @@ Pólizas y tickets
 Comercial, Ventas y entregas
 Comercial
 Ventas y entregas
-Operativo, 1 van tarde
+Operativo, Actividades y traslados
 Operativo
-1
-van tarde
+Actividades y traslados
 Todos
 Cotizaciones, favorito
 Cotizaciones
@@ -45,9 +44,9 @@ Facturación
 Facturación
 Favoritos
 Editar
-Aprobaciones, 1 por aprobar, favorito
+Aprobaciones, 2 por aprobar, favorito
 Aprobaciones
-1
+2
 por aprobar
 Cotizaciones, favorito
 Cotizaciones

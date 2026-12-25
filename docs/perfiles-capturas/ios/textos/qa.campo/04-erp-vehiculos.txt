@@ -2,17 +2,20 @@ Módulos
 Vehículos
 Vehículos
 Pedir vehículo
-Lo que pediste
-Chevrolet Tornado · TSK-77-20, De hoy, 23:40 a mañana, 04:34, Espera a la gestora de vehículos
-Chevrolet Tornado · TSK-77-20
-De hoy, 23:40 a mañana, 04:34
+Lo que sigue
+Toyota Hilux gris · TPD-52-31, Hoy, de 03:27 a 08:21, Espera a la gestora de vehículos
+Toyota Hilux gris · TPD-52-31
+Hoy, de 03:27 a 08:21
 Espera a la gestora de vehículos
 Cancelar solicitud
-Disponibles · 1
+Disponibles · 2
 Toca una para sacarla o pedirla
-Chevrolet Tornado, TSK-77-20, Estado: Solicitud pendiente
-Chevrolet Tornado
-TSK-77-20
+Nissan NP300 blanca, TRB-41-08
+Nissan NP300 blanca
+TRB-41-08
+Toyota Hilux gris, TPD-52-31, Estado: Solicitud pendiente
+Toyota Hilux gris
+TPD-52-31
 Solicitud pendiente
 Inicio
 Inicio

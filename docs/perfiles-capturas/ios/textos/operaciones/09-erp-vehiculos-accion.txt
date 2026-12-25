@@ -1,8 +1,13 @@
 Asa de la hoja
-Pedir vehículo
+Asignar vehículo
 Cancelar
+A quién
+Elige a la persona
+Elige a la persona
 Vehículo: Elige el vehículo
-Elige el vehículo
+Vehículo
+Actividad (opcional)
+Primero elige a la persona
 ¿Para qué es?
 Proyecto
 Servicio
@@ -10,16 +15,11 @@ Operativo
 Proyecto, Elegir
 Proyecto
 Elegir
-¿Cuándo?
+Sale: 25 dic, 04:00
+25 dic, 04:00
 Sale
-Selector de fecha y hora
-25 dic 2026
-0:00
+Regresa: 25 dic, 18:00
+25 dic, 18:00
 Regresa
-Selector de fecha y hora
-25 dic 2026
-18:00
-Actividad (opcional): Sin actividad
-Sin actividad
-Elige el vehículo.
-Enviar solicitud
+Elige a la persona.
+Asignar

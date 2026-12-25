@@ -2,11 +2,14 @@ Módulos
 Vehículos
 Vehículos
 Agregar
-Disponibles · 1
+Disponibles · 2
 Toca una para sacarla o pedirla
-Chevrolet Tornado, TSK-77-20
-Chevrolet Tornado
-TSK-77-20
+Nissan NP300 blanca, TRB-41-08
+Nissan NP300 blanca
+TRB-41-08
+Toyota Hilux gris, TPD-52-31
+Toyota Hilux gris
+TPD-52-31
 Inicio
 Inicio
 Inicio

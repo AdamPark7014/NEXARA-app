@@ -36,9 +36,9 @@ Viáticos
 Viáticos
 Favoritos
 Editar
-Aprobaciones, 2 por aprobar, favorito
+Aprobaciones, 3 por aprobar, favorito
 Aprobaciones
-2
+3
 por aprobar
 NEXARA · v1.0.0
 Inicio

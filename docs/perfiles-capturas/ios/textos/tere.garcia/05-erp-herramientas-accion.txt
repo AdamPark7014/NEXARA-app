@@ -1,6 +1,21 @@
 Asa de la hoja
-Pedir préstamo
+Pedir herramienta
 Cancelar
-Escribe el nombre, el modelo o la serie. Solo salen las que están libres.
+Herramienta
+Elige la herramienta
+Elige la herramienta
+¿Para qué es?
+Proyecto
+Servicio
+Operativo
+Proyecto, Elegir
+Proyecto
+Elegir
+La recojo: 25 dic
+25 dic
+La recojo
+La devuelvo: 25 dic
+25 dic
+La devuelvo
 Elige la herramienta.
-Pedir préstamo
+Enviar solicitud
