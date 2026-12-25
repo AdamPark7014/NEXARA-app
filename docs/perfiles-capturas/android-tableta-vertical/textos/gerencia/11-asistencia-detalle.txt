@@ -1,0 +1,28 @@
+Equipo
+Comidas
+Horarios
+Guardias
+Festivos
+Trayectoria
+Ver otro día
+Con entrada, 0
+0
+con entrada
+Sin entrada, 9
+9
+sin entrada
+En comida, 0
+0
+en comida
+Nadie por aquí
+Toca otra vez la cifra para ver a todos.
+Ver a todos
+NEXARA, ir a Inicio
+NEXARA
+Buscar módulo, cliente, folio o persona…
+Chat
+Cambiar a tema oscuro
+Notificaciones
+Mi perfil
+Volver
+Asistencia

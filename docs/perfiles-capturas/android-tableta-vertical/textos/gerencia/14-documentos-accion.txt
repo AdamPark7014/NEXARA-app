@@ -1,0 +1,24 @@
+Cerrar hoja
+Nuevo documento
+Cancelar
+Tipo
+Carta
+Oficio
+Informe técnico
+Constancia
+Contrato
+Otro
+Asunto
+Va ligado a
+Proyecto
+Servicio
+Cliente
+Interno
+No es de ningún cliente: queda como documento interno.
+Para (empresa o persona, opcional)
+Atención (opcional)
+Contenido
+Empieza un renglón con «## » para un apartado y con «- » para una viñeta. La portada, el folio y la firma los pone NEXARA.
+Vista previa
+Para guardar, escribe el asunto
+Guardar borrador

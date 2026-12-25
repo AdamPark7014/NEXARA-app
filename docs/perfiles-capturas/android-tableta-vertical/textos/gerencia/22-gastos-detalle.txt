@@ -1,0 +1,21 @@
+Cerrar hoja
+Papelería
+$850.00
+Aprobado
+Fecha del gasto
+25 dic 2026
+Categoría
+Otro
+De quién
+Carmen Ibarra
+Folio contable
+GAS-1-2026-12-25
+Comprobante
+Comprobante del gasto
+Comprobante (opcional)
+Tomar foto
+Adjuntar archivo (PDF o imagen)
+Marcar como pagado
+Al marcarlo, el sistema levanta la póliza contable con su folio.
+Regresar la decisión
+Eliminar gasto
